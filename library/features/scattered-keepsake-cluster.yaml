@@ -1,0 +1,94 @@
+id: scattered-keepsake-cluster
+name: Tilted keepsakes scattered around the headline
+category: layout
+slots: [hero-visual]
+trigger: load
+what: >-
+  Instead of a hero image, a loose constellation of photographed keepsakes and print
+  cards, annotated in handwriting, parked around the giant word
+  with a clear band left through the middle.
+how: |
+  Four to eight pieces placed by artboard coordinates (left or right plus top or bottom,
+  every value a calc(N * var(--u)) multiple) inside the one-screen composition box, each
+  with a small rotate() tilt and a fixed width in design units so it stays in proportion
+  with the headline (the studied pieces were 165 to 240 units wide on a 2000-wide frame).
+  Mixed content is the point: two or three photographs of real objects, one or two print
+  cards or documents, optionally one translucent glass card holding text; overlaps are
+  deliberate and asymmetric - the studied page parked one object at left 10.25vw / top
+  31.9 percent (less 48 units), one print card at right 18.8vw / top 61.3dvh and one at right 8.1vw / top
+  28.7dvh, so the mass is uneven and the headline keeps a clear band through the middle. Handwritten
+  annotations (a phrase in marker, not typeset body copy) sit on top of the object photos.
+  Every piece carries the silk-anchor attribute so the cursor feature can tie to it, and
+  an explicit alt or aria-label because the object, not the file name, is the content. A
+  z-index ladder keeps the wordmark readable and lets a lens or a spider pass over the
+  cluster. Responsive rule: the two outermost pieces become display:none on short windows
+  and the rest restack into a vertical column on portrait screens, so the cluster degrades
+  to a stack of three rather than a scrum.
+knobs:
+  - name: count
+    type: number
+    default: 5
+    range: [2, 10]
+    unit: pieces
+    effect: how crowded the constellation is
+  - name: pieces
+    type: image-list
+    default: four object photos and one print card
+    effect: the keepsakes; free stock (fetch) rather than the source's own photos
+  - name: tilt
+    type: number
+    default: 0
+    range: [0, 15]
+    unit: degrees
+    effect: rotation applied in CSS; 0 matches the studied page, where the angle is already inside the cut-out
+  - name: width
+    type: number
+    default: 280
+    range: [90, 420]
+    unit: artboard-units
+    effect: base width of a piece before per-item variation
+  - name: gap-band
+    type: number
+    default: 30
+    range: [10, 60]
+    unit: percent-of-width
+    effect: the clear horizontal band kept free for the headline
+  - name: annotation-font
+    type: font
+    default: Caveat or Patrick Hand (Google Fonts)
+    effect: handwriting layer for the marker notes on the photos
+  - name: annotation-colour
+    type: color
+    default: "#101010"
+    effect: ink of the marker notes; near-black on light objects, white on dark cards
+  - name: glass-cards
+    type: bool
+    default: true
+    effect: some pieces are text cards - fill rgba(255,255,255,0.1), backdrop blur 8-10px, 1px inset ring at 30 percent white
+  - name: parallax
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: px
+    effect: depth offset per piece against the pointer (our addition, not observed on the source)
+  - name: nudge-on-touch
+    type: bool
+    default: false
+    effect: pieces shift aside when the cursor effect works on them; off in the studied shipped build
+  - name: drop-outer-on-short
+    type: bool
+    default: true
+    effect: hides the two outermost pieces under short viewports
+  - name: alt-text
+    type: string
+    default: object name plus where it was found
+    effect: every keepsake needs a real label, not a file name
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: static scatter, no nudge or parallax
+  touch: no hover states; a tap opens the object card (see object-card-modal) and the pieces become a tap target list
+  no_webgl: unaffected - plain positioned images
+seen_in: [found]
+related: [inertia-drag-archive-grid, object-card-modal, spider-silk-weaver]
+status: described

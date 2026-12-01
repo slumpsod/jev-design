@@ -1,0 +1,112 @@
+id: laxspace
+name: LAX SPACE (Lax Chee - personal portfolio / design-director site)
+url: https://www.laxspace.co
+kind: portfolio
+licence: All rights reserved (live site)
+use: study
+stack:
+  - "Next.js App (/_next static chunks + dpl deploy param, seen in live HTML)"
+  - "React + @react-three/fiber (rendererPackageName '@react-three/fiber' in the r3f chunk)"
+  - "three.js r160 on WebGL2 (MIT header 'Copyright 2010-2023', REVISION var '160'; no WebGPU used)"
+  - "three loaders/controls: GLTFLoader + DRACOLoader + KTX2Loader, OrbitControls"
+  - "Google Analytics gtag (G-M13S2KFHB3) fires events on the sandbox/orbit buttons"
+look: >-
+  One viewport of flat warm grey (#cbcbcb) with near-black ink and one self-hosted
+  grotesque (Brockmann, 400/500): tiny 10-14px meta text at the corners, 4rem
+  footer words "DESIGN" and "CODE" split by a full-width rule, and a single
+  photoreal object in the middle - a duct-tape roll paying out a printed film strip
+  of project frames. Studio-cold and typographic at the edges, playful in the
+  middle; the only colour comes from the frames themselves plus two 4px status dots.
+techniques:
+  - name: cursor-drawn 3D ribbon (tape pays out along the pointer path)
+    trigger: mouse
+    how: >-
+      window mousemove/touchmove feeds clientX/clientY into a points ref, throttled
+      to 16 ms (pointerdown restarts it, mouseleave/touchend stops, and a wheel listener
+      shares the same handler, so scrolling pays out tape too - which is what the
+      scroll screenshots show). The polyline
+      is de-kinked (a pass that inserts averaged points where the turn is under 90 degrees),
+      then wrapped in a THREE.CatmullRomCurve3 with curveType centripetal and tension .5
+      (.8 once the path is finalised). getPoints() samples it and a BufferGeometry strip
+      is built by hand: per sample, two vertices offset +-2 along the horizontal normal
+      (-z,0,x), y clamped just above the floor, uvs accumulate arc length (dist / a divisor)
+      so a tiled texture reads as printed frames walking along the tape; position and uv
+      attributes are DynamicDrawUsage so the strip regrows each frame. three.js r160
+      inside @react-three/fiber; a duct_tape.glb roll loaded with useGLTF (Draco + KTX2,
+      scaled 4.2, castShadow) rides the head of the path, and /texture.png + /planeTex.png
+      are chained through TextureLoader before the scene is let in.
+    seen: "yes - 2_mouse.png / 3_mouse2.png show the strip of numbered project frames fanning out of the roll along the mouse path; 4_scroll.png / 5_scroll2.png show it longer after scrolling"
+  - name: per-frame re-skinning of the drawn strip
+    trigger: click
+    how: >-
+      one texture per project, project01.png ... project13.png; a debounced (200 ms) click
+      handler calls a function exposed on window as redrawPathWithTexture('/' + texture, 1,
+      9 or 7.8 depending on which side of the page you clicked) so the ribbon's material map
+      swaps to the next project's film frame and the repeat count changes with the click side.
+      The DOM mirror of the same 13 items is a projects-list with project-title + "// Design // FE Dev".
+    seen: guess
+  - name: keyboard state - Tab orbits, Space rewinds the tape
+    trigger: click
+    how: >-
+      a window keydown listener toggles OrbitControls (gtag event orbit_on/orbit_off) and the rewind
+      run: rewindProgress plus drawingHistory store the path, and a trim helper rebuilds the
+      ribbon geometry from the first k sampled points (setFinalizedPaths, setIsRewinding,
+      onPointsChange), so the tape visibly winds back into the roll. The same points counter
+      and a hand-rolled rAF FPS meter drive a fixed HUD top right - Points / FPS / Orbit
+      On|Off [Tab] / Rewind [Space], values padStart(6, '0'), pointer-events:none, display:none
+      under 650px.
+    seen: "yes - HUD block is legible in 2_mouse.png (Points 000077, FPS 000003) and 4_scroll.png (Points 000090, FPS 000004), i.e. live and rising"
+  - name: one-shot RGB glitch pass over the whole scene
+    trigger: time
+    how: >-
+      no postprocessing library: a hand-written class holds a WebGLRenderTarget plus an
+      OrthographicCamera(-1,1,1,-1,0,1) and a RawShaderMaterial on PlaneGeometry(2,2); it renders
+      the scene to the target, then the quad to screen. The fragment shader is Ashima snoise3 +
+      hash random: interval 3.0 drives a smoothstep strength, screen shake, a vertical wave, an
+      RGB split (rgbDiff scaled by strength), white noise and blocky band masks. The pass is
+      armed for 1000 ms at a time by captureAndStart()/stop(), i.e. a burst, and the app wires
+      it to a glitchThenReset ref alongside clearCanvas - glitch, then clear and redraw.
+    seen: guess
+  - name: black splash veil that collapses into the footer bar, then opens the project index
+    trigger: load
+    how: >-
+      .splashScreen is a full-viewport black panel with white letterspaced .masking text ("View
+      Works"); once body carries class "open" it is resized to a 40px band bottom-centre and keyframes
+      splashCollapse / maskCollapse (delayed 3s) shrink it to zero, so the veil wipes out to the
+      grey scene. The footer's 7px black bar (.listMenu, same geometry, transitions on bottom/height/
+      max-width/left) is the same element family: clicking it sets body.listMenu-open-left or -right,
+      grows the bar to a 660px full-height panel, fades the projects-list and resume blocks in,
+      and drops a 4px blinking dot per row (#d74848 for design, #4242dd for the dev ones). Rows use
+      a mix-blend-mode:difference white wipe on hover and .project-images-close-btn tilts on
+      --rx/--ry CSS vars under perspective:1000.
+    seen: "yes for the veil (1_load.png is solid black with centred white text vs the grey scene in 2_mouse.png); the open list panel itself is read from CSS/JS only - guess"
+fonts:
+  - "Brockmann (self-hosted /font/brockmann-regular + brockmann-medium woff2, weights 400/500, font-display swap)"
+  - "system fallback stack (-apple-system, Segoe UI, Helvetica Neue, sans-serif)"
+  - "logo is an SVG (/laxspace-logo.svg), not a font"
+palette:
+  - "#cbcbcb"
+  - "#000000"
+  - "#ffffff"
+  - "#d74848"
+  - "#4242dd"
+recipe_ideas:
+  - Draw-to-grow ribbon: pointer path -> de-kink -> CatmullRomCurve3 -> hand-built BufferGeometry with arc-length UVs and DynamicDrawUsage, so the printed texture tiles along a growing tape.
+  - Rewind a generated path by keeping the full sampled curve and rebuilding geometry from its first k points; show the state in a monospace HUD (Points / FPS / key hints) instead of hiding it.
+  - One-shot glitch: WebGLRenderTarget + full-screen RawShaderMaterial quad (shake, RGB split, band masks) armed for ~1s on an event, not a standing post chain.
+  - Fold the whole index into a 7px footer rule: same bar that the intro veil collapses into expands to a panel with a mix-blend-mode:difference row wipe.
+notes: >-
+  Headless probe did render the WebGL2 scene, but slowly - the site's own HUD read FPS 000003 /
+  000004, so 1_load.png is still the black intro veil mid-collapse and some film frames read as
+  half-painted white; do not read that as the real first paint. info.json's loose lib matches are
+  partly false: there is no curtains.js and no hls.js (the "shaders"/"postprocessing"/"hls video" hits
+  are our own RawShaderMaterial strings and a plain <video> with /Sandbox.webm, autoplay off), and
+  the two "webgpu" hits are three.js' WebGPUCoordinateSystem constant - the site is WebGL2 only, no
+  WebGPU. The page is exactly one viewport (probe height 900, body overflow hidden): wheel/scroll
+  feeds the drawing, it does not scroll a document. The 3D is capability-gated - UA mobile check,
+  navigator.deviceMemory < 4, hardwareConcurrency < 4, and WEBGL_debug_renderer_info matching
+  Mali/PowerVR/Adreno/Intel UHD drop a low-power flag - worth copying before anything else. "View
+  My Sandbox" opens https://www.designrigs.com in a new tab via window.open plus a gtag event; /resume,
+  /works and /sandbox 404 as URLs (the resume/awards content lives inside the list-mode overlay, CSS and
+  resume.png preloaded). Mobile: <=650px kills the footer words, the HUD and the grid, and the bar goes
+  transparent.

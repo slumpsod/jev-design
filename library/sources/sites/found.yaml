@@ -1,0 +1,118 @@
+id: found
+name: Found - the curiosity cabinet
+url: https://found.runable.site
+kind: portfolio
+licence: All rights reserved (live site)
+use: study
+stack:
+  - Preact 2 (minified inline in found.html; info.json lists no libs because the app sits inside an iframe)
+  - three.js r160 (lens canvas carries data-engine="three.js r160" - seen live)
+  - html2canvas 1.4.1 (feeds the lens snapshot; shipped as a base64+gzip text blob)
+  - "@pmndrs/vanilla glass material (claimed in the site's own code comment, unverifiable in the minified blob - guess)"
+  - Google Fonts Inter (info.json hosts fonts.googleapis.com + fonts.gstatic.com)
+look: >-
+  One screen of flat electric blue (#1129e2) holding a single huge lowercase white
+  "found" with a handful of photographed keepsakes tilted around it, plus
+  a Spotify-like card that says LIVE; everything else is white Inter with negative
+  tracking - tiny nav links, key-cap legends bottom right, one red dot. Museum-catalogue
+  calm over a hands-on toy.
+techniques:
+  - name: cursor-following spider that weaves silk on the page
+    trigger: mouse
+    how: >-
+      one full-viewport canvas in a pointer-events:none .web-layer; the spider's constructor
+      takes an options bag (anchorEvery 120, maxThreads 140, snapDistance 70, speed, silkColor,
+      jumpOnClick, clearOnDelete, sleepAfter, nudgeImages, catchFly) and the page itself marks
+      the things silk can grab with [data-web-anchor] (wordmark, nav links, photos, folder covers)
+      and the controls with [data-no-spider]; a photographic jumping-spider sprite is sliced into
+      mirrored halves so its legs step, it hangs from one silk line, pounces on click and
+      sleeps (little z-z) when idle.
+    seen: >-
+      yes - the spider and its single thread in 2_mouse/3_mouse2 and on the live site; the
+      anchor/pounce/clear rules read from the source.
+  - name: the DOM re-rasterised as physical geometry for the canvas
+    trigger: mouse
+    how: >-
+      offscreen canvases snapshot the real page for collision work - getComputedStyle font plus
+      Range/measureText per-glyph boxes and fillText for the words, drawImage + getImageData alpha
+      masks for the photos - so silk threads hit-test against letters and pictures; the giant
+      "found" is then split into spans across two layers (.frame below the canvas, .over above
+      it, with color:transparent .ghost spans) so the silk passes in front of "f" and "und" and
+      behind the "o".
+    seen: >-
+      yes for the two layers and the ghost spans (in the live DOM and CSS); the glyph/image alpha
+      masks are read from source - the actual front/back weave I could not settle from stills.
+  - name: magnifier that photographs the DOM, refracted in three.js
+    trigger: click (cursor-mode radio) then mouse drag; + and - resize it
+    how: >-
+      html2canvas snapshots the page (ignoreElements drops .web-layer and .archive), the archive
+      items are then drawn on top of that snapshot so their motion is visible through the glass,
+      and a fullscreen canvas renders a MeshPhysicalMaterial glass lens (ior 1.2, thickness 1.2,
+      chromaticAberration .02, temporalDistortion, samples 6) lit by a PMREM environment at
+      fov 15. Both libraries are hidden as base64+gzip <script> blobs (lib-h2c, lib-lens) decoded
+      with atob + DecompressionStream only when the "lens" radio is picked.
+    seen: >-
+      yes - I toggled lens on the live site and got the round refracting lens over the pink card
+      plus the data-engine="three.js r160" canvas.
+  - name: one Figma frame scaled to any viewport by a single variable
+    trigger: load / resize
+    how: >-
+      :root sets --u = min(100vw/2000, 100dvh/1125) for a 2000x1125 Figma frame; positions are
+      vw/dvh fractions of that frame and every size is calc(N * var(--u)); portrait phones re-declare
+      --u and restack the composition, nav links vanish under 1100px width, .mug/.ibook drop out
+      on short viewports, and (hover: none) and (pointer: coarse) swaps the keyboard legend for
+      touch hints.
+    seen: yes - CSS read, same composition at 1440x900 (probe) and 1280x900 (live).
+  - name: folder grid that drags with inertia
+    trigger: drag / click
+    how: >-
+      one CSS grid, 8 columns with fractional weights (333fr 338fr ...) over 5 rows, moved purely
+      by --gx/--gy translate, transition transform 0.8s cubic-bezier(.2,.8,.2,1) and transition:none
+      while it is being dragged; each cell crossfades a folder photo into the object plus caption
+      through --p (opacity calc(1 - var(--p))) and raises its own z-index, and duplicate cells are
+      aria-hidden decoys.
+    seen: >-
+      yes for the page (#archive loaded, folder labels listed); the throw-and-ease motion is read
+      from the CSS, not observed.
+  - name: live radio pretending to be a player card
+    trigger: load / click
+    how: >-
+      a fake Spotify card (var(--glass) fill, backdrop-filter blur, inset hairline shadow) streams
+      Soma FM endpoints ice1.somafm.com/groovesalad-128-mp3 (plus Lush and Drone Zone) through an
+      Audio element, with a pulsing #ff5a5a LIVE dot and a flowing linear-gradient track bar, all
+      gated behind prefers-reduced-motion.
+    seen: yes - the card with LIVE / Groove Salad is in every screenshot; the stream URLs from source.
+fonts:
+  - Inter 400/500/600 via Google Fonts
+  - "fallback: system-ui, -apple-system, Segoe UI, sans-serif"
+  - info.json only caught ui-sans-serif (the wrapper's computed body font, not the app's)
+palette:
+  - "#1129e2 field blue (CSS --blue, exact in the screenshots)"
+  - "#ffffff ink (every word, icon and thread)"
+  - "#293fe5 glass card sitting over the blue"
+  - "#5e6eeb archive grid lines"
+  - "#ff5a5a LIVE dot (the only non-blue accent)"
+recipe_ideas:
+  - cursor spider on a canvas layer - silk lines anchored to [data-web-anchor] elements, one thread
+    every 120px of pointer travel, click to pounce, Del/Backspace to clear
+  - glass magnifier over your own DOM - html2canvas snapshot into a three.js MeshPhysicalMaterial
+    lens, with both libs behind base64+gzip so they cost nothing until the mode is chosen
+  - a single --u scale variable plus vw/dvh positions so one absolutely-positioned composition fits
+    any screen, with its own stacked phone layout and the pointer:coarse hint swap
+  - split a headline into spans across two layers so a canvas effect weaves between its letters
+notes: >-
+  The live URL is only a Runable wrapper - an iframe to /found.html plus one JS/CSS bundle -
+  so info.json (libs empty, canvases empty, fonts ui-sans-serif) says nothing about the site:
+  the whole thing is one 2.5 MB self-contained /found.html with inline Preact, 67 inline base64
+  webp photos and inline CSS. Scrolling changed nothing in 4_scroll/5_scroll2 because body is
+  overflow:hidden and .page is exactly 100vw x 100dvh - it is one screen, no scroll page. The
+  shipped build has its stage flags off (__STAGE__ absent, so web/fly/nudge/sleep/catch are all
+  false): there is no actual spider web, no fly and no image nudging - you get one suspension
+  thread and a sleeping spider while the legend still promises "clear the web". Nothing
+  WebGL exists at load, so headless probes see no canvas at all; three.js r160 and html2canvas only
+  appear after the lens radio is clicked, and my Chromium did render the glass lens fine.
+  Third-party calls: Google Fonts, Soma FM mp3 stream, and Runable analytics (runable.js posts to
+  collector.onedollarstats.com and r.lilstts.com). Heavy for a one-screen page - 2.5 MB HTML plus
+  569 KB and 198 KB decoded libraries. CSS and JS comments come back in mangled pseudo-Polish/Czech
+  (builder translation artifact). We read its HTML to identify the stack; use stays study, nothing
+  copied.

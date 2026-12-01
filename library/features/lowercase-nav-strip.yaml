@@ -1,0 +1,123 @@
+id: lowercase-nav-strip
+name: Lowercase nav strip with a cursor-mode radio
+category: navigation
+slots: [nav]
+trigger: click
+what: >-
+  A single-line header on the page colour: a split folder glyph plus a lowercase wordmark at
+  the left, a row of lowercase section links in the middle, and at the right a glass pill
+  radio that switches the page's pointer mode, with search and menu icons. The current section
+  is marked with a hairline strike-through, not a colour.
+how: |
+  A flex row pinned to the top with left and right inset max(16px, 7vw), height 56 design
+  units with a min-height 40px floor, justify space-between (studied values). Order: logo
+  (icon at 53 by 41 units, then the word at 36 units, -0.08em), then the links (22 design
+  units, -0.08em, gap 32 units, white-space nowrap), then a fixed-width icon group of 24-26
+  unit glyphs. The active section gets font-weight 500 plus line-through with
+  text-decoration-thickness 0.06em - a catalogue mark rather than an error - and links to
+  sections that are not built yet are dimmed to ink at 40 percent. The mode switch is a real
+  radio inside a glass pill (background rgba(255,255,255,0.1), backdrop-filter blur 8px, 1px
+  inset ring at 30 percent white, border-radius 999px, 3px padding) whose two options pick
+  between the two cursor features, so the page can be handled two ways from one control. The
+  menu icon opens a full-screen panel rather than a dropdown - fixed inset 0, background the
+  page colour at 86 percent plus a backdrop blur, centred column, 40px gap between entries,
+  safe-area padding top and bottom, links inside struck through on hover - and the panel
+  closes on Escape or on its own icon. Focus visibility is deliberately loud on this page:
+  2px solid ink outlines with 4px offset and 4px radius on links and the logo, 2px offset on
+  icon buttons, 999px radius on the pill. Under 1100px width the link row is display:none (the
+  logo, pill and icons survive), and in portrait the whole row moves to top 16px with
+  safe-area-inset-top added, logo sized 140 by 40px and icons 24px, because the composition
+  below it is already crowded.
+knobs:
+  - name: links
+    type: string
+    default: "five or six lowercase section names"
+    effect: the section row; one short word each
+  - name: link-size
+    type: number
+    default: 22
+    range: [12, 30]
+    unit: design-units
+    effect: nav type size (about 16px at 1440px wide on the studied frame)
+  - name: link-tracking
+    type: number
+    default: -0.08
+    range: [-0.12, 0]
+    unit: em
+    effect: negative tracking that matches the headline's voice
+  - name: link-gap
+    type: number
+    default: 32
+    range: [12, 64]
+    unit: design-units
+    effect: spacing between links
+  - name: current-section-mark
+    type: enum
+    options: [strike-through, underline, weight-only, colour]
+    default: strike-through
+    effect: how "you are here" is shown without changing colour
+  - name: strike-thickness
+    type: number
+    default: 0.06
+    range: [0.02, 0.12]
+    unit: em
+    effect: hairline weight of the strike
+  - name: dim-unbuilt
+    type: bool
+    default: true
+    effect: links to unbuilt sections go to ink at 40 percent rather than disappearing
+  - name: mode-radio
+    type: enum
+    options: [two-options, three-options, none]
+    default: two-options
+    effect: how many cursor modes the pill exposes, and their labels
+  - name: pill-style
+    type: string
+    default: "fill 10 percent white, blur 8px, 1px ring at 30 percent, radius 999px"
+    effect: the glass treatment of the pill
+  - name: menu-icon
+    type: enum
+    options: [full-screen-panel, dropdown, none]
+    default: full-screen-panel
+    effect: how the menu opens; panel alpha 0.86 of the page colour with a blur
+  - name: hide-links-under
+    type: number
+    default: 1100
+    range: [600, 1400]
+    unit: px
+    effect: width below which the section row is dropped
+  - name: icon-size
+    type: number
+    default: 24
+    range: [16, 40]
+    unit: design-units
+    effect: search and menu glyph size, with a 32px floor on small screens
+  - name: focus-ring
+    type: string
+    default: "2px solid ink, offset 4px, radius 4px"
+    effect: keyboard focus, the loudest thing in the header
+  - name: safe-area
+    type: bool
+    default: true
+    effect: add env(safe-area-inset-*) to the row and to the menu panel
+  - name: hit-area
+    type: number
+    default: 40
+    range: [32, 64]
+    unit: px
+    effect: minimum touch target for links and icon buttons (the studied nav row floors at 40px, its menu button is max(32px, 40 units))
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the studied build puts the menu open and item animations (a fade plus a 14px rise) inside a
+    reduced-motion block, and carries a rule group its own comment describes as "nav effects
+    vanish, plain cursor, spider and lens do not react" - cursor default forced on the header,
+    panel and modal, cursor pointer restored on their links, buttons and radios. Copy that
+    intent - no fade-in, no pointer-reactive decoration, controls still obviously clickable -
+    and let the mode radio list only the modes that still work
+  touch: links are hidden in portrait on the studied page - keep the logo, the pill and the icons, and give the radio 44px targets
+  no_webgl: drop any WebGL-only option from the mode radio
+seen_in: [found]
+related: [strike-through-link-hover, keycap-hint-legend, spider-silk-weaver, glass-dom-magnifier]
+status: described

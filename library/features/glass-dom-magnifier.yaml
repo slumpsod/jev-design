@@ -1,0 +1,121 @@
+id: glass-dom-magnifier
+name: Glass lens that magnifies a snapshot of your own page
+category: 3d
+slots: [cursor]
+trigger: click
+what: >-
+  A round glass lens that follows the pointer and shows a refracted live photograph of
+  the page itself: not a copy of the artwork, but the DOM rasterised once and pushed
+  through a three.js glass material, so words bend and the layer you want moving keeps
+  moving under the glass.
+how: |
+  The mode is chosen by a radio in the header (the studied page toggled between spider and
+  lens), and only then are the two heavy libraries fetched. First snapshot: html2canvas
+  renders the live page into one image, ignoring the cursor-effect layer; the pieces you
+  want alive under the glass (the studied page redrew its archive grid) are drawn back on
+  top of that snapshot afterwards, which is why the lens parallax reads as real depth.
+  Then a full-screen canvas (the studied lens canvas carried the three.js r160 engine tag)
+  draws the page texture through one MeshPhysicalMaterial: ior 1.2, thickness 1.2,
+  chromaticAberration 0.02, temporalDistortion on, samples 6, camera fov 15, with a small
+  PMREM environment map so the rim catches a highlight. Whether temporalDistortion is switched on
+  in the shipped build is a guess - it is only visible in the minified blob, so treat it as a knob
+  worth trying. The lens circle is a UV mask centred
+  on the pointer, so magnification and colour fringing happen only inside it; + and - keys
+  change its radius and the page shows a glass pill at the bottom centre with the two keys
+  drawn on it. Both libraries ship as base64 + gzip text in the document and are decoded with
+  atob + DecompressionStream on demand (decoded sizes in the studied build were 569 KB and
+  198 KB), so a design that never picks this mode pays nothing for it.
+knobs:
+  - name: lens-radius
+    type: number
+    default: 110
+    range: [30, 400]
+    unit: px
+    effect: size of the loupe; the studied page let + and - resize it live
+  - name: resize-keys
+    type: string
+    default: "+ / -"
+    effect: which keys grow and shrink the lens, mirrored in the on-screen hint pill
+  - name: shape
+    type: enum
+    options: [circle, rounded-square, blob]
+    default: circle
+    effect: the UV mask shape
+  - name: magnification
+    type: number
+    default: 1.6
+    range: [1.05, 4]
+    unit: factor
+    effect: how much the snapshot is scaled inside the lens (our suggested default, not the source's)
+  - name: ior
+    type: number
+    default: 1.2
+    range: [1, 1.9]
+    effect: refraction strength of the glass material
+  - name: thickness
+    type: number
+    default: 1.2
+    range: [0.1, 4]
+    effect: how deep the glass block reads
+  - name: chromatic-aberration
+    type: number
+    default: 0.02
+    range: [0, 0.12]
+    effect: colour fringing at the edge of the lens
+  - name: temporal-distortion
+    type: bool
+    default: true
+    effect: makes the refraction shimmer slowly, so the glass feels wet
+  - name: samples
+    type: number
+    default: 6
+    range: [1, 16]
+    effect: antialiasing / refraction samples; the main cost dial
+  - name: camera-fov
+    type: number
+    default: 15
+    range: [5, 60]
+    unit: degrees
+    effect: perspective flattening of the snapshot under the lens
+  - name: environment
+    type: enum
+    options: [none, pmrem-studio, page-colour]
+    default: pmrem-studio
+    effect: what lights the rim of the glass
+  - name: glass-tint
+    type: color
+    default: "#ffffff"
+    effect: attenuation colour inside the glass; white keeps the page colours honest
+  - name: follow-lag
+    type: number
+    default: 0.12
+    range: [0, 0.4]
+    unit: seconds
+    effect: easing between pointer and lens centre, so the glass has weight
+  - name: snapshot-scope
+    type: string
+    default: the whole page except the cursor-effect layer
+    effect: what html2canvas rasterises; narrower scopes are cheaper and hide menus
+  - name: redraw-on-top
+    type: string
+    default: the archive grid (it parallaxes opposite the pointer, studied)
+    effect: layers redrawn over the snapshot so they still move under the glass
+  - name: lazy-decode
+    type: bool
+    default: true
+    effect: ship both libraries as base64 + gzip blobs and decode them only when the mode is chosen
+  - name: show-hint-pill
+    type: bool
+    default: true
+    effect: the fixed bottom-centre glass pill that explains the + and - keys
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: html2canvas, licence: "MIT (per its own package; not yet listed in library/sources/tools.yaml)", use: install}
+cost: heavy
+fallbacks:
+  reduced_motion: the studied build refuses this mode outright (default cursor, lens inactive); if you want it, freeze the snapshot and disable temporalDistortion plus follow-lag so the glass only follows taps
+  touch: drag moves the lens, the hint pill hides under (pointer coarse) and the resize keys become pinch or two on-screen buttons
+  no_webgl: no lens at all - fall back to a clipped, scaled copy of the snapshot behind a CSS circle, or drop the mode from the radio
+seen_in: [found]
+related: [spider-silk-weaver, inertia-drag-archive-grid, lowercase-nav-strip]
+status: described

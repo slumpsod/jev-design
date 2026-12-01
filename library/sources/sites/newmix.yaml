@@ -1,0 +1,109 @@
+id: newmix
+name: newmix
+url: https://newmixcoffee.com/en
+kind: brand
+licence: All rights reserved (live site)
+use: study
+stack:
+  - Next.js (Turbopack build - /_next/static/immutable/chunks/* with globalThis.TURBOPACK, /_next/image
+    srcset, React .jsx compiled; no __NEXT_DATA__ global in this build)
+  - three.js r161 (window.__THREE__="161", WebGLRenderer / webgl2 canvas; bundled with the hero engine
+    in one 798 KB chunk)
+  - GSAP + ScrollTrigger + Observer (registerPlugin; timelines, scrub tweens)
+  - Lenis (VirtualScroll wheel/touch emitter; info.json libs list "lenis")
+  - Tailwind utility classes + next/image (data-nimg, srcset, blur placeholder SVG)
+  - rrweb + Amplitude + GA (session replay/analytics, not design)
+look: >-
+  Pure black stage, pure white type: a fixed 72px/80px header (wordmark left; Products
+  Projects Stores Contact Behind + a KOR/ENG/JPN/CHN/TWN switcher right) over a full-viewport
+  point-cloud wordmark. Scroll hands off to an off-white #f5f5f5 editorial column - centred
+  single column, black-and-white photography, small SF Pro labels, inline-SVG line
+  connectors - then back to black for stores, contact and a footer video. Monochrome and
+  gallery-quiet; colour exists only inside the photographs.
+techniques:
+  - name: drag-to-mix point-cloud wordmark
+    trigger: mouse
+    how: >-
+      three.js Points whose built-in material is patched with onBeforeCompile: the app injects
+      "attribute float aAlpha / varying vAlpha" and "uniform float uColorMix" into the shader chunks
+      and rewrites gl_FragColor.rgb, with size = (0.5|0.8) * min(devicePixelRatio, 2), sizeAttenuation
+      false, depthWrite false. The physics is CPU-side: each particle is a JS object with
+      x/y/xv/yv plus a neighbour grid node carrying "pressure", and a mode table in the code
+      (random, wind, spiral, wave, windGather, waveReveal, breath, layeredWind, combined)
+      damps pointer motion into force, so dragging shears the cloud like fluid. The site ships a
+      "Drag to mix" label with a handle icon as the affordance, and an exponential-lerp tween
+      class of its own rather than GSAP for this loop.
+    seen: yes (2_mouse.png / 3_mouse2.png show the cloud sheared into a stretched wedge after mouse moves)
+  - name: logo-to-word morph driven by one progress value
+    trigger: scroll
+    how: >-
+      Glyph outlines are hard-coded SVG path arrays in the bundle (the wordmark's "M64.86 12.36..."
+      paths and long word-glyph paths) sampled to point positions after "await document.fonts.ready";
+      every particle keeps logoX/logoY and textX/textY and is written as
+      ox = logoX + (textX - logoX) * morphProgress, with scatterRefIdx/scatterOffsetX to jitter
+      whole letters. One GSAP tween on the incoming panel (yPercent 100 -> 0, power3.out) has an
+      onUpdate that feeds setMorphProgress(ratio), setColorMixTarget(ratio) and setWhiteBgYOffset(...)
+      at once, so the WebGL cloud reshapes and lerps white -> black through uColorMix while the DOM
+      element's colour is lerped in the same frame (style.color = rgb(n,n,n), n = 255*(1-uColorMix)).
+    seen: yes (the particle field in 2_mouse.png spells letters, and the screenshots step black -> #f5f5f5)
+  - name: sticky full-screen hero wiped by clip-path over a fixed inner scrollport
+    trigger: scroll
+    how: >-
+      The hero is "features-hero-wrapper bg-black" > "features-hero-clip sticky top-0 w-screen h-dvh
+      overflow-hidden" with style clipPath: inset(0 0% 0 0%), animated by setupFeaturesHeroParallax
+      ({wrapper, clipEl, imgEl}, {gsap, ScrollTrigger, scroller}), which also sets the wrapper height.
+      The rest of the page lives in a separate scroller: "fixed left-0 right-0 bottom-0 top-[72px]
+      lg:top-20 overflow-y-auto scrollbar-hide" with overscroll-behavior-y:contain and visibility:hidden
+      until the transition runs - so the wheel never moves document scroll, the header stays pinned, and
+      Lenis/VirtualScroll plus onWheel / onIndicatorClick (the bottom chevron, touch-action: pan-y) fire
+      the section change; the same tween reversed plays it backwards.
+    seen: yes (4_scroll.png and 5_scroll2.png still show the header pinned at the top of deeper sections)
+  - name: scattered photo gallery with per-item lateral parallax
+    trigger: scroll
+    how: >-
+      setupGalleryParallax(document.querySelectorAll(".gallery-item"), {gsap, ScrollTrigger, scroller})
+      over a centred 800/1000px track of 27 items (width 65%, aspectRatio 16/9) where each item carries
+      a CSS var --offset-x (-15% .. 18%) and data-max-x (16 .. 25), will-change: transform, clip-path
+      and clipPath: inset(-1px 20% ...); the section is pulled up over the hero with mt-[-55vh]
+      lg:mt-[-20vh] and a scroll progress scrub tweens x/y with duration .35, ease "none" (1:1 scrub).
+    seen: yes (markup + function name in the bundle; the per-item sideways motion is inferred from the vars)
+  - name: SVG line-draw reveal with a tangent-following arrow and staggered word labels
+    trigger: scroll
+    how: >-
+      The connector is an inline SVG path (.newmix-line-path) reset to strokeDasharray "0 9999" and
+      tweened open; the arrow head is placed by getTotalLength()/getPointAtLength() - the angle
+      180*atan2 of the last two path samples, written as rotate(a-90, x, y) - so the head always points
+      along the drawn line. In the same SVG, five <text> labels (coffee, kculture, life, journeys,
+      rituals) start at opacity 0 and rise staggered, then a PNG slogan (StartWithMix.png) cross-fades
+      in as the "final" raster of the same lockup.
+    seen: yes (4_scroll.png shows the vertical dashed line dropping from the wordmark into the photo)
+fonts:
+  - "SF Pro / SF Pro Display (self-hosted /font/SF-Pro-Subset.woff2, applied as inline font-family with -apple-system fallback)"
+  - "Pretendard Variable (/font/PretendardVariable.woff2) for the Korean locale"
+palette:
+  - "#000000"
+  - "#FFFFFF"
+  - "#F5F5F5"
+  - "#1A1A1A"
+  - "#A4A4A4"
+recipe_ideas:
+  - "Point-cloud type: sample glyph path data to points, push Float32 positions + an aAlpha attribute into three.js Points, and patch PointsMaterial with onBeforeCompile for per-point alpha plus one uColorMix uniform."
+  - "One number, three consumers: a single scroll tween's onUpdate drives morph progress, a shader colour uniform and a DOM element's color, so WebGL and HTML invert together mid-transition."
+  - "Chaptered page without document scroll: sticky h-dvh hero clipped with clip-path inset over a fixed overflow-y-auto inner scroller, wheel + a chevron click advancing sections with a reversed tween."
+  - "Scattered grid parallax: per-item --offset-x / data-max-x CSS vars, clip-path reveal and a 1:1 ScrollTrigger scrub, plus strokeDasharray line-draw whose arrow head is rotated from the path tangent."
+notes: >-
+  1_load.png is pure black - the engine waits on document.fonts.ready plus a 50 ms delay and then
+  runs an entrance tween, and the content scroller starts visibility:hidden, so an untouched
+  headless capture shows nothing; the point cloud is only there from 2_mouse.png onward (headless
+  WebGL is software-rendered, so treat the first frame as un-rendered, not as an empty design). No
+  WebGPU: the bundle has no WebGPURenderer, and the probe's "webgpu"/"curtains/shaders" hits are
+  three.js's own shader chunks - the app patches one material with onBeforeCompile and nothing else.
+  The particle simulation is CPU-side, so main-thread cost scales with particle count; the render
+  loop is deliberately parked when currentSection === "white" (render once, clear, return) and
+  resumed via resumeLoop()/disposed on section change. Heavy page: one 798 KB chunk (three.js + engine),
+  a 2160x1440 hero webp, 13 preloaded gallery webp and five autoplay mp4s (BrandStory_1/2,
+  contact_po, Footer_animation_mobile/desktop), plus rrweb session replay, Amplitude and GA - 140
+  requests. Marquee rows tilt +/-30 degrees and scale 1.2 on hover only under (hover: hover); five
+  locales (KOR ENG JPN CHN TWN) are language classes on the same DOM (lang-en:, lang-ko: variants),
+  and the mirrored "new/mix" wordplay is carried in copy ("Nothing is new"), not in a CSS flip -
+  I found no flip class on the header wordmark.

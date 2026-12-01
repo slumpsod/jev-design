@@ -1,0 +1,72 @@
+id: rohith
+name: "Rohith Manikkoth"
+url: https://rohithmanikkoth.framer.website
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "Framer (framer.website; site id 2GgMZ8XFnMoksB8cHClEgo, hosts api.framer.com, events.framer.com, framerusercontent.com)"
+  - "Framer runtime chunks: framer.C72ty6QO.mjs, motion.CpEyVhRm.mjs (parallax/appear/hover engine), react.Bsb94rMg.mjs, shared-lib.B9BRsry4.mjs, script_main.DAb5b0PX.mjs"
+  - "Framer components in use: parallax background layers, loop/marquee component (speed, hoverFactor, fadeContent/fadeAlpha), Enum variant component with hover states, tiled background (grain) component"
+  - "no GSAP, no Lenis, no three.js/WebGPU, no canvas, no video anywhere in the site's 10 script chunks (info.json libs ['lenis'] is a false positive)"
+look: "Near-black (#050505) one-page portfolio with no hero headline at all: the hero is a hand-drawn cluttered-studio illustration seen through a cream window frame set in a dark brick wall, then a dot-matrix pixel-font marquee line, a 'Works' list of dark cards with grey Metropolis text, and an illustrated traffic light whose lamps are the social links. Mood: dark, sketchy, zine-like; one red accent (#D62222) on cream and grey type."
+techniques:
+  - name: "Multi-layer parallax illustration inside a fixed frame"
+    trigger: "scroll"
+    how: "The scene is ~13 stacked full-bleed transparent PNGs, all 4614x2133 (fit: fill, so they overhang a 1440-wide viewport), each one a Framer background node with __framer__parallaxTransformEnabled: true and its own __framer__speed in px of travel per unit of scroll: art/bg r/bg l 30, Chunky dunky/zz 35, bed/ra 45, bb/white eye/rithu/right/left/me 70, Sticker 95. Each image is emitted twice (background offsets 0 and -11/-34) so a layer can travel without exposing an edge, and the brick wall + cream window frame are a separate static background - only the interior layers move, so the room slides inside a fixed cut-out. The layer names in the page tree are the author's: bg r, bg l, Chunky dunky, zz, bed, ra, bb, white eye, rithu, right, left, me, Sticker."
+    seen: "yes - measured live: after 12 ArrowDown the brick strip (x 0-160) is pixel-identical at dy=0 while the window interior shifts by tens of px, and 4_scroll.png shows the traffic-light layers at a different offset"
+  - name: "Endless marquee line in a dot-matrix pixel font"
+    trigger: "time"
+    how: "Framer's loop component holds one slot with the line '      Dealing with the designer and artist inside      : ' in Nothing Font (5x7) Regular, 31px, rgb(227,227,227), and scrolls it at speed: 90 with the slots tiled so the line repeats off both edges; its exposed params are hoverFactor ('Slows down the speed while you are hovering') plus fadeContent/fadeAlpha for the edge fade. The Framer placeholder text 'Add layers or components to infinitely loop on your page.' is still in the DOM, so the loop is the stock component with defaults mostly left in place."
+    seen: "yes - probe 4_scroll.png and 5_scroll2.png show the same line horizontally offset by ~121 px (measured by rolling the band and minimising the pixel difference), i.e. it moves on its own, not with scroll"
+  - name: "Hover switches a project card between named big/small variants (spring, not tween)"
+    trigger: "hover"
+    how: "The Works block is one Framer Enum component (class framer-Msm2u, cursor: pointer, 769x299) with 6 variants the author named 'boat big', 'boAt small', 'DO big', 'Do small', 'MOuntain dew', 'Variant 6', and explicitInter: true; three of them are flagged {hover: true} in the page tree, and the compiled CSS re-places the two card images on the hover state ('.framer-Msm2u.framer-v-nclzsw.hover .framer-7y92ln{height:unset;bottom:-4px;width:442px;top:-143px;right:-113px}', '.framer-v-ngt4t9.hover .framer-19vbwju{height:343px;left:-61px}'). Motion is spring-driven ({damping: 60, mass: 1, stiffness: 500}, and {damping: 30, stiffness: 400} for a scale 1.02 nudge). The project title is the same component re-texted per variant - 'boAt' / 'Mountain Dew' / 'Common Ground' at 30px or 26px Metropolis Bold, letter-spacing -0.04em, with the red 'A' as a span in rgb(214,34,34)."
+    seen: "yes in the site's own CSS and page tree (hover classes, variant names, springs); I deliberately never hovered/clicked a card, since each card links to /boAt, /Dailyobjects or /Mountan-Dew"
+  - name: "Grain overlay + gradient masks so the art melts into the black"
+    trigger: "load"
+    how: "A 'bg noice' div tiles one 256x256 noise PNG (fit: tile, backgroundSize: 0.52) in six stacked segments along the page (y 1492 + 0, 1194, 2702, 4210, 5718, 7226), so the grain survives a long scroll instead of being one stretched layer. Above it sit full-width gradient overlays that dissolve section edges into the page colour: 'linear-gradient(#050505 0%, #59595900 100%)' 167px at the top and a 325px band at y 1179 'linear-gradient(#59595900, #00000026 30%, #03030387 67%, #050505 100%)'. Colour comes from 4 lit blobs, not from the art: radial-gradient divs at opacity .04-.05 with border-radius 1088px in pink #e04c5b, green #32ad38 and white. mix-blend-mode: multiply is used on one small 45x43 layer."
+    seen: "yes - rendered background reads ~#070707 though the body colour is rgb(5,5,5), the traffic light and its pole fade to pure black in 4_scroll.png, and a faint glow is visible around the 'Works' heading"
+  - name: "Social links drawn as a traffic light, not as a row of icons"
+    trigger: "hover / click"
+    how: "One illustration (a hand-drawn signal on a tagged, graffiti'd pole) carries three <a> hit-areas over the lamp lenses; browser.elements() at the bottom of the page lists exactly three link targets there - instagram.com/rohiith.ra, behance.net/rohithm1, linkedin.com/in/rohith-manikkoth-... - and the lamp glyphs (Instagram / Behance 'Be' / LinkedIn 'in') are painted into the artwork, so the 'icon set' is line art at ~#3FA394 with red/amber/green lenses."
+    seen: "yes - in 4_scroll.png / 5_scroll2.png and as live link targets"
+  - name: "Scroll-into-view appear/exit with staggered scale steps"
+    trigger: "scroll"
+    how: "Framer's motion engine attaches enter/exit state objects to blocks (opacity .001 -> 1, scale steps 1.015 / 1.04 / 1.06 / 1.08 / 1.2, transformPerspective 1054-1200, threshold: 0.5, delay 0 or 0.1, duration .6-.8, ease [.44, 0, .56, 1]), driven by IntersectionObserver in motion.CpEyVhRm.mjs; the stacked scale values are the same layer group entering one after another."
+    seen: "guess - the state objects and observers are in the DOM/scripts, but no capture caught an element mid-animation"
+fonts:
+  - ""Nothing Font (5x7) Regular" (dot-matrix/pixel face, woff2 from framerusercontent, used for the marquee, 'Works' and nav; 22-31px)"
+  - ""Metropolis Bold" (project titles, letter-spacing -0.04em)"
+  - ""Metropolis Semi Bold", "Metropolis Medium", "Metropolis Regular" (also @font-face'd; body copy 17px)"
+  - "Inter / Inter Placeholder (Framer default fallback in the base CSS)"
+palette:
+  - "#050505"
+  - "#E3E3E3"
+  - "#ABABAB"
+  - "#D62222"
+  - "#D5CEBC"
+recipe_ideas:
+  - "Fixed-frame parallax: keep the border/props as a static layer, then scroll N transparent PNG scene layers at per-layer px-per-scroll speeds (30 -> 95), each image duplicated with a small negative offset so it can travel edgeless."
+  - "Pixel-font marquee with hoverFactor: one repeated line translated at a constant px/s, both ends masked with a gradient fade, and the speed lerped down while the pointer is over it."
+  - "One component, many named big/small variants: swap the variant on pointerenter and animate with a spring (stiffness 500, damping 60) rather than a CSS transition, so a gallery item 'pops' like the author's card."
+  - "Melt art into the page colour: tile a 256px grain PNG in segments along long dark sections, then cover section seams with full-width linear-gradient overlays and 4-5% radial colour blobs."
+notes: >-
+  Headless caveat: info.json reports no canvases, no videos, no cursor elements and
+  no headings (the page has no DOM headings - all text is Framer div/p nodes), and
+  1_load.png / 2_mouse.png / 3_mouse2.png are byte-identical: mouse movement does
+  nothing here, there is no cursor follower; the interactivity is scroll + hover.
+  The probe's libs: ["lenis"] is a false positive - 'lenis' appears in none of the
+  10 script chunks (nor do three/gsap/WebGL/GLSL), Framer handles its own scroll
+  easing. Content is client-rendered: the served body is just '<div id="main" data-framer-no-content>',
+  so the whole layout - layer names, parallax speeds, variant names, hover rules - had to
+  be read out of the site's framerusercontent .mjs page-tree chunks and the 94 KB inline CSS,
+  not from the HTML. Heavy for a portfolio: ~13 background PNGs at 4614x2133 plus a
+  4614x5589 sticker layer, 55 requests, page height 3843 px at 1440x900; no GPU/WebGL
+  requirement at all, so it renders fine headless. Oddities: a hidden <header> named
+  "Baaki" (class ... hidden-182i9l9), author layer names that are inside jokes (Chunky dunky,
+  zz, rithu, bg noice), the Framer marquee placeholder text still left in the DOM,
+  and sub-pages /about /boAt /Dailyobjects /Mountan-Dew reached only from the cards
+  and an 'About / Contact' nav link. Meta: title "Rohith Manikkoth",
+  description "Artist or Designer ? don't know. I don't like a tag, that's for sure."
+  The 'Made in Framer' badge sits bottom-right in every capture (default, can be hidden).

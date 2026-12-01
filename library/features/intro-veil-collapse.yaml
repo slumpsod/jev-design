@@ -1,0 +1,104 @@
+id: intro-veil-collapse
+name: Intro veil that collapses into the page rule
+category: transition
+slots: [loader]
+trigger: load
+what: >-
+  The page opens on a solid panel with one letterspaced line dead centre. The panel
+  then shrinks to a thin band pinned to the bottom edge and wipes itself out to nothing,
+  so the intro appears to become the page's own rule instead of an overlay that goes away.
+how: |
+  One fixed element above everything, in the inverse of the page colours (a dark field,
+  a light line of uppercase letterspaced text centred in it). Nothing is animated
+  until a class flips on the body element once the scene behind is ready; that flip
+  is the gate, so the veil never collapses onto an unfinished page. Two keyframe sets
+  run in order and the second is delayed by about 3 seconds: first the element is
+  resized from the full viewport to a short band anchored bottom-centre while the label
+  scales and fades, then a second set takes that band to zero height at the same moment
+  the main content is let in. The band's resting geometry - height, anchor, colour -
+  should be identical to the footer rule of the composition, and the studied page really
+  does use one element family for the veil, the band and the bottom bar, which is why
+  the handoff reads as one object travelling rather than two crossfades. Keep pointer-events
+  off the veil and drop it out of the layer stack when it is gone, so a visitor who
+  clicks early hits the scene and not an invisible sheet. If the composition also has
+  an intro glitch, arm the burst at the frame the veil finishes collapsing: the two
+  together are a door opening, in that order.
+knobs:
+  - name: veil-colour
+    type: color
+    default: "#000000"
+    effect: the panel over the page field; the studied page is black on a warm grey scene
+  - name: label-colour
+    type: color
+    default: "#ffffff"
+    effect: the single line of text inside the panel
+  - name: label
+    type: string
+    default: "one short uppercase line, the site name or an invitation, never a sentence"
+    effect: the only copy on the veil; it is read once, so make it the page's voice
+  - name: label-tracking
+    type: number
+    default: 0.3
+    range: [0.05, 0.6]
+    unit: em
+    effect: letterspacing wide enough that the line reads as a plate, not a headline
+  - name: label-size
+    type: number
+    default: 12
+    range: [9, 28]
+    unit: px
+    effect: the veil line is a small marks-level label, not display type
+  - name: hold-time
+    type: number
+    default: 3
+    range: [0, 8]
+    unit: seconds
+    effect: how long the veil sits before it starts collapsing (studied delay was 3 s)
+  - name: collapse-time
+    type: number
+    default: 0.6
+    range: [0.2, 2]
+    unit: seconds
+    effect: length of the band-to-zero wipe (our suggested default, not read from the source)
+  - name: collapse-easing
+    type: enum
+    options: [ease-in, ease-in-out, "cubic-bezier(.7,0,.3,1)"]
+    default: "cubic-bezier(.7,0,.3,1)"
+    effect: a slow start and a fast exit makes the wipe feel sucked away rather than slid
+  - name: band-height
+    type: number
+    default: 40
+    range: [4, 120]
+    unit: px
+    effect: the intermediate band the veil becomes before it disappears (studied 40 px)
+  - name: band-anchor
+    type: enum
+    options: [bottom-centre, bottom-left, bottom-right, top-centre]
+    default: bottom-centre
+    effect: where the veil lands, which should be where the page rule already lives
+  - name: hands-off-to-rule
+    type: bool
+    default: true
+    effect: share the band with the footer rule so the veil can later expand into an index panel
+  - name: reveal-at
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: fraction of the collapse at which the scene is let in, so the page appears through the closing band
+  - name: replay-on-route
+    type: bool
+    default: false
+    effect: replay the veil between pages; on a one-screen page it is used once
+  - name: once-per-visit
+    type: bool
+    default: true
+    effect: our addition; a returning visitor goes straight to the scene rather than the veil again
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: fade the veil out in about 200 ms with no size animation, or show the page rule only; the label can stay as a brief title card
+  touch: unchanged, and prevent taps landing during the hold by keeping pointer-events none rather than adding a tap target
+  no_webgl: unaffected - pure DOM and CSS, and it is the feature that hides a WebGL hero while it decodes
+seen_in: [laxspace]
+related: [footer-rule-index-drawer, one-shot-glitch-pass]
+status: described

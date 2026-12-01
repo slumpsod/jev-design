@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>strike-through-link-hover — Jev Design demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+  :root {
+    --blue: #1129e2;
+    --white: #fff;
+    --ink: #d2d5db;
+    --strike: var(--ink);
+    --strike-thickness: 0.06em;
+    --step: 0.10;
+    --step-time: 0.15s;
+    --ring: var(--ink);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--blue); color: var(--white);
+    font: 400 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; outline: none; }
+  h1, h2 { margin: 0; font-family: "Geist", system-ui, sans-serif; font-weight: 400; letter-spacing: -0.04em; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 40px; }
+
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+         height: 64px; border-bottom: 1px solid rgba(255,255,255,.18); }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo { font: 500 26px/1 "Geist", sans-serif; letter-spacing: -0.05em; }
+  .nav { display: flex; align-items: center; gap: 30px; font-size: 14px; letter-spacing: -0.015em; }
+  .link { position: relative; color: rgba(255,255,255,.78); text-decoration: none;
+          transition: text-decoration-line 0s linear; }
+  .link:hover, .link:focus-visible { text-decoration: none; }
+  .link:focus-visible { outline: none; }
+  .nav .link { padding: 4px 0; }
+  .nav-link.is-current { font-weight: 500; color: var(--white); }
+  .live { display: inline-flex; align-items: center; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a5a; margin-right: 10px; display: inline-block; }
+
+  .hero { padding: clamp(32px, 6vh, 64px) 0 clamp(40px, 8vh, 80px); }
+  .meta { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); margin-bottom: clamp(18px, 3vh, 28px); }
+  h1 { font-size: clamp(68px, 11.5vw, 160px); line-height: .95; letter-spacing: -0.055em; font-weight: 400; }
+  h1 .strike { font-weight: 500; }
+  #currentMark { display: inline-block; }
+  .lede { margin-top: 28px; max-width: 46ch; color: rgba(255,255,255,.72); font-size: 16px; }
+  .hint { margin: 22px 0 0; font-size: 13px; color: rgba(255,255,255,.55); }
+
+  .is-strike { text-decoration-line: line-through; text-decoration-thickness: var(--strike-thickness);
+              text-decoration-skip-ink: none; }
+  .link.is-strike { font-weight: 500; color: var(--white); }
+
+  .panel { margin: 0 0 clamp(56px, 9vh, 96px); border-radius: 28px; background: var(--blue); position: relative; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 0 6px 22px; }
+  .panel-head h2 { font-size: 15px; letter-spacing: .02em; }
+  .panel-head span { font-size: 12px; color: rgba(255,255,255,.5); }
+  .menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; padding: 0 6px; }
+  .pill { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 64px;
+          padding: 0 22px; border-radius: 999px; border: 1px solid transparent; }
+  .pill b { font: 500 15px/1.2 "Geist", sans-serif; letter-spacing: -0.01em; }
+  .pill small { font-size: 12px; color: rgba(255,255,255,.55); }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; margin: 16px 6px 0;
+        border-radius: 14px; }
+  .row button { min-height: 44px; border-radius: 9px; font-size: 13px; color: rgba(255,255,255,.6);
+                transition: background var(--step-time) ease, color var(--step-time) ease; }
+  .row button:hover, .row button:focus-visible { color: var(--white); }
+  .close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 999px;
+           font-size: 18px; line-height: 1; display: grid; place-items: center; }
+  .panel-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px;
+                padding: 48px 6px 44px; align-items: start; }
+  .panel-body > div:first-child { padding-right: 40px; }
+  .panel-body img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 18px; display: block; }
+  .panel-body figcaption { margin-top: 14px; font-size: 12px; color: rgba(255,255,255,.55); }
+
+  .grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+  .grid-head h2 { font-size: 15px; letter-spacing: .02em; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px;
+           background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.16); margin-bottom: 64px; }
+  .cards figure { margin: 0; background: var(--blue); }
+  .cards img { display: block; width: 100%; aspect-ratio: 5 / 6; object-fit: cover; }
+  .cards figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px; }
+  .cards figcaption span { font-size: 14px; }
+  .cards a { font-size: 14px; }
+
+  footer { border-top: 1px solid rgba(255,255,255,.18); padding: 26px 0 40px; font-size: 13px; color: rgba(255,255,255,.6); }
+
+  .readout { position: fixed; right: 16px; bottom: 14px; z-index: 10001; max-width: min(46vw, 420px);
+             font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(255,255,255,.55);
+             text-align: right; pointer-events: none; }
+
+  .ring { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 4px; }
+  .ring-round { outline-radius: 999px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0s !important; animation-duration: 0s !important; }
+  }
+
+  /* ---------- the mark: one hairline for "you are here" and "you are pointing here" ---------- */
+  .link.is-marked.is-target { text-decoration-line: line-through; text-decoration-thickness: var(--strike-thickness);
+                             text-decoration-color: var(--strike); text-decoration-skip-ink: none; }
+  .link.is-marked.is-target:hover, .link.is-marked.is-target:focus-visible { text-decoration-line: none; }
+  .link.is-marked.is-target.is-held { text-decoration-line: line-through; text-decoration-thickness: var(--strike-thickness);
+                                     text-decoration-color: var(--strike); text-decoration-skip-ink: none; }
+  .link.is-current.is-marked { font-weight: 500; }
+  html.mark-none .link.is-marked.is-target { text-decoration-line: none; }
+  html.mark-none .link.is-current.is-marked { font-weight: 500; }
+
+  /* ---------- glass controls: only the fill steps up ---------- */
+  .pill { background: rgba(255,255,255,.45); transition: background var(--step-time) ease, border-color var(--step-time) ease; }
+  .pill.is-held { background: rgba(255,255,255,calc(var(--step) * 1)); border-color: rgba(255,255,255,.25); }
+  .row { background: rgba(255,255,255,.6); }
+  .row button { transition: background var(--step-time) ease, color var(--step-time) ease; }
+  .row button[aria-pressed="true"] { background: rgba(255,255,255,.9); }
+  .row button.is-held { background: rgba(255,255,255,calc(var(--step) * 1.5)); color: #0b1a7a; }
+  .close { background: rgba(255,255,255,.16); transition: background var(--step-time) ease; }
+  .close.is-held { background: rgba(255,255,255,calc(var(--step) * 2)); }
+
+  /* ---------- keyboard focus: a ring, never a strike ---------- */
+  .ring { outline: var(--ring-w, 2px) solid var(--ring, currentColor); outline-offset: var(--ring-off, 4px);
+          border-radius: var(--ring-radius, 4px); }
+  html.ring-pill .ring { --ring-radius: 999px; }
+
+  /* ---------- touch ---------- */
+  .link, [data-ctrl], #panelToggle { touch-action: manipulation; }
+  .link.is-target { -webkit-user-select: text; -webkit-touch-callout: none; user-select: text; }
+  @media (pointer: coarse) {
+    .link.is-target { -webkit-tap-highlight-color: transparent; }
+    .pill.is-held, .row button.is-held, .close.is-held { -webkit-touch-callout: none; }
+  }
+
+  .panel-toggle { display: none; min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 13px;
+                  border: 1px solid rgba(255,255,255,.3); }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 22px; }
+    .nav { gap: 16px; font-size: 13px; }
+    .panel-toggle { display: inline-flex; align-items: center; gap: 8px; }
+    .hero { padding-top: 24px; }
+    h1 { font-size: clamp(60px, 17vw, 96px); }
+    .lede { font-size: 14px; margin-top: 18px; }
+    .panel-body { grid-template-columns: 1fr; gap: 20px; padding: 28px 4px 24px; }
+    .panel-body > div:first-child { padding-right: 0; }
+    .panel-body img { aspect-ratio: 4 / 3; }
+    .cards { grid-template-columns: 1fr; }
+    .readout { left: 16px; right: 16px; text-align: left; max-width: none; }
+  }
+  @media (max-width: 520px) {
+    .nav { gap: 10px; }
+    .nav .hide-sm { display: none; }
+    .logo { font-size: 22px; }
+    .pill b { font-size: 14px; }
+  }
+
+  #panel { position: fixed !important; right: 16px !important; bottom: 16px !important;
+           left: 16px !important; top: auto !important; width: auto !important; max-width: none !important;
+           height: min(62vh, 640px) !important; max-height: none !important; padding: 18px !important;
+           border-radius: 18px !important; background: rgba(12, 14, 26, .94) !important;
+           color: #eee !important; border: 1px solid rgba(255,255,255,.14) !important;
+           display: flex !important; flex-direction: column !important; }
+  #panel > .gui-title { flex: 0 0 auto; }
+  #panel > .gui-row { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+  @media (max-width: 760px) {
+    #panel { right: 0 !important; bottom: 0 !important; left: 0 !important; height: 100% !important;
+             padding: 18px calc(22px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) 22px !important; }
+  }
+  @media (pointer: coarse) {
+    .kbd-only { display: none !important; }
+    .touch-only { display: inline !important; }
+  }
+</style>
+</head>
+<body>
+<div class="demo-label">strike-through-link-hover</div>
+
+<header class="bar">
+  <div class="wrap brand">
+    <span class="logo" aria-label="found">found</span>
+    <button type="button" class="panel-toggle" id="panelToggle" aria-expanded="false" aria-controls="panel">
+      Controls <span aria-hidden="true">▾</span>
+    </button>
+  </div>
+  <nav class="wrap nav" aria-label="Primary">
+    <a class="link nav-link" href="#objects">Objects</a>
+    <a class="link nav-link is-current" href="#field-notes">Field notes</a>
+    <a class="link nav-link" href="#archive">Archive <span class="kbd-only">(Alt+A)</span></a>
+    <a class="link nav-link hide-sm" href="#shop">Shop</a>
+    <span class="live"><span class="live-dot" aria-hidden="true"></span><span class="link" href="#live">Live</span></span>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap" id="field-notes">
+    <p class="meta">Field notes, volume 04 · winter catalogue</p>
+    <h1><span class="link is-current" id="currentMark">field notes</span></h1>
+    <p class="lede">One page, one mark for attention. Hovering a link draws a hairline across it instead of
+      changing its colour, and the section you are in wears the same strike, so the state needs no pointer.</p>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <section class="panel wrap" id="menu-panel" aria-labelledby="menu-title">
+    <div class="panel-head">
+      <h2 id="menu-title">Menu panel</h2>
+      <span>The only hover change on glass controls is a step in white fill</span>
+    </div>
+    <div class="panel-body">
+      <figure>
+        <img id="panelImg" src="" alt="Menu panel cover: a soft blue gradient tile">
+        <figcaption>Keepsake 03 — the menu card, read at arm's length.</figcaption>
+      </figure>
+      <div>
+        <div class="menu" id="menu">
+          <button type="button" class="pill" data-ctrl="pill"><b>Daylight</b><small>3 tracks</small></button>
+          <button type="button" class="pill" data-ctrl="pill"><b>Field tapes</b><small>12 tracks</small></button>
+          <button type="button" class="pill" data-ctrl="pill"><b>Silent room</b><small>5 tracks</small></button>
+          <button type="button" class="pill" data-ctrl="pill"><b>Late objects</b><small>9 tracks</small></button>
+          <button type="button" class="pill" data-ctrl="pill"><b>Cabinet index</b><small>24 tracks</small></button>
+          <button type="button" class="pill" data-ctrl="pill"><b>Open drawer</b><small>6 tracks</small></button>
+        </div>
+        <div class="row" id="row" role="group" aria-label="Sort the cabinet">
+          <button type="button" data-ctrl="filed-row">Recent</button>
+          <button type="button" data-ctrl="filed-row" aria-pressed="true">Catalogue</button>
+          <button type="button" data-ctrl="filed-row">A–Z</button>
+        </div>
+        <button type="button" class="close ring ring-round kbd-only" data-ctrl="close" aria-label="Close panel">✕</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="objects" aria-labelledby="cards-title">
+    <div class="grid-head">
+      <h2 id="cards-title">Objects</h2>
+      <span class="hint">Hover a link to point at it.</span>
+    </div>
+    <div class="cards" id="cards">
+      <figure>
+        <img src="" alt="" draggable="false">
+        <figcaption><span>Lathe-turned stone</span><a class="link" href="#objects">View</a></figcaption>
+      </figure>
+      <figure>
+        <img src="" alt="" draggable="false">
+        <figcaption><span>Magnet, cabinet 02</span><a class="link" href="#archive">Archive</a></figcaption>
+      </figure>
+      <figure>
+        <img src="" alt="" draggable="false">
+        <figcaption><span>Pressed leaf, winter</span><a class="link" href="#live">Read notes</a></figcaption>
+      </figure>
+      <figure>
+        <img src="" alt="" draggable="false">
+        <figcaption><span>Ceramic cup, unglazed</span><a class="link" href="#shop">Shop</a></figcaption>
+      </figure>
+      <figure>
+        <img src="" alt="" draggable="false">
+        <figcaption><span>Field notebook, open</span><a class="link" href="#archive">Archive</a></figcaption>
+      </figure>
+      <figure>
+        <img src="" alt="" draggable="false">
+        <figcaption><span>Brass ruler</span><a class="link" href="#objects">View</a></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">found — the curiosity cabinet. This page is a demo: every picture is a placeholder
+      drawn in code, and nothing is copied from other sites.</div>
+  </footer>
+</main>
+
+<div class="readout" id="readout" role="status" aria-live="polite"></div>
+
+
+<script type="module">
+(async () => {
+
+try {
+
+import { knobs, placeholders, ready, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+
+/* lil-gui has no select widget, so string knobs get a small dropdown built on a hidden range input. */
+function selectKnob(def, onChange) {
+  const gui = k.gui, values = def.values;
+  const label = document.createElement("label");
+  label.style.cssText = "display:flex;align-items:center;gap:10px;font-size:12px;color:#aaa;white-space:nowrap";
+  const sel = document.createElement("div");
+  sel.style.cssText = "position:relative";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.style.cssText = "font:500 13px/1.2 Inter,system-ui,sans-serif;color:#eee;background:#1b1f33;border:1px solid rgba(255,255,255,.16);" +
+    "border-radius:10px;min-width:170px;max-width:230px;text-align:left;padding:9px 30px 9px 12px;display:flex;justify-content:space-between;gap:8px";
+  const caret = document.createElement("span");
+  caret.textContent = "▾";
+  caret.style.cssText = "position:absolute;right:10px;top:50%;width:10px;height:10px;transform:translateY(-50%);pointer-events:none";
+  const list = document.createElement("div");
+  list.style.cssText = "position:absolute;top:calc(100% + 6px);left:0;z-index:9;min-width:170px;max-width:230px";
+  const items = def.options.map((o, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = o;
+    b.style.cssText = "display:block;width:100%;box-sizing:border-box;background:#1b1f33;color:#eee;border:0;padding:8px 12px;" +
+      "font:400 13px/1.3 Inter,system-ui,sans-serif;text-align:left;white-space:nowrap";
+    b.addEventListener("click", (e) => { e.stopPropagation(); values[def.name] = o; onChange(values, def.name); });
+    list.appendChild(b);
+    return b;
+  });
+  function open() { list.hidden = false; btn.setAttribute("aria-expanded", "true"); }
+  function close() { list.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  btn.appendChild(document.createTextNode(" " + values[def.name]));
+  btn.appendChild(caret);
+  sel.appendChild(btn); sel.appendChild(list);
+  btn.addEventListener("click", (e) => { e.stopPropagation(); list.hidden ? open() : close(); });
+  document.addEventListener("click", close);
+  label.appendChild(sel);
+  return label;
+}
+
+const k = knobs("Strike-through hover", {
+  mark:            { value: "strike-through", options: ["strike-through", "underline", "colour-swap", "none"] },
+  thickness:       { value: 0.06, min: 0.02, max: 0.15, step: 0.01, unit: "em" },
+  strikeColor:     { value: "#d2d5db", type: "color" },
+  strikeInherit:   { value: true },
+  targets:         { value: "All links" },
+  alsoOnCurrent:   { value: true },
+  buttonAlphaSteps:{ value: "pill 0.10, filed-row 0.05 to 0.10, close 0.08 to 0.16" },
+  buttonTime:      { value: 0.15, min: 0.05, max: 0.4, step: 0.01, unit: "s" },
+  focusOutline:    { value: "2px solid ink, offset 2-4px, radius 4 or 999px on pills" },
+  tapHighlight:    { value: true },
+  hoverPersist:    { value: false }
+});
+const selTargets = selectKnob({ name: "targets", options: ["All links", "Nav links", "Menu panel links", "Card links", "None"] }, () => apply(k.values));
+const selSteps = selectKnob({ name: "buttonAlphaSteps", options: ["pill 0.10, filed-row 0.05 to 0.10, close 0.08 to 0.16", "pill 0.08, filed-row 0.05 to 0.08, close 0.06 to 0.12", "pill 0.12, filed-row 0.08 to 0.16, close 0.10 to 0.18"] }, () => apply(k.values));
+const selRing = selectKnob({ name: "focusOutline", options: ["2px solid ink, offset 2-4px, radius 4 or 999px on pills", "2px solid ink, offset 2px, radius 2px", "3px solid ink, offset 4px, radius 999px on pills"] }, () => apply(k.values));
+k.gui.add([selTargets, selSteps, selRing], "Selects");
+
+/* ---- the page's elements ---- */
+const heroMark = document.getElementById("currentMark");
+const navLinks = [...document.querySelectorAll(".nav-link")];
+const panelLinks = [...document.querySelectorAll("#menu-panel .link")];
+const cardLinks = [...document.querySelectorAll("#cards .link")];
+const pillBtns = [...document.querySelectorAll("[data-ctrl='pill']")];
+const filedBtns = [...document.querySelectorAll("[data-ctrl='filed-row']")];
+const closeBtn = document.querySelector("[data-ctrl='close']");
+const links = [...document.querySelectorAll("a.link")];
+const controls = [...document.querySelectorAll("[data-ctrl]")];
+const hint = document.getElementById("hint");
+const readout = document.getElementById("readout");
+const toggle = document.getElementById("panelToggle");
+
+/* ---- pictures: placeholders drawn in code ---- */
+const tiles = placeholders(7, { w: 700, h: 860, palette: ["#1129e2", "#7d9bff", "#0a1a8a", "#c9d4ff", "#1b3fb0", "#5d75e8", "#0d22a6"] });
+document.querySelectorAll("img").forEach((img, i) => { img.src = tiles[i % tiles.length]; });
+
+/* ---- state ---- */
+const state = { held: null, openPanel: false };
+
+function setMark(mark) {
+  document.documentElement.classList.toggle("mark-none", mark === "none");
+  links.forEach(l => l.classList.toggle("is-marked", mark !== "none"));
+  if (heroMark) heroMark.classList.toggle("is-marked", mark !== "none");
+}
+
+function stepFor(sel) {
+  const v = k.values.buttonAlphaSteps;
+  const pill = parseFloat((v.match(/pill ([0-9.]+)/) || [0, 0.1])[1]);
+  const filed = (v.match(/filed-row ([0-9.]+) to ([0-9.]+)/) || [0, 0.05, 0.1])[2];
+  const close = (v.match(/close ([0-9.]+) to ([0-9.]+)/) || [0, 0.08, 0.16])[2];
+  if (sel === "pill") return pill;
+  if (sel === "filed-row") return filed;
+  if (sel === "close") return close;
+  return pill;
+}
+const step = sel => document.documentElement.style.setProperty("--step", sel ? stepFor(sel) : 0);
+
+function clearHeld() {
+  const h = state.held;
+  state.held = null;
+  if (!h) return;
+  if (h.link) h.link.classList.remove("is-held");
+  else { h.el.style.setProperty("--step", 0); h.el.classList.remove("is-held"); }
+}
+
+function apply(v) {
+  setMark(v.mark);
+  document.documentElement.style.setProperty("--strike-thickness", v.thickness + "em");
+  document.documentElement.style.setProperty("--strike", v.strikeInherit ? "currentColor" : v.strikeColor);
+  document.documentElement.style.setProperty("--step-time", v.buttonTime + "s");
+  const m = v.focusOutline.match(/([0-9]+)px solid (.+?), offset (\d+)px/);
+  document.documentElement.style.setProperty("--ring-w", m ? m[1] + "px" : "2px");
+  document.documentElement.style.setProperty("--ring-off", m ? m[3] + "px" : "4px");
+  document.documentElement.style.setProperty("--ring", m ? m[2] : "ink");
+  document.documentElement.classList.toggle("ring-pill", /999px/.test(v.focusOutline));
+
+  const on = v.targets !== "None";
+  const g = (el, attr) => on ? el.classList.add(attr) : el.classList.remove(attr);
+  navLinks.forEach(l => g(l, "is-target"));
+  panelLinks.forEach(l => g(l, "is-target"));
+  cardLinks.forEach(l => g(l, "is-target"));
+  [heroMark].forEach(el => { if (el) el.classList.toggle("is-current", v.alsoOnCurrent); });
+  pillBtns.forEach(b => step(b.dataset.ctrl, false));
+  filedBtns.forEach(b => step(b.dataset.ctrl, false));
+  if (closeBtn) step(closeBtn.dataset.ctrl, false);
+
+  hint.textContent = coarsePointer
+    ? "Touch: no hover, so tap a link to strike it and tap again to release. The section you are in stays struck."
+    : "Hover or focus a link to strike it; the section you are in wears the same mark.";
+  readout.textContent = `mark ${v.mark} · strike ${v.strikeInherit ? "inherit" : v.strikeColor} · ${v.thickness}em · ` +
+    `fill ${v.buttonAlphaSteps} · ${v.buttonTime}s · focus ${v.focusOutline}`;
+}
+
+function wireHover() {
+  links.forEach(l => {
+    if (!l.classList.contains("is-target")) return;
+    l.addEventListener("mouseenter", () => l.classList.add("is-marked"));
+    l.addEventListener("mouseleave", () => l.classList.remove("is-marked"));
+    l.addEventListener("focus", () => l.classList.add("is-marked"));
+    l.addEventListener("blur", () => l.classList.remove("is-marked"));
+  });
+  controls.forEach(c => {
+    c.addEventListener("mouseenter", () => step(c.dataset.ctrl, true));
+    c.addEventListener("mouseleave", () => step(c.dataset.ctrl, false));
+    c.addEventListener("focus", () => step(c.dataset.ctrl, true));
+    c.addEventListener("blur", () => step(c.dataset.ctrl, false));
+  });
+}
+wireHover();
+
+/* touch: a tap carries the state instead of a hover */
+document.addEventListener("pointerdown", (e) => {
+  if (!coarsePointer || e.pointerType === "mouse") return;
+  const link = e.target.closest("a.link.is-target");
+  const ctrl = e.target.closest("[data-ctrl]");
+  if (link) {
+    link.classList.toggle("is-held");
+    controls.forEach(c => step(c.dataset.ctrl, false));
+    state.held = { link };
+    return;
+  }
+  if (ctrl) {
+    ctrl.classList.toggle("is-held");
+    step(ctrl.dataset.ctrl, ctrl.classList.contains("is-held"));
+    links.forEach(l => l.classList.remove("is-held"));
+    state.held = { el: ctrl };
+    return;
+  }
+  clearHeld();
+});
+window.addEventListener("scroll", clearHeld, { passive: true });
+
+/* the kit closes the panel on narrow screens; the header button reopens it */
+const isSmall = () => window.innerWidth < 600;
+toggle.addEventListener("click", () => {
+  state.openPanel = true;
+  if (isSmall()) k.gui.open();
+  toggle.setAttribute("aria-expanded", String(state.openPanel));
+  clearHeld();
+});
+if (isSmall()) {
+  toggle.setAttribute("aria-expanded", "false");
+  document.addEventListener("click", (e) => {
+    if (state.openPanel && !e.target.closest("#panel") && !e.target.closest("#panelToggle")) {
+      state.openPanel = false; k.gui.close(); toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+}
+
+apply(k.values);
+ready();
+
+} catch (e) { window.__err = (window.__err||"") + e.message + " || " + (e.stack||String(e)) + " || " + e.name + "\n"; document.title = "ERR"; }
+
+} catch (e) { document.title = "ERR " + e.stack; console.error("MODULE ERR", e.stack); }
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+id: viewport-scale-frame
+name: One scale variable for the whole composition
+category: layout
+slots: []
+slot-scope: page-wide - fills no slot; a template applies it in its grid and responsive fields
+trigger: load
+what: >-
+  A page that is one flat artwork rather than a reflowing document: a single CSS variable
+  turns design units into pixels, so the composition keeps its exact proportions at any
+  window size, with hand-written restacks for phone and very short windows. Page-wide
+  technique - it fills no slot itself; a template applies it through its grid and
+  responsive fields.
+how: |
+  Choose a design artboard (the studied page was laid out on a 2000 x 1125 Figma frame).
+  In :root set one variable equal to the smaller of 100vw / artboard-width and 100dvh /
+  artboard-height; that number is the px-per-design-unit. Every size in the stylesheet is
+  then calc(N * var(--u)) and every position is a vw/dvh fraction of the same frame, so a
+  set of absolutely-positioned children inside a 100vw x 100dvh box (body overflow hidden)
+  never reflows. Guard the tiny end with floors and ceilings: max(16px, 7vw) for edge
+  insets, max(13px, calc(26 * var(--u))) for body type, and a clamped scale factor for icons
+  (the studied build kept it inside 0.6 to 1.25). Portrait windows re-declare the unit against
+  a narrow frame (studied: min(100vw / 560, 1px)) and restack with a dozen position
+  overrides, so the same pieces pile up vertically instead of spreading; windows under about
+  560px tall switch the unit to 100dvh / 900 and simply display:none the outer pieces.
+  Fixed bits (nav, legend, hint pills) add env(safe-area-inset-*) padding so they clear
+  notches and browser chrome, and (hover: none) and (pointer: coarse) swaps desktop hints
+  for touch ones. This is the cheapest possible way to make "one screen, any screen" true,
+  and the whole rest of the composition assumes it.
+knobs:
+  - name: artboard
+    type: string
+    default: "2000 x 1125"
+    effect: the frame every position and size is measured in
+  - name: fit
+    type: enum
+    options: [contain, width, height]
+    default: contain
+    effect: contain keeps proportions; width or height let one axis crop for bleed layouts
+  - name: phone-artboard-width
+    type: number
+    default: 560
+    range: [320, 900]
+    unit: px
+    effect: the divisor the portrait restack scales against
+  - name: short-window-unit
+    type: enum
+    options: [scale, cap-at-1px, drop-pieces]
+    default: cap-at-1px
+    effect: what the unit does when the window is under about 560px tall
+  - name: type-floor
+    type: number
+    default: 13
+    range: [11, 18]
+    unit: px
+    effect: minimum readable size for small labels, so calc(N * unit) cannot go tiny
+  - name: edge-inset
+    type: number
+    default: 16
+    range: [8, 40]
+    unit: px
+    effect: the px floor inside max(16px, 7vw) style margins
+  - name: icon-scale-min
+    type: number
+    default: 0.6
+    range: [0.3, 1]
+    unit: factor
+    effect: how far icons may shrink before they stop tracking the unit
+  - name: icon-scale-max
+    type: number
+    default: 1.25
+    range: [1, 2]
+    unit: factor
+    effect: how far icons may grow past the unit on very large windows
+  - name: safe-area-padding
+    type: bool
+    default: true
+    effect: add env(safe-area-inset-*) to nav, legends and pills
+  - name: touch-swaps
+    type: bool
+    default: true
+    effect: "under (hover none) and (pointer coarse) swap keyboard hints and hit sizes"
+
+  - name: drop-under-short
+    type: string
+    default: "the two outermost keepsakes"
+    effect: which pieces are display:none when the window is short
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: nothing moves because of this feature; still cut the pointer-reactive layers and animations it carries
+  touch: same scale, larger hit areas (32-40px floors) and the touch hint variants
+  no_webgl: not affected - this is CSS only
+seen_in: [found]
+related: [split-wordmark-canvas-weave, scattered-keepsake-cluster, inertia-drag-archive-grid]
+status: described

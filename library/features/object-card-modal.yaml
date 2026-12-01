@@ -1,0 +1,113 @@
+id: object-card-modal
+name: Object card that opens over the page
+category: card
+slots: [card]
+trigger: click
+what: >-
+  Tapping an archive piece opens a dark scrim and one centred card: a head line, the object
+  art rising in, a hairline row showing which folder it is filed under, and a round close
+  button. Nothing else moves while it is open.
+how: |
+  A fixed inset-0 layer at the top of the stack (studied z-index 95) with a scrim over the
+  page colour (studied rgba(4,6,31,0.6), i.e. a near-black-blue at 60 percent so the blue
+  page still reads through it). Inside it a single card sized from its own scale variable
+  (studied 1360 by 840 units of the artboard, border-radius 20, background the page colour)
+  with three rows - a 112-unit head, the art, and a 96-unit foot. The art keeps its own
+  aspect ratio (studied 600 by 444, width capped at 100 percent) and enters with a
+  rise-and-fade animation of 0.5s cubic-bezier(.2,.9,.25,1.1) both: the last control point
+  above 1 is what gives the slight overshoot that makes the object feel placed rather
+  than printed. The foot row is a hairline pill (1px ring at 20 percent white, radius 12,
+  background 5 percent white) holding the folder thumbnail and the credit text, which is
+  where the archive's own vocabulary pays off - filed under, not tagged. The close control
+  is a 48-unit circle at 8 percent white that steps to 16 percent on hover with a 0.15s
+  background transition. Announce it as a modal dialog (aria-modal plus a focus-taking
+  role), close on the button and on Escape, and keep focus rings inside the card (negative
+  outline-offset) so they cannot be clipped. Responsive: at 600-1180px with aspect-ratio
+  guards the card turns into a fold - folder photo on the left, description on the right,
+  one hairline down the fold; under 600px it stacks full-width and the art keeps its ratio.
+knobs:
+  - name: scrim
+    type: color
+    default: "rgba(4,6,31,0.6)"
+    effect: how much of the page stays visible behind the card
+  - name: scrim-blur
+    type: number
+    default: 0
+    range: [0, 24]
+    unit: px
+    effect: optional backdrop blur behind the scrim (our addition, not seen on the source)
+  - name: card-width
+    type: number
+    default: 1360
+    range: [600, 1920]
+    unit: artboard-units
+    effect: card size, in the same units as the composition
+  - name: card-height
+    type: number
+    default: 840
+    range: [400, 1400]
+    unit: artboard-units
+    effect: card height; keep the head at 112 and foot at 96 units
+  - name: corner-radius
+    type: number
+    default: 20
+    range: [0, 48]
+    unit: artboard-units
+    effect: how soft the card reads against the flat page
+  - name: rise-time
+    type: number
+    default: 0.5
+    range: [0.15, 1.2]
+    unit: seconds
+    effect: how long the art takes to rise
+  - name: rise-easing
+    type: string
+    default: cubic-bezier(.2,.9,.25,1.1)
+    effect: the overshoot curve; pull the last value to 1 for no bounce
+  - name: art-aspect
+    type: string
+    default: "600 / 444"
+    effect: the object photo's own ratio, kept honest rather than cropped
+  - name: filed-under-row
+    type: bool
+    default: true
+    effect: the hairline pill with the folder thumbnail and its label
+  - name: credit-line
+    type: bool
+    default: true
+    effect: one small line of provenance under the title (studied 12px, 1.3 leading)
+  - name: keyword-row
+    type: bool
+    default: false
+    effect: a 12-unit, 75 percent white wrap of keywords (studied .im-tags style)
+  - name: close-button
+    type: number
+    default: 48
+    range: [32, 96]
+    unit: artboard-units
+    effect: circle size, 8 percent white lifting to 16 percent on hover in 0.15s
+  - name: focus-ring-inside
+    type: bool
+    default: true
+    effect: negative outline-offset so focus rings never get clipped by the card
+  - name: close-on-escape
+    type: bool
+    default: true
+    effect: keyboard close in addition to the button
+  - name: fold-layout
+    type: bool
+    default: true
+    effect: at 600-1180px the card becomes folder-left, text-right with a hairline fold
+  - name: open-multiple
+    type: bool
+    default: false
+    effect: whether tapping another piece replaces the card or is ignored
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: the studied build sets animation none on the modal, card and art - they simply appear; keep the scrim and the close button
+  touch: tap the card's outside area to close as well as the button; hit area at least 44px
+  no_webgl: unaffected
+seen_in: [found]
+related: [inertia-drag-archive-grid, scattered-keepsake-cluster]
+status: described

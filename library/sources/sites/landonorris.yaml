@@ -1,0 +1,141 @@
+id: landonorris
+name: "Lando Norris (site built by It's Off Brand)"
+url: https://landonorris.com
+kind: brand
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "three.js, minified into the site's own WebGL app (GLTFLoader + draco, WebGLRenderTarget, EffectComposer/ShaderPass, matcap + HDRI lighting); no THREE global - the app hangs off window.landoGL"
+  - "hand-written GLSL in that bundle: a pressure/velocity 'advection' fluid sim and a full-screen composite fragment shader (blendScreen/blendOverlay/blendHardLight, toGrayscale, adjustContrast)"
+  - "gsap + ScrollTrigger + SplitText (same bundle)"
+  - "lenis smooth scroll (info.json globals: lenis true)"
+  - "rive / rive.wasm - rive.app vector-art engine plus transitions-rive-isolate.js for page transitions"
+  - "Webflow CMS + jQuery 3.5.1 as the shell (info.json globals: Webflow true; cdn.prod.website-files.com + cloudfront jquery)"
+  - "stats-gl (debug panel only)"
+look: >-
+  A single very tall vertical "drive" (body height 13577 px): a full-bleed cream canvas
+  covered in hairline olive contour lines, with the wordmark, monogram, STORE button and a
+  "NEXT RACE" card pinned in the four corners and everything else left as negative space;
+  sections flip the same canvas from cream to dark olive and finally to black behind a notched
+  card grid. Type is Brier / Mona Sans in tight all-caps with tiny tracked captions that read
+  like a race log ("Qatar, 2024"), serif-ish pull-quotes with one italic word, and exactly one
+  accent - acid lime - so the whole thing feels like quiet editorial F1 merchandise.
+techniques:
+  - name: "mouse-trail fluid sim that reveals a 3D helmet through the hero photo"
+    trigger: mouse
+    how: >-
+      The "head" scene loads models/helmet-21.glb (GLTFLoader + draco, HDRI studio .hdr lighting,
+      helmet base-colour/normal/roughness/metallic webp sets, matcaps, lens flare for the "disco"
+      variant) and a photographic head plane (head diffuse/alpha/normal/roughness/depth/shadow
+      webps) into a render target. In parallel, a ping-pong pair of WebGLRenderTargets runs a
+      fluid sim written as raw GLSL ShaderPasses - "pressure" + "velocity" advection with
+      options dissipation 0.96, mouse_force 50, cursor_size 18, straightness, viscous,
+      iterations_poisson, resolution 0.1 - fed by an eased pointer (gl.mouse.createEasedNormalized(0.025)
+      and createEasedPace(0.01)) reaching the shaders as uMouseCoords/uMousePace. One full-screen
+      ShaderMaterial plane then composites it all: base = contour background + head photo, then
+      mix(base, tHelmet, cursorEffect * textureHelmet.a) where cursorEffect = step(0.1, 1 - tCursorEffect.r).
+      So the helmet only exists inside the mouse's smeared wake; SHOW_HELMET_PERMANENTLY and a
+      dispatched "disco" CustomEvent flip it to always-on / mirror-ball material.
+    seen: >-
+      guess for the reveal itself - the hero canvas (class "gl", webgl2, 1440x900) and its
+      contour field render in the probe and in my live Chromium, and 2_mouse/3_mouse2 show a
+      very faint ghosted head/blobs, but no helmet ever appeared in software-rendered GL.
+  - name: "procedural topographic contour background"
+    trigger: scroll
+    how: >-
+      A 1x1 plane with a fragment shader that samples one pre-baked noise texture (tBackgroundNoise:
+      R = the contour field, G = a hover mask) and draws its iso-lines with a 4-neighbour edge
+      test driven by a uniform THICKNESS (0.000005) and an OUTLINE bool, mixing COLOR_BACKGROUND,
+      COLOR_FOREGROUND and COLOR_OUTLINE by noise value; uReveal slides uv.y by REVEAL_SIZE for a
+      wipe-in on load, uTime/uAspect handle parallax. Each scroll section GSAP-tweens those
+      colour uniforms in place (backgroundScene: #282c20 ground / #363b25 lines; headScene:
+      #f8f8f3 ground, #d2ff00 line, #cbcbb9 outline), so the same shader becomes cream, olive
+      and black without a second DOM layer.
+    seen: "yes - cream field with pale contour loops in 1_load and on the live hero, dark olive with pale-green lines in 4_scroll, near-black behind the helmet grid in 5_scroll2"
+  - name: "sticky hero whose WebGL only renders while its section is on screen"
+    trigger: scroll
+    how: >-
+      [data-sticky-hero="target|track|canvas"] pins the hero artboard while the page scrolls beneath
+      it; every scene then builds a ScrollTrigger with trigger '[data-gl-track="head"]', start
+      'top-=<vh/2> bottom' and end 'bottom+=<vh/2> top' whose onEnter/onEnterBack/onLeave flip
+      this.isRendering, so head / background / carousel / tracks / helmetScroll / notFound scenes
+      stop drawing when off screen (one shared rAF loop updates renderer, world, mouse).
+      Section-to-section hand-off is declarative: [data-gl-change-from] / [data-gl-change-to]
+      colour pairs ("white, dark-green-tint-1-low" -> "dark-green, dark-green-tint-1") per
+      [data-gl-change-trigger-start].
+    seen: "yes - the same wordmark, monogram, STORE button and NEXT RACE card sit unmoved at the top of 4_scroll, 5_scroll2 and my mid-scroll live capture while content scrolled past under them"
+  - name: "DOM hover drives shader uniforms"
+    trigger: hover
+    how: >-
+      Any element tagged [data-gl-hover="<hex>"] gets a mouseenter/mouseleave listener that
+      tweens the hero plane's uColorHover uniform (GSAP colour lerp, 0.25 s) and uHover 0 -> 1
+      (0.5 s power4.inOut); in the shader the tint is masked by the noise channel -
+      mix(background, uColorHover, step(textureBackgroundNoise.g, -0.1 + uHover * 1.1)) - so a
+      button hover fills the contour shapes with that section's colour instead of highlighting
+      the button. [data-gl-helmet="hover"] plus uHelmetHover does the same for the helmet render,
+      using hoverTransition = vUv.y + sin(vUv.x * PI) * sin(uHelmetHover * PI) * 0.2 as a curved
+      reveal edge. A final uFilter mix blends the whole hero to a desaturated, hard-light
+      COLOR_FILTER version for the section transition.
+    seen: "guess - the attributes and listeners are in the live DOM and the code; I never hovered the hero canvas (my one hover action clicked the STORE link and left the site), and the section-colour part is seen"
+  - name: "scroll-scrubbed 3D scenes: track morph, helmet reveal, 404 helmet"
+    trigger: scroll
+    how: >-
+      One models/tracks/tracks.glb carries every F1 circuit; tracksScene names CURRENT "austin"
+      and tweens between circuits with TRANSITION_DURATION 2 and AUTOROTATE_SPEED 0.2, while
+      [data-rive-input-track="yas-marina"] feeds the chosen track name from the DOM. helmetScrollScene
+      measures its DOM block into window.landoGL.bounds.helmetScroll and maps scroll PROGRESS to
+      REVEAL_OUT_PROGRESS on a cloned helmet instance (scale 6.9/6.9/7.1, tMask uniform), so the
+      helmet draws itself as you pass the block. notFoundScene gives the 404 page its own helmet
+      with HELMET_AUTOROTATE_SPEED 1 / HELMET_ANGLE -21.
+    seen: guess
+  - name: "rive.wasm artboards with scroll-scrubbed state machines"
+    trigger: scroll
+    how: >-
+      Vector assets shipped as .rive files (phrases, circuits, btn-ui, reef, signature) are drawn
+      by rive.wasm (the rive.app engine, GSAP's open successor, with a JS fallback renderer). DOM
+      attributes wire them up: [data-rive-artboard="helmet-reef"], [data-rive-state-machine="helmet-reef_scroll"],
+      [data-rive-scrolltrigger-target/-start/-end] (e.g. "top center" -> "bottom 80%") scrub a
+      named state machine with the scrollbar, [data-rive-instant-play], [data-rive-hover="false"]
+      and input hooks ([data-rive-input-color], [data-rive-input-weight]) swap colours/weights live;
+      MSDF font atlases (Brier-Bold-msdf.json, MonaSans-Bold-msdf.json) let the same engine render
+      real text inside a three.js scene (carouselScene TEXT_TOP/TEXT_BOTTOM with per-line colours).
+    seen: >-
+      partly yes - the hamburger canvas in the live DOM carries data-rive-artboard/data-rive-state-machine
+      and the lime signature scribble in 4_scroll is one of these assets; the scroll scrubbing is a guess.
+fonts:
+  - "Brier (only Bold 700 shipped, woff2 from cdn.prod.website-files.com) - the display/all-caps voice"
+  - "Mona Sans Variable (wdth+wght, font-weight 200 900) - body, captions, labels"
+palette:
+  - "#f4f4ed"
+  - "#d2ff00"
+  - "#282c20"
+  - "#111112"
+  - "#b2c73a"
+recipe_ideas:
+  - "Reveal mask from a two-FBO fluid sim: ping-pong pressure+velocity textures, mouse as external force (cursor_size, mouse_force, dissipation ~0.96), then step() the result to blend a 3D render through a photo"
+  - "Topographic background in one fragment shader: bake a noise webp, draw its iso-lines with a 4-neighbour edge test and a THICKNESS uniform, and recolour the same plane per scroll section"
+  - "Render-on-when-visible WebGL: one ScrollTrigger per scene flipping an isRendering flag, plus a sticky hero block so the hero keeps painting while the page scrolls under it"
+  - "data-attribute -> uniform bridge: [data-gl-hover=\"#ff6b00\"] on any button tweens a colour + threshold uniform so the hover ripples through the canvas background (same idea as their [data-marquee-*] attributes, whose CSS marquee reverses direction with scroll direction)"
+notes: >-
+  kind: brand is my call - it is a racing driver's personal brand site (store, partnerships, helmet
+  archive, socials); portfolio would also fit. info.json's "webgpu" match is false: the only WebGPU
+  strings are stats-gl's debug handleWebGPURenderer/patchThreeWebGPU inside the three.js build and there is
+  no navigator.gpu anywhere; "curtains/shaders" is also a false match (0 hits for curtains) - the shaders
+  are hand-written three.js ShaderMaterial/ShaderPass code. "rive" IS real (rive.app wasm engine).
+  THREE/gsap/Lenis show false in globals because the bundle is closure-compiled; the only global is
+  window.landoGL, so nothing is detectable by name from the outside. Stack lives in three near-identical
+  1.3-1.4 MB minified builds from lando.itsoffbrand.io / assets.itsoffbrand.io (It's Off Brand made the
+  site; one build is named ".gold-android-fix-03", i.e. they ship device-specific variants) plus two
+  Webflow chunks and a dead "http://localhost:6645/app.js" dev reference left in production.
+  Heavy: 119 requests, 3 GLB models + draco decoder, 3 studio HDRI .hdr files, ~20 webp texture sets,
+  2 MSDF font atlases, plus Klaviyo, iubenda consent, GA/GTM and a Twitch stream embed
+  (data-stream-url 824804225). Headless/software GL only drew the contour field plus a faint ghost of
+  the hero head - the 3D helmet never appeared, so the hero effect is read from source, not seen.
+  First live load showed a full-bleed acid-lime loader screen (LN monogram, words "LOAD NORRIS", black
+  bars at both edges) before assets land - worth copying as an on-brand preloader. Oddities: one
+  page 13577 px tall; a mobile-portrait easter egg in the copy ("Please rotate your device, This is a
+  vertical drive. Load Norris"); the helmet archive is a notched-corner card grid with clip-path
+  ellipse(100% 0% at 50% 0) wipe reveals and a lime border on the active card; a visor-shaped clip-path
+  mask ([data-exe-visor], .image.is-visor-scroll) and .helmet-grid-item-reveal-img wipes. Store is a
+  separate site (store.landonorris.com / landonorris.store) - one click took me there, so nothing else on
+  the store was studied. Read-only throughout: HTML, CSS and the site's own bundles; nothing copied.

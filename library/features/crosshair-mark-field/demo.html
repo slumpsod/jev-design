@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crosshair-mark-field &mdash; demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+  /* One flat field, one ink. The marks are ink at partial alpha and never a second hue;
+     the only colour on the page is two 4 px status dots, outside the mark layer. */
+  :root {
+    --field: #cbcbcb;
+    --ink: #16150f;
+    --dim: rgba(22, 21, 15, .70);
+    --mark: rgba(0, 0, 0, .5);
+    --plate: rgba(255, 255, 255, .40);
+    --rule: rgba(22, 21, 15, .85);
+    --dot-a: #d74848;
+    --dot-b: #4242dd;
+    --u: clamp(11px, 1.2vw, 18px);
+    --h1: clamp(30px, 4.6vw, 56px);
+    --hide-under: 650px;
+    --stroke: 1;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body { min-height: 100vh; margin: 0; background: var(--field); color: var(--ink); font-size: 15px; }
+
+  /* ---- the stack: field (0) / marks (1-3, set by the layer-order knob) / page content (2) / hero art (4) ---- */
+  #field { position: fixed; inset: 0; z-index: 0; background: var(--field); }
+  #marks { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; transition: opacity .6s ease; }
+  #marks[data-ly="behind-hero-above-field"] { z-index: 3; }
+  #marks svg { position: absolute; inset: 0; stroke: var(--mark); fill: none; stroke-linecap: butt; }
+  #marks svg .dot { fill: var(--mark); stroke: none; }
+  #marks svg[data-g="plus"], #marks svg[data-g="tick"], #marks svg[data-g="bracket"] { shape-rendering: crispEdges; }
+
+  /* the page: no z-index on .page, so the children's z-index values sit in the root stacking context */
+  .page { position: relative; padding: calc(var(--u) * 1.6) calc(var(--u) * 1.7) calc(var(--u) * 2.2);
+          max-width: 1104px; min-height: 100vh; }   /* ends left of the knob panel, so the panel never covers the meta line */
+  @media (min-width: 700px) and (max-width: 1400px) { .page { max-width: 940px; } }   /* keep the column clear of the panel lane on mid-size windows */
+  .row { display: flex; align-items: baseline; gap: calc(var(--u) * 1.3); flex-wrap: wrap; position: relative; z-index: 2; }
+  header { margin-bottom: calc(var(--u) * 2.4); }
+  .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 900; letter-spacing: -.04em;
+           text-transform: lowercase; font-size: 17px; }
+  .brand i { width: 15px; height: 15px; flex: none; }
+  nav { display: flex; gap: calc(var(--u) * 1.2); flex: 1 1 auto; font-size: 12.5px; text-transform: lowercase; }
+  nav a { color: var(--dim); text-decoration: none; border-bottom: 1px solid transparent; }
+  nav a:hover, nav a:focus-visible { color: var(--ink); border-bottom-color: var(--ink); }
+  nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .meta { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; line-height: 1.7;
+          letter-spacing: .04em; color: var(--dim); text-align: right; }
+  .meta b { font-weight: 600; color: var(--ink); }
+
+  .art { position: absolute; right: 1%; top: -34px; width: min(26vw, 300px); height: auto; z-index: 4;
+         pointer-events: none; color: var(--ink); fill: none; stroke: currentColor; stroke-width: 1; }
+  .hero { position: relative; margin: 0 0 calc(var(--u) * 2); min-height: 220px; }
+  @media (max-width: 900px) { .art { position: relative; width: 150px; top: 0; right: 0; margin-bottom: 12px; } }
+  .hero h1 { position: relative; z-index: 2; margin: 0; max-width: 15em; font-size: var(--h1);
+             font-weight: 900; line-height: 1.02; letter-spacing: -.035em; }
+  .hero p { position: relative; z-index: 2; margin: .7em 0 0; max-width: 34em; color: var(--dim); }
+  .hero .kicker { display: block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px;
+          letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin-bottom: 1.1em; }
+
+  .index { display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); gap: calc(var(--u) * .9);
+           position: relative; z-index: 2; margin-bottom: calc(var(--u) * 2); }
+  .card { background: var(--plate); padding: 12px 13px 14px; border: 1px solid rgba(22, 21, 15, .22); }
+  .card img { display: block; width: 100%; height: 96px; object-fit: cover; filter: grayscale(.55) contrast(1.05); }
+  .card h2 { margin: 11px 0 2px; font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
+  .card p { margin: 0; font-size: 13px; color: var(--dim); }
+  .card a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; }
+  .card a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .card .n { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; letter-spacing: .06em; color: var(--dim); }
+
+  footer { display: flex; align-items: center; gap: calc(var(--u) * .8); position: relative; z-index: 2;
+           font-weight: 900; font-size: clamp(14px, 1.55vw, 22px); letter-spacing: -.02em; text-transform: uppercase;
+           margin-top: auto; }
+  footer .r { flex: 1 1 40px; height: 1px; background: var(--rule); border: 0; }
+  .dots { display: inline-flex; gap: 5px; }
+  .dots b { width: 4px; height: 4px; border-radius: 50%; background: var(--dot-a); }
+  .dots b + b { background: var(--dot-b); }
+
+  .tele { position: fixed; right: calc(var(--u) * 1.7); bottom: calc(var(--u) * 5.4); z-index: 2;
+          font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; letter-spacing: .03em;
+          color: var(--dim); text-align: right; pointer-events: none; display: grid; gap: 3px; }
+  .tele div { display: flex; gap: 7px; justify-content: flex-end; }
+  .tele span { color: var(--ink); font-weight: 600; min-width: 6.5em; text-align: right; }
+  /* the disk-opened fallback panel: same corner as the kit's, so it never lands on the page column */
+  .local-panel { position: fixed; top: 8px; right: 8px; z-index: 10000; width: 272px; display: grid;
+    grid-template-columns: 1fr; gap: 3px 8px; padding: 10px 11px; background: rgba(17, 17, 17, .92);
+    color: #ebebeb; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; line-height: 1.45; }
+  .local-panel b { grid-column: 1 / -1; font-size: 11px; font-weight: 600; letter-spacing: -.02em; }
+  .local-panel i { grid-column: 1 / -1; color: rgba(235, 235, 235, .62); font-style: normal; }
+  .local-panel label { display: flex; align-items: center; gap: 7px; }
+  .local-panel label span { color: rgba(235, 235, 235, .62); }
+  .local-panel input { flex: 1 1 auto; min-width: 42px; background: #2b2b2b; color: #ebebeb; border: 0; padding: 2px 4px;
+    font: inherit; }
+  @media (max-width: 700px) { .local-panel { display: none; } }
+
+  .note { position: relative; z-index: 2; margin: 0 0 calc(var(--u) * 1.4); max-width: 62em;
+          font-size: 12px; color: var(--dim); }
+  .note b { color: var(--ink); font-weight: 600; }
+  .status-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--dot-b); flex: none; }
+
+  /* the furniture the studied page dropped under 650 px - marks, footer words, telemetry - dropped together,
+     and only when the window is under the hide-under knob (JS writes data-furniture=off on <html>) */
+  [data-furniture="off"] #marks, [data-furniture="off"] .tele, [data-furniture="off"] footer .r,
+  [data-furniture="off"] footer .dots { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #marks { transition: none; }
+    * { transition-duration: .001s !important; animation-duration: .001s !important; }
+  }
+</style>
+</head>
+<body>
+<div id="field"></div>
+
+<!-- the effect: one fixed layer of hairline marks, pointer-events none, no image, no gradient -->
+<div id="marks"><svg id="msvg" aria-hidden="true"></svg></div>
+
+<div class="page">
+  <header class="row">
+    <span class="brand">
+      <svg viewBox="0 0 15 15" aria-hidden="true"><path d="M7.5 0v15M0 7.5h15" stroke="currentColor" stroke-width="1"/></svg>
+      sheet&nbsp;marks
+    </span>
+    <nav>
+      <a href="#i1">index</a>
+      <a href="#i2">field notes</a>
+      <a href="#i3">furniture drop</a>
+      <a href="#colophon">colophon</a>
+    </nav>
+    <span class="meta"><b>portfolio / design-director sheet</b><br>hairline marks · one ink · no image<br><b id="m-state">field: marks on</b></span>
+  </header>
+
+  <section class="hero">
+    <svg class="art" viewBox="0 0 260 260" aria-hidden="true">
+      <!-- drawn in code: the stand-in for a WebGL hero. Hairline ink, no fill, so the field reads through it. -->
+      <circle cx="130" cy="130" r="104"/>
+      <circle cx="130" cy="130" r="72" stroke-dasharray="3 5"/>
+      <rect x="44" y="118" width="172" height="12"/>
+      <path d="M26 130h20M214 130h20M130 26v20M130 214v20"/>
+      <path d="M96 96 164 164M164 96 96 164" stroke-dasharray="2 4"/>
+      <circle cx="130" cy="130" r="7"/>
+    </svg>
+    <span class="kicker">background feature · crosshair-mark-field</span>
+    <h1>Registration marks, held at one&nbsp;pixel.</h1>
+    <p>The page is one flat colour carrying nothing but a scattering of tiny crosses, so a blank
+      window reads as a printed sheet instead of an empty container. The marks are furniture: page ink
+      at partial alpha, never a second hue, and behind the type every time.</p>
+  </section>
+
+  <div class="index" id="idx">
+    <article class="card" id="i1">
+      <img alt="placeholder sheet" width="640" height="800">
+      <span class="n">01 / sheet</span>
+      <h2>Crosshair sheet</h2>
+      <p>Positions are hand-placed against the hero, not scattered. <a href="#idx">Jump to the index</a> to see
+        the marks sit behind the plates.</p>
+    </article>
+    <article class="card" id="i2">
+      <img alt="placeholder field test" width="640" height="800">
+      <span class="n">02 / field notes</span>
+      <h2>Alpha, not colour</h2>
+      <p>Mark ink is page ink at partial alpha; the <b>opacity</b> and <b>mark-colour</b> knobs change the
+        field's weight with no second colour. Change either and the marks redraw live.</p>
+    </article>
+    <article class="card" id="i3">
+      <img alt="placeholder furniture" width="640" height="800">
+      <span class="n">03 / furniture</span>
+      <h2>Furniture drop</h2>
+      <p>Under the <b>hide-under</b> width the marks go away with the footer words and the telemetry -
+        at phone width they read as dust.</p>
+    </article>
+  </div>
+
+  <p class="note" id="mode-note"><b>renderer:</b> inline SVG (no WebGL needed) - <b>mode:</b> waiting.</p>
+
+  <footer>
+    <span>sheet</span><span class="r"></span><span class="dots"><b></b><b></b></span><span class="r"></span><span>marks</span>
+    <span class="tele" id="tele">
+      <div>Marks <span id="t-count">000005</span></div>
+      <div>Placement <span id="t-place">hand-placed</span></div>
+      <div>Glyph <span id="t-glyph">plus</span></div>
+      <div>Layer <span id="t-layer">behind-content</span></div>
+      <div>Stroke <span id="t-stroke">1</span></div>
+      <div>Window <span id="t-dpr">1</span></div>
+    </div>
+  </footer>
+</div>
+
+<script type="module">
+const root = document.documentElement, id = x => document.getElementById(x);
+
+/* ========================================================================== the shared kit, plus an equivalent for a page opened straight from disk.
+   Served over http (what tools/check_demo.py does), the kit at ../../demo-kit/kit.js is used as-is. Opened as file://,
+   Chromium refuses every module import from a null origin, so fetching the kit prints a CORS error and nothing runs;
+   in that case the same contract - knobs(title, defs, onChange) / placeholders(n) / ready() / reducedMotion / coarsePointer,
+   with query-parameter overrides - is served by a local panel instead. Same knob names, defaults and ranges either way. */
+let knobs, placeholders, ready, reducedMotion, coarsePointer;
+if (location.protocol === "file:") { [knobs, placeholders, ready, reducedMotion, coarsePointer] = localKit(); }
+else { ({ knobs, placeholders, ready, reducedMotion, coarsePointer } = await import("../../demo-kit/kit.js")); }
+
+function localKit() {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches, coarse = matchMedia("(pointer: coarse)").matches;
+  function placeholders(n = 8, { w = 640, h = 800, palette = ["#1129e2", "#ff5a5a", "#eeede4", "#202020", "#cbcbcb", "#d4ff00"] } = {}) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, palette[i % palette.length]); grad.addColorStop(1, palette[(i * 3 + 1) % palette.length]);
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(0,0,0,.55)"; g.font = `600 ${Math.round(w / 9)}px system-ui, sans-serif`;
+      g.fillText(String(i + 1).padStart(2, "0"), w * 0.07, h * 0.93);
+      out.push(c.toDataURL("image/jpeg", 0.85));
+    }
+    return out;
+  }
+  function knobs(title, defs, onChange = () => {}) {
+    const q = new URLSearchParams(location.search), values = {}, rows = [];
+    for (const [name, d] of Object.entries(defs)) {
+      let v = d.value;
+      if (q.has(name)) { const raw = q.get(name);
+        v = typeof d.value === "number" ? Number(raw) : typeof d.value === "boolean" ? raw === "true" : raw; }
+      values[name] = v;
+    }
+    const box = document.createElement("div");
+    box.setAttribute("class", "local-panel");
+    box.innerHTML = `<b>${title}</b><i>opened from disk: the kit's panel cannot load from a null origin, so this one drives the same knobs`;
+    for (const [name, d] of Object.entries(defs)) {
+      const row = document.createElement("label");
+      row.innerHTML = `<span>${name}${d.unit ? ` (${d.unit})` : ""}</span>`;
+      const input = document.createElement("input");
+      if (d.options) { input.type = "text"; input.value = values[name]; }
+      else if (d.type === "color") { input.type = "color"; input.value = /^#/.test(String(values[name])) ? values[name] : "#000000"; }
+      else if (typeof d.value === "boolean") { input.type = "checkbox"; input.checked = values[name]; }
+      else if (typeof d.value === "number") { input.type = "number"; input.value = values[name];
+        input.min = d.min ?? 0; input.max = d.max ?? Math.max(1, d.value * 4); }
+      else { input.type = "text"; input.value = values[name]; }
+      input.addEventListener("input", () => {
+        values[name] = d.options ? (d.options.includes(input.value) ? input.value : values[name])
+          : input.type === "checkbox" ? input.checked
+          : input.type === "number" ? Math.min(+input.max ?? Infinity, Math.max(+input.min ?? -Infinity, +input.value))
+          : input.value;
+        onChange(values, name);
+      });
+      row.dataset.knob = name; row.appendChild(input); box.appendChild(row); rows.push([row, input]);
+    }
+    document.body.appendChild(box);
+    window.__knobs = values;
+    return { values, gui: { domElement: box, reset: () => {} } };
+  }
+  return [knobs, placeholders, () => { window.__demoReady = true; }, reduced, coarse];
+}
+
+
+/* ========================================================================== knobs: names, defaults and ranges straight from crosshair-mark-field.yaml.
+   pointer-reactive-reach is the one extra knob the live effect needed (the falloff radius of pointer-reactive). */
+const k = knobs("Crosshair mark field", {
+  "field-colour":            { value: "#cbcbcb", type: "color" },
+  "mark-colour":             { value: "#000000", type: "color" },   /* the ink; its partial alpha is the opacity knob, so the two never stack */
+  "mark-count":              { value: 5,  min: 0,  max: 24, step: 1 },
+  "mark-size":               { value: 14, min: 4, max: 60, step: 1, unit: "px" },
+  "mark-stroke":             { value: 1, min: 1, max: 3, step: 0.25, unit: "px" },
+  "placement":               { value: "hand-placed", options: ["hand-placed", "edge-grid", "seeded-random"] },
+  "placement-units":         { value: "viewport-percent", options: ["viewport-percent", "design-units", "fixed-px"] },
+  "mark-glyph":              { value: "plus", options: ["plus", "tick", "dot", "bracket", "diagonal", "none"] },
+  "seed":                    { value: "sheet-04" },   /* hashed by the seeded-random placement: same seed, same scatter every load */
+  "opacity":                 { value: 0.5, min: 0.1, max: 1, step: 0.05 },
+  "pointer-reactive":        { value: false },
+  "hide-under":              { value: 650, min: 0, max: 900, step: 10, unit: "px" },
+  "layer-order":             { value: "behind-content", options: ["behind-content", "behind-hero-above-field", "above-field-only"] },
+  "pointer-reactive-reach":  { value: 320, min: 80, max: 900, step: 10, unit: "px" },
+}, (values, changed) => apply(changed));
+const V = k.values;
+window.__k = k;
+
+/* ========================================================================== placement */
+/* Hand-placed: the ten positions below are read off workspace/probe/laxspace/4_scroll.png (approximate: a mark
+   near the top centre, right of centre, lower right, one at the left edge); the last two are our own additions to
+   balance the bottom corners. Positions are normalised 0-100 of the field; placement-units turns them into px. */
+const HAND = [[45, 4], [93, 29], [75, 69], [34, 22], [52, 41],          /* the top five: the studied page's own spots */
+              [61, 10], [60, 18], [37, 71], [46, 76], [5, 78],           /* the rest of the spots read off the screenshot */
+              [16, 90], [84, 4]];                                        /* our additions, to balance the bottom corners */
+
+function hash(str) {                                    // djb2 over the seed string
+  let h = 5381; for (const c of String(str)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h;
+}
+function rng(seed) {                                     // mulberry32: same seed, same scatter on every load
+  let s = hash(seed) || 1;
+  return () => (s = (s + 0x6D2B79F5) >>> 0, (s / 0x100000000));
+}
+
+function positions(W, H) {
+  const n = Math.round(V["mark-count"]), out = [];
+  if (V.placement === "edge-grid") {                   // a regular grid with equal gutters off the field edges
+    if (!n) return out;
+    const cols = Math.max(1, Math.round(Math.sqrt(n * W / H))), rows = Math.ceil(n / cols);
+    let i = 0;
+    for (let r = 0; r < rows && i < n; r++) for (let c = 0; c < cols && i < n; c++, i++)
+      out.push([(c + 1) * 100 / (cols + 1), (r + 1) * 100 / (rows + 1)]);
+  } else if (V.placement === "seeded-random") {        // deterministic scatter, kept apart so marks never collide
+    const rand = rng(V.seed || "");
+    const far = p => !out.some(q => Math.hypot((p[0] - q[0]) * W / 100, (p[1] - q[1]) * H / 100) < Math.min(W, H) * 0.11);
+    let tries = 0;
+    while (out.length < n && tries++ < 400) { const p = [6 + rand() * 88, 6 + rand() * 88]; if (far(p)) out.push(p); }
+    while (out.length < n) {                          // crowded fields: take the best of 8 tries so the count still holds
+      let best = null, bd = -1;
+      for (let t = 0; t < 8; t++) { const p = [4 + rand() * 92, 4 + rand() * 92];
+        const d = out.length ? Math.min(...out.map(q => Math.hypot((p[0] - q[0]) * W / 100, (p[1] - q[1]) * H / 100))) : 1e9;
+        if (d > bd) { bd = d; best = p; } }
+      out.push(best);
+    }
+  } else {                                            // hand-placed: the first n curated spots, then wrapped with a nudge
+    for (let i = 0; i < n; i++) {
+      const base = HAND[i % HAND.length], wrap = Math.floor(i / HAND.length);
+      out.push([+((base[0] + wrap * 7 + 3) % 100).toFixed(2), +((base[1] + wrap * 11 + 5) % 100).toFixed(2)]);
+    }
+  }
+  return out;
+}
+
+function toPx(W, H) {                                  // placement-units: three different answers to "where"
+  const ART = 1440 / 900, s = Math.max(W / 1440, H / 900);
+  const ox = (W - 1440 * s) / 2, oy = (H - 900 * s) / 2;
+  let dropped = 0;
+  const raw = positions(W, H).map(p => {
+    if (V["placement-units"] === "design-units") return [p[0] / 100 * 1440 * s + ox, p[1] / 100 * 900 * s + oy];
+    if (V["placement-units"] === "fixed-px") return [p[0] / 100 * 1440, p[1] / 100 * 900];
+    return [p[0] / 100 * W, p[1] / 100 * H];
+  });
+  if (V["placement-units"] === "fixed-px") {           // pinned top-left at design px: off-window marks are dropped, not moved
+    const keep = raw.filter(p => p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H);
+    dropped = raw.length - keep.length; return { pts: keep, dropped };
+  }
+  return { pts: raw, dropped };
+}
+
+/* ========================================================================== the mark layer */
+const layer = id("marks"), svg = id("msvg");
+const DPR = window.devicePixelRatio || 1;
+let marks = [], cur = [], raf = null, px = -1e4, py = -1e4;
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const alphaOf = c => { const s = String(c), m = /rgba\s*\([^)]*,\s*([0-9.]+)\s*\%?\s*\)/i.exec(s); return m ? clamp(parseFloat(m[1]) / (m[1].endsWith("%") ? 100 : 1), 0, 1) : 1; };
+const flat = c => String(c).replace(/^rgba\(([^,]+),([^,]+),([^,]+),[^)]*\)$/i, "rgb($1,$2,$3)");  // drop the alpha so it is never counted twice
+const lum = c => { const m = /#?([0-9a-f]{6})/i.exec(c) || /rgb\(([^)]+)\)/i.exec(c);
+  if (!m) return 0.5;
+  const p = m[1] ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : m[2].split(",").map(Number);
+  return (p[0] * .299 + p[1] * .587 + p[2] * .114) / 255; };
+
+/* glyphs: the mark itself. Hairline strokes, snapped to the pixel so 1 px stays 1 px. */
+function glyphPath(x, y, size, g, o) {
+  const h = size / 2, a = h * 0.66, X = v => Math.round(v) + o, Y = v => Math.round(v) + o;
+  if (g === "plus")     return `<path d="M${X(x - h)} ${Y(y)}h${Math.round(size)}M${X(x)} ${Y(y - h)}v${Math.round(size)}"/>`;
+  if (g === "tick")     return `<path d="M${X(x - h)} ${Y(y)}h${Math.round(size)}v${Y(y - h) - Y(y)}"/>`;
+  if (g === "diagonal") return `<path d="M${X(x - h)} ${Y(y + h)}L${X(x + h)} ${Y(y - h)}"/>`;
+  if (g === "dot")      return `<circle class="dot" cx="${X(x)}" cy="${Y(y)}" r="${Math.max(1, size * 0.14).toFixed(2)}"/>`;
+  if (g === "bracket") {                       // four crop-mark corners on the mark's box
+    const L = X(x - h), R = X(x + h), T = Y(y - h), B = Y(y + h), i = X(x - h + a), j = X(x + h - a),
+          k = Y(y - h + a), m = Y(y + h - a);
+    return `<path d="M${L} ${k}V${T}H${j}M${j} ${T}H${R}V${m}M${R} ${m}V${B}H${i}M${i} ${B}H${L}V${k}"/>`;
+  }
+  return "";
+}
+
+/* keep content boxes, merged so the even-odd mask for above-field-only cannot cancel itself out */
+function merge(rects, pad = 6) {
+  let r = rects.map(b => [Math.round(b.left - pad), Math.round(b.top - pad), Math.round(b.width + pad * 2), Math.round(b.height + pad * 2)])
+              .filter(b => b[2] > 3 && b[3] > 3);
+  for (let i = 0; i < r.length; i++) for (let j = r.length - 1; j > i; j--) {
+    const a = r[i], b = r[j];
+    if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]) {
+      const l = Math.min(a[0], b[0]), t = Math.min(a[1], b[1]);
+      r[i] = [l, t, Math.max(a[0] + a[2], b[0] + b[2]) - l, Math.max(a[1] + a[3], b[1] + b[3]) - t];
+      r.splice(j, 1); i = -1;                      // restart: a merged box may now hit another
+      break;
+    }
+  }
+  return r;
+}
+
+function maskField(W, H) {                            // above-field-only: the marks live only where the field is bare
+  if (V["layer-order"] !== "above-field-only") { layer.style.maskImage = "none"; return; }
+  const boxes = merge([...document.querySelectorAll(".row, .card, .art, .tele, .note, .kicker, footer")].map(e => e.getBoundingClientRect()));
+  let d = `M0 0H${W}V${H}H0Z`;
+  for (const b of boxes) d += `M${b[0]} ${b[1]}h${b[2]}v${b[3]}h${-b[2]}Z`;
+  const art = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><path d="${d}" fill="#fff" fill-rule="evenodd"/></svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(art)}")`;
+  layer.style.maskImage = url; layer.style.webkitMaskImage = url;
+  layer.style.maskSize = `${W}px ${H}px`; layer.style.maskRepeat = "no-repeat";
+}
+
+/* ========================================================================== apply: every knob writes a CSS var, a data-attribute or the glyph layer,
+   so a panel change takes effect with no reload */
+function apply(changed) {
+  const W = window.innerWidth, H = window.innerHeight;
+  root.style.setProperty("--field", V["field-colour"]);
+  const light = lum(V["field-colour"]) < 0.45;                 // the page ink follows the field, so type stays readable
+  root.style.setProperty("--ink", light ? "#eeede4" : "#16150f");
+  root.style.setProperty("--dim", light ? "rgba(238, 237, 228, .72)" : "rgba(22, 21, 15, .70)");
+  root.style.setProperty("--rule", light ? "rgba(238, 237, 228, .85)" : "rgba(22, 21, 15, .85)");
+  root.style.setProperty("--mark", flat(V["mark-colour"]));    // the alpha is kept out of the colour and counted once
+
+  const eff = clamp(V["opacity"], 0, 1) * alphaOf(V["mark-colour"]);
+  const strokePx = Math.max(0.4, V["mark-stroke"] / DPR);      // held at 1 physical px whatever the dpi
+  const size = V["mark-size"] * (V["placement-units"] === "design-units" ? Math.max(W / 1440, H / 900) : 1);
+  const off = W < V["hide-under"];
+  root.dataset.furniture = off ? "off" : "on";
+  layer.dataset.ly = V["layer-order"];
+  layer.dataset.g = V["mark-glyph"];
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.setAttribute("stroke-width", strokePx);
+  const snap = (Math.round(strokePx) % 2 === 1) ? 0.5 : 0;     // 1 px and 3 px hairlines sit on the pixel centre
+
+  const placed = toPx(W, H);
+  let markup = "", live = [];
+  for (const p of placed.pts) {
+    const g = glyphPath(p[0], p[1], size, V["mark-glyph"], snap);
+    if (!g) continue;
+    markup += g; live.push(p);
+  }
+  svg.innerHTML = markup;                                   // the whole effect: one layer of glyph paths
+  marks = [...svg.querySelectorAll("path, circle")].map((el, i) => ({ el, x: live[i][0], y: live[i][1], base: eff }));
+  cur = marks.map(m => m.base);
+
+  maskField(W, H);
+
+  id("t-count").textContent = String(live.length).padStart(6, "0");
+  id("t-place").textContent = V.placement + (placed.dropped ? ` (+${placed.dropped} off-window)` : "");
+  id("t-glyph").textContent = V["mark-glyph"];
+  id("t-layer").textContent = V["layer-order"];
+  id("t-stroke").textContent = `${V["mark-stroke"]}px / dpr ${DPR}`;
+  id("t-dpr").textContent = `${W} x ${H}`;
+
+  id("m-state").textContent = off ? `field: marks off - ${W}px is under hide-under ${Math.round(V["hide-under"])}px`
+    : `field: marks on - ${W}px over hide-under ${Math.round(V["hide-under"])}px`;
+  const droppedLine = off ? `marks dropped: ${W}px is under hide-under ${Math.round(V["hide-under"])}px, and with them the footer words and telemetry`
+                          : `marks live at ${W}px (hide-under ${Math.round(V["hide-under"])}px)`;
+  const modeLine = coarsePointer ? `pointer: coarse - the field is identical and pointer-events none stays, so taps reach the layer behind; pointer-reactive is off on touch`
+                 : reducedMotion ? `prefers-reduced-motion: nothing animates - no fade-in, pointer-reactive ignored, the field is simply still`
+                 : `pointer: fine - the field is still by default; pointer-reactive is ${V["pointer-reactive"] ? "on (marks near the cursor fade, they never move)" : "off"}`;
+  const colourLine = light && alphaOf(V["mark-colour"]) * V["opacity"] < 0.55
+    ? `the field is dark: mark ink is the page ink at partial alpha, so lift mark-colour or opacity if the marks vanish`
+    : V["mark-glyph"] === "none" ? "glyph none: the field carries nothing, which is the same page with the furniture switched off"
+    : `layer-order: ${V["layer-order"]}`;
+  id("mode-note").innerHTML = `<b>renderer:</b> inline SVG, no WebGL (the fallback for a weak device) - <b>${modeLine};</b> ${droppedLine} - ${colourLine}.`;
+  stopLoop(); if (V["pointer-reactive"]) startLoop();
+}
+
+/* ========================================================================== pointer-reactive: one shared reach, one shared lerp, no mark moves
+   (off by default: the stillness around a moving hero is the effect) */
+function target(i) {
+  const m = marks[i], reach = Math.max(40, V["pointer-reactive-reach"]);
+  const d = Math.hypot(m.x - px, m.y - py);
+  return m.base * (1 - 0.62 * Math.max(0, 1 - d / reach));
+}
+function tick() {
+  let settling = false;
+  marks.forEach((m, i) => {
+    const want = target(i), delta = want - cur[i];
+    if (Math.abs(delta) > 0.002) { cur[i] += delta * 0.14; settling = true; } else cur[i] = want;
+    const v = +cur[i].toFixed(3);
+    m.el.setAttribute(m.el.tagName === "circle" ? "fill-opacity" : "stroke-opacity", v);
+  });
+  raf = settling ? requestAnimationFrame(tick) : null;
+}
+function startLoop() { if (!raf) raf = requestAnimationFrame(tick); }
+function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = null; }
+window.addEventListener("mousemove", e => { px = e.clientX; py = e.clientY; if (V["pointer-reactive"] && !reducedMotion) startLoop(); });
+
+let rz = 0;
+window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => apply("*"), 120); });
+let sc = 0;
+window.addEventListener("scroll", () => { if (!sc) sc = requestAnimationFrame(() => { sc = 0; maskField(window.innerWidth, window.innerHeight); }); });
+
+const pics = placeholders(3);
+document.querySelectorAll(".card img").forEach((im, i) => { im.src = pics[i % pics.length]; });
+
+apply("*");
+if (!reducedMotion) {                                     // a short settle-in, skipped under prefers-reduced-motion
+  layer.style.opacity = "0";
+  requestAnimationFrame(() => { layer.style.opacity = "1"; });
+}
+ready();
+</script>
+</body>
+</html>

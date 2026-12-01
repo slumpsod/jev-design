@@ -1,0 +1,140 @@
+id: cursor-image-trail
+name: Cursor image trail
+category: cursor
+slots: [cursor]
+trigger: mouse
+what: >-
+  The native cursor is switched off and the pointer drags a ribbon of photograph
+  tiles behind it: a new picture is stamped every stretch of pointer travel, each one
+  springing in, then expiring as it fades, deflates and blurs out, so the mouse
+  becomes a paintbrush of images over an otherwise still, dark page.
+how: |
+  DOM, not canvas - that is what makes the tiles real photographs with real `<img>`
+  elements, and it is how the studied site does it. Two pieces.
+  (1) A trail engine that follows the pointer independently of how it is drawn: keep
+  `pointer` from `pointermove`, and per frame move a `trailing` position toward it
+  with a refresh-rate-proof lerp `follow = 1 - Math.pow(1 - lag, dt)` where `dt` is
+  the frame's ratio to a 60 fps frame; `lag` 0.1 makes the tile ride slightly behind
+  the mouse, which is what sells the weight. Stamping is throttled by *distance*, not
+  time: measure from the point of the last stamp, and while that distance exceeds
+  `spacing` px, walk it out in `spacing`-sized steps at most `maxPerFrame` (4) times
+  per frame, so a fast flick fills the gap evenly instead of dumping a clump; if the
+  jump is bigger than 4 steps, catch up and skip. A `pointerdown`/`pointerenter`
+  resets pointer, trailing and last to that point so a new touch doesn't slide in
+  from the old one. Keep a rising integer z-index, never reuse a stale one.
+  (2) A pool of `pool-size` (32) absolutely positioned tile divs of `tile-size` (150)
+  px, each holding one `<img>`, laid out as `transform: translate3d(x - w/2, y - h/2, 0)`
+  so centring needs no measurement. Cycle the `image-count` (12) pictures over the
+  pool - more slots than pictures means a picture is never taken back while it is
+  still showing, however fast the pointer moves. For each stamp, kill the tile's old
+  tweens, then one timeline: in = opacity 0 -> 1 and scale from `out-scale` to 1 with
+  a sampled damped spring (stiffness 239, damping 49 - sample the spring into a lookup
+  table and hand GSAP the resulting ease function, the way Framer samples its springs
+  into CSS `linear()`), plus a rotation proportional to the pointer's lead (its
+  direction and speed at that instant); out = opacity to 0 and scale back to `out-scale`
+  over `out-duration` 0.4 s with cubic-bezier(.84, 0, .24, 1); the whole tile expires
+  after `visible-for` 0.5 s. Blur rides the out phase (`blur` 8 px) - it is the fade
+  that makes fast movement look like a ribbon rather than a bead necklace. Put the
+  whole thing in a `cursor: none` layer, plus a small crosshair on the trailing
+  position so the pointer is never lost when a tile is off-screen. Park idle tiles with
+  an IntersectionObserver and skip the frame work when the tab is hidden or the pointer
+  has not moved. The halftone on the studied tiles is baked into their PNGs; here it
+  is a printed-screen overlay on each tile (dot pattern + mix-blend-mode) so the same
+  treatment can be a knob rather than an asset.
+knobs:
+  - name: images
+    type: image-list
+    default: 12 project photographs
+    effect: the pictures the trail stamps, in sequence
+  - name: image-count
+    type: number
+    default: 12
+    range: [3, 24]
+    effect: how many distinct pictures cycle through the pool
+  - name: spacing
+    type: number
+    default: 84
+    range: [12, 240]
+    unit: px
+    effect: pointer travel between two stamps (the studied site ran 24, which overlaps the tiles into one ribbon)
+  - name: pool-size
+    type: number
+    default: 32
+    range: [8, 64]
+    effect: how many tiles are pooled at once; raise it with spacing and tile-size
+  - name: tile-size
+    type: number
+    default: 150
+    range: [60, 320]
+    unit: px
+    effect: square size of each stamped tile
+  - name: visible-for
+    type: number
+    default: 900
+    range: [150, 2500]
+    unit: ms
+    effect: how long a tile stays on screen before it is recycled
+  - name: out-duration
+    type: number
+    default: 400
+    range: [100, 1200]
+    unit: ms
+    effect: how long the fade/deflate out lasts
+  - name: out-scale
+    type: number
+    default: 0.8
+    range: [0.2, 1.4]
+    effect: the scale the tile springs in from and deflates to
+  - name: lag
+    type: number
+    default: 0.1
+    range: [0.02, 0.5]
+    effect: how far the stamps trail the pointer; higher is heavier and more laggy
+  - name: blur
+    type: number
+    default: 4
+    range: [0, 24]
+    unit: px
+    effect: blur the tile reaches as it fades out
+  - name: tilt
+    type: number
+    default: 7
+    range: [0, 25]
+    unit: deg
+    effect: rotation stamped on the tile, scaled by the pointer's speed at that instant
+  - name: grain
+    type: number
+    default: 1
+    range: [0, 10]
+    effect: how coarse the printed halftone screen over each tile (0 is off)
+  - name: hide-cursor
+    type: bool
+    default: true
+    effect: switch the native cursor off and draw the crosshair instead
+needs:
+  - {lib: gsap, licence: "free (Webflow)", use: install}
+  - {lib: lenis, licence: MIT, use: install}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    Do not spawn on pointer travel at all. On click, fade one tile in at the point
+    and out again with a plain opacity tween (no spring, no scale, no tilt, no blur),
+    and say so in a line of copy; the page's scroll effects are also switched off
+    and the smooth scroll is bypassed.
+  touch: >-
+    No hover and no pointer travel to measure: drive the same pool from the tap/drag
+    point, stamping one tile immediately on a tap (a single tap never covers `spacing`
+    px), and when the pointer is coarse with no input for a couple of seconds run the
+    trail along a slow automatic path so the effect is still legible.
+  no_webgl: >-
+    Unaffected - the whole effect is DOM `<img>` elements and GSAP tweens; there is no
+    WebGL/WebGPU anywhere in the demo.
+seen_in: [heatbureau]
+related: [lookbook-hover-effects, glass-dom-magnifier, scattered-keepsake-cluster]
+built_from:
+  - {source: codrops-motion-trail, files: [js/image.js, js/demo1/imageTrail.js, js/trail.js], licence: MIT}
+assets:
+  photos: Unsplash via picsum.photos (ids picked from library/assets/photos/picsum-list.json; authors credited in the demo footer)
+  fonts: editorial (Instrument Serif + Inter Tight)
+  libs: [gsap 3.15, lenis 1.3]
+status: demo

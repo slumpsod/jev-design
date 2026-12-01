@@ -1,0 +1,145 @@
+id: crosshair-mark-field
+name: Sparse crosshair registration marks on a flat field
+category: background
+slots: [background]
+trigger: load
+what: >-
+  The page background is one flat colour carrying a scattering of tiny plus-shaped
+  registration marks and nothing else, so a blank page reads as a printed sheet rather
+  than as an empty container.
+how: |
+  No image and no gradient: the field is a plain background colour, and the marks are
+  hairline crosses - two 1 px strokes crossing at the centre, roughly 14 px across -
+  drawn as small pseudo-elements or one SVG layer of plus glyphs. Place them by hand at
+  fixed viewport coordinates rather than randomly: the studied page had them near the
+  top centre, right of centre and lower right, so each one can be nudged against the
+  hero until the composition balances. Keep the mark colour as the page ink at partial
+  alpha and never a second hue; the point is that the marks are furniture, not decoration.
+  Set pointer-events none so they never intercept a draw or a click meant for the scene
+  behind, and keep the layer below the hero. On narrow windows the marks are dropped
+  along with the other page furniture - the studied page removed them, its footer words
+  and its telemetry under 650 px - because at phone width they read as dust. A little
+  life is possible: lerp each mark's opacity from the pointer distance with one shared
+  value. Leave it off by default; the stillness around a moving hero is the effect.
+knobs:
+  - name: field-colour
+    type: color
+    default: "#cbcbcb"
+    effect: the whole page is this one colour; the marks are the only thing on it
+  - name: mark-colour
+    type: color
+    default: "#000000"
+    effect: the page ink the marks are drawn in; the partial alpha lives in the opacity knob
+      (0.5 by default is our reading of the screenshots, not a value we saw), so the two
+      knobs never stack two alphas on the same stroke
+  - name: mark-count
+    type: number
+    default: 5
+    range: [0, 24]
+    effect: how many marks the field carries
+  - name: mark-size
+    type: number
+    default: 14
+    range: [4, 60]
+    unit: px
+    effect: the cross's span; anything much larger becomes a graphic
+  - name: mark-stroke
+    type: number
+    default: 1
+    range: [1, 3]
+    unit: px
+    effect: hairline weight, held at 1 px even on high-dpi screens
+  - name: placement
+    type: enum
+    options: [hand-placed, edge-grid, seeded-random]
+    default: hand-placed
+    effect: hand placement is what makes the marks sit in the empty space instead of on top of the hero
+  - name: placement-units
+    type: enum
+    options: [viewport-percent, design-units, fixed-px]
+    default: viewport-percent
+    effect: viewport units keep the marks put on any window; design units tie them to a scaled artboard
+  - name: mark-glyph
+    type: enum
+    options: [plus, tick, dot, bracket, diagonal, none]
+    default: plus
+    effect: the registration mark itself; ticks and brackets read as crop marks instead
+  - name: seed
+    type: string
+    default: "sheet-04"
+    effect: a seeded scatter stays the same between loads, which matters for screenshot testing; the
+      demo hashes this string, so any change to it moves every mark at once (the old default was a
+      sentence, which the knob panel truncated)
+  - name: opacity
+    type: number
+    default: 0.5
+    range: [0.1, 1]
+    effect: how present the field feels behind the hero
+  - name: pointer-reactive
+    type: bool
+    default: false
+    effect: our addition; fade marks near the pointer so the field acknowledges the cursor without moving
+  - name: pointer-reactive-reach
+    type: number
+    default: 320
+    range: [80, 900]
+    unit: px
+    effect: the radius inside which pointer-reactive dims a mark; one shared value, so the whole
+      field acknowledges the cursor at once rather than mark by mark
+  - name: hide-under
+    type: number
+    default: 650
+    range: [0, 900]
+    unit: px
+    effect: below this width the marks are dropped, as the studied page did
+  - name: layer-order
+    type: enum
+    options: [behind-content, behind-hero-above-field, above-field-only]
+    default: behind-content
+    effect: marks must never sit over type or the index panel
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: nothing moves in this feature; with pointer-reactive off it is already a still background
+  touch: identical field, pointer-events none stays so taps reach the drawing layer
+  no_webgl: unaffected - CSS or SVG, and it is the layer that stands in for a WebGL hero on weak devices
+notes:
+  - "demo: library/features/crosshair-mark-field/demo.html. tools/check_demo.py (run with the jev-harness venv
+    python - plain `python` here has no pyyaml and the tool died on `import yaml`): all five runs
+    (default, knobs_max, knobs_min, reduced_motion, phone 390px touch) ready=yes, 0 console/page errors,
+    0 failed requests."
+  - "screenshots: default_1_load / default_2_mouse show 4 marks visible on the bare field of 5 set (the 5th sits
+    under the knob panel - behind-content is the default layer, so it is covered, not missing); knobs_max shows
+    the 24 x 60px field cleanly; phone_1_load shows none, see the next note."
+  - "phone run drops the marks, footer rule and telemetry at 390px because the default hide-under is 650 - that
+    is the described fallback, not a bug; the header meta line states 'field: marks off - 390px is under
+    hide-under 650px' so the drop reads as a decision (our addition)."
+  - "knob defaults changed while wiring the demo: mark-colour rgba(0,0,0,0.5) -> #000000, because both knobs
+    carrying an alpha multiplied to 0.25 and the marks read as dust; the partial alpha now lives in opacity
+    (0.5, our reading of the screenshots, not a value we saw). seed sentence -> 'sheet-04', which the demo
+    hashes; the panel truncated the sentence."
+  - "added knob: pointer-reactive-reach (320 px, 80-900) - pointer-reactive needs a falloff radius to be
+    legible at all."
+  - "hand-placed positions are our reading of workspace/probe/laxspace/4_scroll.png (a look_at pass put marks at
+    about 45x4, 93x29, 75x69, 34x22, 52x41, 61x10, 60x18, 37x71, 46x76, 5x78 per cent); the last two spots in
+    the list are our own additions. The site's real values are a guess - we never saw its code."
+  - "layer-order reading (guess, the three names overlap): behind-content = below hero and content;
+    behind-hero-above-field = above the content plates, below the hero art (the studied site's hero is a
+    transparent WebGL canvas, so this is where the name comes from); above-field-only = behind-content plus a
+    mask that punches the content boxes out, so marks paint only where the field is bare."
+  - "opened as file:// (not only served over http): Chromium refuses every module import from a null origin, so a
+    static `import ... from \"../../demo-kit/kit.js\"` prints a CORS error and the demo never runs. The demo therefore
+    imports the kit whenever the page has a real origin (which is how tools/check_demo.py loads it) and, opened from
+    disk, drives the same knobs/placeholders/ready/reducedMotion/coarsePointer contract from a small built-in panel
+    in the kit's own corner instead. Both paths were put through the same five runs (default, numeric knobs at both
+    range ends, reduced motion, phone) with 0 console errors, 0 page errors, 0 failed requests, and the built-in
+    panel's inputs redraw the field live (mark-count 5 -> 13, glyph plus -> bracket, out-of-range values clamped,
+    unknown enum values ignored)."
+  - "verified by query-param reloads, not just the checker: placement=edge-grid/seeded-random (same seed twice
+    gives an identical scatter, a different seed a different one), placement-units=fixed-px (3 of 10 marks fall
+    off a 1280px window, dropped and reported in the telemetry), layer-order=above-field-only sets the mask,
+    pointer-reactive=true moves per-mark stroke-opacity between 0.31 and 0.5 as the pointer passes."
+
+seen_in: [laxspace]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster]
+status: demo

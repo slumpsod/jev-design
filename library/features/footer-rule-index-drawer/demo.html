@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footer rule that opens into an index drawer - demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ---- knob values land here as custom properties; JS writes them, CSS reads them ---- */
+  :root {
+    --bg: #cbcbcb;
+    --ink: #000000;
+    --paper: #eeede4;
+    --dot-a: #d74848;   /* design rows */
+    --dot-b: #4242dd;   /* development rows */
+    --rule-c: #000000;
+    --row-h: 56px; --row-fs: 15px;
+    --rule-h: 7px;
+    --rule-w: 100vw;
+    --hit-h: 40px;
+    --panel-w: 660px;
+    --inset-top: 0px;
+    --cap-h: 100vh;
+    --pw: 660px;
+    --open-t: 0.4s;
+    --content-d: 0.15s;
+    --dot-s: 4px;
+    --blink: 1.2s;
+    --dim: 0.14;
+    --rx: 0deg; --ry: 0deg;
+    --u: clamp(11px, 1.1vw, 17px);
+    --col: 980px;
+  }
+
+  html, body { height: auto; min-height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: Archivo, "Archivo", system-ui, -apple-system, "Segoe UI", Helvetica Neue, sans-serif;
+         font-size: 15px; -webkit-font-smoothing: antialiased; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+  /* ---- page content (scrolls; the drawer is fixed over it) ---- --> */
+  #page { position: relative; z-index: 1; padding: calc(var(--u) * 2) clamp(18px, 4vw, 76px) 0;
+          max-width: 1120px; }
+  #page > * { transition: opacity .5s ease, filter .5s ease; }
+  body[data-dim="1"] #page.dimmed > * { opacity: var(--dim); filter: saturate(.3); }
+  body[data-dim="1"] #page.dimmed > * { transition: opacity .5s ease, filter .5s ease; }
+  body[data-dim="1"] #page.dimmed #hero, body[data-dim="1"] #page.dimmed #works { pointer-events: none; }
+
+  #topbar { display: flex; gap: calc(var(--u) * 3); align-items: start; flex-wrap: wrap; }
+  .mark { font-weight: 900; font-size: calc(var(--u) * 1.5); letter-spacing: -0.04em; }
+  .marksub { display: block; margin-top: 3px; font-weight: 500; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+  #pitch { margin: 0 0 calc(var(--u) * 1.2); max-width: 30ch; font-size: clamp(14px, 1.5vw, 20px); line-height: 1.35; }
+  #pitch b { font-weight: 700; }
+
+  #hero { margin-top: calc(var(--u) * 3); }
+  #hero h1 { margin: 0; font-weight: 900; letter-spacing: -0.035em; line-height: .95;
+             font-size: clamp(38px, 8.4vw, 116px); max-width: 15ch; }
+  #hero p { margin: .6em 0 0; max-width: 46ch; font-size: 15px; opacity: .8; }
+
+  #works { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+           gap: calc(var(--u) * 1.2); margin-top: calc(var(--u) * 3.5); }
+  .card { border: 1px solid var(--ink); padding: calc(var(--u) * .9); }
+  .card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .card h3 { margin: .7em 0 .2em; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .card p { margin: 0; font-size: 13px; opacity: .72; }
+  .card a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; }
+
+  #links { margin-top: calc(var(--u) * 3); display: flex; flex-wrap: wrap; gap: .4em 1.4em; font-size: 13px; }
+  #links a { color: inherit; }
+
+  #bigfoot { display: flex; justify-content: space-between; align-items: baseline; gap: 1em;
+             margin-top: calc(var(--u) * 6); padding-bottom: calc(var(--hit-h) + 18px); }
+  #bigfoot span { font-weight: 900; font-size: clamp(26px, 5.2vw, 62px); letter-spacing: -.03em; }
+
+  #state { margin: calc(var(--u) * 4) 0 calc(var(--u) * 8); font-size: 12px; opacity: .6; }
+  #state b { opacity: .85; }
+
+  /* ================= the one object: a footer rule that becomes the index panel ================= */
+  #drawer { position: fixed; z-index: 40; bottom: 0; left: var(--cl); width: var(--rule-w); height: var(--rule-h);
+           background: var(--rule-c); border: 0;
+           transition: left var(--open-t) cubic-bezier(.2,.72,.16,1),
+                       width var(--open-t) cubic-bezier(.2,.72,.16,1),
+                       height var(--open-t) cubic-bezier(.2,.72,.16,1); }
+  #drawer.open { left: var(--pl); width: var(--pw); height: var(--ph); }
+  #drawer:focus-visible { outline: 2px solid var(--rule-c); outline-offset: calc(var(--hit-h) / 2 + 4px); }
+
+  /* invisible tap strip above a hairline rule - without it a 7px bar cannot be hit */
+  #drawer::before { content: ""; position: absolute; left: -10px; right: -10px; bottom: 100%;
+                    height: var(--hit-h); min-height: var(--hit-min, 0px); background: transparent; cursor: pointer; }
+  #drawer.open::before { display: none; }
+
+  /* the copy lives inside the same element and lands a beat after the size change */
+  #drawer-body { position: absolute; inset: 0; overflow: hidden; opacity: 0;
+                 padding: calc(var(--u) * 2.4) calc(var(--u) * 1.3) calc(var(--u) * 1.2);
+                 transition: opacity .38s ease var(--content-d); }
+  #drawer.open #drawer-body { opacity: 1; }
+  #drawer-body { display: grid; grid-template-rows: auto 1fr auto; gap: calc(var(--u) * .8); }
+
+  #pb-head { align-self: start; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; opacity: .62; }
+  #pb-head b { display: block; margin-top: 6px; font-size: 15px; letter-spacing: -.01em; text-transform: none;
+               font-weight: 700; opacity: 1; }
+  #pb-foot { align-self: end; font-size: 12px; opacity: .62; }
+
+  #rows { min-height: 0; overflow-y: hidden; overflow-x: hidden; }
+  #rows.scrolling { overflow-y: auto; padding-right: 8px; scrollbar-width: thin; scrollbar-color: rgba(238,237,228,.55) rgba(238,237,228,.08); }
+  .row { display: grid; grid-template-columns: var(--dot-s) calc(var(--u) * 3.4) 1fr; align-items: center;
+         gap: calc(var(--u) * .55); width: 100%; min-height: var(--row-h); padding: calc(var(--u) * .35) 0;
+         margin: 0; border: 0; border-top: 1px solid rgba(238,237,228,.2); background: transparent;
+         color: var(--paper); font: inherit; text-align: left; cursor: pointer; position: relative;
+         -webkit-appearance: none; appearance: none; border-radius: 0; }
+  .row:last-child { border-bottom: 1px solid rgba(238,237,228,.2); }
+  .row .dot { width: var(--dot-s); height: var(--dot-s); background: var(--dot-a); }
+  .row .dot[data-t="dev"] { background: var(--dot-b); }
+  .row .dot { animation: blink var(--blink) steps(1, end) infinite; animation-delay: calc(var(--i, 0) * -260ms); }
+  @keyframes blink { 0%, 49.9% { opacity: 1 } 50%, 99.9% { opacity: .06 } 100% { opacity: 1 } }
+  .row .idx { font: 500 11px/1.2 "JetBrains Mono", ui-monospace, monospace; opacity: .7; }
+  .row .txt { display: block; }
+  .row .txt strong { display: block; font-size: var(--row-fs); font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
+  .row .txt em { display: block; margin-top: 2px; font: 400 11px/1.3 "JetBrains Mono", ui-monospace, monospace;
+                 opacity: .66; font-style: normal; }
+  .row:hover { color: var(--paper); }
+  .row::after { content: ""; position: absolute; inset: 0; background: #fff; mix-blend-mode: difference;
+                transform: scaleX(0); transform-origin: 0 50%; transition: transform .38s cubic-bezier(.2,.7,.2,1); }
+  body[data-hover="difference-wipe"] .row:hover::after, body[data-hover="difference-wipe"] .row:focus-visible::after { transform: scaleX(1); }
+  body[data-hover="colour-shift"] .row:hover { background: var(--dot-a); }
+  body[data-hover="colour-shift"] .row:hover .txt em { opacity: .85; }
+  body[data-hover="none"] .row::after { display: none; }
+  .row:focus-visible { outline: 2px solid #fff; outline-offset: -2px; z-index: 2; }
+  .row.current { background: rgba(255,255,255,.10); }
+  .row.current .txt strong::after { content: "  -> opening"; font: 400 11px/1.3 "JetBrains Mono", ui-monospace, monospace; opacity: .8; }
+
+  /* the control that ends the interaction: tilts on two custom properties under perspective */
+  #close-wrap { position: absolute; z-index: 3; top: calc(var(--u) * 1.2); }
+  #drawer[data-side="left"] #close-wrap { right: calc(var(--u) * 1.3); }
+  #drawer[data-side="right"] #close-wrap { left: calc(var(--u) * 1.3); }
+  #close { display: block; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; cursor: pointer;
+           perspective: 1000px; -webkit-appearance: none; appearance: none; }
+  #close i { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(238,237,228,.5);
+             background: rgba(238,237,228,.06); color: var(--paper); font: 400 15px/1 Archivo, sans-serif;
+             transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .25s ease; }
+  #close-wrap.tilt-anim i { animation: tilt 6s ease-in-out infinite; }
+  @property --rx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+  @property --ry { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+  @keyframes tilt { 0%,100% { transform: perspective(1000px) rotateX(-9deg) rotateY(-12deg) } 50% { transform: perspective(1000px) rotateX(8deg) rotateY(10deg) } }
+  #close:hover i, #close:focus-visible i { border-color: #fff; background: rgba(238,237,228,.16); }
+  #close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  body[data-tilt="0"] { --rx: 0deg; --ry: 0deg; }
+  body[data-tilt="0"] #close-wrap, body[data-tilt="0"] #close i { animation: none; transition: none; }
+
+
+
+  /* the studied page hides the rule under ~650px; here it stays, and says so instead */
+  #drawer.compact::after { content: "Index \2191 tap"; position: absolute; right: 10px; bottom: 100%;
+    display: flex; align-items: center; pointer-events: none; padding: 3px 9px;
+    background: var(--rule-c); color: var(--paper);
+    font: 500 10px/1.5 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em;
+    text-transform: uppercase; white-space: nowrap; }
+  #drawer.compact.open::after, #drawer.open.compact::after { display: none; }
+
+
+  /* touch: the hit area and the close plate grow, and a tap outside the panel ends it */
+  #drawer::before { min-height: 0px; }
+  body.touch #drawer::before { min-height: 44px; }
+  body.touch #close, body.touch #close i { width: 44px; height: 44px; }
+
+  /* reduced motion: the rule still opens, but with a 200ms opacity fade and static dots */
+  body.rm #drawer, body.rm #drawer-body, body.rm .row::after, body.rm #close i { transition: none; }
+  body.rm #drawer-body { transition: opacity .2s ease; }
+  body.rm .row .dot, body.rm #close-wrap.tilt-anim i { animation: none; }
+  body.rm .row .dot { opacity: 1; }
+
+  /* the built-in knob panel used when the kit cannot be fetched (file://): same names, defaults and ranges */
+  .kn-panel { position: fixed; z-index: 10000; right: 10px; top: 10px; width: 236px; max-height: calc(100vh - 20px);
+    overflow: auto; padding: 8px 10px; background: rgba(0,0,0,.92); color: #eeede4; border: 0;
+    font: 400 11px/1.5 "JetBrains Mono", ui-monospace, monospace; }
+  .kn-panel .kn-title { font-weight: 700; letter-spacing: -.01em; }
+  .kn-panel .kn-rows { display: grid; gap: 3px; }
+  .kn-panel label { display: grid; grid-template-columns: 1fr 74px; align-items: center; gap: 6px; }
+  .kn-panel label .kn-name { opacity: .72; }
+  .kn-panel .kn-bar { height: 11px; }
+  .kn-panel .kn-acts { display: flex; gap: 6px; margin-top: 7px; }
+  .kn-panel .kn-acts button { font: inherit; color: inherit; background: rgba(238,237,228,.12); border: 0; padding: 2px 7px; cursor: pointer; }
+  .kn-panel .kn-acts button:hover, .kn-panel .kn-acts button:focus-visible { background: rgba(238,237,228,.28); }
+  .kn-panel .kn-acts button:focus-visible, .kn-panel input:focus-visible, .kn-panel select:focus-visible { outline: 2px solid #fff; }
+  .kn-panel[data-panel="closed"] { width: auto; }
+  .kn-panel[data-panel="closed"] .kn-rows, .kn-panel[data-panel="closed"] .kn-acts { display: none; }
+</style>
+
+</head>
+<body data-hover="difference-wipe" data-tilt="1" data-dim="1">
+
+<div id="page">
+  <div id="topbar">
+    <div class="mark">LX<span class="marksub">Index drawer.</span></div>
+    <p id="pitch">A hairline rule that is also the whole <b>project index</b>. Tap it and the rule itself grows into a panel.</p>
+  </div>
+
+  <div id="hero">
+    <h1>Rules you can press.</h1>
+    <p>The page has no menu. The index lives in the bottom rule: one object, two states, so the panel never
+       slides in from off-screen - it expands from the line you clicked. Click the left half and it opens left;
+       click the right half and it opens right. The close control is at the panel's inner edge.</p>
+  </div>
+
+  <div id="works">
+    <figure class="card"><img id="ph0" alt=""><figcaption><h3>Tape Ribbon</h3><p>A pointer-drawn ribbon that pays out project frames. <a href="#ph0">Read the note</a>.</p></figcaption></figure>
+    <figure class="card"><img id="ph1" alt=""><figcaption><h3>Index Rule</h3><p>The footer rule, the drawer, and the two dots that colour-code it. <a href="#ph1">Read the note</a>.</p></figcaption></figure>
+    <figure class="card"><img id="ph2" alt=""><figcaption><h3>Keycap Legend</h3><p>Keyboard state written on the keycaps: Tab orbits, Space rewinds. <a href="#ph2">Read the note</a>.</p></figcaption></figure>
+  </div>
+
+  <div id="links">
+    <a href="#hero">Notes</a><a href="#works">Work</a><a href="#bigfoot">Contact</a><a href="#state">Colophon</a>
+  </div>
+
+  <div id="bigfoot"><span>Design</span><span>Code</span></div>
+  <p id="state"></p>
+</div>
+
+<div id="drawer" tabindex="0" aria-label="Footer rule. Press Enter to open the project index, Escape to close it">
+  <div id="drawer-body">
+    <div id="pb-head">Project index<b>The rule, grown up</b></div>
+    <div id="rows"></div>
+    <div id="pb-foot"></div>
+    <div id="close-wrap"><button id="close" type="button" aria-label="Close the index panel"><i>x</i></button></div>
+  </div>
+</div>
+
+<script type="module">
+/* The shared kit. From file:// a cross-origin module read is blocked, so the kit is only fetched
+on a real origin; otherwise the same names, knobs, defaults and ranges are built locally below. */
+let knobs, placeholders, ready, reducedMotion, coarsePointer;
+if (location.protocol === "file:") {                 // no fetch attempt: it would log a CORS error
+  ({ knobs, placeholders, ready, reducedMotion, coarsePointer } = localKit());
+} else {
+  try {
+    const kit = await import(new URL("../../demo-kit/kit.js", location.href).href);
+    ({ knobs, placeholders, ready, reducedMotion, coarsePointer } = kit);
+  } catch (err) {
+    ({ knobs, placeholders, ready, reducedMotion, coarsePointer } = localKit());
+  }
+}
+
+const R = document.documentElement.style;
+const body = document.body, drawer = document.getElementById("drawer");
+const pbody = document.getElementById("drawer-body"), rowsEl = document.getElementById("rows");
+const pageEl = document.getElementById("page"), stateEl = document.getElementById("state");
+const closeBtn = document.getElementById("close"), closeWrap = document.getElementById("close-wrap");
+const pbFoot = document.getElementById("pb-foot"), pbHead = document.getElementById("pb-head");
+
+const WORKS = [
+  ["Tape Ribbon",        "Design", "FE Dev"],
+  ["Index Rule",         "Design", "Nav"],
+  ["Veil Collapse",      "Motion", "FE Dev"],
+  ["Brockmann Specimen", "Type",   "Design"],
+  ["Dots Legend",        "Design", "System"],
+  ["Sandbox Console",    "Dev",    "FE Dev"],
+  ["Frame Textures",     "Art",    "Design"],
+  ["Rewind Paths",       "Motion", "Dev"],
+  ["Splash Masking",     "Type",   "Design"],
+  ["Orbit Keycaps",      "Dev",    "FE Dev"],
+  ["Noise Glitch Pass",  "Dev",    "Motion"],
+  ["Shadow Study",       "Art",    "Design"],
+  ["Film Strip UVs",     "Motion", "Dev"],
+  ["Corner Meta",        "Design", "System"],
+  ["Grey Field Frame",   "Art",    "Design"],
+];
+const PH = placeholders(3, { w: 480, h: 360 });
+document.querySelectorAll("#works img").forEach((im, i) => { im.src = PH[i % PH.length]; im.alt = "Placeholder " + (i + 1); });
+
+function cssColor(x) {                                  // lil-gui hands back a Color object for colour knobs
+  if (typeof x === "string") return x;
+  if (x && typeof x === "object") {
+    if (typeof x.toString === "function" && /(^#|^rgb)/.test(x.toString())) return x.toString();
+    if ("r" in x) return `rgb(${Math.round(x.r * 255)} ${Math.round(x.g * 255)} ${Math.round(x.b * 255)})`;
+  }
+  return "#000000";
+}
+function lum(c) {                                          // pick paper that reads on the chosen rule colour
+  const m = c.match(/#([0-9a-f]{6})/i); let r, g, b;
+  if (m) { const n = parseInt(m[1], 16); r = n >> 16 & 255; g = n >> 8 & 255; b = n & 255; }
+  else { const n = (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number); [r, g, b] = n; }
+  return (0.212 * r + 0.715 * g + 0.072 * b) / 255;
+}
+
+const V0 = {
+  "rule-height": 7, "rule-colour": "#000000", "rule-width": 100, "rule-hit-area": 40,
+  "panel-width": 660, "panel-height": "full-height", "anchor-side": "clicked-side",
+  "open-time": 0.4, "content-delay": 0.15, "rows": 13,
+  "row-meta": "{disc} // {role}", "dot-size": 4, "dot-colours": "#d74848", "dot-colour-dev": "#4242dd",
+  "blink-period": 1.2, "row-hover": "difference-wipe", "page-dim": true,
+  "close-button-tilt": true, "open-by-keyboard": true, "hide-rule-under": 650,
+};
+const K = knobs("Footer rule -> index drawer", {
+  "rule-height":     { value: V0["rule-height"], min: 1, max: 24, step: 1, unit: "px" },
+  "rule-colour":     { value: V0["rule-colour"], type: "color" },
+  "rule-width":      { value: V0["rule-width"], min: 30, max: 100, step: 1, unit: "percent" },
+  "rule-hit-area":   { value: V0["rule-hit-area"], min: 24, max: 64, step: 1, unit: "px" },
+  "panel-width":     { value: V0["panel-width"], min: 320, max: 900, step: 1, unit: "px" },
+  "panel-height":    { value: V0["panel-height"], options: ["full-height", "inset", "capped"] },
+  "anchor-side":     { value: V0["anchor-side"], options: ["clicked-side", "fixed-left", "fixed-right", "centred"] },
+  "open-time":       { value: V0["open-time"], min: 0.15, max: 1.2, step: 0.01, unit: "seconds" },
+  "content-delay":   { value: V0["content-delay"], min: 0, max: 0.6, step: 0.01, unit: "seconds" },
+  "rows":            { value: V0["rows"], min: 3, max: 40, step: 1 },
+  "row-meta":        { value: V0["row-meta"] },
+  "dot-size":        { value: V0["dot-size"], min: 2, max: 10, step: 1, unit: "px" },
+  "dot-colours":     { value: V0["dot-colours"], type: "color" },
+  "dot-colour-dev":  { value: V0["dot-colour-dev"], type: "color" },
+  "blink-period":    { value: V0["blink-period"], min: 0.4, max: 6, step: 0.05, unit: "seconds" },
+  "row-hover":       { value: V0["row-hover"], options: ["difference-wipe", "colour-shift", "none"] },
+  "page-dim":        { value: V0["page-dim"] },
+  "close-button-tilt": { value: V0["close-button-tilt"] },
+  "open-by-keyboard":  { value: V0["open-by-keyboard"] },
+  "hide-rule-under":   { value: V0["hide-rule-under"], min: 0, max: 900, step: 1, unit: "px" },
+}, (v, changed) => apply(v, changed));
+
+let V = Object.assign({}, V0, K.values);
+let isOpen = false, side = "left", nextSide = "left", autoStop = false, autoT = 0, currentRow = -1;
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+function geom() {
+  const vw = innerWidth, vh = innerHeight;
+  const ruleW = vw * clamp(V["rule-width"], 30, 100) / 100;
+  const pw = Math.min(V["panel-width"], vw);
+  const anchor = V["anchor-side"];
+  let cl = (vw - ruleW) / 2, pl;
+  if (anchor === "fixed-left") { cl = 0; pl = 0; }
+  else if (anchor === "fixed-right") { cl = vw - ruleW; pl = vw - pw; }
+  else { pl = anchor === "centred" ? (vw - pw) / 2 : (side === "left" ? 0 : vw - pw); }
+  let ph = vh;
+  if (V["panel-height"] === "inset") ph = vh - clamp(vh * 0.3, 60, 240);
+  else if (V["panel-height"] === "capped") ph = Math.min(560, vh);
+  return { ruleW, pw, pl, ph, cl };
+}
+
+function paint() {
+  const g = geom();
+  const ink = cssColor(V["rule-colour"]);
+  const paper = lum(ink) > 0.55 ? "#111111" : "#eeede4";
+  R.setProperty("--rule-h", V["rule-height"] + "px");
+  R.setProperty("--rule-w", g.ruleW.toFixed(2) + "px");
+  R.setProperty("--cl", g.cl.toFixed(2) + "px");
+  R.setProperty("--rule-c", ink);
+  R.setProperty("--paper", paper);
+  R.setProperty("--pl", g.pl.toFixed(2) + "px");
+  R.setProperty("--pw", g.pw.toFixed(2) + "px");
+  R.setProperty("--ph", g.ph.toFixed(2) + "px");
+  R.setProperty("--open-t", (reducedMotion ? 0 : V["open-time"]) + "s");
+  R.setProperty("--content-d", (reducedMotion ? 0 : V["content-delay"]) + "s");
+  R.setProperty("--hit-h", (coarsePointer ? Math.max(44, V["rule-hit-area"]) : V["rule-hit-area"]) + "px");
+  R.setProperty("--dot-s", V["dot-size"] + "px");
+  R.setProperty("--blink", V["blink-period"] + "s");
+  R.setProperty("--dot-a", cssColor(V["dot-colours"]));
+  R.setProperty("--dot-b", cssColor(V["dot-colour-dev"]));
+  drawer.dataset.side = side;
+  drawer.classList.toggle("compact", innerWidth < V["hide-rule-under"]);
+  rowsEl.classList.toggle("scrolling", rowsEl.scrollHeight > rowsEl.clientHeight + 2);
+  readout();
+}
+
+function mk(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+function metaFor(w) {
+  const t = V["row-meta"] || "";
+  if (/\{(disc|role)\}/.test(t)) return t.replace(/\{disc\}/g, w[1]).replace(/\{role\}/g, w[2]);
+  return t || w[1] + " // " + w[2];
+}
+function fitRows() {
+  const g = geom(), n = Math.round(V["rows"]);
+  const avail = Math.max(120, g.ph - 196);           // head, foot and padding of the panel
+  const ideal = avail / n, h = ideal >= 44 ? Math.min(96, ideal) : 44;
+  R.setProperty("--row-h", h.toFixed(1) + "px");
+  R.setProperty("--row-fs", clamp(h * 0.30, 12.5, 19).toFixed(1) + "px");
+  rowsEl.classList.toggle("scrolling", ideal < 44);
+}
+function buildRows() {
+  const n = Math.round(V["rows"]);
+  rowsEl.textContent = "";
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    const w = WORKS[i % WORKS.length], dev = /Dev|Motion|System|Nav/.test(w[1]);   // red = design work, blue-violet = development work
+    const b = mk("button", "row");
+    b.type = "button";
+    b.style.setProperty("--i", String(i));
+    b.setAttribute("aria-label", (i + 1) + " " + w[0] + ", " + w[1] + ", " + w[2]);
+    const dot = mk("span", "dot"); dot.dataset.t = dev ? "dev" : "design";
+    b.append(dot, mk("span", "idx", String(i + 1).padStart(2, "0")), mk("span", "txt"));
+    b.lastChild.append(mk("strong", null, w[0]), mk("em", null, metaFor(w)));
+    frag.append(b);
+  }
+  rowsEl.append(frag);
+  currentRow = -1;
+}
+function readout() {
+  const n = Math.round(V["rows"]), g = geom();
+  pbFoot.textContent = n + " rows - " + (rowsEl.classList.contains("scrolling") ? "the list scrolls inside the panel" : "every row fits")
+    + " - rule " + V["rule-height"] + "px x " + V["rule-width"] + "%";
+  stateEl.innerHTML = "";
+  stateEl.append(mk("b", null, isOpen ? "index open, anchored " + side : "index closed"),
+    mk("span", null, (isOpen ? Math.round(g.pw) + "px x " + Math.round(g.ph) + "px panel, " + Math.round(V["open-time"] * 100) / 100 + "s open"
+                         : "rule " + V["rule-height"] + "px at the bottom edge, " + Math.round(V["rule-hit-area"]) + "px tap area above it")
+      + " - hover: " + V["row-hover"] + ", blink " + V["blink-period"] + "s"));
+}
+
+function openPanel() {
+  isOpen = true; paint(); drawer.classList.add("open"); pbody.inert = false;
+  if (V["page-dim"]) pageEl.classList.add("dimmed");
+}
+function closePanel() {
+  isOpen = false; drawer.classList.remove("open"); pageEl.classList.remove("dimmed");
+  pbody.inert = true;                     // a closed panel must not be tabbable or screen-readable
+  R.setProperty("--rx", "0deg"); R.setProperty("--ry", "0deg"); paint();
+}
+function stopAuto() { autoStop = true; clearTimeout(autoT); }
+function autoTick() {
+  if (autoStop) return;
+  if (isOpen) { closePanel(); autoT = setTimeout(autoTick, 2300); }
+  else { side = nextSide; nextSide = nextSide === "left" ? "right" : "left"; openPanel(); autoT = setTimeout(autoTick, 4400); }
+}
+
+function apply(v, changed) {
+  V = Object.assign({}, v);
+  body.dataset.hover = V["row-hover"];
+  body.dataset.tilt = V["close-button-tilt"] ? "1" : "0";
+  body.dataset.dim = V["page-dim"] ? "1" : "0";
+  closeWrap.classList.toggle("tilt-anim", !!V["close-button-tilt"] && coarsePointer);
+  drawer.tabIndex = V["open-by-keyboard"] ? 0 : -1;
+  buildRows(); fitRows(); paint();
+}
+
+/* --- interactions ----------------------------------------------------------- */
+drawer.addEventListener("click", e => {                 // the bar itself (or its invisible tap strip)
+  if (e.target !== drawer) return;
+  stopAuto();
+  if (!isOpen) { side = (V["anchor-side"] === "clicked-side" ? (e.clientX < innerWidth / 2 ? "left" : "right") : side); openPanel(); }
+  else if (coarsePointer) closePanel();
+});
+document.addEventListener("click", e => {               // on a phone, a tap outside the panel ends it
+  if (!isOpen || !coarsePointer || autoStop) return;
+  if (drawer.contains(e.target)) return;
+  closePanel(); stopAuto();
+});
+rowsEl.addEventListener("click", e => {
+  const row = e.target.closest ? e.target.closest(".row") : null;
+  if (!row) return;
+  e.stopPropagation();
+  rowsEl.querySelectorAll(".row.current").forEach(x => { if (x !== row) x.classList.remove("current"); });
+  row.classList.add("current");
+});
+closeBtn.addEventListener("click", e => { e.stopPropagation(); stopAuto(); closePanel(); });
+drawer.addEventListener("keydown", e => {
+  if (e.target !== drawer || !V["open-by-keyboard"]) return;
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault(); stopAuto();
+  if (isOpen) closePanel(); else openPanel();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen) { stopAuto(); closePanel(); } });
+addEventListener("pointermove", e => {
+  if (!isOpen || coarsePointer || !V["close-button-tilt"]) return;
+  const r = closeBtn.getBoundingClientRect(), k = 15, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  R.setProperty("--rx", clamp((e.clientY - cy) / 90 * k, -k, k).toFixed(1) + "deg");
+  R.setProperty("--ry", clamp((cx - e.clientX) / 90 * k, -k, k).toFixed(1) + "deg");
+});
+addEventListener("resize", () => { fitRows(); paint(); });
+
+body.classList.toggle("rm", reducedMotion);
+body.classList.toggle("touch", coarsePointer);
+apply(K.values, "init");
+pbody.inert = true;
+ready();
+autoT = setTimeout(autoTick, 1650);
+
+/* --- fallback for a page opened from disk: the kit is one file, so a null origin cannot import it.
+    Mirrors kit.js: same function names, same query-parameter overrides, same knob names/defaults/ranges. --- */
+function localKit() {
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coarsePointer = matchMedia("(pointer: coarse)").matches;
+
+  function placeholders(n = 8, o = {}) {                        // drawn here, in code, not stock photos
+    const w = o.w ?? 640, h = o.h ?? 800;
+    const pal = o.palette ?? ["#1129e2", "#ff5a5a", "#eeede4", "#202020", "#cbcbcb", "#d4ff00"];
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, pal[i % pal.length]); grad.addColorStop(1, pal[(i * 3 + 1) % pal.length]);
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(255,255,255,0.18)";
+      g.beginPath(); g.arc(w * (0.3 + 0.4 * ((i * 37) % 10) / 10), h * 0.45, Math.min(w, h) * 0.28, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(0,0,0,0.55)"; g.font = `600 ${Math.round(w / 9)}px system-ui, sans-serif`;
+      g.fillText(String(i + 1).padStart(2, "0"), w * 0.07, h * 0.93);
+      out.push(c.toDataURL("image/jpeg", 0.85));
+    }
+    return out;
+  }
+
+  function knobs(title, defs, onChange = () => {}) {
+    const q = new URLSearchParams(location.search);
+    const values = {}, store = [];
+    const box = document.createElement("div"); box.className = "kn-panel"; box.dataset.panel = "open";
+    const head = document.createElement("div"); head.className = "kn-title"; head.textContent = title;
+    const rows = document.createElement("div"); rows.className = "kn-rows";
+    box.append(head, rows);
+    for (const [name, d] of Object.entries(defs)) {
+      let v = d.value;
+      if (q.has(name)) {
+        const raw = q.get(name);
+        v = typeof d.value === "number" ? Number(raw) : typeof d.value === "boolean" ? raw === "true" : raw;
+      }
+      values[name] = v;
+      const lab = document.createElement("label");
+      const nm = document.createElement("span"); nm.className = "kn-name";
+      nm.textContent = name + (d.unit ? " (" + d.unit + ")" : "");
+      lab.append(nm);
+      let ctl;
+      if (d.type === "color") { ctl = document.createElement("input"); ctl.type = "color"; ctl.value = String(v); }
+      else if (d.options) {
+        ctl = document.createElement("select");
+        for (const o of d.options) { const op = document.createElement("option"); op.value = o; op.textContent = o; ctl.append(op); }
+        ctl.value = String(v);
+      } else if (typeof v === "number") {
+        ctl = document.createElement("input"); ctl.type = "range";
+        ctl.min = String(d.min ?? 0); ctl.max = String(d.max ?? Math.max(1, v * 4)); ctl.step = String(d.step ?? 1);
+        ctl.value = String(v);
+      } else if (typeof v === "boolean") {
+        ctl = document.createElement("input"); ctl.type = "checkbox"; ctl.checked = !!v;
+      } else {
+        ctl = document.createElement("input"); ctl.type = "text"; ctl.value = String(v);
+      }
+      lab.append(ctl); rows.append(lab);
+      ctl.addEventListener("input", () => {
+        let nv;
+        if (typeof d.value === "boolean") nv = ctl.checked;
+        else if (typeof d.value === "number" && ctl.type === "range") nv = Number(ctl.value);
+        else nv = ctl.value;
+        values[name] = nv;
+        onChange(values, name);
+      });
+      store.push({ name, def: d.value, ctl });
+    }
+    const acts = document.createElement("div"); acts.className = "kn-acts";
+    const reset = document.createElement("button"); reset.textContent = "Reset";
+    reset.addEventListener("click", () => {
+      for (const it of store) {
+        if (typeof it.def === "boolean") it.ctl.checked = it.def;
+        else if (it.ctl.type === "range") it.ctl.value = String(it.def);
+        else if (it.ctl.tagName === "SELECT") it.ctl.value = String(it.def);
+        else it.ctl.value = String(it.def);
+        values[it.name] = it.def;
+      }
+      onChange(values, "*");
+    });
+    const fold = document.createElement("button"); fold.textContent = "knobs on/off";
+    fold.addEventListener("click", () => { box.dataset.panel = box.dataset.panel === "open" ? "closed" : "open"; });
+    acts.append(reset, fold); box.append(acts);
+    if (q.get("panel") === "closed" || innerWidth < 600) box.dataset.panel = "closed";
+    document.body.append(box);
+    window.__knobs = values;
+    return { values, gui: box };
+  }
+
+  function ready() { window.__demoReady = true; }
+  return { knobs, placeholders, ready, reducedMotion, coarsePointer };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+id: halden
+brief: >-
+  Halden is a fictional Copenhagen East ceramics studio: two makers, one wheel, hand-thrown stoneware
+  in quiet glazes, sold in small seasonal runs. Their home page has to feel calm, tactile and expensive
+  - a gallery rather than a shop: warm off-white and clay tones, generous space, refined motion. The
+  copy (season notes, the eleven-piece price list, visiting hours, the makers) was written for this build.
+template: custom                       # the library's two templates are one-screen; this page is a five-section
+                                       # scroll, so it is laid out with the slot names from docs/library-format.md
+sections:
+  - {section: intro,     slots: {loader: intro-veil-collapse}}
+  - {section: hero,      slots: {headline: letter-rise (vendor), cursor: cursor-image-trail, hero-visual: tone photograph}}
+  - {section: work,      slots: {gallery: scroll-tipped photo grid (vendor), section-reveal: same scrub, scroll: lenis}}
+  - {section: collection, slots: {index: blend-difference-row-wipe, hover: strike-through-link-hover}}
+  - {section: studio,    slots: {card: none, footer: rule + columns + photo credits}}
+features:
+  - {slot: loader, feature: intro-veil-collapse, knobs:
+      {label: "Hand-thrown in Copenhagen", "label-size": 12, "label-tracking": 0.32,
+       "hold-time": 550, "collapse-time": 550, "collapse-easing": "cubic-bezier(.7,0,.3,1)",
+       "band-height": 40, "band-anchor": "bottom-centre", "hands-off-to-rule": true, "once-per-visit": true},
+    note: "hold/collapse cut from the studied 3 s to ~0.55 s each: the page is a scroll, not a one-screen cabinet"}
+  - {slot: cursor, feature: cursor-image-trail, knobs:
+      {images: 10, "image-count": 10, spacing: 96, "pool-size": 26, "tile-size": 168,
+       "visible-for": 950, "out-duration": 420, "out-scale": 0.82, lag: 0.1, blur: 5, tilt: 6,
+       grain: 0, "hide-cursor": true, "stage-scope": true, "in-stiffness": 380, "in-damping": 32}}
+  - {slot: hover, feature: blend-difference-row-wipe, knobs:
+      {"plate-colour": "#f2ebe2", blend: difference, direction: "left-to-right",
+       "plate-height": "full-row", time: 0.34, easing: "cubic-bezier(.2,.8,.2,1)",
+       "intro-cascade": true, "hold-plate": true, "row-isolation": true, "guard-images": true, "row-pad": 13}}
+  - {slot: hover, feature: strike-through-link-hover, knobs: {mark: strike-through, thickness: 0.06,
+     targets: "nav links, footer columns, the scroll cue, mail/anchor links"}}
+  - {slot: scroll, feature: "lenis + gsap ScrollTrigger (one system for the page)", knobs: {lerp: 0.1, wheel: true, smooth: true}}
+  - {slot: headline, feature: "letter rise out of a mask + stacked noun swap (adapted, no library feature yet)", knobs:
+      {lead: 0.14, reveal: 0.95, stagger: 0.06, travel: 150, "max-height": 0.30, words: [cups, bowls, jugs],
+       "swap-hold": 2.6, "swap-leave": 0.5, "swap-reveal": 0.6}}
+  - {slot: gallery, feature: "scroll-tipped photo grid (adapted, no library feature yet)", knobs:
+      {pieces: 10, perspective: 1000, "tilt-in": 70, "scale-in": 0.72, scrub: 0.9,
+       start: "top bottom", end: "bottom top"}}
+built_from:
+  - {source: codrops-text-character-animations, files: [js/hero.js, css/base.css], licence: MIT}
+  - {source: codrops-scroll-animations-grid, files: [js/demo7/index.js, js/utils.js], licence: MIT}
+  - {source: codrops-motion-trail, licence: MIT, via: library/features/cursor-image-trail/demo.html}
+  - {source: lenis, licence: MIT}
+  - {source: gsap, licence: "free (Webflow)", use: "install via CDN"}
+assets:
+  fonts: luxe                                # Cormorant Garamond + Manrope, kit fonts("luxe")
+  palette: {paper: "#f2ebe2", "paper-2": "#e8dfd2", ink: "#1d1a17", clay: "#8f4526", glaze: "#6f7b74"}
+  photo_treatment: "grayscale(.82) sepia(.35) saturate(1.25) contrast(1.14) + a clay multiply wash, so the frames read as one warm duotone set"
+  photos:                                  # picsum frames picked by eye for tone; authors credited in the footer
+    - {id: 157, author: "koichi nakajima", use: "work grid 01, trail"}
+    - {id: 143, author: "Steve Richey", use: "work grid 02, trail"}
+    - {id: 59, author: "Art Wave", use: "work grid 03, trail"}
+    - {id: 24, author: "Alejandro Escamilla", use: "work grid 04, studio, trail"}
+    - {id: 52, author: "Cierra", use: "work grid 05, trail"}
+    - {id: 255, author: "Jon Ottosson", use: "work grid 06, trail"}
+    - {id: 248, author: "Oliver Pacas", use: "work grid 07, hero still, trail"}
+    - {id: 17, author: "Paul Jarvis", use: "work grid 08"}
+    - {id: 87, author: "Barcelona", use: "hero still (the bench, April light)"}
+    - {id: 213, author: "Kelly Sikkema", use: "work grid 09"}
+    - {id: 206, author: "Philipp Reiner", use: "work grid 10 (the wide closer)"}
+    - {id: 73, author: "Jon Eckert", use: "studio: hands"}
+    - {id: 101, author: "Christian Bardenhorst", use: "trail only"}
+  models: []
+model: qwen3.8-flash-next-coder-iq1_m      # the label this session's log carries; the job note said it was sent by Claude
+notes: >-
+  Offline-safe: the kit is loaded at ../../demo-kit/{kit.css,kit.js}. Over http the kit supplies the photographs,
+  its shared font pairing and the picsum credits (the build has no photo catalogue of its own, so photos() returns
+  the kit placeholder sequence). Opened from the file protocol, where a module cannot fetch its sibling, site.js
+  detects that and runs an inline copy of the same kit surface: same picsum sequence, same two font links, credits read
+  straight from ../../assets/photos/picsum-list.json, GSAP and Lenis from the CDN - so the page reads the same either way.
+  No library template fits (both are one-screen cabinets), so the page is composed from the slot names in
+  docs/library-format.md. intro-veil-collapse has no demo, only YAML: its veil/band keyframes and the ready()
+  gate were written from its `how`. blend-difference-row-wipe and cursor-image-trail both have a demo.html
+  (their feature files still read `status: described`) and their CSS/JS was lifted from those demos.
+  strike-through-link-hover is the two-line hover vocabulary from its YAML. The headline (masked letter rise
+  plus a stacked noun swap, one grid cell, whole word in/out) and the work grid's scroll tip have no feature
+  entry yet: adapted from codrops/TextCharacterAnimations js/hero.js and codrops/ScrollAnimationsGrid js/demo7
+  index.js, licence comments kept at the top of each block in site.js. Two things to know: cursor-image-trail's
+  YAML default spring (stiffness 239, damping 49) samples to 1.44 s, longer than the default visible-for 900 ms,
+  so the in-phase ends after the out-phase and tiles never leave the page - the same latent bug is in its demo;
+  here `life` is max(visible-for, spring + out) and the spring is firmer (380/32, 0.49 s). And the photo
+  catalog (library/assets/photos/catalog.json) is still being tagged, so photos() hands back only its
+  placeholder id sequence (10, 17, 24, ...); frames were narrowed by eye to pale, warm, quiet ones (157, 143,
+  59, 24, 52, 255, 248, 87, 213, 206, 73, plus 101 in the trail) and id 150 dropped, since picsum serves it as
+  a 404. None of those frames is ceramics, so every photograph is presented as a tone/reference study and the
+  work section says so in one line; the hero frame is captioned as a tone reference rather than a piece.
+  Checked with `python tools/check_demo.py --page builds/halden/index.html` (run with the harness venv's
+  python; the `python` on PATH has no yaml module): 0 console errors and 0 failed requests across the default,
+  reduced-motion and phone runs. Screenshots reviewed three times; fixed along the way: the hero word sized against
+  a fallback face and clipped at the left, a duplicated facts block, the grid track widened by the nowrap
+  headline (mobile horizontal overflow), the trail ribbon still floating over the work section after the
+  page scrolled, a half-empty last row in the work grid, the trail ribbon running over the headline (the type now sits above the
+  tiles), the demo-only crosshair label, and a photo treatment too pale to read as one set.

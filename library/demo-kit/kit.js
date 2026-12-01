@@ -1,0 +1,147 @@
+// Jev Design demo kit: what every feature demo shares, so demos look and behave the same.
+//
+//   import { knobs, placeholders, ready } from "../../demo-kit/kit.js";
+//
+//   const k = knobs("Cursor image trail", {
+//     spacing:  { value: 80, min: 20, max: 300, step: 1, unit: "px" },
+//     colour:   { value: "#ff5a5a", type: "color" },
+//     shape:    { value: "circle", options: ["circle", "square"] },
+//     enabled:  { value: true },
+//     label:    { value: "found" },
+//   }, (values, changed) => { /* re-apply; `changed` is the knob name */ });
+//   k.values.spacing   // current value
+//   ready();           // call once the effect is running (the checker waits for it)
+//
+// Knob names and defaults must match the feature's YAML `knobs`. The panel lists every knob with its unit, and has
+// a Reset button and a Copy button (copies the current values as JSON, for a template or a design to reuse).
+// URL query parameters override defaults (?spacing=120&colour=%2300ff00), which is how the checker tries other values.
+import GUI from "https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/+esm";
+
+export function knobs(title, defs, onChange = () => {}) {
+  const q = new URLSearchParams(location.search);
+  const values = {};
+  for (const [name, d] of Object.entries(defs)) {
+    let v = d.value;
+    if (q.has(name)) {
+      const raw = q.get(name);
+      v = typeof d.value === "number" ? Number(raw) : typeof d.value === "boolean" ? raw === "true" : raw;
+    }
+    values[name] = v;
+  }
+  const gui = new GUI({ title });
+  gui.domElement.style.zIndex = 10000;
+  for (const [name, d] of Object.entries(defs)) {
+    let c;
+    if (d.type === "color") c = gui.addColor(values, name);
+    else if (d.options) c = gui.add(values, name, d.options);
+    else if (typeof d.value === "number") c = gui.add(values, name, d.min ?? 0, d.max ?? Math.max(1, d.value * 4), d.step);
+    else c = gui.add(values, name);
+    c.name(d.unit ? `${name} (${d.unit})` : name);
+    c.onChange(() => onChange(values, name));
+  }
+  gui.add({ reset: () => { gui.reset(); onChange(values, "*"); } }, "reset").name("Reset");
+  gui.add({ copy: () => navigator.clipboard?.writeText(JSON.stringify(values, null, 1)) }, "copy").name("Copy values");
+  if (q.get("panel") === "closed" || window.innerWidth < 600) gui.close();
+  window.__knobs = values;
+  return { values, gui };
+}
+
+// Placeholder pictures made on the fly (no stock photos stored): soft gradient tiles with a number, in a palette.
+export function placeholders(n = 8, { w = 640, h = 800, palette = ["#1129e2", "#ff5a5a", "#eeede4", "#202020", "#cbcbcb", "#d4ff00"] } = {}) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    const a = palette[i % palette.length], b = palette[(i * 3 + 1) % palette.length];
+    const grad = g.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, a); grad.addColorStop(1, b);
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(255,255,255,0.18)";
+    g.beginPath(); g.arc(w * (0.3 + 0.4 * ((i * 37) % 10) / 10), h * 0.45, Math.min(w, h) * 0.28, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(0,0,0,0.55)";
+    g.font = `600 ${Math.round(w / 9)}px system-ui, sans-serif`;
+    g.fillText(String(i + 1).padStart(2, "0"), w * 0.07, h * 0.93);
+    out.push(c.toDataURL("image/jpeg", 0.85));
+  }
+  return out;
+}
+
+// Real photos (Unsplash, served by picsum.photos; never stored in the repo). Picks from the tagged catalog
+// (library/assets/photos/catalog.json) by category / tags / tone / orientation; deterministic for a given `seed`.
+//   const imgs = await photos({ n: 8, category: "architecture", tone: "dark", w: 1200, h: 1500 });
+//   imgs[0] -> { src, id, author, unsplash, subject, colours }
+let _catalog;
+export async function photos({ n = 6, category, tags = [], tone, orientation, w = 1200, h = 800, seed = 1 } = {}) {
+  if (!_catalog) {
+    try { _catalog = await (await fetch(new URL("../assets/photos/catalog.json", import.meta.url))).json(); }
+    catch { _catalog = []; }
+  }
+  const tagset = new Set(tags.map(t => t.toLowerCase()));
+  let pool = _catalog.filter(p =>
+    (!category || p.category === category) && (!tone || p.tone === tone) &&
+    (!orientation || p.orientation === orientation) &&
+    (!tagset.size || (p.tags || []).some(t => tagset.has(String(t).toLowerCase()))));
+  if (pool.length < n) pool = pool.concat(_catalog.filter(p => !pool.includes(p)));    // widen rather than fail
+  let s = seed * 9301 + 49297;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  pool = pool.map(p => [rnd(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const pick = pool.length ? pool.slice(0, n) : Array.from({ length: n }, (_, i) => ({ id: String(10 + i * 7) }));
+  return pick.map(p => ({ ...p, src: `https://picsum.photos/id/${p.id}/${w}/${h}` }));
+}
+
+// Pinned CDN builds (ES modules) of the libraries premium sites are built with. Licences in library/sources/.
+export const CDN = {
+  gsap: "https://cdn.jsdelivr.net/npm/gsap@3.15.1/+esm",                 // + /ScrollTrigger, /SplitText, /Flip, /Observer ...
+  gsapPlugin: name => `https://cdn.jsdelivr.net/npm/gsap@3.15.1/${name}.js/+esm`,
+  lenis: "https://cdn.jsdelivr.net/npm/lenis@1.3.30/+esm",
+  three: "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
+  threeAddons: path => `https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/${path}`,   // e.g. "loaders/GLTFLoader.js"
+  ogl: "https://cdn.jsdelivr.net/npm/ogl@1.0.11/+esm",
+  postprocessing: "https://cdn.jsdelivr.net/npm/postprocessing@6.39.6/+esm",
+};
+// three.js addons import "three" by name: put this in the page's <head> before any module script:
+// <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+
+// Vendored CC0 assets (Poly Haven): library/assets/{hdri,models}/manifest.json
+// Load HDRIs with three's "loaders/HDRLoader.js" (RGBELoader is deprecated since r180), models with "loaders/GLTFLoader.js".
+export const asset = path => new URL(`../assets/${path}`, import.meta.url).href;
+export const HDRI = {
+  studio: "hdri/studio_small_09_1k.hdr", studioWarm: "hdri/brown_photostudio_02_1k.hdr",
+  sky: "hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr", night: "hdri/moonless_golf_1k.hdr",
+  sunset: "hdri/the_sky_is_on_fire_1k.hdr",
+};
+export const MODELS = {
+  bust: "models/marble_bust_01/marble_bust_01_1k.gltf", camera: "models/Camera_01/Camera_01_1k.gltf",
+  cat: "models/concrete_cat_statue/concrete_cat_statue_1k.gltf", duck: "models/rubber_duck_toy/rubber_duck_toy_1k.gltf",
+  horse: "models/horse_statue_01/horse_statue_01_1k.gltf", apple: "models/food_apple_01/food_apple_01_1k.gltf",
+};
+
+// Type pairings that read as premium. Fontshare (free for commercial use, loaded from their CDN) and Google Fonts.
+// fonts("editorial") adds the <link> and returns { display, body } font-family strings.
+export const FONT_PAIRS = {
+  studio:    { css: "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&f[]=clash-display@500,600,700&display=swap",
+               display: "'Clash Display', sans-serif", body: "'General Sans', sans-serif" },
+  grotesk:   { css: "https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap",
+               display: "'Satoshi', sans-serif", body: "'Satoshi', sans-serif" },
+  editorial: { css: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap",
+               display: "'Instrument Serif', serif", body: "'Inter Tight', sans-serif" },
+  brutal:    { css: "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,800,900&f[]=jet-brains-mono@400&display=swap",
+               display: "'Cabinet Grotesk', sans-serif", body: "'Cabinet Grotesk', sans-serif" },
+  luxe:      { css: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&display=swap",
+               display: "'Cormorant Garamond', serif", body: "'Manrope', sans-serif" },
+  tech:      { css: "https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&f[]=supreme@400,500,800&display=swap",
+               display: "'Supreme', sans-serif", body: "'Switzer', sans-serif" },
+};
+export function fonts(pair = "studio") {
+  const p = FONT_PAIRS[pair] || FONT_PAIRS.studio;
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = p.css; document.head.appendChild(l);
+  document.documentElement.style.setProperty("--font-display", p.display);
+  document.documentElement.style.setProperty("--font-body", p.body);
+  return p;
+}
+
+export function ready() { window.__demoReady = true; }
+
+export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const coarsePointer = matchMedia("(pointer: coarse)").matches;

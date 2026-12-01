@@ -1,0 +1,112 @@
+id: one-shot-glitch-pass
+name: One-shot glitch burst over the whole scene
+category: 3d
+slots: [page-transition, section-reveal]
+trigger: time
+what: >-
+  The entire scene tears apart for about a second and then heals itself: a shake,
+  a vertical wave, an RGB split, blocky band masks and a little white noise, fired
+  once on an event rather than worn as a permanent filter.
+how: |
+  No postprocessing library is needed for a burst this short. Render the scene
+  once into a render target, then draw a full-screen quad - a two-by-two plane under
+  an orthographic camera from -1 to 1 - with a raw shader that samples that target
+  as its only texture. A time cycle (the studied interval was 3 seconds) feeds a
+  smoothstep on the elapsed fraction, and that single 0-to-1 strength value scales
+  every distortion at once: the screen shake offset, the vertical wave displacement,
+  the per-channel RGB offset, the blocky band masks built from a hash of the quantised
+  coordinates, and the white noise. Because one number drives all of them, tuning
+  the look means moving one value. The pass is armed for a fixed window (about
+  1000 ms) by an event handler - load, a route change, or a clear-the-canvas moment
+  - and when the window ends the same quad copies the target through untouched, so
+  the scene snaps back crisp instead of fading out of the effect. Keep the pass
+  outside the scene graph so it can wrap any layer set: the whole scene, only the
+  hero, or the hero plus whatever text sits above it. Two rules keep it cheap on
+  weak hardware: it is only alive for the length of its burst, and it is skipped
+  entirely when the page's low-power flag is set.
+knobs:
+  - name: burst-time
+    type: number
+    default: 1000
+    range: [200, 3000]
+    unit: ms
+    effect: how long one armed glitch lasts before the picture heals
+  - name: interval
+    type: number
+    default: 3
+    range: [0.5, 10]
+    unit: seconds
+    effect: the cycle the strength ramps along; a short interval reads as flickering, a long one as a slow tear
+  - name: strength-max
+    type: number
+    default: 1
+    range: [0.2, 2]
+    effect: one multiplier for all distortions; the studied strength curve is a smoothstep on the cycle
+  - name: shake-amplitude
+    type: number
+    default: 0.02
+    range: [0, 0.1]
+    unit: fraction of viewport
+    effect: how far the whole frame jumps
+  - name: rgb-split
+    type: number
+    default: 0.004
+    range: [0, 0.02]
+    unit: fraction of viewport
+    effect: the channel offset, about 4 px at a 1000 px wide window
+  - name: wave-height
+    type: number
+    default: 0.01
+    range: [0, 0.08]
+    unit: fraction of viewport
+    effect: the vertical travelling wave that bends the frame
+  - name: band-blocks
+    type: number
+    default: 12
+    range: [2, 40]
+    effect: how many blocky masks are hashed across the frame, the chopped-up look
+  - name: grain
+    type: number
+    default: 0.08
+    range: [0, 0.4]
+    effect: white-noise amount, kept low so the scene stays readable
+  - name: colour-mode
+    type: enum
+    options: [rgb-split, channel-shift-down-only, mono-flash, displacement-only]
+    default: rgb-split
+    effect: which channels move, on a warm grey page an RGB split is the only colour the page needs
+  - name: trigger-events
+    type: string
+    default: "on load, on route change, on clear-canvas"
+    effect: which moments arm a burst; standing filters are what makes this kind of effect feel cheap
+  - name: scope
+    type: enum
+    options: [whole-scene, hero-only, hero-plus-overlay]
+    default: whole-scene
+    effect: which layers are drawn into the render target before the quad
+  - name: on-load
+    type: bool
+    default: true
+    effect: fire one burst as the scene appears, which is what the studied intro ends with
+  - name: heal
+    type: bool
+    default: true
+    effect: at the end of the burst copy the target through untouched instead of leaving the effect on
+  - name: low-power-off
+    type: bool
+    default: true
+    effect: skip the pass entirely when the capability gate has set the light build
+  - name: audio-punch
+    type: bool
+    default: false
+    effect: our addition; a one-second burst invites a short hit of sound to match, off by default
+cost: medium
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: do not arm the pass at all; if the burst still has to mark a transition, a single frame of offset colour channels on a static screenshot is enough
+  touch: unchanged, this is not pointer-driven; drop the grain and the band masks on phones where the burst reads as dirt rather than motion
+  no_webgl: a CSS stand-in - a few translated, tinted copies of a screenshot stacked for about 600 ms with mix-blend-mode screen, then cleared
+seen_in: [laxspace]
+related: [pointer-drawn-tape-ribbon, intro-veil-collapse, low-power-capability-gate]
+status: described

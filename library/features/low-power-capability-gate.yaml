@@ -1,0 +1,86 @@
+id: low-power-capability-gate
+name: Capability gate that picks the light build
+category: layout
+slots: [system]
+trigger: load
+what: >-
+  Before any heavy scene starts, the page decides whether this device can carry it -
+  phone, low memory, few cores, or a known weak GPU - and quietly serves the light
+  version instead of a stuttering one.
+how: |
+  A single pass on load computes one boolean and stores it. The checks the studied page
+  made, in order of cheapness: the user-agent string for a mobile device, a coarse-pointer
+  media query, navigator.deviceMemory below 4, navigator.hardwareConcurrency below 4, and
+  the WEBGL_debug_renderer_info unmasked renderer string matched against a list of weak
+  GPU families (the source looked for Mali, PowerVR, Adreno and Intel UHD). Every heavy
+  feature then reads that flag at init, not per frame: the 3d hero drops to a still image
+  or a pre-drawn path, the render-target post pass is skipped, per-frame geometry rebuilds
+  and shadows go off, and the DOM parts - nav, footer rule, index panel, corner labels -
+  keep working so the page degrades rather than disappears. Two rules from studying the
+  source. First, decide once and branch, because checking deviceMemory or the renderer
+  string inside a frame loop costs more than the thing it is protecting. Second, make the
+  decision visible: expose it as a data attribute and, if the page has a telemetry readout,
+  show it there. The source's own HUD was reading three to four frames a second under a
+  headless probe, which is exactly the case this gate exists to catch before a visitor
+  sees it.
+knobs:
+  - name: memory-floor
+    type: number
+    default: 4
+    range: [1, 16]
+    unit: GiB
+    effect: navigator.deviceMemory under this drops to the light build (studied 4)
+  - name: core-floor
+    type: number
+    default: 4
+    range: [1, 16]
+    unit: cores
+    effect: navigator.hardwareConcurrency under this drops to the light build (studied 4)
+  - name: weak-gpu-list
+    type: string
+    default: "Mali, PowerVR, Adreno, Intel UHD"
+    effect: substrings matched against the unmasked WEBGL renderer string
+  - name: mobile-ua
+    type: bool
+    default: true
+    effect: the studied page used the user-agent string, not a media query, for its mobile check
+  - name: coarse-pointer
+    type: bool
+    default: true
+    effect: add a hover-none pointer-coarse check, which catches phones the user-agent string misses
+  - name: light-mode
+    type: enum
+    options: [css-only, still-image, pre-drawn-path, empty-field]
+    default: pre-drawn-path
+    effect: what the hero becomes when the gate says no; a still of the same composition is the kindest option
+  - name: heavy-features
+    type: string
+    default: "3d hero, post pass, per-frame geometry rebuilds, shadows, glitch bursts"
+    effect: the explicit list the flag turns off, so the gate cannot silently disable something structural
+  - name: report-flag
+    type: bool
+    default: true
+    effect: write the decision to a data attribute and to any telemetry block so it can be checked, not guessed
+  - name: force-full
+    type: bool
+    default: false
+    effect: our addition; a query parameter that ignores the gate, for debugging a report from a weak device
+  - name: skip-webgl-without-debug-info
+    type: bool
+    default: true
+    effect: when WEBGL_debug_renderer_info is unavailable, treat the device as unknown and lean light rather than heavy
+  - name: off-under
+    type: number
+    default: 650
+    range: [0, 900]
+    unit: px
+    effect: window width below which the studied page also dropped the page furniture, kept here as a matching breakpoint
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: an independent switch; the gate is about capability, so still run it and drop animation separately
+  touch: the coarse-pointer check is the touch branch, so this feature is how a touch build gets chosen honestly
+  no_webgl: the gate must answer first, and with no WebGL it picks the light mode rather than failing, which is its whole purpose
+seen_in: [laxspace]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass]
+status: described

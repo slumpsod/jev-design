@@ -1,0 +1,123 @@
+# Libraries and tools the worker can build with.
+# use: vendor | install | study | fetch  (see README "Licence rules")
+- id: canvas-ui
+  name: Canvas UI
+  url: https://canvasui.dev/
+  repo: https://github.com/DavidHDev/canvas-ui
+  by: David Haz (React Bits)
+  licence: MIT + Commons Clause
+  use: install
+  why: Free to use inside a site, but the components may not be redistributed "alone, in a bundle, or as a
+    ported version" – so the library keeps recipes that install it, never its code.
+  what: WebGL effects running over real, interactive HTML – glass lens, shatter, fire (Blaze, Flame Wrap),
+    fluid, retro dither lens, plus self-contained ASCII and dithered 3D objects. React, Vue, Svelte, vanilla.
+  caveats: Live-HTML effects use the experimental HTML-in-Canvas API (Chromium only); Safari and Firefox
+    show the plain HTML. Self-contained WebGL components work everywhere.
+  good_for: [buttons, cards, hero visuals, cursor lenses]
+  tags: [webgl, shader, mouse-reactive, html-in-canvas, ascii, dither]
+
+- id: react-bits
+  name: React Bits
+  url: https://reactbits.dev
+  repo: https://github.com/DavidHDev/react-bits
+  by: David Haz
+  licence: MIT + Commons Clause (also covers its Background Studio / Texture Lab tools and their exports as packs)
+  use: install
+  why: Same rule as Canvas UI. Exports from its tools may be used in a project but not stored as a pack.
+  what: Large set of animated React components – text animations, backgrounds, cursor effects, interactive cards.
+  good_for: [text reveal, animated backgrounds, cursor trails]
+  tags: [react, animation, mouse-reactive, backgrounds]
+  note: Not on Jed's list; the same author as Canvas UI and the biggest source of this kind of component.
+
+- id: pretext
+  name: Pretext
+  url: https://chenglou.me/pretext/
+  repo: https://github.com/chenglou/pretext
+  by: Cheng Lou
+  licence: MIT
+  use: vendor
+  what: Fast, accurate text measurement and layout without the DOM – text can wrap around arbitrary and
+    moving shapes.
+  good_for: [editorial pages, text flowing around images, kinetic typography]
+  tags: [typography, layout, editorial]
+
+- id: pokemon-cards-css
+  name: Pokémon Cards CSS
+  url: https://poke-holo.simey.me/
+  repo: https://github.com/simeydotme/pokemon-cards-css
+  by: Simon Goellner
+  licence: GPL-3.0
+  use: study
+  why: GPL – copying it would put the sites the worker makes under the GPL. We write our own holographic
+    foil card recipe from the technique (pointer-driven CSS variables, layered gradients with blend modes,
+    a glare layer, 3D tilt) and never use its Pokémon art.
+  what: Holographic foil cards in CSS that tilt and shine with the pointer.
+  good_for: [welcome card, discount card, pricing card, membership card]
+  tags: [css, mouse-reactive, tilt, holographic]
+
+- id: shadergradient
+  name: ShaderGradient
+  url: https://shadergradient.co
+  repo: https://github.com/ruucm/shadergradient
+  licence: MIT (@shadergradient/react)
+  use: vendor
+  what: Grainy, moving 3D gradients designed in an online editor; the settings export as props/URL for React,
+    Framer or Figma.
+  good_for: [hero backgrounds, section backgrounds, video loops]
+  tags: [webgl, gradient, background, three.js]
+
+- id: vgpu
+  name: vgpu
+  url: https://vgpu.sh
+  repo: https://github.com/vercel-labs/vgpu
+  by: Vercel Labs
+  licence: MIT
+  use: vendor
+  what: Small "agent-first" WebGPU library – WGSL shaders, 3D scenes, compute, image processing; the same
+    shader runs in the browser, headless Node and a deterministic mock (useful for testing renders).
+  caveats: WebGPU needs a recent browser; plan a fallback (static image or WebGL) for the rest.
+  good_for: [shader heroes, GPU effects, rendering motion graphics headlessly]
+  tags: [webgpu, wgsl, shader, 3d]
+  note: Jed called it "Vercel vgpu asset library"; vgpu is a library, not an asset pack.
+
+- id: ascii-magic
+  name: ASCII Magic
+  url: https://www.ascii-magic.com
+  licence: Web tool (no code licence)
+  use: study
+  what: Browser tool that turns images and video into ASCII, pixel art, voxel, mosaic, halftone, glitch,
+    LEGO and 100+ other looks.
+  good_for: [making stylised stills/loops by hand, reference for our own ASCII/halftone shader recipes]
+  tags: [ascii, halftone, dither, video-effect]
+
+- id: shader-lab
+  name: Shader Lab (basement.studio)
+  url: https://eng.basement.studio/tools/shader-lab
+  repo: https://github.com/basementstudio/shader-lab
+  licence: Apache-2.0
+  use: vendor
+  what: Toolkit for creating, stacking and animating shaders.
+  tags: [shader, webgl, stack]
+  note: Found while looking up Canvas UI; not on Jed's list.
+
+- id: motionsites
+  name: MotionSites
+  url: https://motionsites.ai
+  licence: Commercial (paid plans; about 42 of 122 entries marked free)
+  use: study
+  why: Their prompts are their product. We record which effects they show and write our own recipes.
+  what: Library of website templates, 3D sites and video backgrounds sold as prompts for AI coding tools.
+  entries_from_jed: [prompt-hero, shadow-3d]
+  tags: [prompts, hero, 3d]
+
+- id: html2canvas
+  name: html2canvas
+  url: https://html2canvas.hertzen.com
+  repo: https://github.com/niklasvh/html2canvas
+  licence: MIT
+  use: vendor
+  what: Renders the live DOM into a canvas image, in the browser.
+  caveats: An approximation of the page (some CSS isn't supported); cross-origin images need CORS.
+  good_for: [lens/magnifier effects over the real page, page-to-texture transitions]
+  tags: [dom, snapshot, canvas]
+  note: Added because the found site's lens uses it (glass-dom-magnifier).

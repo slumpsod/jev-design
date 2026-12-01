@@ -1,0 +1,74 @@
+id: strike-through-link-hover
+name: Strike-through hover for links, alpha step for controls
+category: navigation
+slots: [hover]
+trigger: hover
+what: >-
+  Hovering a link draws a hairline across it instead of changing its colour, and glass
+  controls only lift their fill. Nothing shifts, nothing reflows, and the same strike marks
+  both "you are here" and "you are pointing at this".
+how: |
+  For text links, on hover and focus-visible set text-decoration line-through with
+  text-decoration-thickness 0.06em and drop the outline (studied menu-panel links); the
+  current-section state is the same strike plus weight 500, so the page has one mark for
+  attention. Because a strike adds no width, no colour and no underline offset, the row keeps
+  its rhythm and the flat colour field stays flat. For the glass pill and icon buttons the
+  answer is a single background step - 5 percent white to 10 percent to 16 percent - over
+  0.15s, and for keyboard users a 2px solid ink outline at 2-4px offset with the pill's own
+  999px radius. That is the entire hover vocabulary of the studied page: no scaling, no
+  glow, no underline slide, which is why it still looks calm while being fully interactive.
+knobs:
+  - name: mark
+    type: enum
+    options: [strike-through, underline, colour-swap, none]
+    default: strike-through
+    effect: what hovering a link does
+  - name: thickness
+    type: number
+    default: 0.06
+    range: [0.02, 0.15]
+    unit: em
+    effect: hairline weight of the strike
+  - name: strike-colour
+    type: color
+    default: "inherit"
+    effect: same ink as the text, which keeps the palette at two colours
+  - name: targets
+    type: string
+    default: nav links, menu panel links, card links
+    effect: which links get the strike
+  - name: also-on-current
+    type: bool
+    default: true
+    effect: the active section uses the same mark so state is visible without a pointer
+  - name: button-alpha-steps
+    type: string
+    default: "filed-row 0.05 to 0.10, close button 0.08 to 0.16, pill 0.10"
+    effect: the only hover change on glass controls - a step in white alpha, never a scale or a glow
+  - name: button-time
+    type: number
+    default: 0.15
+    range: [0.05, 0.4]
+    unit: seconds
+    effect: how fast the fill lifts
+  - name: focus-outline
+    type: string
+    default: "2px solid ink, offset 2-4px, radius 4px or 999px on pills"
+    effect: keyboard focus stays a ring, never a strike
+  - name: tap-highlight
+    type: bool
+    default: true
+    effect: clear the native tap flash and show the alpha step instead on touch
+  - name: hover-persist
+    type: bool
+    default: false
+    effect: if true the strike stays after a tap, which is how touch users can see state
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: a 0.15s background step is not motion, keep it; the strike is instant either way
+  touch: no hover exists, so the current-section strike plus a tap-highlight alpha step carries the state
+  no_webgl: unaffected
+seen_in: [found]
+related: [lowercase-nav-strip, object-card-modal, blend-difference-row-wipe]
+status: described

@@ -1,0 +1,151 @@
+id: pointer-drawn-tape-ribbon
+name: Tape ribbon drawn along the pointer path
+category: 3d
+slots: [hero-visual, cursor]
+trigger: mouse
+what: >-
+  A photoreal roll of tape sits in a flat scene and pays out a printed ribbon that
+  follows every move of the pointer: the strip regrows as the pointer travels, the
+  printed frames walk along it in order, and a wheel or a tap swaps which project is
+  printing. The pointer is the hero - there is nothing to scroll.
+how: |
+  The window's pointer position feeds a points list, sampled at about 60 Hz (throttle
+  the handler to 16 ms so one rAF takes at most one sample). A press restarts the
+  list, leaving the window or ending a touch stops it, and the wheel listener shares
+  the same handler, which is how scrolling ends up paying out tape on a page that
+  never scrolls. Before anything is built, de-kink the polyline: walk it and insert an
+  averaged point wherever the turn between three neighbours is sharper than about
+  90 degrees, otherwise a fast diagonal stroke folds the strip back on itself. Wrap
+  the cleaned list in a Catmull-Rom curve (centripetal, tension 0.5 while it is still
+  growing, raised to 0.8 once the path is final) so the ribbon reads drawn rather
+  than traced. Sample the curve and build the strip yourself rather than using a
+  tube: per sample, emit two vertices offset plus and minus half the ribbon width
+  along the horizontal normal (for a curve in the xz plane that is (-z, 0, x)),
+  clamp y just above the scene floor so the tape lies flat, and accumulate uv.u
+  as arc length divided by a frame length, which is what makes a single tiled
+  texture read as separate printed frames walking along the tape instead of one
+  stretched image. Mark the position and uv attributes as dynamic-usage and rebuild
+  them each frame; that regrow is the whole effect, so keep the sample count modest.
+  The roll model rides the head of the path (a glb, Draco-compressed, scaled up
+  relative to the strip, casting a shadow onto the floor). Chain the loaders -
+  decode the glb with the Draco and KTX2 loaders, then load the frame textures
+  - and only let the scene in once both are ready, so the first paint is a finished
+  ribbon rather than a pop-in. For the frame swap, debounce a click by about 200
+  ms and rebuild the material's map from a list of one image per project, taking
+  the repeat count from which side of the page was clicked (a wide sweep from the
+  left, a tighter one from the right). To rewind, keep the whole sampled curve and
+  the drawing history, then rebuild geometry from only its first k points and
+  animate k downwards - the same code path as drawing forwards, run backwards,
+  which is why the tape visibly winds back into the roll.
+knobs:
+  - name: roll-model
+    type: string
+    default: "one glb of a spooling object - tape roll, paint reel, thread spool, cable drum"
+    effect: the object that rides the head of the path and sells the payout
+  - name: head-scale
+    type: number
+    default: 4.2
+    range: [1, 12]
+    unit: multiple of ribbon width
+    effect: how big the roll is against the strip it pays out
+  - name: ribbon-half-width
+    type: number
+    default: 2
+    range: [0.5, 6]
+    unit: scene units
+    effect: the strip is built at plus and minus this along the curve normal, so this is the tape width
+  - name: curve-type
+    type: enum
+    options: [centripetal, catmullrom, cardinal]
+    default: centripetal
+    effect: centripetal stops the ribbon self-looping on slow strokes, which is the studied choice
+  - name: curve-tension
+    type: number
+    default: 0.5
+    range: [0.1, 1]
+    effect: slack while the path is live; raise it once final so the finished ribbon settles (studied 0.5 growing, 0.8 final)
+  - name: de-kink-threshold
+    type: number
+    default: 90
+    range: [30, 150]
+    unit: degrees
+    effect: insert averaged points where the turn is sharper than this, so jagged strokes do not fold the tape
+  - name: sample-count
+    type: number
+    default: 64
+    range: [16, 256]
+    effect: points sampled per curve, the main cost dial on a path that rebuilds every frame
+  - name: draw-throttle
+    type: number
+    default: 16
+    range: [8, 100]
+    unit: ms
+    effect: how often a pointer position is accepted into the path
+  - name: frame-images
+    type: image-list
+    default: one image per project, numbered in order
+    effect: the tiled texture stamped along the ribbon; these frames are the page's colour
+  - name: frame-length
+    type: number
+    default: 1.5
+    range: [0.5, 4]
+    unit: scene units of arc per frame
+    effect: uv spacing; short frames march more of them down the same ribbon
+  - name: swap-on-click
+    type: bool
+    default: true
+    effect: a click re-skins the ribbon with the next frame in the list (studied, debounced 200 ms)
+  - name: swap-debounce
+    type: number
+    default: 200
+    range: [0, 600]
+    unit: ms
+    effect: how long the click must settle before the texture swaps, so a sweep is one swap
+  - name: repeat-by-click-side
+    type: enum
+    options: [left-wide-right-tight, fixed, random]
+    default: left-wide-right-tight
+    effect: which side of the page was clicked sets the repeat count, so the two hands draw differently
+  - name: wheel-pays-out
+    type: bool
+    default: true
+    effect: scroll gestures feed the drawing instead of moving the document; this is what the source's scroll screenshots show
+  - name: restart-on-press
+    type: bool
+    default: true
+    effect: pressing clears the path and starts a new ribbon rather than continuing the old one
+  - name: stop-on-leave
+    type: bool
+    default: true
+    effect: leaving the window or ending a touch stops drawing, so a ribbon has an end
+  - name: floor-clamp
+    type: bool
+    default: true
+    effect: keeps the strip just above the scene floor so it reads as lying flat, not floating
+  - name: cast-shadow
+    type: bool
+    default: true
+    effect: a shadow under the roll and the tape is what makes a flat field read as a studio floor
+  - name: rewind-key
+    type: string
+    default: "Space"
+    effect: rebuilds the strip from the first k points and animates k down, winding the tape back in
+  - name: orbit-key
+    type: string
+    default: "Tab"
+    effect: toggles orbit controls so the visitor can inspect the scene and see the tape is real geometry
+  - name: texture-compression
+    type: bool
+    default: true
+    effect: Draco for the glb and KTX2 for the textures keep a hero this heavy small enough to draw at load
+cost: heavy
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: "@react-three/fiber", licence: MIT, use: install}
+fallbacks:
+  reduced_motion: draw one pre-authored ribbon from a stored path once, no live growth, no rewind, no shadow animation; keep the frame images as a static print strip
+  touch: touchmove draws and touchend stops; because a phone screen is narrower than a mouse path, drop the sample count and the shadow, and give the rewind control a tappable button instead of a key
+  no_webgl: stroke a 2d canvas polyline (or an SVG path) with the frame pattern - the de-kink, the arc-length spacing and the growth all survive; lose the roll model and the floor shadow, or ship one still image of the ribbon
+seen_in: [laxspace]
+related: [spider-silk-weaver, one-shot-glitch-pass, keycap-hint-legend, crosshair-mark-field, low-power-capability-gate]
+status: described

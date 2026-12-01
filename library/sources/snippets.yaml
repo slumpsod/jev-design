@@ -1,0 +1,148 @@
+# Vetted code sources for demos: real, production-grade code we may adapt and ship.
+# tools/fetch_sources.py clones the `repo` ones into workspace/vendor/<id>/ for the workers to read.
+#
+# Rules (see README "Licence rules"):
+# - licence MIT / Apache / ISC / Unlicense / Zlib: adapt freely; keep the copyright line in a comment at the top of the
+#   adapted code ("Adapted from <repo> (MIT, (c) <holder>)") and record it in the feature's `built_from`.
+# - The demo repos' IMAGES are not covered by the code licence (they belong to photographers): never copy them; use
+#   library/assets/ (photos via the kit, CC0 3D/HDRI) instead.
+# - Repos without a licence, Shadertoy (default CC BY-NC-SA), LYGIA (non-commercial unless paid), CodePens without a
+#   stated licence, and live sites: study only.
+
+- id: codrops-motion-trail
+  repo: https://github.com/codrops/MotionTrailAnimations
+  licence: MIT
+  good_for: [cursor image trail, mouse/touch responsive image animations]
+  features: [cursor-image-trail]
+
+- id: codrops-scroll-animations-grid
+  repo: https://github.com/codrops/ScrollAnimationsGrid
+  licence: MIT
+  good_for: [on-scroll image grid effects, GSAP ScrollTrigger + Lenis setup]
+
+- id: codrops-on-scroll-columns-rows
+  repo: https://github.com/codrops/OnScrollColumnsRows
+  licence: MIT
+  good_for: [scroll-driven column/row animations with GSAP]
+
+- id: codrops-elastic-grid-scroll
+  repo: https://github.com/codrops/ElasticGridScroll
+  licence: MIT
+  good_for: [columns lagging at different speeds on scroll]
+
+- id: codrops-scroll-text-motion
+  repo: https://github.com/codrops/ScrollTextMotion
+  licence: MIT
+  good_for: [typographic on-scroll animations, split text]
+
+- id: codrops-text-character-animations
+  repo: https://github.com/codrops/TextCharacterAnimations
+  licence: MIT
+  good_for: [19 character-by-character text animations, headline reveals]
+
+- id: codrops-kinetic-type-transition
+  repo: https://github.com/codrops/KineticTypePageTransition
+  licence: MIT
+  good_for: [kinetic typography page transition]
+
+- id: codrops-seam-transitions
+  repo: https://github.com/codrops/SeamTransitions
+  licence: MIT
+  good_for: [scroll-driven hero-to-section transitions]
+
+- id: codrops-gooey-sticky-menu
+  repo: https://github.com/codrops/GooeyStickyMenu
+  licence: MIT
+  good_for: [sticky menu that melts into images, SVG goo filter]
+
+- id: codrops-inline-hover-reveals
+  repo: https://github.com/codrops/InlineHoverReveals
+  licence: MIT
+  good_for: [hover a word in running text to reveal an image]
+
+- id: codrops-lookbook-hover
+  repo: https://github.com/codrops/LookbookHoverEffects
+  licence: MIT
+  good_for: [eight hover effects for an image grid]
+
+- id: codrops-double-image-hover
+  repo: https://github.com/codrops/DoubleImageHoverEffects
+  licence: MIT
+  good_for: [clip-path image reveal hovers]
+
+- id: codrops-3d-carousel
+  repo: https://github.com/codrops/3DCarousel
+  licence: MIT
+  good_for: [on-scroll 3D carousel]
+
+- id: codrops-rotating-on-scroll
+  repo: https://github.com/codrops/RotatingOnScrollAnimations
+  licence: MIT
+  good_for: [3D image rotations on scroll]
+
+- id: codrops-slideshow-animations
+  repo: https://github.com/codrops/SlideshowAnimations
+  licence: MIT
+  good_for: [slideshow transitions]
+
+- id: codrops-repeating-image-transition
+  repo: https://github.com/codrops/RepeatingImageTransition
+  licence: MIT
+  good_for: [repeated-image page transition]
+
+- id: codrops-scroll-layout-animations
+  repo: https://github.com/codrops/ScrollBasedLayoutAnimations
+  licence: MIT
+  good_for: [scroll-driven layout switches (GSAP Flip)]
+
+- id: codrops-ease-reverse-menu
+  repo: https://github.com/codrops/EaseReverseClipMenu
+  licence: MIT
+  good_for: [clip-path menu open/close]
+
+- id: codrops-connected-grid
+  repo: https://github.com/codrops/ConnectedGrid
+  licence: MIT
+  good_for: [on-scroll connected grid animations]
+
+- id: codrops-one-element-scroll
+  repo: https://github.com/codrops/OneElementScroll
+  licence: MIT
+  good_for: [one element animated across sections]
+
+- id: codrops-interlude
+  repo: https://github.com/codrops/interlude
+  licence: MIT
+  good_for: [custom page transitions (Astro), transition patterns]
+
+- id: three-examples
+  repo: https://github.com/mrdoob/three.js
+  sparse: [examples/jsm/postprocessing, examples/jsm/shaders, examples/webgl_postprocessing_unreal_bloom.html,
+           examples/webgl_points_waves.html, examples/webgl_materials_physical_transmission.html,
+           examples/webgl_gpgpu_water.html, examples/webgl_shaders_ocean.html]
+  licence: MIT
+  good_for: [bloom/afterimage/glitch passes, physical glass (transmission), GPGPU, points, shaders]
+
+- id: ogl-examples
+  repo: https://github.com/oframe/ogl
+  sparse: [examples]
+  licence: Unlicense
+  good_for: [small WebGL: flowmap (mouse fluid), particles, MSDF text, post effects]
+
+- id: lenis
+  repo: https://github.com/darkroomengineering/lenis
+  licence: MIT
+  good_for: [smooth scroll, the standard premium-site scroll feel]
+
+- id: gsap
+  url: https://gsap.com/resources
+  licence: GSAP standard no-charge licence (free incl. SplitText, ScrollTrigger, Flip, MorphSVG; not for building a
+    competing no-code site builder)
+  use: install (CDN)
+  good_for: [timelines, easing, ScrollTrigger, SplitText, Flip, Draggable + Inertia]
+
+- id: postprocessing
+  repo: https://github.com/pmndrs/postprocessing
+  licence: Zlib
+  use: install (CDN)
+  good_for: [bloom, chromatic aberration, noise, vignette, depth of field for three.js]

@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blend-difference-row-wipe &mdash; demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+  /* one flat grey field, near-black ink, one white plate. No second colour in the
+     effect itself: difference does the arithmetic. Accents sit outside the plate's path. */
+  :root {
+    --field: #cbcbcb;
+    --ink: #16150f;
+    --dim: rgba(22, 21, 15, .76);
+    --plate: #ffffff;
+    --blend: difference;
+    --t: .3s;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --cap-h: 26px;
+    --acc-a: #d74848;
+    --acc-b: #4242dd;
+    --lime: #d4ff00;
+    --u: clamp(11px, 1.15vw, 17px);
+    --h1: clamp(28px, 3.9vw, 46px);
+    --row-pad: 11px;
+    --line: 1.5em;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  html { height: auto; min-height: 100%; }
+  body { min-height: 100vh; background: var(--field); color: var(--ink); font-size: 15px; }
+  /* keep the page column clear of the knob panel, which is fixed to the right edge */
+  .stage { position: relative; padding: calc(var(--u) * 1.7); max-width: 1104px; }
+
+  header { display: flex; align-items: baseline; gap: calc(var(--u) * 1.4); flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 900;
+           letter-spacing: -.03em; text-transform: lowercase; }
+  .brand svg { width: 26px; height: 26px; flex: none; }
+  nav { display: flex; gap: calc(var(--u) * 1.1); flex: 1 1 auto; font-size: 12.5px;
+        text-transform: lowercase; color: var(--dim); }
+  nav a { color: inherit; text-decoration: none; }
+  .hud { margin-left: auto; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px;
+         line-height: 1.6; letter-spacing: .02em; color: var(--dim); text-align: left;
+         display: grid; grid-template-columns: repeat(6, auto); gap: 0 10px 0 18px; white-space: nowrap; }
+  .hud b { font-weight: 600; color: var(--ink); padding-right: 4px; }
+
+  .top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+         gap: calc(var(--u) * 2.4); align-items: end; margin-top: calc(var(--u) * 1.6); }
+  h1 { margin: 0; font-size: var(--h1); font-weight: 900; line-height: .88; letter-spacing: -.055em;
+       text-transform: lowercase; }
+  .lede { color: var(--dim); max-width: 40ch; margin: 0 0 calc(var(--u) * .6); }
+  .legend { font-size: 12px; color: var(--dim); max-width: 48ch; line-height: 1.5; }
+  .legend b { color: var(--ink); font-weight: 600; }
+  code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; }
+  .legend code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; }
+  .mode-note { margin-top: 7px; font-size: 11.5px; color: var(--ink); }
+
+  .companion { perspective: 1000px; margin-top: calc(var(--u) * 1.1); }
+  .lift { display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 13px;
+          background: #f6f5ee; color: #16150f; font-size: 12.5px; font-weight: 600;
+          box-shadow: 0 10px 22px rgba(0, 0, 0, .18);
+          transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+          transition: transform .32s var(--ease), box-shadow .32s var(--ease); }
+  .lift kbd { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 600; }
+  :root[data-tilt="off"] .lift { transform: none; box-shadow: 0 2px 0 rgba(0, 0, 0, .22); }
+
+  /* ========================================================================== the index: rows on a tinted underlay,
+     each row its own isolated group so the blend cannot reach the page behind it */
+  .index { margin-top: calc(var(--u) * 2.1); }
+  /* the row band sits over two tinted blocks: this is what the plate reaches when
+     row-isolation is switched off */
+  .list { position: relative; isolation: isolate; }
+  .list::before { content: ""; position: absolute; inset: 0; z-index: 0;
+    background:
+      linear-gradient(90deg, #c8c8b4 0 13%, #cbcbcb 13% 68%, #bcbcd6 68%); }
+  .index h2 { position: relative; z-index: 1; font-size: 12.5px; font-weight: 700; margin: 0 0 calc(var(--u) * .7);
+              letter-spacing: .04em; text-transform: uppercase; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--u); }
+
+  /* a row: own background, own stacking context, clipped so the plate never leaks out */
+  .row { position: relative; z-index: 1; display: grid; align-items: center;
+         gap: calc(var(--u) * .9); padding: var(--row-pad) 13px;
+         background: var(--field); isolation: isolate; overflow: hidden;
+         color: inherit; text-decoration: none; cursor: pointer;
+ }
+  [data-iso="off"] .row { background: transparent; isolation: auto; z-index: auto; }
+
+  /* ------- the plate: one pseudo-element, painted in the page colour, difference-blended
+       above the row's own ink. Rest / cover / far are per direction. ---------- */
+  :root[data-dir="left-to-right"] { --p-rest: translateX(-101%); --p-cover: translateX(0);      --p-far: translateX(101%); }
+  :root[data-dir="right-to-left"] { --p-rest: translateX(101%);  --p-cover: translateX(0);      --p-far: translateX(-101%); }
+  :root[data-dir="centre-out"]    { --p-rest: scaleX(.001);      --p-cover: scaleX(1);         --p-far: scaleX(1); --p-origin: center center; }
+  :root[data-dir="bottom-up"]     { --p-rest: translateY(101%); --p-cover: translateY(0);      --p-far: translateY(-101%); }
+  .row::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 3;
+    background: var(--plate);
+    mix-blend-mode: var(--blend);
+    transform: var(--p-rest, translateX(-101%));
+    transform-origin: var(--p-origin, left center);
+    pointer-events: none;
+    transition-property: transform;
+    transition-duration: var(--t);
+    transition-timing-function: var(--ease);
+    transition-delay: var(--d, 0s);
+  }
+  /* plate-height */
+  :root[data-h="text-height"] .row::before { top: 50%; bottom: auto; height: var(--line); margin-top: calc(var(--line) / -2); }
+  :root[data-h="capped"]      .row::before { top: 0;   bottom: auto; height: var(--cap-h); }
+
+  /* states. Keyboard visitors get the same plate the pointer gets. */
+  @media (hover: hover) {
+    [data-hold="on"] .row:hover::before { transform: var(--p-cover); }
+    [data-fx="on"] .row:has(:focus-visible)::before, [data-fx="on"] .row:focus-visible::before { transform: var(--p-cover); }
+    .row.intro::before { transform: var(--p-cover); }
+    [data-persist="on"] .row.visited::before { transform: var(--p-cover); }
+    [data-hold="off"] .row.pass::before { animation: row-pass var(--t) var(--ease) both; }
+    .row.no-plate:hover { text-decoration: underline; }
+  }
+  @keyframes row-pass {
+    from { transform: var(--p-rest, translateX(-101%)); }
+    50%  { transform: var(--p-cover); }
+    to   { transform: var(--p-far, translateX(101%)); }
+  }
+  /* targets: only the groups named in the knob get a plate at all */
+  .row[data-plate="off"]::before { display: none; }
+  /* guard-images: never over a photograph or a saturated accent - difference smears there;
+     those rows keep an underline so the state still reads */
+  [data-guard="on"] .row.no-plate::before { display: none; }
+  [data-guard="on"] .row.no-plate.marked { text-decoration: underline; }
+
+  /* fallbacks: reduced motion keeps the inverted state, drops the travel */
+  @media (prefers-reduced-motion: reduce) {
+    .row::before { transition-duration: 0s; animation: none; }
+    .row:hover::before, .row.marked::before { transform: var(--p-cover); }
+  }
+  /* touch: no hover, so the tapped / current row inverts and the others stay flat */
+  @media (hover: none) {
+    .row.marked::before { transform: var(--p-cover); transition-duration: 0s; }
+  }
+
+  /* ========================================================================== rest of the page */
+  .strip { margin-top: calc(var(--u) * 2.6); }
+  .strip h2 { font-size: 12.5px; font-weight: 700; margin: 0 0 calc(var(--u) * .8); }
+  .strip .chips .row { font-size: 13.5px; font-weight: 500; }
+
+  .archive { margin-top: calc(var(--u) * 3); }
+  .list2 { display: grid; }
+  .list2 > .row { grid-template-columns: 5ch minmax(0, 1fr); font-size: 14.5px; }
+  .list2 > .row > span:first-child { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; }
+  .list2 > .row > span.mt { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; color: var(--dim); }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: var(--u); }
+  .card { display: grid; grid-template-rows: auto auto; gap: 7px; padding: 7px 7px 9px;
+          background: var(--field); border: 0; border-bottom: 1px solid rgba(22, 21, 15, .28); }
+  .card img { width: 100%; height: 118px; object-fit: cover; display: block; filter: saturate(.92); }
+  .card figcaption { font-size: 12px; color: var(--dim); }
+  .card span.ix { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; }
+
+  .notes { margin-top: calc(var(--u) * 3); display: grid; gap: 0; }
+  .note { display: grid; grid-template-columns: 58px 1fr; gap: calc(var(--u) * .9);
+          padding: 10px 0; border-top: 1px solid rgba(22, 21, 15, .22); font-size: 13.5px; }
+  .note b { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; color: var(--ink); }
+  .note span { color: var(--dim); }
+
+  .foot { margin-top: calc(var(--u) * 3.4); }
+  .foot .words { display: flex; align-items: center; gap: calc(var(--u) * .8);
+    font-size: clamp(26px, 3.4vw, 52px); font-weight: 900; letter-spacing: -.04em; text-transform: uppercase; }
+  .foot .words i { flex: 1 1 40px; height: 7px; background: var(--ink); }
+  .foot .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--u) * 2.6); margin-top: calc(var(--u) * 1.6); }
+  .foot ul { list-style: none; margin: 0; padding: 0; }
+  .foot .cols .row { display: grid; font-size: 13.5px; }
+
+  @media (max-width: 900px) {
+    :root { --u: 12px; --h1: 34px; --row-pad: 10px; }
+    .stage { padding-top: 64px; }        /* clear the kit label and the closed knob bar */
+    .demo-label { top: 42px; }           /* the knob bar collapses to a strip at the top edge */
+    .top { grid-template-columns: 1fr; gap: calc(var(--u) * 1.4); }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .row { font-size: 15.5px; }
+    .hud { margin-left: 0; text-align: left; grid-template-columns: repeat(2, auto); }
+    .index h2 { margin-bottom: 9px; }
+    .foot .cols { grid-template-columns: 1fr; }
+  }
+
+  /* row insides: index number, title, meta, index dot */
+  .list > .row { grid-template-columns: 3.4ch minmax(0, 1fr) auto 9px; font-size: 17px; }
+  .list > .row.no-plate { grid-template-columns: 3.4ch 48px minmax(0, 1fr) auto 9px; }
+  .list > .row > span { font-size: 17px; font-weight: 500; letter-spacing: -.012em; }
+  .list > .row > span:first-child { font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11.5px; color: var(--dim); }
+  .list > .row > span.mt { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px;
+    color: var(--dim); white-space: nowrap; }
+  .list > .row > i.dot { width: 9px; height: 9px; border: 1.5px solid var(--ink); background: transparent; }
+  .list > .row img { width: 48px; height: 32px; object-fit: cover; display: block; }
+  .list > .row .swatch { width: 48px; height: 32px; display: block; background: var(--acc-b); }
+
+  .strip .chips .row { padding: 8px 12px; }
+  .foot .cols .row { padding: 9px 12px; }
+
+  .card { grid-template-columns: 2.6ch 1fr; gap: 6px 10px; align-items: start; cursor: pointer; }
+  .card img { grid-column: 2; grid-row: 1; width: 100%; height: 112px; }
+  .card .ix { grid-column: 1; grid-row: 1; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; }
+  .card figcaption { grid-column: 1 / -1; }
+
+  .note { border-top: 1px solid rgba(22, 21, 15, .22); }
+  .specimens h2, .strip h2, .notes h2 { font-size: 12.5px; font-weight: 700; margin: 0 0 calc(var(--u) * .8); }
+
+  @media (max-width: 560px) {
+    .top { gap: calc(var(--u) * .8); margin-top: calc(var(--u) * .8); }
+    .lede { font-size: 14px; margin-bottom: 8px; }
+    .legend { font-size: 11.5px; }
+    .mode-note { margin-top: 4px; }
+    .companion { margin-top: 8px; }
+    .index { margin-top: calc(var(--u) * 1.3); }
+    .index h2 { margin-bottom: 7px; }
+    .cards { grid-template-columns: 1fr; }
+    .card img { height: 150px; }
+    /* underlay stays opaque; the row's own plate does the arithmetic */
+    .brand svg { width: 20px; height: 20px; }
+  }
+</style>
+</head>
+
+<body>
+<div class="stage">
+  <div class="demo-label">blend-difference-row-wipe &middot; hover / tab a row</div>
+
+  <header>
+    <span class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" fill="none" stroke="#16150f" stroke-width="2"/><rect x="7" y="13" width="16" height="4" fill="#16150f"/></svg>plate &amp; index.</span>
+    <nav>
+      <a href="#idx">index</a>
+      <a href="#strip">gestures</a>
+      <a href="#cards">specimens</a>
+      <a href="#notes">notes</a>
+    </nav>
+    <div class="hud" aria-hidden="true">
+      <b>rows</b><span id="h-rows">008</span>
+      <b>blend</b><span id="h-blend">difference</span>
+      <b>plate</b><span id="h-plate">#ffffff</span>
+      <b>sweep</b><span id="h-time">00.30s</span>
+      <b>from</b><span id="h-dir">left-to-right</span>
+      <b>last</b><span id="h-last">&mdash;</span>
+    </div>
+  </header>
+
+  <section class="top">
+    <div>
+      <h1>the index answers by<br>moving, not by colour</h1>
+      <p class="lede">Hover a row and nothing recolours: a plate the colour of the page sweeps
+        across it and inverts everything it passes &mdash; ink and field swap places for a moment,
+        same weight, same size.</p>
+      <div class="companion"><span class="lift">open the index <kbd>&#82;&#82;</kbd></span></div>
+    </div>
+    <div>
+      <p class="legend">One <code>::before</code> per row, <code>mix-blend-mode</code> at the <b>blend</b>
+        knob, translated off-row&rarr;covering on hover and on <b>:focus-visible</b>. Live in the
+        panel, no reload.</p>
+      <p class="mode-note" id="mode-note">pointer mode: hover &amp; focus</p>
+    </div>
+  </section>
+
+  <section class="index" id="idx">
+    <h2>project index &mdash; hover a row</h2>
+    <div class="list">
+    <a class="row" data-group="index" id="r-01" href="#r-01"><span>01</span><span class="ttl">tape ribbon, pointer-drawn</span><span class="mt">2024 &middot; 090 pts</span><i class="dot"></i></a>
+    <a class="row" data-group="index" id="r-02" href="#r-02"><span>02</span><span class="ttl">difference plates, type specimens</span><span class="mt">2023 &middot; 12 sizes</span><i class="dot"></i></a>
+    <a class="row" data-group="index" id="r-03" href="#r-03"><span>03</span><span class="ttl">silk cabinet, tensile studies</span><span class="mt">2022 &middot; 14 threads</span><i class="dot"></i></a>
+    <a class="row" data-group="index" id="r-04" href="#r-04"><span>04</span><span class="ttl">archive grid, inertia drag</span><span class="mt">2021 &middot; 36 cards</span><i class="dot"></i></a>
+    <a class="row" data-group="index" id="r-05" href="#r-05"><span>05</span><span class="ttl">footer rule, index drawer</span><span class="mt">2025 &middot; 7px bar</span><i class="dot"></i></a>
+    <a class="row" data-group="index" id="r-06" href="#r-06"><span>06</span><span class="ttl">colophon, licences, contact</span><span class="mt">2020 &middot; one page</span><i class="dot"></i></a>
+    <a class="row no-plate" data-group="index" id="r-07" href="#r-07"><span>07</span><img alt="photographic plate, guarded from the wipe"><span class="ttl">photographic plate, guarded</span><span class="mt">2026 &middot; guarded</span><i class="dot"></i></a>
+    <a class="row no-plate" data-group="index" id="r-08" href="#r-08"><span>08</span><span class="swatch"></span><span class="ttl">saturated accent, guarded</span><span class="mt">2026 &middot; guarded</span><i class="dot"></i></a>
+    </div>
+  </section>
+
+  <section class="strip" id="strip">
+    <h2>the gesture family</h2>
+    <div class="chips">
+      <a class="row" data-group="list" href="#g1" id="g1">mix-blend-mode: difference</a>
+      <a class="row" data-group="list" href="#g2" id="g2">isolation on the row</a>
+      <a class="row" data-group="list" href="#g3" id="g3">perspective: 1000 lift</a>
+      <a class="row" data-group="list" href="#g4" id="g4">no colour change</a>
+    </div>
+  </section>
+
+  <section class="specimens" id="cards">
+    <h2>specimens (guard-images keeps these out of the wipe)</h2>
+    <div class="cards">
+      <figure class="row no-plate card" data-group="index" data-plate="on"><span class="ix">01</span><img alt="drawn plate specimen 01"><figcaption>01 &mdash; grey field, white plate, ink inverted</figcaption></figure>
+      <figure class="row no-plate card" data-group="index" data-plate="on"><span class="ix">02</span><img alt="drawn plate specimen 02"><figcaption>02 &mdash; where the plate should never run</figcaption></figure>
+      <figure class="row no-plate card" data-group="index" data-plate="on"><span class="ix">03</span><img alt="drawn plate specimen 03"><figcaption>03 &mdash; muddy hues under hard-light</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="archive" id="arch">
+    <h2>archive, by year</h2>
+    <div class="list2">
+      <a class="row" data-group="list" href="#a-1" id="a-1"><span>1998</span><span class="mt">12 tensile drawings, one folder</span></a>
+      <a class="row" data-group="list" href="#a-2" id="a-2"><span>2004</span><span class="mt">3 plate sets, letterpress proofs</span></a>
+      <a class="row" data-group="list" href="#a-3" id="a-3"><span>2011</span><span class="mt">41 stills, one 16mm transfer</span></a>
+      <a class="row" data-group="list" href="#a-4" id="a-4"><span>2016</span><span class="mt">6 installations, measured plans</span></a>
+      <a class="row" data-group="list" href="#a-5" id="a-5"><span>2022</span><span class="mt">8 specimens, silkworm season</span></a>
+    </div>
+  </section>
+
+  <section class="notes" id="notes">
+    <h2>notes on the plate</h2>
+    <div class="note"><b>00</b><span>The row carries <code>isolation</code> so the blend stops at the row: switch <b>row-isolation</b> off and the plate reaches the tinted bands behind the index and smears. Switch <b>guard-images</b> off and it runs over the photographs too.</span></div>
+    <div class="note"><b>01</b><span>difference is arithmetic: white plate on the grey field turns the field dark and the ink light, so no accent colour is needed.</span></div>
+    <div class="note"><b>02</b><span><b>hold-plate</b> off sends the plate straight through the row and leaves; on, it settles and stays while hovered.</span></div>
+    <div class="note"><b>03</b><span>no WebGL anywhere in this feature &mdash; one pseudo-element and a blend mode. Reduced motion keeps the inverted state and drops the travel; touch inverts the current row only.</span></div>
+  </section>
+
+  <footer class="foot" id="foot">
+    <div class="words">design<i></i>code</div>
+    <div class="cols">
+      <ul>
+        <li><a class="row" data-group="footer" href="#f1" id="f1">imprint</a></li>
+        <li><a class="row" data-group="footer" href="#f2" id="f2">colophon</a></li>
+      </ul>
+      <ul>
+        <li><a class="row" data-group="footer" href="#f3" id="f3">licence: study only</a></li>
+        <li><a class="row" data-group="footer" href="#f4" id="f4">back to the top</a></li>
+      </ul>
+    </div>
+  </footer>
+</div>
+
+<script type="module">
+import { knobs, placeholders, ready, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+
+const root = document.documentElement;
+const rows = [...document.querySelectorAll(".row")];
+const imgs = [...document.querySelectorAll("img")];
+const hud = id => document.getElementById(id);
+
+/* ========================================================================== knobs: names / defaults / ranges straight from the YAML */
+const k = knobs("Difference-blend row wipe", {
+  "plate-colour": { value: "#ffffff", type: "color" },
+  "blend":        { value: "difference", options: ["difference", "exclusion", "hard-light", "normal"] },
+  "direction":    { value: "left-to-right", options: ["left-to-right", "right-to-left", "centre-out", "bottom-up"] },
+  "plate-height": { value: "full-row", options: ["full-row", "text-height", "capped"] },
+  "time":         { value: 0.3, min: 0.08, max: 0.8, step: 0.01, unit: "seconds" },
+  "easing":       { value: "cubic-bezier(.2,.8,.2,1)", options: ["ease-out", "cubic-bezier(.2,.8,.2,1)", "linear"] },
+  "cap-height":   { value: 26, min: 12, max: 72, step: 1, unit: "px" },
+  "intro-cascade":{ value: true },
+  "hold-plate":   { value: true },
+  "targets":      { value: "index rows, list items, footer nav items" },
+  "row-isolation":{ value: true },
+  "guard-images": { value: true },
+  "also-on-focus-visible" : { value: true },
+  "tilt-companion": { value: true },
+  "persist-last": { value: false }
+}, (values) => apply());
+
+const V = k.values;
+window.__k = k;   // so the knob panel can be driven from the console without a reload
+
+/* ========================================================================== apply: every knob writes a CSS var or a root data-attribute, so a change takes effect with no reload */
+function apply() {
+  const s = root.style;
+  s.setProperty("--plate", V["plate-colour"]);
+  s.setProperty("--blend", V["blend"]);
+  s.setProperty("--t", V["time"] + "s");
+  s.setProperty("--ease", V["easing"]);
+  s.setProperty("--cap-h", V["cap-height"] + "px");
+  root.dataset.dir = V["direction"];
+  root.dataset.h = V["plate-height"];
+  root.dataset.hold = V["hold-plate"] ? "on" : "off";
+  root.dataset.iso = V["row-isolation"] ? "on" : "off";
+  root.dataset.guard = V["guard-images"] ? "on" : "off";
+  root.dataset.fx = V["also-on-focus-visible"] ? "on" : "off";
+  root.dataset.tilt = V["tilt-companion"] ? "on" : "off";
+  root.dataset.persist = V["persist-last"] ? "on" : "off";
+
+  // targets: a row gets a plate only if its group is named in the string
+  const t = String(V["targets"] || "").toLowerCase();
+  for (const r of rows) {
+    const on = t.includes(r.dataset.group);
+    if (on) r.removeAttribute("data-plate"); else r.dataset.plate = "off";
+    r.classList.remove("pass", "intro");
+    if (!V["persist-last"]) r.classList.remove("visited");
+  }
+  hud("h-blend").textContent = V["blend"];
+  hud("h-plate").textContent = V["plate-colour"];
+  hud("h-time").textContent = V["time"].toFixed(2) + "s";
+  hud("h-dir").textContent = V["direction"];
+  const live = rows.filter(r => r.dataset.plate !== "off" && !(V["guard-images"] && r.classList.contains("no-plate")));
+  hud("h-rows").textContent = String(live.length).padStart(3, "0");
+}
+
+/* ========================================================================== which row the pointer (or the tap) is on */
+let last = null;
+function showLast(r) {
+  hud("h-last").textContent = (r.querySelector(":scope > span") || {}).textContent || r.id;
+}
+function markRow(r) {                 // touch / reduced-motion current-row mark
+  for (const o of rows) o.classList.toggle("marked", o === r);
+}
+
+for (const r of rows) {
+  // in a real page a row links to its own project; here it links to itself, so the click is kept
+  // in place - the page must not jump just because a row was clicked
+  r.addEventListener("click", (e) => { if (e.target === r || e.target.closest(".row") === r) e.preventDefault(); });
+  r.addEventListener("pointerenter", () => {
+    if (coarsePointer) return;
+    showLast(r);
+    if (V["hold-plate"] === false && !reducedMotion) {   // plate travels straight through and leaves
+      r.classList.remove("pass");
+      r.getBoundingClientRect();
+      r.classList.add("pass");
+    }
+  });
+  r.addEventListener("pointerleave", () => {
+    if (coarsePointer) return;
+    r.classList.remove("pass");
+    if (V["persist-last"]) { const p = last; last = r; r.classList.add("visited"); if (p && p !== r) p.classList.remove("visited"); }
+  });
+  r.addEventListener("pointerdown", () => { if (coarsePointer) markRow(r); });
+  r.addEventListener("focus", () => { hud("h-last").textContent = r.id; });
+}
+
+/* ========================================================================== tilt companion: --rx / --ry under perspective: 1000, near the pointer only */
+const lift = document.querySelector(".lift");
+let want = { rx: 0, ry: 0 }, raf = 0;
+function tilt(e) {
+  if (V["tilt-companion"] === false || coarsePointer) return;
+  const b = lift.getBoundingClientRect(), pad = 260;
+  if (Math.abs(e.clientX - (b.left + b.width / 2)) > b.width / 2 + pad ||
+      Math.abs(e.clientY - (b.top + b.height / 2)) > b.height / 2 + pad) { want = { rx: 0, ry: 0 }; }
+  else {
+    const nx = (e.clientX - (b.left + b.width / 2)) / (b.width / 2 + pad);
+    const ny = (e.clientY - (b.top + b.height / 2)) / (b.height / 2 + pad);
+    want = { rx: (-ny * 11).toFixed(2), ry: (nx * 13).toFixed(2) };
+  }
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0;
+    lift.style.setProperty("--rx", want.rx + "deg");
+    lift.style.setProperty("--ry", want.ry + "deg");
+  });
+}
+if (!coarsePointer) addEventListener("pointermove", tilt, { passive: true });
+
+/* ========================================================================== one pass of the plate across the index at load, so the gesture is legible without a pointer */
+function intro() {
+  if (reducedMotion || coarsePointer || !V["intro-cascade"]) return;
+  const idx = rows.filter(r => r.dataset.group === "index" && r.dataset.plate !== "off" && !r.classList.contains("no-plate"));
+  if (!idx.length) return;
+  idx.forEach((r, i) => { r.style.setProperty("--d", (i * 0.09).toFixed(2) + "s"); r.classList.add("intro"); });
+  setTimeout(() => {
+    idx.forEach((r, i) => { r.style.setProperty("--d", (i * 0.06).toFixed(2) + "s"); r.classList.remove("intro"); });
+    setTimeout(() => idx.forEach(r => r.style.removeProperty("--d")), 1400);
+  }, 1500);
+}
+
+/* ========================================================================== placeholders, drawn in the kit's palette */
+const pics = placeholders(3);
+imgs.forEach((im, i) => { if (pics[i % pics.length]) im.src = pics[i % pics.length]; });
+
+apply();
+if (coarsePointer) {                                     // touch fallback: the current row is inverted from the start
+  document.getElementById("mode-note").textContent = "pointer mode: touch - no hover, the current / tapped row inverts";
+  markRow(rows.find(r => !r.classList.contains("no-plate")));
+} else if (reducedMotion) {                                // reduced motion: a static plate, no travel
+  document.getElementById("mode-note").textContent = "reduced motion: the plate is set instantly, no sweep";
+  markRow(rows.find(r => !r.classList.contains("no-plate")));
+} else {
+  intro();
+  document.getElementById("mode-note").textContent = "pointer mode: hover & focus - the plate sweeps on the row you are on";
+}
+ready();
+</script>
+</body>
+</html>

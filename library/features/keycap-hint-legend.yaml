@@ -1,0 +1,128 @@
+id: keycap-hint-legend
+name: Keyboard-pill legend for the page's pointer tricks
+category: layout
+slots: [footer]
+trigger: load
+what: >-
+  A quiet corner block that teaches the hidden interaction: keyboard-key pills followed by
+  what they do, one line each, and a different legend on touch devices so the instructions
+  match the input the visitor actually has.
+how: |
+  A corner block anchored to the same edge insets as the rest of the composition (studied
+  right max(16px, 7vw), bottom max(16px, 24px + env(safe-area-inset-bottom)), right-aligned,
+  colour ink at 70 percent, size max(11px, 15 design units), line-height 1.7, tracking
+  -0.01em) with pointer-events none, which matters: the legend must never block the interaction
+  it describes. Each line is a KBD element styled as a keycap - same family as the body, weight
+  500, padding 0.05em 0.45em, radius 0.4em, background 12 percent white, 1px inset ring at
+  25 percent white - and then the plain-language result, e.g. "Del / Backspace - clear the
+  web", "Click - the spider pounces", "+ / - - bigger or smaller lens". Two variants of the
+  block live in the markup and media queries show exactly one; under (hover: none) and
+  (pointer: coarse) the keyboard version is display:none and a touch-gesture version replaces
+  it (the studied page also hid its separate lens-resize pill on touch). Keep the copy tied
+  to the features you actually enabled: the studied build shipped its web, fly and nudge
+  flags off while the legend still promised "clear the web", so the promise was a dead
+  control. Write the legend last, from the enabled feature list.
+
+  Variant seen in a personal portfolio built on a drawn 3D hero: the block sits top-right
+  rather than bottom-right, is set in a monospace at about 13 px instead of the body
+  grotesque, and leads with two live counters (points drawn in the current stroke, and
+  frames a second) with values zero-padded to six characters, then the key pills - orbit
+  on Tab, rewind on Space. The counters are not debug residue there: they climb while the
+  visitor draws, so the legend doubles as proof that the pointer is doing something. It
+  is hidden outright under 650 px instead of being reflowed.
+knobs:
+  - name: lines
+    type: string
+    default: "three key plus result pairs"
+    effect: the legend copy, one control per line
+  - name: corner
+    type: enum
+    options: [bottom-right, bottom-left, top-right, under-nav]
+    default: bottom-right
+    effect: where the legend sits in the composition
+  - name: font-size
+    type: number
+    default: 15
+    range: [10, 20]
+    unit: design-units-with-11px-floor
+    effect: legend size; the floor keeps it readable on phones
+  - name: line-height
+    type: number
+    default: 1.7
+    range: [1.2, 2.2]
+    effect: air between legend lines
+  - name: colour
+    type: color
+    default: "rgba(255,255,255,0.7)"
+    effect: legend text is de-emphasised ink, never the accent
+  - name: keycap-background
+    type: color
+    default: "rgba(255,255,255,0.12)"
+    effect: the keycap plate behind each key
+  - name: keycap-ring
+    type: color
+    default: "rgba(255,255,255,0.25)"
+    effect: 1px inset ring that makes the plate read as a physical key
+  - name: keycap-radius
+    type: number
+    default: 0.4
+    range: [0.2, 0.6]
+    unit: em
+    effect: corner roundness of the plate, in em so it tracks the text
+  - name: alignment
+    type: enum
+    options: [right, left, centred]
+    default: right
+    effect: study alignment against the edge it hugs
+  - name: touch-variant
+    type: string
+    default: "swipe, tap, pinch lines instead of keys"
+    effect: the alternate legend shown under (hover none) and (pointer coarse)
+  - name: pointer-events
+    type: bool
+    default: false
+    effect: must stay off so the legend never eats a click meant for the canvas
+  - name: safe-area
+    type: bool
+    default: true
+    effect: add env(safe-area-inset-bottom) so the bottom line clears phone chrome
+  - name: position
+    type: enum
+    options: [absolute-in-page, fixed]
+    default: absolute-in-page
+    effect: fixed is only right if the page scrolls at all
+  - name: show-after
+    type: number
+    default: 0
+    range: [0, 10]
+    unit: seconds
+    effect: delay the legend until the visitor has seen the effect working (our addition)
+  - name: live-readouts
+    type: bool
+    default: false
+    effect: add label plus value rows that count something live (points drawn, frames a second), so the readout shows the interaction working
+  - name: readout-font
+    type: font
+    default: "any monospace, held about 1 px smaller than the keycaps"
+    effect: monospace is what stops a changing number from making the block reflow
+  - name: pad-width
+    type: number
+    default: 6
+    range: [2, 8]
+    unit: digits
+    effect: zero-pad each counter to this many characters so the column stays put as values grow
+  - name: hide-under
+    type: number
+    default: 0
+    range: [0, 900]
+    unit: px
+    effect: width below which the whole legend is dropped; the studied portfolio hid it under 650 px rather than reflowing it
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: keep the legend but delete lines that only describe motion, so nothing promises movement
+  touch: this is the touch fallback - swap to the gesture variant and raise the size floor to 12px
+  no_webgl: delete legend lines that name a WebGL mode
+seen_in: [found, laxspace]
+related: [spider-silk-weaver, glass-dom-magnifier, lowercase-nav-strip, pointer-drawn-tape-ribbon, footer-rule-index-drawer]
+status: described

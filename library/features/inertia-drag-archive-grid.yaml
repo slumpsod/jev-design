@@ -1,0 +1,136 @@
+id: inertia-drag-archive-grid
+name: Oversized archive grid you can drag with a flick and a settle
+category: layout
+slots: [gallery]
+trigger: drag
+what: >-
+  A hairline grid of archive cells that is bigger than the window and drifts behind the
+  composition: drag it and it throws, then eases to a stop. Each cell crossfades a folder
+  cover into the object it holds, with a caption tag riding up on top.
+how: |
+  One CSS grid deliberately made bigger than the viewport - the studied page sized it 133vw
+  by 166dvh and parked it at left -16.65vw, top -33dvh - so its hairline gaps cross the
+  screen as background while most cells stay off-screen; duplicate cells ring the outside
+  edge to stop seams appearing at the border. The lines are made the cheap way: gap 1px,
+  padding 1px, the grid's own background is the hairline colour (studied #5e6eeb) and every
+  cell is filled in the page colour, which gives perfect 1px rules with no borders. Column
+  weights are near-equal fractional values with two nudges (studied 333fr 338fr 333fr 330fr
+  then 333fr x4, five rows), which stops the columns looking machine-cut. Drag is only ever
+  a transform: JS sets two custom properties --gx and --gy on the grid (clamped to keep some
+  cells on screen), adds a class that removes the transition while the pointer is down, and
+  on release the transform transitions back with 0.8s cubic-bezier(.2,.8,.2,1) - that single
+  easing is the whole feeling of inertia. Inside a cell, one progress variable --p crossfades
+  the stack: the resting image fades at 1 - p, the folder cover comes in at p, the object
+  comes in at min(1, 2 * p) while lifting by p times 50 design units, rotating by its own
+  per-item --rot times p, and scaling by 1 + 0.06 * p; the caption tag (page-colour plate,
+  500 weight, 14 design units, -0.06em, radius 9) fades in on p. A text intro spans two
+  centre cells at a higher z-index and does not move, so the grid drifts under a fixed
+  caption. The studied build also parallaxed this grid opposite the pointer in lens mode.
+  The same markup on a dedicated archive page becomes an ordinary scroll list - grid at
+  top 64px, three or four equal columns, overflow-y auto with overscroll-behavior contain
+  and touch-action pan-y, decoy cells display:none - so one component serves both a drift
+  background and a real index.
+knobs:
+  - name: columns
+    type: string
+    default: "333fr 338fr 333fr 330fr 333fr 333fr 333fr 333fr"
+    effect: fractional column weights; the two odd values break the mechanical rhythm
+  - name: rows
+    type: number
+    default: 5
+    range: [2, 12]
+    unit: rows
+    effect: vertical count of the drift grid
+  - name: oversize
+    type: number
+    default: 1.4
+    range: [1, 2.5]
+    unit: factor-of-viewport
+    effect: how far the grid hangs past the window; more oversize means slower apparent drift
+  - name: hairline-colour
+    type: color
+    default: "#5e6eeb"
+    effect: the grid lines (the grid's own background, seen through 1px gaps)
+  - name: cell-fill
+    type: color
+    default: "#1129e2"
+    effect: each cell paints over the lines in the page colour
+  - name: hairline-width
+    type: number
+    default: 1
+    range: [1, 4]
+    unit: px
+    effect: gap and padding together set the rule thickness
+  - name: settle-time
+    type: number
+    default: 0.8
+    range: [0.2, 2]
+    unit: seconds
+    effect: how long the grid takes to settle after the flick
+  - name: settle-easing
+    type: string
+    default: cubic-bezier(.2,.8,.2,1)
+    effect: the inertia curve; no overshoot, just a long soft tail
+  - name: drag-clamp
+    type: number
+    default: 0.25
+    range: [0, 0.5]
+    unit: factor-of-viewport
+    effect: how far the grid may be pulled before it stops, keeping cells on screen
+  - name: parallax-opposite-pointer
+    type: bool
+    default: false
+    effect: in lens mode the studied grid drifted against the pointer; make it a knob for either mode
+  - name: crossfade
+    type: number
+    default: 1
+    range: [0, 1]
+    unit: progress
+    effect: the --p value driving folder to object to caption in one cell
+  - name: lift
+    type: number
+    default: 50
+    range: [0, 140]
+    unit: artboard-units
+    effect: how far the object rises out of the folder as it reveals
+  - name: reveal-rotate
+    type: number
+    default: 8
+    range: [0, 30]
+    unit: degrees
+    effect: per-item rotation applied through p
+  - name: scale-bump
+    type: number
+    default: 1.06
+    range: [1, 1.3]
+    effect: the object grows slightly as it lifts, so it feels handed to you
+  - name: caption-tag
+    type: string
+    default: 14 design units, 500 weight, -0.06em, page-colour plate, radius 9
+    effect: the label plate that fades in with the object
+  - name: decoy-cells
+    type: bool
+    default: true
+    effect: aria-hidden duplicate cells ring the drift grid (off in the page variant)
+  - name: intro-cell
+    type: string
+    default: column 4 span 2, row 3
+    effect: where the fixed caption block sits inside the drifting grid
+  - name: page-mode
+    type: enum
+    options: [drift, scroll-list]
+    default: drift
+    effect: scroll-list turns the same grid into a normal index (3-4 columns, top 64px, overflow-y auto, touch-action pan-y)
+  - name: keyboard-access
+    type: bool
+    default: true
+    effect: cells are role=button with an inset focus ring (outline-offset -6px style) so the grid is operable
+needs: []
+cost: medium
+fallbacks:
+  reduced_motion: transition none - drag still works but the grid stops instantly and the crossfade swaps without the lift
+  touch: on the drift variant a swipe is the drag; on the scroll-list variant touch-action pan-y keeps native scrolling and hit areas stay 44px tall
+  no_webgl: unaffected - CSS grid and transforms only
+seen_in: [found]
+related: [object-card-modal, glass-dom-magnifier, scattered-keepsake-cluster]
+status: described

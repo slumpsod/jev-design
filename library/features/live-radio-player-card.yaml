@@ -1,0 +1,123 @@
+id: live-radio-player-card
+name: Player card that streams internet radio
+category: media
+slots: [media]
+trigger: load
+what: >-
+  A translucent music-player card sitting inside the composition, playing a live internet
+  radio stream: a pulsing LIVE dot, a station name, and a bar that flows so it reads as
+  playing even though there is no timeline to scrub.
+how: |
+  One glass card parked in the layout (studied 291 by 172 design units, 16-unit padding, 12-unit
+  row gaps, 24-unit radius: fill rgba(255,255,255,0.1) over the page colour, backdrop blur 12 units,
+  1px inset ring at 25 percent white). Rows inside it: a 40-unit square art thumbnail with 12-unit
+  radius, a title line at 18 units in weight 600, a subtitle line at 12 units in ink at 70 percent,
+  a heart outline control, a hairline divider, a status row (LIVE plus the station name) and a
+  transport row of glyph buttons (shuffle, previous, play, next, repeat). The audio is a plain Audio
+  element pointed at an Icecast-style mp3 endpoint, with a small station list (the studied
+  page used Soma FM's 128kbps Groove Salad, Lush and Drone Zone endpoints) selected by a
+  radio-style control, so the card is honest - it is a stream, not a track. Two animations
+  sell it. The LIVE dot is a 6-unit circle that is ink at 70 percent when idle and the single
+  accent colour (#ff5a5a on the studied page) when playing, animated with a 1.6s ease-in-out
+  pulse whose opacity dips to 0.35 at the midpoint. The track bar is a background 200 percent
+  wide linear gradient (35 percent white to full white at 40 percent back to 35 percent)
+  whose background-position slides for 2.4s linear infinite, so the bar flows without pretending
+  to measure anything; when the card is not live the same bar just holds a 46 percent white block
+  and the time labels (10 units, 600 weight, ink at 70 percent, tabular numbers) stay put. Both animations are inside a prefers-reduced-motion block that turns
+  them off. Respect autoplay rules - start paused and let the first tap on the card start it,
+  or gate the stream behind a user gesture. Keep the styling generic: this is a transport
+  card in your own palette, not another product's identity.
+knobs:
+  - name: stations
+    type: string
+    default: "three named stations with their stream URLs"
+    effect: what the listener can choose; make them your own or your client's stations
+  - name: default-station
+    type: string
+    default: the first station
+    effect: what plays first, and what the station line says
+  - name: title
+    type: string
+    default: the card's headline, e.g. the section it belongs to
+    effect: 600 weight title line
+  - name: subtitle
+    type: string
+    default: one short line under it, lighter
+    effect: the second line of the card
+  - name: art-images
+    type: image-list
+    default: one square artwork per station
+    effect: the thumbnail, swapped with the station
+  - name: card-fill
+    type: color
+    default: "rgba(255,255,255,0.1)"
+    effect: the glass fill over the page colour
+  - name: card-blur
+    type: number
+    default: 12
+    range: [0, 24]
+    unit: px
+    effect: backdrop-filter blur in design units (studied 12); zero is the cheap fallback
+  - name: card-ring
+    type: color
+    default: "rgba(255,255,255,0.25)"
+    effect: 1px inset hairline around the card (box-shadow inset, so it cannot be clipped away)
+  - name: bar-height
+    type: number
+    default: 4
+    range: [2, 12]
+    unit: design-units
+    effect: height of the track bar and its radius, half of it for a pill
+  - name: idle-bar-fill
+    type: number
+    default: 46
+    range: [0, 100]
+    unit: percent
+    effect: how much of the bar the static white block covers when nothing is playing
+  - name: live-dot-colour
+    type: color
+    default: "#ff5a5a"
+    effect: the accent dot when playing; idle is ink at 70 percent
+  - name: pulse-time
+    type: number
+    default: 1.6
+    range: [0.6, 4]
+    unit: seconds
+    effect: the LIVE dot breathing cycle (ease-in-out, mid opacity 0.35)
+  - name: flow-time
+    type: number
+    default: 2.4
+    range: [0.8, 8]
+    unit: seconds
+    effect: how fast the track bar gradient slides
+  - name: flow-stops
+    type: color
+    default: "rgba(255,255,255,0.35) to #ffffff at 40 percent"
+    effect: the sliding gradient inside the bar
+  - name: transport-glyphs
+    type: enum
+    options: [full, play-only, none]
+    default: full
+    effect: which of shuffle, previous, play, next, repeat are drawn (they must do what they say)
+  - name: like-control
+    type: bool
+    default: true
+    effect: the heart outline in the corner; only keep it if it does something
+  - name: start
+    type: enum
+    options: [paused-until-tap, on-first-gesture, immediately]
+    default: paused-until-tap
+    effect: autoplay policy handling
+  - name: announce
+    type: bool
+    default: true
+    effect: announce station changes to assistive tech (aria-live) since the text changes by itself
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: the studied build turns off both the pulse and the flowing bar (the card stays, static, and the stream can still play only after a tap)
+  touch: tap the card to start; transport buttons at least 40px and the station radio becomes a select
+  no_webgl: unaffected
+seen_in: [found]
+related: [object-card-modal, keycap-hint-legend]
+status: described

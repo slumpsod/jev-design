@@ -1,0 +1,112 @@
+id: wixtransparent
+name: "Design wrap (Wix Studio design inspiration)"
+url: https://www.wix.com/studio/design/inspiration/transparentvideo
+kind: template
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - 'Wix Studio page rendered by Wix Thunderbolt (siteassets.parastorage.com/pages/pages/thunderbolt?module=thunderbolt-features, static.parastorage.com/services/wix-thunderbolt/dist/*, bundler-velo.parastorage.com; page height 5216px, 245 requests)'
+  - 'Wix Studio transparent-video component: box class "wixui-video-box" with data-has-alpha="true", containing <wix-video> -> <video crossorigin="anonymous" muted loop autoplay playsinline>, a <wow-image> RGBA poster, and <canvas class="g4gDzl webglcanvas" data-testid="canvas">'
+  - 'Wix Studio Text Marquee component: classes wixui-text-marquee / wixui-text-marquee__text driven by @keyframes ZIhYoU / dS_Qo4 (to {transform: translate(-100%)})'
+  - "Own CSS theme vars: --font_N / --fontSize in Wix 'spx' fluid units (512spx, 330.667spx, 222spx, 26spx, 16spx), --color as RGB triplets (27,27,27 / 158,255,0), grid-area:1/1/2/2 for overlapping comps, position:sticky with top:calc(-4.8% + var(--sticky-offset))"
+  - "No three.js, no WebGPU: THREE false in info.json globals and no three/WebGLRenderer/gl_FragColor strings in the dist bundles I could fetch; gsap + ScrollTrigger from info.json libs are loose string hits only (globals gsap/ScrollTrigger both false) - treat as Wix-internal, guess"
+look: >-
+  An article-length template on a white ground with black ink: Coders Crux pixel
+  headline "DESIGN WRAP" set enormous at the left, tiny pixel labels (NYC, 2024 /
+  (scroll)) and a short Made For lead paragraph, while a chrome-foil zip bag clip
+  floats right, wider than its column, so it covers the words it overlaps.
+  Further down the page flips to an inverted #1B1B1B spread: hairline-bordered
+  grid of letter tiles (A-F on white and black cells), a pastel gradient card
+  (#FFE3F2 top to #C2E6B6 bottom) holding a giant script letter A, lime #9EFF00
+  section labels, dashed rules, crosshair marks and index codes (001 A,
+  13FEB2024, NYC), then a hairline marquee band. Monochrome print-shop framing,
+  one acid accent, motion delivered almost entirely by looping transparent video.
+techniques:
+  - name: "transparent video keyed back to alpha in a WebGL canvas (the whole trick)"
+    trigger: load
+    how: >-
+      Every alpha clip is a wixui-video-box (data-has-alpha="true", data-show-canvas,
+      data-animate-poster="none") whose children are one <video crossorigin="anonymous"
+      muted loop autoplay playsinline> and one <canvas class="g4gDzl webglcanvas"
+      data-testid="canvas"> sized to the clip (1260x500, 1920x1080, 1080x1080). The
+      served files are plain H.264 - I pulled the 360p mp4: ftyp isom/avc1 and the moov
+      has exactly one trak, so no alpha track - and each frame packs the colour image
+      and a duplicate solid-white silhouette stacked in the same frame (bag over white
+      bag, script A over white A, both on black). So the <video> is only a frame
+      source: Wix's video element uploads it as a WebGL texture and multiplies that
+      white matte to produce the alpha it draws into the paired canvas, which is why
+      crossorigin="anonymous" is mandatory. The still fallback is a genuinely RGBA
+      PNG (d6f715_...f000.png: alpha channel 0..255, content band 900x441).
+    seen: "yes = the video+canvas pairs, data-has-alpha=\"true\" and the RGBA poster are in the live DOM; the stacked colour-over-white-matte frames are what I saw opening the 360p mp4s directly; the composited bag and letters are in 1_load.png and 4_scroll.png"
+  - name: "headline type behind a pinned transparent video"
+    trigger: scroll
+    how: >-
+      The hero bag comp is not absolutely positioned over the section - it is a
+      grid sibling in the same cell (#comp-lwx9bf6g2: width 102.59%, aspect-ratio 1/0.5793,
+      position:sticky, top:calc(-4.8% + var(--sticky-offset)); siblings carry
+      grid-area:1/1/2/2 and position:relative), so it stays pinned a little above
+      centre while the section scrolls past under it. A second clip in the same
+      hero (videoId d6f715_f1e1a3ef..., 1260x500, aria-label "Comp 1.mov") carries
+      pixel lettering that runs the full width, and its frames are what make the
+      second headline line look smeared/warped at different moments. Layer order
+      alternates on purpose: the lime (scroll) cue is DOM rich-text (Coders Crux,
+      --color:158,255,0) drawn above the video, while "Imagination & innovation"
+      and the tail of "DESIGN" sit behind the bag. At <=750px the same comp goes
+      width:177.37% with margin-left:-38.68% so the object bleeds off-canvas.
+    seen: "yes = 1_load.png (bag covering the tail of DESIGN and the words Imagination & innovation, while the lime (scroll) cue floats on top of the bag), the sticky/grid-area CSS read from the page, and the hero band still visible in my own scrolled capture"
+  - name: "A-Z transparent-letter library on a hairline grid"
+    trigger: scroll
+    how: >-
+      The payoff section ("A-Z PROJECT", "Download library now"): six more
+      wixui-video-box comps (comp-lwxjjqs5, comp-lwxjt441, comp-lwxjxbmr,
+      comp-lwxk2imj, comp-lwxk7cne, comp-lwxkonyn), each 1080x1080 with its own
+      alpha clip and aria-labels such as "Black capital A in script font on a pink
+      and green gradient" and "...B... monochrome line drawing of a funnel opening".
+      The comps are align-self/justify-self:stretch with grid-area:1/1/2/2, sharing
+      their cell with a 60x60 crosshair SVG, so one keyed script letter reads over
+      whatever is behind it: a white cell, a black cell, or a CSS pastel gradient
+      card. In the raw frame the colour half also carries its own art (white speckled
+      static behind the A), so what reaches the grid cells cleanly is the letter -
+      how the black-cell tiles get white letters I could not work out (guess).
+    seen: "yes = 4_scroll.png shows the A-F grid, the pastel gradient card and the A-Z PROJECT block; the six wixui-video-box comps and their aria-labels are in the live DOM - which tiles are video versus static type I could not tell"
+  - name: "hairline text marquee band"
+    trigger: time
+    how: >-
+      A full-width band between two 1px rules holds a wixui-text-marquee: the phrase
+      "CREATED ON WIX STUDIO" repeated as several wixui-text-marquee__text spans with
+      small square separator glyphs, scrolling via "@keyframes ZIhYoU { to { transform: translate(-100%) } }" and the matching
+      0% start key dS_Qo4, looping on the row, and paused by
+      --marquee-animation-state:paused inside @media (prefers-reduced-motion: reduce).
+      On the dark #1B1B1B ground in white type.
+    seen: "yes = 5_scroll2.png shows the repeated CREATED ON WIX STUDIO band between hairlines; the wixui-text-marquee classes and the translate(-100%) keyframes are in the site CSS"
+fonts:
+  - 'Coders Crux (pixel face) - Wix-subsetted as wfont_aabc0d_0c1183a823ec497c914d1b8f689ffbc2, fallback chain wf_0c1183a823ec497c914d1b8f6, orig_coders_crux; only one wfont_ subset on the page'
+  - "madefor-display and madefor-display-bold (Wix 'Made For Display') for the lead paragraphs and section text"
+  - "madefor-text for body copy"
+  - "Arial, Helvetica, sans-serif as the declared fallback"
+palette:
+  - "#FFFFFF"
+  - "#1B1B1B"
+  - "#9EFF00"
+  - "#FFE3F2"
+  - "#C2E6B6"
+recipe_ideas:
+  - "Alpha-video card without WebM/HEVC alpha: pack colour on top and a white silhouette matte below in one H.264 file, then key it in a 20-line WebGL fragment shader (or canvas 2D drawImage + globalCompositeOperation destination-out) so the clip can sit over live type; keep a real RGBA PNG as the poster fallback."
+  - "Type-behind-object hero: put the looping video comp in the same grid-area as the headline and make it position:sticky with a negative top offset, flip layer order per comp (one label above the video, the paragraph below), and bleed it with % widths + negative margins on mobile."
+  - "CSS-only marquee band: repeat the phrase in the DOM, animate translate(-100%) on the row, and pause it through an animation-state custom property under prefers-reduced-motion."
+  - "Print-shop chrome kit for a white/black editorial page: pixel display face at fluid units, one #9EFF00 accent, hairline rules, crosshair marks, dashed rules and index/date codes (001 A, 13FEB2024, NYC, 2024)."
+notes: >-
+  Nothing on the page is cursor-driven: bodyCursor auto, cursorEls 0, no :hover or
+  interaction data attributes, so the difference between 1_load.png and 2_mouse/3_mouse2
+  is only the autoplay loops advancing (my own pair of screenshots 2.5 s apart with
+  no input changed the band x=621..1122, y=121..700 by itself). Headless rendered
+  honestly here - the bag, the flag and the letters are all visible in 1_load/4_scroll/5_scroll2,
+  no blank canvas; the eight 300x150 canvases tagged webgl2? are uninitialised extras
+  (three.js-style default size). Heavy page: 21 canvases, ~20 alpha clips at 360/480/1080p
+  from video.wixstatic.com plus Sentry, frog.wix.com analytics and 60+ woff2 subsets,
+  height 5216. A Wix cookie banner is pinned to the bottom of every screenshot. Only
+  one h1 ("Design wrap"); other headings THE GOAL / The letter / OUR DREAM; footer:
+  "THIS SITE WAS CREATED BY DOR.DVORA ON WIX STUDIO, THE PLATFORM FOR AGENCIES AND
+  ENTERPRISES." I read the DOM/CSS and raw mp4s for this entry and did not click
+  "Download library now". The A-F tiles in the dark grid: the six video comps are
+  confirmed, which tiles are video versus static type is a guess.

@@ -1,0 +1,183 @@
+id: spider-silk-weaver
+name: Cursor spider that weaves silk between real elements
+category: cursor
+slots: [cursor]
+trigger: mouse
+what: >-
+  A photographic jumping spider hangs from a silk line under the pointer and strings
+  sticky threads between the page's own words and photographs: a new thread every
+  stretch of pointer travel, snapping to whatever marked element is close, a pounce on
+  click, and the whole web cleared with Backspace.
+how: |
+  One transparent 2d canvas covering the viewport, pointer-events none, stacked above the
+  content and below the topmost type layer (the studied stack was content 1, hairline grid
+  2, cursor canvas 60, lens 70, hint pill 72 - our guess puts the headline's upper layer
+  between the canvas and the lens). The page itself marks what is grabbable with a data
+  attribute (studied: [data-web-anchor] on the wordmark, nav links, photographs and folder
+  covers) and marks its controls off-limits with a second attribute ([data-no-spider]);
+  the app re-reads those bounding boxes on resize. The spider is one photo plus a separate
+  idle head; the body is sliced into mirrored halves so the legs alternate as it walks.
+  Thread laying is path-based: keep the pointer trail, and every anchorEvery (default 120)
+  pixels along it push a thread from the spider to the nearest anchor within about twice
+  that distance; if the pointer comes within snapDistance (default 70) of an anchor, snap
+  and anchor to it. A little slack is added to the segment (the studied build also tried a
+  random slack point 1.7 * anchorEvery away, landing about 3 quarters of the time), and at
+  most maxThreads (default 140) threads live at once. Each thread is drawn as several stacked
+  strokes with round caps, alpha fading with its age (about 90 frames) and width 4 * its
+  own thickness, which is what makes silk look soft instead of 1px. The head tracks the
+  newest thread; with no input for sleepAfter (default 8 s) it stops and a small z-z shows.
+  Clicking makes it pounce along the line from spider to click point (the studied build also
+  called navigator.vibrate(30) there), and Backspace/Delete clears the web. To stop silk
+  crossing the middle of letters and photographs, the DOM is re-rasterised into offscreen
+  canvases for collision: glyph boxes measured per character with Range / measureText and
+  filled with fillText for the words, and drawImage + getImageData alpha masks for the
+  images, so threads hit-test against real ink rather than element rectangles. Note the
+  studied build shipped with the web, fly, nudging and sleep flags off, so visitors saw one
+  suspension thread and a sleeping spider while the legend still promised a web: keep the
+  legend in step with the flags you actually enable.
+  What the demo had to add to make it read as silk rather than one hairline: the spider strings
+  its first two or three anchor lines across the page on its own (the farthest marked element it
+  can reach), so a fresh load already shows a web; the suspension line is tied to a marked element
+  on screen above the pointer, never to the bare top edge of the viewport; the spider stands off
+  52 * spider-size px from its newest anchor, and the newest line stays attached to the spider while
+  it is still wet - let it walk exactly onto the tie point and every line collapses to a point;
+  lines feather out at the free end (a stroke gradient) and finish in a small knot dot at the anchor
+  end, which is what stops a line from looking like a stray loop; bend points are clamped inside
+  the viewport, at most two bends per line, and the obstacle index covers the page's whole ink
+  (paragraphs and list rows as well as the grabbable elements). The pointer position is kept in
+  viewport space, so a scroll slides the page under the web instead of leaving the spider off-screen.
+knobs:
+  - name: anchor-every
+    type: number
+    default: 120
+    range: [40, 400]
+    unit: px
+    effect: pointer travel between new threads
+  - name: snap-distance
+    type: number
+    default: 70
+    range: [20, 240]
+    unit: px
+    effect: how close the pointer must get to an element to tie to it
+  - name: max-threads
+    type: number
+    default: 140
+    range: [8, 400]
+    unit: threads
+    effect: how much web may accumulate before old lines are dropped
+  - name: thread-life
+    type: number
+    default: 90
+    range: [20, 600]
+    unit: frames
+    effect: how long a thread stays before it fades out
+  - name: silk-colour
+    type: color
+    default: "#ece8ff"
+    effect: the silk stroke colour, given as a plain hex - the studied page used near-white,
+      and the kit's colour control mangles rgba() strings (it reads them as black and drops alpha).
+  - name: silk-alpha
+    type: number
+    default: 0.6
+    range: [0.05, 1]
+    unit: factor
+    effect: stroke alpha multiplied into every silk stroke (the studied page drew silk at about
+      60 percent); the stacked strokes fade off the oldest part of each line on top of this
+  - name: silk-thickness
+    type: number
+    default: 1
+    range: [0.4, 3]
+    unit: factor
+    effect: multiplied into the stacked stroke widths, so the web can go gossamer or ropy
+  - name: slack
+    type: number
+    default: 1.7
+    range: [1, 3]
+    unit: factor
+    effect: extra sag length on each segment and how often slack points are inserted
+  - name: spider-size
+    type: number
+    default: 1.63
+    range: [0.6, 4]
+    unit: factor
+    effect: scale of the sprite relative to one design unit
+  - name: spider-speed
+    type: number
+    default: 760
+    range: [200, 2400]
+    unit: px-per-second
+    effect: how fast the spider walks to its new anchor
+  - name: sprite
+    type: image-list
+    default: one top-down spider photo and one idle head photo
+    effect: the body (sliced and mirrored for stepping legs) and the resting head
+  - name: anchor-attribute
+    type: string
+    default: data-web-anchor
+    effect: the attribute the page uses to mark grabbable words, photos and cards
+  - name: off-limit-attribute
+    type: string
+    default: data-no-spider
+    effect: the attribute that keeps menus, modals and legends spider-free
+  - name: collision
+    type: enum
+    options: [off, element-boxes, glyph-boxes, glyph-and-photo-masks]
+    default: glyph-and-photo-masks
+    effect: how precisely silk avoids ink; masks are the expensive end
+  - name: show-web
+    type: bool
+    default: true
+    effect: false leaves only the one suspension thread the spider hangs from
+  - name: jump-on-click
+    type: bool
+    default: true
+    effect: pounce toward the click point; the studied shipped build left this off
+  - name: clear-on-delete
+    type: bool
+    default: true
+    effect: Backspace or Delete clears the web, and vibrate(30) fires on touch pounce
+  - name: sleep-after
+    type: number
+    default: 8
+    range: [2, 60]
+    unit: seconds
+    effect: idle time before the spider sleeps
+  - name: nudge-images
+    type: bool
+    default: false
+    effect: anchored images nudge aside when the spider works on them
+  - name: catch-fly
+    type: bool
+    default: false
+    effect: a second sprite (fly-size factor 1) that the spider catches and eats
+  - name: intro-delay
+    type: number
+    default: 0
+    range: [0, 10]
+    unit: seconds
+    effect: delay before the spider becomes reactive, so first paint is calm; the studied page
+      sat at about 3 s, the default here is 0 because the effect should answer the first pointer
+      move, and the load-time anchor lines already keep first paint calm
+needs: []
+cost: medium
+fallbacks:
+  reduced_motion: no threads and no walking; the studied build drops the mode entirely and returns
+    the default cursor. The demo clears the canvas, returns the default cursor and says so in the legend.
+  touch: pointer events still drive it on drag; the studied build skips the pounce for touch and pen and
+    vibrates instead - the demo ties a line at the tap and calls navigator.vibrate(30) there.
+  no_webgl: unaffected - plain 2d canvas; the demo uses no WebGL/WebGPU at all, and the feature lists no libraries.
+  narrow screens: glyph boxes are dense, so the bend search usually finds no clean route and the
+    silk crosses ink; the effect still reads because the anchor lines and the knot dots stay visible.
+notes: >-
+  Checked with tools/check_demo.py: five runs (default, every numeric knob at both range ends,
+  reduced motion, 390x844 touch) all reach ready() with no console errors, no uncaught exceptions
+  and no failed requests; screenshots in workspace/demos/spider-silk-weaver/. In them the spider
+  and its hang-line are unmistakable, and the anchor lines fan across the headline and the three
+  photographs (default_1_load, default_2_mouse, phone_1_load); with prefers-reduced-motion the
+  canvas is empty and the legend says so. The kit's lil-gui panel truncates the long
+  glyph-and-photo-masks value and its colour control mangles rgba() strings, hence the hex default
+  and the separate silk-alpha knob; silk-thickness 1 with silk-alpha 0.6 is deliberately gossamer,
+  so silk reads as faint pale filaments rather than a dense web at default settings.
+seen_in: [found]
+related: [split-wordmark-canvas-weave, glass-dom-magnifier, keycap-hint-legend, scattered-keepsake-cluster]
+status: demo

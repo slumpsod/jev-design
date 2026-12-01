@@ -1,0 +1,110 @@
+id: one-screen-wordmark-cabinet
+name: One-screen wordmark cabinet
+kind: portfolio
+based_on: [found]
+licence_note: our own composition after studying found (study only - none of its code, copy, photos or fonts are used)
+summary: >-
+  A single screen that never scrolls: one saturated colour field, a giant lowercase word
+  dead centre, and a handful of photographed keepsakes annotated in handwriting around it.
+  An oversized hairline archive grid drifts behind everything and can be dragged; the pointer
+  can either weave silk through the real words and photos or look at the page through a glass
+  lens, chosen from a pill in the header, and a keyboard-pill legend bottom-right says what
+  the mouse can do. Suits a personal archive, studio or collection site that wants to be
+  handled rather than read.
+page: one-screen
+structure:
+  - section: header
+    layout: one flex row pinned to the top, inset left and right max(16px, 7vw), top max(12px, 3.4dvh), height 56 design units with a 40px floor, space-between
+    content: split-folder glyph and lowercase wordmark at left; five or six one-word lowercase section links in the middle; glass pill radio (two cursor modes) plus search and menu icons at right
+    slots: {nav: lowercase-nav-strip, hover: strike-through-link-hover}
+  - section: wordmark
+    layout: the word absolutely centred at left 50 percent and top 48.6 percent of the frame (547 of 1125 units, then pulled up 48 units), 350 design units on a 2000 by 1125 artboard (about 250px at 1440 by 900), line-height 240 units, tracking -0.1em with a matching -0.1em text-indent, white-space nowrap
+    content: one lowercase word, four to seven letters, plus one or two letters woven in front of the canvas layer
+    slots: {headline: split-wordmark-canvas-weave, cursor: spider-silk-weaver}
+  - section: keepsakes
+    layout: three to six pieces placed by artboard coordinates (one object at left 10.25vw and top 31.9 percent less 48 units, one print card at right 18.8vw and top 61.3 percent, one at right 8.1vw and top 28.7 percent), each 241 to 312 units wide, angles baked into the cut-outs, a clear band left through the middle for the word
+    content: photographed objects and print cards with short handwritten notes; each piece is an anchor the cursor mode can grab, and each has real alt text
+    slots: {hero-visual: scattered-keepsake-cluster}
+  - section: pitch
+    layout: two stacked blocks pinned to the left inset (max(16px, 7vw)), the heading at 68.9dvh in 80 units with 80-unit leading and -0.1em tracking, the tagline at 85.2dvh in 24 units with -0.06em tracking on one line
+    content: a two-line lower-case heading (three words or fewer) and one plain-language line of what the archive is
+    slots: {}
+    slot-note: nothing fills this section - the pitch is plain type from the type fields and it has to stay readable while everything around it moves
+  - section: archive-drift
+    layout: one grid sized 133.3vw by 166.7dvh parked at left -16.65vw and top -33.3dvh, 8 fractional columns (333fr 338fr 333fr 330fr then 333fr four times) over 5 rows, 1px gap and 1px padding with the hairline colour as its own background; a caption block spans two centre cells and does not drift
+    content: eight to twenty archive cells, each a folder cover that crossfades into the object it holds with a caption plate; tapping one opens the object card
+    slots: {gallery: inertia-drag-archive-grid, card: object-card-modal}
+  - section: side-bits
+    layout: a glass card 291 by 172 units at the left inset and top 45.2 percent less 48 units, and a right-aligned legend at the right inset, bottom max(16px, 24px plus safe-area), 11 to 15px in size with 1.7 leading
+    content: one streaming radio card (LIVE dot, station name, flowing bar, transport glyphs) and the key-cap legend for whatever cursor modes are enabled
+    slots: {media: live-radio-player-card, footer: keycap-hint-legend}
+type:
+  display: {style: "lowercase neutral grotesque, regular to 500 weight only, -0.1em tracking, never breaks, one word doing all the shouting", size: "calc(350 * var(--u)) on the 2000 x 1125 artboard (about 250px at 1440 x 900); without the scale variable, clamp(3rem, 17.5vw, 15rem)", free_fonts: ["Manrope", "Plus Jakarta Sans", "Public Sans", "Figtree", "Space Grotesk"]}
+  body: {style: "small neutral grotesque at 400, 500 and 600, negative tracking on every label", size: "14 to 16px (the studied nav is 22 units, about 15.8px at 1440px wide) with a 13px floor", free_fonts: ["Public Sans", "IBM Plex Sans", "Figtree", "Red Hat Display"]}
+  accent-hand: {style: "marker handwriting for the notes on the keepsakes, never for body copy", size: "18 to 28px depending on the object", free_fonts: ["Caveat", "Patrick Hand", "Gochi Hand", "Permanent Marker"]}
+  details: >-
+    All lower case except one uppercase LIVE tag at 0.04em tracking. Key-cap pills are 500
+    weight at 11 to 15px with 0.05em / 0.45em padding. Active nav link is marked with a
+    0.06em strike-through, not a colour. Caption plates in the grid are 14 units, 500 weight,
+    -0.06em on a page-colour plate with radius 9. One accent colour only, on the LIVE dot.
+palette:
+  bg: "#1129e2"
+  ink: "#ffffff"
+  ink-soft: "rgba(255,255,255,0.7)"
+  glass: "rgba(255,255,255,0.1)"
+  glass-raised: "#293fe5"
+  hairline: "#5e6eeb"
+  accent: "#ff5a5a"
+  scrim: "rgba(4,6,31,0.6)"
+grid: >-
+  No column grid: one absolutely-positioned artboard measured in calc(N * var(--u)) by
+  viewport-scale-frame, with max(16px, 7vw) edge insets and 16px floors. The only real
+  grid is the archive-drift layer. Layer stack in the studied page was content 1, grid 2,
+  cursor canvas 60, lens canvas 70, hint pill 72, menu panel 85, modal 95.
+motion:
+  scroll: none
+  page-transition: none
+  cursor-modes: [spider-silk-weaver, glass-dom-magnifier]
+  easing: >-
+    grid settle 0.8s cubic-bezier(.2,.8,.2,1) with transition off while dragging; object art
+    rise 0.5s cubic-bezier(.2,.9,.25,1.1); hover and control steps 0.15s; LIVE dot pulse 1.6s
+    ease-in-out; track-bar gradient flow 2.4s linear infinite; silk strokes fade over about 90
+    frames and the spider walks at 760px per second
+knobs:
+  - {name: artboard, effect: the frame every position and size is measured in; changing it re-scales the whole page at once (viewport-scale-frame)}
+  - {name: word, effect: the giant word and which letter indices weave in front of the canvas}
+  - {name: palette, effect: the colour-field roles above; the page is one field, one ink, one hairline and one accent}
+  - {name: cursor-mode, options: [silk, lens, both-radio, none], effect: which cursor feature fills the cursor slot; both-radio exposes the header pill}
+  - {name: keepsakes, options: [airy 3, normal 5, crowded 8], effect: how many objects surround the word and which drop out on short windows}
+  - {name: grid-presence, options: [off-screen drift, faint behind the word, hidden], effect: how much of the archive grid shows on this screen; hidden also drops its drag}
+  - {name: side-bits, options: [both, card only, legend only, none], effect: which of the radio card and the legend stay in the corners}
+  - {name: pitch-position, options: [lower-left, upper-left, under-word], effect: where the two type blocks sit, since the composition is placed rather than flowed}
+  - {name: annotations, options: [handwritten, typeset, none], effect: whether the keepsakes carry marker notes}
+  - {name: density, options: [airy, normal, tight], effect: inset widths (7vw to 3vw) and how close pieces may come to the word}
+responsive: >-
+  Phone and portrait re-declare the scale variable against a narrow frame (the studied page
+  used min(100vw / 560, 1px)) and restack bottom-up instead of reflowing; nav links are
+  display:none under 1100px width and in portrait, the word drops from 350 to about 195-300
+  units, the two outermost keepsakes become display:none on windows under about 560px tall
+  (and the tagline with them), the legend swaps its keyboard pills for touch-gesture lines
+  under (hover none) and (pointer coarse), and the lens hint pill hides there too. Fixed bits
+  add env(safe-area-inset-*) padding. On tablet (600 to 1180px, aspect-ratio guarded) the
+  object card becomes a fold - folder left, description right, hairline down the fold - and
+  the archive page variant goes to 3 or 4 equal columns with normal scrolling.
+variants: >-
+  The same markup as a real index page (the studied site's archive route): the drift grid
+  becomes a scroll list at top 64px, 3 columns in portrait and 4 in landscape, overflow-y auto
+  with overscroll-behavior contain and touch-action pan-y, decoy cells removed, the caption
+  block ordered first at 40px display type. Same palette and type, inertia-drag-archive-grid
+  set to page-mode scroll-list.
+notes: >-
+  Only what the studied page actually showed is claimed here. It is genuinely one screen
+  (body overflow hidden, one box exactly 100vw by 100dvh, with the unit from viewport-scale-frame), so there is no
+  scroll, loader or page-transition feature in this template by design. Its shipped build
+  had the web, fly, nudge, sleep and catch flags off, so visitors got one suspension thread
+  and a sleeping spider while the legend still promised "clear the web" - keep the legend
+  generated from the modes you enable. The lens only appears after the radio is chosen (nothing
+  WebGL exists at load, which is why a headless probe sees no canvas), and the page is heavy
+  for a single screen - a 2.5 MB self-contained HTML plus 569 KB and 198 KB decoded lens
+  libraries - so lazy-decode both, or drop the lens mode.
+status: described

@@ -1,0 +1,103 @@
+id: split-wordmark-canvas-weave
+name: Headline split across two layers so canvas effects weave through it
+category: text
+slots: [headline]
+trigger: load
+what: >-
+  A giant headline reads as one word while a canvas effect passes in front of some of its
+  letters and behind the rest: the string is rendered twice at identical position and
+  tracking, once under the canvas layer and once above it, with transparent placeholders
+  keeping the two copies in register.
+how: |
+  Two absolutely-positioned copies of the same string at the same offsets. The lower layer
+  (with the content) holds real ink in every letter except the weaving ones, which are
+  transparent placeholder spans so the metrics are unchanged; the upper layer, sitting above
+  the cursor canvas, holds ink only in the weaving letters and is transparent everywhere
+  else. The studied page did exactly this with a five-letter lowercase wordmark: one letter
+  was inked in the upper layer and its position in the lower layer was a transparent ghost,
+  so the spider's silk passed behind that letter and in front of the others. To keep the
+  word looking set rather than assembled: identical font-family, weight, font-size in calc(N
+  * var(--u)) units (studied 350 units on a 1125-tall artboard, so about a quarter of the
+  screen height), line-height in the same units, white-space nowrap, and negative tracking
+  with a matching text-indent to pull the first glyph back (studied -0.1em on both). Both
+  layers are pointer-events none so the pointer effects keep working over the type, and both
+  are position absolute inset 0 containers whose children are absolutely placed. Accessibility
+  rule: the accessible text lives once, on the lower layer, and the upper copy is aria-hidden.
+  If the effect needs to weave around several letters, mark them by index in a knob rather
+  than restructuring the string. The layer stack in the studied page was content 1, hairline
+  grid 2, cursor canvas 60, lens canvas 70, hint pill 72, menu panel 85, modal 95; where the
+  upper headline layer goes is our guess (between the cursor canvas and the lens, so the lens
+  still magnifies the whole word).
+knobs:
+  - name: weave-letters
+    type: string
+    default: "the 3rd letter"
+    effect: which glyph indices get inked in the upper layer
+  - name: weave-mode
+    type: enum
+    options: [one-letter, alternating, first-and-last, whole-word]
+    default: one-letter
+    effect: the pattern of front-facing letters
+  - name: font-size
+    type: number
+    default: 350
+    range: [120, 700]
+    unit: artboard-units
+    effect: size of the word, expressed in the page scale variable
+  - name: line-height
+    type: number
+    default: 240
+    range: [100, 500]
+    unit: artboard-units
+    effect: must match on both layers or the copy shifts
+  - name: tracking
+    type: number
+    default: -0.1
+    range: [-0.2, 0]
+    unit: em
+    effect: negative tracking that makes the word one object; indent matches it
+  - name: indent
+    type: number
+    default: -0.1
+    range: [-0.2, 0]
+    unit: em
+    effect: pulls the first glyph back so the negative tracking does not add leading space
+  - name: weight
+    type: number
+    default: 400
+    range: [100, 900]
+    effect: one weight for the whole word; studied used regular or 500
+  - name: nowrap
+    type: bool
+    default: true
+    effect: the word never breaks, so the two copies stay in register on any width
+  - name: ghost-colour
+    type: color
+    default: transparent
+    effect: the placeholder spans in the lower layer must be exactly transparent, not hidden
+  - name: upper-layer-colour
+    type: color
+    default: "#ffffff"
+    effect: ink of the front letters; can be a hairline different white for depth
+  - name: pointer-events
+    type: bool
+    default: false
+    effect: both layers must let the pointer through to the cursor effects
+  - name: aria-hidden-upper
+    type: bool
+    default: true
+    effect: the second copy stays out of the accessibility tree
+  - name: layer-order
+    type: enum
+    options: [under-canvas-only, weave, over-canvas-only]
+    default: weave
+    effect: under-canvas-only and over-canvas-only are the cheap two-layer-free variants
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: keep the split (it is only markup) and simply leave the canvas layer empty
+  touch: unchanged - this feature is not pointer-driven, the effect that weaves through it may be
+  no_webgl: unaffected; a 2d canvas effect works with it
+seen_in: [found]
+related: [spider-silk-weaver, glass-dom-magnifier]
+status: described

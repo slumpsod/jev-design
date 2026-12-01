@@ -1,0 +1,125 @@
+id: heatbureau
+name: "Heat™ bureau"
+url: https://heatbureau.com/
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "Framer-hosted site: script_main.mjs -> react.D4EFu9FG.mjs + framer.CRXcnUQs.mjs runtime; assets/images on framerusercontent.com, api.framer.com, app.framerstatic.com, events.framer.com analytics"
+  - "Framer University custom components bundled into one 686 KB chunk, marked data-build=\"cursor-image-trail-prod-20261025-01\" and data-build=\"smooth-scroll-prod-20261031-01\""
+  - "three.js r181 (live canvas has data-engine=\"three.js r181\"; WebGLRenderer, PerspectiveCamera fov 35, PlaneGeometry(w,h,128,128), ShaderMaterial)"
+  - "GSAP 3.13.0 + CSSPlugin + @gsap/react 2.1.2 (license headers in that chunk; gsap.to() drives the shader uniform)"
+  - "Framer's own inline animator runtime: appear effects, breakpoint SSR variants, and spring physics (stiffness/damping/mass) sampled into CSS linear() easing"
+  - "No Lenis and no ScrollTrigger plugin in use (GSAP core mentions it; nothing in the bundle has pinType/scrub code) - info.json globals all false because the libs are module-scoped"
+look: >-
+  One #202020 stage: a cream #eeede4 script wordmark (an SVG path, not a font) dead
+    centre, tiny uppercase 12-16px labels with negative tracking for the header, the
+    "we are a FULL-service DESIGN studio" line and the bracketed footer columns.
+    Scroll hands off to full-bleed greyscale photo bands carrying hot-orange #f54304
+    lowercase sentences and a sky-blue #6ed4fb folder icon. Monochrome, gallery-flat,
+    one shout of colour, everything pinned so the header never leaves the top.
+techniques:
+  - name: cursor:none image trail
+    trigger: mouse
+    how: >-
+      The hero layer carries Framer class framer-cursor-none (rule: cursor:none!important
+            on it and every descendant), and a custom component (data-build cursor-image-
+            trail-prod-20261025-01) pools 32 slot divs (data-trail-slot / -plane / -clip,
+            150x150px) each holding one <img>. On document pointermove it throttles by
+            distance (skip while Math.hypot(dx,dy) <= frequency px; frequency 24 here),
+            stamps the next image from a 12-item list with transform: translate(x-w/2,
+            y-h/2) and a rising z-index, then per tile tweens opacity/scale/blur: in =
+            spring damping 49 stiffness 239, out = opacity 0 scale .8 over 0.4s cubic-
+            bezier(.84,0,.24,1), expiring after visibleFor 0.5s with a 10s hard cap, plus
+            a ResizeObserver/IntersectionObserver to park it. All DOM, no canvas: the
+            halftone grain is baked into the 12 greyscale PNG tiles.
+    seen: "yes = 2_mouse.png and 3_mouse2.png show the halftone tile riding the pointer over the wordmark; 32 data-trail-slot nodes in the live DOM"
+  - name: blob reveal on one WebGL quad
+    trigger: scroll
+    how: >-
+      Layer "Blob Reveal Image 1" is a three.js r181 canvas (WebGLRenderer({alpha:true,
+            antialias:false}), setPixelRatio(min(dpr,2)), PerspectiveCamera fov 35 auto-
+            framed to the box, PlaneGeometry(w,h,128,128)) with a hand-written
+            ShaderMaterial: uniforms uProgress / uSize / uImageSize / uTexture /
+            uBlobCount. The fragment shader does a CSS background-size:cover UV fit,
+            radius = pow(uProgress,2.5) * half-diagonal, a centre circle SDF plus up to 10
+            offset blobs (angle i*2PI/n + hash jitter, edge pushed by an atan-based
+            angular sin/cos noise sum) merged with softMin, then circle = step(circle,
+            rad) and gl_FragColor = mix(vec4(0,0,0,0), texture, circle) - a hard-edged
+            organic mask. Site instance: triggerMode appear, blobCount 6, duration 2s,
+            delay 0, replay false; an IntersectionObserver fires gsap.to(uProgress, 0->1,
+            power2.out, onUpdate: renderer.render), and the rAF loop is cancelled the
+            instant the tween completes, so the GPU idles until the layer enters the
+            viewport (a scroll/direction mode exists too). TextureLoader failure falls
+            back to a placeholder div titled "Blob Image Reveal".
+    seen: "yes = live DOM holds <canvas data-engine=\"three.js r181\"> inside that layer (the probe's 1440x900 canvas is it); but in 4_scroll.png and my own capture the reveal sits at progress 1, so the organic edge never appears in a still"
+  - name: scroll-scrubbed spring scale on photo groups
+    trigger: scroll
+    how: >-
+      Framer built-in transform-on-scroll: __framer__transformTrigger onScrollTarget +
+            __framer__transformViewportThreshold 1 with transformTargets (scale .8 -> 1.3
+            on the image, scale 1 -> 1.4 on the wrapper) and __framer__spring {stiffness
+            215, damping 100, bounce 0, ease [.44,0,.56,1]}. The inline animator samples
+            that spring into a CSS linear(...) keyframe string and re-seeds it from
+            current scroll velocity, so images drift to full size as the band crosses the
+            viewport - readable in the live DOM as transform: scale(1.1231) on "Images
+            Wrapper" and scale(0.897318) on "Image 2".
+    seen: "yes = those scale() values appear in the live DOM after one scroll step; 4_scroll.png sits mid-transition"
+  - name: Lenis-free exponential smooth scroll
+    trigger: scroll
+    how: >-
+      The second custom component keeps a target scrollY and per frame runs t = 1 -
+            Math.exp(-k*60*dt); current += (target - current)*t; window.scrollTo(current)
+            - damping maths, no library. It intercepts trusted wheel events
+            (stopImmediatePropagation) and re-dispatches a synthetic scrollend, stands
+            down when html/body overflow is hidden or clipped and under (max-width:
+            767px)/phone user-agents, and honours a style[data-frameruni-stop-scroll]
+            escape hatch. It also probes document.elementsFromPoint on a grid across the
+            top 10% of the viewport to measure the sticky header, writes that as scroll-
+            padding-top, and eases #anchor jumps through it.
+    seen: "yes = module source fetched from framerusercontent.com plus the data-build host element in the DOM"
+  - name: sticky 100vh stage that later bands slide over
+    trigger: scroll
+    how: >-
+      One rule pair does the layout: the hero layer (id home-hero) is position:sticky;
+            top:0; height:100vh; overflow:clip; z-index:1 while the next section container
+            is position:absolute; top:0; height:100vh; z-index:2, so the wordmark and
+            header stay pinned and project bands arrive on top instead of the page
+            scrolling normally. Framer appear effects then run per breakpoint variant
+            (opacity 0.001 -> 1, delay 0.4s, duration 0.8s, ease [.44,0,.56,1]) across the
+            three SSR variants (1goo4c6 / j9xnhn / f8pq80).
+    seen: "yes = read off the site CSS (single sticky rule in the whole stylesheet) and visible in 5_scroll2.png, nav still on top of the photo band"
+fonts:
+  - "Inter Display (\"Inter Display Placeholder\" fallback)"
+  - "Inter (Google Fonts, ~46 subset woff2 preloads)"
+  - "Suisse Int'l Mono Regular - self-hosted woff2 on framerusercontent.com/assets, the uppercase micro-labels"
+  - "Fragment Mono (Google Fonts mono fallback)"
+palette:
+  - "#202020 page/hero background (info.json bg rgb(32,32,32), a Framer colour token)"
+  - "#eeede4 cream wordmark and off-white UI text"
+  - "#f54304 hot orange - the \"fire walks with me.\" sentences and the warm halftone band"
+  - "#6ed4fb sky-blue folder icon (gradient shadow #59b5e6)"
+  - "#535353 dimmed label grey (token rgb(83,83,83): muted \"we are\", footer lines)"
+recipe_ideas:
+  - "Cursor image trail with cursor:none: a pool of 32 <img> tiles stamped every N px along the pointer path, spring in, 0.4s tween out, expiring after ~0.5s."
+  - "Blob reveal from a single quad: three.js ShaderMaterial, circle SDF union with angular-noise edges, pow(progress,2.5) radius, step() hard edge, cover-UV fit, render loop only while the tween runs."
+  - "Scroll-to-scale: map a layer's viewport progress to scale .8 -> 1.4 with spring easing sampled into CSS linear(), so interruptions stay smooth."
+  - "Smooth scroll without Lenis: exponential lerp into window.scrollTo, plus measuring the sticky header with elementsFromPoint and writing scroll-padding-top."
+notes: >-
+  Headless caveat: the three.js canvas is only created once the reveal layer is in
+    view, so 1_load.png being empty dark space is real, and 4_scroll.png / my own
+    capture catch the reveal already at progress 1 - I never saw the organic blob edge
+    animate. The hero halftone is not a shader: those 12 tiles are pre-dithered
+    greyscale PNGs. Reading info.json libs needs care: "three" and "gsap" are genuine
+    (r181, GSAP 3.13.0, both bundled inside one 686 KB component chunk and never
+    exposed as globals, which is why every globals flag is false), "curtains/shaders"
+    is that component's own GLSL, and there is no Lenis at all. Light page for this
+    much motion: 50 requests, no video, 6 raster images + 2 SVG (the wordmark is an
+    SVG path, so the script face is not installable), ~46 woff2 subsets, page height
+    4360. A hover rule filter: brightness(1.08) invert(1) on a project thumbnail sits
+    in the same bundle but belongs to another page of the site, not the home hero
+    (guess). Odd bits I could not explain: 7 empty divs named Trigger 1-7 with ids
+    1..7 plus "Logo Trigger" (id logo-change) - plausibly bookmark anchors the smooth-
+    scroll component eases to, and a "Mask Desktop" div (#202020, opacity 0) staged
+    over the logo. Footer copy: [heat] [social] [reach] [location] Tbilisi, Georgia;
+    Contra / Behance / Instagram; "©2025-2026 HEAT™ bureau. All rights reserved."

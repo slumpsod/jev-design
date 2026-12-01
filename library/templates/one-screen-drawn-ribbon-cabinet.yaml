@@ -1,0 +1,111 @@
+id: one-screen-drawn-ribbon-cabinet
+name: One-screen drawn ribbon cabinet
+kind: portfolio
+based_on: [laxspace]
+licence_note: our own composition after studying laxspace (study only - none of its code, copy, images, fonts or 3d assets are used)
+summary: >-
+  A single screen, one flat colour, one photoreal object: a roll of tape in the middle
+  of the page pays out a printed film of project frames along every path the pointer
+  draws, and the wheel pays it out too on a document that never scrolls. The visitor's
+  identity sits in the top corners as small labels, the whole archive hides under the
+  hairline rule at the foot of the page, and the intro is a black veil that collapses
+  into that rule. Suits a maker who wants to be handled once rather than read through.
+page: one-screen
+structure:
+  - section: veil
+    layout: one fixed element over the viewport, label centred, then resized to a short band anchored bottom-centre before it collapses to zero
+    content: one short letterspaced uppercase line on a dark field; the site's name or an invitation, nothing else
+    slots: {loader: intro-veil-collapse}
+  - section: stage
+    layout: one box exactly 100vw by 100dvh with the document height locked and overflow hidden, flat page colour, a separate marks layer below everything, a WebGL layer above the field and below the corner furniture
+    content: one flat colour and a handful of hairline registration marks; no gradient, no image, no pattern tile
+    slots: {background: crosshair-mark-field}
+  - section: masthead
+    layout: two corner blocks, top-left and top-right, both inset a fixed margin of roughly 16 to 24 px (exact insets not read from the source); the left block is a stack, the right block is right-aligned rows with about 1.5 leading
+    content: left, an SVG glyph mark about 55 px tall, one tiny letterspaced site line under it, then a three-line pitch at about 15 px; right, a monospace telemetry block with two live counters and two key pills
+    slots: {footer: keycap-hint-legend}
+  - section: hero
+    layout: the 3d scene fills the viewport; the roll starts left of centre and the ribbon travels right and down across the plane, with a clear band kept along the top third for the corner copy
+    content: one spooling object, a strip carrying about a dozen numbered printed frames whose colour is the only colour on the page, a floor shadow under both
+    slots: {hero-visual: pointer-drawn-tape-ribbon, cursor: pointer-drawn-tape-ribbon}
+  - section: callout
+    layout: a small page-colour panel bottom-right, roughly 200 by 120 px, with a two-dot window chrome header and a small label above it; it sits on the scene, not beside it
+    content: one invitation to leave the page (an outbound link opened in a new tab) and the two chrome dots, one warm one green in the studied page; no player and no autoplaying media, so no media feature is wired here
+  - section: archive-rule
+    layout: the bottom edge holds two display words at either end, about 4rem, joined by a full-width bar 7 px tall; that bar is the only interactive element in this band and the whole index opens from it
+    content: one word at each end naming what the maker does, a hairline bar, and on opening a 660 px full-height panel of rows, each a title plus one role line and a 4 px blinking type dot
+    slots: {footer: footer-rule-index-drawer, hover: blend-difference-row-wipe}
+type:
+  display: {style: "one-weight neutral grotesque, 400 to 500 only, never condensed, uppercase words at the page edges doing all the shouting at about 4rem with normal tracking", size: "clamp(2.5rem, 6vw, 5rem) for the two edge words; the studied size was 4rem (about 90 px)", free_fonts: ["Archivo", "Saira", "IBM Plex Sans", "Space Grotesk", "Public Sans"]}
+  body: {style: "the same grotesque at 400, small, tight, no colour change for emphasis", size: "15 to 16px for the pitch, 10 to 14px for labels with wide tracking, 12px floor on phones", free_fonts: ["Public Sans", "IBM Plex Sans", "Manrope", "Noto Sans"]}
+  mono: {style: "a plain monospace for the telemetry only, about 1 px smaller than the body, tabular figures so live counters do not reflow", size: "13px", free_fonts: ["IBM Plex Mono", "JetBrains Mono", "Roboto Mono", "Space Mono"]}
+  details: >-
+    Two type registers only, one small and one large, and nothing between them except
+    the 4rem edge words. Labels are uppercase with letterspacing around 0.1em; the pitch
+    block is sentence case at 15px; the logo is a glyph, not a font. No italic, no second
+    family except the monospace. All of it is one weight (400) except the edge words at 500.
+palette:
+  bg: "#cbcbcb"
+  ink: "#000000"
+  paper: "#ffffff"
+  veil: "#000000"
+  mark: "rgba(0,0,0,0.5)"
+  accent-design: "#d74848"
+  accent-dev: "#4242dd"
+grid: >-
+  No column grid. Four corner blocks at fixed insets, one full-width element on the
+  bottom edge, and one absolutely positioned WebGL layer at viewport size; the
+  registration marks live on their own layer between the field and the hero. The studied
+  page is measured in px and rem rather than in an artboard unit, so this template does
+  not require viewport-scale-frame.
+motion:
+  scroll: none
+  page-transition: one-shot-glitch-pass
+  system: [low-power-capability-gate]
+  easing: >-
+    the hero has no easing because it grows by rebuilding geometry each frame from
+    the pointer path, so smoothness there is curve tension, not a transition; veil
+    collapses after a 3 second hold, the glitch burst lasts about 1000 ms, and the
+    index panel 0.4s, the row wipe 0.3s and the dot blink 1.2s are our suggested
+    defaults rather than values read from the source.
+knobs:
+  - {name: palette, effect: the roles above, and the only colour on the page comes from the hero's printed frames plus the two row dots, so a new palette changes the hero art first}
+  - {name: hero-mode, options: [live-draw, pre-drawn, still-image], effect: whether the pointer draws the ribbon, one authored ribbon is shown, or a still stands in; low-power-capability-gate decides which a device gets}
+  - {name: frame-count, options: [few 6, normal 13, many 20], effect: how many printed frames ride the ribbon, which is also how many rows the index panel holds}
+  - {name: marks, options: [sparse, dense, none], effect: how much furniture sits on the flat field}
+  - {name: telemetry, options: [counters-and-keys, keys-only, none], effect: whether the top-right block shows live counters, just the key pills, or nothing}
+  - {name: index-mode, options: [rule-only, rule-opens-panel, panel-open-by-default], effect: whether the archive is hidden under the rule, opens on tap, or starts open with the hero frozen}
+  - {name: glitch, options: [on-load, on-clear, off], effect: when the one-shot burst fires; off leaves the page completely still}
+  - {name: veil, options: [collapse-to-rule, fade-out, skip], effect: how the intro hands off, collapse-to-rule sharing the band with the archive rule}
+  - {name: edge-words, options: [two-words, one-word, none], effect: the big words at the ends of the bottom rule, which is where the page states what the maker does}
+  - {name: corner-copy, options: [mark-and-pitch, pitch-only, none], effect: what the masthead block carries}
+  - {name: density, options: [airy, normal, tight], effect: how close the corner blocks and the callout panel may come to the drawn ribbon}
+responsive: >-
+  The studied page under 650 px wide drops the edge words, the telemetry block and the
+  registration marks, and turns the bottom rule transparent, which leaves a phone visitor
+  with the hero and nothing else. The recommendation for this template is the same
+  trimming plus one change: keep the rule visible with a 40 px hit area, because on a
+  phone it is the only way to reach the archive, and put the index panel in a single
+  column with a 12 px label floor and env(safe-area-inset-*) padding. Phone hero
+  follows the same gate: pre-drawn or still rather than a live pointer path.
+variants: >-
+  The same page with the index panel open at load and the hero frozen at one authored
+  path is an archive-first variant: the rule is the only motion, rows carry the type dots,
+  and the veil collapses straight into the open panel. Kept as a variant rather than a
+  second template because nothing but the knob values changes.
+notes: >-
+  The page really is one viewport (the probe measured 900 px with the body height locked
+  and overflow hidden) and the wheel feeds the hero drawing instead of scrolling a
+  document, which is why scroll is none here by design and why cursor and hero-visual
+  name the same feature. Do not read the load screenshot as the real first paint: the
+  site's own telemetry read 3 to 4 frames a second during the headless probe, so frames
+  caught the veil mid-collapse and half-painted frames. Three things are read from the
+  source's CSS and JS rather than seen rendered, and should be treated as informed
+  reconstruction rather than observed behaviour: the index panel opening from the rule
+  and its row styling, the per-click swap of which frame is printed (the source noted
+  its own repeat values 9 versus 7.8), and the RGB glitch pass, which the source
+  flagged as not seen in any screenshot. The callout panel opens an external site in
+  a new tab; there is also a plain video element that is not autoplayed, so no media
+  feature is wired. The mark colour's 50 percent alpha is our reading of the screenshots,
+  not a value we saw.
+status: described

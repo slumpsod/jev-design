@@ -1,0 +1,167 @@
+id: footer-rule-index-drawer
+name: Footer rule that opens into an index panel
+category: navigation
+slots: [footer, card]
+trigger: click
+what: >-
+  The hairline rule at the foot of the page is also the whole project index. Tap it and
+  it grows into a tall panel on the clicked side - rows of title, one-line role and a
+  small colour-coded dot - while the rest of the page fades out; tap the close button and
+  it goes back to a rule.
+how: |
+  One element, two states. Resting, it is a very short bar (the studied one was 7 px)
+  pinned to the bottom edge, in the page ink. Clicking it flips a body class that names
+  the side the visitor clicked, and a single transition on the bar's bottom, height,
+  max-width and left grows it into a fixed-width full-height panel (the studied one was
+  660 px) anchored left or right, so the panel does not slide in from off-screen: the
+  rule itself expands, which is what keeps the two states feeling like one object. The
+  index rows and the supporting copy fade in slightly after the size change, so the
+  structure arrives before the text. Each row carries a tiny blinking dot as its type
+  marker - the studied page used one warm red for design work and one blue-violet for
+  development work, at 4 px - and the row copy is a title plus one short role line rather
+  than a description. A close button sits at the panel's inner edge and tilts on two
+  custom properties for x and y rotation under a perspective of about 1000 px, so
+  the control that ends the interaction feels physical. Everything in this description
+  except the collapsed bar itself is read from the source's CSS and JS rather than
+  from a screenshot, so treat the panel as a well-informed reconstruction. Keep the
+  rows as real links or buttons with visible focus, and give a 7 px bar an invisible
+  hit area 32 to 44 px tall above it: a rule this thin is otherwise un-tappable,
+  especially on a phone.
+knobs:
+  - name: rule-height
+    type: number
+    default: 7
+    range: [1, 24]
+    unit: px
+    effect: the resting thickness of the bar; thin enough that it reads as part of the layout
+  - name: rule-colour
+    type: color
+    default: "#000000"
+    effect: the bar is page ink, which is what makes the panel feel like it grew from the rule
+  - name: rule-width
+    type: number
+    default: 100
+    range: [30, 100]
+    unit: percent
+    effect: a full-width rule doubles as a frame edge, a shorter one reads as an obvious button
+  - name: rule-hit-area
+    type: number
+    default: 40
+    range: [24, 64]
+    unit: px
+    effect: invisible tap area above the rule; without it a 7 px bar is unusable on touch
+  - name: panel-width
+    type: number
+    default: 660
+    range: [320, 900]
+    unit: px
+    effect: width of the opened index panel (studied 660 px)
+  - name: panel-height
+    type: enum
+    options: [full-height, inset, capped]
+    default: full-height
+    effect: full height keeps the rule-to-panel illusion, inset lets the hero stay partly visible
+  - name: anchor-side
+    type: enum
+    options: [clicked-side, fixed-left, fixed-right, centred]
+    default: clicked-side
+    effect: anchoring on whichever side was clicked is the studied behaviour and costs one class
+  - name: open-time
+    type: number
+    default: 0.4
+    range: [0.15, 1.2]
+    unit: seconds
+    effect: length of the rule expanding into the panel (our suggested default, not read from the source)
+  - name: content-delay
+    type: number
+    default: 0.15
+    range: [0, 0.6]
+    unit: seconds
+    effect: rows fade in after the panel grows, so structure lands before copy
+  - name: rows
+    type: number
+    default: 13
+    range: [3, 40]
+    effect: how many index rows the panel holds before it scrolls or clips
+  - name: row-meta
+    type: string
+    default: "{disc} // {role}"
+    effect: the one line of copy under each row title; {disc} and {role} fill in per row (the studied
+      rows read "// Design // FE Dev"); any text without those tokens is printed as-is
+  - name: dot-size
+    type: number
+    default: 4
+    range: [2, 10]
+    unit: px
+    effect: the type marker at the head of each row
+  - name: dot-colours
+    type: color
+    default: "#d74848"
+    effect: first marker colour, design rows in the source, with a second (studied #4242dd) for development rows
+  - name: dot-colour-dev
+    type: color
+    default: "#4242dd"
+    effect: the second marker colour (studied #4242dd), used for the development rows
+  - name: blink-period
+    type: number
+    default: 1.2
+    range: [0.4, 6]
+    unit: seconds
+    effect: the dots blink, which is the only movement in an otherwise still composition
+  - name: row-hover
+    type: enum
+    options: [difference-wipe, colour-shift, none]
+    default: difference-wipe
+    effect: hover treatment for rows, see blend-difference-row-wipe
+  - name: page-dim
+    type: bool
+    default: true
+    effect: the hero and the corner copy fade out while the panel is open, so the index is read alone
+  - name: close-button-tilt
+    type: bool
+    default: true
+    effect: the close control tilts on two rotation custom properties under perspective (studied 1000 px)
+  - name: open-by-keyboard
+    type: bool
+    default: true
+    effect: the rule must be focusable and open on Enter, or the whole index is mouse-only
+  - name: hide-rule-under
+    type: number
+    default: 650
+    range: [0, 900]
+    unit: px
+    effect: below this width the rule goes transparent in the studied page; keep it visible here and let it open the panel instead
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: no blinking dots and no size transition - show the panel with a 200 ms opacity fade and keep the dots static
+  touch: the enlarged hit area is mandatory; make the close button a 40 px plate and let a tap outside the panel close it
+  no_webgl: unaffected, this is DOM and CSS; on a phone it is often the only way to see the index, so do not drop it
+seen_in: [laxspace]
+related: [intro-veil-collapse, blend-difference-row-wipe, object-card-modal, keycap-hint-legend]
+status: demo
+notes: |
+  Demo: library/features/footer-rule-index-drawer/demo.html; `python tools/check_demo.py footer-rule-index-drawer`
+  passes (ready=yes, 0 console errors, 0 failed requests on default, both knob extremes, reduced motion and
+  390x844 touch), and the screenshots show the rule at rest and the grown panel with rows, dots and close plate.
+  Decisions taken in the demo (not read from the source, which only exposes the collapsed 7 px bar):
+  - the closed rule is centred for clicked-side/centred, flush to the edge for fixed-left/fixed-right, so the
+    one-object illusion holds in both states; the panel's left/width/height/bottom are the only things transitioned.
+  - `hide-rule-under` keeps the studied threshold but, instead of going transparent below it (the source did),
+    the rule gains a small ink plate reading "INDEX -> TAP"; a hairline a phone cannot aim at.
+  - rows auto-fit the panel height down to 44 px each, then the row list scrolls inside the panel (the footer
+    line says so); row-meta is a token template, so the YAML default changed from prose to "{disc} // {role}".
+  - `dot-colour-dev` added so both marker colours are live; the demo colour-codes by discipline (red = design
+    and type work, blue-violet = development/motion), 4 px dots, blink offset per row.
+  - a closed panel is `inert`: its rows are neither tabbable nor read out, and the rule is focusable, opens on
+    Enter, closes on Escape (the open-by-keyboard knob turns that off); on touch the hit area is floored at 44 px,
+    the close plate at 44 px, and a tap outside the open panel closes it.
+  - row text colour flips to ink when a light `rule-colour` is picked, so the panel never turns unreadable.
+  - the demo plays a scripted open/close cycle on load (first open at ~1.65 s) so both states are visible without
+    input; `?auto=0` stops it, and any click on the rule or the close plate takes over.
+  - the demo also runs from file:// (no origin to import the kit from): it then builds its own knob panel with the
+    same names, defaults and ranges instead of fetching demo-kit/kit.js, which keeps the page error-free off a
+    server; on http(s) it uses the shared kit.
+  - not read from the source at all (guess, as the YAML `how` says): the panel copy layout, the row wipe, the
+    close plate; only the 7 px bar, its 660 px panel, the two dot colours and the -left/-right body class are
+    recorded in library/sources/sites/laxspace.yaml.

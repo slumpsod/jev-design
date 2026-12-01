@@ -1,0 +1,91 @@
+id: blend-difference-row-wipe
+name: Difference-blend wipe across a row on hover
+category: navigation
+slots: [hover]
+trigger: hover
+what: >-
+  Hovering a row of an index does not recolour it: a page-coloured plate sweeps across
+  the row and inverts everything it passes, so ink and field swap places for a moment.
+how: |
+  A pseudo-element sized to the row, painted in the page colour or white, set to mix-blend-mode
+  difference and stacked above the row's text inside the row's own stacking context.
+  difference is arithmetic, not decorative: with white on a light grey field the plate
+  turns the field dark and the black ink light wherever they meet, so no second colour
+  is needed and the type stays the same weight and size while it inverts. The plate is
+  translated from fully off the row to covering it on hover and focus, and back on out,
+  over a third of a second. Two details make or break it: put isolation on the row so
+  the blend cannot reach the page behind it, and keep the plate off photographs and off
+  any saturated accent, where difference smears into unexpected hues instead of a clean
+  inversion. The studied page pairs this with a small control that lifts on x and y
+  rotation custom properties under a perspective of about 1000 px, so the sweeping plate
+  and the tilting button are the same gesture family: objects on the page respond by
+  moving, not by changing colour. Mirror the whole thing under focus-visible so a keyboard
+  visitor sees the same plate the mouse sees.
+knobs:
+  - name: plate-colour
+    type: color
+    default: "#ffffff"
+    effect: white inverts cleanly on a light field; the page colour inverts cleanly on a dark one
+  - name: blend
+    type: enum
+    options: [difference, exclusion, hard-light, normal]
+    default: difference
+    effect: difference is the flat clean inversion, exclusion keeps more hue, hard-light is a glow
+  - name: direction
+    type: enum
+    options: [left-to-right, right-to-left, centre-out, bottom-up]
+    default: left-to-right
+    effect: sweep direction, matched to which side of the row the index dots sit
+  - name: plate-height
+    type: enum
+    options: [full-row, text-height, capped]
+    default: full-row
+    effect: a full-row plate rewrites the row, a text-height one only inverts the words
+  - name: time
+    type: number
+    default: 0.3
+    range: [0.08, 0.8]
+    unit: seconds
+    effect: long enough to see the sweep, short enough not to delay the read
+  - name: easing
+    type: enum
+    options: [ease-out, "cubic-bezier(.2,.8,.2,1)", linear]
+    default: "cubic-bezier(.2,.8,.2,1)"
+    effect: a settle on arrival reads as a plate sliding into place
+  - name: hold-plate
+    type: bool
+    default: true
+    effect: true keeps the row inverted while hovered, false lets the plate travel through and leave
+  - name: targets
+    type: string
+    default: "index rows, list items, footer nav items"
+    effect: which elements get the plate; not the hero, not images
+  - name: row-isolation
+    type: bool
+    default: true
+    effect: isolation on each row so the blend cannot reach the page background behind it
+  - name: guard-images
+    type: bool
+    default: true
+    effect: never run the plate over a photograph or a saturated accent, where difference produces muddy colours
+  - name: also-on-focus-visible
+    type: bool
+    default: true
+    effect: keyboard users must get the same affordance the mouse gets
+  - name: tilt-companion
+    type: bool
+    default: true
+    effect: small controls near the row lift on two rotation custom properties under perspective (studied 1000 px)
+  - name: persist-last
+    type: bool
+    default: false
+    effect: our addition; keep the visited row inverted after the pointer leaves, useful for a current-section mark
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: drop the sweep and set the inverted state instantly on hover, or fall back to an underline or a static plate with no movement
+  touch: no hover, so invert the tapped or current row only, and keep the same colours so the state still reads
+  no_webgl: unaffected - one pseudo-element and a blend mode
+seen_in: [laxspace]
+related: [strike-through-link-hover, footer-rule-index-drawer, lowercase-nav-strip]
+status: described

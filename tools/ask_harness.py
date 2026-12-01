@@ -1,0 +1,108 @@
+"""Hand a job to Jed's harness (jevh) on one of its two workers, only while that worker is idle.
+
+  python tools/ask_harness.py --job jobs/x.md --log workspace/logs/x.log [--worker strata|sensenova] [--as persona]
+
+Runs one turn: `jevh -c <job> --project <jev-design> --tier strong`. The job gets a footer telling the worker
+no one is at the terminal and to write its result to the file the job names. Exits 2 without sending if
+Strata's slot is busy (that is Jed's own task: a side call would drop his cache).
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+JEVH = Path(os.environ.get("JEVH_EXE", Path.home() / "Projects/jev-harness/.venv/Scripts/jevh.exe"))
+STRATA = os.environ.get("JEVD_STRATA", "http://127.0.0.1:8083")
+
+# The workers: Strata (the strong model, 3090) and SenseNova Loop 9B (the 4080). Separate GPUs, one slot each, so
+# a job only goes to a worker whose slot is free; neither slows the other. `model` None = the harness's main model.
+WORKERS = {
+    "strata": {"slots": STRATA, "model": None, "tier": "strong"},
+    "sensenova": {"slots": os.environ.get("JEVD_SENSENOVA", "http://127.0.0.1:8090"),
+                  "model": "sensenova:sensenova-loop-9b", "tier": "fast"},
+}
+DEFAULT_PERSONA = "front_end_designer"   # pinned so no routing call is made (it would queue on a busy model)
+
+FOOTER = """
+
+---
+Notes for this job: it was sent by Claude (the coding agent working in this folder) on Jed's behalf, and
+no one is at the terminal, so do not ask questions: decide, and say what you assumed. Work in the project
+folder; put any scratch files (downloads, notes, test pages) under workspace/scratch/. Only write facts you saw (in the files given, the screenshots, or the live site); mark a guess
+as a guess. Write your result to the file named above, in the format asked, and stop."""
+
+
+def _processing(worker: str) -> bool:
+    try:
+        with urllib.request.urlopen(WORKERS[worker]["slots"] + "/slots", timeout=10) as r:
+            return any(s.get("is_processing") for s in json.loads(r.read()))
+    except Exception:
+        return False
+
+
+def busy(worker: str = "strata", grace: int = 90) -> bool:
+    """True if the worker's slot stays busy for `grace` seconds: a request of our own that is still finishing
+    (just after a job) clears in that time; Jed's task doesn't."""
+    end = time.time() + grace
+    while _processing(worker):
+        if time.time() >= end:
+            return True
+        time.sleep(10)
+    return False
+
+
+def _kill_tree(pid: int):
+    # subprocess's own kill stops jevh.exe only; its REPL server and children would keep the model busy
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
+    else:
+        os.killpg(pid, 9)
+
+
+def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout: int = 3600,
+        worker: str = "strata") -> tuple[int, float]:
+    if busy(worker):
+        return 2, 0.0
+    w = WORKERS[worker]
+    cmd = [str(JEVH), "-c", job_text + FOOTER, "--project", str(ROOT), "--tier", w["tier"]]
+    if w["model"]:
+        cmd += ["--model", w["model"]]
+    if persona:
+        cmd += ["--as", persona]
+    log.parent.mkdir(parents=True, exist_ok=True)
+    t = time.time()
+    with open(log, "w", encoding="utf-8") as f:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT,
+                             env={**os.environ, "PYTHONIOENCODING": "utf-8", "COLUMNS": "120"},
+                             start_new_session=os.name != "nt")
+        try:
+            code = p.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_tree(p.pid)
+            p.wait(30)
+            code = 124
+    return code, time.time() - t
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--job", required=True)
+    ap.add_argument("--log", required=True)
+    ap.add_argument("--as", dest="persona", default=DEFAULT_PERSONA)
+    ap.add_argument("--worker", choices=list(WORKERS), default="strata")
+    ap.add_argument("--timeout", type=int, default=3600)
+    a = ap.parse_args()
+    code, secs = run(Path(a.job).read_text(encoding="utf-8"), Path(a.log), a.persona, a.timeout, a.worker)
+    if code == 2 and secs == 0:
+        print("harness model is busy (Jed's task); not sending", file=sys.stderr)
+    print(f"jevh exit {code}, {secs:.0f}s, log -> {a.log}")
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()
