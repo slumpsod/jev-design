@@ -40,7 +40,12 @@ are what we are replacing.
    - Keep the licence: at the top of adapted code put a comment like
      `// Adapted from codrops/MotionTrailAnimations (MIT, (c) Codrops)`. Never copy code from the live source sites
      and never use a repo's images (they belong to photographers).
-2. Write `library/features/{id}/demo.html`, one page, full window:
+2. Write the effect as a module, `library/features/{id}/feature.js` (+ `feature.css` if it needs styles), with
+   the contract in docs/library-format.md ("Feature code"): `defaults` holding every knob, `mount(root, knobs)`
+   returning `update()` and `destroy()`, licence lines at the top, no page content inside. This module is what
+   remakes and new sites reuse, so all the quality lives here.{existing}
+   Then write `library/features/{id}/demo.html`, one page, full window, that imports `./feature.js`, mounts it,
+   and wires the knob panel to `update()`:
    - Kit: `<link rel="stylesheet" href="../../demo-kit/kit.css">` and import from `../../demo-kit/kit.js`
      (read it): `knobs`, `photos`, `fonts`, `CDN`, `asset`, `HDRI`, `MODELS`, `ready`, `reducedMotion`, `coarsePointer`.
    - Real assets: `await photos({{ n, category, tags, tone, orientation, w, h }})` for photography (Unsplash via
@@ -57,11 +62,11 @@ are what we are replacing.
    `default_2_mouse.png` AND the source site's screenshot (`workspace/probe/<site>/2_mouse.png`) and ask: does mine
    look as finished as the source? what is missing (depth, motion, type, imagery, spacing)? Fix the biggest gap
    and check again - at least one improvement round. Headless WebGL is software-rendered: slow is fine, blank is not.
-4. Update the YAML: `status: demo`; `built_from:` a list of {{source, files, licence}} for the code you adapted
+4. Update the YAML: `status: demo` (only when feature.js and demo.html both work); `built_from:` a list of {{source, files, licence}} for the code you adapted
    (or `[]` with a note if none fitted); `assets:` what the demo uses (photo ids/authors, models, fonts); any knob
    you added. Run `python tools/library_index.py`. If it doesn't work, leave the status and say why under `notes:`.
 
-Aim to finish in about 35 minutes. Write only under library/features/ (the demo folder and the YAML)."""
+Aim to finish in about 35 minutes. Write only under library/features/ (the feature's folder and its YAML)."""
 
 
 CREATE = {
@@ -78,6 +83,14 @@ def create_note(fid):
             f"{what} seen on `{site}` (library/sources/sites/{site}.yaml), with `seen_in: [{site}]`")
 
 
+def existing_note(fid):
+    if not (FEAT / fid / "demo.html").exists():
+        return ""
+    return (f"\n   A demo already exists (`library/features/{fid}/demo.html`, written before modules and possibly below the"
+            f"\n   premium bar: check its notes in docs/review-log.md). Move its effect into feature.js, raising it to the bar"
+            f"\n   and fixing what the review log says, rather than starting over if it is sound.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
@@ -89,7 +102,7 @@ def main():
     ids = only or sorted(f.stem for f in FEAT.glob("*.yaml"))
     stats = []
     for fid in ids:
-        if (FEAT / fid / "demo.html").exists() and not a.redo:
+        if (FEAT / fid / "feature.js").exists() and not a.redo:
             continue
         if a.until and time.strftime("%H:%M") >= a.until:
             print(f"past {a.until}: stopping", flush=True)
@@ -97,8 +110,8 @@ def main():
         if busy(a.worker):
             print(f"{a.worker} is busy with another task (Jed's?): stopping; run again later to carry on.", flush=True)
             break
-        code, secs = run(JOB.format(id=fid, create_note=create_note(fid)), LOGS / f"{fid}.{a.worker}.log", timeout=2400, worker=a.worker)
-        ok = (FEAT / fid / "demo.html").exists()
+        code, secs = run(JOB.format(id=fid, create_note=create_note(fid), existing=existing_note(fid)), LOGS / f"{fid}.{a.worker}.log", timeout=2400, worker=a.worker)
+        ok = (FEAT / fid / "feature.js").exists() and (FEAT / fid / "demo.html").exists()
         stats.append({"id": fid, "exit": code, "secs": round(secs), "demo": ok})
         print(f"{fid}: exit {code}, {secs:.0f}s, {'demo written' if ok else 'NO DEMO'}", flush=True)
         LOGS.mkdir(parents=True, exist_ok=True)

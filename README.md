@@ -15,7 +15,8 @@ from, and turning them into our own templates and features.
 | Path | What it holds |
 |---|---|
 | `library/templates/` | Whole-page compositions (layout, sections, type, palette, motion) with named **slots** for features. |
-| `library/features/` | Single effects and components (cursor trail, glass lens, fluid reveal, smooth scroll…), each with the **knobs** a design can turn and the slots it fits. |
+| `library/features/` | Single effects and components (cursor trail, glass lens, fluid reveal, smooth scroll…), each with the **knobs** a design can turn and the slots it fits; with code, a `feature.js` module and a `demo.html`. |
+| `library/remakes/` | Each studied site rebuilt from library parts only, with a `recipe.yaml` (template + features + knob values + assets) and how close it got: the library's test, and the starting point for new designs. |
 | `library/sources/` | The research the two come from: one YAML entry per website studied, plus `tools.yaml` for libraries, each with its licence and how we may use it. |
 | `tools/` | The probe (headless browser pass over each site) and the runner that has the harness worker write the entries and split them into templates and features. |
 | `docs/` | [The library format](docs/library-format.md) and notes. |
@@ -31,12 +32,14 @@ the jobs and checks the results.
 
 ```powershell
 python tools/probe_sites.py workspace/probe library/sources/sites.txt   # screenshots + stack facts per site
-python tools/catalog_sites.py --until 15:30                             # worker: entry, then template + features
-python tools/library_index.py                                           # rebuild the INDEX.md files
+python tools/pipeline.py --until 23:00      # worker, per site: entry -> template + features -> remake -> feature demos
+python tools/library_index.py                # rebuild the INDEX.md files and the gallery
 ```
 
-The runner sends nothing while Strata is busy with another task, and `--until` stops it starting new work
-after a given time. Run it again to carry on where it stopped.
+The steps also run alone: `catalog_sites.py`, `remake_site.py <site>`, `build_demos.py --only <feature>`,
+`build_site.py <id>` (an original site from a brief). The pipeline sends nothing while Strata is busy with another
+task, stops starting new work after `--until`, and stops after the current job if `workspace/STOP` exists. Run it
+again to carry on where it stopped.
 
 ## Licence rules for the library
 

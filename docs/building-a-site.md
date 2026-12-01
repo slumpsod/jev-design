@@ -7,7 +7,8 @@ The library does the heavy lifting, so any model can build a premium site: you c
 | Need | Where |
 |---|---|
 | Page compositions with slots | `library/templates/` (+ `INDEX.md`) |
-| Effects with knobs, many with a working demo | `library/features/` (+ `INDEX.md`); a demo is `library/features/<id>/demo.html` |
+| Effects with knobs, code and a demo | `library/features/` (+ `INDEX.md`); code is `library/features/<id>/feature.js` (`mount(root, knobs)`), a demo is `<id>/demo.html` |
+| Remakes of the studied sites | `library/remakes/<site>/` (`recipe.yaml`: template + features + knob values that reproduce the original) |
 | Real, licensed code to adapt | `library/sources/snippets.yaml`, clones in `workspace/vendor/<id>/` (Codrops MIT demos, three.js, OGL, Lenis, postprocessing) |
 | Photos | `photos({ n, category, tags, tone, orientation, w, h })` in `library/demo-kit/kit.js` (Unsplash via picsum, tagged catalog in `library/assets/photos/catalog.json`) |
 | 3D and lighting | `library/assets/models/` and `library/assets/hdri/` (CC0, Poly Haven), via `asset(MODELS.x)` / `asset(HDRI.x)` |
@@ -20,8 +21,9 @@ The library does the heavy lifting, so any model can build a premium site: you c
    is original - never a source site's name, logo, copy or photos.
 2. **Pick a template** whose `page` and `structure` fit the brief, or lay out sections yourself with the slot names
    from `docs/library-format.md`.
-3. **Fill the slots with features.** Prefer features with a working demo: open its `demo.html` and lift the effect
-   code (it is ours or licensed; keep any licence comment). For a slot no feature covers, adapt the closest code
+3. **Fill the slots with features.** Prefer features with a `feature.js`: import it and `mount(root, knobs)` it,
+   don't copy it. To reproduce a studied site, start from its `library/remakes/<site>/recipe.yaml`. Without a
+   module, open the feature's `demo.html` and lift the effect code (it is ours or licensed; keep any licence comment). For a slot no feature covers, adapt the closest code
    from `workspace/vendor/` and say so.
 4. **Set the knobs** for the brand (colours, sizes, speeds, counts, easing): the demo panels' "Copy values" gives
    the JSON. Keep them in one `CONFIG` object at the top of the site's script so the site stays easy to change.

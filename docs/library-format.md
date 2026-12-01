@@ -12,6 +12,20 @@ The library is split in two so a design can be put together from parts and custo
 So a design is: **one template + its slots filled with features + knob values.** Swap the features, turn the
 knobs, reorder the sections, change the palette.
 
+The library holds four things for every effect, so any model can reproduce a result instead of reinventing it:
+
+| What | Where | For |
+|---|---|---|
+| instructions | `library/features/<id>.yaml` (`how`, knobs, fallbacks), `library/templates/<id>.yaml` | knowing what to build and what can change |
+| code | `library/features/<id>/feature.js` (+ `feature.css`), adapted from licensed sources | mounting the effect on any page, with knob values |
+| assets | `library/assets/` (photos catalogue, HDRIs, models), fonts and libraries in the kit | the pictures, type and 3D the effect is shown with |
+| proof | `library/features/<id>/demo.html`, `library/remakes/<site>/` | seeing it work, and seeing that the parts remake the original |
+
+**The test of the library is the remake.** For every site we study, `library/remakes/<site>/` rebuilds the
+original's look and interactions from library parts only (its template + feature modules + knob values + our
+assets) and records how close it got. If something can't be remade, the missing piece goes back into the library
+as a feature or knob, not into the remake. Then a new design is the same recipe with different content and knobs.
+
 Research lives apart from both: `library/sources/sites/<id>.yaml` (one per website studied) and
 `library/sources/tools.yaml` (libraries). Templates and features name the sources they came from.
 
@@ -117,8 +131,62 @@ assets:                             # what the demo uses: photo ids + authors, m
 status: described                   # described -> demo -> verified
 ```
 
-`status` moves to `demo` when `library/features/<id>/demo.html` exists and works, and to `verified` when it has
-been rendered and checked (screenshots or frames) against its knobs.
+`status` moves to `demo` when `library/features/<id>/feature.js` and `demo.html` exist and work, and to `verified`
+when it has been rendered and checked (screenshots or frames) against its knobs and its source site.
+
+## Feature code (`feature.js`)
+
+Every feature with code has one ES module, so a demo, a remake and a new site all mount the same thing:
+
+```js
+// library/features/<id>/feature.js
+// Adapted from codrops/MotionTrailAnimations (MIT, (c) Codrops)      <- licence lines of the code it adapts
+import { CDN } from "../../demo-kit/kit.js";                          // libraries come from the kit's pinned CDN
+
+export const defaults = { spacing: 80, images: [] /* ... every knob in the YAML, same names */ };
+
+// root: the element the effect lives in (a section, or document.body for page-wide systems)
+// knobs: any subset of `defaults`; missing keys take the default
+export async function mount(root, knobs = {}) {
+  const k = { ...defaults, ...knobs };
+  // build it; honour the YAML fallbacks (reduced motion, touch, no WebGL)
+  return {
+    update(next) { Object.assign(k, next); /* apply live, no remount */ },
+    destroy() { /* remove listeners, rAF, DOM, WebGL contexts */ },
+  };
+}
+```
+
+- `feature.css` beside it if the effect needs styles; class names prefixed with the feature id.
+- No page content inside the module (no headlines, no nav): content comes from the page or from knobs.
+- `demo.html` is a page that imports `./feature.js`, mounts it, and wires the knob panel to `update()`.
+- Page-wide motion (Lenis + GSAP ScrollTrigger) belongs to the page, not a feature: features accept a `lenis`
+  knob or read `window.lenis` if they need scroll position.
+
+## Remake (`library/remakes/<site>/`)
+
+```
+library/remakes/<site>/
+  index.html        the page: template structure, our placeholder copy, mounts the feature modules
+  site.css, site.js optional
+  recipe.yaml       how to reproduce it (below)
+```
+
+```yaml
+site: heatbureau                    # the site entry it remakes
+template: dark-studio-sticky-stage  # the template it follows
+fonts: {display: "Clash Display (Fontshare)", body: "General Sans", stands_in_for: "the site's own faces"}
+palette: {bg: "#202020", ink: "#eeede4", accent: "#..."}
+features:                           # every slot, the feature that fills it, and the knob values that match the original
+  - {slot: cursor, feature: cursor-image-trail, knobs: {spacing: 96, tile-size: 220}}
+assets: {photos: [ids], models: [], hdri: null}
+fidelity:                           # each technique in the site entry, judged against the probe screenshots
+  - {technique: "cursor image trail", verdict: match | close | missing, note: what differs}
+gaps: [features or knobs the library still needs to remake it fully]
+```
+
+A remake uses our copy, our photos and free fonts: it reproduces the design and the motion, never the brand's
+name, text, images or code.
 
 ## Naming
 
