@@ -54,11 +54,19 @@ def main():
     else:
         order.sort(key=lambda s: not split_done(s))           # split sites first: they can go straight to a remake
     STOP.unlink(missing_ok=True)
+    started = time.strftime("%H:%M")
+    overnight = bool(a.until) and a.until <= started      # e.g. started 23:14, --until 08:00: stop tomorrow morning
+
+    def past_until():
+        now = time.strftime("%H:%M")
+        if overnight:
+            return a.until <= now < started                 # after midnight and past the hour, before today's start
+        return now >= a.until
 
     def halt():
         if STOP.exists():
             STOP.unlink(); print("STOP file found: stopping.", flush=True); return True
-        if a.until and time.strftime("%H:%M") >= a.until:
+        if a.until and past_until():
             print(f"past {a.until}: stopping.", flush=True); return True
         if busy(a.worker):
             print(f"{a.worker} is busy with another task: stopping.", flush=True); return True
