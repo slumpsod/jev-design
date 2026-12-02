@@ -1,209 +1,33 @@
 // library/features/grain-seam-melt/feature.js
-// Our own ground treatment, written from the facts recorded in library/sources/sites/rohith.yaml (study only:
-// one 256x256 noise tile repeated in six stacked segments down the page, 167px and 325px gradient bands that
-// dissolve section seams, and a couple of mix-blend-mode multiply prop layers). None of that site's markup,
-// tile, classes or code is used - the tile here is drawn by this module as an SVG turbulence data URI.
-// No libraries and nothing animates, so the treatment survives prefers-reduced-motion and a headless render
-// unchanged.
-import { coarsePointer } from "../../demo-kit/kit.js";
+//
+// A long page with no edges. The ends of pictures dissolve into the ground (in an even ramp, a torn one or a dithered
+// one), faint pools of colour lie under everything, and one tile of film grain is laid over the lot, which also hides
+// the banding a dark gradient would show. No library. Described in library/sources/sites/rohith.yaml (study only).
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "grain-source": "",                 // image-list: tile URL(s) or data URIs; "" = the tile this module draws
-  "grain-step": 130,                  // px background-size of the tile; small = film grain, large = clouds
-  "grain-opacity": 0.03,
-  "grain-segments": 6,                // expected count; the real count is derived from document height
-  "grain-segment-height": 1200,       // px tall each tiled segment is, so the tile never stretches
-  "grain-fixed": false,               // true = one layer riding the viewport instead of the document
-  "grain-blend": "normal",            // | overlay | soft-light | multiply
-  "grain-above-type": false,          // grade the type too (keep it at 2-3% when on)
-  "melt-bands": 2,                    // how many seams the page hides
-  "melt-height": 320,                 // px tall a dissolve band is (the studied page: 167 top, 325 mid)
-  "melt-colour": "#050505",           // the opaque end: must equal the ground or the band shows
-  "melt-stops": "0 1, 15 0.15, 53 0.53, 100 1",   // "<pos%> <alpha>" per stop, in one direction
-  "melt-direction": "fade-down",      // | fade-up | fade-both | radial-inward
-  "melt-targets": "[data-melt]",      // which blocks get a band
-  "melt-layer": "section-pseudo-element",  // | document-absolute | viewport-fixed
-  "multiply-layers": 1,               // how many [data-multiply] prop layers blend into the ground
-  "blend-on-layers": true,
-  "banding-guard": true,              // keep one grain layer above every band and dark gradient
-  "text-guard": "melt-under-text-only",     // | melt-over-copy | none
-  "phone-melt-height": 200,           // px under 700px, where a tall fade can eat a small section
+  "targets": "[data-melt]",           // what dissolves; the value names the sides: "top bottom left right" (bottom when empty)
+  "melt": 220, "melt-phone": 110,     // px of dissolve
+  "melt-style": "smooth",             // smooth | torn | dither
+  "melt-curve": 1.6,                  // above 1 holds on longer
+  "torn-size": 60, "torn-depth": 0.5,
+  "grain": 0.16, "grain-size": 1, "grain-colour": "mono", // mono | colour
+  "grain-blend": "overlay",           // overlay | soft-light | screen | multiply | normal
+  "grain-moves": 9,                   // times a second; 0 holds it still
+  "grain-over-type": false,           // above the page's words as well
+  "pools": [],                        // [{ x, y, r, colour, alpha }] x y r in % of the page's width (y from the top)
+  "pool-strength": 1,
+  "scroll-in": false,                 // the dissolve shortens as the piece reaches the middle of the window
+  "seed": 3,
 };
-
-const TILE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E"
-  + "%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E"
-  + "%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E"
-  + "%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E\")";
-
-function rgba(hex, a) {                      // "#050505" -> rgba() with the stop's alpha
-  const h = (hex || "#000000").replace("#", "");
-  const v = h.length === 3 ? h.split("").map(c => c + c).join("") : h;
-  const [r, g, b] = [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16) || 0);
-  return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`;
-}
-
-function stopsOf(str, colour) {              // "0 1, 15 0.15, 100 1" -> CSS stop list, one direction
-  const out = [];
-  for (const raw of String(str || "").split(",")) {
-    const nums = raw.match(/-?\d*\.?\d+/g);
-    if (!nums) continue;
-    const pos = Math.max(0, Math.min(100, parseFloat(nums[0])));
-    const alpha = nums[1] != null ? Math.max(0, Math.min(1, parseFloat(nums[1]))) : 1;
-    out.push(`${rgba(colour, alpha)} ${pos}%`);
-  }
-  return out.length ? out.join(", ") : `${rgba(colour, 1)} 0%, ${rgba(colour, 0)} 100%`;
-}
-
-function gradient(k, colour) {
-  const stops = stopsOf(k["melt-stops"], colour);
-  switch (k["melt-direction"]) {
-    case "fade-up":      return `linear-gradient(to top, ${stops})`;
-    case "fade-both":    return `linear-gradient(to bottom, ${stops}, ${rgba(colour, 0)} 100%)`;
-    case "radial-inward":return `radial-gradient(ellipse 70% 60% at 50% 50%, ${rgba(colour, 0)} 0%, ${stops.split(", ").pop()})`;
-    default:             return `linear-gradient(to bottom, ${stops})`;
-  }
-}
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const host = (root && root.nodeType === 1) ? root : document.body;
-  const made = [];
-  const narrow = () => innerWidth < 700;
-
-  // ---------- the grain: one small tile, repeated in stacked segments ----------
-  const tiles = (Array.isArray(k["grain-source"]) ? k["grain-source"]
-    : String(k["grain-source"] || "").split(/\s*,\s*/).filter(Boolean));
-  const tile = (tiles[0] ? (tiles[0].startsWith("url(") ? tiles[0] : `url("${tiles[0]}")`) : TILE);
-  const grainWrap = document.createElement("div");
-  grainWrap.className = "gsm-grain";
-  grainWrap.setAttribute("aria-hidden", "true");
-  const bandZ = k["melt-layer"] === "viewport-fixed" ? 40 : 3;
-  grainWrap.style.zIndex = String((+k["grain-above-type"] ? bandZ + 1 : (k["banding-guard"] ? bandZ + 1 : bandZ - 1)));
-  grainWrap.style.mixBlendMode = k["grain-blend"] === "normal" ? "" : k["grain-blend"];
-  grainWrap.style.pointerEvents = "none";
-  host.append(grainWrap);
-  if (k["grain-above-type"]) grainWrap.style.opacity = String(Math.min(+k["grain-opacity"], 0.03));
-  else grainWrap.style.opacity = "1";
-
-  function tileSegments() {
-    grainWrap.textContent = "";
-    const step = Math.max(24, +k["grain-step"]);
-    const alpha = +k["grain-opacity"];
-    const one = (el) => {
-      el.style.backgroundImage = tile;
-      el.style.backgroundSize = `${step}px ${step}px`;
-      el.style.backgroundRepeat = "repeat";
-      if (!k["grain-above-type"]) el.style.opacity = String(alpha);
-    };
-    if (k["grain-fixed"]) {                       // steady, cheap, one layer over the viewport
-      const d = document.createElement("div");
-      d.className = "gsm-seg"; d.style.position = "fixed";
-      d.style.inset = "0"; one(d); grainWrap.append(d);
-      return;
-    }
-    const segH = Math.max(200, +k["grain-segment-height"]);
-    const docH = Math.max(document.documentElement.scrollHeight, host.scrollHeight || 0, segH);
-    const n = Math.max(1, Math.round(docH / segH), +k["grain-segments"] > 1 ? 1 : 1);
-    for (let i = 0; i < n; i++) {
-      const d = document.createElement("div");
-      d.className = "gsm-seg";
-      d.style.top = `${i * segH}px`;
-      d.style.height = `${segH}px`;
-      one(d); grainWrap.append(d);
-    }
-  }
-  tileSegments();
-
-  // ---------- the melt bands: full-width dissolves that hide a seam ----------
-  const targets = Array.from(host.matches(k["melt-targets"]) ? [host, ...host.querySelectorAll(k["melt-targets"])]
-    : host.querySelectorAll(k["melt-targets"])).slice(0, Math.max(1, +k["melt-bands"]));
-  const colour = k["melt-colour"];
-  const grad = gradient(k, colour);
-  const fixedBands = [];
-  if (k["melt-layer"] === "viewport-fixed") {                 // the ground closes over the viewport edges
-    for (const edge of ["top", "bottom"]) {
-      const d = document.createElement("div");
-      d.className = "gsm-band gsm-fixed";
-      d.style.position = "fixed"; d.style[edge] = "0"; d.style.insetInline = "0";
-      d.style.height = `${narrow() ? +k["phone-melt-height"] : +k["melt-height"]}px`;
-      d.style.background = grad;
-      if (edge === "top") d.style.transform = "scaleY(-1)";
-      d.style.zIndex = String(bandZ);
-      host.append(d); fixedBands.push(d);
-    }
-  } else {
-    let abs = null;
-    if (k["melt-layer"] === "document-absolute") {
-      abs = document.createElement("div");
-      abs.className = "gsm-bands";
-      abs.style.position = "absolute"; abs.style.inset = "0";
-      abs.style.pointerEvents = "none";
-      if (getComputedStyle(host).position === "static") host.style.position = "relative";
-      host.append(abs);
-    }
-    for (const t of targets) {
-      const d = document.createElement("div");
-      d.className = "gsm-band";
-      const h = narrow() ? +k["phone-melt-height"] : +k["melt-height"];
-      d.style.height = `${h}px`;
-      d.style.background = grad;
-      d.style.zIndex = String(bandZ);
-      if (k["melt-layer"] === "document-absolute" && abs) {         // placed at the block's own seam
-        if (getComputedStyle(t).position === "static") t.style.position = "relative";
-        const tr = t.getBoundingClientRect(), hr = host.getBoundingClientRect();
-        const top = (tr.bottom - hr.top - h / 2);
-        d.style.top = `${Math.max(0, top)}px`;
-        d.style.left = `${tr.left - hr.left}px`; d.style.width = `${tr.width}px`;
-        abs.append(d);
-      } else {                                             // the default: the band is the block's own child
-        if (getComputedStyle(t).position === "static") t.style.position = "relative";
-        t.append(d);
-        d.style.position = "absolute";
-        const dir = k["melt-direction"];
-        if (dir === "fade-up") d.style.bottom = "0"; else d.style.top = "0";
-        if (dir === "fade-both" || dir === "radial-inward") { d.style.top = "0"; d.style.bottom = "0"; d.style.height = "auto"; }
-      }
-      made.push(d);
-    }
-  }
-
-  // ---------- the prop layers that pick up the ground colour ----------
-  const mult = Array.from(host.querySelectorAll("[data-multiply]")).slice(0, Math.max(0, +k["multiply-layers"]));
-  for (const el of mult) el.style.mixBlendMode = k["blend-on-layers"] ? "multiply" : "";
-
-  // ---------- text guard: a band must never lift the ground under body copy ----------
-  if (k["text-guard"] === "melt-under-text-only") {
-    for (const el of Array.from(host.querySelectorAll("[data-copy], p, h1, h2, h3, li")))
-      if (getComputedStyle(el).position === "static") { el.style.position = "relative"; el.style.zIndex = String(bandZ + 1); }
-  } else if (k["text-guard"] === "melt-over-copy") {
-    for (const d of made) d.style.zIndex = String(bandZ + 2);
-  }
-
-  const onResize = () => { tileSegments(); for (const d of made) d.style.height = `${narrow() ? +k["phone-melt-height"] : +k["melt-height"]}px`; };
-  addEventListener("resize", onResize, { passive: true });
-
-  return {
-    grain: grainWrap,
-    bands: made,
-    update(next) {
-      Object.assign(k, next);
-      tileSegments();
-      for (const d of made) {
-        d.style.height = `${narrow() ? +k["phone-melt-height"] : +k["melt-height"]}px`;
-        d.style.background = gradient(k, k["melt-colour"]);
-      }
-      grainWrap.style.mixBlendMode = k["grain-blend"] === "normal" ? "" : k["grain-blend"];
-      grainWrap.style.opacity = k["grain-above-type"] ? String(Math.min(+k["grain-opacity"], 0.03)) : "1";
-      for (const el of mult) el.style.mixBlendMode = k["blend-on-layers"] ? "multiply" : "";
-    },
-    destroy() {
-      removeEventListener("resize", onResize);
-      grainWrap.remove();
-      made.forEach((d) => d.remove());
-      fixedBands.forEach((d) => d.remove());
-      for (const el of mult) el.style.mixBlendMode = "";
-    },
-  };
-  // touch and reduced motion need nothing: nothing here moves, and every layer carries pointer-events: none
-  // (coarsePointer is imported for the page's own notice, per the YAML fallbacks).
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, grain = document.createElement("div"), pools = document.createElement("div"), ac = new AbortController(); grain.className = "melt-grain"; pools.className = "melt-pools"; grain.setAttribute("aria-hidden", "true"); pools.setAttribute("aria-hidden", "true"); host.prepend(pools); document.body.append(grain); let els = [], timer = 0, raf = 0, dead = false, sig = "", tornUrl = {}; if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  const rng = s => { let h = s * 9301 + 49297; return () => (h = (h * 9301 + 49297) % 233280) / 233280; };
+  function tile() { const s = JSON.stringify([k["grain-colour"], k.seed]); if (s === sig) return; sig = s; const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d"), d = x.createImageData(256, 256), r = Math.random; for (let i = 0; i < d.data.length; i += 4) { const v = () => Math.max(0, Math.min(255, 128 + (r() + r() + r() - 1.5) * 150)), a = v(); d.data[i] = a; d.data[i + 1] = k["grain-colour"] === "colour" ? v() : a; d.data[i + 2] = k["grain-colour"] === "colour" ? v() : a; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); grain.style.backgroundImage = `url(${c.toDataURL()})`; }
+  // a mask strip with a ragged or dithered end, drawn once per side length
+  function edge(side, M) { const id = [side, k["melt-style"], k["torn-size"], k["torn-depth"], k["melt-curve"], k.seed, M].join(); if (tornUrl[id]) return tornUrl[id]; const N = 512, c = document.createElement("canvas"), horiz = side === "top" || side === "bottom"; c.width = horiz ? N : 128; c.height = horiz ? 128 : N; const x = c.getContext("2d"), d = x.createImageData(c.width, c.height), r = rng(k.seed), G = Array.from({ length: 64 }, r), noise = u => { const n = Math.max(4, Math.round(N / Math.max(8, k["torn-size"]))), p = u * n, i = Math.floor(p), f = p - i, g = f * f * (3 - 2 * f); return G[i % n % 64] * (1 - g) + G[(i + 1) % n % 64] * g; }, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; for (let py = 0; py < c.height; py++) for (let px = 0; px < c.width; px++) { const along = horiz ? px / c.width : py / c.height; let q = horiz ? py / c.height : px / c.width; if (side === "bottom" || side === "right") q = 1 - q; let a; if (k["melt-style"] === "torn") { const n = noise(along) * .65 + noise(along * 4.7 % 1) * .25 + noise(along * 13.3 % 1) * .1; a = Math.max(0, Math.min(1, (q - n * k["torn-depth"]) / .06)); a *= Math.max(0, Math.min(1, q * 5)); } else { a = Math.pow(q, k["melt-curve"]); const t = (B[(px >> 1) % 4 + ((py >> 1) % 4) * 4] + .5) / 16; a = a > t ? 1 : 0; } const i = (py * c.width + px) * 4; d.data[i + 3] = a * 255; } x.putImageData(d, 0, 0); return tornUrl[id] = `url(${c.toDataURL()})`; }
+  function melt() { const base = innerWidth < 700 ? k["melt-phone"] : k.melt; els.forEach(e => { const sides = (e.dataset.melt || "bottom").split(/\s+/), r = e.getBoundingClientRect(); let M = base; if (k["scroll-in"] && !reducedMotion) { const c = Math.abs((r.top + r.height / 2) - innerHeight / 2) / innerHeight; M = base * Math.max(.04, Math.min(1.6, c * 1.8)); } const masks = sides.map(s => { if (k["melt-style"] === "smooth") { const st = [0, .15, .3, .45, .6, .75, .9, 1].map(q => `rgba(0,0,0,${Math.pow(q, k["melt-curve"]).toFixed(3)}) ${(q * M).toFixed(1)}px`).join(","); return { i: `linear-gradient(to ${{ top: "bottom", bottom: "top", left: "right", right: "left" }[s]},${st})`, s: "100% 100%", p: "0 0" }; } const hz = s === "top" || s === "bottom", u = edge(s, 0), m = Math.round(M); return { i: `${u},linear-gradient(#000,#000)`, s: hz ? `1024px ${m}px,100% calc(100% - ${m - 1}px)` : `${m}px 1024px,calc(100% - ${m - 1}px) 100%`, p: { top: `0 0,0 100%`, bottom: `0 100%,0 0`, left: `0 0,100% 0`, right: `100% 0,0 0` }[s], r: hz ? "repeat-x,no-repeat" : "repeat-y,no-repeat", two: 1 }; }); if (masks.some(m => m.two)) { const m = masks[0], o = masks[1]; if (!o) Object.assign(e.style, { maskImage: m.i, maskSize: m.s, maskPosition: m.p, maskRepeat: m.r, maskComposite: "add" }); else { const hz = /top|bottom/.test(sides[0]), q = Math.round(M); Object.assign(e.style, { maskImage: `${edge(sides[0])},${edge(sides[1])},linear-gradient(#000,#000)`, maskSize: hz ? `1024px ${q}px,1024px ${q}px,100% calc(100% - ${q * 2 - 2}px)` : `${q}px 1024px,${q}px 1024px,calc(100% - ${q * 2 - 2}px) 100%`, maskPosition: hz ? "0 0,0 100%,0 50%" : "0 0,100% 0,50% 0", maskRepeat: hz ? "repeat-x,repeat-x,no-repeat" : "repeat-y,repeat-y,no-repeat", maskComposite: "add" }); } } else Object.assign(e.style, { maskImage: masks.map(m => m.i).join(","), maskSize: "100% 100%", maskPosition: "0 0", maskRepeat: "no-repeat", maskComposite: "intersect" }); }); }
+  function set() { tile(); els = [...host.querySelectorAll(k.targets)]; tornUrl = {}; Object.assign(grain.style, { opacity: k.grain, mixBlendMode: k["grain-blend"], backgroundSize: 256 * k["grain-size"] + "px", zIndex: k["grain-over-type"] ? 2147483000 : 1, display: k.grain ? "" : "none" }); pools.innerHTML = k.pools.map(p => `<i style="left:${p.x}%;top:calc(${p.y} * 1vw);width:${p.r * 2}vw;height:${p.r * 2}vw;background:radial-gradient(closest-side,${p.colour},transparent);opacity:${(p.alpha ?? .05) * k["pool-strength"]}"></i>`).join(""); clearInterval(timer); if (k["grain-moves"] > 0 && !reducedMotion) timer = setInterval(() => { if (!document.hidden) grain.style.backgroundPosition = `${(Math.random() * 256) | 0}px ${(Math.random() * 256) | 0}px`; }, 1000 / k["grain-moves"]); melt(); }
+  const soon = () => { if (!raf && !dead) raf = requestAnimationFrame(() => { raf = 0; melt(); }); }; addEventListener("resize", soon, { signal: ac.signal }); addEventListener("scroll", () => k["scroll-in"] && soon(), { passive: true, signal: ac.signal }); set();
+  return { update(n) { Object.assign(k, n); set(); }, refresh: set, destroy() { dead = true; clearInterval(timer); cancelAnimationFrame(raf); ac.abort(); grain.remove(); pools.remove(); els.forEach(e => { for (const p of ["maskImage", "maskSize", "maskPosition", "maskRepeat", "maskComposite"]) e.style[p] = ""; }); } };
 }

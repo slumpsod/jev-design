@@ -50,102 +50,90 @@ how: |
   not one per section. Cost is trivial - a handful of divs with gradient and tiled
   backgrounds, no per-frame work.
 knobs:
-  - name: grain-source
-    type: image-list
-    default: one 256 by 256 noise tile, or an inline SVG turbulence data URI
-    effect: the texture itself; a second, coarser tile can be stacked at half alpha for paper feel
-  - name: grain-step
-    type: number
-    default: 130
-    range: [40, 600]
-    unit: px
-    effect: the repeated tile size, i.e. background-size; small reads as film grain, large as clouds
-  - name: grain-opacity
-    type: number
-    default: 0.03
-    range: [0, 0.12]
-    effect: how present the grain is; 0.02 to 0.04 stops banding without being seen
-  - name: grain-segments
-    type: number
-    default: 6
-    range: [1, 40]
-    effect: how many stacked tile segments run down the document; derive from document height, do not hard-code
-  - name: grain-segment-height
-    type: number
-    default: 1200
-    range: [400, 3000]
-    unit: px
-    effect: the height of each tiled segment, so the tile never has to stretch
-  - name: grain-fixed
-    type: bool
-    default: false
-    effect: whether the grain rides the viewport (steady, cheap) or scrolls with the page (can swim)
   - name: grain-blend
     type: enum
-    options: [normal, overlay, soft-light, multiply]
-    default: normal
-    effect: how the grain sits on the ground; overlay and soft-light lift mid-tones on a dark page
-  - name: grain-above-type
-    type: bool
-    default: false
-    effect: whether type is graded too; true at 2 to 3 percent gives a printed look, false keeps copy crisp
-  - name: melt-bands
+    options: ["overlay", "soft-light", "screen", "multiply", "normal"]
+    default: "overlay"
+    effect: "overlay | soft-light | screen | multiply | normal"
+  - name: targets
+    type: selector
+    default: "[data-melt]"
+    effect: "what dissolves; the value names the sides: \"top bottom left right\" (bottom when empty)"
+  - name: melt
     type: number
-    default: 2
-    range: [1, 12]
-    effect: how many seam bands the page carries, one per junction that needs hiding
-  - name: melt-height
+    default: 220
+    range: [0.0, 700.0]
+    unit: "px"
+    effect: "melt"
+  - name: melt-phone
     type: number
-    default: 320
-    range: [60, 900]
-    unit: px
-    effect: how tall the dissolve is; the studied page uses about 170 px at the top and 325 px mid-page
-  - name: melt-colour
-    type: color
-    default: the page ground colour, never pure black on a tinted page
-    effect: the opaque end of every band, which must match the ground exactly or the band shows
-  - name: melt-stops
-    type: string
-    default: ground at 0 percent, ground at 15 percent alpha, ground at 53 percent alpha, ground opaque at 100 percent
-    effect: the stop recipe; two stops for a short fade, four for swallowing a tall illustration
-  - name: melt-direction
+    default: 110
+    range: [0.0, 400.0]
+    unit: "px"
+    effect: "px of dissolve"
+  - name: melt-style
     type: enum
-    options: [fade-down, fade-up, fade-both, radial-inward]
-    default: fade-down
-    effect: which edge of the section dissolves; fade-both works on a centred object floating in the ground
-  - name: melt-targets
-    type: string
-    default: the sections, illustration blocks and card groups the page marks with a data attribute
-    effect: which blocks get a band; art needs one, plain text sections usually do not
-  - name: melt-layer
-    type: enum
-    options: [section-pseudo-element, document-absolute, viewport-fixed]
-    default: section-pseudo-element
-    effect: where the band lives; the section pseudo-element is the only one that survives a content reorder
-  - name: multiply-layers
+    options: ["smooth", "torn", "dither"]
+    default: "smooth"
+    effect: "smooth | torn | dither"
+  - name: melt-curve
+    type: number
+    default: 1.6
+    range: [0.3, 5.0]
+    effect: "above 1 holds on longer"
+  - name: torn-size
+    type: number
+    default: 60
+    range: [8.0, 240.0]
+    unit: "px"
+    effect: "torn size"
+  - name: torn-depth
+    type: number
+    default: 0.5
+    range: [0.0, 1.0]
+    effect: "torn depth"
+  - name: grain
+    type: number
+    default: 0.16
+    range: [0.0, 1.0]
+    effect: "grain"
+  - name: grain-size
     type: number
     default: 1
-    range: [0, 4]
-    effect: how many small prop layers get mix-blend-mode multiply so they take up the ground colour
-  - name: blend-on-layers
-    type: bool
-    default: true
-    effect: whether those multiply layers blend at all; off leaves them as printed stickers
-  - name: banding-guard
-    type: bool
-    default: true
-    effect: force one grain layer above any full-bleed dark gradient on the page, which is where banding shows
-  - name: text-guard
+    range: [0.4, 5.0]
+    effect: "grain size"
+  - name: grain-colour
     type: enum
-    options: [melt-under-text-only, melt-over-copy, none]
-    default: melt-under-text-only
-    effect: keeps the dissolve off the reading column so a melt band cannot lift the ground under body copy
-  - name: phone-melt-height
+    options: ["mono", "colour"]
+    default: "mono"
+    effect: "mono | colour"
+  - name: grain-moves
     type: number
-    default: 200
-    range: [60, 600]
-    unit: px
-    effect: the band height under about 700 px, where a 325 px fade can eat a whole small section
+    default: 9
+    range: [0.0, 30.0]
+    effect: "times a second; 0 holds it still"
+  - name: grain-over-type
+    type: bool
+    default: false
+    effect: "above the page's words as well"
+  - name: pools
+    type: string
+    default: "[]"
+    effect: "[{ x, y, r, colour, alpha }] x y r in % of the page's width (y from the top)"
+  - name: pool-strength
+    type: number
+    default: 1
+    range: [0.0, 4.0]
+    effect: "pool strength"
+  - name: scroll-in
+    type: bool
+    default: false
+    effect: "the dissolve shortens as the piece reaches the middle of the window"
+  - name: seed
+    type: number
+    default: 3
+    range: [1.0, 40.0]
+    effect: "seed"
 cost: light
 needs: []
 fallbacks:
@@ -154,4 +142,4 @@ fallbacks:
   no_webgl: unaffected - this is tiled backgrounds and CSS gradients, and it is the default treatment for a page that runs no canvas at all
 seen_in: [rohith]
 related: [bloom-glow-backdrop, crosshair-mark-field, framed-parallax-layer-stack, section-palette-scrub, shared-progress-colour-sync, topographic-contour-field]
-status: described
+status: demo

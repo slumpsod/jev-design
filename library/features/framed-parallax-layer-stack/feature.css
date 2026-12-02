@@ -1,10 +1,5 @@
-/* library/features/framed-parallax-layer-stack/feature.css
-   The stage sizes itself to the section it is mounted in: give the host a height and position it
-   (the module sets position:relative itself). Class names are prefixed pls-. */
-.pls-stack { position: absolute; inset: 0; z-index: 1; }
-.pls-layer { position: absolute; will-change: transform; backface-visibility: hidden; }
-.pls-art { position: absolute; inset: 0; }        /* the canvas fills its layer; the transform lives on the layer */
-.pls-frame { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-/* a static surround must paint over the travelling art: give it its own background/foreground art here
-   or supply an image on [data-pls-frame]. */
-.pls-label { position: absolute; left: 8%; bottom: 12%; font: inherit; white-space: pre; }
+/* library/features/framed-parallax-layer-stack/feature.css */
+.framed-stack { position: absolute; inset: 0; overflow: clip; } .framed-scene { position: absolute; overflow: clip; opacity: 0; transition: opacity .5s; } .is-in .framed-scene { opacity: 1; } .framed-layer { position: absolute; will-change: transform; pointer-events: none; }
+.framed-thing { position: absolute; display: block; pointer-events: auto; transform-origin: 50% 50%; } .framed-thing.is-still { pointer-events: none; } .framed-thing img { display: block; width: 100%; height: auto; transform-origin: 50% 100%; user-select: none; } .framed-thing:not(.is-still) { filter: drop-shadow(calc(var(--fs-u) * .35) calc(var(--fs-u) * .3) 0 rgba(20, 14, 24, var(--fs-shadow))); } .framed-thing:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.framed-frame { position: absolute; max-width: none; pointer-events: none; } .framed-frame[hidden] { display: none; }
+.framed-tag { position: absolute; translate: -50% calc(-100% - 18px); background: var(--fs-tag); color: var(--fs-tagink); font-size: 16px; line-height: 1.2; padding: 8px 14px; border-radius: 99px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .18s; z-index: 5; } .framed-tag.on { opacity: 1; }

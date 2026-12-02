@@ -1,246 +1,31 @@
 // library/features/hover-variant-swap-card/feature.js
-// Our own two-state card, written from the facts recorded in library/sources/sites/rohith.yaml (study only): one
-// component holding named big/small states; on hover the inner art is re-PLACED (the studied compiled rules change
-// an image's width, height, top and right, and the enlarged state deliberately breaks the box) and the motion is a
-// spring {mass 1, stiffness 500, damping 60} with a softer {stiffness 400, damping 30} 1.02 nudge on the companion
-// piece. None of that site's markup, images, names, copy or code is used.
 //
-// Division of labour: this module runs the springs and writes ONE number per card (--hvs-p for the swap, --hvs-q
-// for the nudge); feature.css turns those numbers into geometry with calc(). That is why a fix to a card's layout
-// belongs in CSS and a fix to the motion belongs here. No CDN libraries: the spring is a damped simple harmonic
-// oscillator (the textbook linearised form v' = -w0^2 u - 2 zeta w0 v, u' = v) integrated in substeps.
+// A card with two whole poses, small and big. Pointing at it does not fade anything: every piece has a place in each
+// pose and a spring carries it from one to the other, out over the card's edge, so the pictures leap off like stickers.
+// The title changes with it, letter by letter, one letter in the loud colour. No library.
+// Described in library/sources/sites/rohith.yaml (study only); this code is ours.
 import { reducedMotion } from "../../demo-kit/kit.js";
-import * as lift from "../perspective-lift-appear/feature.js";
 
 export const defaults = {
-  variants: 2,                              // authored states per card (2 = resting + excited)
-  "variant-names": ["small", "big"],        // how states are addressed; naming them keeps designers editing states
-  "state-images": [],                       // image-list, flat: [cardA small, cardA big, cardB small, cardB big, ...]
-  "card-width": 769, "card-height": 299,    // the wrapper's authored size; states are laid out inside it
-  "overhang-x": -110, "overhang-y": -143,   // the big state outside the box; negative knob = out right / up
-  "swap-spring": "mass 1, stiffness 500, damping 60",
-  "nudge-spring": "mass 1, stiffness 400, damping 30",
-  "nudge-scale": 1.02,
-  "fallback-easing": "cubic-bezier(0.34, 1.56, 0.64, 1) 350ms",  // the library-free version of the spring
-  "swap-trigger": "pointerenter",           // | pointerdown | first-tap | scroll-proximity | click
-  "swap-targets": "[data-variant-card]",
-  "persist-after-tap": true,
-  "keyboard-parity": true,
-  "inactive-display": "none",               // | visibility-hidden | opacity-zero
-  "title-text": [],                         // one project name per card, re-texted on the same component
-  "title-size-small": 26, "title-size-big": 30,
-  "title-tracking": -0.04,
-  "accent-letter": "one-letter",            // | none | whole-word
+  "cards": [],                        // [{ title, big (title in the big pose), accent (letter index or letter), href, note, ground, ink, bigGround, bigInk, pieces: [{ src, alt, small: {x,y,w,r}, big: {x,y,w,r}, z }] }] x y w in % of the card, from the middle of the piece
+  "width": 860, "ratio": 2.6, "gap": 120, "radius": 22,
+  "stiffness": 320, "damping": 17, "mass": 1, "stagger": 0.03,
+  "overhang": 1,                      // how far the big pose may leave the card; 0 keeps it inside
+  "card-scale": 1.02, "card-tilt": 4, // deg it leans after the pointer
+  "piece-lean": 14,                   // px the pieces follow the pointer by, the near ones most
+  "title-size": 30, "title-big": 42, "title-weight": 700, "title-place": "bottom-left", // bottom-left | top-left | centre
+  "title-swap": "roll",               // roll | cut
   "accent-colour": "#d62222",
-  "hit-area": 44,
-  "swap-also-on-current": false,
-  "reveal-with": "perspective-lift-appear", // | none | clip-path-wipe-reveal
+  "trigger": "hover",                 // hover | press | in-view (the card nearest the middle of the window)
+  "dim-others": 0.45, "piece-shadow": 0.5,
 };
-
-function paramsOf(spec) {                   // "mass 1, stiffness 500, damping 60" -> numbers
-  const nums = (String(spec || "").match(/-?\d*\.?\d+/g) || []).map(Number);
-  const [mass = 1, stiffness = 500, damping = 60] = nums;
-  return { mass: Math.max(0.1, mass), stiffness: Math.max(1, stiffness), damping: Math.max(1, damping) };
-}
-
-class Spring {                              // unit-free progress on 0..1; substepped so the ODE stays honest
-  constructor(spec) {
-    const { mass, stiffness, damping } = paramsOf(spec);
-    this.w0 = Math.sqrt(stiffness / mass);
-    this.zeta = damping / (2 * this.w0);    // damping ratio; >= 1 over-damped = a pop with no wobble
-    this.x = 0; this.v = 0; this.target = 0;
-  }
-  step(dt) {                                // returns true while still moving
-    const h = Math.min(0.05, Math.max(0.0001, dt));
-    let budget = Math.min(48, Math.max(1, Math.ceil(h / (0.05 / this.w0))));
-    const sdt = h / budget;
-    for (let i = 0; i < budget; i++) {
-      const u = this.x - this.target;
-      this.v = -this.w0 * this.w0 * u - 2 * this.zeta * this.w0 * this.v;
-      this.x += this.v * sdt;
-      if (Math.abs(this.v * sdt) < 0.00008 && Math.abs(this.x - this.target) < 0.0004) break;
-    }
-    this.x = Math.max(-0.3, Math.min(1.35, this.x));   // a bounded overshoot: it may pop, never fly
-    return Math.abs(this.x - this.target) > 0.0004 || Math.abs(this.v) > 0.0004;
-  }
-  set(target) { this.target = target; return this; }
-}
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const host = (root && root.nodeType === 1) ? root : document.body;
-  const cards = Array.from(host.matches(k["swap-targets"]) ? [host, ...host.querySelectorAll(k["swap-targets"])]
-    : host.querySelectorAll(k["swap-targets"]));
-  if (!cards.length) return { update() {}, destroy() {} };
-
-  const noSpring = /none|off/i.test(k["swap-spring"] || "");
-  const imgs = (k["state-images"] || []).flat().filter(Boolean);
-  const titles = Array.isArray(k["title-text"]) ? k["title-text"]
-    : String(k["title-text"] || "").split(/\s*\|\s*/);
-  const observers = [];
-  const items = [];
-  let raf = 0;
-
-  for (let i = 0; i < cards.length; i++) {
-    const card = cards[i];
-    if (getComputedStyle(card).position === "static") card.style.position = "relative";
-    card.classList.add("hvs-card");
-    card.style.setProperty("--hvs-w", `${+k["card-width"]}px`);
-    card.style.setProperty("--hvs-h", `${+k["card-height"]}px`);
-    card.style.setProperty("--hvs-ox", `${Math.abs(+k["overhang-x"])}px`);   // out to the right
-    card.style.setProperty("--hvs-oy", `${Math.abs(+k["overhang-y"])}px`);   // out above
-    card.style.setProperty("--hvs-ns", `${+k["nudge-scale"] - 1}`);
-    card.style.setProperty("--hvs-ta", `${+k["title-size-small"]}px`);
-    card.style.setProperty("--hvs-tb", `${+k["title-size-big"]}px`);
-    card.style.setProperty("--hvs-p", "0");
-    card.style.setProperty("--hvs-q", "0");
-
-    const inner = document.createElement("div");
-    inner.className = "hvs-inner"; inner.dataset.hvsInner = "";
-    card.append(inner);
-
-    // two complete states, each with its own art; the title is the same component re-texted per state
-    const states = [];
-    for (let v = 0; v < Math.max(2, Math.round(+k.variants)); v++) {
-      const st = document.createElement("div");
-      st.className = `hvs-state ${v === 0 ? "hvs-rest" : "hvs-loud"}`;
-      st.dataset.hvsState = (Array.isArray(k["variant-names"]) ? k["variant-names"] : ["small", "big"])
-        [Math.min(v, (k["variant-names"] || []).length - 1)] || `state-${v}`;
-      const art = document.createElement("div");
-      art.className = "hvs-art";
-      const src = imgs[i * 2 + (v === 0 ? 0 : 1)];
-      if (src) art.style.backgroundImage = `url("${src}")`;
-      const title = document.createElement("div");
-      title.className = "hvs-title";
-      if (v > 0) title.dataset.hvsNudge = "";
-      const raw = titles[i] || card.dataset.title || "";
-      const accent = card.dataset.accent || "";
-      const mode = k["accent-letter"];
-      if (mode === "whole-word" && raw) title.innerHTML = `<span class="hvs-accent">${raw}</span>`;
-      else if (mode === "one-letter" && raw) {
-        const at = raw.includes(accent) ? raw.indexOf(accent) : Math.floor(raw.length / 2);
-        title.innerHTML = `${raw.slice(0, at)}<span class="hvs-accent">${raw[at] ?? ""}</span>${raw.slice(at + 1)}`;
-      } else title.textContent = raw;
-      st.append(art, title);
-      inner.append(st);
-      states.push(st);
-    }
-
-    const A = new Spring(k["swap-spring"]), B = new Spring(k["nudge-spring"]);
-    if (reducedMotion) { A.x = 0; B.x = 0; }          // reduced motion: no spring, the swap is instant
-    let on = false;
-
-    const paint = () => {                       // one number per card; feature.css turns it into geometry
-      const p = Math.max(-0.1, Math.min(1.1, A.x));
-      card.style.setProperty("--hvs-p", p.toFixed(4));
-      card.style.setProperty("--hvs-q", B.x.toFixed(4));
-    };
-
-    const item = {
-      card, states, A, B,
-      setTo(v) {
-        on = !!v;
-        A.set(on ? 1 : 0); B.set(on ? 1 : 0);
-        if (reducedMotion) { A.x = A.target; B.x = B.target; paint(); return; }   // instant, per the YAML fallback
-        if (!raf) raf = requestAnimationFrame(loop);
-      },
-      busy() { if (reducedMotion) return false; return A.step(1 / 60) || B.step(1 / 60); },
-      paint,
-    };
-    item.tick = () => { const b = item.busy(); paint(); return b; };
-    items.push(item);
-
-    // ---- the trigger: one input flips the state ------------------------------------
-    card.style.minWidth = `${Math.max(+k["hit-area"], 0)}px`;
-    const trig = k["swap-trigger"];
-    if (trig === "pointerenter") {
-      card.addEventListener("pointerenter", () => item.setTo(true));
-      card.addEventListener("pointerleave", () => item.setTo(false));
-    } else if (trig === "pointerdown" || trig === "click") {
-      card.addEventListener(trig, () => item.setTo(!on));
-      if (trig === "pointerdown" && !k["persist-after-tap"])
-        card.addEventListener("pointerup", () => item.setTo(false));
-    } else if (trig === "first-tap") {                       // touch: the first tap shows the loud state
-      card.addEventListener("pointerdown", () => item.setTo(true));
-      if (!k["persist-after-tap"]) card.addEventListener("pointerup", () => { if (!card.matches(":hover")) item.setTo(false); });
-    } else if (trig === "scroll-proximity") {                // the card nearest the middle of the window is loud
-      const io = new IntersectionObserver((es) => es.forEach((e) => item.setTo(e.isIntersecting && e.intersectionRatio > 0.55)),
-        { rootMargin: "-22% 0px -22% 0px", threshold: [0, 0.55, 0.8] });
-      io.observe(card); observers.push(io);
-    }
-    if (k["keyboard-parity"]) {                                 // focus must do what hover does
-      if (!card.querySelector("a") && !card.hasAttribute("tabindex")) card.setAttribute("tabindex", "0");
-      card.addEventListener("focus", () => { if (!on) item.setTo(true); });
-      card.addEventListener("blur", () => item.setTo(false));
-    }
-    if (k["swap-also-on-current"]) {
-      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.intersectionRatio > 0.9) item.setTo(true); }),
-        { threshold: [0.9] });
-      io.observe(card); observers.push(io);
-    }
-    paint();
-  }
-
-  function loop(t) {
-    let busy = false;
-    for (const it of items) if (it.tick()) busy = true;
-    raf = busy ? requestAnimationFrame(loop) : 0;
-  }
-
-  // ---- how the list arrives on scroll, kept apart from the hover swap ------
-  let liftHandle = null;
-  if (k["reveal-with"] === "perspective-lift-appear")
-    liftHandle = await lift.mount(host, {
-      targets: "[data-hvs-inner]", preset: "scale-up-soft", "scale-start": 1.06,
-      stagger: 110, "appear-duration": 0.7, "appear-easing": "ease-out",
-      "perspective-distance": 1054, lift: 40, "will-change-count": 4,
-    });
-  else if (k["reveal-with"] === "clip-path-wipe-reveal") {
-    for (const card of cards) {
-      const inner = card.querySelector(".hvs-inner");
-      if (!inner) continue;
-      const io = new IntersectionObserver((es) => es.forEach((e) => {
-        if (!e.isIntersecting) return;
-        e.target.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }],
-          { duration: 700, easing: "cubic-bezier(.44,0,.56,1)", fill: "both" });
-        io.unobserve(e.target);
-      }), { threshold: 0.35 });
-      io.observe(inner); observers.push(io);
-    }
-  }
-  if (noSpring) {                                    // the library-free version: an overshooting curve
-    for (const it of items) for (const st of it.states) {
-      st.style.transition = `transform 350ms ${k["fallback-easing"].split(" ")[0]}, opacity 300ms ease`;
-    }
-    for (const it of items) it.tick = () => false;    // springs off; CSS owns the shape of the move
-  }
-
-  return {
-    cards,
-    update(next) {
-      Object.assign(k, next);
-      for (const it of items) {
-        it.card.style.setProperty("--hvs-w", `${+k["card-width"]}px`);
-        it.card.style.setProperty("--hvs-h", `${+k["card-height"]}px`);
-        it.card.style.setProperty("--hvs-ox", `${Math.abs(+k["overhang-x"])}px`);
-        it.card.style.setProperty("--hvs-oy", `${Math.abs(+k["overhang-y"])}px`);
-        it.card.style.setProperty("--hvs-ns", `${+k["nudge-scale"] - 1}`);
-        it.card.style.setProperty("--hvs-ta", `${+k["title-size-small"]}px`);
-        it.card.style.setProperty("--hvs-tb", `${+k["title-size-big"]}px`);
-      }
-      const now = (k["state-images"] || []).flat().filter(Boolean);
-      items.forEach((it, i) => it.card.querySelectorAll(".hvs-art").forEach((el, v) => {
-        const src = now[i * 2 + (v === 0 ? 0 : 1)];
-        if (src) el.style.backgroundImage = `url("${src}")`;
-      }));
-    },
-    destroy() {
-      cancelAnimationFrame(raf);
-      if (liftHandle) liftHandle.destroy();
-      observers.forEach((o) => o.disconnect());
-    },
-  };
-  // fallbacks from the YAML, met by this build: reduced_motion -> springs still run but nothing moves the page
-  // until the reader acts; touch -> swap-trigger first-tap with persist-after-tap keeps the loud state;
-  // no_webgl -> unaffected (two DOM state trees and calc() geometry, no canvas).
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, wrap = document.createElement("div"), ac = new AbortController(), touch = matchMedia("(hover: none)").matches; wrap.className = "swap-cards"; host.append(wrap); let C = [], sig = "", raf = 0, last = 0, dead = false, live = -1;
+  const letters = (t, acc) => [...t].map((c, i) => `<span class="${(typeof acc === "number" ? i === acc : acc && c.toLowerCase() === acc.toLowerCase() && t.toLowerCase().indexOf(acc.toLowerCase()) === i) ? "hot" : ""}" style="--i:${i}">${c === " " ? "&nbsp;" : c.replace("&", "&amp;").replace("<", "&lt;")}</span>`).join("");
+  function build() { const s = JSON.stringify(k.cards); if (s === sig) return; sig = s; wrap.replaceChildren(); C = k.cards.map((c, i) => { const a = document.createElement(c.href ? "a" : "div"); a.className = "swap-card"; if (c.href) a.href = c.href; else { a.tabIndex = 0; a.setAttribute("role", "group"); } a.setAttribute("aria-label", c.title + (c.note ? ". " + c.note : "")); a.innerHTML = `<i class="swap-ground"></i><i class="swap-ground swap-ground2"></i><div class="swap-pieces"></div><div class="swap-title" aria-hidden="true"><b class="t1">${letters(c.title, c.accent)}</b><b class="t2">${letters(c.big || c.title, c.accent)}</b></div>${c.note ? `<small aria-hidden="true">${c.note}</small>` : ""}`; a.style.setProperty("--sc-g", c.ground || "#17151a"); a.style.setProperty("--sc-g2", c.bigGround || c.ground || "#17151a"); a.style.setProperty("--sc-i", c.ink || "#e3e3e3"); a.style.setProperty("--sc-i2", c.bigInk || c.ink || "#e3e3e3"); const box = a.querySelector(".swap-pieces"), P = (c.pieces || []).map((p, n) => { const im = new Image(); im.src = p.src; im.alt = ""; im.draggable = false; im.style.zIndex = p.z || n; box.append(im); const f = p.small; return { im, p, n, v: [f.x, f.y, f.w, f.r || 0], s: [0, 0, 0, 0] }; }); wrap.append(a); const o = { a, c, P, on: false, t: 0, mx: 0, my: 0, lx: 0, ly: 0, sc: 1, ss: 0 }; const on = (n, f) => a.addEventListener(n, f, { signal: ac.signal }); on("pointerenter", e => { if (k.trigger === "hover" && e.pointerType !== "touch") set(i); }); on("pointerleave", e => { o.mx = o.my = 0; if (k.trigger === "hover" && e.pointerType !== "touch" && live === i) set(-1); kick(); }); on("pointermove", e => { const r = a.getBoundingClientRect(); o.mx = ((e.clientX - r.left) / r.width - .5) * 2; o.my = ((e.clientY - r.top) / r.height - .5) * 2; kick(); }); on("focus", () => a.matches(":focus-visible") && set(i)); on("blur", () => live === i && set(-1)); on("click", e => { const first = (k.trigger === "press" || touch) && live !== i; if (first) { e.preventDefault(); set(i); } else if (k.trigger === "press") { if (!c.href) set(-1); } }); return o; }); }
+  function set(i) { live = i; C.forEach((c, n) => { c.on = n === i; c.t = 0; c.a.classList.toggle("is-big", c.on); }); wrap.classList.toggle("has-big", i >= 0); kick(); }
+  function style() { const S = (n, v) => wrap.style.setProperty(n, v); S("--sc-w", k.width + "px"); S("--sc-r", k.ratio); S("--sc-gap", k.gap + "px"); S("--sc-rad", k.radius + "px"); S("--sc-t", Math.max(18, k["title-size"]) + "px"); S("--sc-t2", k["title-big"] + "px"); S("--sc-tw", k["title-weight"]); S("--sc-hot", k["accent-colour"]); S("--sc-dim", k["dim-others"]); S("--sc-sh", k["piece-shadow"]); wrap.dataset.place = k["title-place"]; wrap.dataset.swap = k["title-swap"]; wrap.classList.toggle("is-clip", k.overhang === 0); kick(); }
+  function step(now) { raf = 0; if (dead) return; const dt = Math.min(.033, (now - last) / 1000 || .016); last = now; let busy = false; for (const c of C) { c.t += dt; const e = 1 - Math.exp(-dt * 9); c.lx += (c.mx - c.lx) * e; c.ly += (c.my - c.ly) * e; const lean = reducedMotion ? 0 : 1; { const want = c.on ? k["card-scale"] : 1; for (let q = 0; q < 2; q++) { c.ss += ((want - c.sc) * k.stiffness - c.ss * k.damping) / k.mass * dt / 2; c.sc += c.ss * dt / 2; } if (reducedMotion) { c.sc = 1; c.ss = 0; } } c.a.style.transform = `perspective(1100px) rotateX(${(-c.ly * k["card-tilt"] * lean * (c.on ? 1 : 0)).toFixed(2)}deg) rotateY(${(c.lx * k["card-tilt"] * lean * (c.on ? 1 : 0)).toFixed(2)}deg) scale(${c.sc.toFixed(4)})`; if (Math.abs(c.mx - c.lx) + Math.abs(c.my - c.ly) > .004 || Math.abs(c.ss) > .001) busy = true; for (const p of c.P) { const A = p.p.small, B = p.p.big || A, big = c.on && c.t >= p.n * k.stagger, sm = !c.on && c.t >= p.n * k.stagger, goal = big || (c.on ? p.big : !sm && p.big), g = goal ? B : A; p.big = goal; let y = g.y, x = g.x; if (goal && k.overhang !== 1) { const m = v => 50 + (v - 50) * (v < 0 || v > 100 || Math.abs(v - 50) + 0 > 30 ? .55 + .45 * k.overhang : 1); x = m(x); y = m(y); } const T = [x, y, g.w, g.r || 0]; for (let j = 0; j < 4; j++) { if (reducedMotion) { p.v[j] = T[j]; p.s[j] = 0; continue; } for (let q = 0; q < 2; q++) { p.s[j] += ((T[j] - p.v[j]) * k.stiffness - p.s[j] * k.damping) / k.mass * dt / 2; p.v[j] += p.s[j] * dt / 2; } if (Math.abs(p.s[j]) > .01 || Math.abs(T[j] - p.v[j]) > .01) busy = true; } const d = (p.n + 1) / c.P.length * k["piece-lean"] * lean; p.im.style.left = p.v[0].toFixed(2) + "%"; p.im.style.top = p.v[1].toFixed(2) + "%"; p.im.style.width = Math.max(1, p.v[2]).toFixed(2) + "%"; p.im.style.transform = `translate(-50%,-50%) translate(${(c.lx * d * (c.on ? 1 : 0)).toFixed(1)}px, ${(c.ly * d * (c.on ? 1 : 0)).toFixed(1)}px) rotate(${p.v[3].toFixed(2)}deg)`; } if (c.t < c.P.length * k.stagger + .05) busy = true; } if (busy) kick(); }
+  const kick = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(step); } }; const near = () => { if (k.trigger !== "in-view" && !(touch && k.trigger === "hover")) return; let b = -1, bd = innerHeight * .34; C.forEach((c, i) => { const r = c.a.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < bd) { bd = d; b = i; } }); if (b !== live) set(b); }; addEventListener("scroll", near, { passive: true, signal: ac.signal }); addEventListener("pointerdown", e => { if (k.trigger === "press" && live >= 0 && !wrap.contains(e.target)) set(-1); }, { signal: ac.signal }); build(); style(); near();
+  return { update(n) { Object.assign(k, n); build(); style(); near(); }, show: set, get live() { return live; }, destroy() { dead = true; cancelAnimationFrame(raf); ac.abort(); wrap.remove(); } };
 }

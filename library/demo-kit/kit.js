@@ -140,15 +140,15 @@ export const MODELS = {
 // Cut-out objects (transparent WebP renders of CC0 Poly Haven photoscans, library/assets/cutouts/manifest.json,
 // made by tools/render_cutouts.py). Pick by tag; deterministic for a seed. -> [{ src, id, name, tags, w, h, source }]
 //   const [laptop] = await cutouts({ tags: ["laptop"] });
-let _cutouts;
-export async function cutouts({ ids = [], n = ids.length || 6, tags = [], seed = 1 } = {}) {
-  if (!_cutouts) {
-    try { _cutouts = await (await fetch(new URL("../assets/cutouts/manifest.json", import.meta.url))).json(); }
-    catch { _cutouts = []; }
+const _packs = {};
+async function pack(name, { ids = [], n = ids.length || 6, tags = [], seed = 1 } = {}) {
+  if (!_packs[name]) {
+    try { _packs[name] = await (await fetch(new URL(`../assets/${name}/manifest.json`, import.meta.url))).json(); }
+    catch { _packs[name] = []; }
   }
-  const want = new Set(tags.map(t => t.toLowerCase()));
-  let pool = ids.length ? ids.map(id => _cutouts.find(c => c.id === id)).filter(Boolean)
-    : _cutouts.filter(c => !want.size || c.tags.some(t => want.has(t)));
+  const all = _packs[name], want = new Set(tags.map(t => t.toLowerCase()));
+  let pool = ids.length ? ids.map(id => all.find(c => c.id === id)).filter(Boolean)
+    : all.filter(c => !want.size || c.tags.some(t => want.has(t)));
   if (!ids.length) {
     let s = seed * 9301 + 49297;
     const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
@@ -156,6 +156,10 @@ export async function cutouts({ ids = [], n = ids.length || 6, tags = [], seed =
   }
   return pool.slice(0, n).map(c => ({ ...c, src: asset(c.file) }));
 }
+export const cutouts = o => pack("cutouts", o);
+// The same kind of objects as hand-inked drawings with brush outlines, plus scene_* pieces (brick wall with a window
+// hole, room, desk, shelves, street signal): library/assets/inked/manifest.json, tools/ink_cutouts.py + ink_scene.py. CC0.
+export const inked = o => pack("inked", o);
 
 // Our own silent loops (library/assets/clips, made by tools/render_clips.py from the CC0 models): plain mp4s, stacked
 // colour-over-matte, a chroma field, a webm with real alpha. -> { id, mp4 | webm, poster, w, h, seconds, layout }
