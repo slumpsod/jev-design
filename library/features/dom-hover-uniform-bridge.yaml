@@ -70,9 +70,9 @@ knobs:
     effect: the studied value, a slow start and a fast middle, which is what makes it feel physical
   - name: mask-channel
     type: number
-    default: 1
+    default: 0
     range: [0, 3]
-    effect: which channel of the field's texture acts as the eligibility mask (1 is the second channel)
+    effect: "what the front reads: 0 height, 1 the wide blobs, 2 and 3 a supplied image's channels"
   - name: fill-mode
     type: enum
     options: [contour-areas, whole-field, soft-circle-under-cursor]
@@ -110,9 +110,29 @@ knobs:
     effect: how the poured colour mixes with the field, for pages whose field is busy
   - name: ripple-origin
     type: enum
-    options: [element-centre, pointer, page-centre]
-    default: pointer
-    effect: where the fill starts when the mask is a distance field rather than a texture channel
+    options: ["pointer", "element-centre", "page-centre"]
+    default: "pointer"
+    effect: "where the pour starts"
+  - name: edge-softness
+    type: number
+    default: 0.01
+    range: [0, 0.3]
+    effect: "softness of the pour's front"
+  - name: circle-radius
+    type: number
+    default: 0.45
+    range: [0.1, 1.5]
+    effect: "reach of the soft circle, in screen heights"
+  - name: ink-flip
+    type: bool
+    default: false
+    effect: "sets --hover-ink to dark or light, whichever reads on the poured colour"
+  - name: hold-ms
+    type: number
+    default: 60
+    range: [0, 600]
+    unit: "ms"
+    effect: "wait before draining, so crossing a gap between controls never blinks"
 cost: medium
 needs: []
 fallbacks:
@@ -121,4 +141,4 @@ fallbacks:
   no_webgl: reproduce on a 2d canvas or an SVG overlay of the same contour shapes by raising the fill opacity of the paths under the cursor, or accept the local feedback only
 seen_in: [landonorris]
 related: [topographic-contour-field, section-palette-scrub, strike-through-link-hover, blend-difference-row-wipe, pinned-corner-chrome]
-status: described
+status: demo

@@ -1,135 +1,77 @@
 // library/features/section-palette-scrub/feature.js
-// Our own wiring of the "one ground recolours itself per section" idea read in library/sources/sites/landonorris.yaml
-// (study only - no code, copy or assets of that site are used). GSAP + ScrollTrigger from the kit's pinned CDN
-// (GreenSock standard no-charge licence).
-import { CDN, reducedMotion } from "../../demo-kit/kit.js";
+// One ground that recolours itself per section. The palettes form a chain; each [data-palette-boundary] advances the
+// page one link as it crosses a band of the window, scrubbed by the scrollbar, with an optional filter colour passed
+// through on the way. Drives the contour field, the page's CSS variables, or both.
+// Our own wiring of the idea read in library/sources/sites/landonorris.yaml (study only). No library.
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  palettes: [],                      // ordered [{name, ground, line, outline, ink}] - the page's colour story
-  "boundary-anchors": 'start "top top+=45vh" end "top+=65vh top"',
-  "scrub-bool": true,                // true: the handoff is scrubbed with the scrollbar; false: fires on enter
-  "tween-duration": 0.8,
-  "tween-easing": "power1.inOut",    // | linear | power2.out | expo.out
-  "filter-colour": "#8a9a5b",        // the colour the field passes through mid-handoff
-  "filter-mix": 0.5,
-  "desaturate-amount": 0.35,
+  palettes: [],                      // ordered [{ name, ground, line, outline, ink, ...any other role }]
+  boundaries: "[data-palette-boundary]", // the elements whose top edge hands over to the next palette
+  "start-at": 72, "end-at": 28,      // percent of the window height where a handoff starts and finishes
+  "scrub-bool": true,                // false: the handoff plays by itself once the boundary passes the middle of the band
+  "scrub-lag": 0.35,                 // seconds the colour trails the scrollbar
+  "tween-duration": 0.8, "tween-easing": "power1.inOut", // | linear | power2.out | expo.out
+  "filter-colour": "#8a9a5b", "filter-mix": 0.5, "desaturate-amount": 0.35, // what it passes through mid-handoff
   "blend-mode": "hard-light",        // | normal | overlay | screen
-  "drive-dom-css": true,             // mirror the same values into --ground/--line/--outline/--ink
-  "contrast-guard": true,
-  "hard-cut": false,                 // a step change instead of a tween
+  "drive-dom-css": true,             // writes every role to --<role> on the root element
+  "contrast-guard": true, "guard-ratio": 4.5, // ink is replaced while it cannot be read on the ground
+  "hard-cut": false,
   "reverse-on-up-scroll": true,
   "section-labels": [],
-  scope: "both",                    // | shader-uniforms | css-vars
+  scope: "both",                     // | shader-uniforms | css-vars
 };
-
-const hexToRgb = (h) => { const n = parseInt(String(h).replace("#", ""), 16);
-  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-const toHex = (c) => "#" + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255)
-  .toString(16).padStart(2, "0")).join("");
-const mixC = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const lum = (c) => 0.212 * c[0] + 0.715 * c[1] + 0.072 * c[2];
-const desat = (c, a) => { const l = lum(c); return c.map((v, i) => v + (l - v) * a); };
-const hardLight = (x, y) => (y < 0.5 ? 2 * x * y : 1 - 2 * (1 - x) * (1 - y));
-const blend = (a, b, mode, amt) => {                 // a = base colour, b = the filter colour
-  if (mode === "normal") return mixC(a, b, amt);
-  if (mode === "screen") return a.map((v, i) => 1 - (1 - v) * (1 - b[i]) * (1 - amt * 0.5));
-  if (mode === "overlay") return a.map((v, i) => (v < 0.5 ? 2 * v * b[i] : 1 - 2 * (1 - v) * (1 - b[i])));
-  return a.map((v, i) => mixC([v], [hardLight(v, b[i])], amt)[0]);
-};
+const EASE = { linear: t => t, "power1.inOut": t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2, "power2.out": t => 1 - (1 - t) ** 3, "expo.out": t => t >= 1 ? 1 : 1 - 2 ** (-10 * t) };
+const rgb = h => { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const hex = c => "#" + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0")).join("");
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, lum = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
+const ratio = (a, b) => { const x = lum(a) + .05, y = lum(b) + .05; return x > y ? x / y : y / x; };
+const MODES = { normal: (a, b) => b, screen: (a, b) => 1 - (1 - a) * (1 - b), overlay: (a, b) => a < .5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b), "hard-light": (a, b) => b < .5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b) };
 
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const _g = await import(CDN.gsap); const gsap = _g.gsap || _g.default;
-  const _st = await import(CDN.gsapPlugin("ScrollTrigger"));
-  const ScrollTrigger = _st.ScrollTrigger || _st.default; gsap.registerPlugin(ScrollTrigger);
-  const field = window.topographicContourField || null;      // the last-mounted contour field
-  const palettes = k.palettes.length ? k.palettes : [
-    { ground: "#f4f4ed", line: "#c9c9b6", outline: "#cbcbb9", ink: "#111112" },
-    { ground: "#282c20", line: "#363b25", outline: "#474d38", ink: "#f4f4ed" },
-  ];
-  const boundaries = [...(root?.querySelectorAll?.("[data-palette-boundary]") || [])];
-  const anchors = /start\s+"([^"]+)"\s+end\s+"([^"]+)"/.exec(k["boundary-anchors"]) || [];
-  const START = anchors[1] || "top top+=45vh", END = anchors[2] || "top+=65vh top";
-  const host = document.documentElement;
-  const triggers = [];
-  let current = 0;
-
-  const apply = (from, to, p, excursion) => {
-    const fc = hexToRgb(k["filter-colour"]);
-    const t = Math.max(0, Math.min(1, p));
-    const e = (excursion > 0 ? Math.sin(t * Math.PI) : 0);      // the filter colour sits mid-handoff only
-    const out = {};
-    for (const role of ["ground", "line", "outline", "ink"]) {
-      const a = hexToRgb(from[role] || "#000000"), b = hexToRgb(to[role] || "#000000");
-      let c = mixC(a, b, t);
-      if (k["filter-mix"] > 0 && e > 0.001) {
-        c = blend(c, fc, k["blend-mode"], k["filter-mix"] * e);
-        c = desat(c, k["desaturate-amount"] * e);
-      }
-      out[role] = toHex(c);
-    }
-    if (k["contrast-guard"] && Math.abs(lum(hexToRgb(out.ink)) - lum(hexToRgb(out.ground))) < 0.28)
-      out.ink = lum(hexToRgb(out.ink)) > 0.5 ? "#ffffff" : "#101012";
-    if (field && k.scope !== "css-vars") field.setPalette({ ground: out.ground, line: out.line, outline: out.outline });
-    if (k["drive-dom-css"] && k.scope !== "shader-uniforms")
-      for (const [role, v] of Object.entries(out)) host.style.setProperty("--" + role, v);
-    handle.current = out; handle.p = t; handle.index = current;
-  };
-
+  const k = { ...defaults, ...knobs }, host = root?.nodeType === 1 ? root : document.body, html = document.documentElement;
+  const DEF = [{ ground: "#f4f4ed", line: "#c9c9b6", outline: "#cbcbb9", ink: "#111112" }, { ground: "#282c20", line: "#363b25", outline: "#474d38", ink: "#f4f4ed" }];
+  const pals = () => k.palettes.length ? k.palettes : DEF, marks = () => [...host.querySelectorAll(k.boundaries)];
+  let pos = 0, goal = 0, raf = 0, last = 0, forced = null, tw = null, shown = -1, dead = false; const written = new Set();
   const handle = {
-    current: palettes[0], p: 0, index: 0,
-    goTo(nameOrIndex) {
-      const list = k["section-labels"];
-      const i = typeof nameOrIndex === "number" ? nameOrIndex
-        : list.indexOf(nameOrIndex) >= 0 ? list.indexOf(nameOrIndex) : 0;
-      const pal = palettes[Math.min(i, palettes.length - 1)];
-      current = i; apply(pal, pal, 1, 0);
-    },
-    update(next) { Object.assign(k, next); },
-    destroy() { triggers.forEach(t => t?.kill?.()); },
+    current: {}, p: 0, index: 0,
+    goTo(n) { const i = typeof n === "number" ? n : k["section-labels"].indexOf(n); forced = i < 0 ? null : Math.min(i, pals().length - 1); wake(); },
+    release() { forced = null; wake(); },
+    update(next = {}) { Object.assign(k, next); shown = -1; wake(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener("scroll", wake); removeEventListener("resize", wake); written.forEach(r => html.style.removeProperty("--" + r)); },
   };
-
-  // Boundaries are read as a chain: the page's state is the highest boundary that has any progress. A boundary
-  // that has not begun never writes a colour, so a page opens in palette 0 however many handoffs it has below.
-  const prog = boundaries.map(() => 0);
-  const commit = () => {
-    let j = -1;
-    for (let i = 0; i < prog.length; i++) if (prog[i] > 0) j = i;
-    current = Math.max(0, j + 1 > 0 ? (j >= 0 && prog[j] > 0.5 ? j + 1 : j) : 0);
-    for (let i = prog.length - 1; i > (j < 0 ? -1 : j); i--) prog[i] = 0;
-    const from = palettes[Math.max(0, j + 1 > 0 ? j : 0)] || palettes[0];
-    const to = palettes[Math.min(Math.max(0, j + 1), palettes.length - 1)] || palettes[0];
-    const p = j < 0 ? 1 : Math.max(0, Math.min(1, prog[j]));
-    apply(j < 0 ? palettes[0] : from, to, p, j < 0 ? 0 : 1);
-  };
-
-  apply(palettes[0], palettes[0], 1, 0);          // the page opens in palette 0
-
-  for (let i = 0; i < Math.max(1, boundaries.length); i++) {
-    const from = palettes[i], to = palettes[Math.min(i + 1, palettes.length - 1)];
-    const el = boundaries[i] || null;
-    if (reducedMotion || k["hard-cut"]) {         // no tween: the palette simply changes at the boundary
-      const st = ScrollTrigger.create({
-        trigger: el, start: "top bottom", end: "top top",
-        onEnter: () => { prog[i] = 1; commit(); },
-        onEnterBack: () => { prog[i] = 0.001; commit(); },
-      });
-      triggers.push(st);
-      continue;
-    }
-    const obj = { p: 0 };
-    const tw = gsap.fromTo(obj, { p: 0 }, {
-      p: 1, ease: k["tween-easing"], duration: k["tween-duration"],
-      scrollTrigger: { trigger: el, start: START, end: END,
-        scrub: k["scrub-bool"] ? 1.2 : false,
-        toggleActions: k["scrub-bool"] ? undefined : "play none reverse none" },
-      onUpdate: () => {
-        prog[i] = Math.max(0, Math.min(1, obj.p));
-        commit();
-      },
-    });
-    triggers.push(tw.scrollTrigger);
+  function target() {
+    if (forced != null) return forced;
+    const vh = innerHeight, a = k["start-at"] / 100 * vh, b = Math.min(k["end-at"] / 100 * vh, a - 1), atEnd = scrollY + vh >= html.scrollHeight - 2;
+    return Math.min(pals().length - 1, marks().reduce((s, m) => { const t = m.getBoundingClientRect().top; let p = Math.max(0, Math.min(1, (a - t) / (a - b))); if (atEnd && t < vh) p = 1; if (!k["scrub-bool"] || k["hard-cut"] || reducedMotion) p = p >= .5 ? 1 : 0; return s + p; }, 0));
   }
-  handle.commit = commit;
+  function paint() {
+    const P = pals(), i = Math.max(0, Math.min(P.length - 1, Math.floor(pos))), raw = pos - i, a = P[i], b = P[Math.min(i + 1, P.length - 1)], t = k["scrub-bool"] && !tw ? (EASE[k["tween-easing"]] || EASE.linear)(raw) : raw, e = Math.sin(Math.max(0, Math.min(1, raw)) * Math.PI), f = rgb(k["filter-colour"]), out = {};
+    for (const role of Object.keys(a)) {
+      if (!/^#[0-9a-f]{6}$/i.test(a[role])) continue; let c = mix(rgb(a[role]), rgb(b[role] || a[role]), t);
+      if (role !== "ink" && e > .001) { const m = MODES[k["blend-mode"]] || MODES.normal; c = mix(c, c.map((v, j) => m(v, f[j])), k["filter-mix"] * e); const l = lum(c) ** (1 / 2.2); c = mix(c, [l, l, l], k["desaturate-amount"] * e); }
+      out[role] = c;
+    }
+    if (k["contrast-guard"] && out.ink && out.ground && ratio(out.ink, out.ground) < k["guard-ratio"]) { const dark = mix(rgb("#101012"), out.ground, .04), light = mix([1, 1, 1], out.ground, .04); out.ink = ratio(dark, out.ground) > ratio(light, out.ground) ? dark : light; }
+    for (const r in out) out[r] = hex(out[r]);
+    if (k.scope !== "css-vars") for (const fl of window.topographicContourFields || []) fl.setPalette({ ground: out.ground, line: out.line, outline: out.outline });
+    if (k["drive-dom-css"] && k.scope !== "shader-uniforms") for (const r in out) { html.style.setProperty("--" + r, out[r]); written.add(r); }
+    else { written.forEach(r => html.style.removeProperty("--" + r)); written.clear(); }
+    const n = Math.min(P.length - 1, Math.round(pos)); if (n !== handle.index || shown < 0) { html.dataset.palette = P[n].name || n; document.dispatchEvent(new CustomEvent("palette:change", { detail: { index: n, name: P[n].name } })); }
+    handle.current = out; handle.p = raw; handle.index = n; shown = pos;
+  }
+  function frame(now) {
+    raf = 0; if (dead) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    let g = target(); if (!k["reverse-on-up-scroll"]) g = Math.max(g, goal);
+    if (k["hard-cut"] || reducedMotion) { tw = null; pos = g; }
+    else if (k["scrub-bool"] && forced == null) { tw = null; const q = k["scrub-lag"] > 0 ? 1 - Math.exp(-dt / k["scrub-lag"] * 2.5) : 1; pos += (g - pos) * q; if (Math.abs(g - pos) < .0006) pos = g; }
+    else { if (!tw || tw.to !== g) tw = { from: pos, to: g, t: 0 }; tw.t = Math.min(1, tw.t + dt / Math.max(.01, k["tween-duration"])); pos = tw.from + (tw.to - tw.from) * (EASE[k["tween-easing"]] || EASE.linear)(tw.t); if (tw.t >= 1) { pos = tw.to; tw = null; } }
+    goal = g; if (pos !== shown) paint();
+    if (pos !== g) wake();
+  }
+  function wake() { if (!raf && !dead) { raf = requestAnimationFrame(frame); } }
+  addEventListener("scroll", wake, { passive: true }); addEventListener("resize", wake);
+  pos = goal = target(); paint();
   return handle;
 }

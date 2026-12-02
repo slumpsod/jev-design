@@ -103,7 +103,7 @@ async function main() {
   const intro = await veil.mount(document.body, CONFIG.veil);
   const chrome = await pinnedChrome.mount(document.body, CONFIG.chrome);
   const scrub = await paletteScrub.mount(document.body, {
-    palettes: CONFIG.palettes, "boundary-anchors": 'start "top 72%" end "top 28%"',
+    palettes: CONFIG.palettes, "start-at": 72, "end-at": 28,
     "scrub-bool": true, "tween-duration": 0.8, "tween-easing": "power1.inOut",
     "filter-colour": "#8a9a5b", "filter-mix": 0.12, "desaturate-amount": 0.15,
     "drive-dom-css": true, "section-labels": ["cream", "olive", "black"],
@@ -138,7 +138,7 @@ async function main() {
   document.querySelectorAll('.pill[data-pill="primary"]').forEach(p => p.setAttribute("data-hover-uniform", "#b2c73a"));
   document.querySelectorAll('.pill[data-pill="secondary"], .foot-b').forEach(p => p.setAttribute("data-hover-uniform", "#8a9a5b"));
   const hover = await hoverBridge.mount(document.body, {
-    ...CONFIG.hover, targets: "[data-hover-uniform]", "fill-mode": "contour-area", "mask-channel": 1,
+    ...CONFIG.hover, targets: "[data-hover-uniform]", "fill-mode": "contour-areas", "mask-channel": 1,
   });
   const radio = await radioCard.mount(document.body, { ...CONFIG.radio, "art-images": [log[3].src],
     stations: synthStations(["Pit wall feed"]).slice(0, 1) });   // a generated channel: nothing to stream from

@@ -101,6 +101,31 @@ knobs:
     default: 0.75
     range: [0, 1]
     effect: runtime-simplex only; 1 gives long hand-drawn loops from one broad octave, 0 adds wiggly detail
+  - name: index-every
+    type: number
+    default: 0
+    range: [0, 8]
+    effect: "every n-th line is drawn as an index contour; 0 draws all alike"
+  - name: index-weight
+    type: number
+    default: 2.4
+    range: [1, 5]
+    effect: "how much heavier an index contour is"
+  - name: pointer-lift
+    type: number
+    default: 0
+    range: [0, 6]
+    effect: "the ground rises under the pointer by this many bands"
+  - name: pointer-radius
+    type: number
+    default: 0.22
+    range: [0.05, 0.8]
+    effect: "reach of the lift, in screen heights"
+  - name: drift
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: "the clock part of the parallax; 0 is still until scrolled"
 cost: light
 needs:
   - {lib: three.js, licence: MIT, use: install}

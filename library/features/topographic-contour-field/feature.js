@@ -23,6 +23,11 @@ export const defaults = {
   "reveal-size": 0.35,
   "drive-mask-channel": false,     // visualise the G channel (debug for the hover bridge)
   density: "normal",               // | sparse | dense -> how many rings per screen
+  "index-every": 0,                // every n-th line is an index contour; 0 = all lines alike
+  "index-weight": 2.4,             // how much heavier an index contour is
+  "pointer-lift": 0,               // the ground rises under the pointer, in contour bands
+  "pointer-radius": 0.22,          // of the screen height
+  drift: 1,                        // the clock part of the parallax; 0 = still until scrolled
   "contrast-guard": true,          // keep a minimum luminance gap between ground and line
 };
 const DENSITY = { sparse: 0.7, normal: 1, dense: 1.65 };
@@ -72,6 +77,8 @@ uniform vec3 uGround, uLine, uOutline, uHoverColour;
 uniform float uThickness, uWeight, uFrequency, uDensity, uBlobFill, uBlobThreshold;
 uniform float uParallax, uScroll, uTime, uReveal, uRevealSize, uHover, uHoverThreshold, uHoverRise;
 uniform float uMaskChannel, uAspect, uGuard, uHoverChannel, uRuntime, uSmooth;
+uniform float uHoverMode, uHoverSoft, uHoverRadius, uHoverBlend, uIndexEvery, uIndexWeight, uLift, uLiftR, uDrift;
+uniform vec2 uHoverO, uPointer;
 // --- snoise: Ashima Arts / Ian McEwan webgl-noise, MIT licence ---
 vec3 permute3(vec3 x){ return mod(((x * 34.0) + 1.0) * x, 289.0); }
 float snoise(vec2 v){
@@ -108,33 +115,56 @@ varying vec2 vUv;
 void main(){
   vec2 uv = vUv;
   uv.x *= uAspect;                                     // keep the field isotropic on any window shape
-  uv += uParallax * vec2(uScroll * 0.35 + uTime * 0.006, uScroll + uTime * 0.01);
+  vec2 screen = uv;
+  uv += uParallax * vec2(uScroll * 0.35 + uTime * 0.006 * uDrift, -uScroll + uTime * 0.01 * uDrift);
   uv.y += (1.0 - uReveal) * uRevealSize;               // the load wipe
   vec2 suv = uv * uFrequency;
-  float h = uRuntime > 0.5 ? field(suv * 1.3) : texture2D(tField, suv).r;
-  float mask = uMaskChannel > 0.5 ? h : texture2D(tField, suv).g;
+  vec4 tex = texture2D(tField, suv);
+  float levels = (uRuntime > 0.5 ? 7.0 : 15.0) * uDensity;
+  float h = uRuntime > 0.5 ? field(suv * 1.3) : tex.r;
+  vec2 toP = (screen - vec2(uPointer.x * uAspect, uPointer.y)) / max(uLiftR, 0.01);
+  h += uLift / levels * exp(-dot(toP, toP) * 2.0);     // the ground lifts under the pointer
+  float blob = uRuntime > 0.5 ? smoothstep(0.12, 0.9, 0.5 + 0.5 * snoise(suv * 0.62 + 41.7)) * 0.85 : tex.g;
   float px = 1.0 / (uDensity * 900.0);                 // one device px in field terms
-  float hR = texture2D(tField, suv + vec2(px, 0.0)).r;
-  float hL = texture2D(tField, suv - vec2(px, 0.0)).r;
-  float hU = texture2D(tField, suv + vec2(0.0, px)).r;
-  float hD = texture2D(tField, suv - vec2(0.0, px)).r;
-  float dh = max(max(abs(h - hR), abs(h - hL)), max(abs(h - hU), abs(h - hD)));
-  float gate = uRuntime > 0.5 ? 1.0 : smoothstep(uThickness * 0.5, uThickness * 1.5, dh);   // the 4-neighbour edge test
-  // iso-lines: distance in px to the nearest band boundary, AA'd
-  float levels = (uRuntime > 0.5 ? 7.0 : 15.0) * uDensity * uFrequency;
+  float gate = 1.0;
+  if (uRuntime < 0.5) {                                // the 4-neighbour edge test, for a baked or supplied image
+    float dh = max(max(abs(h - texture2D(tField, suv + vec2(px, 0.0)).r), abs(h - texture2D(tField, suv - vec2(px, 0.0)).r)),
+                   max(abs(h - texture2D(tField, suv + vec2(0.0, px)).r), abs(h - texture2D(tField, suv - vec2(0.0, px)).r)));
+    gate = smoothstep(uThickness * 0.5, uThickness * 1.5, dh);
+  }
+  // iso-lines: distance in px to the nearest band boundary, then a 1px AA ramp
   float band = h * levels;
-  // distance to the nearest iso-line, in device px (band units over their screen-space rate), then a 1px AA ramp
   float dist = abs(fract(band + 0.5) - 0.5) / max(fwidth(band), 1e-5);
-  float line = gate * (1.0 - smoothstep(uWeight * 0.5 - 0.5, uWeight * 0.5 + 0.6, dist));
+  float major = uIndexEvery > 0.5 ? step(mod(floor(band + 0.5) + 0.25, uIndexEvery), 0.5) : 0.0;
+  float w = uWeight * mix(1.0, uIndexWeight, major);
+  float line = gate * (1.0 - smoothstep(w * 0.5 - 0.5, w * 0.5 + 0.6, dist));
   vec3 ground = uGround, lineC = uLine;
   if (uGuard > 0.5) {                                  // contrast guard: never let the map vanish
     float dl = lum(uLine) - lum(uGround);
-    if (abs(dl) < 0.12) lineC = mix(uLine, uGround + sign(dl + 0.001) * 0.4, 0.55);
+    if (abs(dl) < 0.02) lineC = clamp(uGround + (dl < 0.0 ? -0.08 : 0.08), 0.0, 1.0);
   }
-  vec3 col = mix(ground, uOutline, step(uBlobThreshold, texture2D(tField, suv).g) * uBlobFill * 0.85);
+  float aa = max(fwidth(blob), 1e-4);
+  vec3 col = mix(ground, uOutline, smoothstep(uBlobThreshold - aa, uBlobThreshold + aa, blob) * uBlobFill * 0.85);
+  // the hover fill: a front that leaves the control and reads the ground as it goes
+  if (uHover > 0.001) {
+    vec2 o = vec2(uHoverO.x * uAspect, uHoverO.y), far = max(o, vec2(uAspect, 1.0) - o);
+    float d = length(screen - o), dn = d / max(length(far), 1e-3), edge = uHoverThreshold + uHover * uHoverRise, f;
+    if (uHoverMode < 0.5) {                            // contour areas: nearest and lowest ground first
+      float ch = uHoverChannel < 0.5 ? h : uHoverChannel < 1.5 ? blob : chan(tex, uHoverChannel);
+      float v = dn * 0.6 + clamp(ch, 0.0, 1.0) * 0.36, e = max(uHoverSoft, fwidth(v));
+      f = 1.0 - smoothstep(edge - e, edge + e * 0.2, v);
+    } else if (uHoverMode < 1.5) f = clamp(uHover, 0.0, 1.0);
+    else { float rr = uHoverRadius * (0.35 + 0.65 * uHover); f = (1.0 - smoothstep(rr * (1.0 - clamp(uHoverSoft * 3.0 + 0.02, 0.0, 1.0)), rr, d)) * clamp(uHover * 1.6, 0.0, 1.0); }
+    vec3 hc = uHoverColour;
+    vec3 mul = 2.0 * col * uHoverColour, scr = 1.0 - 2.0 * (1.0 - col) * (1.0 - uHoverColour);
+    if (uHoverBlend > 1.5) hc = mix(mul, scr, step(0.5, uHoverColour));
+    else if (uHoverBlend > 0.5) hc = mix(mul, scr, step(0.5, col));
+    float tone = smoothstep(uBlobThreshold - aa, uBlobThreshold + aa, blob) * uBlobFill;
+    col = mix(col, hc * (1.0 - tone * 0.07), f);
+    lineC = mix(lineC, lum(hc) > 0.12 ? hc * 0.66 : hc * 1.12 + 0.035, f);
+  }
   col = mix(col, lineC, line);
-  float hoverEdge = uHoverThreshold + uHover * uHoverRise;  // hover fill masked by the noise channel
-  col = mix(col, uHoverColour, step(chan(texture2D(tField, suv), uHoverChannel), hoverEdge) * min(uHover, 1.0));
+  if (uMaskChannel > 0.5) col = vec3(blob);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -149,7 +179,16 @@ export async function mount(root, knobs = {}) {
   let renderer = null, THREE = null, U = null, raf = 0, disposed = false, scene = null, cam = null;
   const size = () => [innerWidth, Math.max(320, innerHeight)];
   let [w, h] = size();
-  let scrollSeen = 0;
+  let last = performance.now(), rev = 0, wiped = k["reveal-wipe"];
+  const ptr = { x: 0.5, y: 0.5, on: false };
+  const move = e => {
+    if (e.pointerType === "touch" || reducedMotion) return;
+    if (!ptr.on && U) U.uPointer.value.set(e.clientX / w, 1 - e.clientY / h);
+    ptr.x = e.clientX / w; ptr.y = 1 - e.clientY / h; ptr.on = true;
+  };
+  const gone = () => { ptr.on = false; };
+  addEventListener("pointermove", move, { passive: true });
+  document.documentElement.addEventListener("pointerleave", gone);
   const t0 = performance.now();
 
   // ---- WebGL path ----
@@ -187,6 +226,9 @@ export async function mount(root, knobs = {}) {
       uBlobFill: { value: k["blob-fill"] ? 1 : 0 }, uBlobThreshold: { value: k["blob-threshold"] },
       uParallax: { value: reducedMotion || coarsePointer ? 0 : k.parallax },
       uScroll: { value: 0 }, uTime: { value: 0 }, uReveal: { value: reducedMotion || !k["reveal-wipe"] ? 1 : 0 },
+      uHoverThreshold: { value: -0.1 }, uHoverRise: { value: 1.1 }, uHoverChannel: { value: 0 }, uHoverMode: { value: 0 }, uHoverSoft: { value: 0.01 },
+      uHoverRadius: { value: 0.4 }, uHoverBlend: { value: 0 }, uHoverO: { value: new THREE.Vector2(0.5, 0.5) }, uPointer: { value: new THREE.Vector2(0.5, 0.5) },
+      uIndexEvery: { value: k["index-every"] }, uIndexWeight: { value: k["index-weight"] }, uLift: { value: 0 }, uLiftR: { value: k["pointer-radius"] }, uDrift: { value: reducedMotion ? 0 : k.drift },
       uRevealSize: { value: k["reveal-size"] }, uHover: { value: 0 },
       uMaskChannel: { value: k["drive-mask-channel"] ? 1 : 0 }, uAspect: { value: 1 }, uGuard: { value: k["contrast-guard"] ? 1 : 0 },
       uRuntime: { value: String(k["noise-source"]).startsWith("runtime") ? 1 : 0 }, uSmooth: { value: k.smoothness ?? 0.75 },
@@ -234,9 +276,12 @@ export async function mount(root, knobs = {}) {
     const draw = (t) => {
       raf = requestAnimationFrame(draw);
       if (disposed) return;
+      const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
       U.uTime.value = (t - t0) / 1000;
+      const q = 1 - Math.exp(-dt * 5); U.uPointer.value.x += (ptr.x - U.uPointer.value.x) * q; U.uPointer.value.y += (ptr.y - U.uPointer.value.y) * q;
+      U.uLift.value += ((ptr.on ? k["pointer-lift"] : 0) - U.uLift.value) * q;
       U.uScroll.value = (window.jevScroll || scrollY) / Math.max(1, h);
-      if (U.uReveal.value < 1) U.uReveal.value = Math.min(1, U.uReveal.value + 0.02);
+      if (U.uReveal.value < 1) { rev = Math.min(1, rev + dt / 1.8); U.uReveal.value = 1 - Math.pow(1 - rev, 4); }
       renderer.render(scene, cam);
     };
     raf = requestAnimationFrame(draw);
@@ -261,13 +306,16 @@ export async function mount(root, knobs = {}) {
           if (p[role]) U[un].value.set(p[role]);
       } else fallback();
     },
-    setHover(v, colour, threshold, rise, channel) {
-      if (U) { U.uHover.value = v;
-        if (colour) U.uHoverColour.value.set(colour);
-        if (threshold != null) U.uHoverThreshold.value = threshold;
-        if (rise != null) U.uHoverRise.value = rise;
-        if (channel != null) U.uHoverChannel.value = channel; }
-      else handle.redraw();
+    // amount 0..1, and what the fill is made of; origin is [x, y] 0..1 from the top left of the screen
+    setHover(v, o = {}) {
+      if (!U) return;
+      U.uHover.value = v;
+      if (o.colour) U.uHoverColour.value.set(o.colour);
+      for (const [key, un] of [["threshold", "uHoverThreshold"], ["rise", "uHoverRise"], ["channel", "uHoverChannel"], ["soft", "uHoverSoft"], ["radius", "uHoverRadius"]])
+        if (o[key] != null) U[un].value = o[key];
+      if (o.mode) U.uHoverMode.value = { "whole-field": 1, "soft-circle-under-cursor": 2 }[o.mode] || 0;
+      if (o.blend) U.uHoverBlend.value = { overlay: 1, "hard-light": 2 }[o.blend] || 0;
+      if (o.origin) U.uHoverO.value.set(o.origin[0], 1 - o.origin[1]);
     },
     redraw() { if (!renderer) fallback(); },
     update(next) {
@@ -279,13 +327,16 @@ export async function mount(root, knobs = {}) {
         U.uBlobFill.value = k["blob-fill"] ? 1 : 0; U.uBlobThreshold.value = k["blob-threshold"];
         U.uParallax.value = reducedMotion || coarsePointer ? 0 : k.parallax;
         U.uRevealSize.value = k["reveal-size"]; U.uMaskChannel.value = k["drive-mask-channel"] ? 1 : 0;
+        U.uIndexEvery.value = k["index-every"]; U.uIndexWeight.value = k["index-weight"]; U.uLiftR.value = k["pointer-radius"]; U.uDrift.value = reducedMotion ? 0 : k.drift;
+        if (k["reveal-wipe"] !== wiped) { wiped = k["reveal-wipe"]; if (wiped && !reducedMotion) { rev = 0; U.uReveal.value = 0; } }
         U.uGuard.value = k["contrast-guard"] ? 1 : 0;
         U.uRuntime.value = String(k["noise-source"]).startsWith("runtime") ? 1 : 0; U.uSmooth.value = k.smoothness;
       } else handle.redraw();
     },
     destroy() {
       disposed = true; cancelAnimationFrame(raf);
-      removeEventListener("resize", onResize);
+      removeEventListener("resize", onResize); removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", gone);
       if (renderer) { renderer.dispose(); renderer.forceContextLoss?.(); }
       canvas.remove();
       const arr = window.topographicContourFields || [];

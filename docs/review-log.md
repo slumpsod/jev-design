@@ -74,6 +74,7 @@ The v1 demos (spider, row wipe, crosshair, footer drawer, strike-through) are be
 | 2026-12-02 | render-hotspot-glow | rebuilt: traced outlines, spotlight, leaders, crop-aware, arrow keys; demo Owner's Manual | quality-pass |
 | 2026-12-02 | keycap-link-bank | rebuilt: sculpted caps with travel, the reader's own keyboard, typed readout; demo Clerk | quality-pass |
 | 2026-12-02 | remake thibaut | reworked: cut-out hardware on black, live tube, keycap footer; scroll was dead before | quality-pass |
+| 2026-12-02 | topographic-contour-field, dom-hover-uniform-bridge, section-palette-scrub | Rewritten: field gains hover uniforms, index contours and pointer lift; the bridge pours along the ground instead of stepping; the scrub is continuous with live knobs. Demos: The Long Way Round, Lido, The Night Boat. landonorris rechecked. |
 | feature `spider-silk-weaver` demo | Strata | pass | Spider drawn in code, multi-stroke silk ties to words and cards, 24 knobs all visibly change it, all checker runs clean. Its bottom caption overlapped the kit label (kit label moved to the top). Hit the 40-min limit after writing. |
 | split of `found` (template + 11 features) | Strata | pass | Thorough; knobs concrete with ranges; honest about guesses. `viewport-scale-frame` had no slot: added a `system` slot to the format. html2canvas added to tools.yaml. |
 | site entry `found` | Strata | pass | Every claim checked against the page (iframe to /found.html, three r160, base64+gzip libs, --u scale, anchors, #1129e2). |

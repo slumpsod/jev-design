@@ -51,7 +51,7 @@ const CONFIG = {
   screen: { fit: "cover", "clip-blend": "screen", brightness: 1.15, scanlines: "horizontal-lines", "scanline-strength": 0.3, vignette: 0.4, "glow-spill": true, "glow-colour": "from-clip", "glow-strength": 0.35, "glow-size": 1.9, "power-on": "crt" },
   hot: {
     parts: ["Shutter dial", "Rangefinder window", "Lens"], details: ["One thousandth, if it is in the mood.", "Two ghosts of everything, until they agree.", "Fifty millimetres and a fingerprint."],
-    "glow-colours": ["#d17d00", "#63e3ff", "#0be369"], affordance: "glow-disc", "glow-size": 1.7, "glow-falloff": 0.3, "glow-blend": "plus-lighter", "glow-follow": 0.3, label: "leader", "label-length": 60, "cursor-mode": "crosshair", "hint-part": "pulse-in-turn", "hint-seconds": 2.4, "focus-ring": "accent-ring",
+    "glow-colours": ["#d17d00", "#63e3ff", "#0be369"], affordance: "glow-disc", "glow-size": 1.7, "glow-falloff": 0.3, "glow-blend": "plus-lighter", "glow-follow": 0.3, label: "chip", "cursor-mode": "crosshair", "hint-part": "pulse-in-turn", "hint-seconds": 2.4, "focus-ring": "accent-ring",
   },
   bank: {
     legends: ["Write to us", "Work", "Film", "Notes", "Call", "Hire", "About", "Home"], targets: ["mailto:hello@motion-desk.test", "#work-1", "#work-2", "#work-3", "tel:+440000000", "mailto:hire@motion-desk.test", "#about", "#hero"],
@@ -74,7 +74,7 @@ async function main() {
   const nav = await chrome.mount(document.body, CONFIG.chrome);
   const wash = await bloom.mount(document.body, CONFIG.bloom);
   const screens = await screenLoop.mount(document.body, { ...CONFIG.screen, aperture: [tv.screen, lap.screen], clips: loops.map((c) => ({ mp4: c.mp4 })), poster: loops.map((c) => c.poster) });
-  const hot = await hotspots.mount($("#work-2 .frame"), { ...CONFIG.hot, "part-rects": [[78, 9, 10, 12], [27, 20, 10, 10], [66, 40, 25, 36]] });
+  const hot = await hotspots.mount($("#work-2 .frame"), { ...CONFIG.hot, "part-rects": [[73, 13, 9, 11], [27, 20, 10, 10], [66, 40, 25, 36]] });
   const bank = await keybank.mount($("#contact"), CONFIG.bank);
   const heroType = await headline.mount(document.body, { ...CONFIG.headline, targets: '[data-headline="hero"]', "italic-on": "last-word" });
   const bandType = await headline.mount(document.body, { ...CONFIG.headline, targets: '[data-headline="band"]', "italic-on": "tail-phrase", "tail-words": 2 });
