@@ -39,6 +39,24 @@ default; press S or the switch in the corner to turn the ambient bed on.</p></no
 
 <!-- the scene copy the text layer mirrors for assistive tech: same words, same reading order, real elements -->
 <div class="mirror" id="mirror" aria-live="off"></div>
-<script type="module" src="site.js"></script>
+<script>
+/* The page is a module graph: it imports ../../demo-kit/kit.js and the feature modules, so a browser
+   only loads it over http. Opened straight from the filesystem the browser would block the script,
+   so instead of failing silently the page says what to run - and no request is even attempted. */
+if (location.protocol === "file:") {
+  addEventListener("DOMContentLoaded", () => {
+    const n = document.createElement("div");
+    n.id = "needs-http";
+    n.setAttribute("role", "alert");
+    n.textContent = "Served over http only: this page imports the demo kit and the feature modules. From the project root:  python -m http.server 8770 -d library   then open http://localhost:8770/remakes/igloo/index.html";
+    document.body.appendChild(n);
+  });
+} else {
+  const s = document.createElement("script");
+  s.type = "module";
+  s.src = "site.js";
+  document.head.appendChild(s);
+}
+</script>
 </body>
 </html>

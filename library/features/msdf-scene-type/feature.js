@@ -19,6 +19,8 @@ export const defaults = {
   face: "'JetBrains Mono', ui-monospace, monospace",
   weights: "400 700",                   // baked weights; the heavier one carries identity type
   charset: "",                         // glyphs the page will need (bake-time hint only here)
+  "text-glow": 0,                    // px of soft glow baked around every glyph (0 = crisp edge)
+  "glow-colour": "#FFFFFF", "glow-strength": 1,   // the glow is baked, so it stays sharp at any dpr
   "atlas-size": 1024,                  // px edge of one block's texture; a block wider than this re-bakes
   "atlas-format": "canvas-raster",      // | msdf: a real distance-field bake needs an external baker
   "rasterize-in-worker": false,        // | true: bake off-thread when OffscreenCanvas is available
@@ -79,22 +81,34 @@ export async function mount(root, knobs = {}) {
     const s = size * bakeScale;
     const lines = (Array.isArray(text) ? text : [text]).map((t) => k.case === "upper" && !/\d/.test(String(t)) === false
       ? upperKeepDigits(t) : upperKeepDigits(t));
+    const glow = Math.max(0, spec.glow ?? k["text-glow"]) * bakeScale;
+    const pad = s * 0.2 + glow;
     const cv = document.createElement("canvas");
     const ctx = cv.getContext("2d");
     ctx.font = `${weight} ${s}px ${k.face}`;
     let w = 0;
     for (const t of lines) w = Math.max(w, ctx.measureText(t).width + tr * s * Math.max(0, t.length - 1));
-    cv.width = Math.min(k["atlas-size"], Math.ceil(w + s * 0.4));
-    cv.height = Math.ceil(s * lh * lines.length + s * 0.4);
+    cv.width = Math.min(k["atlas-size"], Math.ceil(w + pad * 2));
+    cv.height = Math.ceil(s * lh * lines.length + pad * 2);
     ctx.font = `${weight} ${s}px ${k.face}`;
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "#ffffff";                      // ink comes from the material colour, not the raster
     lines.forEach((t, i) => {
-      const x = spec.align === "right" ? cv.width - ctx.measureText(t).width - s * 0.2
-        : spec.align === "center" ? (cv.width - ctx.measureText(t).width) / 2 : s * 0.2;
-      ctx.fillText(t, x, s * 0.9 + i * s * lh);
+      const x = spec.align === "right" ? cv.width - ctx.measureText(t).width - pad
+        : spec.align === "center" ? (cv.width - ctx.measureText(t).width) / 2 : pad;
+      const y = s * (0.9 - 0.2) + pad + i * s * lh;
+      if (glow > 0) {
+        // the studied type is white with a soft bloom: the glow is baked into the block, so it survives
+        // any pixel ratio and any post chain instead of depending on a CSS shadow the chain could shed
+        ctx.shadowColor = k["glow-colour"];
+        ctx.shadowBlur = glow * 0.75;
+        ctx.globalAlpha = Math.min(1, 0.5 * k["glow-strength"]);
+        for (let p = 0, n = 1 + Math.round(Math.min(3, k["glow-strength"])); p < n; p++) ctx.fillText(t, x, y);
+        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      }
+      ctx.fillText(t, x, y);
       if (spec.rule) {                                    // the hairline under every heading block
-        ctx.fillRect(s * 0.2, s * (0.9 + i * lh) + s * 0.34, ctx.measureText(t).width, Math.max(1, bakeScale));
+        ctx.fillRect(pad, s * (0.7 + i * lh) + s * 0.34 + pad, ctx.measureText(t).width, Math.max(1, bakeScale));
       }
     });
     const tex = new THREE.CanvasTexture(cv);

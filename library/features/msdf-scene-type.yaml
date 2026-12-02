@@ -146,6 +146,20 @@ knobs:
     default: true
     effect: samples the distance field with the device-pixel-ratio-aware threshold so type does
       not go fuzzy when the rig adapts its resolution down
+  - name: text-glow
+    type: number
+    default: 0
+    unit: px
+    effect: soft glow baked around every glyph (0 = crisp edge); baked, so it stays sharp at any dpr
+  - name: glow-colour
+    type: colour
+    default: "#FFFFFF"
+    effect: colour of that glow
+  - name: glow-strength
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: opacity of the glow bake
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: medium

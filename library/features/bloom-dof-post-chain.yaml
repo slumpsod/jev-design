@@ -128,6 +128,16 @@ knobs:
     type: bool
     default: true
     effect: whether the tour looks the chain's numbers up per scene at all
+  - name: tone-mapping
+    type: enum
+    default: aces
+    options: [aces, none, linear]
+    effect: what the OutputPass applies; none keeps a flat field flat
+  - name: exposure
+    type: number
+    default: 1.0
+    range: [0.5, 2]
+    effect: renderer.toneMappingExposure
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: postprocessing, licence: MIT, use: install}

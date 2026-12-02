@@ -173,6 +173,46 @@ knobs:
     type: bool
     default: true
     effect: a faint surface map on roughness and normal so the frost is uneven, not uniform
+  - name: dome-sweep
+    type: number
+    default: 1.45
+    range: [0.6, 1.56]
+    unit: radians
+    effect: how far the courses climb; 1.57 is a full hemisphere, lower values squat the shell into an igloo
+  - name: dome-wall
+    type: number
+    default: 0.38
+    range: [0, 0.85]
+    effect: share of the courses laid as straight wall before the cap begins
+  - name: block-lap
+    type: number
+    default: 0.06
+    range: [0, 0.2]
+    effect: blocks laid a hair wide and tall so the shell closes; light leaks through the emissive seam, not through sky-visible holes
+  - name: interior-shell
+    type: boolean
+    default: true
+    effect: an emissive skin just inside the assembled shell, seen only through the joints
+  - name: interior-shell-strength
+    type: number
+    default: 0.85
+    range: [0, 1]
+    effect: brightness of that skin; kept under 1 so bloom does not starburst it
+  - name: terrain-flat-shading
+    type: enum
+    default: smooth
+    options: [smooth, faceted]
+    effect: faceted ground reads as packed snow ridges rather than a smooth plane
+  - name: mountain-fog-blend
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how far the far ranges melt into the field colour; the ranges are painted, so they keep their contrast
+  - name: fog-mode
+    type: enum
+    default: exp2
+    options: [exp2, linear]
+    effect: linear keeps the subject crisp and hazes only the distance
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: KTX2Loader, licence: MIT (three.js), use: install}

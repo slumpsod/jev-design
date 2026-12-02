@@ -22,6 +22,8 @@ export const defaults = {
   "pixel-ratio-floor": 0.75,
   "linear-workspace": true,
   "keep-depth-buffer": true,
+  "tone-mapping": "aces",            // | none | linear - what the chain's OutputPass applies
+  exposure: 1.0,
   "pass-off-order": ["bloom", "dof", "aa"],
   "bloom-on-text": false,               // false draws the type overlay after the chain, so labels stay sharp
   vignette: 0.0, grain: 0.0,
@@ -58,6 +60,11 @@ export async function mount(root, knobs = {}) {
   }
 
   const THREE = await import(CDN.three);
+  // the exposure decision belongs to the chain: RenderPass draws the scene into a float target, so three defers
+  // tone mapping to OutputPass; "none" leaves the renderer untonemapped for the page to decide.
+  if (k["tone-mapping"] === "aces") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = k.exposure; }
+  else if (k["tone-mapping"] === "linear") { renderer.toneMapping = THREE.LinearToneMapping; renderer.toneMappingExposure = k.exposure; }
+  else if (k["tone-mapping"] === "none") { renderer.toneMapping = THREE.NoToneMapping; }
   // Capability probe: the chain needs float render targets. Some software renderers hand
   // back an empty float buffer without error, and the composed frame is then a flat wash
   // of the clear colour - the honest response is to fall through to a direct render.
@@ -182,7 +189,9 @@ export async function mount(root, knobs = {}) {
   return {
     update(next) {
       Object.assign(k, next);
-      if (bloom) { bloom.threshold = k["bloom-threshold"]; bloom.radius = k["bloom-radius"]; }
+      if (bloom) { bloom.threshold = k["bloom-threshold"]; bloom.radius = k["bloom-radius"];
+        bloom.strength = k["bloom-intensity"]; }
+      renderer.toneMappingExposure = k.exposure;
       off = 0;
       try { build(); } catch {}
     },

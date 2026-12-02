@@ -18,13 +18,14 @@ export const defaults = {
   "readout-formula": "floor(centroid-to-surface distance * 50) modulo 100, zero padded to two digits",
   "digits-per-readout": 2, "decimal-readouts": false, "signed-pair": false,
   "unit-label": "TEMP",
+  "overlay-ink": "#FFFFFF", "identity-ink": "#FFFFFF",   // the ink of the labels (the colour is the line/hairline)
   "label-currency": "every-frame",           // | on-exhibit-change | on-demand
   "mark-size": 12, "mark-shape": "plus",     // | dot | ring | bracket
   "line-width": 1, "line-push-out": 0.2,
   "label-offset": "40 to 90 px out from the anchor",
   "label-case": "upper", "label-size": 13,
   "identity-block-lines": 2, "identity-prefix": "PROJECT", "identity-rule": true,
-  "date-stamp": "D 02.12.2026", "invitation-text": "Click to explore",
+  "date-stamp": "D 02.12.2026", "invitation-text": "Click to explore", "invitation-rule": true,
   "assemble-per-label": 0.18, "assemble-time": 0.9,
   "visible-band": "0.12 to 0.9 of each exhibit's band",
   "avoid-bands": "keep labels out of a 12vw box at the frame centre and the pinned chrome bands",
@@ -90,9 +91,17 @@ export async function mount(root, knobs = {}) {
     for (const q of g.picked) if (q !== p) nearest = Math.min(nearest, p.centroid.distanceTo(q.centroid));
     const raw = Math.floor(nearest * 50) % 100;
     const digits = String(raw).padStart(Math.max(1, Math.round(k["digits-per-readout"])), "0");
-    if (!k["decimal-readouts"]) return digits;
-    const frac = Math.floor((nearest * 50 % 1) * 100);
-    return `${digits.slice(0, Math.max(1, k["digits-per-readout"]))}.${String(frac).padStart(2, "0")}`;
+    const base = k["decimal-readouts"]
+      ? `${digits.slice(0, Math.max(1, Math.round(k["digits-per-readout"])))}.${String(Math.floor((nearest * 50 % 1) * 100)).padStart(2, "0")}`
+      : digits;
+    // signed-pair: a second, signed term - the change against the anchor's own radius, so the pair reads
+    // like "33.27 -00.76": a value and its drift.
+    if (!k["signed-pair"]) return base;
+    const drift = nearest * 50 % 1;
+    const sign = (p.centroid.x + p.centroid.z) >= 0 ? "+" : "-";
+    const unit = k["decimal-readouts"] ? `${sign}${String(Math.floor(drift * 100)).padStart(2, "0").slice(0, 2)}.${String(Math.floor((drift * 100 % 1) * 100)).padStart(2, "0")}`
+      : `${sign}${String(Math.floor(drift * 90) + 1).padStart(2, "0")}`;
+    return k["unit-label"] ? `${k["unit-label"]} ${base} ${unit}` : `${base} ${unit}`;
   }
 
   // ------------------------------------------------ overlay geometry, rebuilt in px each frame
@@ -174,7 +183,17 @@ export async function mount(root, knobs = {}) {
       if (!isActive) g.__seen = undefined;
       const appear = g.__seen === undefined ? 0 : Math.min(1, (t - g.__seen) / k["assemble-time"]);
       const alpha = easeOut(appear);
-      if (alpha <= 0.01) continue;
+      if (alpha <= 0.01) {                        // an exhibit that is not under the tour hides its instrument
+        for (let i = 0; i < g.picked.length; i++) {
+          const lbl = ensureLabel(g.ex.id, "readout" + i);
+          lbl.setOpacity(0);
+          ensureMark(g.ex.id, i).material.opacity = 0;
+        }
+        const idl = ensureLabel(g.ex.id, "identity");
+        idl.setOpacity(0);
+        if (g.ex.kind !== "closing") ensureLabel(g.ex.id, "invite").setOpacity(0);
+        continue;
+      }
       const centre = layer.project(g.centre);
       for (let i = 0; i < g.picked.length; i++) {
         const p = g.picked[i];
@@ -217,7 +236,7 @@ export async function mount(root, knobs = {}) {
             seg++;
           }
         }
-        if (g.ex.kind !== "closing" && k["invitation-text"]) {
+        if (g.ex.openable !== false && k["invitation-text"]) {
           const inv = ensureLabel(g.ex.id, "invite");
           if (inv.__want !== k["invitation-text"]) {
             inv.setText(`${k["date-stamp"]}\n${k["invitation-text"]}`.split("\n"));
