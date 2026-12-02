@@ -32,8 +32,9 @@ const SVGNS = "http://www.w3.org/2000/svg";
 // the hairline outline with one corner stepped: the step is a strip `n` tall and `sw` wide where the caption
 // lives, entered by a 45-degree ramp, every corner softened by radius r (a quadratic bend at each turn)
 function notchPath(w, h, n, corner, sw = n, r = 6) {
-  if (corner === "none" || n <= 0) return `M0 0 H${w} V${h} H0 Z`;
   const q = (x, y, x2, y2) => `Q${x} ${y} ${x2} ${y2}`;
+  if (corner === "none" || n <= 0)
+    return `M${r} 0 H${w - r} ${q(w, 0, w, r)} V${h - r} ${q(w, h, w - r, h)} H${r} ${q(0, h, 0, h - r)} V${r} ${q(0, 0, r, 0)} Z`;
   const c = Math.min(r, n / 3);
   if (corner === "bottom-right-step") {
     const x0 = w - sw, x1 = x0 - n;                    // ramp from (x1, h) up to (x0, h - n)
@@ -47,10 +48,13 @@ function notchPath(w, h, n, corner, sw = n, r = 6) {
       + ` ${q(x1, h, x1 - c * .7, h - c * .7)} L${x0 + c * .7} ${h - n + c * .7} ${q(x0, h - n, x0 - c, h - n)}`
       + ` H${c} ${q(0, h - n, 0, h - n - c)} V${c} ${q(0, 0, c, 0)} Z`;
   }
-  return `M0 ${n} H${w - sw - n} L${w - sw} 0 H${w} V${h} H0 Z`;
+  const x0 = w - sw, x1 = x0 - n;                      // top-right: ramp from (x1, 0) down to (x0, n)
+  return `M${c} 0 H${x1 - c} ${q(x1, 0, x1 + c * .7, c * .7)} L${x0 - c * .7} ${n - c * .7} ${q(x0, n, x0 + c, n)}`
+    + ` H${w - c} ${q(w, n, w, n + c)} V${h - c} ${q(w, h, w - c, h)} H${c} ${q(0, h, 0, h - c)} V${c} ${q(0, 0, c, 0)} Z`;
 }
 
 // custom properties must go through setProperty: Object.assign on a style object drops them silently
+const cornerOf = (k) => k["caption-on-hairline-only"] ? k["notch-corner"] : "none";
 const setVars = (el, vars) => { for (const [n, v] of Object.entries(vars)) el.style.setProperty(n, String(v)); };
 
 export async function mount(root, knobs = {}) {
@@ -59,7 +63,8 @@ export async function mount(root, knobs = {}) {
   const grid = document.createElement("div");
   grid.className = "notched-corner-card-grid";
   if (k["rows-overflow"]) grid.dataset.overflow = "1";
-  grid.dataset.fit = k["image-fit"]; grid.dataset.fill = k["card-fill"];
+  grid.dataset.fit = k["image-fit"]; grid.dataset.fill = k["card-fill"]; grid.dataset.corner = cornerOf(k);
+  grid.classList.toggle("muted", !k["caption-year-accent"]);
   setVars(grid, {
     "--cols": k.columns, "--gap": k.gap + "px", "--hairline": k["hairline-width"] + "px",
     "--hairline-colour": k["hairline-colour"], "--active-border": k["active-border-colour"],
@@ -75,7 +80,7 @@ export async function mount(root, knobs = {}) {
     const img = it.src ? `<img src="${it.src}" alt="${it.name} ${it.year}" loading="lazy" decoding="async">` : "";
     return `<div class="card" data-i="${i}" tabindex="0">${img}
       <svg class="hairline" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <span class="caption"><span class="name">${it.name}</span><span class="year">${it.year}</span></span></div>`;
+      <span class="caption"><span class="name">${it.name || k["caption-name"]}</span><span class="year">${it.year}</span></span></div>`;
   };
   grid.innerHTML = items.map((it, i) => cardHTML(it, i)).join("");
   host.appendChild(grid);
@@ -95,7 +100,7 @@ export async function mount(root, knobs = {}) {
       svg.setAttribute("viewBox", `-1 -1 ${w + 2} ${h + 2}`);
       svg.replaceChildren();
       const path = document.createElementNS(SVGNS, "path");
-      path.setAttribute("d", notchPath(w, h, nh, k["notch-corner"], swFit));
+      path.setAttribute("d", notchPath(w, h, nh, cornerOf(k), swFit));
       // presentation attributes cannot read CSS variables, so the paint goes on as style
       path.style.fill = k["card-fill"] === "page-colour" ? "var(--ground, transparent)"
         : k["card-fill"] === "tinted-plate" ? "var(--plate, transparent)" : "none";
@@ -120,25 +125,32 @@ export async function mount(root, knobs = {}) {
   const listeners = [];
   const on = (el, type, fn, opts) => { el.addEventListener(type, fn, opts); listeners.push([el, type, fn, opts]); };
 
-  if (k["active-by"] === "pointer-hover") cards.forEach(c => {
-    on(c, "pointerenter", () => setActive(+c.dataset.i));
-  });
-  if (k["active-by"] === "keyboard-focus") cards.forEach(c => on(c, "focus", () => setActive(+c.dataset.i)));
-  if (k["active-by"] === "tap" || coarsePointer) cards.forEach(c => on(c, "pointerdown", () => setActive(+c.dataset.i),
-    { passive: true }));
-  if (k["active-by"] === "scroll-position") {
-    const { ScrollTrigger } = await import(CDN.gsapPlugin("ScrollTrigger"));
-    const st = ScrollTrigger.create({ trigger: grid, onUpdate: (self) => {
-      const mid = innerHeight / 2;
-      let best = 0, bd = Infinity;
-      cards.forEach((c) => { const r = c.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid);
-        if (d < bd) { bd = d; best = +c.dataset.i; } });
-      setActive(best);
-    }});
-    listeners.push([null, "st", st]);
-  }
-  if (k["hover-lift"]) cards.forEach(c => on(c, "pointerenter", () => { c.style.transform = `translateY(${-k["hover-lift"]}px)`; }));
-  cards.forEach(c => on(c, "pointerleave", () => { c.style.transform = ""; }));
+  let wired = [];
+  const wire = async () => {
+    wired.forEach(([el, type, fn, opts]) => { if (el === null) fn.kill?.(); else el.removeEventListener(type, fn, opts); });
+    wired = []; listeners.length = 0;
+    if (k["active-by"] === "pointer-hover") cards.forEach(c => {
+      on(c, "pointerenter", () => setActive(+c.dataset.i));
+    });
+    if (k["active-by"] === "keyboard-focus") cards.forEach(c => on(c, "focus", () => setActive(+c.dataset.i)));
+    if (k["active-by"] === "tap" || coarsePointer) cards.forEach(c => on(c, "pointerdown", () => setActive(+c.dataset.i),
+      { passive: true }));
+    if (k["active-by"] === "scroll-position") {
+      const { ScrollTrigger } = await import(CDN.gsapPlugin("ScrollTrigger"));
+      const st = ScrollTrigger.create({ trigger: grid, onUpdate: (self) => {
+        const mid = innerHeight / 2;
+        let best = 0, bd = Infinity;
+        cards.forEach((c) => { const r = c.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid);
+          if (d < bd) { bd = d; best = +c.dataset.i; } });
+        setActive(best);
+      }});
+      listeners.push([null, "st", st]);
+    }
+    cards.forEach(c => on(c, "pointerenter", () => { if (k["hover-lift"]) c.style.transform = `translateY(${-k["hover-lift"]}px)`; }));
+    cards.forEach(c => on(c, "pointerleave", () => { c.style.transform = ""; }));
+    wired = listeners.slice();
+  };
+  await wire();
 
   const ro = new ResizeObserver(() => drawHairlines());
   ro.observe(grid);
@@ -157,13 +169,17 @@ export async function mount(root, knobs = {}) {
         "--active-width": k["active-border-width"] + "px", "--caption-size": k["caption-size"] + "px",
         "--card-ratio": k["card-ratio"], "--notch": k["notch-size"] + "px", "--lift": k["hover-lift"] + "px",
       });
-      grid.dataset.fit = k["image-fit"]; grid.dataset.fill = k["card-fill"];
-      cards.forEach(c => c.classList.toggle("muted", !k["caption-year-accent"]));
+      grid.dataset.fit = k["image-fit"]; grid.dataset.fill = k["card-fill"]; grid.dataset.corner = cornerOf(k);
+      grid.dataset.overflow = k["rows-overflow"] ? "1" : "";
+      grid.classList.toggle("muted", !k["caption-year-accent"]);
+      if ("caption-name" in next) grid.querySelectorAll(".card").forEach((c) => {
+        const it = items[+c.dataset.i]; c.querySelector(".name").textContent = it.name || k["caption-name"]; });
+      if ("active-by" in next) { setActive(-1); wire(); }
       drawHairlines();
     },
     destroy() {
       ro.disconnect(); removeEventListener("resize", onResize);
-      listeners.forEach(([el, type, fn, opts]) => { if (el === null) fn.kill?.(); else el.removeEventListener(type, fn, opts); });
+      wired.forEach(([el, type, fn, opts]) => { if (el === null) fn.kill?.(); else el.removeEventListener(type, fn, opts); });
       grid.remove();
     },
   };

@@ -48,3 +48,13 @@
 .notched-corner-card-grid .card .caption .name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .notched-corner-card-grid .card .caption .year { flex: none; }
 @media (max-width: 700px) { .notched-corner-card-grid .card .caption { font-size: calc(var(--caption-size, 11px) * .9); } }
+/* the caption always lives in the step: left for bottom-left, top for top-right (the picture gives way) */
+.notched-corner-card-grid[data-corner="bottom-left-step"] .card .caption { right: auto; left: 2px; }
+.notched-corner-card-grid[data-corner="top-right-step"] .card .caption { bottom: auto; top: 0; }
+.notched-corner-card-grid[data-corner="top-right-step"] .card img { inset: var(--notch-h, 0px) 0 0; }
+.notched-corner-card-grid[data-corner="none"] .card img { inset: 0; height: 100%; border-radius: 6px; }
+.notched-corner-card-grid[data-corner="none"] .card .caption { right: auto; left: 10px; bottom: 8px; height: auto;
+  padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--ground, #000) 82%, transparent); }
+.notched-corner-card-grid[data-fit="contain-padded"][data-corner="top-right-step"] .card img { inset: 22% 14% 12%; }
+.notched-corner-card-grid .card:focus-visible { outline: none; }
+.notched-corner-card-grid .card:focus-visible .hairline path { stroke: var(--active-border) !important; }

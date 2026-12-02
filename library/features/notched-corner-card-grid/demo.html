@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>notched-corner-card-grid - demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  /* "Retained": a lost-property registry on near-black. The grid is pure line work: card interiors are the
+     page's own colour (--ground), the hairline is the only thing that separates them, one card wears the accent. */
+  :root {
+    --ground: #0f0f0e; --plate: #1a1a18; --ink: #ecebe4; --dim: rgba(236,235,228,.56); --faint: rgba(236,235,228,.12);
+    --accent: #d2ff00;
+    --u: clamp(8px, 1.05vw, 18px);
+    --font-body: "Space Grotesk", system-ui, sans-serif;
+  }
+  html, body { min-height: 100%; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 var(--font-body);
+         -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .mono { font: 500 11px/1.3 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .07em; text-transform: uppercase; }
+  .dim { color: var(--dim); }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 0 calc(var(--u) * 3); }
+
+  header { display: flex; align-items: center; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.6) 0;
+           border-bottom: 1px solid var(--faint); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.03em; }
+  .brand svg { width: 22px; height: 22px; }
+  nav { display: flex; gap: calc(var(--u) * 2); flex: 1 1 auto; }
+  nav a { position: relative; font-size: 14px; color: var(--dim); transition: color .4s ease; }
+  nav a:hover, nav a[aria-current] { color: var(--ink); }
+  nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px; background: var(--accent);
+    transform: scaleX(0); transform-origin: right; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  nav a:hover::after { transform: scaleX(1); transform-origin: left; }
+
+  .intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: calc(var(--u) * 3);
+           padding: calc(var(--u) * 4) 0 calc(var(--u) * 3); align-items: end; }
+  h1 { margin: 0; font: 600 clamp(44px, 6.4vw, 112px)/.92 var(--font-body); letter-spacing: -.055em; }
+  h1 span { color: var(--dim); }
+  .lede { max-width: 34ch; margin: calc(var(--u) * 1.6) 0 0; color: var(--dim); font-size: 16px; }
+
+  /* the readout: whatever card is active, named in full */
+  .readout { max-width: 380px; border: 1px solid var(--faint); border-radius: 10px; padding: calc(var(--u) * 1.3); display: grid; gap: 10px;
+             min-height: 168px; align-content: start; }
+  .readout .row { display: flex; justify-content: space-between; gap: 12px; }
+  .readout .what { font: 600 clamp(22px, 2vw, 30px)/1.05 var(--font-body); letter-spacing: -.03em; min-height: 1.1em; }
+  .readout .yr { color: var(--accent); }
+  .readout dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
+  .readout dt { color: var(--dim); } .readout dd { margin: 0; }
+
+  /* the archive: the section crops the grid, so twelve cards read as a slice of a much bigger registry */
+  .archive { position: relative; overflow: hidden; height: min(78vh, 900px); border-block: 1px solid var(--faint);
+             --row-bleed: calc(var(--u) * 5); }
+  .archive .wrap { padding-block: 0; }
+  .archive::before, .archive::after { content: ""; position: absolute; left: 0; right: 0; height: 18%; z-index: 4;
+    pointer-events: none; }
+  .archive::before { top: 0; background: linear-gradient(var(--ground), transparent); }
+  .archive::after { bottom: 0; background: linear-gradient(transparent, var(--ground)); }
+  .archive .tag { position: absolute; z-index: 5; top: 14px; left: calc(var(--u) * 3); }
+  .archive .tag-r { left: auto; right: calc(var(--u) * 3); }
+  .notched-corner-card-grid .card { cursor: pointer; }
+  .notched-corner-card-grid .card .caption { text-transform: uppercase; }
+
+  footer { display: flex; justify-content: space-between; gap: 24px; padding: calc(var(--u) * 2) 0 calc(var(--u) * 3); }
+  .mode { position: fixed; left: 14px; bottom: 12px; z-index: 50; }
+
+  @media (max-width: 860px) {
+    .intro { grid-template-columns: 1fr; padding-top: calc(var(--u) * 5); }
+    header .mono { display: none; }
+    nav { display: none; }
+    .wrap { padding: 0 18px; }
+    .archive { height: 92vh; } .archive .tag { left: 18px; }
+    .archive .tag-r { right: 18px; top: auto; bottom: 14px; }
+    .readout { max-width: none; }
+    .mode { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M2 2h18v12h-6l-4 6H2z" stroke-linejoin="round"/></svg>Retained</a>
+    <nav><a href="#" aria-current="page">Registry</a><a href="#">Claims</a><a href="#">Hours</a><a href="#">Terms</a></nav>
+    <span class="mono dim">Lot 0412 · shelf C</span>
+  </header>
+  <section class="intro">
+    <div>
+      <p class="mono dim">Lost property · 2019 to now</p>
+      <h1>Things people<br><span>forgot to take home.</span></h1>
+      <p class="lede">Every object left at the studio is photographed, numbered and kept for ninety days. Find yours, name the year, and we will set it aside.</p>
+    </div>
+    <aside class="readout" aria-live="polite">
+      <div class="row mono dim"><span id="ro-no">No. --</span><span>Held item</span></div>
+      <div class="what" id="ro-what">Point at an object</div>
+      <dl class="mono">
+        <dt>Found</dt><dd id="ro-year" class="yr">----</dd>
+        <dt>Shelf</dt><dd id="ro-shelf">--</dd>
+        <dt>Held until</dt><dd id="ro-until">--</dd>
+      </dl>
+    </aside>
+  </section>
+</div>
+<section class="archive" aria-label="Registry">
+  <span class="tag mono dim">Registry / objects</span><span class="tag tag-r mono dim" id="count">--</span>
+  <div class="wrap" id="grid-host"></div>
+</section>
+<div class="wrap">
+  <footer class="mono dim"><span>Retained · a lost-property desk</span><span>Claims open weekdays, 10 to 4</span></footer>
+</div>
+<span class="mode mono dim" id="mode-note"></span>
+
+<script type="module">
+import { knobs, ready, cutouts, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+
+const host = document.getElementById("grid-host");
+const objs = await cutouts({ n: 28, seed: 4 });
+const SHELVES = ["A-1", "A-3", "B-2", "B-4", "C-1", "C-4", "D-2", "D-5"];
+const itemsFor = (n) => Array.from({ length: n }, (_, i) => {
+  const o = objs[i % objs.length];
+  return { src: o.src, name: o.name.replace(/\s+\d+$/, ""), year: 2019 + ((i * 5 + 3) % 8), shelf: SHELVES[(i * 3) % 8] };
+});
+
+let m = null, items = [];
+const STRUCTURE = new Set(["columns", "image-count-per-column", "*"]);
+const k = knobs("Notched card grid", {
+  columns: { value: 4, min: 1, max: 6, step: 1, unit: "cards" },
+  "rows-overflow": { value: true },
+  "card-ratio": { value: 1.25, min: 0.6, max: 2, step: 0.01, unit: "w:h" },
+  gap: { value: 12, min: 0, max: 48, step: 1, unit: "px" },
+  "hairline-colour": { value: "#4a4a4c", type: "color" },
+  "hairline-width": { value: 1, min: 0.75, max: 3, step: 0.05, unit: "px" },
+  "notch-size": { value: 46, min: 0, max: 96, step: 1, unit: "px" },
+  "notch-corner": { value: "bottom-right-step", options: ["bottom-right-step", "bottom-left-step", "top-right-step", "none"] },
+  "caption-name": { value: "" },
+  "caption-year-accent": { value: true },
+  "caption-size": { value: 11, min: 8, max: 18, step: 0.5, unit: "px" },
+  "active-by": { value: "pointer-hover", options: ["pointer-hover", "keyboard-focus", "scroll-position", "tap"] },
+  "active-border-colour": { value: "#d2ff00", type: "color" },
+  "active-border-width": { value: 1.5, min: 0.75, max: 4, step: 0.05, unit: "px" },
+  "card-fill": { value: "page-colour", options: ["page-colour", "transparent", "tinted-plate"] },
+  "image-fit": { value: "contain-padded", options: ["cover", "contain-padded", "duotone"] },
+  "hover-lift": { value: 0, min: 0, max: 16, step: 1, unit: "px" },
+  "image-count-per-column": { value: 3, min: 1, max: 6, step: 1, unit: "rows" },
+  "caption-on-hairline-only": { value: true },
+}, async (values, changed) => {
+  if (!m) return;
+  if (STRUCTURE.has(changed)) { await build(values); return; }
+  m.update({ [changed]: values[changed] });
+});
+
+// the page's name for every card wins unless caption-name is set, which labels them all alike
+const knobsFor = (v) => {
+  const n = v.columns * v["image-count-per-column"];
+  items = itemsFor(n).map(it => v["caption-name"] ? { ...it, name: "" } : it);
+  return { ...v, "caption-name": v["caption-name"] || "Object", items };
+};
+async function build(v) {
+  if (m) m.destroy();
+  m = await mount(host, knobsFor(v));
+  // rows-overflow: the grid starts above the section's top edge, so the first row is cut too
+  m.grid.style.marginTop = v["rows-overflow"] ? "" : "calc(var(--u) * 4)";
+  document.getElementById("count").textContent = `${items.length} of ${objs.length * 9} held`;
+  watch();
+}
+
+const ro = { no: document.getElementById("ro-no"), what: document.getElementById("ro-what"),
+  year: document.getElementById("ro-year"), shelf: document.getElementById("ro-shelf"), until: document.getElementById("ro-until") };
+let mo;
+function show(i) {
+  const it = items[i]; if (!it) return;
+  ro.no.textContent = "No. " + String(i + 1).padStart(3, "0");
+  ro.what.textContent = it.name || k.values["caption-name"];
+  ro.year.textContent = it.year; ro.shelf.textContent = it.shelf;
+  ro.until.textContent = `${["Mar", "Jun", "Sep", "Dec"][i % 4]} ${it.year + 1}`;
+}
+function watch() {
+  mo?.disconnect();
+  mo = new MutationObserver(() => { const a = m.grid.querySelector(".card.active"); if (a) show(+a.dataset.i); });
+  mo.observe(m.grid, { subtree: true, attributes: true, attributeFilter: ["class"] });
+}
+
+await build(k.values);
+await Promise.all([...host.querySelectorAll("img")].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+await document.fonts.ready;
+m.setActive(5);
+
+const note = document.getElementById("mode-note");
+note.textContent = reducedMotion ? "reduced motion: no entrance, no lift" : "active by " + k.values["active-by"].replace("-", " ");
+
+if (!reducedMotion) {
+  const G = await import(CDN.gsap); const gsap = G.gsap || G.default;
+  gsap.from("header > *", { y: -10, opacity: 0, duration: .9, ease: "power3.out", stagger: .05 });
+  gsap.from("h1, .lede, .intro .mono, .readout", { y: 26, opacity: 0, duration: 1.2, ease: "expo.out", stagger: .07 });
+  gsap.from(m.grid.querySelectorAll(".card"), { y: 40, opacity: 0, duration: 1.1, ease: "expo.out", stagger: { each: .035, from: "start" }, delay: .15 });
+}
+ready();
+</script>
+</body>
+</html>
