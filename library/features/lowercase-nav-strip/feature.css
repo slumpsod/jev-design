@@ -2,13 +2,13 @@
    The studied header was 56 design units tall with a 40px floor, inset max(16px, 7vw). */
 .nav-strip {
   position: absolute; left: var(--u-edge, max(16px, 7vw)); right: var(--u-edge, max(16px, 7vw));
-  top: calc(3.4 * var(--u, 1px)); z-index: 5;
+  top: calc(var(--nav-top, 41) * var(--u, 1px)); z-index: 5;
   display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u));
   min-height: max(40px, calc(56 * var(--u))); text-transform: lowercase;
 }
 .brand { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); font-weight: 500;
-  font-size: calc(24 * var(--u)); letter-spacing: -.04em; text-decoration: none; color: inherit; }
-.brand svg { width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+  font-size: calc(var(--nav-word, 36) * var(--u)); letter-spacing: -.05em; text-decoration: none; color: inherit; }
+.brand svg { width: calc(var(--nav-word, 36) * 1.45 * var(--u)); height: calc(var(--nav-word, 36) * 1.45 * var(--u)); }
 .strip-nav { display: flex; gap: calc(var(--nav-gap) * var(--u)); flex: 0 1 auto; }
 .strip-link { position: relative; color: inherit; text-decoration: none; font-size: calc(var(--nav-size) * var(--u));
   letter-spacing: var(--nav-track); padding: calc(6 * var(--u)) calc(2 * var(--u)); min-height: var(--nav-hit);

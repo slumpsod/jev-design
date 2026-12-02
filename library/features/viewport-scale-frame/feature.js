@@ -11,6 +11,7 @@ export const defaults = {
   "short-window-unit": "cap-at-1px",
   "type-floor": 13,
   "edge-inset": 16,
+  "edge-fraction": 0.07,              // page margin as a share of the artboard width (the studied frame: 7%)
   "icon-scale-min": 0.6,
   "icon-scale-max": 1.25,
   "safe-area-padding": true,
@@ -49,7 +50,9 @@ export async function mount(root, knobs = {}) {
     r.setProperty("--u", u.toFixed(5) + "px");
     r.setProperty("--aw", AW + "px");
     r.setProperty("--ah", AH + "px");
-    r.setProperty("--u-edge", `max(${k["edge-inset"]}px, calc(${AW * 0.035} * var(--u)))`);
+    // the page margin: a share of the artboard on a wide window; on a phone the narrow frame keeps a slim gutter
+    const edgeUnits = state.phone ? 24 : AW * k["edge-fraction"];
+    r.setProperty("--u-edge", `max(${k["edge-inset"]}px, calc(${edgeUnits} * var(--u)))`);
     r.setProperty("--u-type-min", `max(${k["type-floor"]}px, calc(26 * var(--u)))`);
     r.setProperty("--u-icon", `clamp(${k["icon-scale-min"]}, calc(var(--u) * 1.4), ${k["icon-scale-max"]})`);
     r.setProperty("--u-safe-top", k["safe-area-padding"] ? "env(safe-area-inset-top, 0px)" : "0px");

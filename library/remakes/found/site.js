@@ -79,7 +79,7 @@ const CONFIG = {
     wordmark: "keeps", glyph: "folder",
     links: ["home", "collection", "objects", "field notes", "the shelf", "stories", "colophon"],
     "link-size": 22, "link-tracking": -0.08, "link-gap": 32,
-    "current-section-mark": "strike-through", "strike-thickness": 0.06, "dim-unbuilt": true,
+    "current-section-mark": "strike-through", "strike-thickness": 0.06, "dim-unbuilt": false,
     "mode-radio": "two-options", "mode-labels": ["web", "hang"], "menu-icon": "full-screen-panel",
     "hide-links-under": 1100, "icon-size": 24, "hit-area": 40, "anchor-marks": true,
     hover: { mark: "strike-through", thickness: 0.06, "strike-colour": "inherit",
@@ -89,11 +89,11 @@ const CONFIG = {
     corner: "bottom-right", "font-size": 15, "line-height": 1.7, "colour": "rgba(255,255,255,0.7)",
     "keycap-background": "rgba(255,255,255,0.12)", "keycap-ring": "rgba(255,255,255,0.25)",
     "keycap-radius": 0.4, alignment: "right", "safe-area": true, "show-after": 0.8,
-    "hide-under": 700, "live-readouts": true, "pad-width": 3,
+    "hide-under": 700, "live-readouts": false, "pad-width": 3,
     lines: [
       { keys: ["Del", "Backspace"], text: "clear the silk" },
       { keys: ["Click"], text: "the spider pounces" },
-      { keys: ["drag"], text: "the grid drifts" },
+      { keys: ["the shelf"], text: "opens the drawer" },
     ],
     touch: [{ keys: ["tap"], text: "the spider ties on" }, { keys: ["drag"], text: "the grid drifts" }],
   },
@@ -169,14 +169,27 @@ mods.nav.el.addEventListener("mode-change", (e) => {
     : CONFIG.legend.lines });
 });
 
-// live readouts: the legend shows what the silk effect is actually doing
-mods.legend.update({
-  "live-readouts": true,
-  readouts: [
-    { label: "silk lines", get: () => String(mods.spider.state.threads) },
-    { label: "grid px", get: () => String(Math.round(mods.grid.state.x + mods.grid.state.y)) },
-  ],
+// "the shelf" opens the archive drawer over the field (Esc, or "home", closes it)
+const FRONT = ".keepsake-cluster, .radio-card, .pitch, .wcv-frame, .wcv-over-wrap, .scroll-nudge";
+let drawerOpen = false;
+const setDrawer = (open) => {
+  if (open === drawerOpen) return;
+  drawerOpen = open;
+  stage.classList.toggle("drawer-open", open);
+  mods.nav.state.links.forEach((a) => a.toggleAttribute("data-current", a.textContent === (open ? "the shelf" : "home")));
+  const d = reducedMotion ? 0 : 0.7;
+  gsap.to(".archive-grid", { autoAlpha: open ? 1 : 0, duration: d, ease: "expo.out" });
+  gsap.to(FRONT, { autoAlpha: open ? 0 : 1, y: open ? -10 : 0, duration: d * 0.8, ease: "expo.out", stagger: open ? 0 : 0.03 });
+};
+mods.nav.el.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest(".strip-link");
+  if (!a) return;
+  e.preventDefault();
+  setDrawer(a.textContent === "the shelf");
 });
+addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
+
+// the legend lists keys only, as on the studied page (no live counters)
 
 // =========================================================== one scroll system, then the entrance
 const lenis = (!reducedMotion) ? new Lenis({ lerp: 0.12, wheel: { easing: (t) => t }, duration: 1.1 }) : null;

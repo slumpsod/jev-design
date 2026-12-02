@@ -49,13 +49,12 @@ export async function mount(root, knobs = {}) {
       ${after} { content: ""; position: absolute; left: 0; right: 0; opacity: 0;
         transform: scaleX(.86); transition: opacity ${k["button-time"]}s ease, transform ${k["button-time"]}s ease;
         ${line} }
-      ${targets.map(t => t + ":hover").join(", ")}, ${targets.map(t => t + ":focus-visible").join(", ")} { }
       ${targets.map(t => t + ":hover::after").concat(targets.map(t => t + ":focus-visible::after")).join(", ")}
         { opacity: 1; transform: none; }
       ${current ? current + "::after { opacity: 1; transform: none; }" : ""}
       ${mark === "colour-swap" ? sel + " { color: " + k["strike-colour"] + "; }" : ""}
       ${k["tap-highlight"] ? "* { -webkit-tap-highlight-color: transparent; }" : ""}
-      ${sel}:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+      ${targets.map(t => t + ":focus-visible").join(", ")}, button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
       ${btn}
       @media (prefers-reduced-motion: reduce) { ${after} { transition: none; } }
     `;

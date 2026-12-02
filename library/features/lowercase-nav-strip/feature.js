@@ -21,6 +21,8 @@ export const defaults = {
   "safe-area": true,
   "hit-area": 40,
   "wordmark": "",
+  "top-inset": 41,                              // design units from the top edge to the row (the studied row centres ~69 units down)
+  "wordmark-size": 36,                          // design units
   "glyph": "folder",                            // folder | split-square | circle-half | none
   "anchor-marks": true,                         // mark links + the mark as cursor-effect anchors
   "anchor-attribute": "data-web-anchor",
@@ -28,7 +30,7 @@ export const defaults = {
 };
 
 const SVG = {
-  "folder": '<svg viewBox="0 0 24 24"><path d="M2 7.5h7l2 2.5h11v9.5H2z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  "folder": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 6.2a1.6 1.6 0 0 1 1.6-1.6h4.9l2.1 2.3h8.2a1.6 1.6 0 0 1 1.6 1.6v9.7a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6z M2.8 10h18.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   "split-square": '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v18" stroke="currentColor" stroke-width="1.6"/></svg>',
   "circle-half": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
   "none": "",
@@ -63,7 +65,7 @@ export async function mount(root, knobs = {}) {
       a.href = "#" + String(label).toLowerCase().replace(/\s+/g, "-");
       a.className = "strip-link";
       if (i === 0) a.setAttribute("data-current", "");      // the section you are in
-      if (k["dim-unbuilt"]) a.setAttribute("data-unbuilt", "");
+      if (k["dim-unbuilt"] && i !== 0) a.setAttribute("data-unbuilt", "");   // the current section is never dimmed
       state.links.push(a);
       nav.append(a);
     });
@@ -121,6 +123,8 @@ export async function mount(root, knobs = {}) {
   function apply() {
     const r = strip.style;
     r.setProperty("--nav-size", String(k["link-size"]));
+    r.setProperty("--nav-top", String(k["top-inset"]));
+    r.setProperty("--nav-word", String(k["wordmark-size"]));
     r.setProperty("--nav-track", k["link-tracking"] + "em");
     r.setProperty("--nav-gap", String(k["link-gap"]));
     r.setProperty("--nav-strike", k["strike-thickness"] + "em");
@@ -150,7 +154,7 @@ export async function mount(root, knobs = {}) {
     mediaStyle.textContent = `
       @media (max-width: ${k["hide-links-under"]}px) { .nav-strip .strip-nav { display: none; } }
       @media (prefers-reduced-motion: no-preference) { .nav-strip { transition: none; } }
-      @media (hover: none) and (pointer: coarse) { .nav-strip .mode-radio { ${GLASS()} } }
+      .nav-strip .mode-radio { ${GLASS()} padding: calc(4 * var(--u)); }
     `;
   }
   apply();

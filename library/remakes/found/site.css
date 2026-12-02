@@ -26,7 +26,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 .stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
 
 /* ---------- layer stack (the studied page: content 1, grid 2, cursor canvas 60, pill 72, modal 95) ---- */
-.archive-grid { z-index: 2; opacity: .58; }
+.archive-grid { z-index: 2; opacity: 0; visibility: hidden; }
+/* the archive is a drawer: the field stays one clean blue until "the shelf" opens it (site.js, GSAP) */
 .keepsake-cluster { z-index: 3; }
 .radio-card { z-index: 4; }
 .nav-strip { z-index: 5; }
@@ -68,8 +69,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 .pitch-w2 { display: inline-block; }
 
 .scroll-nudge {
-  position: absolute; left: 47.4vw; top: 77.2dvh; margin: 0;
-  font-size: calc(34 * var(--u)); color: var(--ink);
+  position: absolute; left: calc(50% - 8 * var(--u)); top: 72dvh; margin: 0;
+  width: calc(16 * var(--u)); height: calc(90 * var(--u)); color: var(--ink);
   animation: nudge 2.6s cubic-bezier(.4, 0, .2, 1) infinite;
 }
 @keyframes nudge { 0%, 100% { transform: translateY(-6%); } 50% { transform: translateY(8%); } }
@@ -79,7 +80,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
   .pitch-heading { top: 52dvh; font-size: calc(96 * var(--u)); }
   .pitch-line { top: 66dvh; }
   .scroll-nudge { display: none; }
-  .archive-grid { opacity: .34; }
 }
 @media (max-height: 560px) {
   .pitch-heading { top: 30dvh; }
