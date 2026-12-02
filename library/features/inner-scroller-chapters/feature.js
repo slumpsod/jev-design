@@ -18,19 +18,18 @@
 import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "chapter-count": 5,
   "scroller-inset-top": 72,             // px; 80px at the desktop breakpoint (set in the feature CSS)
   "chapter-fit": "per-chapter",         // per-chapter: a chapter taller than the screen scrolls inside before the
                                         //   next handoff (or mark one data-chapter-fit="tall") | one-viewport
   "handoff-duration": 0.9,
   "handoff-easing": "power3.out",
   "panel-enter": "slide-up",            // | fade-only | wipe-in | scale-up
-  "hero-wipe": "inset-open",            // | inset-close | none
+  "hero-wipe": "wipe-from-left",        // | wipe-from-bottom | iris | none
   "hero-wipe-edge": 60,                 // percent the inset edge travels before the last hard uncover
   "wheel-sensitivity": 1,
   "chevron-affordance": true,
   "chevron-hit-area": 56,
-  "chevron-position": "bottom-centre",
+  "chevron-position": "bottom-centre",  // | bottom-left | bottom-right
   "busy-lock": true,
   "reverse-on-up": true,
   "step-keys": ["ArrowDown/PageDown next", "ArrowUp/PageUp previous", "Enter on the focused chevron"],
@@ -40,7 +39,6 @@ export const defaults = {
   "preload-next": true,
   "overscroll-contain": true,
   "scrollbar-visible": false,
-  "touch-step": "both",
   "park-other-scenes": true,
   "reduced-motion": "instant-swap",
   "phone-chapter-fit": "allow-overflow",
@@ -89,7 +87,9 @@ export async function mount(root, knobs = {}) {
 
   // ---- the step control at the bottom edge: furniture and control at once
   let chevron = null;
-  if (k["chevron-affordance"]) {
+  function makeChevron() {
+    if (!k["chevron-affordance"]) { chevron?.remove(); chevron = null; return; }
+    if (chevron) { chevron.dataset.at = k["chevron-position"]; chevron.style.setProperty("--hit", k["chevron-hit-area"] + "px"); return; }
     chevron = document.createElement("button");
     chevron.className = "inner-scroller-chapters-chevron";
     chevron.type = "button";
@@ -98,8 +98,10 @@ export async function mount(root, knobs = {}) {
       + `fill="none" stroke="currentColor" stroke-width="1.3"/></svg>`;
     host.appendChild(chevron);
     chevron.style.setProperty("--hit", k["chevron-hit-area"] + "px");
-    chevron.style.touchAction = "pan-y";
+    chevron.dataset.at = k["chevron-position"];
+    chevron.addEventListener("click", () => goTo(state.index + 1));
   }
+  makeChevron();
 
   // ---- geometry. A chapter is a screen (sticky, one viewport) or tall (its own content height, scrolled through
   //      inside the box before the next handoff). Chapters keep their flow space, so tops add up.
@@ -146,7 +148,7 @@ export async function mount(root, knobs = {}) {
     }
     if (now - accT > 220) acc = 0;                     // a pause starts a new gesture
     accT = now; acc += d;
-    if (Math.abs(acc) >= k["step-threshold"]) { const s = Math.sign(acc); acc = 0; goTo(i + s); }
+    if (Math.abs(acc) >= k["step-threshold"]) { const s = Math.sign(acc); acc = 0; if (s > 0 || k["reverse-on-up"]) goTo(i + s); }
   };
   const onTouchStart = (e) => { feed.touch = { y: e.touches[0].clientY }; };
   const onTouchMove = (e) => {
@@ -238,7 +240,7 @@ export async function mount(root, knobs = {}) {
     });
     if (!settled) return;
     document.body.dataset.chapter = String(state.index);
-    chapters.forEach((c, i) => c.setAttribute("aria-hidden", i === state.index ? "false" : "true"));
+    chapters.forEach((c, i) => { if (stepped) c.inert = i !== state.index; });      // what is not on stage cannot be tabbed into
     if (k["announce-chapter"] && state.live) state.live.textContent = chapters[state.index]?.dataset.chapterName
       || chapters[state.index]?.getAttribute("aria-label") || `chapter ${state.index + 1}`;
     if (chevron) chevron.style.opacity = state.index >= chapters.length - 1 ? "0" : "";
@@ -275,8 +277,6 @@ export async function mount(root, knobs = {}) {
     goTo(state.index + step);
   };
   window.addEventListener("keydown", onKey);
-  const onChevron = () => goTo(state.index + 1);
-  chevron?.addEventListener("click", onChevron);
   const onResize = () => { layout(); const [a, b] = range(state.index); target = cur = clamp(cur, a, b); box.scrollTop = cur; };
   addEventListener("resize", onResize);
 
@@ -327,8 +327,7 @@ export async function mount(root, knobs = {}) {
     update(next) {
       Object.assign(k, next);
       box.style.setProperty("--inset-top", k["scroller-inset-top"] + "px");
-      if (chevron) chevron.style.setProperty("--hit", k["chevron-hit-area"] + "px");
-      if (k["chevron-affordance"] && !chevron) { /* rebuilt on remount */ }
+      makeChevron(); box.style.overscrollBehaviorY = k["overscroll-contain"] ? "contain" : ""; box.style.scrollbarWidth = k["scrollbar-visible"] ? "" : "none"; box.toggleAttribute("data-opaque", !!k["opaque-panels"]); onResize(); heroClip(heroAmount());
     },
     destroy() {
       cancelAnimationFrame(raf);

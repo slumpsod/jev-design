@@ -37,11 +37,6 @@ how: |
   and set keyboard paths - arrow keys and PageDown mapped to the same step function as
   the chevron - because a box with a hidden scrollbar is otherwise unreachable.
 knobs:
-  - name: chapter-count
-    type: number
-    default: 5
-    range: [2, 12]
-    effect: how many staged screens the page holds; each chapter is at least one viewport of content
   - name: scroller-inset-top
     type: number
     default: 72
@@ -71,11 +66,9 @@ knobs:
     effect: how the incoming chapter arrives (yPercent 100 to 0 is the studied case)
   - name: hero-wipe
     type: enum
-    options: [wipe-from-left, wipe-from-bottom, iris, none]
-    default: wipe-from-left
-    effect: how the sticky hero gives the first chapter away - its clip edge eaten from the left
-      edge travelling right (wipe-from-left), from the bottom edge travelling up (wipe-from-bottom),
-      an inset iris (iris) - or none, where the hero simply stops being drawn
+    options: ["wipe-from-left", "wipe-from-bottom", "iris", "none"]
+    default: "wipe-from-left"
+    effect: "how the pinned hero is uncovered"
   - name: hero-wipe-edge
     type: number
     default: 60
@@ -99,9 +92,10 @@ knobs:
     unit: px
     effect: the invisible button around the chevron, since a 14px glyph is not a tap target
   - name: chevron-position
-    type: string
-    default: bottom-centre, above the safe-area inset
-    effect: where the step control sits; a bottom-right corner keeps it clear of a centred hero
+    type: enum
+    options: ["bottom-centre", "bottom-left", "bottom-right"]
+    default: "bottom-centre"
+    effect: "where the step control sits"
   - name: busy-lock
     type: bool
     default: true
@@ -138,11 +132,6 @@ knobs:
     type: bool
     default: false
     effect: hide the native scrollbar by design; if a design wants a visible one, it is a deliberate knob, not an accident
-  - name: touch-step
-    type: enum
-    options: [drag-through, tap-chevron, both]
-    default: both
-    effect: on touch, a vertical drag inside the box moves it and the chevron jumps a chapter; both are offered
   - name: park-other-scenes
     type: bool
     default: true
@@ -191,4 +180,4 @@ fallbacks:
   no_webgl: unchanged - this is DOM layout and one clip-path; the hero under the wipe becomes a still image or a text panel
 seen_in: [newmix]
 related: [smooth-scroll-lerp, clip-path-wipe-reveal, shared-progress-colour-sync, scroll-visibility-render-gate, pinned-corner-chrome, low-power-capability-gate]
-status: described
+status: demo

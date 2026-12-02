@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>shared-progress-colour-sync: Windowsill, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { background: var(--bg, #bfe3ff); color: var(--ink, #12304a); overflow: hidden; }
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; height: 100svh; min-height: 520px; overflow: clip; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.time { position: absolute; left: 0; right: 0; top: 15svh; margin: 0; text-align: center; font: 400 clamp(110px, 25vw, 440px)/.8 var(--font-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.sill { position: absolute; left: 0; right: 0; bottom: 0; height: 22svh; background: color-mix(in oklab, var(--ink), var(--bg) 82%); border-top: 1px solid var(--line); }
+.objs { position: absolute; left: 50%; translate: -50% 0; bottom: 13svh; width: min(88vw, 1300px); display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
+.objs img { max-width: 16vw; max-height: 30svh; flex: none; /* the shadow is the sundial: it swings with the number */ filter: drop-shadow(calc((.5 - var(--sync-p)) * 150px) calc(8px + (1 - 4 * var(--sync-p) * (1 - var(--sync-p))) * 16px) 8px rgba(10, 8, 30, .42)); }
+.bar, .foot { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); display: flex; justify-content: space-between; gap: 20px; } .bar { top: 24px; } .foot { bottom: 24px; align-items: center; }
+input { -webkit-appearance: none; appearance: none; width: min(44vw, 560px); height: 44px; background: none; margin: 0; cursor: ew-resize; } input::-webkit-slider-runnable-track { height: 2px; background: currentColor; } input::-moz-range-track { height: 2px; background: currentColor; } input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); margin-top: -12px; } input::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--ink); }
+input:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+@media (max-width: 700px) { .time { top: 20svh; } .objs { width: 96vw; } .objs img { max-width: 30vw; max-height: 22svh; } .objs img:nth-child(n+4) { display: none; } .bar span:last-child, .foot span { display: none; } .foot input { width: 100%; } }
+</style>
+</head>
+<body>
+<main><canvas aria-hidden="true"></canvas><p class="time" aria-hidden="true">06:00</p><div class="sill"></div><div class="objs"></div><div class="bar"><span>Windowsill, facing south</span><span>Drag the day along</span></div><div class="foot"><input type="range" min="0" max="1000" value="180" aria-label="Time of day"><span data-say></span></div></main>
+<script type="module">
+import { knobs, fonts, cutouts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+for (const c of await cutouts({ ids: ["mantel_clock_01", "lemon", "vintage_lighter", "rubber_duck_toy", "camera_01"] })) { const i = new Image(); i.src = c.src; i.alt = ""; document.querySelector(".objs").append(i); }
+const DAY = [["#f7b9a1", "#3a1533", 0], ["#ffe08a", "#5a2a08", .14], ["#bfe3ff", "#0d2f52", .34], ["#d8f0ff", "#0d2f52", .52], ["#ffb45c", "#4a1206", .72], ["#c2456e", "#2a0626", .82], ["#10163a", "#ffe9c0", 1]], TWO = [["#d8f0ff", "#0d2f52"], ["#10163a", "#ffe9c0"]];
+const K = knobs("Shared progress colour sync", {
+  "progress-owner": { value: "manual", options: ["manual", "scroll"] }, "palette": { value: "whole-day", options: ["whole-day", "day-and-night"] }, "interpolation-space": { value: "perceptual", options: ["perceptual", "linear", "srgb"] }, "easing": { value: "none", options: ["none", "smooth", "hold"] }, "mid-cross-guard": { value: "hold-contrast", options: ["hold-contrast", "none"] }, "contrast-floor": { value: 4.5, min: 1, max: 12, step: 0.1 }, "line-strength": { value: 0.38, min: 0, max: 1, step: 0.01 }, "follow": { value: 0.25, min: 0, max: 3, step: 0.05, unit: "s" }, "snap-ends": { value: 0.01, min: 0, max: 0.2, step: 0.005 }, "also-drive": { value: "colour-plus-geometry", options: ["colour-plus-geometry", "colour-only"] }, "reduced-motion-mode": { value: "follow-progress", options: ["instant-cut", "follow-progress"] },
+}, v => sync.update(opt(v)));
+const opt = v => ({ ...v, stops: v.palette === "day-and-night" ? TWO : DAY, consumers: ["css-vars"] });
+const sync = await mount(document.documentElement, opt(K.values));
+const main = document.querySelector("main"), cv = document.querySelector("canvas"), x = cv.getContext("2d"), time = document.querySelector(".time"), range = document.querySelector("input"), say = document.querySelector("[data-say]");
+const stars = Array.from({ length: 150 }, (_, i) => [Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, Math.abs(Math.sin(i * 311.7) * 23421.6) % .72, .6 + (i % 5) * .35]); let W = 0, H = 0, cur = null;
+new ResizeObserver(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); if (cur) paint(cur); }).observe(cv);
+const WORDS = ["first light", "breakfast", "the good hours", "lunch, probably", "long shadows", "lamps on", "goodnight"];
+/* the canvas listens to the very write that moved the page, so sun, sky, type and shadows change in one frame */
+function paint({ p, ink }) { cur = { p, ink }; const m = Math.round((6 + p * 16.5) * 60 / 5) * 5; time.textContent = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; say.textContent = WORDS[Math.min(6, Math.floor(p * 6.99))]; range.setAttribute("aria-valuetext", `${time.textContent}, ${say.textContent}`);
+  x.clearRect(0, 0, W, H); const n = Math.max(0, (p - .8) / .2); if (n > 0) { x.fillStyle = ink; for (const s of stars) { x.globalAlpha = n; x.beginPath(); x.arc(s[0] * W, s[1] * H, s[2], 0, 7); x.fill(); } x.globalAlpha = 1; }
+  const a = Math.PI * (1.06 - Math.min(1, p / .86) * 1.12), sx = W / 2 + Math.cos(a) * W * .44, sy = H * .78 - Math.sin(a) * H * .62, r = Math.min(W, H) * .085; x.fillStyle = p < .1 || p > .68 ? "#ff6a3c" : "#fff3b8"; x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill(); if (p > .82) { const q = (p - .82) / .18, mx = W * .8, my = H * (.9 - .72 * q); x.fillStyle = "#ffe9c0"; x.beginPath(); x.arc(mx, my, r * .7, 0, 7); x.fill(); } }
+sync.onWrite(paint);
+let v = .18, touched = false; const set = n => { v = Math.max(0, Math.min(1, n)); range.value = v * 1000; sync.set(v); };
+range.addEventListener("input", () => { touched = true; set(range.value / 1000); });
+let on = null; main.addEventListener("pointerdown", e => { if (e.target === range || e.button) return; touched = true; on = { x: e.clientX, v }; main.setPointerCapture(e.pointerId); }); main.addEventListener("pointermove", e => { if (on) set(on.v + (e.clientX - on.x) / W * 1.1); }); main.addEventListener("pointerup", () => { on = null; }); main.addEventListener("pointercancel", () => { on = null; });
+main.addEventListener("wheel", e => { touched = true; set(v + e.deltaY / 4000); }, { passive: true });
+set(.04); if (!reducedMotion) { const t0 = performance.now(), go = now => { if (touched) return; const t = Math.min(1, (now - t0) / 2600); set(.04 + .7 * (1 - (1 - t) ** 3)); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); } else set(.74);
+window.demo = sync;
+ready();
+</script>
+</body>
+</html>

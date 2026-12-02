@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>inner-scroller-chapters: Going Down, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #f4c542; color: #1b1a17; overflow: hidden; height: 100%; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+.bar { position: fixed; inset: 0 0 auto; height: var(--barh, 72px); z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(16px, 2.4vw, 40px); background: #1b1a17; color: #f4efe2; } .bar b { font: 700 24px/1 var(--font-display); }
+@media (min-width: 1024px) { .bar { height: max(var(--barh, 72px), 80px); } }
+.lift { display: flex; gap: 6px; } .lift button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #6a655a; background: none; color: inherit; font: 600 17px/1 var(--font-body); cursor: pointer; transition: background .3s, color .3s, border-color .3s; } .lift button[aria-current="true"] { background: #f4c542; color: #1b1a17; border-color: #f4c542; } .lift button:focus-visible { outline: 2px solid #f4c542; outline-offset: 3px; }
+.hero { position: fixed; inset: var(--barh, 72px) 0 0; z-index: 20; background: #f4c542; pointer-events: none; overflow: clip; } @media (min-width: 1024px) { .hero { top: max(var(--barh, 72px), 80px); } }
+.hero h1 { position: absolute; left: clamp(16px, 2.2vw, 36px); bottom: 5vh; margin: 0; font: 700 clamp(92px, 21vw, 380px)/.78 var(--font-display); letter-spacing: -.035em; } .hero p { position: absolute; left: clamp(16px, 2.4vw, 40px); top: 4vh; margin: 0; max-width: 23em; } .hero img { position: absolute; right: 4vw; top: 3vh; width: min(34vw, 62vh); rotate: 8deg; filter: drop-shadow(0 30px 26px rgba(90, 60, 0, .4)); }
+.ch { --ink: var(--i); --chapter-bg: var(--g); background: var(--g); color: var(--i); } .fl { position: relative; height: 100%; overflow: clip; } .fl h2 { position: absolute; margin: 0; left: clamp(16px, 2.4vw, 40px); top: 3vh; font: 700 clamp(58px, 10.6vw, 190px)/.84 var(--font-display); letter-spacing: -.03em; word-spacing: .05em; } .fl .big { position: absolute; right: 6vw; bottom: 3vh; max-width: 62vw; max-height: 66vh; filter: drop-shadow(0 34px 26px rgba(0, 0, 0, .34)); } .fl p { position: absolute; left: clamp(16px, 2.4vw, 40px); bottom: 5vh; margin: 0; max-width: 19em; } .fl .n { position: absolute; right: clamp(16px, 2.4vw, 40px); top: 3vh; font-weight: 600; }
+.list { padding: 3vh clamp(16px, 2.4vw, 40px) 14vh; } .list h2 { margin: 0 0 6vh; font: 700 clamp(58px, 10.6vw, 190px)/.84 var(--font-display); letter-spacing: -.03em; } .list ul { list-style: none; margin: 0; padding: 0; } .list li { display: grid; grid-template-columns: 180px 1fr auto; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid currentColor; font: 700 clamp(26px, 3.4vw, 58px)/1 var(--font-display); } .list img { width: 150px; height: 120px; object-fit: contain; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .25)); } .list small { font: 500 clamp(16px, 1.25vw, 20px)/1.2 var(--font-body); }
+@media (max-width: 700px) { .bar b { font-size: 20px; } .lift button { width: 38px; height: 44px; border-radius: 22px; } .hero img { width: 78vw; top: 22vh; right: 8vw; } .fl .big { max-width: 86vw; right: 7vw; bottom: 22vh; max-height: 44vh; } .fl .n { display: none; } .list li { grid-template-columns: 84px 1fr; gap: 14px; } .list img { width: 84px; height: 80px; } .list small { grid-column: 2; } .fl p { bottom: 12vh; } }
+</style>
+</head>
+<body>
+<header class="bar"><b>Pell &amp; Daughters</b><nav class="lift" aria-label="Floors"></nav></header>
+<div class="hero" data-chapter-hero><p>Five floors of second-hand things, and a lift that has opinions about the order you see them in.</p><img data-c="alarm_clock_01" alt="An alarm clock"><h1>Going<br>down</h1></div>
+<section class="ch" data-chapter data-chapter-name="Street" style="--g:#f4c542;--i:#1b1a17"></section>
+<section class="ch" data-chapter data-chapter-name="Fourth floor, things that make a noise" style="--g:#e2412e;--i:#fff1dc"><div class="fl"><h2>Things that<br>make a noise</h2><span class="n">Fourth floor</span><img class="big" data-c="boombox" alt="A boombox"><p>You may play anything. You may not play that song.</p></div></section>
+<section class="ch" data-chapter data-chapter-name="Third floor, counted" style="--g:#f4efe2;--i:#1b1a17"><div class="list"><h2>Everything else,<br>counted</h2><ul data-list></ul></div></section>
+<section class="ch" data-chapter data-chapter-name="Second floor, looking glass" style="--g:#1f4fd8;--i:#e8f0ff"><div class="fl"><h2>Things for<br>looking</h2><span class="n">Second floor</span><img class="big" data-c="binoculars" alt="A pair of binoculars"><p>Try them at the window. The pigeons are used to it.</p></div></section>
+<section class="ch" data-chapter data-chapter-name="Basement" style="--g:#a9d3bd;--i:#1b1a17"><div class="fl"><h2>Things we<br>keep back</h2><span class="n">Basement</span><img class="big" data-c="seadogs_compass" alt="A ship's compass"><p>Ask. The answer depends on who is asking.</p></div></section>
+<script type="module">
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const list = document.querySelector("[data-list]"), L = [["classic_laptop", "Laptop", "1, boots slowly"], ["rubber_duck_toy", "Duck", "14, one talks"], ["vintage_stapler", "Stapler", "3, no staples"], ["mantel_clock_01", "Mantel clock", "6, none agree"], ["croissant", "Croissant", "1, not for sale"], ["gamepad", "Controller", "9"], ["magnifying_glass_01", "Magnifier", "2"]];
+list.innerHTML = L.map(([id, n, s]) => `<li><img data-c="${id}" alt=""><span>${n}</span><small>${s}</small></li>`).join("");
+const im = [...document.querySelectorAll("[data-c]")], cuts = await cutouts({ ids: im.map(i => i.dataset.c) }); im.forEach((e, i) => { e.src = cuts[i].src; }); await Promise.all(im.map(e => e.decode().catch(() => {})));
+const K = knobs("Inner scroller chapters", {
+  "panel-enter": { value: "slide-up", options: ["slide-up", "fade-only", "wipe-in", "scale-up"] }, "hero-wipe": { value: "wipe-from-bottom", options: ["wipe-from-left", "wipe-from-bottom", "iris", "none"] }, "hero-wipe-edge": { value: 60, min: 0, max: 100, step: 1, unit: "%" }, "handoff-duration": { value: 0.95, min: 0.2, max: 2.5, step: 0.05, unit: "s" }, "handoff-easing": { value: "power3.out", options: ["power3.out", "power2.inOut", "expo.inOut", "back.out(1.2)", "none"] }, "wheel-sensitivity": { value: 1, min: 0.2, max: 3, step: 0.1 }, "step-threshold": { value: 40, min: 5, max: 200, step: 5, unit: "px" }, "glide": { value: 9, min: 2, max: 30, step: 0.5 }, "busy-lock": { value: true }, "reverse-on-up": { value: true }, "scroller-inset-top": { value: 72, min: 56, max: 140, step: 1, unit: "px" }, "chapter-fit": { value: "per-chapter", options: ["per-chapter", "one-viewport"] }, "chevron-affordance": { value: true }, "chevron-hit-area": { value: 56, min: 44, max: 96, step: 2, unit: "px" }, "chevron-position": { value: "bottom-centre", options: ["bottom-centre", "bottom-left", "bottom-right"] }, "opaque-panels": { value: true }, "overscroll-contain": { value: true }, "scrollbar-visible": { value: false },
+}, v => { bar(v); api.update(v); });
+const bar = v => document.documentElement.style.setProperty("--barh", v["scroller-inset-top"] + "px"); bar(K.values);
+const api = await mount(document.body, { ...K.values, "park-other-scenes": false });
+const lift = document.querySelector(".lift"), names = ["S", "4", "3", "2", "B"]; names.forEach((n, i) => { const b = document.createElement("button"); b.textContent = n; b.setAttribute("aria-label", api.chapters[i].dataset.chapterName); b.addEventListener("click", () => api.goTo(i)); lift.append(b); });
+const mark = () => [...lift.children].forEach((b, i) => b.setAttribute("aria-current", String(i === api.index()))); mark(); document.addEventListener("jev:chapter", mark);
+const line = () => document.body.style.setProperty("--line", getComputedStyle(api.chapters[api.index()]).color); line(); document.addEventListener("jev:chapter", line);
+window.demo = api;
+ready();
+</script>
+</body>
+</html>
