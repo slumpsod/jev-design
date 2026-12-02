@@ -115,6 +115,7 @@ export const MODELS = {
   bust: "models/marble_bust_01/marble_bust_01_1k.gltf", camera: "models/Camera_01/Camera_01_1k.gltf",
   cat: "models/concrete_cat_statue/concrete_cat_statue_1k.gltf", duck: "models/rubber_duck_toy/rubber_duck_toy_1k.gltf",
   horse: "models/horse_statue_01/horse_statue_01_1k.gltf", apple: "models/food_apple_01/food_apple_01_1k.gltf",
+  tape: "models/medical_tape/medical_tape_1k.gltf",
 };
 
 // Type pairings that read as premium. Fontshare (free for commercial use, loaded from their CDN) and Google Fonts.

@@ -17,10 +17,10 @@ const CONFIG = {
   },
   // hero-visual + cursor
   ribbon: {
-    "head-scale": 4.2, "ribbon-half-width": 1.55, "frame-length": 2.6, "frame-caption": true,
+    "head-scale": 4.2, "ribbon-half-width": 1.25, "frame-length": 2.3, "frame-caption": true,
     "curve-type": "centripetal", "curve-tension": 0.5, "de-kink-threshold": 90, "sample-count": 96,
-    "draw-throttle": 16, "world-height": 12, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
-    "head-start": "left-of-centre", "wheel-pays-out": true, "restart-on-press": true, "stop-on-leave": true,
+    "draw-throttle": 16, "world-height": 17, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
+    "head-start": "left-of-centre", "wheel-pays-out": true, "restart-on-press": false, "stop-on-leave": true,
     "swap-on-click": true, "swap-debounce": 200, "repeat-by-click-side": "left-wide-right-tight",
   },
   // loader
@@ -55,7 +55,7 @@ const CONFIG = {
     "open-time": 0.4, "content-delay": 0.15, "rows": 13,
     "dot-size": 4, "dot-colours": "#d74848", "dot-colour-dev": "#4242dd", "blink-period": 1.2,
     "row-hover": "difference-wipe", "page-dim": true, "close-button-tilt": true,
-    "open-by-keyboard": true, "hide-rule-under": 0, "edge-inset": 20,
+    "open-by-keyboard": true, "hide-rule-under": 0, "edge-inset": 20, "rule-lift": 26,
     "row-meta": "// {meta}",
   },
   // hover on the rows
@@ -167,5 +167,5 @@ async function boot() {
 }
 
 // the kit's ready() tells the checker the page is mounted; on any failure the page still reports itself
-boot().then(() => { window.__remake = true; return true; })
+boot().then((r) => { window.__remake = r; return true; })
   .catch((e) => { console.error("remake did not finish mounting:", (e && e.stack) || e); window.__demoReady = true; });

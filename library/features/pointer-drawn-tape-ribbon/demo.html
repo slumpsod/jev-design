@@ -2,59 +2,132 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pointer-drawn-tape-ribbon &mdash; demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pointer-drawn tape ribbon — demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --field: #cbcbcb; --ink: #0b0b0b; --mono: ui-monospace, "JetBrains Mono", monospace; }
-  html, body { height: 100%; }
-  body { margin: 0; background: var(--field); color: var(--ink);
-    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
+  /* a print-room floor: flat warm grey, near-black ink, the only colour is in the frames */
+  :root { --field: #cbcbcb; --ink: #0d0d0d; --dim: rgba(13,13,13,.56); --hair: rgba(13,13,13,.22);
+    --pad: clamp(16px, 1.8vw, 28px); --mono: "JetBrains Mono", ui-monospace, monospace; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: var(--field); color: var(--ink); font-family: var(--font-body, system-ui);
+    -webkit-font-smoothing: antialiased; }
   .stage { position: fixed; inset: 0; }
-  .meta { position: fixed; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .75; z-index: 5; }
-  .meta.tl { top: 16px; left: 16px; } .meta.tr { top: 16px; right: 16px; text-align: right; font-family: var(--mono); }
-  .foot { position: fixed; left: 16px; right: 16px; bottom: 18px; display: flex; justify-content: space-between;
-    font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 500; z-index: 5; pointer-events: none; }
+  .corner { position: fixed; z-index: 5; pointer-events: none; }
+  .tl { top: var(--pad); left: var(--pad); display: grid; gap: 14px; }
+  .mark { display: flex; align-items: center; gap: 10px; font: 600 12px/1 var(--font-body); letter-spacing: .22em; text-transform: uppercase; }
+  .mark svg { width: 34px; height: 34px; }
+  .pitch { margin: 0; max-width: 24ch; font-size: 15px; line-height: 1.5; }
+  .tr { top: var(--pad); right: var(--pad); width: 230px; font: 500 11px/1.75 var(--mono); }
+  .tr dl { margin: 0; display: grid; grid-template-columns: auto 1fr auto; column-gap: 10px; align-items: center; }
+  .tr dt { font-family: var(--font-body); font-weight: 600; font-size: 12px; }
+  .tr dd { margin: 0; text-align: right; color: var(--dim); }
+  .tr .rule { height: 1px; background: var(--hair); }
+  .tr .on { color: var(--ink); }
+  .foot { position: fixed; z-index: 5; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) * .6);
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4vw; pointer-events: none; }
+  .foot span { font: 500 clamp(2.6rem, 6.2vw, 5.4rem)/.9 var(--font-display); letter-spacing: -.02em; text-transform: uppercase; }
+  .foot i { display: block; height: 6px; background: var(--ink); transform-origin: left; }
+  .hint { position: fixed; z-index: 5; left: 50%; top: var(--pad); transform: translateX(-50%); font: 500 11px/1 var(--mono);
+    letter-spacing: .12em; text-transform: uppercase; color: var(--dim); pointer-events: none; }
+  @media (max-width: 650px) { .tr, .hint { display: none; } .foot span { font-size: 2.2rem; } .foot i { height: 4px; } }
 </style>
 </head>
 <body>
 <div class="stage" id="stage"></div>
-<p class="meta tl">Maker &mdash; a spool pays out a printed film of frames</p>
-<p class="meta tr" id="hud">Points</p>
-<div class="foot"><span>PRINT</span><span>CODE</span></div>
+<div class="corner tl">
+  <div class="mark"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="17" r="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Spool &amp; Press</div>
+  <p class="pitch">A roll of tape pays out a printed reel of work wherever the pointer goes.</p>
+</div>
+<div class="corner tr" aria-live="off">
+  <dl>
+    <dt>Points</dt><i class="rule"></i><dd id="pts">000000</dd>
+    <dt>FPS</dt><i class="rule"></i><dd id="fps">000000</dd>
+    <dt>Orbit</dt><i class="rule"></i><dd id="orb">[Tab]</dd>
+    <dt>Rewind</dt><i class="rule"></i><dd id="rew">[Space]</dd>
+  </dl>
+</div>
+<p class="hint">Move to draw · wheel to pay out · click to reprint</p>
+<div class="foot"><span>Draw</span><i></i><span>Print</span></div>
+
 <script type="module">
-import { knobs, ready, photos } from "../../demo-kit/kit.js";
+import { knobs, ready, photos, fonts, CDN, reducedMotion } from "../../demo-kit/kit.js";
 import * as F from "./feature.js";
-const hud = document.getElementById("hud");
+fonts("grotesk");
+const pad = (n) => String(n).padStart(6, "0");
+const $ = (id) => document.getElementById(id);
 let h = null;
 const k = knobs("Pointer-drawn tape ribbon", {
-  "head-scale":          { value: 4.2, min: 1, max: 12, step: .1 },
-  "ribbon-half-width":   { value: 2, min: .5, max: 6, step: .1, unit: "world units" },
-  "frame-length":        { value: 1.5, min: .5, max: 4, step: .1 },
-  "sample-count":        { value: 64, min: 16, max: 256, step: 1 },
-  "draw-throttle":       { value: 16, min: 8, max: 100, step: 1, unit: "ms" },
-  "curve-tension":       { value: .5, min: .1, max: 1, step: .05 },
-  "de-kink-threshold":   { value: 90, min: 30, max: 150, step: 1, unit: "deg" },
-  "world-height":        { value: 12, min: 6, max: 24, step: .5 },
-  "cast-shadow":         { value: true },
-  "wheel-pays-out":      { value: true },
-  "swap-on-click":       { value: true },
-  "repeat-by-click-side":{ value: "left-wide-right-tight", options: ["left-wide-right-tight","fixed","random"] },
-  "curve-type":          { value: "centripetal", options: ["centripetal","catmullrom","cardinal"] },
-  "head-start":          { value: "left-of-centre", options: ["left-of-centre","centre","right-of-centre"] },
-}, (v) => { if (h) h.update(v); });
-async function boot() {
-  const stage = document.getElementById("stage");
-  const pics = await photos({ n: 12, category: "tech", tone: "mid", w: 900, h: 640, seed: 3 });
-  const more = await photos({ n: 8, category: "architecture", tone: "dark", w: 900, h: 640, seed: 7 });
-  const src = [...pics, ...more].map(p => p.src).filter((s, i, a) => a.indexOf(s) === i);
-  window.ribbon = h = await F.mount(stage, {
-    "frame-images": src,
-    "stats-hook": (s) => { hud.textContent = `Points ${String(s.points).padStart(6,"0")}  FPS ${String(s.fps).padStart(6,"0")}`; },
+  "roll-model":        { value: "tape", options: ["tape", "procedural"] },
+  "roll-tint":         { value: "#9c9a96", type: "color" },
+  "head-scale":        { value: 4.2, min: 1, max: 12, step: 0.1, unit: "world units" },
+  "cast-shadow":       { value: true },
+  "shadow-strength":   { value: 0.22, min: 0, max: 0.6, step: 0.01 },
+  "ribbon-half-width": { value: 1.55, min: 0.5, max: 4, step: 0.05, unit: "world units" },
+  "frame-length":      { value: 2.6, min: 0.8, max: 6, step: 0.1, unit: "world units" },
+  "frame-style":       { value: "card", options: ["card", "film"] },
+  "frame-caption":     { value: true },
+  "curve-type":        { value: "centripetal", options: ["centripetal", "catmullrom", "chordal"] },
+  "curve-tension":     { value: 0.5, min: 0.1, max: 1, step: 0.05 },
+  "de-kink-threshold": { value: 90, min: 30, max: 150, step: 1, unit: "deg" },
+  "sample-count":      { value: 96, min: 24, max: 300, step: 1 },
+  "draw-throttle":     { value: 16, min: 8, max: 100, step: 1, unit: "ms" },
+  "min-step":          { value: 0.18, min: 0.08, max: 0.6, step: 0.01, unit: "world units" },
+  "min-turn-radius":   { value: 2, min: 0.5, max: 6, step: 0.1, unit: "world units" },
+  "max-points":        { value: 600, min: 100, max: 1500, step: 10 },
+  "bank":              { value: 2.2, min: 0, max: 6, step: 0.1 },
+  "max-bank":          { value: 82, min: 0, max: 90, step: 1, unit: "deg" },
+  "lift":              { value: 0.6, min: 0, max: 3, step: 0.05, unit: "world units" },
+  "floor-clamp":       { value: true },
+  "camera-pitch":      { value: 44, min: 15, max: 85, step: 1, unit: "deg" },
+  "camera-fov":        { value: 32, min: 15, max: 70, step: 1, unit: "deg" },
+  "world-height":      { value: 15, min: 6, max: 30, step: 0.5, unit: "world units" },
+  "intro-path":        { value: true },
+  "head-start":        { value: "left-of-centre", options: ["left-of-centre", "centre", "right-of-centre"] },
+  "restart-on-press":  { value: false },
+  "stop-on-leave":     { value: true },
+  "wheel-pays-out":    { value: true },
+  "swap-on-click":     { value: true },
+  "swap-debounce":     { value: 200, min: 0, max: 600, step: 10, unit: "ms" },
+  "repeat-by-click-side": { value: "left-wide-right-tight", options: ["left-wide-right-tight", "fixed", "random"] },
+  "mode":              { value: "live", options: ["live", "pre-drawn"] },
+}, (v, changed) => {
+  if (!h) return;
+  if (changed === "mode" || changed === "intro-path" || changed === "*") return remount();
+  h.update({ [changed]: v[changed] });
+});
+
+let frames = [];
+async function remount() {
+  if (h) h.destroy();
+  window.ribbon = h = await F.mount($("stage"), {
+    ...k.values, "frame-images": frames,
+    "stats-hook": (s) => {
+      $("pts").textContent = pad(s.points); $("fps").textContent = pad(s.fps);
+      $("orb").textContent = s.orbiting ? "On [Tab]" : "Off [Tab]"; $("orb").classList.toggle("on", s.orbiting);
+      $("rew").textContent = s.rewinding ? "Winding [Space]" : "[Space]"; $("rew").classList.toggle("on", s.rewinding);
+    },
   });
 }
-boot().then(() => ready());
+
+async function boot() {
+  // project frames: studio and work-desk pictures from the tagged catalogue, one per "project"
+  const [a, b] = await Promise.all([
+    photos({ n: 8, category: "tech", w: 900, h: 620, seed: 3 }),
+    photos({ n: 6, category: "architecture", w: 900, h: 620, seed: 8 }),
+  ]);
+  frames = [...a, ...b].map(p => p.src).filter((s, i, l) => l.indexOf(s) === i).slice(0, 12);
+  await remount();
+  if (!reducedMotion) {
+    const G = await import(CDN.gsap); const gsap = G.gsap || G.default;
+    gsap.from(".foot span", { yPercent: 110, opacity: 0, duration: 1.1, ease: "expo.out", stagger: 0.08 });
+    gsap.from(".foot i", { scaleX: 0, duration: 1.2, ease: "expo.inOut", delay: 0.15 });
+    gsap.from([".tl", ".tr", ".hint"], { opacity: 0, y: -8, duration: 0.8, ease: "power3.out", stagger: 0.06, delay: 0.3 });
+  }
+}
+boot().then(ready, (e) => { console.error(e); ready(); });
 </script>
 </body>
 </html>

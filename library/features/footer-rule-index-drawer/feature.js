@@ -28,6 +28,7 @@ export const defaults = {
   "open-by-keyboard": true,         // Enter opens it too
   "hide-rule-under": 0,             // 0 keeps the rule on phones (the template recommends keeping it, see notes)
   "edge-inset": 16,                 // px the rule sits in from both page edges
+  "rule-lift": 0,                   // px the rule's hit area sits above the page foot (level it with edge words)
 };
 
 export async function mount(root, knobs = {}) {
@@ -86,6 +87,7 @@ export async function mount(root, knobs = {}) {
     s.setProperty("--dot-size", k["dot-size"] + "px");
     s.setProperty("--blink", k["blink-period"] + "s");
     s.setProperty("--inset", k["edge-inset"] + "px");
+    s.setProperty("--rule-lift", k["rule-lift"] + "px");
     rule.style.height = k["rule-hit-area"] + "px";
     rule.classList.toggle("footer-rule-hidden", innerWidth < k["hide-rule-under"]);
     panel.dataset.height = k["panel-height"];
