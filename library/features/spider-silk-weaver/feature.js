@@ -1,15 +1,17 @@
 // library/features/spider-silk-weaver/feature.js
 // Our own retelling of found's cursor spider (library/sources/sites/found.yaml - study only; none of
-// its code, photos or copy is used). The sprite, the routing maths and the knob names are this library's
-// own; the sprite is drawn in code, so the module ships no images and no WebGL.
-// No third-party library: a 2d canvas only (needs: none in the YAML).
+// its code, photos or copy is used). The spider, the routing maths and the knob names are this library's own.
+// sprite "3d" (default): an articulated jumping spider modelled in code and rendered by three.js into a small
+// offscreen canvas (./spider3d.js), stamped onto the 2D silk layer each frame; "drawn": the flat 2D sprite (also
+// the no-WebGL fallback); or an image url.
 import { reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+import { createSpider3D } from "./spider3d.js";
 
 export const defaults = {                     // every knob in the YAML, same names
   "anchor-every": 120, "snap-distance": 70, "max-threads": 140, "thread-life": 90,
   "silk-colour": "#ece8ff", "silk-alpha": 0.6, "silk-thickness": 1, "slack": 1.7,
   "spider-size": 1.63, "spider-speed": 760,
-  "sprite": "drawn spider + drawn idle head (or paste an image url here)",
+  "sprite": "3d",                     // 3d | drawn | an image url
   "anchor-attribute": "data-web-anchor", "off-limit-attribute": "data-no-spider",
   "collision": "glyph-and-photo-masks", "show-web": true, "jump-on-click": true,
   "clear-on-delete": true, "sleep-after": 8, "nudge-images": false, "catch-fly": false,
@@ -237,7 +239,7 @@ function route(a, b, skip) {
 function reroute(t) { t.pts = route(t.a, t.b, t.target); }
 
 /* =========================================================================== sprites, drawn in code (no photos from the source site) */
-let body1 = null, body2 = null, idle = null, fly = null, customSprite = null;
+let body1 = null, body2 = null, idle = null, fly = null, customSprite = null, s3d = null, s3dSpeed = 0;
 function spiderSprite(idleHead, step) {       /* step 0 | 1 = the mirrored halves, so legs alternate */
   const S = K["spider-size"], side = Math.ceil(104 * S);
   const c = document.createElement("canvas");
@@ -376,8 +378,13 @@ function tie(j) {                              /* one sticky line from the spide
 }
 function onKnob(name) {
   if (name === "anchor-attribute" || name === "off-limit-attribute" || name === "collision") scanAnchors();
-  else if (name === "sprite") { applySpriteSpec(); buildSprites(); }
-  else if (name === "spider-size") buildSprites();
+  else if (name === "sprite" || name === "spider-size") {
+    applySpriteSpec(); buildSprites();
+    if (s3d && (name === "spider-size" || K["sprite"] !== "3d")) { s3d.dispose(); s3d = null; }
+    if (K["sprite"] === "3d" && !s3d) {            /* the modelled spider is built on demand and rebuilt at a new size */
+      createSpider3D({ size: 112 * K["spider-size"], dpr: DPR }).then(x => { s3d = x; }).catch(() => {});
+    }
+  }
   else if (name === "show-web") { if (!K["show-web"]) threads.length = 0; }
   else if (name === "max-threads" && threads.length > K["max-threads"]) threads.splice(0, threads.length - K["max-threads"]);
 }
@@ -521,6 +528,29 @@ function drawSpider(dt) {
     spider.head = Math.atan2(p.y - p.y0, p.x - p.x0);
     if (u >= 1) spider.pounce = null;
   }
+  if (s3d && K["sprite"] === "3d") {                  /* the modelled spider: legs step with the distance walked */
+    const moving = Math.min(1, Math.hypot(spider.x - (spider.px ?? spider.x), spider.y - (spider.py ?? spider.y)) / Math.max(1e-3, dt) / 260);
+    s3dSpeed += (moving - s3dSpeed) * Math.min(1, dt * 8);
+    spider.px = spider.x; spider.py = spider.y;
+    const side = 112 * K["spider-size"];
+    const c = s3d.render({ phase: spider.stepPhase / 4, speed: spider.pounce ? 0.2 : s3dSpeed, asleep: spider.asleep,
+      crouch: spider.pounce ? 1 : 0 });
+    cx.save();
+    cx.translate(spider.x, spider.y + 6 * K["spider-size"]);      /* a soft shadow under the body */
+    cx.rotate(spider.head + Math.PI / 2);
+    const sh = cx.createRadialGradient(0, 4, 2, 0, 4, side * 0.3);
+    sh.addColorStop(0, "rgba(0,0,20,.32)"); sh.addColorStop(1, "rgba(0,0,20,0)");
+    cx.fillStyle = sh; cx.beginPath(); cx.ellipse(0, 4, side * 0.22, side * 0.3, 0, 0, 7); cx.fill();
+    cx.restore();
+    cx.save();
+    cx.translate(spider.x, spider.y);
+    cx.rotate(spider.head + Math.PI / 2);             /* the model faces up its canvas; heading 0 is +x */
+    if (spider.caught > 0) cx.scale(1 + spider.caught * .12, 1 + spider.caught * .12);
+    cx.drawImage(c, -side / 2, -side / 2, side, side);
+    cx.restore();
+    if (spider.caught > 0) spider.caught = Math.max(0, spider.caught - dt * 2);
+    return;
+  }
   const spr = spider.asleep ? idle
     : (customSprite ? { c: customSprite, side: 96 * K["spider-size"] }
       : (Math.floor(spider.stepPhase) % 2 ? body2 : body1));
@@ -611,6 +641,7 @@ function frame() {
   fit();
   await Promise.all([...stage.querySelectorAll("img")].map(im => im.decode().catch(() => null)));
   scanAnchors(); buildSprites(); applySpriteSpec();
+  if (K["sprite"] === "3d") s3d = await createSpider3D({ size: 112 * K["spider-size"], dpr: DPR }).catch(() => null);
   spider.x = innerWidth / 2; spider.y = innerHeight * 0.6;
   let bookie = 0;
   if (reducedMotion) {                                  // fallback in the YAML: no silk, no walking
@@ -635,6 +666,7 @@ function frame() {
       running = false; clearTimeout(rafId); clearTimeout(rzT); clearInterval(bookie);
       cleanup.forEach(f => f());
       canvas.remove();
+      if (s3d) s3d.dispose();
     },
     state, values: K,
   };

@@ -71,6 +71,14 @@ knobs:
     type: bool
     default: true
     effect: the word never breaks, so the two copies stay in register on any width
+  - name: fit-width
+    type: number
+    default: 0
+    range: [0, 1]
+    unit: share of the window width
+    effect: 0 leaves the size alone; otherwise both copies shrink together (never grow) until the word is
+      at most this share of the window, measured with the loaded face on every resize - the phone case,
+      where an artboard-sized wordmark runs off both edges
   - name: ghost-colour
     type: color
     default: transparent

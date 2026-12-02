@@ -11,6 +11,7 @@ export const defaults = {
   "font-size": 350, "line-height": 240,   // design units; multiply by the page's --u
   "tracking": -0.1, "indent": -0.1, "weight": 400,
   "nowrap": true,
+  "fit-width": 0,                   // 0 = off; else the word shrinks to at most this share of the window width
   "ghost-colour": "transparent", "upper-layer-colour": "#ffffff",
   "pointer-events": false, "aria-hidden-upper": true,
   "layer-order": "weave",           // weave | under-canvas-only | over-canvas-only
@@ -94,7 +95,23 @@ export async function mount(root, knobs = {}) {
     position();
   }
 
+  let fit = 1;
+  function fitWord() {                             // a narrow window: shrink both layers together until the word fits
+    const share = +k["fit-width"] || 0;
+    let f = 1;
+    if (share > 0) {
+      const rg = document.createRange(); rg.selectNodeContents(frame);
+      const w = rg.getBoundingClientRect().width / fit;          // the word's natural width
+      if (w > 0) f = Math.min(1, share * innerWidth / w);
+    }
+    if (Math.abs(f - fit) > 0.002) {
+      fit = f;
+      frame.style.setProperty("--wcv-fit", f.toFixed(4)); over.style.setProperty("--wcv-fit", f.toFixed(4));
+    }
+  }
+
   function position() {                            // the upper copy must land on the lower one exactly
+    fitWord();
     const a = frame.getBoundingClientRect(), s = stage.getBoundingClientRect();
     over.style.left = (a.left - s.left) + "px";
     over.style.top = (a.top - s.top) + "px";
@@ -102,6 +119,7 @@ export async function mount(root, knobs = {}) {
   }
 
   apply();
+  if (document.fonts) document.fonts.ready.then(() => position());
   const bound = [];
   const ro = new ResizeObserver(() => position());
   ro.observe(frame);

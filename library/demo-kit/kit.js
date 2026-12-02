@@ -118,6 +118,26 @@ export const MODELS = {
   tape: "models/medical_tape/medical_tape_1k.gltf",
 };
 
+// Cut-out objects (transparent WebP renders of CC0 Poly Haven photoscans, library/assets/cutouts/manifest.json,
+// made by tools/render_cutouts.py). Pick by tag; deterministic for a seed. -> [{ src, id, name, tags, w, h, source }]
+//   const [laptop] = await cutouts({ tags: ["laptop"] });
+let _cutouts;
+export async function cutouts({ n = 6, tags = [], ids = [], seed = 1 } = {}) {
+  if (!_cutouts) {
+    try { _cutouts = await (await fetch(new URL("../assets/cutouts/manifest.json", import.meta.url))).json(); }
+    catch { _cutouts = []; }
+  }
+  const want = new Set(tags.map(t => t.toLowerCase()));
+  let pool = ids.length ? ids.map(id => _cutouts.find(c => c.id === id)).filter(Boolean)
+    : _cutouts.filter(c => !want.size || c.tags.some(t => want.has(t)));
+  if (!ids.length) {
+    let s = seed * 9301 + 49297;
+    const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    pool = pool.map(c => [rnd(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  }
+  return pool.slice(0, n).map(c => ({ ...c, src: asset(c.file) }));
+}
+
 // Type pairings that read as premium. Fontshare (free for commercial use, loaded from their CDN) and Google Fonts.
 // fonts("editorial") adds the <link> and returns { display, body } font-family strings.
 export const FONT_PAIRS = {

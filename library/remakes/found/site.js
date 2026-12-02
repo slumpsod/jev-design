@@ -2,7 +2,7 @@
 // Every effect is a library feature module, imported from library/features/<id>/feature.js and mounted with the
 // knob values in CONFIG, on the template one-screen-wordmark-cabinet. One Lenis + GSAP system for the page.
 // Served over http (tools/check_demo.py, or the library server on :8770): modules don't load from file://.
-import { CDN, photos, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { CDN, photos, cutouts, ready, reducedMotion } from "../../demo-kit/kit.js";
 import * as M_viewport_scale_frame from "../../features/viewport-scale-frame/feature.js";
 import * as M_split_wordmark_canvas_weave from "../../features/split-wordmark-canvas-weave/feature.js";
 import * as M_scattered_keepsake_cluster from "../../features/scattered-keepsake-cluster/feature.js";
@@ -32,27 +32,36 @@ const CONFIG = {
     "font-size": 350, "line-height": 240, tracking: -0.1, indent: -0.1,
     weight: 500, nowrap: true, "ghost-colour": "transparent", "upper-layer-colour": "#ffffff",
     "layer-order": "weave", "pointer-events": false, "aria-hidden-upper": true, "anchor-word": true,
+    "fit-width": 0.9,              // a phone: the word shrinks to the window instead of running off both edges
   },
   cursor: {                      // features/spider-silk-weaver, on the cursor slot (the silk mode of the pill)
     "anchor-every": 120, "snap-distance": 70, "max-threads": 140, "thread-life": 90,
     "silk-colour": "#eef0ff", "silk-alpha": 0.6, "silk-thickness": 1, slack: 1.7,
-    "spider-size": 2.3, "spider-speed": 760,
+    "spider-size": matchMedia("(max-aspect-ratio: 1/1)").matches ? 1.5 : 2.3, "spider-speed": 760,
     "collision": "glyph-and-photo-masks", "show-web": true, "jump-on-click": true,
     "clear-on-delete": true, "sleep-after": 8, "nudge-images": false, "catch-fly": false,
     "intro-delay": 0, "intro-tie": "nearest", "hang-to-edge": true,
   },
   keepsakes: {                   // features/scattered-keepsake-cluster, on the hero-visual slot
-    count: 5, tilt: 0, width: 280, "gap-band": 30, parallax: 14,
-    "annotations": "handwritten", "annotation-colour": "#101010", "glass-cards": true,
-    "annotation-font": 'Caveat, "Segoe Script", cursive',
+    count: 4, tilt: 0, width: 280, "gap-band": 30, parallax: 14,
+    "annotations": "handwritten", "annotation-colour": "#16130f", "glass-cards": true,
+    "annotation-font": 'Caveat, "Segoe Script", cursive', shadow: 0.42, "hover-lift": 10, float: 4,
     "drop-outer-on-short": true, "nudge-on-touch": false, "click-opens-card": true,
+    // cut-out objects (kit cutouts(): CC0 Poly Haven photoscans) placed where the studied page puts its four
+    // keepsakes, at its sizes in design units; notes written on the objects
     pieces: [
-      { x: 8.4,  y: 26.2, w: 250, rot: -3, note: "two forks, one grudge", dark: true },
-      { x: 85.2, y: 26.4, w: 235, rot:  2, note: "it stopped for no one", dark: false },
-      { x: 66.5, y: 61.3, w: 291, kind: "card", title: "read me till it frays",
-        body: "the page I have handled the most", note: "offcut, kept anyway" },
-      { x: 43.6, y: 85.5, w: 205, rot: -2, note: "sign it before you sell it", date: "1948-2026" },
-      { x: 87.2, y: 74.5, w: 150, rot: -3, note: "cold from the shed", dark: false },
+      { id: "lightbulb_led", x: 12.2, y: 27.5, w: 150, rot: -16, kind: "cutout",
+        note: "bright idea, never used", "note-at": [50, 36], "note-rot": -8,
+        phone: { x: 5, y: 13, w: 150, rot: -12 } },
+      { id: "classic_laptop", x: 76.2, y: 29.5, w: 280, rot: 7, kind: "cutout", glass: [50, 54, 9],
+        note: "the first one that was mine", "note-at": [44, 30], "note-rot": -9, dark: true,
+        phone: { x: 47, y: 11.5, w: 290, rot: 6 } },
+      { id: "portable_cassette_player", x: 67.8, y: 61.2, w: 255, rot: -11, kind: "cutout", glass: [44, 58, -5],
+        note: "side b only", "note-at": [36, 22], "note-rot": -4, dark: true,
+        phone: { hide: true } },
+      { id: "baseball_01", x: 45.6, y: 86.5, w: 165, rot: 8, kind: "cutout",
+        note: "home run, '98", "note-at": [50, 42], "note-rot": -12,
+        phone: { x: 66, y: 77, w: 150, rot: 10 } },
     ],
   },
   grid: {                        // features/inertia-drag-archive-grid, on the gallery slot
@@ -112,19 +121,14 @@ const mods = {};
 mods.scale = await M_viewport_scale_frame.mount(stage, CONFIG.scale);
 
 // ---------------------------------------------------------------- our own photos, picked from the kit catalogue
-const keepPics = await photos({ n: 6, category: "object",
-  tags: ["book", "dreamcatcher", "skateboard", "tricycle", "camera", "clock", "guitar", "wagon", "forks", "mug"],
-  seed: 4, w: 620, h: 430 });
 const cellPics = await photos({ n: 16, category: "object", seed: 9, w: 520, h: 520 });
 const cardArt  = await photos({ n: 4,  category: "object", seed: 15, w: 520, h: 385 });
 
-const cfgPieces = CONFIG.keepsakes.pieces;
-cfgPieces.forEach((p, i) => {
-  const pic = keepPics[i];
-  if (p.kind !== "card" && pic) { p.src = pic.src; p.alt = pic.subject; }
-  if (p.note && p.date) p.note = `${p.note}  ${p.date}`;
+const objects = await cutouts({ ids: CONFIG.keepsakes.pieces.map(p => p.id) });
+CONFIG.keepsakes.pieces.forEach((p) => {
+  const c = objects.find(o => o.id === p.id);
+  if (c) { p.src = c.src; p.alt = c.name; }
 });
-CONFIG.keepsakes.pieces = cfgPieces;
 
 CONFIG.radio["art-images"] = cardArt.map(a => a.src);
 

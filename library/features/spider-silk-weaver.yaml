@@ -4,7 +4,7 @@ category: cursor
 slots: [cursor]
 trigger: mouse
 what: >-
-  A photographic jumping spider hangs from a silk line under the pointer and strings
+  A modelled jumping spider (three.js, articulated legs) hangs from a silk line under the pointer and strings
   sticky threads between the page's own words and photographs: a new thread every
   stretch of pointer travel, snapping to whatever marked element is close, a pounce on
   click, and the whole web cleared with Backspace.
@@ -108,9 +108,12 @@ knobs:
     unit: px-per-second
     effect: how fast the spider walks to its new anchor
   - name: sprite
-    type: image-list
-    default: one top-down spider photo and one idle head photo
-    effect: the body (sliced and mirrored for stepping legs) and the resting head
+    type: enum-or-url
+    options: [3d, drawn]
+    default: 3d
+    effect: "3d: an articulated jumping spider modelled in code and rendered by three.js (spider3d.js) into a
+      small offscreen canvas each frame, legs stepping with the distance walked; drawn: the flat 2D sprite (also
+      the fallback without WebGL); or an image url, sliced and mirrored for stepping legs"
   - name: anchor-attribute
     type: string
     default: data-web-anchor
@@ -166,14 +169,21 @@ knobs:
       throws a line across the page so a fresh load reads as a web (the demo default), while "nearest"
       keeps the spider sitting over whatever it is already on - right for a composition whose whole
       screen is one wordmark
-needs: []
+  - name: hang-to-edge
+    type: boolean
+    default: false
+    effect: the suspension line runs straight up to the top edge of the viewport instead of to a marked
+      element above the pointer; right for a page whose upper band is empty, like the found remake
+needs:
+  - {lib: three.js, licence: MIT, use: install}
 cost: medium
 fallbacks:
   reduced_motion: no threads and no walking; the studied build drops the mode entirely and returns
     the default cursor. The demo clears the canvas, returns the default cursor and says so in the legend.
   touch: pointer events still drive it on drag; the studied build skips the pounce for touch and pen and
     vibrates instead - the demo ties a line at the tap and calls navigator.vibrate(30) there.
-  no_webgl: unaffected - plain 2d canvas; the demo uses no WebGL/WebGPU at all, and the feature lists no libraries.
+  no_webgl: the modelled spider needs WebGL; without it createSpider3D returns null and the flat drawn sprite
+    is used, so the silk and the walking are unchanged.
   narrow screens: glyph boxes are dense, so the bend search usually finds no clean route and the
     silk crosses ink; the effect still reads because the anchor lines and the knot dots stay visible.
 notes: >-

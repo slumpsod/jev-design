@@ -76,9 +76,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 @keyframes nudge { 0%, 100% { transform: translateY(-6%); } 50% { transform: translateY(8%); } }
 
 /* phone (portrait) and short windows: the composition restacks, the studied rules re-declared */
-@media (max-aspect-ratio: 1/1) {
-  .pitch-heading { top: 52dvh; font-size: calc(96 * var(--u)); }
-  .pitch-line { top: 66dvh; }
+@media (max-aspect-ratio: 1/1) {      /* a phone: objects up top, the word, the pitch, then the dial and one object */
+  .pitch-heading { top: 55dvh; font-size: calc(96 * var(--u)); line-height: calc(92 * var(--u)); white-space: normal; }
+  .pitch-line { top: 72dvh; white-space: normal; }
+  .radio-card { top: 77dvh !important; left: var(--u-edge, 16px) !important; }   /* the module places it by inline style */
   .scroll-nudge { display: none; }
 }
 @media (max-height: 560px) {
