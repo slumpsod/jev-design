@@ -21,6 +21,8 @@ export const defaults = {
   "alt-text": "a hairline route diagram",
   "layer-order": "behind-copy",       // | over-copy | alone-in-block
   "pause-when-hidden": true,
+  "turn-marks": 6,                    // numbered ticks along the route that light as the playhead passes them
+  "start-line": true,                 // a short chequered start/finish bar across the route at its start
 };
 
 export async function mount(root, knobs = {}) {
@@ -63,6 +65,40 @@ export async function mount(root, knobs = {}) {
   const ghost = hair.cloneNode(); ghost.setAttribute("class", "route-ghost"); svg.insertBefore(ghost, hair);
   const marker = document.createElementNS(NS, "circle");
   marker.setAttribute("r", U * 0.006); marker.setAttribute("class", "marker"); svg.appendChild(marker);
+  // numbered turn marks and the start bar: a technical drawing's furniture, placed along the route itself
+  const marks = [];
+  const furniture = () => {
+    marks.splice(0).forEach(m => m.g.remove());
+    const L = hair.getTotalLength(), n = Math.max(0, Math.round(k["turn-marks"] || 0));
+    for (let i = 1; i <= n; i++) {
+      const at = i / (n + 1), p = hair.getPointAtLength(L * at), q = hair.getPointAtLength(Math.min(L, L * at + 2));
+      const nx = -(q.y - p.y), ny = q.x - p.x, nl = Math.hypot(nx, ny) || 1;
+      const ox = nx / nl, oy = ny / nl, g = document.createElementNS(NS, "g");
+      g.setAttribute("class", "turn");
+      const tick = document.createElementNS(NS, "line");
+      tick.setAttribute("x1", p.x - ox * U * 0.012); tick.setAttribute("y1", p.y - oy * U * 0.012);
+      tick.setAttribute("x2", p.x + ox * U * 0.03); tick.setAttribute("y2", p.y + oy * U * 0.03);
+      const num = document.createElementNS(NS, "text");
+      num.setAttribute("x", p.x + ox * U * 0.055); num.setAttribute("y", p.y + oy * U * 0.055);
+      num.setAttribute("text-anchor", "middle"); num.setAttribute("dominant-baseline", "central");
+      num.textContent = String(i).padStart(2, "0");
+      g.append(tick, num); svg.insertBefore(g, marker); marks.push({ g, at });
+    }
+    if (k["start-line"]) {
+      const p = hair.getPointAtLength(0), q = hair.getPointAtLength(2);
+      const a = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + 90;
+      const g = document.createElementNS(NS, "g"); g.setAttribute("class", "start");
+      g.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${a})`);
+      const c = U * 0.007;
+      for (let r = 0; r < 2; r++) for (let j = -3; j < 3; j++) {
+        const sq = document.createElementNS(NS, "rect");
+        sq.setAttribute("x", j * c); sq.setAttribute("y", (r - 1) * c); sq.setAttribute("width", c); sq.setAttribute("height", c);
+        if ((r + j) % 2 === 0) sq.setAttribute("class", "on");
+        g.appendChild(sq);
+      }
+      svg.insertBefore(g, marker); marks.push({ g, at: 0 });
+    }
+  };
   if (k["scene-text"]) {
     const label = document.createElementNS(NS, "text");
     label.setAttribute("x", U * 0.06); label.setAttribute("y", U * 0.94);
@@ -70,6 +106,7 @@ export async function mount(root, knobs = {}) {
     svg.appendChild(label);
   }
   block.appendChild(svg);
+  furniture();
 
   const len = hair.getTotalLength();
   hair.style.strokeDasharray = `${len}`;
@@ -80,6 +117,7 @@ export async function mount(root, knobs = {}) {
     const pt = hair.getPointAtLength(len * t);
     marker.setAttribute("cx", pt.x); marker.setAttribute("cy", pt.y);
     svg.style.setProperty("--playhead", t.toFixed(3));
+    for (const m of marks) m.g.classList.toggle("is-passed", t >= m.at - 0.001);
     if (k["live-colour-input"]) svg.style.setProperty("--route-colour", k["live-colour-input"]);
     svg.style.setProperty("--route-weight", String(k["live-weight-input"]));
   };
@@ -109,6 +147,7 @@ export async function mount(root, knobs = {}) {
     svg,
     update(next) {
       Object.assign(k, next);
+      if ("turn-marks" in next || "start-line" in next) furniture();
       svg.style.setProperty("--route-weight", String(k["live-weight-input"]));
       if (k["live-colour-input"]) svg.style.setProperty("--route-colour", k["live-colour-input"]);
       draw(head.p);

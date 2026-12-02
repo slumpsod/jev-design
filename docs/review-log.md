@@ -4,6 +4,20 @@ Claude's checks of the worker's output: what passed, and what goes back for a po
 
 ## 2026-12-01
 
+### Quality pass (branch quality-pass, Claude): every item rebuilt to the premium bar
+
+| item | before | after | what changed |
+|---|---|---|---|
+| remake `landonorris` | close; hairlines missing, black morph helmet, empty diagram | close (11 close/match, 1 missing: no vector engine) | Hero is a full-viewport CC0 helmet (Khronos SciFiHelmet) that shows as a pale cast and reveals lit metal in the pointer's wake, turning toward the pointer. The ground's contours are smooth runtime simplex. The olive chapter is five loose photographs and one serif quote. Archive cards hold CC0 cut-outs with their real names. The morph helmet is lit (HDRI + key/rim/fill) and fits phones. The diagram draws in ink with numbered turns. The crawl steps aside over the grid. The phone layout no longer widens the page. Checker clean on default, reduced-motion and phone. |
+| feature `notched-corner-card-grid` | no outline at all | outlined, rounded step with a 45-degree ramp | Custom properties were set with Object.assign, which drops them, so no knob reached CSS. Now setProperty. Caption sits in the step and ends in an ellipsis on narrow cards. New image-fit styles: contain-padded and duotone. No demo yet. |
+| feature `scroll-scrub-model-morph` | black silhouette | lit metal | The kit's studio HDRI plus a key/rim/fill rig and filmic tone mapping (new knobs: exposure, env-intensity, key-light). The cut is measured in the model's fitted frame. The camera stands back on tall blocks. No demo yet. |
+| feature `pointer-fluid-wake-reveal` | subject went black outside the wake; brush scaled with screen width | pale cast + lit reveal | New knobs: ghost, ghost-colour, fit, turn, turn-range. The wake is read in viewport space; cursor-size is css px; a real HDRI option. No demo yet. |
+| feature `topographic-contour-field` | 8-bit baked fbm, noisy loops | runtime domain-warped simplex | Ashima webgl-noise (MIT, attributed). Pixel-accurate anti-aliased iso-lines; colours exact sRGB. New smoothness knob. Demo knobs updated; all five checker runs clean. The v1 demo itself is still to be rebuilt. |
+| feature `scroll-scrubbed-vector-artboard` | route invisible on dark grounds | ink route, numbered turns, start bar | The route defaults to the page ink, not the contour colour. New knobs: turn-marks, start-line. No demo yet. |
+| feature `glass-dom-magnifier` | description only | demo, status demo | Built from codrops LookbookHoverEffects (MIT) + html2canvas (MIT). Lens fixes: reversed smoothstep, SDF scale, colour fringe moving the sample point, rim hairline. On found as the pill's "lens" mode. All checker runs clean. |
+| feature `spider-silk-weaver` | 2D drawn sprite, v1 demo | three.js spider (default), premium demo | Fuzz-textured body, IK legs, disposal that frees the GL context. New demo, "threadbare", with real photos and the full knob panel. All checker runs clean. |
+| remake `found` | magnifier missing; keepsakes were rectangles | close on all six, match on the scale frame | Lens mode built; keepsakes are CC0 cut-outs placed per piece, with phone positions; the wordmark fits the width. Checker clean on default, reduced-motion and phone. |
+
 **Jed, after testing the demos: quality is lacking; demos must be premium, built from actual code and assets.**
 Cause found: all five first demos were hand-written vanilla JS, no GSAP/Lenis/WebGL library, gradient placeholder
 images, Inter everywhere. Changes: vetted MIT/CC0 sources (library/sources/snippets.yaml, 21 Codrops demo repos +

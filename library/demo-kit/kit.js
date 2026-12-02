@@ -116,6 +116,7 @@ export const MODELS = {
   cat: "models/concrete_cat_statue/concrete_cat_statue_1k.gltf", duck: "models/rubber_duck_toy/rubber_duck_toy_1k.gltf",
   horse: "models/horse_statue_01/horse_statue_01_1k.gltf", apple: "models/food_apple_01/food_apple_01_1k.gltf",
   tape: "models/medical_tape/medical_tape_1k.gltf",
+  helmet: "models/scifi_helmet/scifi_helmet_1k.gltf",     // CC0, Khronos glTF-Sample-Assets SciFiHelmet
 };
 
 // Cut-out objects (transparent WebP renders of CC0 Poly Haven photoscans, library/assets/cutouts/manifest.json,

@@ -3,16 +3,16 @@
 // and the eased pointer input. The pressure channel, the step-gated subject reveal and the uniforms named after our
 // own knobs are ours. three.js comes from the kit's pinned CDN (MIT); models from library/assets (CC0). Nothing from
 // any studied site is used.
-import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+import { CDN, asset, HDRI, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
   "subject-source": "glb-model",      // | photo-plane | msdf-text | dom-capture
   "model-file": null,                 // glb href (a page passes kit.asset(kit.MODELS.bust))
-  environment: "studio-hdri",         // | matcap | flat-light
+  environment: "studio-hdri",         // | hdri (the kit's CC0 studio HDRI) | matcap | flat-light
   "sim-resolution": 0.1,              // fraction of the viewport the two field targets run at
   dissipation: 0.96,
   force: 50,
-  "cursor-size": 18,                  // px radius of the impulse, scaled into field space
+  "cursor-size": 60,                  // css px radius of the impulse
   "wake-threshold": 0.1,
   "reveal-edge": "hard-step",         // | soft-ramp | wet-rim
   straightness: 0.5,
@@ -26,6 +26,11 @@ export const defaults = {
   "subject-tint": null,
   "material-swap-event": null,        // a page event name that flips the material
   "native-cursor": false,             // true = keep the OS cursor over the hero
+  "ghost": 0,                         // 0..1: how much of the subject shows outside the wake, as a pale cast
+  "ghost-colour": "#e9e8df",          // the cast's tone (the page ground, a shade lighter or darker)
+  "fit": 0.86,                        // share of the canvas the subject fills
+  "turn": "spin",                     // spin | follow-pointer (eased yaw and pitch toward the pointer)
+  "turn-range": 0.5,                  // radians of yaw at the window edges for follow-pointer
 };
 
 export async function mount(root, knobs = {}) {
@@ -59,7 +64,7 @@ export async function mount(root, knobs = {}) {
     const h = Math.max(8, Math.round(innerHeight * k["sim-resolution"]));
     rtA = new THREE.WebGLRenderTarget(w, h, opt); rtB = new THREE.WebGLRenderTarget(w, h, opt);
     SIMV.set(w, h);
-    simMat.uniforms.uCursorSize.value = k["cursor-size"] / Math.max(1, SIMV.x) * 2;
+    simMat.uniforms.uCursorSize.value = k["cursor-size"] / Math.max(1, innerHeight);   // css px -> field units (height-normalised)
   };
 
   const QUAD_V = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }";
@@ -93,7 +98,10 @@ export async function mount(root, knobs = {}) {
 
   // ---- the subject, gated by the wake ----
   const shared = { uWake: { value: null }, uThresh: { value: k["wake-threshold"] },
-    uEdge: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } };
+    uEdge: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) },
+    uRect: { value: new THREE.Vector4(0, 0, 1, 1) },           // the canvas in viewport fractions (y up)
+    uGhost: { value: k.ghost }, uGhostCol: { value: new THREE.Color(k["ghost-colour"]) },
+    uTintAmt: { value: k["subject-tint"] ? 0.22 : 0 } };
   const gate = (mat) => {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, shared);
@@ -105,16 +113,29 @@ export async function mount(root, knobs = {}) {
           ? "float gateV = clamp(step(uThresh, wake) + smoothstep(uThresh, uThresh + 0.08, wake) * 0.6, 0.0, 1.0);"
           : "float gateV = step(uThresh, wake);";
       
-      const head = "varying vec2 vSuv; uniform sampler2D uWake; uniform float uThresh; uniform float uEdge; uniform vec3 uTint;\n";
+      const head = "varying vec2 vSuv; uniform sampler2D uWake; uniform float uThresh; uniform float uEdge; uniform vec3 uTint;\n" +
+        "uniform vec4 uRect; uniform float uGhost; uniform vec3 uGhostCol; uniform float uTintAmt; float gateV;\n";
+      // the field runs over the whole viewport: map this canvas's own uv into it before reading the wake
       const body = [
         "#include <color_fragment>",
-        "float wake = (uEdge > 1.5) ? 1.0 : texture2D(uWake, vSuv).b;",
-        edge,
-        "if (gateV < 0.02) discard;",
-        "diffuseColor.rgb = mix(diffuseColor.rgb, uTint, 0.22) * gateV;",
+        "float wake = (uEdge > 1.5) ? 1.0 : texture2D(uWake, uRect.xy + vSuv * uRect.zw).b;",
+        edge.replace("float gateV", "gateV"),
+        "if (gateV < 0.02 && uGhost < 0.01) discard;",
+        "diffuseColor.rgb = mix(diffuseColor.rgb, uTint, uTintAmt);",
       ].join("\n");
-      sh.fragmentShader = head + sh.fragmentShader.replace("#include <color_fragment>", body);
+      // outside the wake the lit subject gives way to a pale cast of itself (its shading kept, its colour gone),
+      // and fades to the ghost opacity: no black silhouette, ever
+      const tail = [
+        "#include <dithering_fragment>",
+        "float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));",
+        "vec3 paleCast = uGhostCol * (0.82 + 0.3 * lum);",
+        "gl_FragColor.rgb = mix(paleCast, gl_FragColor.rgb, gateV);",
+        "gl_FragColor.a *= mix(uGhost, 1.0, gateV);",
+      ].join("\n");
+      sh.fragmentShader = head + sh.fragmentShader.replace("#include <color_fragment>", body)
+        .replace("#include <dithering_fragment>", tail);
     };
+    mat.transparent = true;                   // the ghost fades the subject, so blending must be on
     mat.needsUpdate = true;
     return mat;
   };
@@ -139,6 +160,17 @@ export async function mount(root, knobs = {}) {
     return env;
   };
   let envTex = buildEnv();
+  if (k.environment === "hdri" || k.environment === "studio-hdri") {     // upgrade to the CC0 studio HDRI when it loads
+    try {
+      const { HDRLoader } = await import(CDN.threeAddons("loaders/HDRLoader.js"));
+      const hdr = await new HDRLoader().loadAsync(asset(HDRI.studio));
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      const pm = new THREE.PMREMGenerator(renderer);
+      const env = pm.fromEquirectangular(hdr).texture;
+      hdr.dispose(); pm.dispose(); envTex?.dispose?.();
+      scene.environment = env; envTex = env;
+    } catch (e) { /* the painted gradient stays */ }
+  }
 
   const matcapFor = () => {
     const mc = document.createElement("canvas"); mc.width = mc.height = 64;
@@ -149,6 +181,8 @@ export async function mount(root, knobs = {}) {
   };
 
   let subject = null, mirrorMat = false;
+  const pivot = new THREE.Group();
+  const turn = { yaw: 0, pitch: 0 };
   async function buildSubject() {
     if (k["subject-source"] === "glb-model" && k["model-file"]) {
       const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
@@ -172,16 +206,17 @@ export async function mount(root, knobs = {}) {
       h = renderer.domElement.clientHeight || host.clientHeight || 1;   //  is the usual bug here.
       const fov = (camera.fov * Math.PI) / 180, dist = Math.abs(camera.position.z) || 4;
       const visH = 2 * dist * Math.tan(fov / 2), visW = visH * (w / h);
-      const f = Math.min(visH * 0.9 / size.y, visW * 0.86 / size.x);
+      const f = Math.min(visH * k.fit / size.y, visW * k.fit / size.x);
       subject.scale.setScalar(f);
       subject.position.copy(centre).multiplyScalar(-f);
-      subject.position.x -= 0.06;                 // slightly left of centre, clear of the chrome's right-hand pills
+      pivot.position.set(0, 0, 0);
     };
     fitSubject = fitTo;
     fitTo();
     if (k["subject-tint"]) shared.uTint.value.set(k["subject-tint"]);
     shared.uEdge.value = k["always-on"] ? 2 : 0;
-    scene.add(subject);
+    pivot.add(subject);                          // turn about the subject's own centre, whatever its file origin
+    scene.add(pivot);
   }
   await buildSubject();
 
@@ -224,10 +259,17 @@ export async function mount(root, knobs = {}) {
     renderer.setRenderTarget(null);
     const r = host.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    shared.uRect.value.set(r.left / innerWidth, 1 - r.bottom / innerHeight, r.width / innerWidth, r.height / innerHeight);
     if (renderer.domElement.style.width !== w + "px") {
       renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); fitSubject?.();
     }
-    if (subject) { subject.rotation.y += 0.16 * dt; subject.rotation.x = Math.sin(t * 0.0004) * 0.06; }
+    if (k.turn === "follow-pointer") {         // the subject looks toward the pointer, on a slow ease
+      const ty = (pt.has ? (pt.tx - 0.5) : Math.sin(t * 0.00025) * 0.25) * 2 * k["turn-range"];
+      const tp = (pt.has ? (pt.ty - 0.5) : 0) * -0.6 * k["turn-range"];
+      const e = 1 - Math.exp(-dt * 2.2);
+      turn.yaw += (ty - turn.yaw) * e; turn.pitch += (tp - turn.pitch) * e;
+      pivot.rotation.set(turn.pitch + Math.sin(t * 0.0004) * 0.03, turn.yaw, 0);
+    } else { pivot.rotation.y += 0.16 * dt; pivot.rotation.x = Math.sin(t * 0.0004) * 0.06; }
     renderer.render(scene, camera);
   };
 
@@ -251,11 +293,14 @@ export async function mount(root, knobs = {}) {
       Object.assign(k, next);
       simMat.uniforms.uForce.value = k.force;
       simMat.uniforms.uDissipation.value = k.dissipation;
-      simMat.uniforms.uCursorSize.value = k["cursor-size"] / Math.max(1, SIMV.x) * 2;
+      simMat.uniforms.uCursorSize.value = k["cursor-size"] / Math.max(1, innerHeight);   // css px -> field units (height-normalised)
       simMat.uniforms.uStraight.value = k.straightness; simMat.uniforms.uVisc.value = k.viscosity;
       shared.uThresh.value = k["wake-threshold"];
       shared.uEdge.value = k["always-on"] ? 2 : 0;
       if (k["subject-tint"]) shared.uTint.value.set(k["subject-tint"]);
+      shared.uTintAmt.value = k["subject-tint"] ? 0.22 : 0;
+      shared.uGhost.value = k.ghost; shared.uGhostCol.value.set(k["ghost-colour"]);
+      if (next.fit != null) fitSubject?.();
       canvas.style.mixBlendMode = k["blend-mode"] === "normal" ? "normal" : k["blend-mode"];
       canvas.classList.toggle("hides-cursor", !k["native-cursor"]);
     },

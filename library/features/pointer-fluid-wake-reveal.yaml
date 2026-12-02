@@ -41,9 +41,9 @@ knobs:
     effect: the object the wake paints; swap it to change the whole hero
   - name: environment
     type: enum
-    options: [studio-hdri, matcap, flat-light]
+    options: [studio-hdri, hdri, matcap, flat-light]
     default: studio-hdri
-    effect: HDRI gives reflective objects their look; matcap is a fraction of the cost
+    effect: HDRI gives reflective objects their look (studio-hdri and hdri load the kit's CC0 studio HDRI, a painted softbox until it arrives); matcap is a fraction of the cost
   - name: sim-resolution
     type: number
     default: 0.1
@@ -61,9 +61,9 @@ knobs:
     effect: how hard the pointer pushes, i.e. how wide and bright the wake gets
   - name: cursor-size
     type: number
-    default: 18
-    range: [4, 120]
-    unit: px of sim space
+    default: 60
+    range: [10, 200]
+    unit: css px (radius, the same on any screen size)
     effect: the radius of the splat, i.e. the width of the brush
   - name: wake-threshold
     type: number
@@ -126,6 +126,31 @@ knobs:
     type: bool
     default: false
     effect: hide the OS cursor over the hero, since the wake is the cursor
+  - name: ghost
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: how much of the subject shows outside the wake, as a pale cast of itself (its shading kept, its colour gone); 0 hides it completely
+  - name: ghost-colour
+    type: colour
+    default: "#e9e8df"
+    effect: the cast's tone; a shade off the page ground reads as a plaster cast
+  - name: fit
+    type: number
+    default: 0.86
+    range: [0.3, 1]
+    effect: the share of the canvas the subject fills
+  - name: turn
+    type: enum
+    options: [spin, follow-pointer]
+    default: spin
+    effect: spin turns the subject slowly; follow-pointer eases its yaw and pitch toward the pointer
+  - name: turn-range
+    type: number
+    default: 0.5
+    range: [0, 1.2]
+    unit: radians
+    effect: how far follow-pointer turns the subject at the window edges
 cost: heavy
 needs:
   - {lib: three.js, licence: MIT, use: install}

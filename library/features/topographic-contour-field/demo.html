@@ -48,7 +48,8 @@ const k = knobs("Topographic contour field", {
   "drive-mask-channel": { value: false },
   "contrast-guard":   { value: true },
   density:            { value: "normal", options: ["sparse", "normal", "dense"] },
-  "noise-source":     { value: "baked-texture", options: ["baked-texture", "runtime-value-noise", "supplied-image"] },
+  "noise-source":     { value: "runtime-simplex", options: ["runtime-simplex", "baked-texture", "supplied-image"] },
+  smoothness:         { value: 0.75, min: 0, max: 1, step: 0.01 },
 }, () => { if (h) h.update(k.values); });
 
 h = await F.mount(document.body, { ...k.values });

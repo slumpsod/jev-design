@@ -107,13 +107,28 @@ knobs:
   - name: environment
     type: enum
     options: [studio-hdri, matcap, flat-light]
-    default: flat-light
-    effect: how the object is lit - a generated equirect softbox via PMREM, a generated matcap, or hemisphere plus key
+    default: studio-hdri
+    effect: studio-hdri lights the object with the kit's CC0 studio HDRI (a painted softbox until it loads) plus a key, rim and fill rig; matcap is a generated matcap; flat-light is hemisphere plus key
   - name: poster-frame
     type: enum
     options: [none, still-image, flat-silhouette]
     default: none
     effect: what the block shows when the scene is gated off
+  - name: exposure
+    type: number
+    default: 1.25
+    range: [0.5, 2.5]
+    effect: filmic tone-mapping exposure
+  - name: env-intensity
+    type: number
+    default: 1.6
+    range: [0, 4]
+    effect: how strongly the HDRI lights the object
+  - name: key-light
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: the key / rim / fill rig over the HDRI; 0 leaves the HDRI alone (dark painted metal goes near black)
 cost: heavy
 needs:
   - {lib: three.js, licence: MIT, use: install}

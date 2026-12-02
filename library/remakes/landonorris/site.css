@@ -32,22 +32,20 @@ blockquote em { font-style: italic; }
 /* ---- section rhythm: airy is the studied setting ---- */
 .hero { min-height: 100vh; }
 .identity { min-height: 100vh; padding-top: 34vh; }
-.photo-log { min-height: 132vh; }
-.pull-quote { min-height: 112vh; }
+.olive { min-height: 250vh; }
 .diagram { min-height: 112vh; }
 .archive { min-height: 160vh; }
 .stream { min-height: 80vh; }
 .foot { min-height: 56vh; }
 
-/* ---- hero: plate + the wake the pointer paints over it ---- */
-.hero { padding: var(--chrome-inset) var(--inset) 0; }
-/* the hero artboard: a bounded plate, so the contour ground still owns the first screen */
-.plate { position: absolute; left: 31vw; right: 39vw; top: 25vh; bottom: 29vh; z-index: 1; overflow: hidden; }
-.plate img { object-position: 52% 26%; filter: saturate(.5) contrast(.96) brightness(1.02); }
-/* the wake paints over the plate; the ground owns the rest of the screen */
-.plate canvas { position: absolute; z-index: 2; }
-.hero-line { position: absolute; left: var(--inset); bottom: calc(var(--chrome-inset) + 210px); z-index: 4;
-  color: var(--ink); margin: 0; font-size: clamp(1.1rem, 2.2vw, 1.7rem); letter-spacing: .1em; opacity: .8; }
+/* ---- hero: one full-bleed stage; the helmet is a pale cast until the pointer sweeps it ---- */
+.hero { padding: 0; height: 100vh; min-height: 560px; }
+.hero-stage { position: absolute; inset: 0; z-index: 1; }
+.hero-stage canvas { position: absolute; inset: 0; }
+.hero-hint { position: absolute; left: 50%; bottom: calc(var(--chrome-inset) + 6px); transform: translateX(-50%);
+  z-index: 3; display: flex; gap: 1.2ch; margin: 0; font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--ink); opacity: .55; pointer-events: none; }
+.hero-hint span:first-child { font-weight: 700; }
 
 /* ---- identity: stacked display line, a rule, tracked labels ---- */
 .identity { padding: 34vh var(--inset) 0; }
@@ -55,20 +53,26 @@ blockquote em { font-style: italic; }
 .id-labels { display: flex; gap: 2.2ch; color: var(--ink); opacity: .78; flex-wrap: wrap; }
 .id-labels span + span::before { content: ""; }
 
-/* ---- photo-log: three plain plates placed by percentage, captions above ---- */
-.photo-log { padding-top: var(--chrome-inset); }
-.photo-log figure { position: absolute; margin: 0; overflow: hidden; background: transparent; }
-.photo-log figure img { position: relative; z-index: 0; }
-.photo-log figcaption { position: absolute; z-index: 3; bottom: 100%; margin-bottom: 6px; color: var(--ink);
-  letter-spacing: .12em; }
-.plate-lg { left: 8vw; top: 26vh; width: 27vw; height: 74vh; }
-.plate-sm { left: 41vw; top: 44vh; width: 17vw; height: 46vh; }
-.plate-edge { right: 0; top: 62vh; width: 34vw; height: 88vh; }   /* bleeds off the right edge */
-
-/* ---- pull-quote: the page's only sentence case, one italic word, one accent mark ---- */
-.pull-quote { padding: 26vh var(--inset) 0 calc(var(--inset) + 8vw); }
-.signature { width: min(240px, 32vw); height: auto; margin-top: 26px; color: var(--accent); }
-.signature path { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+/* ---- the olive chapter: plain photographs, loose on the ground, a small tracked caption above each;
+   the one serif quote on the right (the studied rhythm, our own placement and copy) ---- */
+.olive { padding: 0; }
+.ph { position: absolute; margin: 0; }
+.ph figcaption { margin: 0 0 10px; font-size: 10px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+  color: var(--ink); }
+.ph-img { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.ph-img img { transition: transform 1.6s cubic-bezier(.2,.8,.2,1); }
+.ph:hover .ph-img img { transform: scale(1.035); }
+.ph-a { left: 21vw; top: 22vh; width: 17vw; height: 21vw; }
+.ph-b { left: 59vw; top: 50vh; width: 41vw; height: 58vh; }          /* bleeds off the right edge */
+.ph-c { left: 30vw; top: 72vh; width: 18vw; height: 21vw; }
+.ph-d { left: 8vw;  top: 132vh; width: 24vw; height: 30vw; }
+.ph-e { left: 48vw; top: 150vh; width: 22vw; height: 15vw; }
+.ph-c img { filter: grayscale(1) contrast(1.05) sepia(.18); }          /* one plate in the chapter's own tone */
+.quote { position: absolute; left: 59vw; top: 24vh; width: 24vw; z-index: 2; }
+.quote blockquote { font-family: var(--font-serif); font-weight: 300; font-size: clamp(1.05rem, 1.55vw, 1.6rem);
+  line-height: 1.12; letter-spacing: .02em; max-width: 22ch; color: var(--ink); }
+.quote blockquote b { font-weight: 600; }
+.quote .signature { width: 64px; margin-top: 18px; }
 
 /* ---- diagram: one hairline route behind a caption ---- */
 .board { position: absolute; inset: 12vh var(--inset) 10vh; }
@@ -91,25 +95,34 @@ blockquote em { font-style: italic; }
 .foot-a { font-size: 14px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
 
 /* ---- chrome reserve: scrolling copy never passes under the pinned blocks ---- */
-.hero, .photo-log, .archive { padding-top: max(var(--chrome-inset), 0px); }
-.hero::before, .photo-log::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 0; }
+.archive { padding-top: max(var(--chrome-inset), 0px); }
 
 @media (max-width: 760px) {
-  .plate-lg, .plate-sm, .plate-edge { position: relative; width: 100%; height: 62vh; margin-bottom: 10vh; }
-  .photo-log { display: block; }
-  .photo-log figure { position: relative; }
-  .photo-log figcaption { position: absolute; }
-  .grid-slot { position: relative; top: 0; }
+  .olive { min-height: 0; padding: 18vh var(--inset) 14vh; display: flex; flex-direction: column; gap: 9vh; }
+  .ph, .quote { position: relative; left: auto; top: auto; width: 100%; }
+  .ph-a, .ph-c { width: 62%; height: 78vw; }
+  .ph-c { align-self: flex-end; }
+  .ph-b { width: calc(100% + var(--inset)); height: 64vw; }
+  .ph-d { width: 80%; height: 96vw; }
+  .ph-e { width: 70%; height: 48vw; align-self: flex-end; }
+  .quote { order: -1; }
+  .quote blockquote { font-size: 1.35rem; }
+  .grid-slot { position: relative; top: 0; left: auto; right: auto; }
   .reveal-block { position: relative; height: 70vh; }
-  .archive { display: flex; flex-direction: column; gap: 6vh; }
+  .archive { display: flex; flex-direction: column; gap: 6vh; padding-inline: var(--inset); }
+  .olive { overflow-x: clip; }            /* the bleeding plate crops at the edge, never widens the page */
+  .hero-hint { display: none; }           /* touch shows the whole object; there is nothing to move */
   .board { position: relative; inset: 0; height: 60vh; }
   .diagram { display: block; }
-  .radio-slot { position: relative; top: 0; width: 100%; }
+  .radio-slot { position: relative; top: 0; left: auto; width: 100%; }
+  .radio-slot .radio-card { width: 100% !important; }
   .stream { display: block; padding: 20vh var(--inset) 0; }
 }
 
 /* the crawl sits clear of the pinned info card, and quieter than the chrome */
-.scroll-direction-marquee { bottom: calc(var(--chrome-inset) + 190px); opacity: .42; }
+/* the crawl runs along the bottom edge, starting clear of the pinned info card, never under it */
+.scroll-direction-marquee { left: calc(var(--chrome-inset) + 236px); bottom: calc(var(--chrome-inset) + 4px); opacity: .42; z-index: 0; }
+@media (max-width: 760px) { .scroll-direction-marquee { display: none; } }
 /* ---- pinned chrome, typeset to match the studied scale ---- */
 .pinned-corner-chrome-wordmark { font-family: var(--font-display); z-index: 1; }
 .pinned-corner-chrome-wordmark .l0, .pinned-corner-chrome-wordmark .l1 {
@@ -124,12 +137,16 @@ blockquote em { font-style: italic; }
 .pinned-corner-chrome-info-card .card-lineb { font-size: 9px; letter-spacing: .16em; }
 
 /* ---- the archive, over the darkest ground ---- */
-.notched-corner-card-grid .plate { background: transparent; }
-.notched-corner-card-grid .rule { stroke: var(--card-rule); }
-.notched-corner-card-grid.is-active .rule { stroke: var(--accent); }
-.notched-corner-card-grid .hairlines { overflow: visible; }
 .archive-head h2 { color: var(--ink); }
 
 /* ---- the footer's second line carries the one accent ---- */
 .foot-b { color: var(--accent); }
 .signature { font-family: var(--font-serif); font-style: italic; text-transform: none; }
+
+.signature { height: auto; color: var(--accent); }
+.signature path { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- the archive cards hold cut-out objects, centred with room around them, a soft floor shadow ---- */
+.notched-corner-card-grid { --plate: #171718; }
+.scroll-direction-marquee { transition: opacity .6s cubic-bezier(.2,.8,.2,1); }
+.scroll-direction-marquee.is-tucked { opacity: 0; }

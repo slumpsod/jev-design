@@ -3,7 +3,7 @@
 // drives a reveal travelling through the model, and the object turns slowly while it does. three.js and its loaders
 // come from the kit's pinned CDN (MIT); models come from library/assets/ (CC0). No model or render from any studied
 // site is used.
-import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+import { CDN, asset, HDRI, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
   "block-selector": "[data-gl-scene]",     // the DOM block this scene belongs to
@@ -23,6 +23,10 @@ export const defaults = {
   "scrub-back": true,
   "per-scene-preset": null,             // {id: {speed, angle, reveal}} overrides, applied by scene id
   "poster-frame": "none",               // | still-image | flat-silhouette
+  "environment": "studio-hdri",         // | matcap | flat-light
+  "exposure": 1.25,                     // tone-mapping exposure
+  "env-intensity": 1.6,                 // how strongly the studio HDRI lights the object
+  "key-light": 1,                       // 0..2: the key / rim / fill rig over the HDRI (0 = HDRI alone)
 };
 
 export async function mount(root, knobs = {}) {
@@ -43,11 +47,14 @@ export async function mount(root, knobs = {}) {
     return { update() {}, destroy() { block.classList.remove("jev-poster"); } };
   }
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;          // filmic roll-off: bright metal, no clipped white
+  renderer.toneMappingExposure = k.exposure;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 200);
   camera.position.set(0, 0.1, 4);
 
   let env = null, pmrem = null;
+  const rig = [];
   if (k.environment === "studio-hdri") {                       // generated softbox equirect: cheap, no .hdr fetch
     const c = document.createElement("canvas"); c.width = 256; c.height = 128;
     const g = c.getContext("2d");
@@ -60,19 +67,34 @@ export async function mount(root, knobs = {}) {
     pmrem = new THREE.PMREMGenerator(renderer);
     env = pmrem.fromEquirectangular(tex).texture;
     scene.environment = env; tex.dispose();
+    try {                                                     // upgrade to the kit's CC0 studio HDRI when it loads
+      const { HDRLoader } = await import(CDN.threeAddons("loaders/HDRLoader.js"));
+      const hdr = await new HDRLoader().loadAsync(asset(HDRI.studio));
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      const real = pmrem.fromEquirectangular(hdr).texture;
+      hdr.dispose(); env.dispose(); env = real; scene.environment = env; scene.environmentIntensity = k["env-intensity"];
+    } catch (e) { /* the painted softbox stays */ }
+    // a photographer's rig on top of the HDRI: the small studio alone leaves dark painted metal near black
+    const key = new THREE.DirectionalLight(0xfff6ea, 2.4 * k["key-light"]); key.position.set(-3, 4, 5);
+    const rim = new THREE.DirectionalLight(0xe6efff, 3.0 * k["key-light"]); rim.position.set(4, 2.5, -4);
+    const fill = new THREE.HemisphereLight(0xf2f2ea, 0x3a3c33, 0.6 * k["key-light"]);
+    scene.add(key, rim, fill); rig.push(key, rim, fill);
   } else {
     scene.add(new THREE.HemisphereLight(0xf2f2ea, 0x4a4d3f, 1.3));
     const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(-4, 8, 6); scene.add(dl);
   }
 
   const U = { uReveal: { value: 0 }, uEdge: { value: k["reveal-edge"] }, uMask: { value: null },
-    uAngle: { value: (k["fixed-angle"] * Math.PI) / 180 } };
+    uAngle: { value: (k["fixed-angle"] * Math.PI) / 180 },
+    uFit: { value: new THREE.Matrix4() } };          // world -> the pivot's frame (the fitted model, before its turn)
   const inject = (mat) => {
     if (!k["clone-own-uniforms"]) return mat;            // share the material only when the page asks for it
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uReveal = U.uReveal; sh.uniforms.uAngle = U.uAngle; sh.uniforms.uMask = U.uMask;
       sh.vertexShader = "varying vec3 vLocal;\n" + sh.vertexShader.replace("#include <begin_vertex>",
-        "#include <begin_vertex>\n vLocal = position;");
+        "#include <begin_vertex>\n vLocal = (uFit * modelMatrix * vec4(position, 1.0)).xyz;");
+      sh.uniforms.uFit = U.uFit;
+      sh.vertexShader = "uniform mat4 uFit;\n" + sh.vertexShader;
       const curveEdge = k["reveal-edge"] === "curved-cut" ? "edge += sin((vLocal.x + 1.4) * 2.2) * 0.16;"
         : k["reveal-edge"] === "radial-wipe" ? "edge = length(vLocal.xy) / 1.6;" : "";
       const head = "varying vec3 vLocal; uniform float uReveal; uniform float uAngle; uniform sampler2D uMask;\n";
@@ -96,6 +118,7 @@ export async function mount(root, knobs = {}) {
   };
 
   let obj = null, parts = [];
+  const pivot = new THREE.Group();                 // turns; the fitted, centred model sits inside it
   const finish = (loaded) => {
     obj = loaded;
     const box = new THREE.Box3().setFromObject(obj);
@@ -117,7 +140,7 @@ export async function mount(root, knobs = {}) {
       }
       if (k["part-names"]) { const found = obj.getObjectByName(k["part-names"][0]); if (found) parts.push(found); }
     });
-    scene.add(obj);
+    pivot.add(obj); scene.add(pivot);
   };
   if (k["model-file"]) {
     const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
@@ -147,15 +170,20 @@ export async function mount(root, knobs = {}) {
     raf = requestAnimationFrame(loop);
     if (!visible()) return;                          // the gate's isRendering flag
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    if (obj) { obj.rotation.y += speed * dt * (k["autorotate-speed"] ? 1 : 0); }
+    if (obj) { pivot.rotation.y += speed * dt * (k["autorotate-speed"] ? 1 : 0); }
     render();
   };
   const render = () => {
     const r = block.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
     if (canvas.width !== w * Math.min(2, devicePixelRatio || 1) || renderer.domElement.style.width !== w + "px") {
-      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h); camera.aspect = w / h;
+      // stand back far enough that the fitted object (about a 2-unit box) stays whole in a tall block too
+      const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      camera.position.z = Math.max(4, 1.25 / (t * camera.aspect));
+      camera.updateProjectionMatrix();
     }
+    pivot.updateMatrixWorld(); U.uFit.value.copy(pivot.matrixWorld).invert();
     renderer.render(scene, camera);
   };
 
@@ -192,6 +220,8 @@ export async function mount(root, knobs = {}) {
     setProgress(p) { st.p = Math.max(0, Math.min(1, p)); apply(st.p); },
     update(next) {
       Object.assign(k, next);
+      renderer.toneMappingExposure = k.exposure; scene.environmentIntensity = k["env-intensity"];
+      if (rig.length) { rig[0].intensity = 2.4 * k["key-light"]; rig[1].intensity = 3.0 * k["key-light"]; rig[2].intensity = 0.6 * k["key-light"]; }
       U.uAngle.value = (k["fixed-angle"] * Math.PI) / 180;
       apply(st.p);
     },

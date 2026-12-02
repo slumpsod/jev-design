@@ -97,20 +97,22 @@ fidelity:
   - technique: "mouse-trail fluid sim that reveals a 3D helmet through the hero photo"
     verdict: close
     note: >-
-      pointer-fluid-wake-reveal runs the ping-pong pointer field (velocity + a pressure channel) over the
-      hero plate and gates a CC0 bust inside the wake; at wake-threshold 0.38 with a soft-ramp edge the
-      subject only exists where the pointer has swept. Differs: our subject is a marble bust, not a helmet;
-      the studied artboard is larger (the study entry describes a near-full-viewport hero, ours is 30vw x
-      46vh so the ground keeps owning the screen); the studied reveal reads the object *through* the photo,
-      ours sits over a desaturated plate. In the probe the headless page shows only a ghost of the hero, so
-      the exact reveal look could not be compared.
+      Quality pass 2026-12-01: the hero is now one full-viewport stage with a helmet-class object (Khronos
+      SciFiHelmet, CC0) lit by the kit's CC0 studio HDRI. Outside the wake it shows as a pale cast of itself
+      (ghost 0.4, its shading kept, its colour gone), and the pointer's wake reveals the lit metal. It eases
+      its turn toward the pointer. The wake is read in viewport space, so the brush is the same size on any
+      screen (cursor-size is css px now). Differs: the studied page reads the object through a photograph
+      (subject-source photo-plane is still unbuilt), and our helmet is a sci-fi piece, not a racing helmet.
+      Before: a 30vw marble bust that went black outside a small wake.
   - technique: "procedural topographic contour background"
     verdict: match
     note: >-
-      One 1x1 plane, one baked height field, 1px hairline closed loops, sparse, no tiles, recoloured per
-      section - measured as #f4f4ed ground with #c9c9b6 lines, and it survives a resize in the checker.
-      Differs: our loops are fbm-baked so they curve noisily where the studied field reads as hand-drawn
-      with a few larger loops; blob-fill is off (the studied dark chapters have a few filled regions).
+      One 1x1 plane, 1px anti-aliased closed loops, sparse, recoloured per section (#f4f4ed ground with
+      #dad9cc lines on cream, #1f201b on black). Quality pass 2026-12-01: the field is runtime domain-warped
+      simplex (Ashima webgl-noise, MIT) in float precision, so the loops are long and hand-drawn like the
+      probe's, with no 8-bit steps. Lines are distance-to-iso in device px, so they hold 1px at any zoom.
+      Before: fbm-baked loops that curved noisily. Still differs: blob-fill is off (the studied dark chapters
+      have a few filled regions).
   - technique: "sticky hero whose WebGL only renders while its section is on screen"
     verdict: close
     note: >-
@@ -127,15 +129,20 @@ fidelity:
   - technique: "scroll-scrubbed 3D scenes: track morph, helmet reveal, 404 helmet"
     verdict: close
     note: >-
-      Two of three: the hero reveal, and a scroll-scrubbed model in the archive (curved-cut reveal travelling
-      through the object, scrub-back on up-scroll, 0.2 deg/s autorotate). Missing the "track morph" idea - a
-      line/track that redraws itself - and there is no 404-page scene in the library at all.
+      Two of three: the hero reveal, and the archive's scroll-scrubbed helmet. A curved cut travels through
+      the object in its own fitted frame, it scrubs back on up-scroll, and it is lit by the HDRI plus a key,
+      rim and fill rig. Quality pass 2026-12-01: before, it rendered as a black silhouette, because the small
+      studio HDRI alone leaves dark painted metal near black and the cut read raw file units. The camera now
+      stands back on tall blocks, so the whole object shows on a phone. Missing: the track morph (a line that
+      redraws itself) and any 404 scene.
   - technique: "rive.wasm artboards with scroll-scrubbed state machines"
     verdict: missing
     note: >-
-      The library ships no vector engine. scroll-scrubbed-vector-artboard stands in: a generated SVG path
-      with its own playhead driven by the scrollbar (same wiring, different engine). The studied [data-rive-*]
-      surface - named states, instant-play, hover-scrub, input-colour hooks - has no equivalent knobs.
+      The library ships no vector engine. scroll-scrubbed-vector-artboard stands in: a generated SVG route
+      with its own playhead driven by the scrollbar, numbered turn marks that light as it passes and a
+      chequered start bar (quality pass 2026-12-01: before, the route was drawn in the ground's contour colour
+      and was invisible on the dark chapter). The studied [data-rive-*] surface (named states, instant-play,
+      hover-scrub, input-colour hooks) still has no equivalent knobs.
   - technique: "pinned corner chrome (wordmark, monogram, control pair, notched info card)"
     verdict: close
     note: >-
@@ -152,17 +159,19 @@ fidelity:
   - technique: "hairline notched archive grid, cropped by the section edge, one accent border"
     verdict: close
     note: >-
-      4 columns, 1.25 ratio, 46px bottom-right step, hairline #4a4a4c, rows overflowing the crop, name/year
-      captions on the hairline with the year in the accent, one accent-bordered active card. Differs: our
-      cards hold kit photos, not event photography, and the studied grid runs full-bleed to the viewport
-      edge.
+      4 columns (2 on phones), 1.25 ratio, a rounded bottom-right step entered by a 45-degree ramp with the
+      caption sitting in it. Hairline #4a4a4c, rows overflowing the crop, the year in the accent, one
+      accent-bordered card under the pointer. Quality pass 2026-12-01: the hairlines and every knob reach the
+      page now (custom properties were set with Object.assign, which drops them, so before this no outline
+      showed at all). The cards hold CC0 cut-out objects (contain-padded, floor shadow, a lift on hover)
+      captioned with their real names. Differs: the studied grid runs full-bleed to the viewport edge.
   - technique: "scroll-sign crawl / ticker"
     verdict: close
     note: >-
-      Implemented as scroll-direction-marquee (velocity sign and magnitude drive direction and speed,
-      reversing on up-scroll). The probe screenshots show no legible crawl, so nothing in them confirms
-      the studied one's text, size or placement; our line is 11px tracked caps in a bottom band at 0.4
-      opacity.
+      Implemented as scroll-direction-marquee: velocity sign and magnitude drive direction and speed, and it
+      reverses on up-scroll. Quality pass 2026-12-01: it starts clear of the pinned info card, sits behind the
+      sections, and steps aside while the archive grid is on screen (it read through the card gaps). It is
+      hidden on phones. The probe shows no legible crawl, so its text, size and placement are unconfirmed.
   - technique: "intro veil before the page"
     verdict: close
     note: >-
@@ -171,14 +180,16 @@ fidelity:
   - technique: "stream / radio card"
     verdict: close
     note: >-
-      live-radio-player-card is an honest stand-in for the studied Twitch embed: hairline bordered card,
-      generated waveform, five named stops, click-to-toggle play. The studied presentation was never studied.
+      live-radio-player-card is an honest stand-in for the studied Twitch embed: a hairline-bordered card, a
+      generated waveform, five named stops, click-to-toggle play. Quality pass 2026-12-01: it gained artwork
+      and its --u fallback (it rendered unstyled), and it fills the column on phones. The studied presentation
+      was never studied.
 
 gaps:
   - "a real vector engine (rive.wasm / lottie-web) with named state machines and [data-rive-*] style hooks:
      the library only has an SVG-playhead stand-in, so a scrubbed vector artboard cannot be remade exactly"
-  - "no vehicle/helmet-class CC0 model with a contour-line material in library/assets/models; every hero
-     subject in the kit is a statue, so the studied hero's read (a drawn helmet) is unreachable"
+  - "a helmet-class CC0 model now exists (assets/models/scifi_helmet, Khronos SciFiHelmet, CC0); still no
+     contour-line material for it, and no racing-helmet shape"
   - "pointer-fluid-wake-reveal's YAML offers subject-source: photo-plane / msdf-text / dom-capture but only
      glb-model is implemented - the studied 'helmet through the photo' needs photo-plane"
   - "no 404 / secondary-page scene feature, and no page-transition feature; the site entry names both"

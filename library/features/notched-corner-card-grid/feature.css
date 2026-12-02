@@ -1,5 +1,5 @@
 .notched-corner-card-grid {
-  display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr);
+  display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: var(--gap, 12px); position: relative; z-index: 1;
   font-family: var(--font-body, system-ui, sans-serif);
 }
@@ -7,23 +7,44 @@
   margin-top: calc(-1 * var(--row-bleed, 0px));
 }
 .notched-corner-card-grid .card {
-  position: relative; aspect-ratio: var(--card-ratio, 1.25); overflow: hidden; background: transparent;
+  position: relative; aspect-ratio: var(--card-ratio, 1.25); overflow: visible; background: transparent;
   transition: transform .35s cubic-bezier(.2,.7,.2,1);
 }
 .notched-corner-card-grid .card img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  position: absolute; inset: 0 0 var(--notch-h, 0px); width: 100%; height: calc(100% - var(--notch-h, 0px));
+  object-fit: cover; display: block; z-index: 1;
 }
 .notched-corner-card-grid[data-fill="transparent"] .card .hairline path { fill: none; }
-.notched-corner-card-grid .card .hairline { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
-.notched-corner-card-grid .card .caption {
-  position: absolute; z-index: 3; bottom: 8px; right: 8px; display: inline-flex; gap: .5ch;
-  font-size: var(--caption-size, 11px); letter-spacing: .1em; text-transform: uppercase;
-  background: var(--ground, transparent); padding: 2px 4px;
+/* the outline sits behind the picture (its fill is the card's plate) and its stroke shows around it */
+.notched-corner-card-grid .card .hairline { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px);
+  z-index: 0; pointer-events: none; overflow: visible; }
+.notched-corner-card-grid .card .hairline path { transition: stroke .35s ease; }
+.notched-corner-card-grid .card .caption {   /* in the stepped strip, below the outline's raised edge */
+  position: absolute; z-index: 3; right: 2px; bottom: 0; height: var(--notch-h, 24px);
+  display: inline-flex; align-items: center; gap: .9ch; white-space: nowrap;
+  font-size: var(--caption-size, 11px); font-weight: 600; letter-spacing: .02em;
 }
 .notched-corner-card-grid .card .caption .name { color: var(--ink); }
 .notched-corner-card-grid .card .caption .year { color: var(--accent, #d2ff00); }
 .notched-corner-card-grid .card[data-corner="none"] .caption, .notched-corner-card-grid.muted .card .caption .year { color: var(--ink); }
 @media (max-width: 700px) {
-  .notched-corner-card-grid { grid-template-columns: repeat(2, 1fr); --hairline: 1.5px; }
-  .notched-corner-card-grid .card .caption { left: 8px; right: auto; }   /* caption moves inside the card */
+  .notched-corner-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); --hairline: 1.5px; }
+  .notched-corner-card-grid .card .caption { right: 0; }
 }
+
+/* image-fit: contain-padded - a cut-out object centred in the card with room around it and a floor shadow;
+   it rises a little toward the pointer when its card is active */
+.notched-corner-card-grid[data-fit="contain-padded"] .card img {
+  inset: 12% 14% 22%; width: auto; height: auto; max-width: 72%; max-height: 66%; margin: auto;
+  object-fit: contain; filter: drop-shadow(0 18px 18px rgba(0, 0, 0, .45));
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1);
+}
+.notched-corner-card-grid[data-fit="contain-padded"] .card:hover img,
+.notched-corner-card-grid[data-fit="contain-padded"] .card:focus-visible img { transform: translateY(-4%) scale(1.06) rotate(-2deg); }
+.notched-corner-card-grid[data-fit="duotone"] .card img { filter: grayscale(1) contrast(1.1); mix-blend-mode: luminosity; }
+@media (prefers-reduced-motion: reduce) { .notched-corner-card-grid .card img { transition: none; } }
+/* a long name never pushes past its card: it ends in an ellipsis inside the step */
+.notched-corner-card-grid .card .caption { max-width: calc(100% - 4px); }
+.notched-corner-card-grid .card .caption .name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.notched-corner-card-grid .card .caption .year { flex: none; }
+@media (max-width: 700px) { .notched-corner-card-grid .card .caption { font-size: calc(var(--caption-size, 11px) * .9); } }

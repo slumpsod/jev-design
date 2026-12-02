@@ -238,21 +238,28 @@ fidelity:
       step, in two code-drawn poses); our page ships the web the legend promises while the studied build
       had its web/fly/nudge/sleep flags off and showed one hang line; and the silk dodges glyph boxes
       plus each photo's element box rather than an alpha mask, because the kit's pictures are cross-origin.
+      Quality pass 2026-12-01: the spider is now a three.js model built in code (sprite 3d, the default). It
+      has a fuzz-textured two-part body, clearcoat eyes, and eight IK legs stepping in a tetrapod gait,
+      rendered top-down and stamped onto the silk layer. Before, it was a flat 2D drawing. It still is not a
+      photographed spider, so the read is close, not a match.
   - technique: the DOM re-rasterised as physical geometry for the canvas
     verdict: close
     note: >-
-      glyph boxes are measured per character with Range and measureText for the wordmark, the nav row,
-      the pitch blocks and the grid captions, and that obstacle index is what bends the silk (bend points
-      clamped in the viewport, at most two bends a line). What is missing is the photographic half of it:
-      drawImage plus getImageData alpha masks only work on CORS-clean images, so the mask read falls back
-      to the element box for picsum photos - the module now says so instead of throwing.
+      Glyph boxes are measured per character with Range and measureText for the wordmark, the nav row, the
+      pitch blocks and the grid captions; that obstacle index bends the silk (bend points clamped in the
+      viewport, at most two bends a line). The keepsakes are now CC0 cut-out objects (transparent WebP renders
+      of Poly Haven photoscans, served same-origin from library/assets/cutouts), so their alpha is readable.
+      The picsum photos elsewhere still fall back to the element box.
   - technique: magnifier that photographs the DOM, refracted in three.js
-    verdict: missing
+    verdict: close
     note: >-
-      glass-dom-magnifier is still a description with no feature.js, and the kit has no DOM snapshotter
-      (html2canvas is not in its CDN set), so nothing refracts a live photograph of the page. The header
-      keeps the studied two-option pill, but its two options are two real states of the silk module
-      (web, hang) rather than a mode we have not built.
+      Quality pass 2026-12-01: glass-dom-magnifier is built and on the page. The header pill's second option
+      (lens) swaps the spider for it. It rasterises the page with html2canvas 1.4.1 (MIT, the studied build's
+      snapshotter) with a DOM painter as a fallback, and pushes the snapshot through a three.js
+      signed-distance glass adapted from codrops/LookbookHoverEffects (MIT). The edge bends, the colour fringe
+      moves the sample point, the rim is a fresnel ring with a fine hairline, and live layers redraw on top.
+      Differs: the studied lens's exact radius, power and fringe were read from code, never measured on
+      screen, so ours (radius 120, magnification 1.55, aberration 0.01) are a judged fit.
   - technique: one Figma frame scaled to any viewport by a single variable
     verdict: match
     note: >-
@@ -284,16 +291,12 @@ fidelity:
 
 gaps:
   - >-
-    glass-dom-magnifier still has no feature.js, and it needs a DOM snapshotter with it - the kit has
-    no html2canvas or equivalent - so "the page photographs itself and a lens refracts it" is the one
-    technique this library cannot yet remake.
+    cut-out objects exist now (28 CC0 Poly Haven photoscans in assets/cutouts, picked by tag through kit
+    cutouts()) and the keepsakes use them; the set is small, so a page that wants a specific keepsake may
+    not find it.
   - >-
-    the photo catalogue has no die-cut object shots (subject on white, then cut out). Every keepsake here
-    is a rectangle with a radius and a shadow, which reads heavier than the studied cut-outs around the
-    word.
-  - >-
-    no sprite or asset slot for a cursor creature, so the spider can only be code-drawn and never
-    photographs like the studied one.
+    the spider-silk-weaver sprite knob takes 3d, drawn, or an image URL, but the library holds no
+    photographed, rigged spider, so the studied photographic creature is still out of reach.
   - >-
     collision needs a per-image CORS rule (or the kit should serve CORS-clean photos) so the silk can dodge
     alpha masks instead of falling back to each picture's element box.

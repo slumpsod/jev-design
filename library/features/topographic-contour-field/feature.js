@@ -2,7 +2,8 @@
 // Our own implementation of the topographic ground described in library/sources/sites/landonorris.yaml (study
 // only: no code, textures, fonts or assets of that site are used). One 1x1 plane, one pre-baked noise texture
 // (R = height field, G = a mask channel other features can drive), iso-lines drawn with a 4-neighbour edge
-// test, recoloured in place per section. No third-party licence applies to this file.
+// test, recoloured in place per section. No third-party licence applies to this file, except snoise() below:
+// 2D simplex noise from Ashima Arts / Ian McEwan, webgl-noise (MIT licence, github.com/ashima/webgl-noise).
 import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
@@ -12,7 +13,9 @@ export const defaults = {
   "line-threshold": 0.000005,      // the neighbour difference that counts as an edge (smaller = finer map)
   "line-weight-px": 1,             // hairline thickness in device pixels
   "contour-frequency": 1.0,        // zoom of the height field: rings per screen
-  "noise-source": "baked-texture", // | runtime-value-noise | supplied-image
+  "noise-source": "runtime-simplex", // | baked-texture | supplied-image: runtime-simplex is evaluated per pixel in
+                                   //   float precision, so the loops are smooth at any zoom (the baked texture is 8-bit)
+  "smoothness": 0.75,              // runtime field: 1 = one broad octave (long hand-drawn loops), 0 = wiggly detail
   "blob-fill": true,               // interior bands filled -> the few large soft shapes
   "blob-threshold": 0.35,          // the height at which interiors start filling
   parallax: 0.06,                 // drift against the scrollbar + clock
@@ -68,7 +71,38 @@ uniform sampler2D tField;
 uniform vec3 uGround, uLine, uOutline, uHoverColour;
 uniform float uThickness, uWeight, uFrequency, uDensity, uBlobFill, uBlobThreshold;
 uniform float uParallax, uScroll, uTime, uReveal, uRevealSize, uHover, uHoverThreshold, uHoverRise;
-uniform float uMaskChannel, uAspect, uGuard, uHoverChannel;
+uniform float uMaskChannel, uAspect, uGuard, uHoverChannel, uRuntime, uSmooth;
+// --- snoise: Ashima Arts / Ian McEwan webgl-noise, MIT licence ---
+vec3 permute3(vec3 x){ return mod(((x * 34.0) + 1.0) * x, 289.0); }
+float snoise(vec2 v){
+  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+  vec2 i = floor(v + dot(v, C.yy));
+  vec2 x0 = v - i + dot(i, C.xx);
+  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod(i, 289.0);
+  vec3 p = permute3(permute3(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+  m = m * m; m = m * m;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+  vec3 g;
+  g.x = a0.x * x0.x + h.x * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+// --- end snoise ---
+// the runtime height field: one broad octave, a little detail, and a slow domain warp so the loops wander
+float field(vec2 q){
+  vec2 w = vec2(snoise(q * 0.55 + 7.3), snoise(q * 0.55 - 3.1)) * 0.55;
+  float a = snoise(q + w);
+  float b = snoise(q * 2.1 + w * 1.7 + 11.0);
+  return 0.5 + 0.5 * (a * (0.72 + 0.28 * uSmooth) + b * (0.28 - 0.24 * uSmooth));
+}
 float chan(vec4 v, float ch){ if (ch < 0.5) return v.r; else if (ch < 1.5) return v.g; else if (ch < 2.5) return v.b; return v.a; }
 varying vec2 vUv;
 void main(){
@@ -77,7 +111,7 @@ void main(){
   uv += uParallax * vec2(uScroll * 0.35 + uTime * 0.006, uScroll + uTime * 0.01);
   uv.y += (1.0 - uReveal) * uRevealSize;               // the load wipe
   vec2 suv = uv * uFrequency;
-  float h = texture2D(tField, suv).r;
+  float h = uRuntime > 0.5 ? field(suv * 1.3) : texture2D(tField, suv).r;
   float mask = uMaskChannel > 0.5 ? h : texture2D(tField, suv).g;
   float px = 1.0 / (uDensity * 900.0);                 // one device px in field terms
   float hR = texture2D(tField, suv + vec2(px, 0.0)).r;
@@ -85,13 +119,13 @@ void main(){
   float hU = texture2D(tField, suv + vec2(0.0, px)).r;
   float hD = texture2D(tField, suv - vec2(0.0, px)).r;
   float dh = max(max(abs(h - hR), abs(h - hL)), max(abs(h - hU), abs(h - hD)));
-  float gate = smoothstep(uThickness * 0.5, uThickness * 1.5, dh);      // the 4-neighbour edge test
+  float gate = uRuntime > 0.5 ? 1.0 : smoothstep(uThickness * 0.5, uThickness * 1.5, dh);   // the 4-neighbour edge test
   // iso-lines: distance in px to the nearest band boundary, AA'd
-  float levels = 15.0 * uDensity * uFrequency;
+  float levels = (uRuntime > 0.5 ? 7.0 : 15.0) * uDensity * uFrequency;
   float band = h * levels;
-  float d = abs(fract(band) - 0.5) * 2.0;
-  float grad = max(fwidth(band), 1e-5);
-  float line = gate * (1.0 - smoothstep(uWeight * 0.45, uWeight * 1.35, d / grad));
+  // distance to the nearest iso-line, in device px (band units over their screen-space rate), then a 1px AA ramp
+  float dist = abs(fract(band + 0.5) - 0.5) / max(fwidth(band), 1e-5);
+  float line = gate * (1.0 - smoothstep(uWeight * 0.5 - 0.5, uWeight * 0.5 + 0.6, dist));
   vec3 ground = uGround, lineC = uLine;
   if (uGuard > 0.5) {                                  // contrast guard: never let the map vanish
     float dl = lum(uLine) - lum(uGround);
@@ -102,6 +136,7 @@ void main(){
   float hoverEdge = uHoverThreshold + uHover * uHoverRise;  // hover fill masked by the noise channel
   col = mix(col, uHoverColour, step(chan(texture2D(tField, suv), uHoverChannel), hoverEdge) * min(uHover, 1.0));
   gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
 }`;
 
 export async function mount(root, knobs = {}) {
@@ -154,6 +189,7 @@ export async function mount(root, knobs = {}) {
       uScroll: { value: 0 }, uTime: { value: 0 }, uReveal: { value: reducedMotion || !k["reveal-wipe"] ? 1 : 0 },
       uRevealSize: { value: k["reveal-size"] }, uHover: { value: 0 },
       uMaskChannel: { value: k["drive-mask-channel"] ? 1 : 0 }, uAspect: { value: 1 }, uGuard: { value: k["contrast-guard"] ? 1 : 0 },
+      uRuntime: { value: String(k["noise-source"]).startsWith("runtime") ? 1 : 0 }, uSmooth: { value: k.smoothness ?? 0.75 },
     };
   }
 
@@ -244,6 +280,7 @@ export async function mount(root, knobs = {}) {
         U.uParallax.value = reducedMotion || coarsePointer ? 0 : k.parallax;
         U.uRevealSize.value = k["reveal-size"]; U.uMaskChannel.value = k["drive-mask-channel"] ? 1 : 0;
         U.uGuard.value = k["contrast-guard"] ? 1 : 0;
+        U.uRuntime.value = String(k["noise-source"]).startsWith("runtime") ? 1 : 0; U.uSmooth.value = k.smoothness;
       } else handle.redraw();
     },
     destroy() {

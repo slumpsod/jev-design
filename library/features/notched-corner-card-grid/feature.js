@@ -29,15 +29,29 @@ export const defaults = {
 
 const SVGNS = "http://www.w3.org/2000/svg";
 
-function notchPath(w, h, n, corner) {   // the hairline polygon with one corner stepped
+// the hairline outline with one corner stepped: the step is a strip `n` tall and `sw` wide where the caption
+// lives, entered by a 45-degree ramp, every corner softened by radius r (a quadratic bend at each turn)
+function notchPath(w, h, n, corner, sw = n, r = 6) {
   if (corner === "none" || n <= 0) return `M0 0 H${w} V${h} H0 Z`;
-  const step = corner === "bottom-right-step"
-    ? `M0 0 H${w} V${h - n} H${w - n} V${h} H0 Z`
-    : corner === "bottom-left-step"
-      ? `M0 0 H${w} V${h} H${n} V${h - n} H0 Z`
-      : `M0 ${n} H${w - n} V0 H${w} V${h} H0 Z`;
-  return step;
+  const q = (x, y, x2, y2) => `Q${x} ${y} ${x2} ${y2}`;
+  const c = Math.min(r, n / 3);
+  if (corner === "bottom-right-step") {
+    const x0 = w - sw, x1 = x0 - n;                    // ramp from (x1, h) up to (x0, h - n)
+    return `M${c} 0 H${w - c} ${q(w, 0, w, c)} V${h - n - c} ${q(w, h - n, w - c, h - n)} H${x0 + c}`
+      + ` ${q(x0, h - n, x0 - c * .7, h - n + c * .7)} L${x1 + c * .7} ${h - c * .7} ${q(x1, h, x1 - c, h)}`
+      + ` H${c} ${q(0, h, 0, h - c)} V${c} ${q(0, 0, c, 0)} Z`;
+  }
+  if (corner === "bottom-left-step") {
+    const x0 = sw, x1 = x0 + n;
+    return `M${c} 0 H${w - c} ${q(w, 0, w, c)} V${h - c} ${q(w, h, w - c, h)} H${x1 + c}`
+      + ` ${q(x1, h, x1 - c * .7, h - c * .7)} L${x0 + c * .7} ${h - n + c * .7} ${q(x0, h - n, x0 - c, h - n)}`
+      + ` H${c} ${q(0, h - n, 0, h - n - c)} V${c} ${q(0, 0, c, 0)} Z`;
+  }
+  return `M0 ${n} H${w - sw - n} L${w - sw} 0 H${w} V${h} H0 Z`;
 }
+
+// custom properties must go through setProperty: Object.assign on a style object drops them silently
+const setVars = (el, vars) => { for (const [n, v] of Object.entries(vars)) el.style.setProperty(n, String(v)); };
 
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
@@ -45,7 +59,8 @@ export async function mount(root, knobs = {}) {
   const grid = document.createElement("div");
   grid.className = "notched-corner-card-grid";
   if (k["rows-overflow"]) grid.dataset.overflow = "1";
-  Object.assign(grid.style, {
+  grid.dataset.fit = k["image-fit"]; grid.dataset.fill = k["card-fill"];
+  setVars(grid, {
     "--cols": k.columns, "--gap": k.gap + "px", "--hairline": k["hairline-width"] + "px",
     "--hairline-colour": k["hairline-colour"], "--active-border": k["active-border-colour"],
     "--active-width": k["active-border-width"] + "px", "--caption-size": k["caption-size"] + "px",
@@ -72,22 +87,25 @@ export async function mount(root, knobs = {}) {
       const w = card.clientWidth, h = card.clientHeight;
       if (!w || !h) continue;
       const n = Math.min(k["notch-size"], w * 0.45, h * 0.45);
-      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      // the strip the caption sits in: as wide as the caption needs, at least a third of the card
+      const cap = card.querySelector(".caption");
+      const sw = Math.min(w * 0.78, Math.max(w * 0.34, (cap ? cap.offsetWidth : 0) + 22));
+      const nh = Math.min(n, h * 0.3);
+      const swFit = Math.min(sw, w - nh - 14);       // the ramp must land inside the card, past the corner's bend
+      svg.setAttribute("viewBox", `-1 -1 ${w + 2} ${h + 2}`);
       svg.replaceChildren();
       const path = document.createElementNS(SVGNS, "path");
-      path.setAttribute("d", notchPath(w, h, n, k["notch-corner"]));
-      path.setAttribute("fill", k["card-fill"] === "page-colour" ? "var(--ground, transparent)"
-        : k["card-fill"] === "tinted-plate" ? "var(--plate, transparent)" : "none");
-      path.setAttribute("stroke", isActive(i) ? "var(--active-border)" : "var(--hairline-colour)");
-      path.setAttribute("stroke-width", isActive(i) ? "var(--active-width)" : "var(--hairline)");
+      path.setAttribute("d", notchPath(w, h, nh, k["notch-corner"], swFit));
+      // presentation attributes cannot read CSS variables, so the paint goes on as style
+      path.style.fill = k["card-fill"] === "page-colour" ? "var(--ground, transparent)"
+        : k["card-fill"] === "tinted-plate" ? "var(--plate, transparent)" : "none";
+      path.style.stroke = isActive(i) ? "var(--active-border)" : "var(--hairline-colour)";
+      path.style.strokeWidth = isActive(i) ? "var(--active-width)" : "var(--hairline)";
       path.setAttribute("vector-effect", "non-scaling-stroke");
       svg.appendChild(path);
-      card.style.clipPath = k["notch-corner"] === "none" ? "none" : `polygon(${
-        k["notch-corner"] === "bottom-right-step"
-          ? `0 0, 100% 0, 100% calc(100% - ${n}px), calc(100% - ${n}px) calc(100% - ${n}px), calc(100% - ${n}px) 100%, 0 100%`
-          : k["notch-corner"] === "bottom-left-step"
-            ? `0 0, 100% 0, 100% 100%, ${n}px 100%, ${n}px calc(100% - ${n}px), 0 calc(100% - ${n}px)`
-            : `0 ${n}px, ${w - n}px ${n}px, ${w - n}px 0, 100% 0, 100% 100%, 0 100%`})`;
+      card.style.setProperty("--notch-h", nh + "px");
+      card.style.setProperty("--notch-w", swFit + "px");
+      card.style.clipPath = "none";            // the outline is the shape now; the caption sits in the step
     }
   };
   const isActive = (i) => i === active;
@@ -133,7 +151,7 @@ export async function mount(root, knobs = {}) {
     setActive,
     update(next) {
       Object.assign(k, next);
-      Object.assign(grid.style, {
+      setVars(grid, {
         "--cols": k.columns, "--gap": k.gap + "px", "--hairline": k["hairline-width"] + "px",
         "--hairline-colour": k["hairline-colour"], "--active-border": k["active-border-colour"],
         "--active-width": k["active-border-width"] + "px", "--caption-size": k["caption-size"] + "px",
