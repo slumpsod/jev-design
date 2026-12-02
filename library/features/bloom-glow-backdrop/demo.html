@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bloom-glow-backdrop: Second Evening, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); }
+html, body { height: auto; background: #0a0708; color: #fff1e2; }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+.band { min-height: 100svh; overflow: clip; display: grid; place-items: center; padding: var(--in); }
+.band > * { grid-area: 1 / 1; }
+.band .obj { height: min(74svh, 60vw); width: auto; max-width: 90vw; object-fit: contain; filter: drop-shadow(0 4vh 5vh rgba(0,0,0,.55)); z-index: 1; }
+.band h1, .band h2 { font: 500 clamp(80px, 25vw, 520px)/.76 var(--font-display); letter-spacing: -.06em; margin: 0; white-space: nowrap; }
+.band p { z-index: 2; align-self: end; justify-self: start; margin: 0; max-width: 28ch; } .band p:nth-of-type(2) { justify-self: end; text-align: right; }
+.wide .obj { height: min(52svh, 34vw); }
+@media (max-width: 700px) { .band h1, .band h2 { font-size: 38vw; writing-mode: initial; } .band .obj { height: 46svh; } .band p:nth-of-type(2) { display: none; } }
+</style>
+</head>
+<body>
+<section class="band" data-bloom="#ff5a1f" data-bloom-size="72" data-bloom-offset="0"><h1>Dusk</h1><img class="obj" data-c="seadogs_compass" alt="A brass ship's compass"><p>Second Evening, a shop for things that look better after six.</p><p>Compass, brass. It points at the kitchen, reliably.</p></section>
+<section class="band wide" data-bloom="#ffc21a" data-bloom-size="64" data-bloom-offset="2"><h2>Lamp</h2><img class="obj" data-c="vintage_flashlight" alt="An old metal flashlight"><p>Flashlight, two cells. Found under a seat on the night ferry.</p><p>Works if you hit it.</p></section>
+<section class="band wide" data-bloom="#2f6bff" data-bloom-size="90" data-bloom-offset="4"><h2>Tape</h2><img class="obj" data-c="boombox" alt="A silver boombox"><p>Boombox. Left deck eats, right deck forgives.</p><p>Comes with one tape nobody will identify.</p></section>
+<section class="band" data-bloom="#ff2e63" data-bloom-edge="1" data-bloom-size="120" data-bloom-alpha=".9"><h2>Late</h2><img class="obj" data-c="alarm_clock_01" alt="A red alarm clock"><p>Open until the clock says otherwise.</p><p>The clock is for sale.</p></section>
+<script type="module">
+import { knobs, fonts, ready, cutouts } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+for (const im of document.querySelectorAll("[data-c]")) { const [c] = await cutouts({ ids: [im.dataset.c] }); im.src = c.src; }
+const K = knobs("Bloom glow backdrop", {
+  "shape": { value: "radial-gradient", options: ["radial-gradient", "flat-disc", "ring", "horizon", "clipped-edge-wash"] }, "discs": { value: 1, min: 0, max: 3, step: 1 }, "disc-spread": { value: 22, min: 0, max: 50, step: 1, unit: "vw" },
+  "peak-alpha": { value: 0.95, min: 0.02, max: 1, step: 0.01 }, "core": { value: 0.15, min: 0, max: 1, step: 0.01 }, "mid-stop": { value: 0.72, min: 0.05, max: 0.95, step: 0.01 }, "edge-stop": { value: 1, min: 0.5, max: 1.4, step: 0.01 }, "blur": { value: 0, min: 0, max: 120, step: 1, unit: "px" },
+  "blend": { value: "normal", options: ["normal", "screen", "plus-lighter", "overlay"] }, "grow-from": { value: 0.2, min: 0, max: 1, step: 0.01 }, "grow-duration": { value: 1.4, min: 0, max: 3, step: 0.05, unit: "s" }, "grow-easing": { value: "expo-out", options: ["expo-out", "quint-out", "ease-out", "linear"] }, "replay": { value: true },
+  "breathe": { value: 0.05, min: 0, max: 0.3, step: 0.01 }, "breathe-seconds": { value: 6, min: 2, max: 20, step: 0.5, unit: "s" }, "parallax": { value: 0.12, min: -0.3, max: 0.3, step: 0.01 }, "pointer-lean": { value: 26, min: 0, max: 120, step: 1, unit: "px" },
+  "grain": { value: true }, "grain-strength": { value: 0.3, min: 0, max: 0.4, step: 0.01 }, "grain-size": { value: 180, min: 60, max: 600, step: 10, unit: "px" },
+}, (v) => bloom.update(v));
+const bloom = await mount(document.body, { ...K.values });
+window.demo = bloom;
+ready();
+</script>
+</body>
+</html>

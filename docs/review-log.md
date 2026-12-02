@@ -68,6 +68,7 @@ The v1 demos (spider, row wipe, crosshair, footer drawer, strike-through) are be
 | 2026-12-02 | footer-loop-video, keyed-alpha-video | both rebuilt (the keyed clip was drawn upside down; chroma and real-alpha files now work); demos Cast Court and Lost Property on our own rendered clips | quality-pass |
 | 2026-12-02 | device-screen-loop | rebuilt: warped to the drawn screen by four corners, blended into the glass, light follows the clip; demo Night Desk on our own renders | quality-pass |
 | 2026-12-02 | smooth-scroll-lerp | rebuilt: the v1 knobs were not Lenis options and did nothing; demo Eleven Thousand plots wheel against page | quality-pass |
+| 2026-12-02 | bloom-glow-backdrop | rebuilt: eased falloff, grain only inside the light, replay, breathe, lean; demo Second Evening | quality-pass |
 | feature `spider-silk-weaver` demo | Strata | pass | Spider drawn in code, multi-stroke silk ties to words and cards, 24 knobs all visibly change it, all checker runs clean. Its bottom caption overlapped the kit label (kit label moved to the top). Hit the 40-min limit after writing. |
 | split of `found` (template + 11 features) | Strata | pass | Thorough; knobs concrete with ranges; honest about guesses. `viewport-scale-frame` had no slot: added a `system` slot to the format. html2canvas added to tools.yaml. |
 | site entry `found` | Strata | pass | Every claim checked against the page (iframe to /found.html, three r160, base64+gzip libs, --u scale, anchors, #1129e2). |
