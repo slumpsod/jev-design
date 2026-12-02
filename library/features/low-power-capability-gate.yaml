@@ -23,6 +23,13 @@ how: |
   show it there. The source's own HUD was reading three to four frames a second under a
   headless probe, which is exactly the case this gate exists to catch before a visitor
   sees it.
+  A lighter form of the same decision, seen on a second site, uses only media queries
+  - portrait, coarse pointer and prefers-reduced-motion - before a heavy route is
+  mounted, and answers with a smaller cut of the same asset rather than with a still:
+  one route loads a lower-polygon version of the hero model, and the playable route
+  stands the whole scene down on a phone. Same flag, same once-on-load rule, two different
+  light answers - a cheaper model, or no scene at all - which is why the feature carries
+  a light-answer knob.
 knobs:
   - name: memory-floor
     type: number
@@ -81,6 +88,6 @@ fallbacks:
   reduced_motion: an independent switch; the gate is about capability, so still run it and drop animation separately
   touch: the coarse-pointer check is the touch branch, so this feature is how a touch build gets chosen honestly
   no_webgl: the gate must answer first, and with no WebGL it picks the light mode rather than failing, which is its whole purpose
-seen_in: [laxspace]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass]
+seen_in: [laxspace, rolfjensen]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate]
 status: demo

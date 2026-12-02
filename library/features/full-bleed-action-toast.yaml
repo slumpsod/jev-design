@@ -1,0 +1,135 @@
+id: full-bleed-action-toast
+name: Full-viewport toast that states what just happened
+category: navigation
+slots: [system, hover]
+trigger: click
+what: >-
+  When a control does something the visitor cannot see - copying an email address to the
+  clipboard, saving a file, marking a page - the entire viewport answers once. A frosted
+  plate dims and softens the page, and one line of stretched monospace states what
+  happened, edge to edge, then the plate clears. Nothing navigates and nothing is
+  permanent; the page is just acknowledged.
+how: |
+  One fixed layer over the viewport, above everything else, shipped hidden: opacity 0,
+  pointer-events none, a background of the page's near-black at about 78 percent plus a
+  backdrop blur of 8 px so the page shows through as texture rather than detail. The
+  transition on that layer is opacity only, about 320 ms on a strongly eased curve.
+  Inside it, one block at 100vw starting at scale 0.92 and opacity 0, arriving over about
+  380 ms on the same curve: the message grows slightly as it appears, which is what
+  makes it land rather than pop.
+  The line itself is drawn, not laid out. Use an inline SVG with a wide short viewBox
+  (the studied one was 1000 by 110) with the text anchored at the centre and a textLength
+  just inside the viewBox width and lengthAdjust spacingAndGlyphs, then set the SVG to
+  100vw. That single attribute is the effect: the sentence is forced to span the window
+  whatever the words are, so a three-word message is set as wide as a ten-word one and the
+  tracking becomes the design. Set it in the page's monospace, uppercase, tracked a little,
+  at a fill one step brighter than the body ink, with the font size in SVG units (about 96
+  for that viewBox) rather than in CSS.
+  Announce it: the wrapper carries role status with aria-live polite and aria-atomic true,
+  so a screen reader hears "email copied to clipboard" the same moment a sighted visitor
+  does. Fire it only on success - a rejected clipboard write should either stay silent or
+  say something different - and disarm after a short hold by returning the two opacities
+  to 0 with the same transitions. Because the layer is pointer-events none, it can be
+  armed while the visitor is still holding the control, and it never blocks a tap.
+knobs:
+  - name: message
+    type: string
+    default: >-
+      EMAIL COPIED TO CLIPBOARD - the stand-in for a "{what} {done}" template
+    effect: what the plate states
+  - name: message-variants
+    type: string
+    default: one line per outcome (copied, saved, denied)
+    effect: how the toast answers failure as well as success
+  - name: plate-colour
+    type: color
+    default: "rgba(8, 8, 10, 0.78)"
+    effect: how much of the page shows through
+  - name: plate-blur
+    type: number
+    default: 8
+    range: [0, 24]
+    unit: px
+    effect: how soft the page behind the plate is
+  - name: plate-duration
+    type: number
+    default: 320
+    range: [80, 1200]
+    unit: ms
+    effect: the plate's fade in and out
+  - name: message-duration
+    type: number
+    default: 380
+    range: [80, 1200]
+    unit: ms
+    effect: the message's fade and grow
+  - name: start-scale
+    type: number
+    default: 0.92
+    range: [0.6, 1.1]
+    effect: how much the message grows as it lands
+  - name: easing
+    type: string
+    default: cubic-bezier(0.16, 1, 0.3, 1)
+    effect: the curve every part of the toast shares
+  - name: hold
+    type: number
+    default: 1400
+    range: [400, 6000]
+    unit: ms
+    effect: how long the plate stays before clearing (the hold length was not read from the source - our default)
+  - name: stretch
+    type: enum
+    options: [full-bleed-textlength, natural, capped]
+    default: full-bleed-textlength
+    effect: whether the sentence is forced across the window or set at its own width
+  - name: viewbox
+    type: string
+    default: "1000 x 110"
+    effect: the drawing box the text is stretched inside
+  - name: text-size
+    type: number
+    default: 96
+    range: [40, 200]
+    unit: svg-units
+    effect: the size of the drawn line
+  - name: font
+    type: font
+    default: the page's monospace
+    effect: the register of the statement; a grotesque makes it a headline instead
+  - name: tracking
+    type: number
+    default: 0.04
+    range: [0, 0.3]
+    unit: em
+    effect: air inside the stretched line
+  - name: fill
+    type: color
+    default: "#F9F9F9"
+    effect: the ink of the drawn line
+  - name: announce
+    type: bool
+    default: true
+    effect: whether the message is spoken by assistive tech
+  - name: stacking
+    type: enum
+    options: [one-at-a-time, replace, queue]
+    default: one-at-a-time
+    effect: what a second action does while a plate is still up
+  - name: triggers
+    type: string
+    default: clipboard copy, save, mark-as-done
+    effect: which controls are allowed to raise a plate
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the plate appears and disappears with no scale and no blur animation, and the hold
+    shortens; the announcement still happens
+  touch: >-
+    unchanged, and pointer-events none is mandatory so the plate never eats the tap that
+    raised it; keep the drawn line above 16 px equivalent on a narrow window
+  no_webgl: unaffected - this is DOM and one SVG
+seen_in: [rolfjensen]
+related: [keycap-hint-legend, mono-nav-dot-strip, blend-difference-row-wipe, intro-veil-collapse]
+status: described

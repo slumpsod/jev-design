@@ -12,3 +12,16 @@
 }
 .scroll-direction-marquee .track { position: absolute; inset: 0 auto 0 auto; display: inline-flex; will-change: transform; }
 .scroll-direction-marquee .track span { padding-right: 2ch; }
+
+/* in-flow edge: the band is a divider between spreads, not a viewport overlay - it takes the width the page
+   gives it and keeps its cycle time, so a narrow measure does not make the crawl faster. */
+.scroll-direction-marquee[data-edge="in-flow"] {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  padding-block: .45em;
+  overflow: hidden;
+  z-index: auto;
+}
+.scroll-direction-marquee[data-edge="in-flow"] .track { position: relative; inset: auto; }

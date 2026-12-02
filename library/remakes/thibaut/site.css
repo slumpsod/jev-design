@@ -1,0 +1,172 @@
+/* library/remakes/thibaut/site.css - the template's structure in our own hand.
+   One black document read as a stack of photographic still lifes; type, plates and colour roles are page-level,
+   every effect comes from a feature module. */
+:root {
+  --bg: #000000;
+  --ink: #ffffff;
+  --muted: #8c8c8c;              /* the studied page dims its micro-lines to #5c5c5c; that fails on black, so the role is lifted */
+  --accent: #0be369;
+  --accent-warm: #d17d00;
+  --accent-cool: #63e3ff;
+  --plate: #ffffff;
+  --plate-ink: #000000;
+  --font-display: "EB Garamond", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-pixel: "Silkscreen", "IBM Plex Mono", ui-monospace, monospace;
+  --gutter: 5vw;
+  --band-pad: clamp(56px, 9vh, 120px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+html { background: var(--bg); overflow-x: hidden; }
+body { overflow-x: hidden; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: auto;
+}
+.page { position: relative; overflow-x: hidden; }
+
+/* ---- bands: one still life per screen, the pinned panel floating over all of them ---- */
+.band {
+  position: relative;
+  padding: var(--band-pad) var(--gutter);
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+}
+.band.hero {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(14px, 2.6vh, 34px);
+}
+.band.work, .band.about {
+  grid-template-columns: 46% 1fr;
+  gap: clamp(24px, 4vw, 72px) clamp(24px, 3.6vw, 64px);
+}
+.band.work.reverse { direction: ltr; }
+.band.work.reverse > .frame { order: 2; }
+.band.work.reverse > .copy { order: 1; }
+.band.hero > h1, .band.hero > .frame, .band.hero > .cta { position: relative; z-index: 2; }
+.band > .frame, .band > .copy { position: relative; z-index: 2; }
+
+/* the render, and the aperture the device-screen-loop module measures against it */
+.frame { margin: 0; }
+.frame > img {
+  display: block; width: 100%; height: auto;
+  aspect-ratio: 1120 / 620; object-fit: cover;
+  background: #060606;
+  border-radius: 3px;
+  /* our photographs are graded, and their edges are melted into the black ground the way the
+     studied page's rendered still lifes have no visible frame */
+  filter: saturate(1.08) contrast(1.05) brightness(0.92);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 46%, #000 54%, transparent 94%);
+          mask-image: radial-gradient(ellipse at 50% 46%, #000 54%, transparent 94%);
+}
+.frame.stage > img { aspect-ratio: 1120 / 620; }
+.band.work > .frame > img { aspect-ratio: 900 / 700; }
+.band.about > .frame > img { aspect-ratio: 900 / 640; }
+
+/* ---- the copy column ---- */
+.copy { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.micro {
+  margin: 0; color: var(--muted);
+  font-size: 13px; letter-spacing: .04em; text-transform: none;
+}
+.micro .dot { color: var(--muted); padding: 0 6px; }
+.copy > p { max-width: 58ch; margin: 0; color: var(--ink); font-size: 15.5px; line-height: 1.62; }
+.copy > p + p { margin-top: 4px; }
+.copy > .button.end { align-self: flex-end; margin-top: 18px; }
+
+/* ---- plates: the page's only filled objects ---- */
+.button {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 16px; border-radius: 7px;
+  background: var(--plate); color: var(--plate-ink);
+  font-size: 13px; font-weight: 600; letter-spacing: .01em;
+  text-decoration: none; border: 1px solid transparent;
+  transition: transform .2s cubic-bezier(.22,.68,.36,1), background-color .2s ease, color .2s ease;
+}
+.button .arrow { font-weight: 700; transition: transform .2s cubic-bezier(.22,.68,.36,1); }
+.button:hover { transform: translateY(-1px); background: #eaeaea; }
+.button:hover .arrow { transform: translateX(3px); }
+.button.ghost { background: transparent; color: var(--ink); border-color: rgba(255,255,255,.35); }
+.button.ghost:hover { background: var(--plate); color: var(--plate-ink); }
+.button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cta { display: flex; gap: 12px; margin: 0; flex-wrap: wrap; justify-content: center; }
+
+/* ---- hero: headline, one wide render, a pair of plates ---- */
+.band.hero { min-height: 100svh; padding-top: calc(var(--band-pad) + 2vh); }
+.band.hero > .frame { width: min(62vw, 900px); }
+.band.hero > .frame > img { aspect-ratio: 1120 / 620; }
+.band.hero > h1 { max-width: 22ch; }
+
+/* ---- about: the pause band, a wider weaker wash ---- */
+.band.about > .frame > img { filter: saturate(.9) contrast(1.04); }
+
+/* ---- contact: one device render bleeding into the bottom edge ---- */
+.band.contact {
+  display: block;
+  min-height: 96svh;
+  padding: var(--band-pad) 0 0;
+  overflow: hidden;
+}
+.band.contact > .device {
+  position: absolute; left: 0; bottom: 0; width: 100vw; aspect-ratio: 1400 / 900;
+}
+.band.contact > .device > img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 40%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 100%);
+}
+.band.contact > .closing {
+  position: absolute; z-index: 2; right: 7vw; top: 24%;
+  max-width: 30ch; margin: 0; color: var(--ink); font-size: 15px; line-height: 1.55;
+  text-align: right;
+}
+
+/* ---- type roles the features read ---- */
+.headline { color: var(--ink); margin: 0; font-family: var(--font-display); }
+.band.hero .headline { --headline-size: clamp(2.4rem, 8vw, 5.6rem); }
+.band.work .headline, .band.about .headline { --headline-size: clamp(1.9rem, 5vw, 3.4rem); }
+h1, h2 { font-weight: 500; }
+.band.hero .headline .italic-tail-headline-line,
+.band.work .headline .italic-tail-headline-line { white-space: normal; }
+
+/* keep the pinned panel legible over a busy render */
+.pinned-corner-chrome-panel { z-index: 40; background: rgba(0,0,0,.42); }
+.pinned-corner-chrome-panel-item { color: var(--ink); }
+.pinned-corner-chrome-panel-item[data-active="true"] { color: var(--ink); }
+
+/* ---- responsive: the band stacks, the panel shrinks, the wash narrows ---- */
+@media (max-width: 899px) {
+  :root { --gutter: 20px; --band-pad: 56px; }
+  /* the pinned panel stays pinned and content scrolls under it, so the hero starts below it */
+  .band.hero { padding-top: 104px; }
+  .band.hero > .frame { width: 100%; }
+  .band.work, .band.about { grid-template-columns: 1fr; }
+  .band.work.reverse > .frame { order: 0; }
+  .band.work.reverse > .copy { order: 0; }
+  .band > .frame > img { aspect-ratio: 720 / 620; }
+  .copy { gap: 14px; }
+  .copy > .button.end { align-self: flex-start; }
+  .band.contact > .closing { right: 20px; left: 20px; top: 8%; text-align: left; max-width: none; }
+  .band.contact > img { height: 70%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+  .button .arrow { transition: none; }
+}
+
+/* the http guard's notice, only ever reached when the module imports themselves could not be fetched */
+.needs-http {
+  position: fixed; left: 5vw; right: 5vw; bottom: 5vw; z-index: 60;
+  padding: 14px 16px; border: 1px solid rgba(255,255,255,.3); border-radius: 10px;
+  background: rgba(0,0,0,.9); color: #fff; font-size: 13px; line-height: 1.5;
+  font-family: var(--font-body); max-width: 60ch;
+}

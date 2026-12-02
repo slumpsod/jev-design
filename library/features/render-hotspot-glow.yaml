@@ -1,0 +1,203 @@
+id: render-hotspot-glow
+name: Invisible hotspots that ignite a glow
+category: navigation
+slots: [hover, card, gallery, footer]
+trigger: hover
+what: >-
+  A still render hides a field of invisible regions over its parts. Nothing in the
+  picture changes when one is hovered - a soft disc of colour ignites at that spot and
+  the pointer's own image swaps, so a printed object reads as hardware with switchable
+  parts, and any region can be a real link. The same regions can run with no light at
+  all, which is how a drawn object with its icons painted in can still carry real links.
+how: |
+  One overlay layer above the render, one child per part. Each child is an
+  absolutely-positioned transparent div sized to the part it describes - on the studied
+  hero three divs named after the objects they sit over, one of them authored with a
+  small rotate so its rectangle follows the tilt of the thing it covers. They ship at
+  opacity 0 and carry tabindex 0, which is what keeps a purely decorative-looking image
+  reachable from the keyboard. Each part has a SEPARATE sibling glow div: a
+  border-radius 100% box filled with a radial gradient from its own colour to
+  transparent, also at opacity 0 until the part is hovered or focused. Two elements
+  per part, not one, because the hit shape wants to stay a rough rectangle while the
+  light has to be a round soft disc centred on the part's centroid and larger than
+  the hit area.
+  The change on hover is an opacity tween on the glow and nothing else - the render
+  itself never swaps, so there is no second image to ship and the composite stays
+  exact at any window size. The studied build pairs each part with a colour of its
+  own (a green, an orange and a cyan, the same three values it uses for its gradients
+  elsewhere), which is what lets three hotspots on one object read as three functions.
+  The reveal itself was not captured in the probe, so treat the shape of the
+  transition - how fast, whether the disc scales as it fades - as our own choice;
+  the DOM states (opacity 0, radius 100 percent, one per part) are what was seen.
+  Cursor swap: each part carries a cursor id and the page ships a cursor-host library
+  that replaces the pointer with the part's own icon while it is over that region. No
+  cursor element was detected in the headless probe, so consider this documented but
+  unconfirmed, and build it the cheap way first - CSS cursor url() with one small
+  image per part - falling back to a fixed div tracking the pointer only if the icon
+  has to scale or animate.
+  Make a part a link by turning its div into an anchor with the same invisible fill:
+  the accessible name comes from its text (kept small, or visually hidden) or from
+  aria-label, focus must show a ring in the accent rather than the glow alone, and
+  the hit area needs at least 32 to 44 px on touch. Where several parts crowd one
+  object, keep gaps between the rectangles - overlapping hit shapes make the second
+  part unreachable and are the usual reason a hotspot layer feels broken.
+  On touch there is no hover, so either paint one part's glow on permanently as a hint
+  that the field exists, or let a first tap show the glow and a second follow the
+  link, never a tap that navigates with no feedback at all.
+  A variant worth knowing is the no-light case, where the affordance is not a glow at
+  all. The studied portfolio puts its social links inside one hand-drawn object - a
+  traffic signal on a graffiti'd pole - and the three lamp lenses already carry the
+  brand glyphs, painted into the artwork, so nothing has to light up to say where to
+  click: three anchors are laid over the lenses with the same invisible fill as the
+  hit shape, the accessible name comes from an aria-label or hidden text rather than
+  from the art, and hover changes nothing except, optionally, a small lift or tilt of
+  the whole illustration. Build that mode by turning the glow siblings off (glow-off)
+  and keeping everything else - rectangles, gaps between them, focus ring, min hit
+  area. The line art in that study sits around a single teal-ish hue and its three
+  lenses are red, amber and green, so the palette of the object, not the page, is
+  what a hover ring or glow should echo if any is used. Whether the source's regions
+  reacted to hover was not observed (the probe never hovered them), so treat the
+  lift as our own suggestion and the painted glyphs as the fact.
+knobs:
+  - name: parts
+    type: string
+    default: "three or four named regions per render, named after the objects they cover"
+    effect: the hotspot set; the studied layer carries three named areas over one hero render
+  - name: part-rects
+    type: string
+    default: "x, y, w, h in percent of the render box, per part"
+    effect: where each invisible region sits; percentages survive a resized render, pixels do not
+  - name: part-tilt
+    type: number
+    default: -4
+    range: [-25, 25]
+    unit: deg
+    effect: rotation of an individual hit rectangle so it follows a tilted object; the studied
+      page rotates one region by -4 deg
+  - name: glow-colours
+    type: color
+    default: ["#0be369", "#d17d00", "#63e3ff"]
+    effect: one colour per part. Two of these are values read off the source's own gradient
+      layers - the green and the cyan - and its third disc is an orange with no recorded
+      hex, so the amber in the list above is our reading of the source's palette; all
+      three are the same colour roles the page uses for its blooms
+  - name: glow-size
+    type: number
+    default: 1.6
+    range: [0.8, 3]
+    effect: disc diameter as a multiple of the hit area, above 1 so the light spills past the
+      part it describes
+  - name: glow-falloff
+    type: number
+    default: 0.55
+    range: [0.1, 0.95]
+    effect: where the gradient starts fading, low for a hard lamp, high for a soft bloom
+  - name: ramp-in
+    type: number
+    default: 0.18
+    range: [0.05, 0.8]
+    unit: seconds
+    effect: how fast the disc lights up; our own value, the source's timings were not measured
+  - name: ramp-out
+    type: number
+    default: 0.4
+    range: [0.05, 1.2]
+    unit: seconds
+    effect: how slowly it cools; a longer out than in is what makes the light feel warm
+  - name: ramp-easing
+    type: enum
+    options: [ease-out, expo-out, power2-inout, linear]
+    default: ease-out
+    effect: the fade curve on both ends of the tween
+  - name: glow-blend
+    type: enum
+    options: [normal, screen, plus-lighter, overlay]
+    default: screen
+    effect: how the disc sits over a dark render; screen keeps the print's shadows intact
+  - name: cursor-swap
+    type: bool
+    default: true
+    effect: replace the pointer's image while it is over a part; the studied page ships a cursor
+      library for exactly this
+  - name: cursor-mode
+    type: enum
+    options: [css-cursor-url, pointer-follow-div, none]
+    default: css-cursor-url
+    effect: how the swap is built; url() costs one small file per part and no frame loop, the
+      tracking div can scale and animate but needs its own rAF
+  - name: cursor-images
+    type: image-list
+    default: one small icon per part, 24 to 32 px, hotspot centred
+    effect: what the pointer becomes over each region
+  - name: links
+    type: string
+    default: "one target per part - an in-page anchor, a project page or an external profile"
+    effect: which parts navigate; a part with no target stays pure feedback
+  - name: min-hit-area
+    type: number
+    default: 36
+    range: [24, 64]
+    unit: px
+    effect: invisible padding that makes each region tappable
+  - name: focus-ring
+    type: enum
+    options: [outline-glow, accent-ring, none]
+    default: accent-ring
+    effect: what a keyboard visitor sees; a ring is required, the glow alone is not a focus state
+  - name: hint-part
+    type: enum
+    options: [none, first-part-lit, random-pulse]
+    default: none
+    effect: leave one disc faintly lit so a visitor learns the field exists before hovering it
+  - name: tap-mode
+    type: enum
+    options: [glow-then-navigate, glow-instant, ignore]
+    default: glow-then-navigate
+    effect: touch behaviour where hover does not exist
+  - name: glow-hold
+    type: bool
+    default: false
+    effect: keep a part lit after it is clicked or visited, so the page remembers where the
+      visitor has been
+  - name: glow-off
+    type: bool
+    default: false
+    effect: run the whole field with no light at all, which is the drawn-object case where
+      the icon glyphs are already painted into the artwork; the regions, focus rings and
+      links all still work
+  - name: affordance
+    type: enum
+    options: [glow-disc, painted-into-art, hover-lift, none]
+    default: glow-disc
+    effect: how a visitor learns a region is clickable - a disc of light, art that already
+      draws the target, a small lift of the object, or nothing beyond the pointer and the
+      keyboard ring
+  - name: hover-lift
+    type: number
+    default: 0
+    range: [0, 24]
+    unit: px
+    effect: how far the whole illustration or object moves when one of its regions is entered;
+      only used when affordance is hover-lift or glow-off
+  - name: label-source
+    type: enum
+    options: [aria-label, visually-hidden-text, title-attribute]
+    default: aria-label
+    effect: where an invisible region gets its accessible name when the artwork cannot be
+      read by a screen reader
+  - name: targets
+    type: string
+    default: [selector for the render frames that carry hotspot regions; the page marks them data-hotspots]
+    effect: selector for the render frames that carry hotspot regions; the page marks them data-hotspots
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: light and cool the disc instantly instead of tweening it; keep the swap and the
+    link, since nothing here is motion for its own sake
+  touch: use tap-mode; show the glow on the first tap and only follow the link on the second, and
+    raise min-hit-area to 44 px
+  no_webgl: unaffected - the layer is DOM gradients and box geometry; only the tracking-div cursor
+    variant needs a frame loop, and css-cursor-url avoids it entirely
+seen_in: [thibaut, rohith]
+related: [device-screen-loop, keycap-link-bank, dom-hover-uniform-bridge, notched-corner-card-grid, strike-through-link-hover, blend-difference-row-wipe, bloom-glow-backdrop, pinned-corner-chrome]
+status: described

@@ -1,0 +1,126 @@
+id: click-ripple-wobble
+name: Click that pushes a ripple and a wobble through a model
+category: 3d
+slots: [hero-visual, card]
+trigger: click
+what: >-
+  Tapping a 3D object makes it answer where the tap landed: a ring of distortion runs
+  outward across the surface like a finger touching water, and the whole skin gives one
+  soft wobble at the same time. The object reads as a body with skin rather than a
+  rigid render, and nothing about it changes permanently.
+how: |
+  The click is a raycast: the pointer-down handler on the model group returns the
+  intersection point, which is converted into the model's own space and written into
+  one uniform object that every material of the model shares. Sharing is the point -
+  one origin, one clock, so an arm and a torso ripple as one body instead of each part
+  starting its own wave.
+  The patch is per material and cheap to reason about: hook the material's shader
+  compile step and inject two terms into the vertex stage. (1) A wobble: displace
+  along the normal by sin^3 of a travelling phase driven by a time uniform times a
+  frequency, with the amplitude running a single-hump envelope - sin(progress / T *
+  PI) - so the shake starts at zero, peaks mid-way and returns to zero: a one-shot
+  flinch, not a permanent tremor. (2) The ring: distance d from the shared origin
+  gives a front that travels at a fixed speed, a band term of exp(-pow((d - front)
+  * 1.6, 2)) for the soft-edged crest, multiplied by a falloff of exp(-d * k) so
+  far geometry moves less, and a global amplitude that decays as pow(1 - progress,
+  1.8). Add the two contributions before the normal is used, so the ring also shades:
+  the crest catches the light as it passes.
+  Drive one progress uniform over a fixed life and let a new tap restart it rather
+  than stack; the entry states 2.6 s for the studied click particle burst, and the ring
+  was written to a one-shot envelope of similar length (its exact duration is not in the
+  entry), so 2.6 s here is our suggested default rather than a reading; if
+  stacking is wanted, keep one uniform per simultaneous tap and sum them in the shader
+  with a small cap, because the number of active rings is what makes the vertex stage
+  expensive. Keep the injected code in one string appended to the standard vertex
+  shader rather than rewriting the material, so lights, shadows and tone mapping stay
+  the stock ones.
+knobs:
+  - name: origin
+    type: enum
+    options: [hit-point, model-centre, pointer-projection]
+    default: hit-point
+    effect: where the wave starts, and so how literal the tap feels
+  - name: life
+    type: number
+    default: 2.6
+    range: [0.4, 8]
+    unit: seconds
+    effect: how long one ripple lives
+  - name: ring-speed
+    type: number
+    default: 1.2
+    range: [0.2, 6]
+    unit: model-units/second
+    effect: how fast the crest travels
+  - name: ring-band-sharpness
+    type: number
+    default: 1.6
+    range: [0.4, 6]
+    effect: width of the crest; low is a broad swell, high is a tight ring
+  - name: ring-falloff
+    type: number
+    default: 0.8
+    range: [0, 4]
+    effect: how quickly the wave dies with distance from the tap
+  - name: ring-amplitude
+    type: number
+    default: 0.06
+    range: [0, 0.5]
+    unit: model-units
+    effect: height of the crest
+  - name: ring-decay-exponent
+    type: number
+    default: 1.8
+    range: [0.5, 4]
+    effect: how the amplitude falls off over the life
+  - name: wobble-amplitude
+    type: number
+    default: 0.05
+    range: [0, 0.4]
+    unit: model-units
+    effect: how far the whole skin gives
+  - name: wobble-frequency
+    type: number
+    default: 6
+    range: [1, 30]
+    effect: number of kinks along the surface; high reads as a shiver, low as a shove
+  - name: wobble-period
+    type: number
+    default: 1.2
+    range: [0.2, 6]
+    unit: seconds
+    effect: length of the single-hump envelope
+  - name: shared-uniforms
+    type: bool
+    default: true
+    effect: one origin and clock for every part, so the model ripples as one body
+  - name: max-rings
+    type: number
+    default: 1
+    range: [1, 4]
+    effect: how many taps run at once; each extra ring is more work in the vertex stage
+  - name: patch-targets
+    type: enum
+    options: [all-standard-materials, named-parts]
+    default: all-standard-materials
+    effect: which materials get the injection
+  - name: shade-crest
+    type: bool
+    default: true
+    effect: whether the ring displaces normals so it catches the light
+cost: medium
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: >-
+    no displacement at all; if the tap still has to be acknowledged, one short emissive
+    or opacity step on the material, or nothing
+  touch: >-
+    tap is the same event; make the hit area of the object at least 44 px and keep only
+    one ring active, since a finger rarely taps twice in a row
+  no_webgl: >-
+    a 2d stand-in: a radial-gradient ring drawn on a canvas over the still render, plus a
+    one-shot css scale wobble of the image
+seen_in: [rolfjensen]
+related: [material-chrome-morph, spark-arc-burst, pointer-steered-glb-hero, dom-hover-uniform-bridge, one-shot-glitch-pass]
+status: described

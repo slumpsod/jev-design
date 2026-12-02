@@ -21,6 +21,13 @@ how: |
   and its telemetry under 650 px - because at phone width they read as dust. A little
   life is possible: lerp each mark's opacity from the pointer distance with one shared
   value. Leave it off by default; the stillness around a moving hero is the effect.
+  A second use, seen on the wixtransparent study: the same mark pinned inside a layout
+  cell rather than scattered over the page - one mark sharing a grid cell's top corners
+  with a lettered tile or a keyed clip, about 60 px across, drawn in the cell's own
+  hairline weight. It is then registration furniture for that cell, not a field for
+  the page: it inherits the cell's ink (paper strokes on an ink ground), scales with
+  the cell when the grid reflows, and drops out on phones the same way the page field
+  does. Same draw either way - only the anchor and the size differ.
 knobs:
   - name: field-colour
     type: color
@@ -51,9 +58,11 @@ knobs:
     effect: hairline weight, held at 1 px even on high-dpi screens
   - name: placement
     type: enum
-    options: [hand-placed, edge-grid, seeded-random]
+    options: [hand-placed, edge-grid, seeded-random, cell-corners]
     default: hand-placed
-    effect: hand placement is what makes the marks sit in the empty space instead of on top of the hero
+    effect: hand placement is what makes the marks sit in the empty space instead of on top of the hero;
+      cell-corners anchors one mark to a layout cell's corner (the wixtransparent plate of
+      letter tiles) instead of scattering a field over the page
   - name: placement-units
     type: enum
     options: [viewport-percent, design-units, fixed-px]
@@ -97,6 +106,24 @@ knobs:
     options: [behind-content, behind-hero-above-field, above-field-only]
     default: behind-content
     effect: marks must never sit over type or the index panel
+  - name: cell-mark-size
+    type: number
+    default: 60
+    range: [12, 140]
+    unit: px
+    effect: our addition; the mark size when placement is cell-corners, since a plate of
+      letter tiles needs a mark far larger than a page field's 14 px
+  - name: mark-corner
+    type: enum
+    options: [top-left, top-right, both, none]
+    default: both
+    effect: our addition; which corners of the cell carry a mark - the studied gradient card
+      carries its top pair, and a tile grid usually wants one
+  - name: invert-with-ground
+    type: bool
+    default: true
+    effect: our addition; when a section flips to an ink ground the marks redraw in the
+      paper colour, which is what the studied dark spread needs
 cost: light
 needs: []
 fallbacks:
@@ -139,7 +166,11 @@ notes:
     gives an identical scatter, a different seed a different one), placement-units=fixed-px (3 of 10 marks fall
     off a 1280px window, dropped and reported in the telemetry), layer-order=above-field-only sets the mask,
     pointer-reactive=true moves per-mark stroke-opacity between 0.31 and 0.5 as the pointer passes."
+  - "the cell-corners placement and the cell-mark-size, mark-corner and invert-with-ground
+    knobs were added when wixtransparent was split into parts, after this feature's demo was
+    verified; the demo does not exercise them yet, so status stays at demo and they should be
+    re-checked with check_demo.py before the feature is called verified again."
 
-seen_in: [laxspace]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster]
+seen_in: [laxspace, wixtransparent]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip]
 status: demo

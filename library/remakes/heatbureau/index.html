@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kiln studio - a full-service design studio</title>
+<meta name="description" content="A remake of a studied portfolio page from Jev Design library parts only: one dark
+  stage with a pinned bar and a centred mark, full-bleed photographic bands sliding over it, each poured in by an
+  organic mask and carrying one lowercase sentence in a single shout of orange. Our own copy, photographs and fonts.">
+
+<!-- Free type standing in for the studied page's faces: one heavy script for the drawn mark, one neutral
+     grotesque for the micro-labels and running text, one mono for the uppercase index voice. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<!-- the kit, then every feature's own stylesheet, then the page's -->
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/pinned-corner-chrome/feature.css">
+<link rel="stylesheet" href="../../features/sticky-stage-slide-over/feature.css">
+<link rel="stylesheet" href="../../features/cursor-image-trail/feature.css">
+<link rel="stylesheet" href="../../features/blob-reveal/feature.css">
+
+<link rel="stylesheet" href="../../features/split-accent-caption/feature.css">
+<link rel="stylesheet" href="../../features/bracketed-label-columns/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <p class="js-off-note">The interactive layers are ES modules and only run over http: open this page through the
+    library server (or any static server) to get the pinned bar, the pointer's ribbon of photographs, the masked
+    bands and the eased scroll. What you see without them is the same layout, type and copy.</p>
+
+  <!-- stage: one sticky 100vh layer - mark dead centre, one statement near the bottom edge, a year mark in a corner -->
+  <section class="stage" data-stage>
+    <h1 class="mark">kiln<span class="mark-tm" aria-hidden="true">tm</span></h1>
+    <p class="pitch"><span class="pitch-muted">we are a</span> <span class="pitch-ink">full-service type &amp; print studio</span></p>
+    <p class="year-mark">2026</p>
+  </section>
+
+  <!-- bands: full-bleed photographic bands, each arriving on top of the still stage, one project per band -->
+  <div class="band-wrap">
+    <section class="band" data-band data-band-name="pressroom">
+      <div class="band-backdrop" aria-hidden="true"></div>
+      <figure class="images-wrapper" data-scrub-target>
+        <div class="band-reveal" data-reveal></div>
+      </figure>
+    </section>
+  </div>
+  <div class="band-wrap">
+    <section class="band" data-band data-band-name="paper">
+      <div class="band-backdrop" aria-hidden="true"></div>
+      <figure class="images-wrapper" data-scrub-target>
+        <div class="band-reveal" data-reveal></div>
+      </figure>
+    </section>
+  </div>
+  <div class="band-wrap">
+    <section class="band" data-band data-band-name="hours">
+      <div class="band-backdrop" aria-hidden="true"></div>
+      <figure class="images-wrapper" data-scrub-target>
+        <div class="band-reveal" data-reveal></div>
+      </figure>
+    </section>
+  </div>
+
+  <!-- foot: a full-width index panel under a mid-tone band, then the legal row along the bottom edge -->
+  <footer class="foot" data-footer></footer>
+
+<script src="site.js" type="module"></script>
+</body>
+</html>

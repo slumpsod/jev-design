@@ -1,0 +1,150 @@
+id: italic-tail-headline
+name: Serif headline with an italic tail word
+category: text
+slots: [headline, hero-visual]
+trigger: load
+what: >-
+  The display line is one oversized serif over two lines, entirely roman except the
+  last word, which is set in true italic. Nothing else on the page is italic, so the
+  tail word reads as a gesture - a sentence that ends by leaning forward - and it is
+  the composition's only typographic signature.
+how: |
+  One heading, its lines in spans so the treatment can be applied per line and the
+  copy re-authored per breakpoint without changing the rule. Set the block at
+  display size (the studied hero line reads at roughly 90 to 100 px in a 1200 px
+  window, so about clamp(2.4rem, 8vw, 6rem) for a hero and clamp(1.9rem, 5vw, 3.4rem)
+  for a band heading), line-height 1.05 to 1.15, tracking -0.01 to -0.02em, in ink
+  on the page ground. Wrap the final word of the last line in an italic span and
+  turn its font-style on; that is the whole device.
+  Get the italic from a real italic cut. A serif set at 6 to 8 vw under a synthetic
+  oblique shows wobbling terminals and sheared joins, and it is exactly where a
+  page like this is looked at; if the chosen family has no italic, load a second
+  family for the tail word only and match its colour, weight and optical size
+  against the roman, or fall back to a grotesque tail word deliberately (a
+  different voice, which reads as a choice rather than a gap). Keep the tail
+  span inline in the same text flow so the whole line stays one accessible name.
+  Alignment and overhang are authored, not accidental. The studied hero centres
+  the two-line block over its picture, band headings left-align on their copy
+  column, and the source carries per-breakpoint layers named for the title
+  overflowing and for a mobile title, which is the signature of a line
+  deliberately re-set per device rather than one that happens to wrap: at some
+  widths it is allowed to run past its column into the gutter (a small negative
+  margin, no clipping, and never over another element), at others it is reduced
+  until it fits. Decide per breakpoint, and check that an overhanging tail
+  word still clears the viewport edge with the outer margin.
+  Give the lines the page's appear preset and stagger the second line 60 to 100
+  ms after the first, so the tail word arrives last and the sentence finishes
+  after the picture has landed (see perspective-lift-appear). Restraint is part
+  of the build - italic only on the tail word, one weight for the display face,
+  no underline, no drop cap - because a second italic cancels the joke.
+knobs:
+  - name: lines
+    type: string
+    default: "two short lines, three or four words each, one full stop at the end"
+    effect: the headline copy; the studied hero is one invitation over two lines
+  - name: italic-on
+    type: enum
+    options: [last-word, last-line, second-line, alternating-words, none]
+    default: last-word
+    effect: which part goes italic; last-word is the studied device, last-line is the loud
+      variant, none is the plain serif
+  - name: size-hero
+    type: string
+    default: "clamp(2.4rem, 8vw, 6rem)"
+    effect: hero display size; the studied line is about 90 to 100 px at 1200 px wide
+  - name: size-band
+    type: string
+    default: "clamp(1.9rem, 5vw, 3.4rem)"
+    effect: the size a section or project heading uses, one step down from the hero
+  - name: line-height
+    type: number
+    default: 1.1
+    range: [0.9, 1.4]
+    effect: leading of the display block; tight enough that two lines read as one object
+  - name: tracking
+    type: number
+    default: -0.015
+    range: [-0.05, 0.05]
+    unit: em
+    effect: display tracking, negative for a serif at this size
+  - name: face
+    type: font
+    default: "a serif with a true italic - EB Garamond, Cormorant Garamond, Newsreader, Lora"
+    effect: the display voice; a humanist serif at display size is what the studied page leans
+      on, and the italic cut is not optional
+  - name: italic-source
+    type: enum
+    options: [same-family-italic, second-family-italic, synthetic-oblique, grotesque-tail]
+    default: same-family-italic
+    effect: where the italic comes from; synthetic-oblique is flagged as a defect at display
+      size and grotesque-tail is a deliberate contrast, not a fallback
+  - name: tail-family
+    type: font
+    default: "second serif for the tail word, matched to the roman's optical size"
+    effect: the family used when the first has no italic
+  - name: alignment
+    type: enum
+    options: [centred, left-column, right-column]
+    default: centred
+    effect: how the block sits; centred over the hero picture, left on a copy column
+  - name: overhang
+    type: bool
+    default: false
+    effect: let the tail word run past its column into the gutter, as the source's
+      overflow-titled breakpoint variant does
+  - name: overhang-amount
+    type: number
+    default: 3
+    range: [0, 12]
+    unit: vw
+    effect: how far it runs, with the viewport edge kept clear
+  - name: per-breakpoint-copy
+    type: string
+    default: "a line set per breakpoint where the sentence needs re-breaking"
+    effect: authored device variants instead of one wrapping line
+  - name: line-stagger
+    type: number
+    default: 80
+    range: [0, 300]
+    unit: ms
+    effect: delay between the lines arriving, so the tail word lands last
+  - name: max-lines
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: how long a display line may get before the treatment stops reading as a tail
+  - name: colour-role
+    type: enum
+    options: [ink, accent, split-ink-accent]
+    default: ink
+    effect: the whole block in ink, or the tail word in the accent instead of italic; the studied
+      page keeps ink and lets the bloom behind it carry the colour
+  - name: hyphenation
+    type: bool
+    default: false
+    effect: display lines never break mid-word
+  - name: one-accent-word-elsewhere
+    type: bool
+    default: false
+    effect: allow one other place on the page to use colour for emphasis; on by default in most
+      compositions, off when the bloom is already doing it
+  - name: targets
+    type: string
+    default: [selector for the headings to treat; the page marks them data-headline (hero or band)]
+    effect: selector for the headings to treat; the page marks them data-headline (hero or band)
+  - name: tail-words
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: how many trailing words the tail-phrase option italicises; the studied band heading puts its final
+      two-word phrase in italic
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: set both lines immediately with no stagger; the italic tail is unaffected
+  touch: unchanged; the treatment is static type, so only the arrival timing is dropped
+  no_webgl: unaffected - the headline is real text, not a canvas treatment, and it stays selectable
+    and searchable
+seen_in: [thibaut]
+related: [perspective-lift-appear, bloom-glow-backdrop, device-screen-loop, split-accent-caption, split-wordmark-canvas-weave, scroll-direction-marquee, grid-stacked-sticky-clip]
+status: described

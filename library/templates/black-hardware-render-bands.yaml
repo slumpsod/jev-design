@@ -1,0 +1,163 @@
+id: black-hardware-render-bands
+name: Black page, hardware renders in bands, pinned menu panel
+kind: portfolio
+based_on: [thibaut]
+licence_note: our own composition after studying the source (study licence, all rights reserved) - no
+  copied code, copy, images, fonts or brand marks; every render, clip and line of copy here is ours
+summary: >-
+  One flat black document read as a stack of photographic still lifes. A hairline-outlined
+  panel in the top-left corner stays pinned for the whole page and marks the current section
+  with a small accent dot; each band brings in on the same preset - heading, render and
+  caption lifting up together while a soft disc of colour inflates behind them - and each
+  render is a piece of old hardware whose screen or readout is quietly alive. Type is one
+  oversized serif, roman except for an italic tail word, over a small grey grotesque
+  caption and white arrow buttons; the page closes on a device render whose keycaps are the
+  links. It suits a motion designer, studio or photographer with a handful of strong
+  projects and a taste for props and physical machines rather than grids of thumbnails.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      one small rounded hairline-outlined box fixed at the top-left inset, clamp(16px, 3vw,
+      40px) from both edges, about 90 to 140 px wide and as tall as its four labels; it is the
+      only fixed element in the document and content scrolls under it, so reserve no
+      inset for it; labels stacked in a column at 15 to 16 px, one small accent dot before
+      the current one
+    content: the document's own section names as in-page anchors, four of them, plus the moving
+      marker; no wordmark in the panel - the identity is the headline of the first band
+    slots: {nav: pinned-corner-chrome}
+  - section: hero
+    layout: >-
+      one band about a viewport tall on the bare page ground; the headline block centred in
+      the upper third at 8 to 9 vw over two lines, one wide render of a still life centred
+      under it on its own surface line, one bloom disc behind both at 60 to 70 vw, and one
+      or two buttons in a row under the render; nothing else, and the panel from the chrome
+      section floats above it
+    content: a two-line invitation with the last word in italic, one hardware render whose screen
+      is a live loop, a button pair carrying a short label and a trailing arrow glyph; no
+      caption in the hero
+    slots: {background: bloom-glow-backdrop, headline: italic-tail-headline, hero-visual: device-screen-loop, section-reveal: perspective-lift-appear, hover: render-hotspot-glow}
+  - section: work bands
+    layout: >-
+      two to four bands, each at least a viewport tall, each split into a render column of
+      45 to 55 percent and a copy column beside it, the columns alternating side to side
+      down the page; inside the copy column a serif heading at 4 to 5.5 vw, one muted
+      micro-line of role and years under it, three to five short paragraphs, and one
+      button pinned at the end of the column; a bloom disc in that band's own colour sits
+      behind the render, and the whole band arrives on the shared appear preset
+    content: one project per band - a title, one role-plus-years line, a few plain paragraphs, a
+      link to the next project or to a detail page; captions stay out, the render carries the
+      information
+    slots: {background: bloom-glow-backdrop, hero-visual: device-screen-loop, section-reveal: perspective-lift-appear, hover: render-hotspot-glow, headline: italic-tail-headline}
+  - section: about
+    layout: >-
+      the same two-column band with the render on the other side and the copy run longer,
+      four to six short paragraphs; one button at the end of the text column, and a wider
+      weaker bloom than the project bands use so the section reads as a pause
+    content: who the maker is and what they actually do, in the first person, plus a line of the
+      tools they work in; one render of a working setup rather than a portrait
+    slots: {background: bloom-glow-backdrop, hero-visual: device-screen-loop, section-reveal: perspective-lift-appear}
+  - section: contact
+    layout: >-
+      one full-bleed device render bleeding into the bottom edge, cropped by the window
+      rather than fitted inside it; a bank of six to nine keycap anchors over its keys,
+      legends in a pixel face at about two thirds of a key's width; a pixel-face status
+      readout with a small lamp at the device's top-left and a thin looping strip in its
+      LED slot; one or two short sentences set to the right above the device, and a bloom
+      rising from the bottom edge behind it
+    content: the way in - email, profiles, a hire or call line, a CV and one project - plus one
+      status sentence about availability; this band is the page's footer
+    slots: {footer: keycap-link-bank, media: device-screen-loop, background: bloom-glow-backdrop, hover: render-hotspot-glow}
+type:
+  display:
+    style: >-
+      a humanist serif at display size, roman throughout except the last word of the headline,
+      which is true italic; one weight, tight tracking, no caps, no underlines; the italic
+      tail word is the page's only typographic gesture
+    size: "hero clamp(2.4rem, 8vw, 6rem); band headings clamp(1.9rem, 5vw, 3.4rem); line-height 1.1, tracking -0.015em"
+    free_fonts: ["EB Garamond (Google Fonts)", "Cormorant Garamond (Google Fonts)", "Newsreader (Google Fonts)", "Playfair Display (Google Fonts)", "Lora (Google Fonts)"]
+  body:
+    style: >-
+      a plain neutral grotesque for paragraphs and micro-labels, sentence case, nothing expressive;
+      labels and readouts are small and sit a step below ink, and a pixel or monospace face
+      carries the machine voice - keycap legends and the status line - and nothing else
+    size: "15 to 16px paragraphs at 1.6 leading, 12 to 14px micro-lines, 11 to 13px pixel-face legends"
+    free_fonts: ["Inter (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Public Sans (Google Fonts)", "General Sans (Fontshare)"]
+  details: >-
+    one micro-line pattern per band, role and years joined by a middle dot in the muted role,
+    under every project heading; buttons are white plates with black text and a trailing
+    arrow glyph, small radius, a small icon allowed before the label; the bloom is the page's
+    colour, so emphasis in the copy is off; italics stay with the tail word alone. Suggested
+    pixel faces are Silkscreen, Pixelify Sans or VT323 (Google Fonts), IBM Plex Mono or
+    JetBrains Mono for anything that must stay readable at small sizes.
+palette:
+  bg: "#000000"
+  ink: "#ffffff"
+  muted: "#5c5c5c"
+  accent: "#0be369"
+  accent-warm: "#d17d00"
+  accent-cool: "#63e3ff"
+  plate: "#ffffff"
+  plate-ink: "#000000"
+grid: >-
+  12 columns with 24 to 32px gutters and a 5vw outer margin at desktop; the copy column of a
+  band is 6 to 7 of those columns and the render column the remainder, alternating side by
+  band; the pinned panel sits on its own inset rather than in a column; the contact band
+  ignores the grid and runs full-bleed, its keycap bank aligned to the render's own key
+  geometry
+motion:
+  scroll: smooth-scroll-lerp
+  easing: >-
+    appear preset 0.55 s expo-out with an 80 ms stagger between the blocks of a band and
+    colour discs inflating from scale 0.2 over about 0.7 s; glow ramps 0.18 s in and 0.4 s
+    out; button and hover states 0.2 s ease-out. The source's own timings never ran in the
+    probe, so these are our measured-feeling defaults, not read-offs.
+  page-transition: none
+knobs:
+  - {name: palette, effect: swap the roles above; the composition needs a near-black ground, off-white ink, one accent for the blooms and the marker, and one white plate colour for buttons}
+  - {name: accent-count, options: [one, two, three], effect: green alone, or the studied three-role set where warm and cool colour belong to hover discs and a single render halo and nowhere else}
+  - {name: band-count, options: [1, 2, 3, 4, 6], effect: how many project bands, and therefore how long the document reads; the studied page runs three named sections}
+  - {name: reveal-preset, options: [lift-up, scale-up-soft, fade-only], effect: which appear preset the whole page shares; fade-only is the reduced-motion-shaped option and keeps every band in place}
+  - {name: live-screens, options: [all-bands, hero-only, none], effect: how many renders carry a loop in their screen; none leaves every render printed and puts the page's weight in the art}
+  - {name: hotspot-layer, options: [on, links-only, off], effect: whether invisible regions ignite colour over a render, whether they only navigate, or whether the renders stay inert}
+  - {name: bloom-strength, options: [subtle, normal, loud], effect: peak alpha and size of the colour discs; loud is a poster, subtle keeps the ground black under body copy}
+  - {name: headline-treatment, options: [italic-tail, all-roman, accent-tail], effect: the page's typographic signature, switched off rather than varied - one device or none}
+  - {name: chrome-shape, options: [pinned-panel, top-bar, none], effect: which shape pinned-corner-chrome takes; the panel is the studied one, a bar would inset content the studied page never does}
+  - {name: button-shape, options: [plate, pill, text-plus-arrow, text-only], effect: how far the CTA is drawn; plates are the studied buttons, text-only removes the white that structures the bands}
+  - {name: contact-bank, options: [keycap-bank, plain-link-list, two-row-keys], effect: how the page ends; the bank is the studied fiction, the link list is its accessible fallback}
+  - {name: density, options: [airy, normal, tight], effect: gutter, band height, paragraph length and the size of the blooms together}
+  - {name: media-weight, options: [per-breakpoint-art, one-fluid-art], effect: re-author the render and its screen box per device as the source does, or scale one pair and let the aperture drift a little}
+  - {name: scroll-length, options: [4, 5.6, 8], effect: total document height in viewports, which is what decides how much of the pinned panel's value is felt}
+  - {name: section-order, effect: bands may reorder and about may move above work, but the panel, the hero's live render and the keycap contact band stay in their roles}
+responsive: >-
+  under about 900px the two-column band stacks with the render above its copy in one
+  column at full width, the micro-line stays under the heading, headings drop to about
+  9vw and paragraphs to 16px on a 60ch measure; the source re-authors its art per breakpoint
+  rather than scaling it (a 1120x550 hero render becomes a 720x720 one with its own screen
+  box), so follow that for the hero and for the contact band, whose keycap bank needs
+  its own legend list and coordinates per crop. The pinned panel shrinks rather than
+  disappearing and stays pinned - a page this long needs the marker - and drops to
+  smaller labels under 480px; blooms go to 40 to 50vw, lifts fall to about 60px,
+  hotspot hit areas rise to 44px, and the cursor-swap and any parallax come out.
+notes: >-
+  Facts read off the source and kept here as the reason for the shape above: the document
+  measured 5580 px on a pure black ground, it carried no canvas element and no WebGL or
+  WebGPU code that the probe could find, and its 54 reveal targets shipped their parked
+  states (opacity 0.001, a perspective lift, or a scale) as inline style in the served
+  HTML. The pinned menu panel is the only fixed element in its CSS, and its labels are
+  in-page anchors. Everything about the page's timing is inference - its animation runtime
+  never ran in the probe - so 0.55 s / 0.7 s / 0.18 s are our own values, and the smooth
+  scroll is a guess: the source ships lenis' classes, and the probe never confirmed the
+  runtime, so the scroll slot may be `none` in a build that wants a raw wheel. The
+  hotspot glow's reveal is likewise reconstructed from its DOM (paired opacity-0 radial
+  gradients, one rotated region, cursor ids per region, no cursor element detected);
+  the colours and the region names are what was seen. The hero headline is quoted from
+  the probe screenshots only to describe its structure - the composition above uses our
+  own copy, never the source's.
+variants: >-
+  A print-first variant keeps everything and turns the live screens off - every render
+  printed, the blooms as the only motion, the keycap bank unchanged - for a page whose
+  media weight has to stay small. A single-band variant collapses work bands to one
+  project and reads as a calling card; only knob values change, so it stays a variant
+  rather than a template.
+status: described

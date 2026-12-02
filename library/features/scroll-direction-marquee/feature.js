@@ -48,6 +48,13 @@ export async function mount(root, knobs = {}) {
     textTransform: k.case === "uppercase" ? "uppercase" : k.case === "lowercase" ? "lowercase" : "none",
   });
   if (k.colour) band.style.color = k.colour;
+  if (k["band-rules"]) {                                   // the band sits between two hairlines, not on a bar
+    const rule = k["band-rule-colour"] || "color-mix(in srgb, currentColor 50%, transparent)";
+    band.style.borderTop = (k["band-rule-style"] === "none" ? "0" : `1px ${k["band-rule-style"]} ${rule}`);
+    band.style.borderBottom = (k["band-rule-style"] === "none" ? "0" : `1px ${k["band-rule-style"]} ${rule}`);
+  }
+  const bg = String(k["band-ground"] || "");
+  if (/^(#|rgb|var|\btransparent\b|linear)/.test(bg)) band.style.background = bg;   // a colour only, not a sentence
 
   let offset = 0, vel = 0, last = 0, raf = 0, visible = true, width = 0;
   const measure = () => { width = track.scrollWidth / copies || 1; };
@@ -69,8 +76,13 @@ export async function mount(root, knobs = {}) {
     else raw = (window.jevScrollVelocity ?? 0) * (k["reverse-on-up-scroll"] ? 1 : 0) * -1;   // down-scroll pushes the line left
     last = t;
     vel = vel + (raw - vel) * (1 - k["velocity-smoothing"]);
+    // drive-mode: own-clock-loop keeps a constant crawl (innerWidth travelled in cycle-seconds), which is
+    // what the studied band does; scroll-velocity is the library default and stays the default here.
+    const crawl = innerWidth / Math.max(4, k["cycle-seconds"] || 22);
     const idle = (window.jevScrollVelocity ? 0 : k["idle-speed"]);
-    const speed = Math.max(-k["max-speed"], Math.min(k["max-speed"], vel * k["speed-factor"] * 60)) +
+    const speed = k["drive-mode"] === "own-clock-loop" ? (k["direction-mode"] === "always-one-way" ? crawl : -crawl)
+      : k["drive-mode"] === "paused-until-visible" ? 0
+      : Math.max(-k["max-speed"], Math.min(k["max-speed"], vel * k["speed-factor"] * 60)) +
       (Math.abs(vel) < 0.05 ? (reducedMotion ? 0 : idle) : 0);
     const dt = 1 / 60;
     offset += speed * dt;

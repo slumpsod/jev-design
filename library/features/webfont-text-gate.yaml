@@ -1,0 +1,95 @@
+id: webfont-text-gate
+name: Type that waits for its own faces, with a hard cap
+category: layout
+slots: [system]
+trigger: load
+what: >-
+  A page whose typography matters more than its speed to first byte: nothing written in
+  the site's own faces appears until those faces have actually landed, so there is no
+  fallback flash and no reflow - and a hard cap of about a second and a half guarantees
+  the text appears anyway, even if the font never does.
+how: |
+  Three parts, all small. (1) Preload only the faces the first screen paints in, as woff2
+  with crossorigin and a high fetch priority - the studied page shipped exactly two faces
+  and preloaded both, on every route, with a comment recording that preloading everything
+  wasted bandwidth on visitors who never open the rest of the site. Per-route faces are
+  left to their own pages. (2) Start the document with a state that hides the affected
+  copy containers (visibility or opacity, not display, so the layout is measured once
+  and nothing shifts when the text arrives), and add a "ready" class to the root when
+  the critical faces resolve - via the font loading api's own promise, or a FontFace
+  object per family. (3) A timer of about 1500 ms adds the same class regardless, so a
+  slow or blocked CDN produces readable fallback type instead of a blank page; the class
+  is written once and never removed.
+  Keep the gate narrow: the hero canvas, the loader and any control surface should not
+  be inside it, because those are what tells the visitor the page is alive while the
+  type waits. Put the reveal itself in the sections' own reveal features (the same
+  700 to 900 ms fades used elsewhere), so the gate arms the animation rather than
+  doing an animation of its own.
+  Give every gated family a metric-honest fallback stack - the studied page listed its
+  face, then a named fallback of the same face, then two common monospaces, then the
+  generic keyword - so the cap-time reveal is at least close to the intended widths, and
+  set font-display to a value consistent with the gate rather than to a swap that
+  contradicts it.
+knobs:
+  - name: critical-faces
+    type: string
+    default: the two faces the first screen paints in
+    effect: which files are preloaded and waited on
+  - name: gate-targets
+    type: string
+    default: the copy containers only
+    effect: which elements wait; never the canvas, loader or controls
+  - name: ready-class
+    type: string
+    default: fonts-ready
+    effect: the class the root gets when the faces land
+  - name: cap
+    type: number
+    default: 1500
+    range: [400, 4000]
+    unit: ms
+    effect: the guarantee that text appears even if the faces never do
+  - name: gate-mode
+    type: enum
+    options: [visibility-hidden, opacity-0, plain-swap]
+    default: visibility-hidden
+    effect: how hidden text keeps its layout
+  - name: preload-as
+    type: enum
+    options: [font, fetch, none]
+    default: font
+    effect: how the bytes are requested
+  - name: fetch-priority
+    type: enum
+    options: [high, auto]
+    default: high
+    effect: how eagerly the faces are asked for
+  - name: fallback-stack
+    type: string
+    default: face, named face fallback, two system faces of the same class, generic keyword
+    effect: what the cap-time reveal shows
+  - name: per-route-faces
+    type: bool
+    default: true
+    effect: whether faces only used deeper in the site wait on the home page
+  - name: reveal-after-ready
+    type: enum
+    options: [own-reveal-features, instant, fade]
+    default: own-reveal-features
+    effect: what happens the moment the gate opens
+  - name: measure-adjust
+    type: bool
+    default: false
+    effect: size-adjust and letter-spacing overrides to match the fallback to the real face
+      (our suggestion; not seen on the source)
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the gate still runs - it is about which typeface is shown, not about motion - but the
+    reveal after it is instant
+  touch: unchanged
+  no_webgl: unaffected
+seen_in: [rolfjensen]
+related: [tracked-line-word-stagger, mono-nav-dot-strip, intro-veil-collapse, low-power-capability-gate]
+status: described

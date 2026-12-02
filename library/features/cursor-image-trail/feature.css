@@ -1,0 +1,46 @@
+/* library/features/cursor-image-trail/feature.css
+   Styles the module adds: a layer that stamps real <img> tiles at the pointer, a printed halftone screen over
+   each one, the crosshair that stands in for the native cursor, and the cursor:none rule scoped to the host
+   layer (the studied hero hid the cursor for its own layer only, so controls elsewhere kept a real pointer). */
+.cit-host { position: relative; }                      /* the layer the trail lives in */
+.cit-layer {
+  position: absolute; inset: 0; z-index: 60; pointer-events: none;
+  overflow: clip; contain: layout paint;
+}
+.cit-cursor, .cit-cursor * { cursor: none !important; }   /* the studied rule, applied to the host only */
+.cit-cursor:focus-visible, .cit-cursor *:focus-visible { cursor: auto !important; }
+
+.cit-tile {
+  position: absolute; left: 0; top: 0;
+  width: var(--tile, 150px); height: var(--tile, 150px);
+  will-change: transform, opacity, filter;
+  transform: translate3d(0, 0, 0);
+  opacity: 0;
+}
+.cit-tile img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  filter: grayscale(1) contrast(1.14) brightness(1.02);                  /* one tone of grey, so the accent stays the only colour */
+}
+/* the printed screen: a coarse dot lattice over each tile. The studied tiles baked this into their PNGs;
+   here it is a knob (grain) so the same treatment travels to any picture. */
+.cit-grain::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at center, #000 34%, transparent 35%) 0 0 / var(--grain-cell, 4px) var(--grain-cell, 4px);
+  mix-blend-mode: screen; opacity: var(--grain-a, 0);
+}
+.cit-tone img { filter: grayscale(1) contrast(1.55) brightness(1.06); }   /* baked-in-screen look: harder, dotier */
+.cit-tile svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 7; opacity: .8; }
+
+.cit-crosshair {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 80;
+  transform: translate3d(0, 0, 0);
+}
+.cit-crosshair i { position: absolute; background: currentColor; opacity: .55; }
+.cit-crosshair .h { left: -14px; top: 0; width: 28px; height: 1px; }
+.cit-crosshair .v { left: 0; top: -14px; width: 1px; height: 28px; }
+.cit-crosshair .d { left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; opacity: .9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cit-layer { visibility: hidden; }                    /* the ribbon is the whole effect: hide it, keep the real cursor */
+  .cit-cursor, .cit-cursor * { cursor: auto !important; }
+}

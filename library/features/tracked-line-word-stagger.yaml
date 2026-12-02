@@ -1,0 +1,116 @@
+id: tracked-line-word-stagger
+name: Wide-tracked caption line that assembles word by word
+category: text
+slots: [headline, hero-visual, section-reveal]
+trigger: load
+what: >-
+  Under the hero visual sits one short, centred, uppercase line of wide-tracked type that
+  arrives piece by piece rather than as a block: the sentence is already laid out, and each
+  word (or comma-separated phrase) fades and settles into place, so the page's one
+  statement assembles itself while the picture above it is still being set up.
+how: |
+  Split the sentence in the markup, not in code: one paragraph holding one span per word
+  or phrase, with the punctuation left attached to its own word so "Storytelling," is one
+  unit. The paragraph is absolutely positioned across the page (inset-x 0), centred, given
+  the page's ink-soft colour, letter-spacing about 0.1em and uppercase, and placed at a
+  fixed distance down the stage (the studied page used 448 px on a stage exactly one viewport
+  tall, i.e. just under halfway). Give the paragraph pointer-events none and a z-index above
+  the WebGL layer, so the line can never swallow a click meant for the scene.
+  Each span is inline-block with an opacity and transform transition of about 700 ms on a
+  strongly eased curve (the studied page used the same cubic-bezier as its fades elsewhere,
+  in the 0.16, 1, 0.3 family). The settled state is opacity 1 with no translate; the start
+  state is opacity 0 with a few pixels of translate - that starting offset was not readable
+  from the source, so treat it as our suggestion (guess). Reveal by writing the two
+  properties once when the page is ready, not per word from a timer: arm the line when
+  the faces have landed and when the hero reports itself ready, and stagger only if the
+  words would otherwise all land at once, adding about 60 to 90 ms per span index.
+  Keep the line short - three to five words, or one line and a second line of plain
+  description - because a wide-tracked line that has to wrap loses its air. Keep a
+  second, sentence-case line in the same container at a normal size for the copy that
+  actually has to be read; the tracked line is furniture, not body text.
+knobs:
+  - name: words
+    type: string
+    default: three to five short words or phrases, comma-separated
+    effect: the pieces the line assembles from
+  - name: description-line
+    type: string
+    default: one sentence-case line of what the site is
+    effect: the plain sentence under the tracked line
+  - name: split-mode
+    type: enum
+    options: [word, phrase, line, char]
+    default: word
+    effect: the unit that animates, and so how much the sentence breaks apart
+  - name: size
+    type: number
+    default: 16
+    range: [10, 40]
+    unit: px
+    effect: how much the line weighs against the hero
+  - name: tracking
+    type: number
+    default: 0.1
+    range: [0, 0.4]
+    unit: em
+    effect: the air between letters, which is the whole look
+  - name: case
+    type: enum
+    options: [uppercase, none]
+    default: uppercase
+    effect: the register of the line
+  - name: colour-role
+    type: color
+    default: "#C8C8C8"
+    effect: the ink, one step softer than the header
+  - name: line-top
+    type: string
+    default: "about 50 percent of the stage (448px on a 900px stage)"
+    effect: where the line sits against the hero
+  - name: overlap-hero
+    type: bool
+    default: true
+    effect: whether the line sits over the visual or below it in the flow
+  - name: reveal-duration
+    type: number
+    default: 700
+    range: [200, 2000]
+    unit: ms
+    effect: each piece's fade and settle
+  - name: reveal-stagger
+    type: number
+    default: 80
+    range: [0, 400]
+    unit: ms
+    effect: delay per piece
+  - name: reveal-offset
+    type: number
+    default: 8
+    range: [0, 32]
+    unit: px
+    effect: how far each piece rises from
+  - name: reveal-trigger
+    type: enum
+    options: [fonts-ready, scene-ready, both, timer]
+    default: both
+    effect: what the line waits for before it assembles
+  - name: pointer-events
+    type: bool
+    default: false
+    effect: whether the line can block clicks meant for the hero
+  - name: keep-on-wrap
+    type: bool
+    default: true
+    effect: shrink tracking and size on narrow windows instead of letting the line wrap badly
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the line is simply present: opacity 1, no translate, no stagger; it still reads as
+    furniture over the hero
+  touch: unchanged - this is not pointer-driven; raise the size floor to about 15 px so a
+    tracked line stays legible on a phone
+  no_webgl: unaffected; the line moves down or up to where the still hero sits
+seen_in: [rolfjensen]
+related: [split-accent-caption, italic-tail-headline, webfont-text-gate, mono-nav-dot-strip]
+status: described

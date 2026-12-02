@@ -1,0 +1,191 @@
+id: perspective-lift-appear
+name: Perspective-lift appear preset
+category: transition
+slots: [section-reveal, hero-visual, gallery, card]
+trigger: scroll
+what: >-
+  A whole band of content arrives on one cue. Every block in it starts almost invisible
+  and a hand's-width below where it will land, and one shared preset lifts it up and
+  fades it in with a slight perspective tilt, so the heading, the picture, the
+  micro-caption and the button settle as a single object rather than a dozen separate
+  fades.
+how: |
+  Tag every element that should arrive - the studied page ships 54 tagged blocks -
+  and put the initial state in the served markup instead of setting it from script:
+  an inline style of opacity 0.001 together with transform perspective(1200px)
+  translateY(150px), so there is no flash of the finished layout before the observer
+  is attached. Use 0.001 and not 0 so the element keeps its own composited layer and
+  can be tweened from a known state; a zero-opacity element is often skipped by the
+  compositor and then pops in.
+  The cue is an IntersectionObserver per tagged block, root null, threshold 0, root
+  margin about 0. On the first entry run one tween to opacity 1 and transform none,
+  then unobserve that block: it never hides again when the visitor scrolls back up,
+  which is what makes a page several viewports tall read as a document rather than a
+  slideshow, and it stops the tween engine doing work off screen.
+  The perspective() wrapper is the whole trick. With a 1200px vanishing distance the
+  same 150px rise reads as an object tipping toward the viewer instead of sliding
+  up; shorten it to about 600px and the corners start moving visibly (good for a
+  single hero block, clumsy for a whole band), push it past about 4000px and the
+  lift becomes a plain slide. Keep the preset as ONE rule that every band reuses, and
+  stagger by section - each band gets its own delay bucket - not by element index;
+  the studied page reuses one preset per card and offsets it by band.
+  Colour discs and gradient layers in the same band take the scale presets instead
+  of the lift. The studied markup carries scale(0), scale(0.2) and scale(0.6) on its
+  glow and gradient layers, so the light inflates while the hardware rises; those
+  layers are bloom-glow-backdrop, and they should read the same appear preset so the
+  disc and its object land together.
+  Put will-change transform on the large blocks only (the studied build marks the big
+  ones) and drop it after the tween, otherwise a long page holds dozens of layers
+  alive. Re-measure nothing per frame: the blocks are in normal flow, so the tween
+  moves a transform and not a layout position.
+  Timings were not readable off the source (its animation runtime never ran in the
+  probe), so 0.55 s with an expo-out curve is our own starting value, not a
+  measurement. A band whose picture carries a screen loop should hand the clip's
+  request to the same observer, so the file is only fetched once its block enters
+  view - the studied hero ships preload none and requests on entry, which is why its
+  screen is dark at first paint and animated a moment later.
+  The preset also works as a near-still push rather than a rise, which is what the
+  rohith study carries on its illustration layers. There the parked transforms are
+  scale steps just above 1 (1.015, 1.04, 1.06, 1.08, 1.2) with the same perspective
+  wrapper at 1054 to 1200 px, opacity 0.001 to 1, threshold 0.5, a delay of 0 or 0.1 s
+  and a duration of 0.6 to 0.8 s on an ease-in-out curve of about [0.44, 0, 0.56, 1].
+  Read as one layer group entering one after another: the stacked scale values are the
+  same preset offset by depth, not five different effects, and because the scale never
+  goes far from 1 the composition does not move on the page - the block swells a hair
+  and fades up, which is the right choice under artwork that is already travelling
+  with the scroll (framed-parallax-layer-stack). Two practical notes from that study.
+  A threshold of 0.5 instead of 0 means a block waits until half of it is inside the
+  window, so a tall illustration does not start its reveal while its top edge is off
+  screen; and the source attaches exit state objects as well as enter ones, i.e. the
+  blocks were authored to be able to hide again - leave that off (replay-on-scroll-back
+  false) unless the section is one the reader will pass more than once. Those numbers
+  come from the state objects in that page's own markup and scripts: no capture caught
+  an element mid-animation there, so treat them as the site's settings rather than
+  as an observed frame.
+knobs:
+  - name: preset
+    type: enum
+    options: [lift-up, scale-up-tiny, scale-up-soft, scale-up-half, scale-nudge, fade-only, slide-only]
+    default: lift-up
+    effect: which initial transform a tagged block carries; lift-up is the studied one, the
+      scale family is what the glow and gradient layers use, scale-nudge the near-flat
+      swell used under artwork that is already travelling with the scroll
+  - name: perspective-distance
+    type: number
+    default: 1200
+    range: [400, 4000]
+    unit: px
+    effect: the vanishing distance under the lift; small exaggerates the tilt, large flattens
+      it back into a slide
+  - name: lift
+    type: number
+    default: 150
+    range: [0, 400]
+    unit: px
+    effect: how far below its resting place a block starts (studied value 150 px)
+  - name: scale-start
+    type: number
+    default: 0.2
+    range: [0, 1]
+    effect: start scale for the scale presets; the studied page uses 0 for hard pops and
+      0.2 / 0.6 for soft colour
+  - name: nudge-scale
+    type: number
+    default: 1.06
+    range: [1, 1.3]
+    effect: for preset scale-nudge, how much larger the parked state is; the rohith layer group carries 1.015 / 1.04 / 1.06 / 1.08 / 1.2 across layers entering one after another, so one group reads as staggered depth rather than as five presets
+  - name: start-opacity
+    type: number
+    default: 0.001
+    range: [0, 0.2]
+    effect: how visible the parked state is; staying just above zero keeps the layer live
+  - name: appear-duration
+    type: number
+    default: 0.55
+    range: [0.15, 1.5]
+    unit: seconds
+    effect: the tween length - not measured on the source, our own default
+  - name: appear-easing
+    type: enum
+    options: [expo-out, quint-out, ease-out, ease-in-out-soft, spring-200-28, linear]
+    default: expo-out
+    effect: the settle; expo-out gives the studied arriving-and-stopping feel, a spring lets
+      a big block overshoot by a few px, ease-in-out-soft (roughly 0.44, 0, 0.56, 1) is
+      the curve the near-flat nudge uses
+  - name: stagger
+    type: number
+    default: 80
+    range: [0, 400]
+    unit: ms
+    effect: gap between the blocks of one band; heading, picture, caption, button in that order
+  - name: band-delay-buckets
+    type: bool
+    default: true
+    effect: give each band its own delay so bands that enter together do not arrive in one
+      clump; the studied page offsets its shared preset by section
+  - name: scope
+    type: enum
+    options: [whole-block, per-child, per-line]
+    default: whole-block
+    effect: what one tagged unit is; per-line is worth having only for a two-line headline
+  - name: initial-state-in-markup
+    type: bool
+    default: true
+    effect: ship the parked state as inline style in the HTML so nothing flashes; false means
+      script writes it and a paint may slip through
+  - name: replay-on-scroll-back
+    type: bool
+    default: false
+    effect: whether a block re-hides when it leaves and re-enters; false is the studied once-only
+      behaviour and halves the work
+  - name: observer-threshold
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: how much of a block must be inside the window before it appears
+  - name: root-margin
+    type: number
+    default: 0
+    range: [-200, 600]
+    unit: px
+    effect: how early a block appears, positive arms it before the edge and negative makes it
+      wait until it is on screen
+  - name: will-change-count
+    type: number
+    default: 6
+    range: [0, 60]
+    effect: how many of the largest blocks hold will-change transform while they tween
+  - name: phone-lift
+    type: number
+    default: 60
+    range: [0, 200]
+    unit: px
+    effect: the lift used under the phone breakpoint, where a 150 px rise can push copy off screen
+  - name: disable-below-width
+    type: number
+    default: 0
+    range: [0, 900]
+    unit: px
+    effect: width under which the preset is dropped for a plain fade; 0 keeps it everywhere
+  - name: gate-media-with-it
+    type: bool
+    default: true
+    effect: let the same observer set the src of clips inside an appearing block, so a screen
+      loop is fetched only when its band enters view (see device-screen-loop)
+  - name: targets
+    type: string
+    default: [selector for the blocks that arrive; the page marks them data-appear]
+    effect: selector for the blocks that arrive; the page marks them data-appear
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: keep the blocks exactly where they land and crossfade opacity 0 to 1 over about
+    200 ms with no transform, or show everything immediately; the layout must be identical either
+    way so the copy is never parked in a place a reader can see
+  touch: unchanged - the cue is scroll position, not pointer state; on a short phone document drop
+    the lift and let the blocks fade
+  no_webgl: unaffected - the preset is DOM transform and opacity, and it is the same recipe on a
+    page with no canvas at all
+seen_in: [thibaut, rohith]
+related: [device-screen-loop, bloom-glow-backdrop, pinned-corner-chrome, clip-path-wipe-reveal, sticky-stage-slide-over, scroll-visibility-render-gate, smooth-scroll-lerp, italic-tail-headline]
+status: described

@@ -1,0 +1,287 @@
+id: keyed-alpha-video
+name: Transparent video keyed from its own matte
+category: media
+slots: [media, hero-visual, gallery, card, headline]
+trigger: load
+what: >-
+  A moving picture with no rectangle. The clip is an object - a foil bag, a script
+  letter, a hand - that floats over the page's own type and ground and loops quietly
+  forever. It needs no alpha channel in the video file: every frame carries its own
+  matte, the colour image in one half of the frame and a solid white silhouette of the
+  same shape in the other half on black, and a small pass multiplies that matte back
+  in as alpha before the canvas is drawn. The same mount also runs a chroma variant,
+  where the file is rendered on a flat colour field and the pass keys that colour out,
+  and it can float over a live 3D scene instead of over DOM.
+how: |
+  One pair of elements per clip, both placed in the same grid cell as the copy it
+  overlaps, so nothing can slip out of the layout: an off-screen or
+  visibility-hidden video, and a canvas of the clip's intrinsic size (the studied
+  page pairs 1260 by 500, 1920 by 1080 and 1080 by 1080 canvases with their
+  files). The video is only a frame source; the canvas is what the visitor sees.
+  Author the file so each frame stacks two halves, top to bottom, colour over a
+  pure-white silhouette of the same shape on the same black field, frame aligned
+  (a horizontal split is legal and is better for tall thin objects, worse for wide
+  ones since it throws away horizontal resolution). Any ordinary H.264 encoder
+  handles that file: there is no alpha track to encode, which is what makes the trick
+  worth having - it survives every CDN, every transcoder and every player that drops
+  WebM VP9 alpha. Set muted, playsinline, autoplay and loop together (an un-muted
+  autoplay never runs at all on phones) and allow cross-origin reads on the file,
+  because a frame cannot be uploaded to a texture from a canvas the browser has
+  tainted; this is why the raw file would play fine and the keyed version would
+  draw nothing.
+  Draw loop: take the video's own frame callback where it exists, otherwise a
+  requestAnimationFrame loop capped to a frame rate; upload the frame as a texture
+  and run a tiny fragment shader that samples the upper half for colour and the
+  lower half for the key, then outputs the colour premultiplied by that key. The
+  whole maths is one multiply plus a softstep: a threshold knob picks the edge
+  (0.5 by default), a feather knob widens the softstep so diagonal edges do not
+  stair, invert on flips a matte that was authored black-on-white. Output
+  premultiplied so the edges sit correctly over live type instead of picking up a
+  halo of the file's black field.
+  The canvas 2D route is a degraded fallback, not a second implementation: the
+  colour half is drawn into a scratch buffer, then a matte that has already become
+  an alpha mask (a pre-built RGBA still, or one WebGL pass per clip reused for
+  stills) is composited in destination-in. Building the mask from a black-and-white
+  matte per frame in 2D means reading pixels, which is slower than the shader it
+  replaces; where WebGL is missing, hold the poster instead.
+  The still fallback is a genuinely RGBA PNG at the clip's size (the studied page
+  ships one: a real alpha channel 0 to 255 over its content band). Show it until the
+  first frame decodes so the slot is never a hole, and permanently in reduced-motion
+  and no-WebGL builds. Because it has real alpha it composites over type correctly
+  without any of the keying code.
+  Size it from layout, not from the file: CSS width comes from the cell, the aspect
+  ratio from the file, and the canvas backing store is the smaller of the intrinsic
+  size and the CSS size times a pixel-ratio cap. Twenty such clips on one page is
+  the cost problem this feature has to answer, so it carries its own budget: a
+  maximum number decoding at once, IntersectionObserver pause for clips outside the
+  window, pause when the tab is hidden, and a per-clip start offset so a grid of
+  letters does not pulse in unison. Trim a loop by seeking back to the in-point on
+  the end event rather than trusting the cut, unless the clip was authored seamless.
+  Tint is cheap because the keyed result is an ordinary RGBA texture: multiply by
+  one colour, or fill the matte only (shape in the page's own ink) so the same
+  silhouette reads ink on paper and paper on ink without shipping a second file.
+  Label every clip with a short description of what moves, the way the studied
+  page labels its comps; a clip that is pure texture gets hidden from assistive
+  tech instead.
+  A clip whose frames carry lettering is still only a keyed clip: the silhouette
+  it keys happens to be a word. It can sit in a headline slot, over or behind real
+  type, which is how a page gets a display line that is crisp at one moment and
+  smeared at the next without any text animation - and it is why this feature
+  fits a headline as well as a media box.
+  A second keying route, for a clip whose matte was never authored: key on a flat
+  colour. The file is shot or rendered on a solid field (a saturated hue the object
+  never wears), and the pass discards colours near that field rather than reading a
+  matte half-frame: a tolerance picks which pixels go, a feather widens the edge,
+  and a spill step desaturates the halo the field throws onto the object. It is
+  cheaper to author and worse at edges than a stacked matte, so it is a variant
+  chosen by a knob, not a replacement for the matte path.
+  Where the keyed clip has to float over a live WebGL scene instead of over DOM,
+  it must composite in the same buffer as that scene, or the scene's own background
+  paints over it. Warm the bytes before the component mounts - request the file as
+  a high-priority fetch preload from the page before it, and ship a second cut for
+  the browser that drops webm alpha - and hold the slot with a poster plus a spinner
+  and an explicit waiting-for-first-frame state until a frame really lands, then
+  announce readiness (a custom event and a global flag, after a couple of frames)
+  so the page's other reveals arm from the same signal instead of a timer.
+knobs:
+  - name: clips
+    type: image-list
+    default: the template's alpha clips, stacked colour-over-matte files
+    effect: how many keyed objects the page carries and which ones
+  - name: matte-layout
+    type: enum
+    options: [color-top-matte-bottom, color-left-matte-right, color-right-matte-left, alpha-track-native]
+    default: color-top-matte-bottom
+    effect: where each half of the frame sits; native is the escape hatch for a file that
+      really does carry an alpha track, and it skips the keying pass entirely
+  - name: compositor
+    type: enum
+    options: [webgl, canvas-2d, native-alpha]
+    default: webgl
+    effect: how the matte gets multiplied back in; canvas-2d is the degraded path,
+      native-alpha lets the browser do it for a WebM or HEVC file with alpha
+  - name: key-threshold
+    type: number
+    default: 0.5
+    range: [0.05, 0.95]
+    effect: the cut-out point on the matte; the hard mid value is what keeps the print-shop
+      edge the studied page has
+  - name: edge-feather
+    type: number
+    default: 0.02
+    range: [0, 0.3]
+    effect: how wide the softstep around the threshold; 0 is a printed cut, 0.1 and up
+      starts to read as a soft video matte
+  - name: invert-matte
+    type: bool
+    default: false
+    effect: for a matte authored black-on-white rather than white-on-black
+  - name: poster-image
+    type: image-list
+    default: one real RGBA PNG per clip, at the clip's size
+    effect: the first paint of the slot and the whole answer in reduced-motion builds
+  - name: poster-until-playing
+    type: bool
+    default: true
+    effect: hold the poster until the first decoded frame is ready so the object never pops
+  - name: poster-only-mode
+    type: bool
+    default: false
+    effect: ship the stills and no video at all; the keyed silhouette stays, it just does
+      not move - the library's answer when there are no clip assets
+  - name: cross-origin-anonymous
+    type: bool
+    default: true
+    effect: permission to read the frame as a texture; off means the canvas is tainted and
+      nothing draws
+  - name: css-fit
+    type: enum
+    options: [contain, cover, fill]
+    default: contain
+    effect: how the clip sits in its box; contain keeps the keyed silhouette whole
+  - name: source-sizes
+    type: string
+    default: 1260x500 for a wide hero object, 1080x1080 for a tile, 1920x1080 for full-bleed
+    effect: the intrinsic sizes to allocate canvas for, so the layout knows each slot's ratio
+      before the file arrives
+  - name: pixel-ratio-cap
+    type: number
+    default: 1.5
+    range: [1, 2]
+    effect: the backing-store resolution of the canvas, which is the main memory dial
+  - name: frame-rate-cap
+    type: number
+    default: 24
+    range: [6, 60]
+    unit: fps
+    effect: how often a frame is re-uploaded; a keyed silhouette rarely needs 60
+  - name: max-simultaneous
+    type: number
+    default: 4
+    range: [1, 10]
+    effect: how many clips decode at once; beyond this a slot keeps its poster
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: IntersectionObserver stops any clip whose box leaves the window, which is what
+      makes a page of a dozen clips survivable
+  - name: loop-offset-seconds
+    type: number
+    default: 1.5
+    range: [0, 8]
+    unit: seconds
+    effect: a per-clip start offset so a grid of loops does not breathe in unison
+  - name: autoplay
+    type: bool
+    default: true
+    effect: start on load; off turns the clip into a click or hover control
+  - name: loop
+    type: bool
+    default: true
+    effect: keyed objects are furniture and furniture repeats; off lets it play to a held
+      final frame
+  - name: tint-mode
+    type: enum
+    options: [none, multiply, matte-fill, duotone]
+    default: none
+    effect: none keeps the clip's own colour; matte-fill paints the silhouette in a single
+      page colour so one file works on both grounds
+  - name: tint-colour
+    type: color
+    default: the section's ink, so paper spreads get ink objects and ink spreads get paper
+      ones
+    effect: the colour matte-fill and duotone modes paint with
+  - name: aria-label
+    type: string
+    default: one short phrase per clip saying what moves (the studied page labels its
+      comps the same way)
+    effect: what assistive tech hears; empty means hidden as decoration
+  - name: soft-start-seconds
+    type: number
+    default: 0.3
+    range: [0, 2]
+    unit: seconds
+    effect: a short opacity fade over the first frames so a decode hitch is not a pop
+  - name: debug-outline
+    type: bool
+    default: false
+    effect: a 1 px hairline around the keyed box while you tune the matte, which is the
+      fastest way to see a half-frame that has drifted out of alignment
+  - name: key-mode
+    type: enum
+    options: [stacked-matte, chroma-colour, file-alpha]
+    default: stacked-matte
+    effect: where transparency comes from - an authored matte half, a flat colour field,
+      or a real alpha track
+  - name: key-colour
+    type: color
+    default: "#00ff00"
+    effect: the field a chroma clip is keyed off; choose a hue the object never wears
+  - name: chroma-tolerance
+    type: number
+    default: 0.18
+    range: [0.02, 0.6]
+    effect: how wide a band of colour around the key is discarded
+  - name: chroma-feather
+    type: number
+    default: 0.06
+    range: [0, 0.3]
+    effect: softness of a chroma edge; low keeps drawn lettering crisp
+  - name: spill-suppression
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how far the key's colour is desaturated off the object's own edges
+  - name: codec-cuts
+    type: string
+    default: "webm for the page, mp4 for iOS Safari"
+    effect: which file a browser that mishandles webm alpha is given
+  - name: preload-strategy
+    type: enum
+    options: [fetch-high-priority, video-tag, none]
+    default: fetch-high-priority
+    effect: whether the bytes are already in the cache when the component mounts
+  - name: first-frame-bridge
+    type: enum
+    options: [poster-and-spinner, poster-only, none]
+    default: poster-and-spinner
+    effect: what fills the slot while the first frame decodes
+  - name: ready-signal
+    type: enum
+    options: [custom-event-plus-flag, promise, none]
+    default: custom-event-plus-flag
+    effect: how the page learns the clip is live, so other reveals arm from it
+  - name: over-live-webgl
+    type: bool
+    default: false
+    effect: composite the keyed canvas in the same buffer as a live hero scene, so the
+      moving picture floats over a scene that is still painting
+cost: heavy
+needs: []
+fallbacks:
+  reduced_motion: hold each clip's RGBA poster and never start the element; the keyed
+    silhouette, its size and its overlap with type all stay, only the motion goes
+  touch: unchanged - this is load-driven, not pointer-driven; make sure the tap target of
+    any clip that is a control is at least 44 px, and use the phone-sized cut of the
+    file rather than the desktop one
+  no_webgl: canvas-2d for still masks, otherwise the RGBA poster with poster-only-mode
+    on; the layout and the overlap with type are unaffected either way
+notes:
+  - "The stacked-frame format is what the study found: opening one of the 360p files directly
+    shows the colour image over a solid white silhouette of itself on black, and the served
+    files are single-track H.264 with no alpha. The canvas-plus-video pairing and the
+    cross-origin attribute were read from the live DOM."
+  - "How the studied grid's ink cells get pale letters from dark clips is not explained
+    anywhere in the entry; the tint knobs (matte-fill, separate cut) are our suggestion
+    for that case and should be treated as a guess about the original, not a description
+    of it."
+  - "rolfjensen is the chroma branch and the load-bridge story: a wordmark clip preloaded
+    as a high-priority fetch in both webm and mp4, drawn through a canvas chroma-key path
+    over the live WebGL hero (the entry ties the probe's 1409 x 743 canvas to that path),
+    bridged by a spinner image and an explicit waiting-for-first-frame state, and a ready
+    event plus a window flag after two frames once the scene compiles. The key colour,
+    tolerance and feather were not readable from the served file, so those defaults here are
+    ours (guess); the stacked-matte format above was never seen on this site."
+seen_in: [wixtransparent, rolfjensen]
+related: [footer-loop-video, scroll-visibility-render-gate, low-power-capability-gate, grid-stacked-sticky-clip, hairline-letter-tile-grid, blob-reveal]
+status: described

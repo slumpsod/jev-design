@@ -1,0 +1,152 @@
+id: mono-nav-dot-strip
+name: Monospace nav strip with dot markers and a staggered dim
+category: navigation
+slots: [nav]
+trigger: hover
+what: >-
+  One line of header furniture: uppercase monospace labels, each carrying a small dot
+  beside it, the current page's dot brighter than the rest, one short statement held
+  between the two groups and dropped on phones, and a control at the far end. When the
+  page's hero takes focus, the whole strip fades and lifts away label by label instead
+  of all at once, so the header reads as one organism with a staggered breath.
+how: |
+  A flex row pinned to the top edge of the window, justify space-between with the items
+  aligned to the top, inset on all three sides by max(1.25rem, the matching safe-area
+  inset) so a notch or a punch-hole never eats a label. Order: the section links as one
+  group at the left, an absolutely-positioned statement centred on the page axis, then
+  the control at the right.
+  Each label is a real link or button at 13 px, rising to 14 px at the medium breakpoint
+  and 15 px at large, uppercase, tracked about 0.08em, whitespace-nowrap, in the page's
+  ink-soft colour. Inside each label, after the words, sits an inline dot: an 8 px circle
+  with margin-left 8 px at about 95 percent opacity. The current page's item is marked
+  with aria-current and its dot is the only one raised to full brightness - the marker is
+  a state cue, and the words never change colour or weight, which is what keeps the strip
+  quiet.
+  The dim is one page-level custom property (the studied page used a --nav-dim holding 1)
+  multiplied into every label's opacity. Because the property is inherited, one write
+  fades the whole header, and the stagger comes from each label carrying its own
+  transition delay - steps of about 0.08 s, so 0, 0.08, 0.18, 0.36 s - on an opacity
+  and transform pair of 0.85 s with a strongly eased curve, translating a few pixels as
+  it goes. What raises the property is a page state, not a hover: on the studied page it
+  sat at 1 in everything I could read, so the trigger is ours to choose - showing or
+  hiding the hero object, or the visitor focusing the header, are all workable (guess).
+  Whatever it is, keep a floor: never dim a label below about 0.4, and give focus-visible
+  its own outline at full strength so a keyboard user's cursor is never below contrast.
+  The end control reuses the same type and pairs it with a 9 px arrow glyph whose own
+  transform transitions over about 0.45 s on hover, so the affordance is shown rather
+  than stated.
+knobs:
+  - name: items
+    type: string
+    default: three to five single-word section names
+    effect: what the strip holds
+  - name: case
+    type: enum
+    options: [uppercase, lowercase, none]
+    default: uppercase
+    effect: the register of the whole strip
+  - name: tracking
+    type: number
+    default: 0.08
+    range: [0, 0.2]
+    unit: em
+    effect: how wide the labels sit
+  - name: size-steps
+    type: string
+    default: "13px, 14px at md, 15px at lg"
+    effect: the label size by breakpoint
+  - name: label-colour-role
+    type: color
+    default: "#DCDEDD"
+    effect: the ink the labels are printed in
+  - name: dot-size
+    type: number
+    default: 8
+    range: [3, 20]
+    unit: px
+    effect: size of the marker circle
+  - name: dot-offset
+    type: number
+    default: 8
+    range: [0, 24]
+    unit: px
+    effect: gap between the word and its dot
+  - name: dot-colour
+    type: color
+    default: "#E8E8E8"
+    effect: the marker ink, one step brighter than the labels
+  - name: dot-rest-opacity
+    type: number
+    default: 0.95
+    range: [0, 1]
+    effect: how quiet an inactive marker is
+  - name: active-marker
+    type: enum
+    options: [dot-brighter, dot-filled, underline, weight]
+    default: dot-brighter
+    effect: how the current page is marked
+  - name: dim-property
+    type: string
+    default: --nav-dim
+    effect: the inherited custom property one write fades the whole strip through
+  - name: dim-trigger
+    type: enum
+    options: [hero-showing, hero-hidden, hover-hero, scroll, off]
+    default: hero-hidden
+    effect: which page state dims the strip
+  - name: dim-floor
+    type: number
+    default: 0.4
+    range: [0.2, 1]
+    effect: how faint the labels may go, so the header stays readable
+  - name: dim-duration
+    type: number
+    default: 0.85
+    range: [0.15, 2]
+    unit: seconds
+    effect: the fade and lift time per label
+  - name: stagger-step
+    type: number
+    default: 0.08
+    range: [0, 0.3]
+    unit: seconds
+    effect: delay added per label, which is the whole stagger
+  - name: dim-travel
+    type: number
+    default: 6
+    range: [0, 24]
+    unit: px
+    effect: how far the labels lift as they fade
+  - name: centre-statement
+    type: string
+    default: one short uppercase statement about the person or studio
+    effect: the line held between the link groups
+  - name: centre-statement-breakpoint
+    type: enum
+    options: [hide-on-phone, always, hide-on-phone-and-tablet]
+    default: hide-on-phone
+    effect: where the statement drops out
+  - name: end-control
+    type: enum
+    options: [contact-with-arrow, search, none]
+    default: contact-with-arrow
+    effect: what sits at the far end of the strip
+  - name: arrow-hover-travel
+    type: number
+    default: 0.45
+    range: [0.1, 1]
+    unit: seconds
+    effect: the control glyph's own transition
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the strip stays put: no dim, no lift, dots still mark the current page; the arrow
+    control changes state without moving
+  touch: >-
+    keep every label and control at least 44 px of tap area, drop the centre statement
+    below the breakpoint, and default dim-trigger to off since there is no hero hover
+  no_webgl: unaffected - this is header markup and one custom property
+seen_in: [rolfjensen]
+related: [lowercase-nav-strip, strike-through-link-hover, pinned-corner-chrome, full-bleed-action-toast]
+status: described

@@ -1,0 +1,19 @@
+/* library/features/index-code-rule-strip/feature.css - a row of codes at label size with two hairlines. Colour
+   rides on currentColor so the row inverts with the ground it sits on; the dashed variant is a painted rule,
+   not a border, so its dash length is a knob rather than a browser default. */
+.index-code-rule-strip { position: relative; margin: 0; }
+.index-code-rule-strip { padding-top: .8em; padding-bottom: .8em; }
+.icr-item { white-space: nowrap; }
+.icr-sep { width: .34em; height: .34em; background: currentColor; opacity: .55; flex: 0 0 auto; display: inline-block; }
+.icr-sep-slash, .icr-sep-dot { width: auto; height: auto; background: none; opacity: .8; }
+.icr-accent { color: var(--icr-accent, currentColor); }
+.icr-rule { display: block; width: 100%; flex: 1 1 100%; height: 1px; background: var(--icr-dash, currentColor); }
+.icr-rule { position: absolute; left: 0; right: 0; }
+.icr-rule-above { top: 0; }
+.icr-rule-below { bottom: 0; }
+.index-code-rule-strip-clear { max-width: 74%; }   /* kept out of the columns a pinned clip can reach */
+.icr-fade { opacity: 0; transition: opacity .5s ease; }
+.icr-crawl { transform: translateY(6px); opacity: 0; transition: transform .5s cubic-bezier(.2,.7,.2,1), opacity .5s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .icr-fade, .icr-crawl { opacity: 1; transform: none; transition: none; }
+}

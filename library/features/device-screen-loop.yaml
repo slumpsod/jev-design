@@ -1,0 +1,155 @@
+id: device-screen-loop
+name: Loop playing inside a device screen
+category: media
+slots: [media, hero-visual, gallery, card]
+trigger: scroll
+what: >-
+  A still render of a piece of hardware with one part of it alive. A short silent clip
+  is inset into the screen aperture of the picture - a CRT, a phone, a cassette deck
+  reader - and loops forever, while everything around it stays printed. The object looks
+  like a prop on a table and only its glass moves.
+how: |
+  Two elements, one picture and one clip. The render carries the whole composition -
+  the object, its surface, its shadows - and a separate container is absolutely
+  positioned inside it, aligned to the inner rectangle of the device's screen frame.
+  On the studied hero the picture is 1120x550 at desktop and 720x720 in its mobile
+  variant, and the box that holds the clip is 320x320 - its own piece of art, sized
+  independently of the render and set a couple of pixels inside the aperture so the
+  bezel keeps its edge. Keep the box's position and size in percentages of the render's
+  own box; if the picture is scaled with object-fit cover, the percentages no longer
+  line up with the bitmap and the loop drifts off the tube on a wide window, so
+  either measure the aperture from the rendered bitmap or letterbox the picture.
+  Author the clip square or a little wider than tall, keep it small (the studied file
+  is 320x320 and about 6 seconds) and let it repeat: the eye reads the motion, not the
+  content, so a short loop of dot-matrix text, a bouncing logo, a scanning line or a
+  slowly turning dial is enough. Ship a webm and an mp4 pair, one source per file,
+  so a browser that drops a codec still plays something, and set muted, playsinline
+  and loop together - an un-muted autoplay never starts on phones.
+  Hold the screen with a poster, and park the file until it is needed. The studied
+  build sets preload none and only requests the clip once the block is in view (its
+  lazy-video component drives that), which is why the tube is dark in the first probe
+  screenshot and animated in the next one. Reproduce it by leaving the src unset,
+  putting the poster (or the still render itself, cropped) behind, and assigning the
+  src from the same IntersectionObserver the appear preset uses; then pause the
+  clip when the block leaves so a long page never decodes several loops at once.
+  A few CSS touches sell the composite, and all of them are optional. Round the
+  box's corners by a few px to match the frame; add a tinted overlay in the clip's
+  own dominant colour on a blend of screen or overlay at low alpha so the loop
+  matches the print's colour temperature; add a dot-matrix or scanline layer at
+  the clip's own cell size for a CRT feel; and put a soft radial glow behind the
+  box in the loop's colour so the light spills onto the bezel and the table (this
+  layer is bloom-glow-backdrop's job, not this one's).
+  The source duplicates both picture and clip per breakpoint instead of scaling one
+  pair, so the aperture can move with a re-authored composition; treat that as
+  one knob (a list of per-breakpoint apertures) rather than a second component.
+knobs:
+  - name: render
+    type: image-list
+    default: one still render per band, desktop and phone crops
+    effect: the picture whose screen the clip lives in; it carries all the lighting
+  - name: aperture
+    type: string
+    default: "x, y, w, h as percent of the render box"
+    effect: the screen frame inside the render; on the studied hero the box is 320x320 inside
+      an 1120x550 picture
+  - name: aperture-inset
+    type: number
+    default: 3
+    range: [0, 16]
+    unit: px
+    effect: how far the loop sits inside the frame so the bezel edge survives
+  - name: corner-radius
+    type: number
+    default: 6
+    range: [0, 40]
+    unit: px
+    effect: rounding of the loop box, matched to the drawn screen's corners
+  - name: clips
+    type: image-list
+    default: webm and mp4 pair per screen, square, 6 to 12 seconds, silent
+    effect: what the glass plays; one pair per device in the composition
+  - name: poster
+    type: image-list
+    default: the clip's first frame, or a crop of the render's dark screen
+    effect: what the aperture shows before and while the file arrives
+  - name: request-mode
+    type: enum
+    options: [in-view-src, preload-metadata, eager]
+    default: in-view-src
+    effect: when the file is fetched; the studied page leaves preload off entirely and sets
+      src on entry, which keeps a heavy page light below the fold
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: pause and release any loop whose box leaves the window, so several devices cost
+      one decoder at a time
+  - name: fit
+    type: enum
+    options: [cover, contain, fill]
+    default: cover
+    effect: how the clip fills the aperture; contain is safer when the clip was authored
+      to a different aspect than the drawn screen
+  - name: playback-rate
+    type: number
+    default: 1
+    range: [0.25, 2]
+    effect: scrubbing the loop slower reads as a CRT refresh, faster as a frantic display
+  - name: screen-tint
+    type: color
+    default: "#0be369"
+    effect: the colour of the overlay that marries the clip to the print; the studied screen
+      is phosphor green
+  - name: tint-blend
+    type: enum
+    options: [screen, overlay, multiply, normal, plus-lighter]
+    default: screen
+    effect: how the tint sits over the loop; screen lifts dark CRT fields without blowing
+      the highlights
+  - name: tint-alpha
+    type: number
+    default: 0.14
+    range: [0, 0.6]
+    effect: strength of that marriage, 0 leaving the clip's own colour
+  - name: scanlines
+    type: enum
+    options: [none, horizontal-lines, dot-matrix, crt-grid]
+    default: none
+    effect: an extra drawn layer over the loop for a tube or an LED panel; the studied clip is
+      already dot-matrix art, so lines are for clips that are not
+  - name: scanline-size
+    type: number
+    default: 3
+    range: [1, 12]
+    unit: px
+    effect: cell size of that drawn layer, kept in step with the clip's own resolution
+  - name: glow-spill
+    type: bool
+    default: true
+    effect: a radial disc behind the aperture in the loop's colour, so the screen appears to
+      light the bezel and the surface it stands on
+  - name: breakpoint-variants
+    type: bool
+    default: true
+    effect: whether each breakpoint gets its own picture, clip box and aperture list, as the
+      studied build does, instead of one pair cropped by the layout
+  - name: click-to-play
+    type: bool
+    default: false
+    effect: gate the clip behind a click or focus so the loop can be examined; needs a visible
+      affordance and a real focus ring
+  - name: targets
+    type: string
+    default: [selector for the render frames whose screen is alive; the page marks them data-dsl]
+    effect: selector for the render frames whose screen is alive; the page marks them data-dsl
+cost: medium
+needs: []
+fallbacks:
+  reduced_motion: show the poster in the aperture and never start the clip; the still render
+    plus its glow is a complete picture on its own
+  touch: unchanged - the loop plays by itself; if the block is below the fold, keep request-mode
+    at in-view-src so a phone that never scrolls there downloads nothing
+  no_webgl: unaffected - this is a DOM video element inside a positioned box; only a page that
+    wants a CRT post-process pass would need a canvas, and that is not required here
+seen_in: [thibaut]
+related: [keycap-link-bank, bloom-glow-backdrop, perspective-lift-appear, footer-loop-video, keyed-alpha-video, scroll-visibility-render-gate, render-hotspot-glow, italic-tail-headline]
+status: described

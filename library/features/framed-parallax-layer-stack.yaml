@@ -1,0 +1,200 @@
+id: framed-parallax-layer-stack
+name: Parallax scene layers inside a fixed frame
+category: layout
+slots: [hero-visual, background]
+trigger: scroll
+what: >-
+  A drawn or photographed scene seen through a cut-out that never moves. A border -
+  a wall, a window aperture, a device bezel, a picture frame - stays nailed to the page
+  while the N transparent layers inside it slide past each other at their own speeds
+  as the reader scrolls, so the room, the shelf or the landscape travels inside its
+  frame instead of the whole picture sliding as one.
+how: |
+  Two groups of layers, and the whole effect is that they behave differently.
+  STATIC group: the surround - wall, window frame, bezel, mat - one element that
+  sits in normal flow or pinned to the section, never transformed. MOVING group: N
+  transparent PNG or WebP layers stacked in z-order inside the aperture, back to
+  front, each one a plain div with a background-image, all authored at the SAME
+  oversized canvas rather than at viewport size (the studied page ships about 13 layers
+  all at 4614 by 2133 for a 1440-wide window - roughly 3.2 times wider than the
+  viewport and about 2.4 times taller than the first screen). Oversize is what lets
+  a layer travel without exposing an edge; the alternative in the studied build is
+  emitting each image twice with small negative background offsets, which works but
+  costs a repaint per frame, so prefer one taller layer plus transform.
+  Per layer, one number: its speed in pixels of travel per unit of scroll. In the
+  studied scene it runs 30 for the far wall and the side props, 35 for the middle
+  clutter, 45 for furniture, 70 for the figures and their props, 95 for the nearest
+  sticker layer - a spread of about 3 to 1 between back and front. Keep that ratio
+  modest; above roughly 6 to 1 the front layers start to read as separate objects
+  being dragged rather than as depth. Drive it with transform translateY only:
+  offset = minus (section-local scroll position times speed divided by a normalising
+  factor), read once per frame from the scroll loop or from a per-element scrub tween,
+  never from a scroll event that reads layout. Snap the result to the pixel grid if
+  the art is line art, since a fractional translate on a hard-edged drawing shimmers.
+  The aperture is what sells it. Cut the moving stack with clip-path or a mask on the
+  stack's own wrapper (or give the wrapper the frame as a border-image and set overflow
+  hidden), so the layers are sheared exactly at the aperture edge at every window
+  width, and put the surround in a higher z-index than the stack. Measured on the
+  source: after 12 arrow-key scroll steps a strip of the wall taken at x 0 to 160 is
+  pixel-identical while the interior moves by tens of pixels - that single fact is
+  the whole technique.
+  Give the stack the enter preset from perspective-lift-appear and stagger it by
+  depth: the studied page's motion states carry near-flat scale steps (1.015, 1.04,
+  1.06, 1.08, 1.2) with transformPerspective 1054 to 1200 on one layer group, which
+  is a set of layers entering one after another rather than five different presets.
+  Keep the far pair slightly soft or low-contrast so the eye reads depth without
+  shading, and put any headline, nav or copy OUTSIDE the stack: type travelling with
+  an art layer reads as a broken layout the moment the parallax starts.
+  Cost is the one thing to design for. 13 layers at 4614 by 2133 with the same alpha
+  channel is 55 requests and several MB on a portfolio page - no WebGL, no canvas,
+  no library is needed at all, so the budget is bytes and paint area. Cap each layer
+  at about 1600 to 2400 px wide, drop 2 to 4 of the least legible layers under
+  900 px, set will-change transform only on the layers that are on screen, and let
+  scroll-visibility-render-gate park a section's layers when its frame leaves the
+  window. On touch and narrow screens lower every speed together (the ratio is
+  what carries the effect, not the absolute values) and shorten the oversize, since
+  a phone window can travel less distance in the same number of scroll pixels.
+knobs:
+  - name: layers
+    type: image-list
+    default: 8 to 14 transparent PNG or WebP layers, back to front, all authored on one oversized canvas
+    effect: the scene's parts; more layers give a busier, more hand-drawn room, 3 to 5 read as a simple two-plane move
+  - name: layer-count
+    type: number
+    default: 13
+    range: [2, 24]
+    effect: how many planes travel; the byte budget scales with it, so this is the knob to cut first
+  - name: speed-back
+    type: number
+    default: 30
+    range: [0, 200]
+    unit: px per scroll unit
+    effect: the slowest layer, usually the far wall or sky
+  - name: speed-front
+    type: number
+    default: 95
+    range: [10, 500]
+    unit: px per scroll unit
+    effect: the fastest layer, usually the nearest prop or sticker
+  - name: speed-ramp
+    type: enum
+    options: [even-ramp, depth-groups, authored-per-layer]
+    default: authored-per-layer
+    effect: how the in-between speeds are set; even-ramp interpolates, depth-groups puts clutter in bands (the studied 30/35/45/70/95 spread)
+  - name: oversize-x
+    type: number
+    default: 3.2
+    range: [1, 5]
+    unit: x viewport width
+    effect: how far the art hangs off the sides; matters only if the travel axis includes lateral
+  - name: oversize-y
+    type: number
+    default: 2.4
+    range: [1, 6]
+    unit: x viewport height
+    effect: how much headroom the layer has to travel through before an edge would show
+  - name: travel-axis
+    type: enum
+    options: [vertical, lateral, both]
+    default: vertical
+    effect: vertical is the studied scene; lateral turns it into a diorama panning past a window
+  - name: aperture-inset
+    type: number
+    default: 140
+    range: [0, 500]
+    unit: px
+    effect: the thickness of the static surround, i.e. how big the window into the scene is
+  - name: aperture-style
+    type: enum
+    options: [mask-cutout, border-frame, border-image, clip-path]
+    default: mask-cutout
+    effect: how the stack is cut; border-image lets a photo or drawn frame be the mask and the art at once
+  - name: frame-static
+    type: bool
+    default: true
+    effect: the whole effect; on false the frame joins the stack and the page reads as one long scrolling image
+  - name: edge-duplicate
+    type: bool
+    default: false
+    effect: emit each layer twice with a small negative offset instead of oversizing it, as the studied build does
+  - name: pixel-snap
+    type: bool
+    default: true
+    effect: round the translate to whole pixels, which matters most for line art and lettering inside the scene
+  - name: back-layer-softness
+    type: number
+    default: 0
+    range: [0, 4]
+    unit: px
+    effect: blur or contrast drop on the two far layers, so depth reads without shading
+  - name: hover-speed-factor
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: multiply all layer speeds while the pointer is inside the aperture; below 1 invites the reader to look closer
+  - name: idle-drift
+    type: number
+    default: 0
+    range: [0, 30]
+    unit: px per second
+    effect: a constant creep so the scene lives while the reader is not scrolling; 0 keeps it scroll-only
+  - name: enter-preset
+    type: enum
+    options: [scale-steps, clip-wipe, none, fade-only]
+    default: scale-steps
+    effect: how the stack arrives; scale-steps hands the group to perspective-lift-appear, staggered by depth
+  - name: enter-stagger-ms
+    type: number
+    default: 100
+    range: [0, 400]
+    unit: ms
+    effect: the gap between one layer entering and the next, front of the stack last
+  - name: scroll-anchor
+    type: enum
+    options: [section-top, viewport-centre, frame-centre]
+    default: section-top
+    effect: which position feeds the offset; frame-centre keeps the composition centred when the frame enters late
+  - name: will-change-count
+    type: number
+    default: 4
+    range: [0, 14]
+    effect: how many of the nearest layers are promoted, so a long stack does not hold dozens of layers alive
+  - name: phone-layer-drop
+    type: number
+    default: 3
+    range: [0, 8]
+    effect: how many of the least legible layers go away under about 900 px
+  - name: phone-speed-scale
+    type: number
+    default: 0.5
+    range: [0.2, 1]
+    effect: the multiplier applied to every speed on narrow screens, keeping the ratio intact
+  - name: image-width-max
+    type: number
+    default: 2048
+    range: [800, 4614]
+    unit: px
+    effect: the export width of every layer; this is where the byte budget is set
+  - name: alpha-format
+    type: enum
+    options: [png-32, webp-alpha, lossless-webp]
+    default: webp-alpha
+    effect: the studied page ships plain PNG at 4614 px wide, which is its main cost; the format knob is our own fix
+  - name: multiply-layers
+    type: number
+    default: 0
+    range: [0, 3]
+    effect: how many small layers sit above the stack with mix-blend-mode multiply, which is how one sticker can pick up the page colour
+  - name: scene-labels
+    type: bool
+    default: false
+    effect: allow one small piece of real type inside the aperture travelling at the front layer's speed; off keeps all type out of the moving stack
+needs: []
+cost: medium
+fallbacks:
+  reduced_motion: park every layer at its authored offset with all speeds at 0 and keep the aperture; the depth still reads, nothing travels, and an idle-drift of 0 means no animation at all
+  touch: unchanged, since the cue is scroll position and not pointer state; drop phone-layer-drop layers, cut speeds with phone-speed-scale, and shrink oversize-y to about 1.6 so the smaller window still has travel headroom
+  no_webgl: unaffected - the effect is stacked DOM backgrounds and one transform per layer, which is exactly why it renders in a headless browser with no GPU work
+seen_in: [rohith]
+related: [photo-column-lateral-parallax, perspective-lift-appear, bloom-glow-backdrop, grain-seam-melt, scroll-visibility-render-gate, smooth-scroll-lerp, render-hotspot-glow, viewport-scale-frame]
+status: described
