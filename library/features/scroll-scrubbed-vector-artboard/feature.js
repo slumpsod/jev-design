@@ -23,19 +23,24 @@ export const defaults = {
   "pause-when-hidden": true,
   "turn-marks": 6,                    // numbered ticks along the route that light as the playhead passes them
   "start-line": true,                 // a short chequered start/finish bar across the route at its start
+  "route-seed": 1234567,              // the generated route's shape (ignored when artboard-source is given)
+  "trigger-selector": null,           // the element whose scroll drives the playhead (a tall section around a
+                                      //   sticky frame); null = the host block itself
 };
 
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
   const _g = await import(CDN.gsap); const gsap = _g.gsap || _g.default;
-  const { ScrollTrigger } = await import(CDN.gsapPlugin("ScrollTrigger"));
+  const _st = await import(CDN.gsapPlugin("ScrollTrigger"));
+  const ScrollTrigger = _st.ScrollTrigger || _st.default;
+  gsap.registerPlugin(ScrollTrigger);               // a page that never registered it used to throw inside GSAP
   const block = (root && root.nodeType === 1) ? root : document.body;
   const NS = "http://www.w3.org/2000/svg", U = k["design-units"];
 
   // a deterministic closed route with rounded corners: a technical drawing, not a picture
   const route = (() => {
     if (k["artboard-source"]) return k["artboard-source"];
-    let s = 1234567;
+    let s = Math.abs(Math.round(k["route-seed"])) % 233280 || 1;
     const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
     const n = 16, cx = U * 0.5, cy = U * 0.52, pts = [];
     for (let i = 0; i < n; i++) {
@@ -127,14 +132,14 @@ export async function mount(root, knobs = {}) {
   } else if (reducedMotion) {
     draw(1);
   } else {
-    const mode = k["playhead-mode"] === "ping-pong";
+    // scrubbed: the playhead is the scroll progress; ping-pong: it runs out to the far end and back over the range
+    const pong = k["playhead-mode"] === "ping-pong";
+    const trigger = (k["trigger-selector"] && document.querySelector(k["trigger-selector"])) || block;
     const st = ScrollTrigger.create({
-      trigger: block, start: k["scrub-start"], end: k["scrub-end"],
-      scrub: mode ? false : 1,
+      trigger, start: k["scrub-start"], end: k["scrub-end"],
       onUpdate: (self) => {
-        if (mode) head.p += self.getVelocity() * 0.004 * (self.direction > 0 ? 1 : -1);
-        else head.p = self.progress;
-        draw(head.p);
+        const target = pong ? 1 - Math.abs(2 * self.progress - 1) : self.progress;
+        gsap.to(head, { p: target, duration: 0.6, ease: "power3.out", overwrite: true, onUpdate: () => draw(head.p) });
       },
     });
     head.st = st;
@@ -145,6 +150,8 @@ export async function mount(root, knobs = {}) {
   }
   return {
     svg,
+    get progress() { return head.p; },
+    marks: () => marks.filter(m => m.at > 0).map(m => m.at),
     update(next) {
       Object.assign(k, next);
       if ("turn-marks" in next || "start-line" in next) furniture();

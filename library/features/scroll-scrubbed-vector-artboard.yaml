@@ -105,6 +105,14 @@ knobs:
     type: bool
     default: true
     effect: a short chequered start/finish bar across the route where the playhead begins
+  - name: route-seed
+    type: number
+    default: 1234567
+    effect: the shape of the generated route (any whole number); ignored when artboard-source is given
+  - name: trigger-selector
+    type: string
+    default: none
+    effect: the element whose scroll drives the playhead, for a tall section around a sticky frame; none = the host block
 cost: medium
 needs:
   - {lib: rive, licence: "wasm engine from rive.app; not listed in library/sources/tools.yaml - confirm the licence before shipping", use: optional}
@@ -115,4 +123,4 @@ fallbacks:
   no_webgl: unaffected - the engine draws on canvas 2d. With no wasm available, use the engine's JS fallback renderer, a lottie player, or a static SVG export of the end state
 seen_in: [landonorris]
 related: [scroll-visibility-render-gate, section-palette-scrub, pinned-corner-chrome, scroll-scrub-model-morph]
-status: described
+status: demo

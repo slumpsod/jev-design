@@ -136,7 +136,9 @@ export async function mount(root, knobs = {}) {
     if (k["active-by"] === "tap" || coarsePointer) cards.forEach(c => on(c, "pointerdown", () => setActive(+c.dataset.i),
       { passive: true }));
     if (k["active-by"] === "scroll-position") {
-      const { ScrollTrigger } = await import(CDN.gsapPlugin("ScrollTrigger"));
+      const G = await import(CDN.gsap), gsap = G.gsap || G.default;
+      const _st = await import(CDN.gsapPlugin("ScrollTrigger")), ScrollTrigger = _st.ScrollTrigger || _st.default;
+      gsap.registerPlugin(ScrollTrigger);
       const st = ScrollTrigger.create({ trigger: grid, onUpdate: (self) => {
         const mid = innerHeight / 2;
         let best = 0, bd = Infinity;
