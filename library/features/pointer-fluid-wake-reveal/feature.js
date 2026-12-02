@@ -33,6 +33,10 @@ export const defaults = {
   "native-cursor": false,             // true = keep the OS cursor over the hero
   "ghost": 0,                         // 0..1: how much of the subject shows outside the wake, as a pale cast
   "ghost-colour": "#e9e8df",          // the cast's tone (the page ground, a shade lighter or darker)
+  "base-model": null,                 // a second model that is always there, solid; the wake puts the subject over it
+  "base-fit": 1.2, "base-offset": [0, -0.3], // its size (share of the canvas height) and shift, so it can bleed off
+  "subject-offset": [0, 0],           // the subject's shift, in canvas heights
+  "base-tint": null, "base-turn": 0,  // its colour, and a fixed turn in radians
   "fit": 0.86,                        // share of the canvas the subject fills
   "turn": "spin",                     // spin | follow-pointer (eased yaw and pitch toward the pointer)
   "turn-range": 0.5,                  // radians of yaw at the window edges for follow-pointer
@@ -185,7 +189,7 @@ export async function mount(root, knobs = {}) {
     return new THREE.CanvasTexture(mc);
   };
 
-  let subject = null, mirrorMat = false;
+  let subject = null, base = null, mirrorMat = false;
   const pivot = new THREE.Group();
   const turn = { yaw: 0, pitch: 0 };
   async function buildSubject() {
@@ -220,6 +224,7 @@ export async function mount(root, knobs = {}) {
       subject = new THREE.Mesh(new THREE.SphereGeometry(1.1, 64, 48),
         new THREE.MeshStandardMaterial({ color: 0xe2e0d6, roughness: 0.55, metalness: 0.12 }));
     }
+    if (k["base-model"]) { try { const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js")); base = (await new GLTFLoader().loadAsync(k["base-model"])).scene; const b = new THREE.Box3().setFromObject(base); base.userData = { size: b.getSize(new THREE.Vector3()), centre: b.getCenter(new THREE.Vector3()) }; base.rotation.y = k["base-turn"]; if (k["base-tint"]) base.traverse(m => { if (m.isMesh) m.material.color.set(k["base-tint"]); }); pivot.add(base); } catch (e) { base = null; } }
     const cap = k.environment === "matcap" ? matcapFor() : null;
     subject.traverse?.((m) => {
       if (!m.isMesh || !m.material) return;
@@ -234,9 +239,11 @@ export async function mount(root, knobs = {}) {
       h = renderer.domElement.clientHeight || host.clientHeight || 1;   //  is the usual bug here.
       const fov = (camera.fov * Math.PI) / 180, dist = Math.abs(camera.position.z) || 4;
       const visH = 2 * dist * Math.tan(fov / 2), visW = visH * (w / h);
-      const f = Math.min(visH * k.fit / size.y, visW * k.fit / size.x);
+      const full = base ? visH * k["base-fit"] / base.userData.size.y : 0, g = base ? Math.min(full, visW * 1.05 / base.userData.size.x * (w < h ? 1.5 : 1)) : 0, rel = base ? g / full : 1; // both shrink together on a narrow window
+      const f = base ? visH * k.fit / size.y * rel : Math.min(visH * k.fit / size.y, visW * k.fit / size.x);
       subject.scale.setScalar(f);
-      subject.position.copy(centre).multiplyScalar(-f);
+      subject.position.copy(centre).multiplyScalar(-f); subject.position.x += k["subject-offset"][0] * visH * rel; subject.position.y += k["subject-offset"][1] * visH * rel;
+      if (base) { const b = base.userData; base.scale.setScalar(g); base.position.copy(b.centre).applyAxisAngle(new THREE.Vector3(0, 1, 0), k["base-turn"]).multiplyScalar(-g); base.position.x += k["base-offset"][0] * visH * rel; base.position.y += k["base-offset"][1] * visH * rel; }
       pivot.position.set(0, 0, 0);
     };
     fitSubject = fitTo;
@@ -309,8 +316,9 @@ export async function mount(root, knobs = {}) {
   };
 
   if (reducedMotion) {                        // no sim, no loop: the subject sits in the open, like a still plate
-    shared.uEdge.value = 2;
-    renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight));
+    shared.uEdge.value = base && !k["always-on"] ? 0 : 2; shared.uWake.value = rtA.texture;
+    const still = () => { const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight); renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); fitSubject?.(); renderer.render(scene, camera); };
+    addEventListener("resize", still); still();
     renderer.render(scene, camera);
   } else raf = requestAnimationFrame(loop);
 
@@ -335,7 +343,7 @@ export async function mount(root, knobs = {}) {
       if (k["subject-tint"]) shared.uTint.value.set(k["subject-tint"]);
       shared.uTintAmt.value = k["subject-tint"] ? 0.22 : 0;
       shared.uGhost.value = k.ghost; shared.uGhostCol.value.set(k["ghost-colour"]);
-      if (next.fit != null) fitSubject?.();
+      if (["fit", "base-fit", "base-offset", "subject-offset"].some(n => next[n] != null)) fitSubject?.();
       canvas.style.mixBlendMode = k["blend-mode"] === "normal" ? "normal" : k["blend-mode"];
       canvas.classList.toggle("hides-cursor", !k["native-cursor"]);
     },

@@ -83,6 +83,22 @@ knobs:
   - {name: orbit-key, type: string, default: Tab, effect: "toggles orbit; dragging then turns the camera, so the visitor sees the tape is real geometry"}
   - {name: mode, type: enum, options: [live, pre-drawn], default: live, effect: "pre-drawn draws the authored ribbon and installs no listeners: what low-power-capability-gate hands a phone or a weak GPU"}
   - {name: stats-hook, type: string, default: none, effect: "a page function called each frame with {points, fps, drawing, rewinding, orbiting}, for a keycap-hint-legend's live readouts"}
+  - name: start-with
+    type: enum
+    options: ["ribbon", "roll"]
+    default: "ribbon"
+    effect: "an authored run of tape, or only the roll standing"
+  - name: start-heading
+    type: number
+    default: 35
+    range: [-180, 180]
+    unit: "deg"
+    effect: "where a standing roll points"
+  - name: roll-bore
+    type: number
+    default: 0.6
+    range: [0.15, 0.95]
+    effect: "hole of a wound roll as a share of its outside; high is a thin ring"
 cost: heavy
 needs:
   - {lib: three.js, licence: MIT, use: install}

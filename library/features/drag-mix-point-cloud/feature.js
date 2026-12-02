@@ -47,12 +47,12 @@ function harvest(data, cw, ch, step, fill, scale, colour) {
   return { positions: new Float32Array(pos), colours: colour ? new Float32Array(col) : null, width: cw * scale, height: ch * scale };
 }
 const board = (w, h) => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return c.getContext("2d", { willReadFrequently: true }); };
-export async function sampleText({ text = "", font = "", tracking = -0.02, step = 4, fill = 0.35, size = 200, lines = 0, weight = 700, leading = 0.8 } = {}) {
+export async function sampleText({ text = "", font = "", tracking = -0.02, step = 4, fill = 0.35, size = 200, lines = 0, weight = 700, leading = 0.8, indent = [] } = {}) { // indent: per row, in em, from the centre
   let rows = Array.isArray(text) ? text : String(text).split("\n"); if (lines > 0) rows = rows.slice(0, lines);
   const fam = (font || getComputedStyle(document.documentElement).getPropertyValue("--font-display") || "system-ui").trim(), px = Math.max(10, Math.round(size / rows.length)), face = `${weight} ${px}px ${fam}`;
   try { await document.fonts.load(face, rows.join("")); await document.fonts.ready; } catch {}
-  const m = board(1, 1); m.font = face; m.letterSpacing = tracking * px + "px"; const W = Math.max(...rows.map(r => m.measureText(r).width)) + px * .4, H = px * (leading * (rows.length - 1) + 1.5), g = board(W, H);
-  g.font = face; g.letterSpacing = tracking * px + "px"; g.textAlign = "center"; g.textBaseline = "middle"; rows.forEach((r, i) => g.fillText(r, W / 2, H / 2 + (i - (rows.length - 1) / 2) * px * leading));
+  const m = board(1, 1); m.font = face; m.letterSpacing = tracking * px + "px"; const W = Math.max(...rows.map(r => m.measureText(r).width)) + px * (.4 + 2 * Math.max(0, ...indent.map(Math.abs))), H = px * (leading * (rows.length - 1) + 1.5), g = board(W, H);
+  g.font = face; g.letterSpacing = tracking * px + "px"; g.textAlign = "center"; g.textBaseline = "middle"; rows.forEach((r, i) => g.fillText(r, W / 2 + (indent[i] || 0) * px, H / 2 + (i - (rows.length - 1) / 2) * px * leading));
   return harvest(g.getImageData(0, 0, g.canvas.width, g.canvas.height).data, g.canvas.width, g.canvas.height, step, fill, 1);
 }
 export function samplePath({ d = "", step = 4, fill = 0.35, size = 200, viewBox = [0, 0, 34, 34] } = {}) {

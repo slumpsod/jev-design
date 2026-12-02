@@ -11,7 +11,8 @@ import { photos, ready, reducedMotion, CDN } from "../../demo-kit/kit.js";
 const CONFIG = {
   // ---- copy and type (ours)
   mark: "grindworks",
-  heroLines: ["brew"],                      // the one word the hero cloud holds (our own word)
+  heroLines: ["brew", "with", "grit"],      // three stepped words the hero cloud holds (our own)
+  heroIndent: [-0.3, -0.12, 0.4],            // em each row steps aside
   morphWord: "objects",                          // what it becomes at the handoff
   tracking: -0.03,
   // ---- the pinned bar
@@ -20,7 +21,7 @@ const CONFIG = {
     "locale-codes": ["KOR", "ENG", "JPN", "CHN", "TWN"], "locale-active": 1,
     "bar-invert": "fixed-dark", "bar-link-tone": "muted", inset: 24, "clear-band": 96 },
   // ---- the hero cloud
-  cloud: { "point-count": 11000, "point-count-phone": 2200, "point-size": 3.2, "force-radius": 150,
+  cloud: { "point-count": 11000, "point-count-phone": 5200, "point-size": 3.2, "force-radius": 150,
     "pointer-force": 1.15, "grid-cell-size": 36, "pressure-decay": 0.975, "friction": 0.7,
     "return-rate": 2.1, modes: "combined", "mode-weights": "drift 0.4, breath 0.3",
     "soft-edge": "round-falloff", 
@@ -32,7 +33,7 @@ const CONFIG = {
   morph: { "word-text": "objects", "word-width": 58, "sample-step": 3, "fill-density": 0.6, "sample-mode": "outline-plus-fill",
     "progress-source": "chapter-tween", "per-particle-lag": 0.3, "travel-arc": "bow", "travel-spread": 60,
     "travel-stagger-order": "left-to-right", "point-count-share": 0.86, "at-chapter": 1,
-    "alt-text": "the word brew drawn in a cloud of points, becoming the word objects as you scroll" },
+    "alt-text": "the words brew with grit drawn in a cloud of points, becoming the word objects as you scroll" },
   // ---- chapters
   chapters: { "chapter-count": 5, "scroller-inset-top": 72, "handoff-duration": 0.9,
     "handoff-easing": "power3.out", "panel-enter": "slide-up", "hero-wipe": "wipe-from-left",
@@ -107,12 +108,12 @@ const main = async () => {
   const bar = await chrome.mount(document.body, CONFIG.chrome);
 
   // the arrival arrangement is the page's own words: sample them, hand them to the cloud
-  const cloud = await drag.mount(hero, CONFIG.cloud);
+  const cloud = await drag.mount(hero, innerWidth < 700 ? { ...CONFIG.cloud, "point-size": 2, "scatter-jitter": 0.8 } : CONFIG.cloud);
   const arrival = await drag.sampleText({
-    text: CONFIG.heroLines, lines: 1, tracking: CONFIG.tracking, step: 3, fill: 0.34,
-    size: Math.round(Math.min(window.innerHeight * 0.5, window.innerWidth * 0.7)),
+    text: CONFIG.heroLines, lines: 3, indent: CONFIG.heroIndent, leading: 0.9, tracking: CONFIG.tracking, step: 3, fill: 0.34,
+    size: Math.round(Math.min(window.innerHeight * 0.9, window.innerWidth * 1.2)),
   });
-  const scaleTo = Math.min(window.innerWidth * 0.58, 900);
+  const scaleTo = Math.min(window.innerWidth * 0.8, window.innerHeight * 0.56, 900);
   {
     let min = Infinity, max = -Infinity;
     for (let i = 0; i < arrival.positions.length; i += 2) { min = Math.min(min, arrival.positions[i]); max = Math.max(max, arrival.positions[i]); }

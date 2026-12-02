@@ -17,10 +17,11 @@ const CONFIG = {
   },
   // hero-visual + cursor
   ribbon: {
-    "head-scale": 4.2, "ribbon-half-width": 1.25, "frame-length": 2.3, "frame-caption": true,
+    "start-with": "roll", "start-heading": 32, "roll-bore": 0.74,
+    "head-scale": 7.6, "ribbon-half-width": 1.15, "frame-length": 2.1, "min-turn-radius": 3.6, "frame-caption": true,
     "curve-type": "centripetal", "curve-tension": 0.5, "de-kink-threshold": 90, "sample-count": 96,
-    "draw-throttle": 16, "world-height": 17, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
-    "head-start": "left-of-centre", "wheel-pays-out": true, "restart-on-press": false, "stop-on-leave": true,
+    "draw-throttle": 16, "world-height": 11, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
+    "head-start": "centre", "wheel-pays-out": true, "restart-on-press": false, "stop-on-leave": true,
     "swap-on-click": true, "swap-debounce": 200, "repeat-by-click-side": "left-wide-right-tight",
   },
   // loader

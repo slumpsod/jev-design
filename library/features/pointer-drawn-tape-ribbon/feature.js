@@ -49,6 +49,9 @@ export const defaults = {
   "camera-fit": true,
   // behaviour
   "intro-path": true,                // start with a short authored ribbon so the hero is never empty
+  "start-with": "ribbon",            // ribbon (an authored run of tape) | roll (just the roll, standing)
+  "start-heading": 35,               // degrees the standing roll points (0 = right, 90 = away)
+  "roll-bore": 0.6,                  // inner radius of a wound roll, as a share of its outside: high = a thin ring
   "head-start": "left-of-centre",    // left-of-centre | centre | right-of-centre
   "restart-on-press": false,         // pointerdown begins a new ribbon from the roll
   "stop-on-leave": true,
@@ -208,9 +211,9 @@ export async function mount(root, knobs = {}) {
   const wrap = { sleeve: null, faces: [], sleeveMat: null, faceTex: null };
   function layersTexture() {
     const c = document.createElement("canvas"); c.width = c.height = 512;
-    const x = c.getContext("2d"), cx = 256, R = 254, r0 = R * 0.6;
+    const x = c.getContext("2d"), cx = 256, R = 254, r0 = R * Math.max(0.15, Math.min(0.95, k["roll-bore"])) - 2;
     for (let r = R; r > r0; r -= 1.6) {                    // one ring per wound layer, the shade drifting a little
-      const v = 218 + Math.round(26 * Math.sin(r * 0.37) * Math.sin(r * 0.051));
+      const v = 196 + Math.round(22 * Math.sin(r * 0.37) * Math.sin(r * 0.051)) + (Math.round(r / 1.6) % 2 ? 14 : -16) + Math.round((Math.random() - 0.5) * 26);
       x.strokeStyle = `rgb(${v},${v - 2},${v - 6})`; x.lineWidth = 1.7;
       x.beginPath(); x.arc(cx, cx, r, 0, Math.PI * 2); x.stroke();
     }
@@ -220,7 +223,7 @@ export async function mount(root, knobs = {}) {
   }
   function addWrap(holder, model) {
     const bb = new THREE.Box3().setFromObject(model), size = bb.getSize(V3());
-    const R = model.userData.radius, w = size.y, inner = R * 0.6;
+    const R = model.userData.radius, w = size.y, inner = R * Math.max(0.15, Math.min(0.95, k["roll-bore"]));
     wrap.sleeveMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.FrontSide });
     wrap.sleeve = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.012, R * 1.012, w, 96, 1, true), wrap.sleeveMat);
     wrap.sleeve.castShadow = true;
@@ -234,7 +237,10 @@ export async function mount(root, knobs = {}) {
       f.rotation.x = -sgn * Math.PI / 2; f.position.y = sgn * w * 0.5;
       return f;
     });
-    holder.add(wrap.sleeve, ...wrap.faces);
+    const bore = new THREE.Mesh(new THREE.CylinderGeometry(inner, inner, w, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0xb9b5ad, roughness: 0.95, side: THREE.BackSide }));
+    bore.castShadow = bore.receiveShadow = true; wrap.faces.forEach(f => { f.castShadow = true; });
+    model.visible = k["roll-bore"] <= 0.6;             // a thinner ring than the model is drawn by the wound parts alone
+    holder.add(wrap.sleeve, bore, ...wrap.faces);
     paintWrap();
   }
   function paintWrap() {                // the sleeve shows the same frames as the tape, at the same frame length
@@ -517,7 +523,7 @@ export async function mount(root, knobs = {}) {
       if (i) arc += P[i].distanceTo(P[i - 1]);
       const t = T[i], side = V3(-t.z, 0, t.x);              // horizontal normal (-z, 0, x)
       const toHead = total - arc;                           // tape lies flat where it leaves the roll
-      const settle = Math.min(1, toHead / (rollRadius() * 2.2 + 0.001)) * Math.min(1, arc / 1.5);
+      const settle = THREE.MathUtils.smoothstep(toHead, rollRadius() * 1.05, rollRadius() * 2.6) * Math.min(1, arc / 1.5);
       const b = maxB * Math.tanh(S[i] * k["bank"]) * settle;
       // rotate the side vector about the tangent by the bank angle
       const s = side.clone().multiplyScalar(Math.cos(b)).add(tmp.up.clone().multiplyScalar(Math.sin(b)));
@@ -664,7 +670,8 @@ export async function mount(root, knobs = {}) {
   await loadRoll();
   if (k["frame-images"] && k["frame-images"].length) await setImages(k["frame-images"]);
   else { tile = buildTile(); stripMat.map = tile.tex; }
-  if (!live || k["intro-path"]) { pts = authored(); points = pts.length; }
+  if (k["start-with"] === "roll") { const s = headStart(), a = k["start-heading"] * Math.PI / 180, d = V3(Math.cos(a), 0, -Math.sin(a)); pts = [s.clone().addScaledVector(d, -0.02), s]; penDir = d.clone(); points = pts.length; }
+  else if (!live || k["intro-path"]) { pts = authored(); points = pts.length; }
   raf = requestAnimationFrame(frame);
 
   return {

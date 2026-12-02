@@ -57,11 +57,12 @@ const CONFIG = {
   },
   hero: {                        // a helmet-class object (CC0 Khronos SciFiHelmet), a pale cast until swept
     "model-file": asset(MODELS.helmet), environment: "hdri",
-    "sim-resolution": 0.14, dissipation: 0.975, force: 60, "cursor-size": 70,
+    "sim-resolution": 0.14, dissipation: 0.975, force: 60, "cursor-size": 120,
     "wake-threshold": 0.32, "reveal-edge": "soft-ramp", straightness: 0.5, viscosity: 0.5,
     "pointer-ease": 0.05, "pace-ease": 0.02, "idle-motion": "none",
     "blend-mode": "normal", "native-cursor": true,
-    ghost: 0.4, "ghost-colour": "#e7e6dc", fit: 0.62, turn: "follow-pointer", "turn-range": 0.45,
+    "base-model": asset(MODELS.bust), "base-fit": 1.15, "base-offset": [0, -0.23], "subject-offset": [0, 0.04],
+    ghost: 0.1, "ghost-colour": "#d9d8cc", fit: 1.04, turn: "follow-pointer", "turn-range": 0.45,
   },
   hover: { "fill-threshold": -0.1, "threshold-rise": 1.1, "amount-in-time": 0.5,
     "amount-out-time": 0.6, "colour-lerp-time": 0.25, easing: "power4.inOut",
@@ -120,7 +121,7 @@ async function main() {
 
   // 6. the hero: a full-bleed stage; the helmet is a pale cast of itself until the pointer sweeps it
   const wake = await wakeReveal.mount($(".hero-stage"), {
-    ...CONFIG.hero, "always-on": coarsePointer || reducedMotion,
+    ...CONFIG.hero, "idle-motion": coarsePointer ? "auto-splat" : "none",
   });
   if (coarsePointer || reducedMotion) $(".hero-hint")?.remove();     // the whole object already shows
 

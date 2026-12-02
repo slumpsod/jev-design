@@ -167,6 +167,33 @@ knobs:
     range: [0, 1.2]
     unit: radians
     effect: how far follow-pointer turns the subject at the window edges
+  - name: base-model
+    type: string
+    default: ""
+    effect: "a second model that is always there, solid; the wake puts the subject over it"
+  - name: base-fit
+    type: number
+    default: 1.2
+    range: [0.3, 3]
+    effect: "its size"
+  - name: base-offset
+    type: string
+    default: "[0, -0.3]"
+    effect: "its shift in canvas heights"
+  - name: subject-offset
+    type: string
+    default: "[0, 0]"
+    effect: "the subject's shift"
+  - name: base-tint
+    type: color
+    default: ""
+    effect: "its colour"
+  - name: base-turn
+    type: number
+    default: 0
+    range: [-3.2, 3.2]
+    unit: "rad"
+    effect: "its fixed turn"
 cost: heavy
 needs:
   - {lib: three.js, licence: MIT, use: install}
