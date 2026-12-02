@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>inertia drag archive grid - demo</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="feature.css">
+<style>
+  /* One screen of flat electric blue, museum-catalogue calm: the studied palette (field #1129e2,
+     grid rules #5e6eeb, one red dot) with our own copy and our own prints. */
+  :root {
+    --field: #1129e2;
+    --field-deep: #0b18b8;
+    --hair: #5e6eeb;
+    --ink: #ffffff;
+    --red: #ff5a5a;
+    --soft: rgba(255, 255, 255, .74);
+    --faint: rgba(255, 255, 255, .46);
+    --u: min(100vw / 2000, 100dvh / 1125);      /* the studied artboard scale, for page-owned type */
+    --pad: clamp(16px, 2.2vw, 44px);
+    --t-display: clamp(38px, 6.6vw, 118px);
+    --t-h2: clamp(21px, 2.5vw, 40px);
+    --t-lead: clamp(15px, 1.25vw, 20px);
+    --t-body: 15px;
+    --t-label: 11px;
+    --rule: 1px solid rgba(94, 110, 235, .62);
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--field);
+    color: var(--ink);
+    font-family: var(--font-body, "Satoshi", "Inter Tight", system-ui, sans-serif);
+    font-size: var(--t-body);
+    line-height: 1.55;
+    letter-spacing: -.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* the field is not flat flat: one soft darkening at the edges, no colour gradient anywhere */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 42%, rgba(255,255,255,.06), rgba(0,0,0,.12) 78%, rgba(0,0,0,.2));
+  }
+  h1, h2, h3, p { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  /* ---------------------------------------------------------------- masthead */
+  .masthead {
+    position: sticky; top: 0; z-index: 60;
+    display: flex; align-items: center; gap: calc(var(--u) * 3);
+    padding: calc(var(--u) * 1.5) var(--pad);
+    border-bottom: var(--rule);
+    background: linear-gradient(var(--field) 62%, rgba(17, 41, 226, 0));
+    font-size: var(--t-label);
+  }
+  .brand { display: inline-flex; align-items: baseline; gap: .5em; font-weight: 600;
+    text-transform: lowercase; letter-spacing: -.04em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+  .nav { display: flex; flex: 1 1 auto; justify-content: center; gap: calc(var(--u) * 2.4);
+    text-transform: lowercase; letter-spacing: .04em; }
+  .nav a { position: relative; padding: 6px 0; color: var(--soft); }
+  .nav a::after { content: ""; position: absolute; left: 0; right: 100%; bottom: 2px; height: 1px;
+    background: var(--ink); transition: right .42s cubic-bezier(.2, .8, .2, 1); }
+  .nav a:hover::after, .nav a:focus-visible::after { right: 0; }
+  .status { display: inline-flex; align-items: baseline; gap: .6em; color: var(--soft);
+    letter-spacing: .06em; text-transform: lowercase; }
+  .status b { font-weight: 600; color: var(--ink); }
+  @media (max-width: 700px) { .nav { display: none; } .masthead { gap: 1em; } }
+
+  /* ---------------------------------------------------------------- the drift stage */
+  #stage {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    cursor: default;
+  }
+  #stage .hint {
+    position: absolute; z-index: 20; left: var(--pad); bottom: calc(var(--u) * 3);
+    max-width: 30ch; font-size: var(--t-label); text-transform: uppercase; letter-spacing: .09em;
+    color: var(--soft);
+  }
+  /* key-cap legend bottom right, the studied page's way of naming an interaction without a tutorial */
+  .legend {
+    position: absolute; z-index: 20; right: var(--pad); bottom: calc(var(--u) * 3);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .key {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px 6px; border-radius: 8px;
+    background: var(--field-deep);
+    box-shadow: inset 0 0 0 1px rgba(94, 110, 235, .9), 0 2px 0 rgba(6, 14, 96, .9);
+    font-size: var(--t-label); letter-spacing: .04em; text-transform: lowercase; color: var(--ink);
+  }
+  .key i { font-style: normal; color: var(--soft); }
+  @media (max-width: 700px) { .legend { display: none; } }
+
+  /* ---------------------------------------------------------------- second section: the index card page */
+  .section { position: relative; padding: calc(var(--u) * 7) var(--pad) calc(var(--u) * 9); border-top: var(--rule); }
+  .section h2 { max-width: 26ch; font-family: var(--font-display, "Satoshi", sans-serif);
+    font-size: var(--t-h2); font-weight: 700; letter-spacing: -.045em; text-transform: lowercase; }
+  .section .grid { display: grid; gap: calc(var(--u) * 3); grid-template-columns: 1.15fr .85fr; }
+  .section .prose { max-width: 62ch; }
+  .section .prose p { margin: 0 0 1.1em; color: var(--soft); }
+  .section .prose p.lede { font-size: var(--t-lead); color: var(--ink); letter-spacing: -.02em; }
+  .ledger { border-top: var(--rule); }
+  .ledger div { display: grid; grid-template-columns: 5.4em 1fr 7em; gap: 1em; padding: .62em 0;
+    border-bottom: 1px solid rgba(94, 110, 235, .34); font-size: 13px; }
+  .ledger b { font-weight: 500; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .ledger span { color: var(--faint); text-transform: lowercase; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: calc(var(--u) * 2); }
+  figure { margin: 0; }
+  figure img { width: 100%; height: clamp(160px, 20vw, 300px); object-fit: cover; display: block;
+    border-radius: 3px; box-shadow: 0 calc(var(--u) * 1.4) calc(var(--u) * 3) rgba(4, 10, 60, .35); }
+  figure figcaption { margin-top: .6em; font-size: var(--t-label); color: var(--faint); letter-spacing: .02em; }
+  figure figcaption b { color: var(--soft); font-weight: 500; }
+  @media (max-width: 860px) { .section .grid { grid-template-columns: 1fr; } }
+
+  footer {
+    padding: calc(var(--u) * 4) var(--pad) calc(var(--u) * 5);
+    border-top: var(--rule);
+    display: flex; flex-wrap: wrap; gap: 1em 2em;
+    font-size: var(--t-label); color: var(--faint);
+  }
+  footer a { color: var(--soft); }
+
+
+  /* the fixed caption block, sitting in the grid geometry over the drifting bank */
+    .eyebrow { margin: 0 0 .7em; font-size: var(--t-label); text-transform: uppercase; letter-spacing: .12em;
+    color: var(--hair); }
+  .word { display: flex; flex-wrap: wrap; gap: 0 .3em; margin: 0;
+    font-family: var(--font-display, "Satoshi", sans-serif);
+    font-size: clamp(36px, 6vw, 104px); line-height: .9; font-weight: 700;
+    letter-spacing: -.07em; text-transform: lowercase; }
+  .word span { display: block; overflow: hidden; }
+  .word i { display: block; font-style: normal; will-change: transform; }
+  #stage .lede { margin: .9em 0 0; max-width: 34ch; font-size: clamp(13px, 1.05vw, 17px); color: var(--soft); }
+  /* the fixed caption is a glass plate: the bank drifts under it, the words never have to fight a print */
+  #stage .archive-intro .intro-slot {
+    padding: calc(var(--u) * 1.9) calc(var(--u) * 3.2) calc(var(--u) * 2.2);
+    max-width: 44ch;
+    background: rgba(11, 24, 184, .42);
+    backdrop-filter: blur(5px) saturate(1.1);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 14px 40px rgba(4, 10, 60, .3);
+  }
+  #stage .now { margin: .8em 0 0; font-size: var(--t-label); text-transform: uppercase; letter-spacing: .09em;
+    color: var(--ink); }
+  #stage .now[hidden] { display: none; }
+  #stage::after {
+    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(115% 90% at 46% 44%, rgba(0,0,0,0) 42%, rgba(2, 8, 40, .26) 100%);
+  }
+  /* the bank is a thing you can hold: the pointer becomes a grip over it */
+  #stage .archive-grid { cursor: grab; }
+  #stage .archive-grid.is-dragging { cursor: grabbing; }
+
+  /* the load veil: a flat panel in the deeper field, lifted on the studied settle curve */
+  .veil { position: fixed; inset: 0; z-index: 90; background: var(--field-deep); pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="masthead">
+  <span class="brand"><i class="dot"></i>the collection</span>
+  <nav class="nav">
+    <a href="#index">index</a><a href="#provenance">provenance</a><a href="#store">store-room</a><a href="#contact">contact</a>
+  </nav>
+  <span class="status"><b id="openCount">0</b> pieces open <i aria-hidden="true"></i></span>
+</div>
+<section id="stage" aria-label="The archive, drifting">
+  <!-- the module mounts here: the oversized grid drifts, the fixed caption block does not move -->
+  <p class="hint" id="hint">Drag the drawer bank and throw it. Let go and it settles on its own - that one curve is the whole interaction.</p>
+  <div class="legend">
+    <span class="key">drag <i>throw and settle</i></span>
+    <span class="key">tap <i>open a piece</i></span>
+    <span class="key">esc <i>close it</i></span>
+  </div>
+</section>
+
+<section class="section" id="provenance">
+  <h2>Catalogued by hand, opened by hand</h2>
+  <div class="grid">
+    <div class="prose">
+      <p class="lede">Nothing in this room is dated by a machine. A donor's slip comes in with the piece, the slip gets
+      a number, and the number is what you see on the drawer front - the object is only shown when a drawer is opened.</p>
+      <p>The bank behind the caption is one grid, built wider and taller than the window on purpose, so its hairlines
+      cross the page while most of the drawers stay out of sight. It is a single transform: nothing else moves.
+      Drag it and it follows the finger exactly; release it and it keeps travelling a little, then eases to a stop
+      over <b id="settleRead">0.8s</b> on one curve. That overshoot-and-settle is the difference between a background
+      that shifts and a bank of drawers with weight.</p>
+      <p>Each front carries a faint index print of whatever hangs inside it. As the progress variable runs from 0 to
+      1 the front fades, the print rises a lift, rotates by its own amount, and the label plate rides up on top -
+      the caption is always the last thing to arrive.</p>
+    </div>
+    <div class="ledger" id="ledger">
+      <div><b>no. 000</b><span>piece</span><span>drawer</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="store">
+  <h2>Store-room 04</h2>
+  <div class="cards" id="cards"></div>
+</section>
+
+<footer id="contact">
+  <span>Photography from the kit's catalog (Unsplash, served by picsum.photos) - authors below.</span>
+  <span id="credits"></span>
+  <span><a href="#index">index</a></span>
+  <span>the collection · 14 pieces · open all day</span>
+</footer>
+
+<script type="module">
+import { knobs, fonts, ready, reducedMotion, coarsePointer, CDN, photos } from "../../demo-kit/kit.js";
+const feature = await import("./feature.js");
+
+// The page's own motion: GSAP 3.15 + ScrollTrigger (GreenSock standard no-charge licence) and Lenis 1.3.30
+// (MIT, (c) darkroomengineering). The module imports the same pinned GSAP URL, so one instance runs.
+const G = await import(CDN.gsap); const gsap = G.gsap || G.default;
+const ScrollTrigger = (await import(CDN.gsapPlugin("ScrollTrigger"))).ScrollTrigger;
+gsap.registerPlugin(ScrollTrigger);
+const Lenis = (await import(CDN.lenis)).default || (await import(CDN.lenis));
+
+const face = fonts("grotesk");        // Satoshi stands in for the studied page's Inter: one neutral grotesque
+
+// --------------------------------------------------------------- the pieces (real photography)
+// Captions come from the catalog's own subject lines, so every label states what the picture shows.
+const picks = await photos({ n: 14, category: "object", tone: "mid", w: 700, h: 525 });
+const samples = await photos({ n: 3, category: "texture", tone: "mid", w: 900, h: 600 });
+const pieces = picks.map((p) => ({
+  id: "no." + p.id,
+  object: p.src,
+  alt: p.subject,
+  caption: p.subject,
+  tag: (p.tags ?? [p.category])[0],
+}));
+
+// --------------------------------------------------------------- mount the feature
+const stage = document.getElementById("stage");
+const narrow = innerWidth < 760;
+const api = await feature.mount(stage, {
+  cells: pieces,
+  ...(narrow ? { columns: "300fr 320fr 300fr", rows: 6, "intro-cell": "column 1 span 2, row 3" } : {}),
+});
+
+// the fixed caption block: the module leaves it empty, the page writes it
+const caption = Object.assign(document.createElement("div"), {
+  innerHTML: `
+    <p class="eyebrow">open store-room 04</p>
+    <h1 class="word"><span><i>the</i></span><span><i>archive</i></span></h1>
+    <p class="lede">Fourteen pieces, filed where the donor left them. The bank of drawers behind these words is
+      one grid, built bigger than the window, and it drifts under the caption: drag it and it follows the finger,
+      let go and it keeps travelling, then settles.</p>
+    <p class="now" hidden>now open</p>`,
+});
+api.intro.appendChild(caption);
+
+// --------------------------------------------------------------- the knob panel
+// every knob the YAML can show live, same name, same default, same range; each change goes straight to update()
+const k = knobs("Inertia drag archive grid", {
+  columns:                 { value: "333fr 338fr 333fr 330fr 333fr 333fr 333fr 333fr" },
+  rows:                    { value: 5, min: 2, max: 12, step: 1, unit: "rows" },
+  oversize:                { value: 1.4, min: 1, max: 2.5, step: 0.05, unit: "factor-of-viewport" },
+  "hairline-colour":       { value: "#5e6eeb", type: "color" },
+  "cell-fill":             { value: "#1129e2", type: "color" },
+  "ink-colour":            { value: "#ffffff", type: "color" },
+  "hairline-width":        { value: 1, min: 1, max: 4, step: 1, unit: "px" },
+  "settle-time":           { value: 0.8, min: 0.2, max: 2, step: 0.05, unit: "s" },
+  "settle-easing":         { value: "cubic-bezier(.2,.8,.2,1)" },
+  "drag-clamp":            { value: 0.25, min: 0, max: 0.5, step: 0.05, unit: "factor-of-viewport" },
+  "parallax-opposite-pointer": { value: false },
+  crossfade:               { value: 0, min: 0, max: 1, step: 0.05, unit: "progress" },
+  lift:                    { value: 50, min: 0, max: 140, step: 1, unit: "design-units" },
+  "reveal-rotate":         { value: 8, min: 0, max: 30, step: 1, unit: "deg" },
+  "scale-bump":            { value: 1.06, min: 1, max: 1.3, step: 0.01 },
+  "decoy-cells":           { value: true },
+  "intro-cell":            { value: "column 4 span 2, row 3" },
+  "page-mode":             { value: "drift", options: ["drift", "scroll-list"] },
+  "keyboard-access":       { value: true },
+  "click-opens-card":      { value: true },
+}, (values, changed) => {
+  api.update(values);
+  paint(values);
+  if (changed) readOut(values);
+});
+
+// the page keeps faith with the panel: the field, the rules and the knocked-out label ARE the knob colours
+function paint(v) {
+  const root = document.documentElement.style;
+  root.setProperty("--field", v["cell-fill"]);
+  root.setProperty("--hair", v["hairline-colour"]);
+  root.setProperty("--ink", v["ink-colour"]);
+  document.body.style.background = v["cell-fill"];
+  document.querySelector(".veil").style.background = v["cell-fill"];
+}
+function readOut(v) {
+  document.getElementById("settleRead").textContent = v["settle-time"] + "s";
+}
+
+// --------------------------------------------------------------- opened pieces
+let openCount = 0;
+const countEl = document.getElementById("openCount");
+const nowEl = caption.querySelector(".now");
+stage.addEventListener("card-open", (e) => {
+  openCount++;
+  countEl.textContent = String(openCount).padStart(2, "0");
+  nowEl.hidden = false;
+  nowEl.textContent = "now open: " + (e.detail.tag || e.detail.caption);
+  gsap.fromTo(nowEl, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power2.out" });
+});
+stage.addEventListener("card-close", () => {
+  openCount = Math.max(0, openCount - 1);
+  countEl.textContent = String(openCount).padStart(2, "0");
+});
+
+// --------------------------------------------------------------- the index, the samples, the credits
+document.getElementById("ledger").innerHTML = picks.map((p, i) =>
+  `<div><b>no.${p.id}</b><span>${p.subject}</span><span>drawer ${String(i + 1).padStart(2, "0")}</span></div>`).join("");
+document.getElementById("cards").innerHTML = samples.map((p) =>
+  `<figure><img src="${p.src}" alt="${p.subject}" loading="lazy" decoding="async">` +
+  `<figcaption><b>${p.subject}</b> - filed flat, sample no.${p.id}. Photograph: ${p.author}</figcaption></figure>`).join("");
+document.getElementById("credits").textContent =
+  "photographs: " + [...new Set(picks.concat(samples).map((p) => p.author))].join(" · ");
+
+// --------------------------------------------------------------- smooth scroll (the page, not the feature)
+if (!reducedMotion) {
+  const lenis = new Lenis({ duration: 1.05, smoothWheel: true });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+// the grid drifts; the fixed caption block lags half a speed under it
+gsap.fromTo(caption, { y: 0 }, {
+  y: reducedMotion ? 0 : 130,
+  ease: "none",
+  scrollTrigger: { trigger: stage, start: "top top", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true },
+});
+gsap.from("#provenance h2", { autoAlpha: 0, y: 18, duration: 0.9, ease: "power3.out",
+  scrollTrigger: { trigger: "#provenance", start: "top 84%", once: true } });
+gsap.from(".ledger div", { autoAlpha: 0, x: -12, duration: 0.45, stagger: 0.035, ease: "power2.out",
+  scrollTrigger: { trigger: "#ledger", start: "top 80%", once: true } });
+gsap.from("#store figure", { autoAlpha: 0, y: 22, duration: 0.8, stagger: 0.12, ease: "power3.out",
+  scrollTrigger: { trigger: "#store", start: "top 74%", once: true } });
+
+// --------------------------------------------------------------- intro on load
+ready();
+if (reducedMotion) {
+  gsap.set(".veil", { autoAlpha: 0 });                 // the fallback: the same page, no veils, no drift-in
+} else {
+  const veil = document.querySelector(".veil");
+  // the bank is parked up-left of where it belongs, then carried in on the same curve the drag settles on
+  api.driftTo(-innerWidth * 0.16, -innerHeight * 0.12, true);
+  gsap.set(api.cells(), { "--fi": 0, "--p": 0 });
+  requestAnimationFrame(() => api.driftTo(0, 0));
+  // a few drawers are already open when you arrive - the collage the studied page composes with
+  const capR = api.intro.getBoundingClientRect();
+  const [cw, ch] = [parseFloat(getComputedStyle(api.grid).getPropertyValue("--ag-cw")),
+                    parseFloat(getComputedStyle(api.grid).getPropertyValue("--ag-ch"))];
+  // an opened print rises a whole cell, so the keep-out band around the words is a cell wide and 1.6 cells tall
+  const clear = (c) => {
+    const r = c.getBoundingClientRect();
+    return !(r.right > capR.left - cw && r.left < capR.right + cw &&
+             r.bottom > capR.top - ch * 1.6 && r.top < capR.bottom + ch * 0.6);
+  };
+  const box = (c) => {
+    const r = c.getBoundingClientRect();
+    // the knob panel owns the last ~280px of the window above 600px: nothing composes under it
+    return r.top > 70 && r.left > 40 && r.right < innerWidth - (innerWidth > 600 ? 300 : 40) && r.bottom < innerHeight - 150;
+  };
+  const inview = api.cells().filter((c) => box(c) && clear(c));
+  // three above the caption's line, three below, taken from across the bank - the studied diagonal scatter
+  const above = inview.filter((c) => c.getBoundingClientRect().bottom < capR.top);
+  const below = inview.filter((c) => c.getBoundingClientRect().top > capR.bottom);
+  const fill = (short, from) => (short.length ? short : from);   // a narrow bank still composes six drawers
+  const pick = (list, n) => {                                // n items taken evenly across the list
+    const want = Math.min(n, list.length);
+    return Array.from({ length: want }, (_, i) => list[Math.round((list.length - 1) * i / Math.max(1, want - 1))]);
+  };
+  const openers = [...pick(fill(above, inview), 3), ...pick(fill(below, inview), 3)];
+  gsap.to(veil, { yPercent: -104, duration: 1.15, ease: "power4.inOut", delay: 0.25,
+    onComplete: () => gsap.set(veil, { autoAlpha: 0 }) });
+  gsap.from([".masthead", "#hint", ".legend .key"], { autoAlpha: 0, y: 10, duration: 0.7,
+    stagger: 0.07, ease: "power2.out", delay: 0.3 });
+  gsap.from(caption.querySelectorAll(".word i"), { yPercent: 118, duration: 1.05, stagger: 0.14,
+    ease: "power4.out", delay: 0.35 });
+  // the bank settles in at three-quarter presence: the hairlines stay crisp, the faces stay quiet
+  gsap.to(api.cells(), { "--fi": 0.72, duration: 0.9, stagger: { each: 0.012, from: "center" },
+    ease: "power2.out", delay: 0.2 });
+  gsap.to(openers, { "--fi": 1, "--p": 1, duration: 1.0, stagger: 0.07, ease: "power3.out", delay: 0.45 });
+  // hold them open: the bank composes with these drawers, so a hover crossing them must not close them
+  openers.forEach((c) => api.setBase(c, 1));
+  gsap.from(caption.querySelectorAll(".eyebrow, .lede"), { autoAlpha: 0, y: 8, duration: 0.7, stagger: 0.1, delay: 0.9, ease: "power2.out" });
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.activeElement?.blur?.(); });
+</script>
+</body>
+</html>

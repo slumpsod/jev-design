@@ -1,32 +1,194 @@
-@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
-/* inertia-drag-archive-grid: the lines are made the cheap way - 1px gap and padding with the
-   grid's own background as the hairline colour, every cell filled in the page colour. The only thing
-   that moves is --gx/--gy on the grid itself. */
-.archive-grid {
-  position: absolute; z-index: 2; display: grid;
-  transform: translate(var(--gx, 0px), var(--gy, 0px));
-  transition: transform var(--settle) var(--settle-ease);
-  will-change: transform;
+/* inertia-drag-archive-grid - the look lives here, the behaviour in feature.js.
+   Custom properties, all written by the module so the knob panel can change them live:
+     --ag-ox / --ag-oy     the oversize factors: the grid is this many viewports wide / tall
+     --ag-cols / --ag-rows track lists (the fractional column weights, the row repeat)
+     --ag-hair / --ag-fill the grid's own background IS the hairline colour; every cell paints over it,
+     --ag-hairw            gap + padding together make the 1px rules (there are no borders anywhere)
+     --ag-settle / --ag-ease the single inertia curve on the drift transform
+     --gx / --gy           the drift the drag settled on;  --lx / --ly the pointer lean (parallax)
+     --p                   one number per cell: folder front -> print -> caption
+     --rot                 per-item rotation, multiplied by --p in the transform
+     --ag-cw / --ag-ch     the measured cell box in px; a design unit is 1/50 of a cell
+     --ag-cap/-weight/-track/-radius/-plate read out of the caption-tag knob
+     --fi                  a per-cell fade-in multiplier the page owns (the module never touches it)
+   A page-level --u (the studied artboard scale) is used only for the type the page owns. */
+
+.archive-field {
+  position: absolute; inset: 0;
+  z-index: 1;
+  pointer-events: none;                  /* the grid itself takes the pointer, the field does not */
+  overflow: hidden;
 }
-.archive-dragging { transition: none; }
-.archive-cell { position: relative; overflow: hidden; background: var(--cell-fill); --p: 0;
-  transition: --p var(--settle) var(--settle-ease); }
-.cell-folder { position: absolute; inset: 0; opacity: var(--p);
-  background-size: cover; background-position: center; }
-.cell-object { position: absolute; inset: calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u));
-  opacity: calc(1 - var(--p)); transform: translateY(calc(var(--lift) * var(--u) * var(--p)))
-    rotate(calc(var(--reveal-rotate) * var(--p))) scale(calc(1 - var(--crossfade) * var(--p) * (1 - var(--scale-bump)))); }
-.cell-object img { width: 100%; height: 100%; object-fit: cover; }
-.cell-caption { position: absolute; left: calc(12 * var(--u)); bottom: calc(12 * var(--u)); z-index: 2;
-  font-size: max(11px, calc(14 * var(--u))); font-weight: 500; letter-spacing: -.06em;
-  background: var(--cell-fill); border-radius: 9px; padding: calc(3 * var(--u)) calc(7 * var(--u));
-  opacity: calc(1 - var(--p)); }
-.cell-tag { position: absolute; right: calc(12 * var(--u)); top: calc(12 * var(--u)); z-index: 2;
-  font-size: max(10px, calc(12 * var(--u))); letter-spacing: .04em; opacity: calc(1 - var(--p)); }
-.archive-cell:hover, .archive-cell:focus-visible { --p: 1; }
-.archive-cell:hover, .archive-cell:focus-visible { z-index: 3; }
-.archive-cell:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
-.archive-caption { position: absolute; z-index: 3; font-size: max(12px, calc(40 * var(--u))); font-weight: 500;
-  letter-spacing: -.08em; text-transform: lowercase; }
-.archive-decoy { opacity: .6; }
-@media (prefers-reduced-motion: reduce) { .archive-grid { transition: none; } }
+.archive-field > * { pointer-events: auto; }
+.archive-intro { pointer-events: none !important; }
+
+.archive-grid {
+  position: absolute;
+  /* an oversized grid parked half out of the frame on every side, so its rules cross the page */
+  left: calc((1 - var(--ag-ox)) * 50vw);
+  top: calc((1 - var(--ag-oy)) * 50dvh);
+  width: calc(var(--ag-ox) * 100vw);
+  height: calc(var(--ag-oy) * 100dvh);
+  display: grid;
+  grid-template-columns: var(--ag-cols);
+  grid-template-rows: var(--ag-rows);
+  gap: var(--ag-hairw);
+  padding: var(--ag-hairw);
+  background: var(--ag-hair);
+  transform: translate3d(calc(var(--gx, 0px) + var(--lx, 0px)), calc(var(--gy, 0px) + var(--ly, 0px)), 0);
+  transition: transform var(--ag-settle) var(--ag-ease);
+  z-index: 1;
+  touch-action: none;                    /* a swipe on the drift grid IS the drag */
+}
+/* while a pointer owns the grid the transition is off (the drift tracks the finger exactly);
+   it comes back for the release, which is what makes the settle read as inertia */
+.archive-grid.is-dragging, .archive-grid.is-parallaxing, .archive-grid.is-still { transition: none; }
+
+.archive-cell {
+  position: relative;
+  background: var(--ag-fill);
+  outline: none;
+  --p: 0;
+}
+.archive-cell > * { pointer-events: none; }
+
+/* ---- the folder front: a drawer face, hairline-framed, printed faint with what it holds ---- */
+.archive-plate {
+  position: absolute; inset: 0;
+  opacity: calc((1 - var(--p)) * var(--fi, 1));
+  overflow: hidden;
+  background: linear-gradient(rgba(255, 255, 255, .045), rgba(0, 0, 20, .07));
+}
+.archive-plate .archive-print {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 58%;
+  opacity: .22; filter: grayscale(1) contrast(1.22) brightness(1.05);
+}
+.archive-plate .archive-print img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.archive-plate .archive-num {
+  position: absolute;
+  left: calc(var(--ag-hairw) + var(--ag-ch) * .1);
+  top: calc(var(--ag-hairw) + var(--ag-ch) * .09);
+  font-size: max(9px, var(--ag-cap) * .74);
+  letter-spacing: -.04em;
+  color: var(--ag-hair); font-weight: 500;
+}
+.archive-plate .archive-name {
+  position: absolute;
+  left: calc(var(--ag-hairw) + var(--ag-ch) * .1);
+  bottom: calc(var(--ag-hairw) + var(--ag-ch) * .34);
+  font-size: max(10px, var(--ag-cap) * .9);
+  letter-spacing: -.03em; color: var(--ag-hair); opacity: .78; font-weight: 500;
+  max-width: 62%; white-space: nowrap; overflow: hidden;
+}
+.archive-plate::before {                        /* the drawer's hairline frame, one step fainter than the rules */
+  content: ""; position: absolute;
+  inset: calc(var(--ag-hairw) + var(--ag-ch) * .055);
+  border: var(--ag-hairw) solid var(--ag-hair);
+  opacity: .38; border-radius: calc(var(--ag-ch) * .03);
+}
+.archive-plate::after {                         /* the punched pull at the bottom of a real drawer */
+  content: ""; position: absolute; left: 33%; width: 34%;
+  bottom: calc(var(--ag-hairw) + var(--ag-ch) * .11);
+  height: calc(var(--ag-hairw) * 2 + var(--ag-ch) * .014);
+  background: var(--ag-hair); opacity: .55; border-radius: 999px;
+}
+
+/* ---- the print it holds: parked a lift below its cell at rest, rising into place as --p runs to 1.
+     A design unit is 1/50 of the measured cell, so the studied lift of 50 raises a print exactly one
+     cell however many columns there are, and it lands legible instead of flying off the composition. ---- */
+.archive-object {
+  position: absolute; left: 9%; width: 82%;
+  top: calc(50% - var(--ag-ch) * .3 + var(--ag-lift) * var(--ag-cw) / 50);
+  aspect-ratio: 4 / 3;
+  opacity: calc(var(--p) * 2 * var(--fi, 1));    /* CSS clamps opacity, which gives min(1, 2p) */
+  transform: translateY(calc(var(--p) * var(--ag-lift) * var(--ag-cw) / 50 * -1))
+             rotate(calc(var(--rot, 0) * var(--p) * 1deg))
+             scale(calc(1 + (var(--ag-bump) - 1) * var(--p)));
+  outline: var(--ag-hairw) solid var(--ag-hair);
+  border-radius: calc(var(--ag-ch) * .028);
+  box-shadow: 0 calc(var(--ag-ch) * .07) calc(var(--ag-ch) * .16) rgba(3, 8, 34, .5),
+              0 0 0 calc(var(--ag-hairw)) rgba(255, 255, 255, .07);
+  overflow: hidden;
+}
+.archive-object img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---- the label plate that rides up on top of the print, and the tag beside it ---- */
+.archive-caption {
+  position: absolute; left: 11%; max-width: 74%;
+  top: calc(50% - var(--ag-ch) * .3 + var(--ag-ch) * .62);
+  opacity: calc(var(--p) * var(--fi, 1));
+  font-size: var(--ag-cap);
+  font-weight: var(--ag-cap-weight, 500);
+  letter-spacing: var(--ag-cap-track, -.06em);
+  background: var(--ag-cap-plate, var(--ag-fill));
+  border-radius: var(--ag-cap-radius, 9px);
+  box-shadow: 0 0 0 calc(var(--ag-hairw)) var(--ag-hair);
+  padding: calc(var(--ag-cap) * .24) calc(var(--ag-cap) * .55);
+  line-height: 1.2;
+  color: var(--ag-ink, #fff);           /* the label is set in ink on a plate of the page colour */
+}
+.archive-tag {
+  position: absolute; right: 11%; max-width: 60%;
+  top: calc(50% - var(--ag-ch) * .3 - var(--ag-ch) * .17);
+  opacity: calc(var(--p) * var(--fi, 1));
+  text-align: right;
+  font-size: max(9px, var(--ag-cap) * .7);
+  letter-spacing: .09em; text-transform: uppercase;
+  color: var(--ag-hair); font-weight: 600;
+}
+
+/* ---- the fixed caption block: the grid geometry again, never drifting, so the grid slides under it ---- */
+.archive-intro {
+  position: absolute;
+  left: calc((1 - var(--ag-ox)) * 50vw);
+  top: calc((1 - var(--ag-oy)) * 50dvh);
+  width: calc(var(--ag-ox) * 100vw);
+  height: calc(var(--ag-oy) * 100dvh);
+  display: grid;
+  grid-template-columns: var(--ag-cols);
+  grid-template-rows: var(--ag-rows);
+  gap: var(--ag-hairw); padding: var(--ag-hairw);
+  z-index: 4;
+}
+.archive-intro .intro-slot { position: relative; z-index: 4; pointer-events: none; }
+
+/* ---- the decoy ring: cells kept to the border so no seam shows when the grid is pulled ---- */
+.archive-decoy { opacity: .42; }
+
+/* ---- keyboard access: cells are operable, the focus ring sits inside the cell ---- */
+.archive-cell:hover, .archive-cell:focus-visible, .archive-cell.is-open { z-index: 6; }
+.archive-cell:focus-visible {
+  outline: calc(var(--ag-hairw) + 1px) solid var(--ag-hair);
+  outline-offset: -6px;
+  z-index: 7;
+}
+
+/* ---- fallbacks (the YAML's `fallbacks`) ---- */
+@media (prefers-reduced-motion: reduce) {
+  .archive-grid { transition: none; }
+  .archive-object { transform: none; }      /* the crossfade swaps in place, without the lift */
+}
+
+/* ---- the page variant: the same markup becomes an ordinary scroll list ---- */
+.archive-grid.archive-list {
+  position: absolute; left: 0; right: 0; top: 64px; bottom: 64px;
+  width: auto; height: auto;
+  grid-template-rows: none;
+  grid-auto-rows: minmax(64px, auto);
+  transform: none; transition: none;
+  overflow-y: auto; overscroll-behavior: contain;
+  touch-action: pan-y;                    /* native scrolling survives, hit areas stay >=44px */
+  z-index: 3;
+  scrollbar-width: thin; scrollbar-color: var(--ag-hair) transparent;
+}
+.archive-grid.archive-list .archive-decoy { display: none; }
+.archive-grid.archive-list .archive-object {
+  position: absolute; left: 6%; width: 40%; top: 16%; bottom: 16%;
+  aspect-ratio: auto; transform: none;
+}
+.archive-grid.archive-list .archive-plate { opacity: 1; }
+.archive-grid.archive-list .archive-plate .archive-print { opacity: .1; height: 100%; }
+.archive-grid.archive-list .archive-caption { left: 52%; max-width: 44%; top: auto; bottom: 12%; }
+.archive-grid.archive-list .archive-tag { top: 12%; text-align: right; }
+/* the fixed caption block belongs to the drift variant; the index speaks for itself */
+.archive-field.is-list > .archive-intro { display: none; }

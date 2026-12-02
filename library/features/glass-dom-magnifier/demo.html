@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glass-dom-magnifier - the loupe, over your own page</title>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"
+}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  /* one flat electric-blue cabinet page, after the studied page's own palette */
+  :root {
+    --bg: #1129e2; --bg-2: #0d20b8; --ink: #ffffff; --card: #293fe5; --grid: #5e6eeb; --hot: #ff5a5a;
+    --dim: rgba(255,255,255,.62); --hair: rgba(255,255,255,.16);
+    --u: clamp(8px, 1.05vw, 18px);
+    --s-small: 11px; --s-body: 16px; --s-h2: clamp(21px, 3.2vw, 46px); --s-hero: clamp(52px, 13.2vw, 210px);
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body), "Inter Tight", Inter, system-ui, sans-serif;
+    font-size: var(--s-body); line-height: 1.55; cursor: crosshair;
+    background-image: radial-gradient(120% 80% at 78% 8%, #1a35ee 0%, var(--bg) 46%, var(--bg-2) 100%);
+  }
+  .stage { position: relative; overflow: visible; padding: calc(var(--u)*2) calc(var(--u)*2.4) calc(var(--u)*6); }
+  .eyebrow { font-size: var(--s-small); text-transform: uppercase; letter-spacing: .14em; color: var(--dim); }
+  header { display: flex; align-items: baseline; gap: calc(var(--u)*2); flex-wrap: wrap; position: relative; z-index: 3; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display), var(--font-body);
+    font-weight: 800; text-transform: lowercase; letter-spacing: -.04em; font-size: 19px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 0 4px rgba(255,90,90,.22); }
+  nav { display: flex; gap: calc(var(--u)*1.6); flex: 1 1 auto; }
+  a { color: inherit; text-decoration: none; font-size: 13px; text-transform: lowercase; padding: 4px 1px;
+      border-bottom: 1px solid transparent; transition: border-color .35s var(--ease), color .35s var(--ease); }
+  a:hover, a:focus-visible { border-bottom-color: var(--hot); color: #fff; }
+  .mode { display: flex; gap: 6px; align-items: center; padding: 5px 8px; border-radius: 999px;
+    background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1px var(--hair); }
+  .mode > span { font-size: 12px; text-transform: lowercase; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px;
+    cursor: pointer; color: var(--dim); border: 1px solid transparent; transition: background .3s var(--ease), color .3s var(--ease); }
+  .mode > span[aria-pressed="true"] { background: rgba(255,255,255,.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+  .mode > span:hover { color: #fff; }
+  .grid-layer { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .drift { position: fixed; inset: 0; z-index: 2; pointer-events: none; will-change: transform;
+    transition: transform .8s var(--ease); }
+  .grid-layer::before { position: absolute; inset: -12%; content: ""; display: block;
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 12.5% 16.6667%; opacity: .40; }
+  .grid-layer::after { position: absolute; inset: 0; content: ""; display: block;
+    background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,.045) 0 1px, transparent 1px 100px); }
+  .folder { position: absolute; z-index: 2; font-size: 12px; letter-spacing: .02em; color: rgba(255,255,255,.72);
+    font-family: var(--font-body); }
+  .hero { position: relative; z-index: 3; margin: calc(var(--u)*3) 0 0; font-family: var(--font-display), var(--font-body);
+    font-weight: 800; text-transform: lowercase; font-size: var(--s-hero); line-height: .84; letter-spacing: -.055em;
+    display: flex; flex-wrap: wrap; gap: 0 .1em; }
+  .hero .w { display: inline-block; overflow: hidden; padding: 0 .01em; }
+  .hero .w > span { display: inline-block; }
+  .lede { position: relative; z-index: 3; max-width: 46ch; color: rgba(255,255,255,.86); margin: calc(var(--u)*2) 0 0; }
+  .lede b { color: #fff; font-weight: 600; }
+  .row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); gap: calc(var(--u)*3);
+    align-items: end; margin-top: calc(var(--u)*1.5); }
+  .cards { display: flex; gap: calc(var(--u)*1.6); flex-wrap: wrap; align-items: end; }
+  figure { margin: 0; width: calc(var(--u)*15.5); padding: 6px 6px 0; background: #fff; color: #10131c;
+    box-shadow: 0 16px 34px rgba(6,12,60,.42); }
+  figure:nth-child(1) { transform: rotate(-2.4deg); }
+  figure:nth-child(2) { transform: rotate(1.7deg) translateY(12px); }
+  figure:nth-child(3) { transform: rotate(-1.1deg) translateY(-7px); }
+  figure img { width: 100%; height: calc(var(--u)*11); object-fit: cover; display: block; }
+  figcaption { font-size: 11px; padding: 6px 2px 5px; color: #2a2f3d; }
+  figcaption i { color: #6b7183; font-style: normal; }
+  .spec { position: relative; z-index: 3; padding: calc(var(--u)*1.6) calc(var(--u)*2); border-radius: 14px;
+    background: var(--card); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 18px 40px rgba(4,10,50,.35); }
+  .spec { background: rgba(41,63,229,.72); backdrop-filter: blur(6px) saturate(1.15); }
+  .spec h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: #fff; font-weight: 600; }
+  .spec dl { display: grid; grid-template-columns: auto auto; gap: 3px 10px; margin: 0; font-variant-numeric: tabular-nums; }
+  .spec dt { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.62); }
+  .spec dd { margin: 0; font-size: 13px; color: #fff; font-family: var(--font-body); }
+  .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hot);
+    animation: pulse 2.4s var(--ease) infinite; }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.75); } }
+  .index { display: flex; flex-wrap: wrap; gap: 0 calc(var(--u)*2); list-style: none; margin: calc(var(--u)*1.5) 0 0;
+    padding: calc(var(--u)*.7) 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
+    font-size: 12.5px; color: rgba(255,255,255,.8); position: relative; z-index: 3; }
+  .index li { display: inline-flex; gap: 7px; align-items: baseline; }
+  .index li span { color: var(--hot); font-variant-numeric: tabular-nums; }
+  .index li em { color: rgba(255,255,255,.45); font-style: normal; font-size: 11px; }
+  .notes { margin-top: calc(var(--u)*11); position: relative; z-index: 3; }
+  .note { display: grid; grid-template-columns: 62px minmax(0, 40ch); gap: var(--u); padding: 10px 0;
+    border-top: 1px solid var(--hair); }
+  .note b { color: var(--hot); font-variant-numeric: tabular-nums; }
+  .note span { font-size: 14px; color: rgba(255,255,255,.78); }
+  .second { margin-top: calc(var(--u)*7); padding-bottom: calc(var(--u)*3); position: relative; z-index: 3; }
+  .second h2 { margin: 0 0 calc(var(--u)*1.6); font-family: var(--font-display), var(--font-body); font-weight: 700;
+    text-transform: lowercase; letter-spacing: -.03em; font-size: var(--s-h2); }
+  .links { display: flex; flex-wrap: wrap; gap: var(--u); font-size: 13px; }
+  .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: calc(var(--u)*1.6) calc(var(--u)*2);
+    margin-top: calc(var(--u)*2); }
+  .specs article { border-top: 1px solid var(--hair); padding-top: 12px; }
+  .specs h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  .specs p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,.74); max-width: 34ch; }
+  footer { display: flex; justify-content: space-between; gap: calc(var(--u)*2); flex-wrap: wrap;
+    margin-top: calc(var(--u)*5); padding-bottom: calc(var(--u)*3); font-size: 12px; color: var(--dim); }
+  .credit { max-width: 60ch; }
+  @media (max-width: 900px) {
+    .row { grid-template-columns: 1fr; }
+    .hero { font-size: clamp(46px, 17vw, 120px); }
+    nav { display: none; }
+    figure { width: calc(var(--u)*18); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } .grid-layer { transition: none; } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header>
+    <span class="brand" data-brand><span class="dot"></span>loupe</span>
+    <nav>
+      <a href="#keep">keepsakes</a><a href="#spec">specimens</a><a href="#glass">the glass</a><a href="#notes">notes</a>
+    </nav>
+    <div class="mode" role="group" aria-label="cursor mode">
+      <span class="eye" role="radio" tabindex="0" aria-pressed="true" data-mode="lens">lens</span>
+      <span class="eye" role="radio" tabindex="0" aria-pressed="false" data-mode="off">page only</span>
+    </div>
+  </header>
+
+  <div class="grid-layer" aria-hidden="true"></div>
+  <div class="drift" aria-hidden="true">
+    <span class="folder" style="left: 6%; top: 30%">01 · lens tests</span>
+    <span class="folder" style="left: 41%; top: 57%">02 · keepsake film</span>
+    <span class="folder" style="left: 70%; top: 21%">03 · glass specs</span>
+    <span class="folder" style="left: 88%; top: 63%">04 · specimen index</span>
+  </div>
+
+  <h1 class="hero" aria-label="the loupe"></h1>
+  <p class="lede">The page itself is the texture. <b>Words, photographs and hairlines are rasterised once</b>,
+    pushed through a lens of <b>ior 1.2</b> that rides under your pointer with weight, and the archive grid is drawn
+    back on top of that snapshot so it keeps moving under the glass. <b>Press + and −</b> and the loupe grows.</p>
+
+  <ul class="index" id="index">
+    <li><span>001</span> stamped mug · 14 mar 2024 <em>a9</em></li>
+    <li><span>002</span> wagon wheel · 02 sep 2024 <em>6b</em></li>
+    <li><span>003</span> alarm clock · 19 jun 2025 <em>f2</em></li>
+    <li><span>004</span> dreamcatcher · 07 jan 2026 <em>4d</em></li>
+  </ul>
+
+  <div class="row">
+    <div class="cards" id="keep">
+      <figure>
+        <img alt="" id="ph0">
+        <figcaption><i>001</i> stamped mug, collected 14 mar 2024</figcaption>
+      </figure>
+      <figure>
+        <img alt="" id="ph1">
+        <figcaption><i>002</i> wagon wheel, collected 02 sep 2024</figcaption>
+      </figure>
+      <figure>
+        <img alt="" id="ph2">
+        <figcaption><i>003</i> dreamcatcher, collected 19 jun 2025</figcaption>
+      </figure>
+    </div>
+    <div class="spec" id="glass">
+      <h3>the glass, in one look <span class="pulse"></span></h3>
+      <dl id="spec-dl">
+        <dt>ior</dt><dd id="v-ior">1.2</dd>
+        <dt>thickness</dt><dd id="v-th">1.2</dd>
+        <dt>samples</dt><dd id="v-sa">6</dd>
+        <dt>camera fov</dt><dd id="v-fov">15</dd>
+        <dt>lens radius</dt><dd id="v-r">110</dd>
+        <dt>snapshot</dt><dd id="v-snap">loading</dd>
+      </dl>
+    </div>
+  </div>
+
+  <section class="notes" id="notes">
+    <div class="note"><b>01</b><span>Nothing is drawn of the lens itself: no rim image, no shadow sprite. It is the
+      refraction, the fringe at its edge, and the way the page is pulled in around it.</span></div>
+    <div class="note"><b>02</b><span>The snapshot costs nothing until the lens mode is picked; with
+      <em>lazy-decode</em> on, the rasteriser and the engine are fetched at that moment, not at page start.</span></div>
+    <div class="note"><b>03</b><span>With reduced motion the snapshot freezes, the shimmer stops and the glass
+      answers taps only. With no WebGL you get the snapshot, clipped and scaled in CSS.</span></div>
+  </section>
+
+  <section class="second" id="spec">
+    <h2>specimens, in order of collecting</h2>
+    <div class="links">
+      <a href="#notes">lens tests, 11 sessions</a>
+      <a href="#keep">keepsake film, 3 frames</a>
+      <a href="#glass">glass specs, 6 dials</a>
+      <a href="#notes">scroll notes, 40 pages</a>
+    </div>
+    <div class="specs">
+      <article><h4>the dome</h4><p>A lentil of glass, domed so its normals sweep: the rim catches the studio
+        environment while the centre keeps the page's colour honest.</p></article>
+      <article><h4>the fringe</h4><p>Red bends further than blue where the glass turns, which is why the edge
+        reads as thick rather than as a filter.</p></article>
+      <article><h4>the weight</h4><p>The lens centre chases the pointer with a lag of 0.12 s, so the glass has
+        mass. Follow-lag of 0 makes it a cursor.</p></article>
+    </div>
+  </section>
+
+  <footer id="credits">
+    <span class="credit" id="photo-credit">photographs: picsum.photos (Unsplash authors listed here at load)</span>
+    <span>one page · three.js r181 (MIT) · html2canvas 1.4.1 (MIT) · GSAP 3.15 · Lenis (MIT) · code adapted from Codrops demos (MIT)</span>
+  </footer>
+  <div class="demo-label">glass-dom-magnifier - the page, pushed through three.js glass</div>
+</div>
+
+<script type="module">
+import { knobs, ready, reducedMotion, coarsePointer, fonts, photos, CDN } from "../../demo-kit/kit.js";
+import { mount, ensureLibraries } from "./feature.js";
+
+const f = fonts("tech");
+const stage = document.querySelector(".stage");
+
+// hero word, letter by letter, so the intro can rise it out of a mask
+const hero = document.querySelector(".hero");
+const word = "the loupe";
+for (const ch of word) {
+  const w = document.createElement("span");
+  w.className = "w";
+  const s = document.createElement("span");
+  s.textContent = ch === " " ? "\u00a0" : ch;
+  w.appendChild(s);
+  hero.appendChild(w);
+}
+
+const k = knobs("Glass DOM magnifier", {
+  "lens-radius": { value: 110, min: 30, max: 400, step: 1, unit: "px" },
+  "resize-keys": { value: "+ / -" },
+  shape: { value: "circle", options: ["circle", "rounded-square", "blob"] },
+  magnification: { value: 1.6, min: 1.05, max: 4, step: 0.01, unit: "factor" },
+  ior: { value: 1.2, min: 1, max: 1.9, step: 0.01 },
+  thickness: { value: 1.2, min: 0.1, max: 4, step: 0.01, unit: "factor" },
+  "chromatic-aberration": { value: 0.02, min: 0, max: 0.12, step: 0.001 },
+  "temporal-distortion": { value: true },
+  samples: { value: 6, min: 1, max: 16, step: 1, unit: "samples" },
+  "camera-fov": { value: 15, min: 5, max: 60, step: 1, unit: "degrees" },
+  environment: { value: "pmrem-studio", options: ["none", "pmrem-studio", "page-colour"] },
+  "glass-tint": { value: "#ffffff", type: "color" },
+  "follow-lag": { value: 0.12, min: 0, max: 0.4, step: 0.01, unit: "seconds" },
+  "snapshot-scope": { value: "page" },
+  "redraw-on-top": { value: ".drift" },
+  "lazy-decode": { value: true },
+  "show-hint-pill": { value: true },
+}, (values, changed) => {
+  if (m) m.update({ [changed]: values[changed] });
+  if (changed === "lazy-decode" && values["lazy-decode"] === false) ensureLibraries("both");
+  if (changed === "lens-radius") syncSpecs();
+});
+let m = null;
+
+// real photographs: three keepsakes, light tone so they sit up against the blue
+const pics = await photos({ n: 3, category: "object", tone: "light", orientation: "landscape", w: 900, h: 620, seed: 4 });
+const credits = [];
+const dates = ["14 mar 2024", "02 sep 2024", "19 jun 2025"];
+pics.forEach((pp, i) => {
+  const img = document.getElementById("ph" + i);
+  img.crossOrigin = "anonymous";
+  img.src = pp.src;
+  img.alt = pp.subject;
+  const cap = img.closest("figure").querySelector("figcaption");
+  cap.textContent = String(i + 1).padStart(3, "0") + " " + pp.subject + ", collected " + dates[i];
+  credits.push(`"${pp.subject}" by ${pp.author}`);
+});
+document.getElementById("photo-credit").textContent = "photographs: " + credits.join(" · ");
+
+// the archive grid: one translate, eased by the page's own curve (the studied page's technique)
+const drift = document.querySelector(".drift");
+if (!reducedMotion) {
+  addEventListener("pointermove", (e) => {
+    const gx = (e.clientX / innerWidth - 0.5) * -46, gy = (e.clientY / innerHeight - 0.5) * -30;
+    drift.style.transform = `translate(${gx.toFixed(1)}px, ${gy.toFixed(1)}px)`;
+  }, { passive: true });
+}
+
+// the spec card reads the live values, so the dials are legible from the page itself
+function syncSpecs() {
+  const v = k.values;
+  const put = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  put("v-ior", (+v.ior).toFixed(2));
+  put("v-th", (+v.thickness).toFixed(2));
+  put("v-sa", m ? String(m.state.samples) : String(v.samples));
+  put("v-fov", v["camera-fov"] + "°");
+  put("v-r", Math.round(v["lens-radius"]) + "px");
+  put("v-snap", m ? m.state.snapshot + (m.state.env !== "none" ? " + env" : "") : "loading");
+}
+
+// the mode radio: only now are the heavy libraries fetched (the studied page's lazy decode)
+let mode = null;
+async function setMode(next) {
+  if (next === mode) return;
+  mode = next;
+  document.querySelectorAll(".mode .eye").forEach(e => e.setAttribute("aria-pressed", e.dataset.mode === next ? "true" : "false"));
+  if (m) { m.destroy(); m = null; return; }
+  try { m = await mount(stage, k.values); }
+  catch (err) { console.warn("lens unavailable:", err.message); reportLensFailure(err); return; }
+  window.__lens = m;
+  m.onRadius((r) => {
+    k.values["lens-radius"] = r;
+    syncSpecs();
+    try {
+      for (const c of k.gui.controllers()) if (c.object === k.values && c.property === "lens-radius") c.updateDisplay();
+    } catch {}
+  });
+  syncSpecs();
+  runIntro();
+  ready();
+}
+document.querySelectorAll(".mode .eye").forEach(e => {
+  e.addEventListener("click", (ev) => setMode(ev.currentTarget.dataset.mode));
+  e.addEventListener("keydown", (ev) => { if (ev.key === "Enter") setMode(ev.currentTarget.dataset.mode); });
+});
+
+// intro: letters rise out of their masks, keepsakes settle, the glass card slides up
+let done = false;
+async function runIntro() {
+  if (done) return; done = true;
+  const gsap = (await import(CDN.gsap)).gsap;
+  const letters = document.querySelectorAll(".hero .w > span");
+  const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
+  if (reducedMotion) { tl.progress(1); return; }
+  tl.from(".brand", { y: -12, opacity: 0, duration: .7 }, 0)
+    .from("nav a", { y: 10, opacity: 0, duration: .6, stagger: .05 }, .05)
+    .from(".mode", { opacity: 0, y: -8, duration: .5 }, .1)
+    .from(letters, { yPercent: 118, duration: 1.1, stagger: .035 }, .12)
+    .from(".lede", { opacity: 0, y: 14, duration: .8 }, .5)
+    .from("figure", { opacity: 0, y: 64, duration: 1.1, stagger: .09, ease: "power3.out" }, .55)
+    .from(".spec", { opacity: 0, y: 22, duration: .8 }, .7)
+    .from(".note", { opacity: 0, y: 14, duration: .6, stagger: .08 }, .9);
+}
+
+function reportLensFailure(err) {
+  const el = document.querySelector(".spec dl");
+  if (el) el.insertAdjacentHTML("beforeend", "<dt>lens</dt><dd>unavailable: " + (err.message || err) + "</dd>");
+  ready();
+}
+
+// smooth scroll + reveals for the second screen
+async function scrollKit() {
+  if (reducedMotion) return;
+  const [lenisMod, gsapMod] = await Promise.all([import(CDN.lenis), import(CDN.gsap)]);
+  const Lenis = lenisMod.Lenis || lenisMod.default;
+  const lenis = new Lenis({ duration: 1.1, easing: (t) => Math.min(1, 1.002 - Math.pow(1 - t, 4)) });
+  window.lenis = lenis;
+  const gsap = gsapMod.gsap;
+  const ScrollTrigger = (await import(CDN.gsapPlugin("ScrollTrigger"))).ScrollTrigger;
+  gsap.registerPlugin(ScrollTrigger);
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+  gsap.from(".second h2", { y: 26, opacity: 0, duration: 1.1, ease: "expo.out", scrollTrigger: { trigger: ".second", start: "top 82%" } });
+  gsap.from(".specs article", { y: 22, opacity: 0, duration: .9, stagger: .12, ease: "power3.out",
+    scrollTrigger: { trigger: ".specs", start: "top 88%" } });
+}
+
+// go: lens on, then the page's own motion
+const imgs = document.images;
+Promise.all([
+  (async () => { await setMode("lens"); })(),
+  scrollKit(),
+]);
+setInterval(syncSpecs, 700);
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+/* glass-dom-magnifier: the canvas that carries the glass, and the pill that explains the
+   resize keys. Page content is the page's own; only these two belong to the feature. */
+.glass-dom-magnifier-canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 60; pointer-events: none; display: block;
+  background: transparent;
+}
+.glass-dom-magnifier-canvas.flat {   /* no-WebGL fallback: the snapshot, clipped and scaled in CSS */
+  position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none;
+  border-radius: 50%; overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .28);
+  background-repeat: no-repeat;
+}
+.glass-dom-magnifier-hint {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 72; display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px; border-radius: 999px; pointer-events: auto;
+  color: rgba(255, 255, 255, .82);
+  background: rgba(255, 255, 255, .10);
+  backdrop-filter: blur(8px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), 0 10px 24px rgba(0, 0, 0, .28);
+  font: 600 11px/1 var(--font-body, ui-sans-serif, system-ui);
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.glass-dom-magnifier-hint kbd {
+  display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px;
+  border-radius: 7px; cursor: pointer;
+  background: rgba(255, 255, 255, .14);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .22), inset 0 0 0 1px rgba(255, 255, 255, .3);
+  font: 700 14px/1 ui-monospace, "JetBrains Mono", monospace;
+}
+.glass-dom-magnifier-hint kbd:active { transform: translateY(1px); }
+.glass-dom-magnifier-hint .val { opacity: .62; font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) {
+  .glass-dom-magnifier-hint { bottom: 14px; gap: 8px; }
+  .glass-dom-magnifier-hint kbd { min-width: 44px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-dom-magnifier-hint kbd { transition: none; }
+}
