@@ -48,7 +48,7 @@ const CONFIG = {
     { name: "black",   ground: "#111112", line: "#1f201b", outline: "#2b2d26", ink: "#f4f4ed" },
   ],
   chrome: {
-    inset: 24, "wordmark": ["Vesa", "Korn"], "wordmark-size": 46,
+    inset: 40, "wordmark": ["Vesa", "Korn"], "wordmark-size": 46,   // 40: what the page showed while the feature ignored this knob
     "pill-labels": { primary: "Store", secondary: "Menu" },
     "card-lines": { title: "Next Fixture", lines: ["Kestrel Line", "Since 2019"] },
     "wordmark-tone": "muted",

@@ -1,199 +1,281 @@
 // library/features/pinned-corner-chrome/feature.js
 // Our own DOM fixture after reading the pinned corner blocks in workspace/probe/landonorris/ (study only - none of
 // that site's markup, marks, copy or fonts are used). Pure DOM + CSS custom properties: nothing here needs a
-// library, and the blocks read their colours from the section state the palette scrub writes.
-import { reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// library, and the blocks read their colours from the section state the palette scrub writes (--ink, --ground,
+// --accent; the bar reads --bg, --ink, --muted), so a page that tweens those recolours the chrome in the same frame.
+//
+// Two shapes: corner-blocks (a wordmark, a monogram, a control pair and an info card, each nailed to a corner)
+// and full-width-bar (one bar across the top: mark, menu, locale codes or a short statement). Both publish what
+// they cover as CSS variables on <html> (--chrome-top-band, --chrome-bottom-band, --chrome-bar-height), measured,
+// so a page can keep its copy out from under them and anchor jumps land below the bar.
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
   blocks: ["wordmark", "monogram", "control-pair", "info-card"],
   corners: { "wordmark": "top-left", "monogram": "top-centre", "control-pair": "top-right", "info-card": "bottom-left" },
   "monogram-mark": "twin-strokes",   // | notched-frame
-  inset: 24,                          // px, one shared inset for every corner (clamped by CSS)
-  "wordmark": ["Name", "Surname"],    // 1-3 stacked lines; the only display type in the chrome
+  inset: 24,                          // px, one shared inset for every corner (clamped down on small screens)
+  "wordmark": ["Name", "Surname"],    // 1-3 stacked lines (array, or one string split on newlines)
   "wordmark-lines": 2,
   "wordmark-size": 44,                // px at desktop; CSS clamps it down on phones
   "wordmark-tone": "ink",             // | muted - the pinned mark sits nearer the ground than the ink
-  "control-pair": "accent-fill-plus-outline",   // | both-outline | single-outline
+  "trademark-mark": false,            // a small raised mark after the wordmark, out of its accessible name
+  "control-pair": "accent-fill-plus-outline",   // | both-outline | single-outline | none
   "pill-labels": { primary: "Store", secondary: "Menu" },
-  "pill-icon": true,                  // a tiny glyph inside the filled pill
+  "pill-links": { primary: "#", secondary: "#" },
+  "pill-icon": true,                  // a tiny glyph inside each pill
+  "pill-height": 40,                  // px the pills look; the hit area may be larger
+  "onPill": null,                     // (name, event) => {} ; call event.preventDefault() to keep the link from following
   "card-notch-size": 18,              // px of the cut corner the caption sits on
   "card-width": 210,
   "card-lines": { title: "Next fixture", lines: ["Team", "Since 2019"] },
-  "card-mark": null,                  // an inline SVG path string (our own line art), or null
+  "card-mark": null,                  // an SVG path (34 x 34 box, our own line art), or null
   "card-rules": 2,                    // hairline rules inside the card
-  "invert-with-section": true,        // colours follow --ink/--ground; false = fixed colours
-  "accent-on-card": false,            // the card wearing the page's single accent border
-  "unpin-at": 1,                      // scroll fraction where the chrome becomes an ordinary header (1 = never)
-  "hit-area": 40,                     // px minimum touch/click target for the pills
-  "clear-band": 140,                  // px of clear space reserved under the top blocks
-  "chrome-shape": "corner-blocks",    // | full-width-bar - one opaque bar across the top of the page
-  "bar-height": 72,                   // px; 80px at the desktop breakpoint (feature CSS)
-  "bar-wordmark": null,              // the single mark at the bar's left edge
-  "bar-links": [],                    // four or five section labels, sentence case, no pills
-  "locale-codes": [],                // a row of short language codes; the active one at full opacity
+  "card-fill": "transparent",         // | ground - the card carries the section ground, so copy passing under it stays out of the way
+  "invert-with-section": true,        // colours ease to the section's --ink/--ground; false = they set instantly
+  "accent-on-card": false,            // the card wearing the page's single accent
+  "unpin-at": 1,                      // scroll fraction where the chrome releases and scrolls away (1 = never)
+  "hit-area": 40,                     // px minimum target for the pills (min-hit-area is read too)
+  "clear-band": 140,                  // px each top corner reserves at least; the measured band wins when larger
+  "phone-hide": [],                   // block names dropped under the phone breakpoint (e.g. ["monogram"])
+  "phone-breakpoint": 700,
+  "chrome-shape": "corner-blocks",    // | full-width-bar
+  "bar-height": 72,                   // px; 80 at the desktop breakpoint
+  "bar-wordmark": null,               // the mark at the bar's left edge (falls back to the wordmark's first line)
+  "bar-links": [],                    // section labels: strings, or {label, href}
+  "bar-nav-align": "far-end",         // | centred | after-wordmark
+  "menu-label-case": "sentence-case", // | uppercase | lowercase
+  "menu-collapse-below": 700,         // px under which the menu row is dropped
+  "corner-statement": "",             // a short statement at the far end (a year range, a status line)
+  "locale-codes": [],                 // short language codes as real buttons
   "locale-active": 0,
-  "bar-link-tone": "muted",          // | ink - labels sit one step below the mark
-  "bar-invert": "follow-page",       // | fixed-dark - the bar keeps its own dark plate as the ground inverts
+  "current-locale-mark": "full-opacity-among-dimmed",   // | underline | caret-next-to | none
+  "onLocale": null,                   // (index, code) => {} ; swap the page's labels on the same DOM
+  "bar-link-tone": "muted",           // | ink
+  "bar-invert": "follow-page",        // | fixed-dark - the bar keeps its own dark plate as the ground inverts
+  "bar-fill": "page-ground-opaque",   // | transparent | blurred-glass | hairline-bottom-rule
+  "bar-over-content": "slide-under",  // | inset-below - the page's first block starts under the bar's height
+  "measured-bar-height": true,        // publish the measured height as --chrome-bar-height and scroll-padding-top
 };
 
-const MARK = "M4 22 L4 8 L18 8 L18 14 L30 14 L30 30 L4 30 Z M10 14 L10 24 L24 24";   // our own line-art glyph
+const MONOGRAMS = {
+  "notched-frame": "M6 28 L6 6 L20 6 L20 13 L28 13 L28 28 Z",   // one outlined step; reads as a page glyph at 34px
+  "twin-strokes": "M7 27 L13.5 7 L20 27 M14 27 L20.5 7 L27 27", // two angular strokes: a mark, not an icon
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lines = (w) => (Array.isArray(w) ? w : String(w ?? "").split("\n")).filter(l => l !== "");
 
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
-  const host = document.body;
-  const wrap = document.createElement("div");
-  wrap.className = "pinned-corner-chrome";
-  wrap.style.setProperty("--chrome-inset", `clamp(16px, ${k["inset"] / 16}vw, ${k["inset"]}px)`);
-  wrap.style.setProperty("--chrome-clear-band", k["clear-band"] + "px");
-  const els = {};
+  if (knobs["min-hit-area"] != null && knobs["hit-area"] == null) k["hit-area"] = knobs["min-hit-area"];
+  const html = document.documentElement;
+  const off = [];
+  const listen = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); off.push(() => t.removeEventListener(ev, fn, o)); };
+  let ro = null;
 
-  // ---- full-width-bar: one opaque bar pinned across the top, mark left, whole menu plus a locale
-  //      switch right. The studied page's chrome is a bar rather than corner blocks, and the bar has to
-  //      invert with the page in the same frame as the colour sync, so the bar reads --bg/--ink/--muted.
-  if (k["chrome-shape"] === "full-width-bar") {
-    const bar = document.createElement("header");
-    bar.className = "pinned-corner-chrome-bar";
-    bar.style.setProperty("--bar-height", k["bar-height"] + "px");
-    const mark = document.createElement("a");
-    mark.className = "pinned-corner-chrome-bar-mark";
-    mark.href = "#";
-    mark.textContent = k["bar-wordmark"] ?? (Array.isArray(k["wordmark"]) ? k["wordmark"][0] : k["wordmark"]);
-    bar.appendChild(mark);
-    const nav = document.createElement("nav");
-    nav.className = "pinned-corner-chrome-bar-nav";
-    (k["bar-links"] || []).forEach((label) => {
-      const a = document.createElement("a");
-      a.className = "pinned-corner-chrome-bar-link";
-      a.href = "#"; a.textContent = label;
-      nav.appendChild(a);
-    });
-    bar.appendChild(nav);
-    const loc = document.createElement("div");
-    loc.className = "pinned-corner-chrome-bar-locale";
-    (k["locale-codes"] || []).forEach((code, i) => {
-      const b = document.createElement("button");
-      b.className = "pinned-corner-chrome-bar-locale-code";
-      b.type = "button";
-      b.textContent = code;
-      b.dataset.active = i === k["locale-active"] ? "true" : "false";
-      b.setAttribute("aria-label", `${code}${i === k["locale-active"] ? " (current language)" : ""}`);
-      loc.appendChild(b);
-    });
-    if ((k["locale-codes"] || []).length) {
-      const caret = document.createElement("span");
-      caret.className = "pinned-corner-chrome-bar-caret";
-      caret.setAttribute("aria-hidden", "true");
-      loc.appendChild(caret);
+  return k["chrome-shape"] === "full-width-bar" ? bar() : corners();
+
+  // ------------------------------------------------------------------------------------------- the bar
+  function bar() {
+    const el = document.createElement("header");
+    el.className = "pinned-corner-chrome-bar";
+    const h = { state: "full-width-bar", bar: el, mark: null, nav: null, locale: null };
+    let mq = null;
+
+    function build() {
+      const word = k["bar-wordmark"] ?? lines(k.wordmark)[0] ?? "";
+      const links = (k["bar-links"] || []).map(l => typeof l === "string" ? { label: l, href: "#" } : l);
+      const codes = k["locale-codes"] || [];
+      el.dataset.align = k["bar-nav-align"];
+      el.dataset.fill = k["bar-fill"];
+      el.dataset.case = k["menu-label-case"];
+      el.dataset.tone = k["bar-link-tone"];
+      el.dataset.localeMark = k["current-locale-mark"];
+      el.dataset.invert = k["bar-invert"];
+      el.innerHTML = `
+        <a class="pinned-corner-chrome-bar-mark" href="#top" aria-label="${esc(word)}">${esc(word)}${k["trademark-mark"] ? '<sup aria-hidden="true">&reg;</sup>' : ""}</a>
+        <nav class="pinned-corner-chrome-bar-nav" aria-label="Sections">${links.map(l =>
+          `<a class="pinned-corner-chrome-bar-link" href="${esc(l.href || "#")}">${esc(l.label)}</a>`).join("")}</nav>
+        <div class="pinned-corner-chrome-bar-end">
+          ${k["corner-statement"] ? `<span class="pinned-corner-chrome-bar-statement">${esc(k["corner-statement"])}</span>` : ""}
+          ${codes.length ? `<div class="pinned-corner-chrome-bar-locale" role="group" aria-label="Language">${codes.map((c, i) =>
+            `<button type="button" class="pinned-corner-chrome-bar-locale-code" data-i="${i}" lang="${esc(c).toLowerCase().slice(0, 2)}">${esc(c)}</button>`).join("")}
+            <span class="pinned-corner-chrome-bar-caret" aria-hidden="true"></span></div>` : ""}
+        </div>`;
+      h.mark = el.querySelector(".pinned-corner-chrome-bar-mark");
+      h.nav = el.querySelector(".pinned-corner-chrome-bar-nav");
+      h.locale = el.querySelector(".pinned-corner-chrome-bar-locale");
+      el.querySelectorAll(".pinned-corner-chrome-bar-locale-code").forEach(b => b.addEventListener("click", () => {
+        k["locale-active"] = +b.dataset.i; markLocale();
+        if (typeof k.onLocale === "function") k.onLocale(+b.dataset.i, b.textContent);
+      }));
+      markLocale();
+      el.style.setProperty("--bar-height", k["bar-height"] + "px");
+      el.classList.toggle("is-static", !k["invert-with-section"] || reducedMotion);
+      collapse();
+      measure();
     }
-    bar.appendChild(loc);
-    if (k["bar-invert"] === "fixed-dark") {          // the studied bar keeps its black plate while the page
-      bar.style.background = "#000000";              // ground flips to off-white beneath it
-      bar.style.color = "#ffffff";
-      bar.querySelectorAll(".pinned-corner-chrome-bar-link").forEach((a) => { a.style.color = "#a4a4a4"; });
-      bar.querySelectorAll(".pinned-corner-chrome-bar-locale-code").forEach((b, i) => {
-        if (b.dataset.active !== "true") b.style.color = "rgba(255,255,255,.34)";
+    function markLocale() {
+      el.querySelectorAll(".pinned-corner-chrome-bar-locale-code").forEach((b, i) => {
+        const on = i === k["locale-active"];
+        b.dataset.active = String(on); b.setAttribute("aria-pressed", String(on));
+        const caret = el.querySelector(".pinned-corner-chrome-bar-caret");
+        if (on && caret && k["current-locale-mark"] === "caret-next-to") b.after(caret);
       });
     }
-    document.body.appendChild(bar);
-    window.jevChrome = { bar, mark, nav, locale: loc };
-    return {
-      state: "full-width-bar",
-      bar, mark, nav, locale: loc,
-      update(next) {
-        Object.assign(k, next);
-        bar.style.setProperty("--bar-height", k["bar-height"] + "px");
-        if (k["bar-wordmark"]) mark.textContent = k["bar-wordmark"];
-        if (k["bar-invert"] === "fixed-dark") { bar.style.background = "#000000"; bar.style.color = "#ffffff"; }
-        loc.querySelectorAll(".pinned-corner-chrome-bar-locale-code").forEach((b, i) => {
-          b.dataset.active = i === k["locale-active"] ? "true" : "false";
-        });
+    function collapse() {
+      mq && mq.removeEventListener("change", onMq);
+      mq = matchMedia(`(max-width: ${k["menu-collapse-below"]}px)`);
+      mq.addEventListener("change", onMq);
+      el.classList.toggle("is-collapsed", mq.matches);
+    }
+    function onMq() { el.classList.toggle("is-collapsed", mq.matches); measure(); }
+    function measure() {
+      const hgt = Math.round(el.getBoundingClientRect().height);
+      if (k["measured-bar-height"]) { html.style.setProperty("--chrome-bar-height", hgt + "px"); html.style.scrollPaddingTop = hgt + "px"; }
+      document.body.style.paddingTop = k["bar-over-content"] === "inset-below" ? hgt + "px" : "";
+      html.style.setProperty("--chrome-top-band", hgt + "px");
+    }
+
+    document.body.appendChild(el);
+    build();
+    ro = new ResizeObserver(measure); ro.observe(el);
+    window.jevChrome = h;
+    return Object.assign(h, {
+      update(next) { Object.assign(k, next); build(); },
+      setLocale(i) { k["locale-active"] = i; markLocale(); },
+      destroy() {
+        ro?.disconnect(); mq?.removeEventListener("change", onMq); el.remove();
+        html.style.removeProperty("--chrome-bar-height"); html.style.removeProperty("--chrome-top-band");
+        html.style.scrollPaddingTop = ""; document.body.style.paddingTop = "";
+        if (window.jevChrome === h) window.jevChrome = null;
       },
-      destroy() { bar.remove(); if (window.jevChrome) window.jevChrome = null; },
+    });
+  }
+
+  // ------------------------------------------------------------------------------------- the corners
+  function corners() {
+    const wrap = document.createElement("div");
+    wrap.className = "pinned-corner-chrome";
+    const els = {};
+    let unpinTop = null;
+
+    function build() {
+      wrap.innerHTML = ""; for (const key in els) delete els[key];
+      const hide = new Set(k["phone-hide"] || []);
+      const mk = (cls, name, inner) => {
+        const el = document.createElement("div");
+        el.className = "pinned-corner-chrome-" + cls;
+        el.dataset.corner = (k.corners || {})[name] || defaults.corners[name] || "top-left";
+        if (hide.has(name)) el.dataset.phoneHide = "";
+        el.innerHTML = inner; wrap.appendChild(el); return el;
+      };
+      for (const b of k.blocks || []) {
+        if (b === "wordmark") {
+          const ls = lines(k.wordmark).slice(0, Math.max(1, k["wordmark-lines"]));
+          const el = mk("wordmark", b, ls.map((l, i) => `<span class="l${i}">${esc(l)}${k["trademark-mark"] && i === ls.length - 1 ? '<sup aria-hidden="true">&reg;</sup>' : ""}</span>`).join(""));
+          el.setAttribute("role", "img"); el.setAttribute("aria-label", ls.join(" "));
+          el.dataset.tone = k["wordmark-tone"];
+          els.wordmark = el;
+        } else if (b === "monogram") {
+          els.monogram = mk("monogram", b, `<svg viewBox="0 0 34 34" aria-hidden="true"><path d="${MONOGRAMS[k["monogram-mark"]] || MONOGRAMS["twin-strokes"]}"/></svg>`);
+        } else if (b === "control-pair" && k["control-pair"] !== "none") {
+          const L = k["pill-labels"] || {}, H = k["pill-links"] || {};
+          const el = mk("control-pair", b, `
+            <a class="pill" href="${esc(H.primary || "#")}" data-pill="primary">${k["pill-icon"] ? '<span class="ic" aria-hidden="true"></span>' : ""}<span>${esc(L.primary)}</span></a>
+            <a class="pill" href="${esc(H.secondary || "#")}" data-pill="secondary">${k["pill-icon"] ? '<span class="ic" aria-hidden="true"></span>' : ""}<span>${esc(L.secondary)}</span></a>`);
+          el.dataset.pair = k["control-pair"];
+          if (k["control-pair"] === "single-outline") el.querySelector('[data-pill="primary"]').hidden = true;
+          el.querySelectorAll(".pill").forEach(p => p.addEventListener("click", (e) => {
+            if (typeof k.onPill === "function") k.onPill(p.dataset.pill, e);
+            else if (p.getAttribute("href") === "#") e.preventDefault();
+          }));
+          els.controls = el;
+        } else if (b === "info-card") {
+          const c = k["card-lines"] || {};
+          const rules = Array.from({ length: Math.max(0, k["card-rules"] | 0) }, () => '<span class="rule"></span>').join("");
+          const ls = (c.lines || []).map((l, i) => `<span class="card-line${i % 2 ? "b" : ""}">${esc(l)}</span>`).join("");
+          const el = mk("info-card", b, `<span class="card-title">${esc(c.title)}</span>${rules}
+            ${k["card-mark"] ? `<svg class="card-mark" viewBox="0 0 34 34" aria-hidden="true"><path d="${esc(k["card-mark"])}"/></svg>` : ""}
+            <span class="card-lines">${ls}</span>`);
+          el.setAttribute("role", "note");
+          if (k["accent-on-card"]) el.dataset.accent = "1";
+          el.dataset.fill = k["card-fill"];
+          els.card = el;
+        }
+      }
+      style();
+    }
+    function style() {
+      const inset = Math.max(8, +k.inset || 24);
+      wrap.style.setProperty("--chrome-inset", `clamp(${Math.min(16, inset)}px, ${(inset * 0.075).toFixed(3)}vw, ${inset}px)`);
+      wrap.style.setProperty("--hit-area", k["hit-area"] + "px");
+      wrap.style.setProperty("--pill-h", k["pill-height"] + "px");
+      wrap.style.setProperty("--wordmark-size", k["wordmark-size"] + "px");
+      wrap.style.setProperty("--card-width", k["card-width"] + "px");
+      wrap.style.setProperty("--notch", k["card-notch-size"] + "px");
+      wrap.style.setProperty("--phone-bp", k["phone-breakpoint"] + "px");
+      wrap.classList.toggle("static", !k["invert-with-section"] || reducedMotion);
+      wrap.classList.toggle("phone", matchMedia(`(max-width: ${k["phone-breakpoint"]}px)`).matches);
+      if (els.wordmark) els.wordmark.dataset.tone = k["wordmark-tone"];
+      requestAnimationFrame(measure);
+    }
+    // what the top and bottom blocks cover, so a page can keep its copy (and anchor jumps) out from under them
+    function measure() {
+      let top = 0, bottom = 0;
+      for (const el of wrap.children) {
+        if (!el.offsetParent && getComputedStyle(el).display === "none") continue;
+        const r = el.getBoundingClientRect(), c = el.dataset.corner || "";
+        if (c.startsWith("top")) top = Math.max(top, r.bottom);
+        else bottom = Math.max(bottom, innerHeight - r.top);
+      }
+      const band = (v) => Math.round(Math.max(v ? v + 12 : 0, k["clear-band"] || 0)) + "px";
+      html.style.setProperty("--chrome-top-band", band(top));
+      html.style.setProperty("--chrome-bottom-band", band(bottom));
+      html.style.setProperty("--chrome-clear-band", (k["clear-band"] || 0) + "px");
+    }
+
+    // the card's live lines: a page can write the fixture at load without remounting
+    const setCard = ({ title, lines: ls } = {}) => {
+      if (!els.card) return;
+      if (title != null) { els.card.querySelector(".card-title").textContent = title; (k["card-lines"] ||= {}).title = title; }
+      if (ls) { k["card-lines"].lines = ls;
+        els.card.querySelector(".card-lines").innerHTML = ls.map((l, i) => `<span class="card-line${i % 2 ? "b" : ""}">${esc(l)}</span>`).join(""); }
+    };
+
+    // the unpin point: past it the layer stops being fixed and leaves with the page, from where it stood
+    const onScroll = () => {
+      const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      const p = window.jevScrollProgress ?? (scrollY / max);
+      const past = k["unpin-at"] < 1 && p >= k["unpin-at"];
+      if (past && unpinTop == null) unpinTop = Math.round(k["unpin-at"] * max);
+      if (!past) unpinTop = null;
+      wrap.classList.toggle("unpinned", past);
+      wrap.style.top = past ? unpinTop + "px" : "";
+    };
+    listen(window, "scroll", onScroll, { passive: true });
+    listen(window, "resize", style);
+
+    document.body.appendChild(wrap);
+    build(); onScroll();
+    document.fonts?.ready.then(measure);
+    ro = new ResizeObserver(measure); ro.observe(wrap);
+
+    const STRUCT = ["blocks", "corners", "wordmark", "wordmark-lines", "trademark-mark", "control-pair", "pill-labels", "pill-links",
+      "pill-icon", "card-lines", "card-mark", "card-rules", "card-fill", "accent-on-card", "monogram-mark", "phone-hide"];
+    return {
+      blocks: els, wrap, setCard,
+      update(next) {
+        if (next["min-hit-area"] != null) next = { ...next, "hit-area": next["min-hit-area"] };
+        Object.assign(k, next);
+        if (Object.keys(next).some(key => STRUCT.includes(key) || key === "*")) build(); else style();
+        onScroll();
+      },
+      measure,
+      destroy() {
+        off.forEach(f => f()); ro?.disconnect(); wrap.remove();
+        ["--chrome-top-band", "--chrome-bottom-band", "--chrome-clear-band"].forEach(v => html.style.removeProperty(v));
+      },
     };
   }
-
-  const mk = (cls, corner, html) => {
-    const el = document.createElement("div");
-    el.className = "pinned-corner-chrome-" + cls;
-    el.dataset.corner = corner;
-    el.innerHTML = html;
-    wrap.appendChild(el);
-    return el;
-  };
-
-  for (const b of k.blocks) {
-    const corner = k.corners[b] || "top-left";
-    if (b === "wordmark") {
-      const lines = (Array.isArray(k["wordmark"]) ? k["wordmark"] : String(k["wordmark"]).split("\n"))
-        .slice(0, k["wordmark-lines"]);
-      const el = mk("wordmark", corner, lines.map((l, i) => `<span class="l${i}">${l}</span>`).join(""));
-      el.style.setProperty("--wordmark-size", k["wordmark-size"] + "px");
-      el.dataset.tone = k["wordmark-tone"];
-      els.wordmark = el;
-    } else if (b === "monogram") {
-      const marks = {
-        "notched-frame": "M6 28 L6 6 L20 6 L20 13 L28 13 L28 28 Z",   // one outlined step; reads as a page glyph at 34px
-        "twin-strokes": "M7 27 L13.5 7 L20 27 M14 27 L20.5 7 L27 27", // two angular strokes: a mark, not an icon
-      };
-      mk("monogram", corner, `<svg viewBox="0 0 34 34" aria-hidden="true"><path d="${(marks[k["monogram-mark"]] || marks["twin-strokes"])}"/></svg>`);
-    } else if (b === "control-pair") {
-      const el = mk("control-pair", corner, `
-        <a class="pill" href="#" data-pill="primary"><span class="ic"></span><span>${k["pill-labels"].primary}</span></a>
-        <a class="pill" href="#" data-pill="secondary" aria-label="${k["pill-labels"].secondary}"><span class="ic"></span><span>${k["pill-labels"].secondary}</span></a>`);
-      el.style.setProperty("--hit-area", k["hit-area"] + "px");
-      if (k["control-pair"] === "both-outline") el.dataset.pair = "both-outline";
-      if (k["control-pair"] === "single-outline") { el.dataset.pair = "single-outline";
-        el.querySelector('[data-pill="secondary"]')?.setAttribute("hidden", ""); }
-      els.controls = el;
-    } else if (b === "info-card") {
-      const rules = Array.from({ length: Math.max(0, k["card-rules"]) }, () => '<span class="rule"></span>').join("");
-      const lines = (k["card-lines"].lines || []).map((l, i) =>
-        `<span class="card-line${i % 2 ? "b" : ""}">${l}</span>`).join("");
-      const el = mk("info-card", corner, `
-        <span class="card-title">${k["card-lines"].title}</span>${rules}
-        ${k["card-mark"] ? `<svg class="card-mark" viewBox="0 0 34 34" aria-hidden="true"><path d="${k["card-mark"]}"/></svg>` : ""}
-        ${lines}`);
-      el.style.setProperty("--card-width", k["card-width"] + "px");
-      el.style.setProperty("--notch", k["card-notch-size"] + "px");
-      if (k["accent-on-card"]) el.dataset.accent = "1";
-      els.card = el;
-    }
-  }
-  host.appendChild(wrap);
-
-  // Live-data hook: a page can write the card's fixture lines at load without remounting.
-  const setCard = ({ title, lines }) => {
-    if (!els.card) return;
-    if (title) els.card.querySelector(".card-title").textContent = title;
-    if (lines) els.card.querySelectorAll(".card-line, .card-lineb").forEach((el, i) => { el.textContent = lines[i] ?? el.textContent; });
-  };
-
-  // Unpin decision: after `unpin-at`, the layer stops being fixed and scrolls with the page.
-  const onScroll = () => {
-    const p = window.jevScrollProgress ?? (scrollY / Math.max(1, document.body.scrollHeight - innerHeight));
-    const past = p >= k["unpin-at"] && k["unpin-at"] < 1;
-    wrap.classList.toggle("unpinned", past);
-  };
-  addEventListener("scroll", onScroll, { passive: true });
-
-  if (!k["invert-with-section"] || reducedMotion) wrap.dataset.static = "1";   // colours stop tweening, they just set
-  const handle = {
-    blocks: els, wrap, setCard,
-    update(next) {
-      Object.assign(k, next);
-      if (k["card-lines"].title) setCard({ title: k["card-lines"].title, lines: k["card-lines"].lines });
-      wrap.style.setProperty("--chrome-inset", `clamp(16px, 3vw, 40px)`);
-      wrap.style.setProperty("--chrome-clear-band", k["clear-band"] + "px");
-      if (els.wordmark) { els.wordmark.style.setProperty("--wordmark-size", k["wordmark-size"] + "px");
-        els.wordmark.dataset.tone = k["wordmark-tone"]; }
-      if (els.card) { els.card.style.setProperty("--card-width", k["card-width"] + "px");
-        els.card.style.setProperty("--notch", k["card-notch-size"] + "px"); }
-      if (els.controls) els.controls.style.setProperty("--hit-area", k["hit-area"] + "px");
-      handle.wrap.classList.toggle("static", !k["invert-with-section"] || reducedMotion);
-      onScroll();
-    },
-    destroy() { removeEventListener("scroll", onScroll, { passive: true }); wrap.remove(); },
-  };
-  handle.update({});     // apply once so the CSS vars exist before first paint
-  return handle;
 }

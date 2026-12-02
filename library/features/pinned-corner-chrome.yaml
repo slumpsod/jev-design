@@ -115,6 +115,11 @@ knobs:
     type: image-list
     default: one line-art SVG mark at 36 to 60 px
     effect: the drawing inside the card, e.g. a route, a diagram, a badge
+  - name: card-fill
+    type: enum
+    options: [transparent, ground]
+    default: transparent
+    effect: ground fills the card with the section ground, so photographs and copy passing under it do not show through
   - name: invert-with-section
     type: bool
     default: true
@@ -144,11 +149,6 @@ knobs:
     range: [0, 320]
     unit: px
     effect: how much empty space each corner reserves, so scrolling copy never runs under the chrome
-  - name: bar-mode
-    type: enum
-    options: [corner-blocks, single-top-bar, single-bottom-bar, top-and-bottom]
-    default: corner-blocks
-    effect: the fixture is either four corner blocks or one full-width bar; the bar is the variant a page with a full menu and a locale switch uses
   - name: bar-height
     type: number
     default: 72
@@ -169,41 +169,16 @@ knobs:
     default: 5
     range: [2, 9]
     effect: how many menu labels the bar holds before they have to collapse into a list or a hamburger
-  - name: locale-switch
-    type: enum
-    options: [none, inline-codes, chevron-menu, stacked-list]
-    default: none
-    effect: a row of short language codes with the current one marked is the quietest way to admit the page is translated; it must not shuffle the bar when it changes
-  - name: locale-count
-    type: number
-    default: 5
-    range: [2, 8]
-    effect: how many locales are offered; the studied page carries five, written as language classes on the same DOM rather than as separate pages
   - name: current-locale-mark
     type: enum
     options: [full-opacity-among-dimmed, underline, caret-next-to, none]
     default: full-opacity-among-dimmed
     effect: how the active locale is shown; dimming the others one step is enough on a monochrome page
-  - name: content-inset-below-bar
-    type: bool
-    default: false
-    effect: when true, the page or its scrollport starts below the bar instead of scrolling under it - the bar then never needs a contrast guard against copy
-  - name: bar-collapse-at
-    type: number
-    default: 0
-    range: [0, 1]
-    effect: at phone widths, whether the menu collapses to a list icon (0 keeps it full); the wordmark and the locale mark stay in both cases
   - name: chrome-shape
     type: enum
     default: corner-blocks
     options: [corner-blocks, full-width-bar]
     effect: the bar variant - one opaque full-width bar (wordmark left, whole menu and locale row right) instead of four corner blocks; the studied brand chrome is a bar
-  - name: bar-height
-    type: number
-    default: 72
-    range: [48, 120]
-    unit: px
-    effect: bar height, rising to 80px at the desktop breakpoint; the scrollport's top inset must equal it
   - name: bar-wordmark
     type: string
     default: null
@@ -243,13 +218,13 @@ knobs:
   - name: bar-over-content
     type: enum
     options: [inset-below, slide-under]
-    default: inset-below
+    default: slide-under
     effect: either the page starts below the bar, or content passes under a bar pinned above every section - the studied page is the second, over a sticky stage
   - name: menu-label-case
     type: enum
     options: [uppercase, lowercase, sentence-case]
-    default: uppercase
-    effect: the case of the bar's menu labels; uppercase at 12-14px with negative tracking reads as printed chrome
+    default: sentence-case
+    effect: the case of the bar's menu labels; sentence case is the quiet default; uppercase at 12-14px reads as printed chrome and suits the centred-menu variant
   - name: menu-collapse-below
     type: number
     default: 700
@@ -264,7 +239,28 @@ knobs:
     type: bool
     default: true
     effect: publish the bar's measured height for scroll-padding, anchor jumps and the content inset instead of hard-coding it
+  - name: pill-links
+    type: string
+    default: "{primary: '#', secondary: '#'}"
+    effect: where each pill goes; a page can also take the click itself (onPill) - the menu pill opening a menu, say
+  - name: pill-height
+    type: number
+    default: 40
+    range: [24, 48]
+    unit: px
+    effect: how tall the pills look; min-hit-area pads the target past it when it is smaller
+  - name: phone-breakpoint
+    type: number
+    default: 700
+    range: [360, 1024]
+    unit: px
+    effect: the width under which phone-hide applies
 cost: light
+notes: >-
+  The bar variant used to be named twice (bar-mode and chrome-shape) with two bar-height knobs; chrome-shape
+  is the one knob now, and the duplicate locale and inset knobs were folded into locale-codes and bar-over-content.
+  Both shapes publish what they cover, measured, as --chrome-top-band, --chrome-bottom-band and
+  --chrome-bar-height on the root, so a page pads its copy and anchor jumps from the real size.
 needs: []
 fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
@@ -272,4 +268,4 @@ fallbacks:
   no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
 seen_in: [landonorris, newmix, heatbureau]
 related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns]
-status: described
+status: demo
