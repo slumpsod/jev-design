@@ -38,6 +38,11 @@ how: |
   animate k downwards - the same code path as drawing forwards, run backwards,
   which is why the tape visibly winds back into the roll.
 knobs:
+  - name: roll-width
+    type: enum
+    options: [match-strip, model]
+    default: match-strip
+    effect: match-strip makes the roll exactly as wide as the tape it lays; model keeps the glTF's own proportions
   - {name: roll-model, type: string, default: tape, effect: "the object at the head of the path: tape (the library's CC0 roll, assets/models/medical_tape), any glTF url (axis on Y), or procedural (a lathed roll with a card core)"}
   - {name: roll-tint, type: color, default: "#9c9a96", effect: "multiplies the model's colour; grey reads as cloth or duct tape, white as paper tape"}
   - {name: head-scale, type: number, default: 4.2, range: [1, 12], unit: world units, effect: "roll diameter is head-scale x 0.62, against the strip it pays out"}

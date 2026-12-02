@@ -17,6 +17,7 @@ export const defaults = {
   "roll-wrap": false,                // true: the roll is wound from the printed strip itself - its outer face carries
                                      //   the frames and its sides show the wound layers (paper edges)
   "head-scale": 4.2,                 // roll diameter in world units = head-scale * 0.62
+  "roll-width": "match-strip",       // match-strip: the roll is exactly as wide as the tape it lays | model: the glTF's own proportions
   "cast-shadow": true,               // real shadow map on the floor + a soft contact shadow under the roll
   "shadow-strength": 0.22,           // opacity of the floor's shadow catcher
   // the printed strip
@@ -185,12 +186,12 @@ export async function mount(root, knobs = {}) {
         const bb = new THREE.Box3().setFromObject(model), size = bb.getSize(V3()), mid = bb.getCenter(V3());
         model.position.sub(mid);                          // centre it on its own axis
         model.userData.radius = Math.max(size.x, size.z) / 2;   // these spools stand on Y: the axis is Y
-        model.userData.axisY = size.y < Math.max(size.x, size.z);
+        model.userData.width = size.y; model.userData.axisY = size.y < Math.max(size.x, size.z);
       } catch (e) { model = null; }
     }
     if (!model) {
       model = proceduralRoll();
-      model.rotation.x = Math.PI / 2; model.userData.axisY = false;       // lathe axis is Y: lay it on Z
+      model.userData.width = 0.56; model.rotation.x = Math.PI / 2; model.userData.axisY = false;       // lathe axis is Y: lay it on Z
       model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     }
     if (rollModel) spin.remove(rollModel);
@@ -221,7 +222,7 @@ export async function mount(root, knobs = {}) {
     const bb = new THREE.Box3().setFromObject(model), size = bb.getSize(V3());
     const R = model.userData.radius, w = size.y, inner = R * 0.6;
     wrap.sleeveMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.FrontSide });
-    wrap.sleeve = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.012, R * 1.012, w * 0.98, 96, 1, true), wrap.sleeveMat);
+    wrap.sleeve = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.012, R * 1.012, w, 96, 1, true), wrap.sleeveMat);
     wrap.sleeve.castShadow = true;
     wrap.faceTex = wrap.faceTex || layersTexture();
     const faceMat = new THREE.MeshStandardMaterial({ map: wrap.faceTex, roughness: 0.85, side: THREE.DoubleSide });
@@ -230,7 +231,7 @@ export async function mount(root, knobs = {}) {
       // RingGeometry's UVs span its own bounding square: remap them so the 512px rings fit the ring's radius
       const uv = f.geometry.attributes.uv, pos = f.geometry.attributes.position;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + pos.getX(i) / (2 * R * 1.012), 0.5 + pos.getY(i) / (2 * R * 1.012));
-      f.rotation.x = -sgn * Math.PI / 2; f.position.y = sgn * w * 0.495;
+      f.rotation.x = -sgn * Math.PI / 2; f.position.y = sgn * w * 0.5;
       return f;
     });
     holder.add(wrap.sleeve, ...wrap.faces);
@@ -247,7 +248,9 @@ export async function mount(root, knobs = {}) {
   function sizeRoll() {
     if (!rollModel) return;
     const s = rollRadius() / (rollModel.userData.radius || 1);
-    spin.scale.setScalar(s);
+    // spin's X is the spool's axis, so the width is scaled apart from the diameter
+    const wide = k["roll-width"] === "match-strip" ? (k["ribbon-half-width"] * 2) / (rollModel.userData.width || 1) : s;
+    spin.scale.set(wide, s, s);
     lift.position.y = rollRadius();
     contact.scale.set(rollRadius() * 3.4, rollRadius() * 3.4, 1);
   }
@@ -525,7 +528,7 @@ export async function mount(root, knobs = {}) {
       const p = P[i];
       pos.set([p.x + s.x * half, cy + s.y * half, p.z + s.z * half, p.x - s.x * half, cy - s.y * half, p.z - s.z * half], i * 6);
       nor.set([nrm.x, nrm.y, nrm.z, nrm.x, nrm.y, nrm.z], i * 6);
-      uv.set([arc * div, 1, arc * div, 0], i * 4);
+      uv.set([-arc * div, 1, -arc * div, 0], i * 4);       // u runs against the travel: pages read the right way round, never mirrored
       if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
     headPos.copy(P[n - 1]); headTangent.copy(T[n - 1]);
@@ -667,7 +670,7 @@ export async function mount(root, knobs = {}) {
   return {
     update(next) {
       Object.assign(k, next);
-      if ("head-scale" in next) sizeRoll();
+      if (["head-scale", "ribbon-half-width", "roll-width"].some(n => n in next)) { sizeRoll(); paintWrap(); }
       if ("frame-images" in next) setImages(next["frame-images"]);
       else if (["frame-style", "frame-caption", "ribbon-half-width", "frame-length", "frame-titles", "frame-palette"].some(n => n in next) && images.length) setImages(images.map(i => i.src));
       if (["camera-pitch", "camera-fov", "world-height"].some(n => n in next)) { view.pitch = k["camera-pitch"] * Math.PI / 180; resize(); }
