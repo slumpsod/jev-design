@@ -34,32 +34,30 @@ knobs:
   - name: memory-floor
     type: number
     default: 4
-    range: [1, 16]
-    unit: GiB
-    effect: navigator.deviceMemory under this drops to the light build (studied 4)
+    range: [0, 64]
+    unit: "GB"
+    effect: "0 skips"
   - name: core-floor
     type: number
     default: 4
-    range: [1, 16]
-    unit: cores
-    effect: navigator.hardwareConcurrency under this drops to the light build (studied 4)
+    range: [0, 64]
+    effect: "0 skips"
   - name: weak-gpu-list
     type: string
-    default: "Mali, PowerVR, Adreno, Intel UHD"
-    effect: substrings matched against the unmasked WEBGL renderer string
+    default: "Mali-4, Mali-T, PowerVR SGX, Adreno (TM) 3, SwiftShader, llvmpipe, Software"
+    effect: "names that count as weak"
   - name: mobile-ua
     type: bool
     default: true
-    effect: the studied page used the user-agent string, not a media query, for its mobile check
+    effect: "a phone counts"
   - name: coarse-pointer
     type: bool
     default: true
-    effect: add a hover-none pointer-coarse check, which catches phones the user-agent string misses
+    effect: "touch counts"
   - name: light-mode
-    type: enum
-    options: [css-only, still-image, pre-drawn-path, empty-field]
-    default: pre-drawn-path
-    effect: what the hero becomes when the gate says no; a still of the same composition is the kindest option
+    type: string
+    default: "pre-drawn-path"
+    effect: "word the page gets"
   - name: heavy-features
     type: string
     default: "3d hero, post pass, per-frame geometry rebuilds, shadows, glitch bursts"
@@ -74,14 +72,55 @@ knobs:
     effect: our addition; a query parameter that ignores the gate, for debugging a report from a weak device
   - name: skip-webgl-without-debug-info
     type: bool
-    default: true
-    effect: when WEBGL_debug_renderer_info is unavailable, treat the device as unknown and lean light rather than heavy
+    default: false
+    effect: "a hidden GPU name counts as weak"
   - name: off-under
     type: number
     default: 650
-    range: [0, 900]
-    unit: px
-    effect: window width below which the studied page also dropped the page furniture, kept here as a matching breakpoint
+    range: [0, 3000]
+    unit: "px"
+    effect: "viewport; 0 skips"
+  - name: save-data
+    type: bool
+    default: true
+    effect: "the data saver counts"
+  - name: reduced-motion
+    type: bool
+    default: false
+    effect: "reduced motion counts"
+  - name: needs-webgl
+    type: bool
+    default: true
+    effect: "no WebGL is final"
+  - name: probe-precision
+    type: bool
+    default: true
+    effect: "read the GPU name"
+  - name: tolerance
+    type: number
+    default: 0
+    range: [0, 8]
+    effect: "failed checks let through"
+  - name: force-light
+    type: bool
+    default: false
+    effect: "always light"
+  - name: watch
+    type: bool
+    default: false
+    effect: "steps down when real frames come slow"
+  - name: fps-floor
+    type: number
+    default: 30
+    range: [5, 120]
+    unit: "fps"
+    effect: "slow means under"
+  - name: watch-window
+    type: number
+    default: 3
+    range: [1, 20]
+    unit: "s"
+    effect: "for this long"
 cost: light
 needs: []
 fallbacks:

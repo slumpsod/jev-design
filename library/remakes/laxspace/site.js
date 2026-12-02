@@ -11,7 +11,7 @@ const CONFIG = {
   // system
   gate: {
     "memory-floor": 4, "core-floor": 4, "off-under": 650,
-    "weak-gpu-list": "Mali, PowerVR, Adreno, Intel UHD, integrated",
+    "weak-gpu-list": "Mali-4, Mali-T, PowerVR SGX, Adreno (TM) 3, SwiftShader, llvmpipe, Software",
     // report-flag stays off on the page: the gate's report is demo furniture, not page furniture
     "light-mode": "pre-drawn-path", "report-flag": false, "force-full": false,
   },
@@ -63,7 +63,7 @@ const CONFIG = {
     "plate-colour": "#ffffff", "blend": "difference", "direction": "left-to-right",
     "plate-height": "full-row", "time": 0.3, "easing": "cubic-bezier(.2,.8,.2,1)",
     "hold-plate": true, "row-isolation": true, "guard-images": true,
-    "also-on-focus-visible": true, "tilt-companion": true, "targets": "footer-index-row",
+    "also-on-focus-visible": true, "tilt-companion": true, "targets": ".footer-index-row",
   },
   // page-transition: one burst over the scene
   glitch: {

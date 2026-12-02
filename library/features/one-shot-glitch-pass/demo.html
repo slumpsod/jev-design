@@ -2,67 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>one-shot-glitch-pass &mdash; demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>one-shot-glitch-pass: Bad Reception, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --field: #cbcbcb; --ink: #0b0b0b; }
-  html, body { height: 100%; }
-  body { margin: 0; background: var(--field); color: var(--ink); position: relative;
-    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
-  .hero { position: fixed; inset: 0; }
-  .hero canvas { width: 100%; height: 100%; display: block; }
-  .meta { position: fixed; top: 16px; left: 16px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .75; z-index: 9; }
-  .note { position: fixed; bottom: 20px; left: 16px; right: 16px; display: flex; justify-content: space-between;
-    font-size: clamp(2rem, 5vw, 4rem); font-weight: 500; z-index: 9; pointer-events: none; }
+html, body { background: #0b4dff; color: #fff; overflow: hidden; } body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; height: 100svh; min-height: 480px; overflow: clip; cursor: pointer; } main canvas { position: absolute; inset: 0; width: 100%; height: 100%; } h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+p { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); bottom: 26px; margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; z-index: 3; } main button { border: 0; border-radius: 99px; background: #fff; color: #0b4dff; font: inherit; padding: 13px 24px; cursor: pointer; } main button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-width: 700px) { p span { display: none; } }
 </style>
 </head>
 <body>
-<div class="hero" id="hero"></div>
-<p class="meta">a burst, armed for about a second, then the page heals itself</p>
-<div class="note"><span>Glitch</span><span>Burst</span></div>
+<main><h1>Bad Reception</h1><canvas id="c" aria-hidden="true"></canvas><p><span>Bad Reception, a radio play with no radio</span><button>Hit it again</button></p></main>
 <script type="module">
-import { knobs, ready, CDN } from "../../demo-kit/kit.js";
-import * as F from "./feature.js";
-const T = await import(CDN.three);
-// a small stand-in hero: the page owns the three.js objects and hands them to the pass
-const heroBox = document.getElementById("hero");
-const heroRenderer = new T.WebGLRenderer({ canvas: document.createElement("canvas"), antialias: true });
-heroRenderer.setClearColor(0xcbcbcb, 1);
-heroBox.appendChild(heroRenderer.domElement);
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, .1, 100);
-camera.position.set(0, 1.4, 9);
-const band = new T.Mesh(new T.PlaneGeometry(9, 2.4), new T.MeshBasicMaterial({ map: await new T.TextureLoader().loadAsync(
-  "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128"><rect width="512" height="128" fill="#101010"/><text x="20" y="80" font-size="52" fill="#f2f1ed" font-family="sans-serif">PRINT FRAME 07</text></svg>')) }));
-scene.add(band);
-scene.add(new T.Mesh(new T.TorusKnotGeometry(1.5, .45, 120, 24), new T.MeshStandardMaterial({ color: 0x2b2b2b, roughness: .4 })));
-function sizeHero() {
-  const w = innerWidth, h = innerHeight;
-  heroRenderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-}
-sizeHero();
-addEventListener("resize", sizeHero);
-let f = 0;
-(function loop() { requestAnimationFrame(loop); band.rotation.y = Math.sin(f++ * .01) * .3; heroRenderer.render(scene, camera); })();
-let h = null;
-const k = knobs("One-shot glitch pass", {
-  "burst-time":        { value: 1000, min: 200, max: 3000, step: 50, unit: "ms" },
-  "interval":          { value: 3, min: .5, max: 10, step: .1 },
-  "strength-max":      { value: 1, min: .2, max: 2, step: .05 },
-  "shake-amplitude":   { value: .02, min: 0, max: .1, step: .005 },
-  "rgb-split":         { value: .004, min: 0, max: .02, step: .001 },
-  "wave-height":       { value: .01, min: 0, max: .08, step: .005 },
-  "band-blocks":       { value: 12, min: 2, max: 40, step: 1 },
-  "grain":             { value: .08, min: 0, max: .4, step: .01 },
-  "on-load":           { value: true },
-  "colour-mode":       { value: "rgb-split", options: ["rgb-split","channel-shift-down-only","mono-flash","displacement-only"] },
-  "scope":             { value: "whole-scene", options: ["whole-scene","hero-only","hero-plus-overlay"] },
-  "low-power-off":     { value: false },
-}, (v) => { if (h) h.update(v); });
-h = await F.mount(document.body, { renderer: heroRenderer, scene, camera, "low-power-off": false });
-addEventListener("keydown", (e) => { if (e.code === "KeyG") h.arm(); });
-document.body.addEventListener("click", () => h.arm());
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const [boom] = await cutouts({ ids: ["boombox"] }), im = new Image(); im.src = boom.src; await im.decode(); await document.fonts.load("800 100px 'Cabinet Grotesk'").catch(() => {}); await document.fonts.ready;
+const c = document.getElementById("c"), x = c.getContext("2d"), fam = getComputedStyle(document.documentElement).getPropertyValue("--font-display");
+function paint() { const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = document.querySelector("main").clientHeight, ph = W < 700; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = "#0b4dff"; x.fillRect(0, 0, W, H); x.fillStyle = "#ffe94a"; x.textBaseline = "alphabetic"; x.letterSpacing = "-0.06em"; const line = (s, y, max) => { let f = 400; x.font = `800 ${f}px ${fam}`; f = Math.min(f * max / x.measureText(s).width, H * .56); x.font = `800 ${f}px ${fam}`; x.fillText(s, W * .012, y); }; line("Bad", H * .42, W * .62); line("Reception", H * (ph ? .88 : .86), W * .985); const w = ph ? W * .84 : Math.min(W * .5, H * .86), h = w * im.naturalHeight / im.naturalWidth; x.save(); x.translate(ph ? W * .52 : W * .72, H * (ph ? .5 : .42)); x.rotate(-.12); x.shadowColor = "rgba(0,10,60,.55)"; x.shadowBlur = 50; x.shadowOffsetY = 34; x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); }
+paint(); addEventListener("resize", paint);
+const K = knobs("One-shot glitch pass", {
+  "burst-time": { value: 1300, min: 100, max: 5000, step: 50, unit: "ms" }, "interval": { value: 3, min: 1, max: 8, step: 1 }, "strength-max": { value: 1, min: 0, max: 2, step: 0.05 }, "colour-mode": { value: "rgb-split", options: ["rgb-split", "channel-shift-down-only", "mono-flash", "displacement-only", "invert-bands"] }, "rgb-split": { value: 0.018, min: 0, max: 0.1, step: 0.002 }, "tear": { value: 0.16, min: 0, max: 0.8, step: 0.01 }, "band-blocks": { value: 16, min: 2, max: 120, step: 1 }, "blocks": { value: 0.4, min: 0, max: 1, step: 0.05 }, "shake-amplitude": { value: 0.02, min: 0, max: 0.2, step: 0.005 }, "wave-height": { value: 0.008, min: 0, max: 0.1, step: 0.002 }, "scanlines": { value: 0, min: 0, max: 1, step: 0.05 }, "grain": { value: 0.05, min: 0, max: 0.6, step: 0.01 }, "flash": { value: 0.5, min: 0, max: 1, step: 0.05 }, "tint": { value: "#ff4f9a", type: "color" }, "frame-rate": { value: 20, min: 4, max: 60, step: 1 }, "heal": { value: true }, "safe-flash": { value: true }, "on-click": { value: true },
+}, v => { api.update(v); clearTimeout(t); t = setTimeout(() => api.arm(), 200); });
+let t = 0; const api = await mount(document.querySelector("main"), { ...K.values, source: "#c", "on-load": false });
+setTimeout(() => api.arm(), 900); document.querySelector("main button").onclick = () => api.arm();
+window.demo = api;
 ready();
 </script>
 </body>

@@ -1,195 +1,64 @@
-
 // library/features/one-shot-glitch-pass/feature.js
-// Our own build of the burst post effect described in library/sources/sites/laxspace.yaml (study only: no code,
-// shader or asset of that site is used). The pattern is the classic "render the scene into a target, then draw a
-// full-screen quad" chain - three.js WebGLRenderTarget / OrthographicCamera / RawShaderMaterial (MIT, (c) three.js
-// authors) - with the shader written here: value noise for the shake, a sine wave for the vertical slip, per-
-// channel offset for the RGB split, a quantised hash for the band masks and a fine hash for the grain.
-// The page owns the renderer, scene and camera: it hands them in, so the pass composites the hero the page
-// already has rather than building its own.
-import { CDN, reducedMotion } from "../../demo-kit/kit.js";
+//
+// One hit of signal trouble, and then it is over: the frame tears into bands, the colours come apart, and the picture
+// settles back exactly as it was. Between hits it draws nothing at all. Give it a canvas, a picture, a playing clip or
+// a three.js scene (renderer, scene, camera); a plain element gets the same burst through an SVG filter.
+// Raw WebGL, one triangle; every line here is ours. The idea is described in library/sources/sites/laxspace.yaml
+// (study only).
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "burst-time": 1000,                 // ms the pass stays armed
-  "interval": 3,                     // noise frequency driving the strength curve
-  "strength-max": 1,                 // peak distortion
-  "shake-amplitude": 0.02,           // uv offset of the whole frame
-  "rgb-split": 0.004,                // per-channel uv offset
-  "wave-height": 0.01,               // vertical slip per band
-  "band-blocks": 12,                 // rows the band mask quantises into
-  "grain": 0.08,                     // white noise weight
-  "colour-mode": "rgb-split",        // | channel-shift-down-only | mono-flash | displacement-only
-  "scope": "whole-scene",            // | hero-only | hero-plus-overlay
-  "on-load": true,                   // arm once at mount
-  "heal": true,                      // after the burst, one clean frame is drawn before the pass stands down
-  "low-power-off": true,             // the capability gate can turn the pass off entirely
-  "audio-punch": false,              // fn to call at arm time (a page may pass a punch)
-  "renderer": null, "scene": null, "camera": null,   // handed in by the page; null -> CSS screen stand-in
+  "renderer": null, "scene": null, "camera": null,   // a three.js page hands these in
+  "source": null,                    // or: a canvas, img or video element (or a selector)
+  "element": null,                   // or: any element, through an SVG filter
+  "burst-time": 1000,                // ms
+  "interval": 3,                     // hits inside the burst, each weaker
+  "strength-max": 1,
+  "shake-amplitude": 0.02, "rgb-split": 0.012, "wave-height": 0.01,   // share of the frame
+  "tear": 0.12,                      // how far bands slip sideways
+  "band-blocks": 14, "blocks": 0.35,  // rows; share of the picture that breaks into squares
+  "scanlines": 0, "grain": 0.06, "flash": 0.12,
+  "tint": "#ffffff",                 // colour of the flash
+  "colour-mode": "rgb-split",        // rgb-split | channel-shift-down-only | mono-flash | displacement-only | invert-bands
+  "frame-rate": 24,                  // steps a second; low is nastier
+  "on-load": true, "on-click": false,
+  "heal": true,                      // the last quarter settles; off = it just stops
+  "low-power-off": true, "safe-flash": true,   // safe-flash: never more than three flashes a second
+  "scope": "whole-scene", "audio-punch": null,
 };
-
-const VERT = `
-attribute vec3 position;
-attribute vec2 uv;
-varying vec2 vUv;
-void main() { vUv = uv; gl_Position = vec4(position, 1.0); }
-`;
-const FRAG = `
-precision highp float;
-uniform sampler2D tDiffuse;
-uniform float time, strength, interval, rgbSplit, waveHeight, shakeAmp, grain, bandBlocks, mode;
-varying vec2 vUv;
-// value noise + hash, written here (no third-party shader code)
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
-float vnoise(vec2 p){
-  vec2 i = floor(p), f = fract(p);
-  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(a,b,u.x), mix(c,d,u.x), u.y);
-}
-void main(){
-  vec2 uv = vUv;
-  float t = time * 0.001;
-  // interval drives a smoothstep strength that swells and dies inside the burst
-  float cycle = fract(t * interval * 0.35);
-  float env = smoothstep(0.0, 0.18, cycle) * (1.0 - smoothstep(0.35, 1.0, cycle));
-  float s = strength * env;
-  uv += vec2((vnoise(vec2(t * 9.0, 1.7)) - 0.5), (vnoise(vec2(3.1, t * 11.0)) - 0.5)) * shakeAmp * s;
-  // band masks: quantised rows that slip sideways
-  float row = floor(vUv.y * bandBlocks);
-  float band = step(0.62, hash(vec2(row * 3.7, floor(t * 12.0))));
-  uv.x += (hash(vec2(row, floor(t * 14.0))) - 0.5) * waveHeight * s * 2.0 * band;
-  uv.y += sin((vUv.x * 9.0) + t * 12.0) * waveHeight * s;
-  vec4 col;
-  if (mode < 0.5) {                 // rgb-split
-    col.r = texture2D(tDiffuse, uv + vec2(rgbSplit * s, 0.0)).r;
-    col.g = texture2D(tDiffuse, uv).g;
-    col.b = texture2D(tDiffuse, uv - vec2(rgbSplit * s, 0.0)).b;
-    col.a = 1.0;
-  } else if (mode < 1.5) {          // channel-shift-down-only
-    col = texture2D(tDiffuse, uv);
-    col.b = texture2D(tDiffuse, uv - vec2(0.0, rgbSplit * 2.0 * s)).b;
-    col.a = 1.0;
-  } else if (mode < 2.5) {          // mono-flash
-    float g = dot(texture2D(tDiffuse, uv).rgb, vec3(0.3, 0.59, 0.21));
-    col = vec4(mix(vec3(g), vec3(1.0), s * 0.35), 1.0);
-  } else {                          // displacement-only
-    col = vec4(texture2D(tDiffuse, uv).rgb, 1.0);
-  }
-  col.rgb += (hash(vUv * 900.0 + t * 60.0) - 0.5) * grain * s;
-  col = mix(col, vec4(1.0), band * s * 0.05);
-  gl_FragColor = col;
-}
-`;
+const FS = `precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 res;uniform float s,f,shake,rgb,wave,tear,rows,blk,scan,grain,flash,mode;uniform vec3 tint;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){vec2 u=v;u+=(vec2(h(vec2(f,1.7)),h(vec2(3.1,f)))-.5)*shake*s;u.y+=sin(v.x*9.+f*2.1)*wave*s;
+float y=v.y*rows+h(vec2(f,9.))*2.,row=floor(y),r=h(vec2(row,f)),band=step(1.-.55*s,r);u.x+=(h(vec2(row,f+4.))-.5)*tear*2.*s*band;
+vec2 g=floor(vec2(v.x*res.x/res.y,v.y)*rows*1.4);float b=step(1.-blk*s*.6,h(g+f*1.3));u+=b*(vec2(h(g+f),h(g+f+7.))-.5)*tear*1.6*s;
+u=abs(u);u=1.-abs(1.-u);float k=rgb*s*(1.+band*2.);vec4 c=texture2D(t,u);
+if(mode<.5){c.r=texture2D(t,u+vec2(k,0.)).r;c.b=texture2D(t,u-vec2(k,0.)).b;c.a=max(c.a,max(texture2D(t,u+vec2(k,0.)).a,texture2D(t,u-vec2(k,0.)).a));}
+else if(mode<1.5){c.b=texture2D(t,u-vec2(0.,k*2.)).b;c.g=texture2D(t,u-vec2(0.,k)).g;}
+else if(mode<2.5){float m=dot(c.rgb,vec3(.3,.59,.21));c.rgb=mix(c.rgb,vec3(smoothstep(.2,.8,m))*c.a,s);}
+else if(mode>3.5){c.rgb=mix(c.rgb,c.a-c.rgb,band*step(.05,s));}
+c.rgb+=(h(v*res+f)-.5)*grain*s*c.a;c.rgb*=1.-scan*s*.5*step(.5,fract(gl_FragCoord.y/4.));c.rgb=mix(c.rgb,tint*c.a,flash*s*step(.8,h(vec2(row,f+2.))));gl_FragColor=c;}`;
 
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || reducedMotion;
-  const box = document.createElement("div");
-  box.className = "one-shot-glitch";
-  (root && root.nodeType === 1 ? root : document.body).appendChild(box);
-  const canvas = document.createElement("canvas");
-  box.appendChild(canvas);
-
-  let T = null, own = null, quad = null, quadScene = null, target = null, ortho = null, material = null;
-  const three = async () => { T = await import(CDN.three); };
-  let raf = 0, armedUntil = 0, t0 = performance.now();
-  let cleanupFns = [];
-
-  function cssStandIn(ms) {                     // no_webgl fallback: stacked tinted copies of the page for ~600ms
-    const host = document.createElement("div");
-    host.className = "one-shot-glitch-css";
-    for (let i = 0; i < 3; i++) {
-      const d = document.createElement("div");
-      d.className = "one-shot-glitch-css-copy copy-" + i;
-      host.appendChild(d);
-    }
-    box.appendChild(host);
-    setTimeout(() => host.remove(), Math.min(ms, 700));
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, ac = new AbortController(), q = x => typeof x === "string" ? document.querySelector(x) : x; let gl = null, cv = null, U = {}, tex, raf = 0, start = 0, until = 0, hidden = null, filter = null, dead = false, lastHit = [];
+  const src = () => k.renderer ? k.renderer.domElement : q(k.source);
+  function boot() {
+    cv = document.createElement("canvas"); cv.className = "one-shot-glitch"; cv.setAttribute("aria-hidden", "true"); gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) { cv = null; return false; } const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}")); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); for (const n of ["res", "s", "f", "shake", "rgb", "wave", "tear", "rows", "blk", "scan", "grain", "flash", "mode", "tint"]) U[n] = gl.getUniformLocation(p, n); tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [n, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, n, v); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); return true;
   }
-
-  function armHook() { if (k["audio-punch"] && typeof k["audio-punch"] === "function") k["audio-punch"](); }
-
-  async function boot() {
-    if (!k["renderer"] || !k["scene"] || !k["camera"]) return false;   // the page must hand in its three.js objects
-    await three();
-    own = new T.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: "high-performance" });
-    own.setClearColor(0x000000, 1);
-    material = new T.RawShaderMaterial({ uniforms: {
-      tDiffuse: { value: null }, time: { value: 0 }, strength: { value: k["strength-max"] },
-      interval: { value: k["interval"] }, rgbSplit: { value: k["rgb-split"] }, waveHeight: { value: k["wave-height"] },
-      shakeAmp: { value: k["shake-amplitude"] }, grain: { value: k["grain"] }, bandBlocks: { value: k["band-blocks"] },
-      mode: { value: Math.max(0, ["rgb-split", "channel-shift-down-only", "mono-flash", "displacement-only"].indexOf(k["colour-mode"])) },
-    }, vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false });
-    quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
-    quadScene = new T.Scene(); quadScene.add(quad);
-    ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    sizeTo();
-    return true;
+  // the canvas sits exactly over what it repeats, in the same parent, so stacking and scrolling stay right
+  function cover(el) { const p = el.offsetParent || document.body, dpr = Math.min(1.5, devicePixelRatio || 1), cs = getComputedStyle(el); Object.assign(cv.style, { left: el.offsetLeft + "px", top: el.offsetTop + "px", width: el.offsetWidth + "px", height: el.offsetHeight + "px", zIndex: cs.zIndex, position: cs.position === "fixed" ? "fixed" : "absolute" }); const w = Math.round(el.offsetWidth * dpr), h = Math.round(el.offsetHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } if (cv.parentNode !== el.parentNode) el.after(cv); if (hidden !== el) { hidden = el; el.style.opacity = 0; } return p; }
+  function env(t) { const n = Math.max(1, Math.round(k.interval)), c = t * n, i = Math.floor(c), x = c - i, w = Math.pow(1 - i / n, .6), a = x < .12 ? x / .12 : 1 - Math.pow((x - .12) / .88, 1.6); let e = Math.max(0, a) * w; if (k.heal && t > .75) e *= (1 - t) / .25; return e * k["strength-max"]; }
+  const MODES = ["rgb-split", "channel-shift-down-only", "mono-flash", "displacement-only", "invert-bands"];
+  function svg() { const el = q(k.element); if (!el) return null; if (!filter) { const d = document.createElement("div"); d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="osg-f" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.001 0.06" numOctaves="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" result="d"/><feColorMatrix in="d" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/><feOffset in="r" dx="0" result="r2"/><feColorMatrix in="d" values="0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/><feOffset dx="0" result="gb"/><feBlend in="r2" in2="gb" mode="screen"/></filter></svg>'; filter = d.firstChild; document.body.append(filter); } return el; }
+  function frame(now) {
+    raf = 0; if (dead) return; const t = (now - start) / Math.max(1, k["burst-time"]); if (t >= 1 || now > until) return stand(); const s = env(Math.max(0, t)), f = Math.floor(now / 1000 * Math.max(1, k["frame-rate"])) % 4096, el = src();
+    if (el && gl) { try { if (k.renderer && k.scene && k.camera) k.renderer.render(k.scene, k.camera); cover(el); gl.viewport(0, 0, cv.width, cv.height); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); } catch { return stand(); } const u = (n, v) => gl.uniform1f(U[n], v); u("s", s); u("f", f); u("shake", k["shake-amplitude"]); u("rgb", k["rgb-split"]); u("wave", k["wave-height"]); u("tear", k.tear); u("rows", k["band-blocks"]); u("blk", k.blocks); u("scan", k.scanlines); u("grain", k.grain); u("flash", k.flash); u("mode", Math.max(0, MODES.indexOf(k["colour-mode"]))); const c = [1, 3, 5].map(i => parseInt(k.tint.slice(i, i + 2), 16) / 255); gl.uniform3f(U.tint, ...c); gl.uniform2f(U.res, cv.width, cv.height); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    else { const e = svg(); if (e) { const W = e.offsetWidth; filter.querySelector("feTurbulence").setAttribute("seed", f % 97); filter.querySelector("feTurbulence").setAttribute("baseFrequency", `0.0008 ${(k["band-blocks"] / Math.max(80, e.offsetHeight)).toFixed(4)}`); filter.querySelector("feDisplacementMap").setAttribute("scale", (s * k.tear * W * .9).toFixed(1)); const o = filter.querySelectorAll("feOffset"), d = k["colour-mode"] === "rgb-split" ? s * k["rgb-split"] * W : 0; o[0].setAttribute("dx", d.toFixed(1)); o[1].setAttribute("dx", (-d).toFixed(1)); e.style.filter = "url(#osg-f)"; } else return stand(); }
+    raf = requestAnimationFrame(frame);
   }
-
-  function sizeTo() {
-    if (!T) return;                          // no GL objects exist until boot() has imported three
-    const w = Math.max(1, box.clientWidth || innerWidth), h = Math.max(1, box.clientHeight || innerHeight);
-    canvas.width = w; canvas.height = h;
-    canvas.style.width = w + "px"; canvas.style.height = h + "px";
-    if (own) own.setSize(w, h);
-    if (target) target.dispose();
-    target = new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter });
-    if (k["scope"] === "hero-only") {          // the pass frames itself to the hero's box instead of the viewport
-      box.style.position = "absolute";
-    }
+  function stand() { cancelAnimationFrame(raf); raf = 0; until = 0; if (hidden) { hidden.style.opacity = ""; hidden = null; } cv?.remove(); const e = q(k.element); if (e) e.style.filter = ""; host.dispatchEvent(new CustomEvent("glitch:done", { bubbles: true })); }
+  function arm() {
+    if (dead || reducedMotion || (k["low-power-off"] && window.__lowPower)) return false; const now = performance.now(); if (k["safe-flash"]) { lastHit = lastHit.filter(x => now - x < 1000); if (lastHit.length >= 1 && k.flash > 0 && k.interval > 3) return false; lastHit.push(now); } if (src() && !gl && !boot() && !k.element) return false; start = now; until = now + k["burst-time"]; if (typeof k["audio-punch"] === "function") k["audio-punch"](); if (!raf) raf = requestAnimationFrame(frame); return true;
   }
-
-  function drawFrame() {
-    if (!own || !target) return false;
-    own.setRenderTarget(target);
-    own.clear();
-    own.render(k["scene"], k["camera"]);        // the page's scene, re-rendered into the pass's own target
-    own.setRenderTarget(null);
-    own.clear();
-    material.uniforms.tDiffuse.value = target.texture;
-    own.render(quad, ortho);
-    return true;
-  }
-
-  function loop() {
-    raf = requestAnimationFrame(loop);
-    const now = performance.now();
-    if (now > armedUntil) { box.style.visibility = "hidden"; return; }
-    box.style.visibility = "visible";
-    if (!drawFrame()) { box.style.visibility = "hidden"; return; }
-    material.uniforms.time.value = (now - armedUntil) + t0;
-  }
-  const ro = new ResizeObserver(() => { sizeTo(); });
-  ro.observe(box);
-
-  async function captureAndStart() {
-    if (reduce && k["colour-mode"]) { if (k["low-power-off"]) return; cssStandIn(1); return; }
-    if (!own) { if (!(await boot())) { cssStandIn(k["burst-time"]); return; } }
-    if (k["low-power-off"] && window.__lowPower) { cssStandIn(1); return; }
-    armedUntil = performance.now() + k["burst-time"];
-    if (!raf) raf = requestAnimationFrame(loop);
-    armHook();
-  }
-  function stop() { armedUntil = 0; }
-  if (k["on-load"]) setTimeout(captureAndStart, 60);
-
-  return {
-    update(next) {
-      Object.assign(k, next);
-      const map = { "interval": "interval", "strength-max": "strength", "rgb-split": "rgbSplit", "wave-height": "waveHeight",
-        "shake-amplitude": "shakeAmp", "grain": "grain", "band-blocks": "bandBlocks" };
-      if (material) for (const [kn, un] of Object.entries(map)) if (kn in next) material.uniforms[un].value = next[kn];
-      if ("colour-mode" in next && material) material.uniforms.mode.value =
-        ["rgb-split", "channel-shift-down-only", "mono-flash", "displacement-only"].indexOf(next["colour-mode"]);
-    },
-    arm() { captureAndStart(); },
-    stop,
-    armed() { return performance.now() < armedUntil; },
-    destroy() {
-      cancelAnimationFrame(raf); ro.disconnect(); cleanupFns.forEach(f => f());
-      if (target) target.dispose(); if (material) material.dispose(); if (quad) quad.geometry.dispose(); if (own) own.dispose();
-      box.remove();
-    },
-  };
+  if (k["on-load"]) setTimeout(arm, 60); host.addEventListener("pointerdown", e => { if (k["on-click"] && !e.target.closest("a,button,input,select,.kit-knobs")) arm(); }, { signal: ac.signal });
+  return { update(n) { Object.assign(k, n); }, arm, stop: stand, armed: () => performance.now() < until, destroy() { stand(); dead = true; ac.abort(); filter?.remove(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); } };
 }

@@ -1,25 +1,2 @@
-
-/* library/features/one-shot-glitch-pass/feature.css
-   The pass is a layer over whatever it composites: hidden until armed, so it never intercepts a pointer and
-   never paints over the page between bursts. */
-.one-shot-glitch {
-  position: fixed;
-  inset: 0;
-  z-index: 45;
-  margin: 0;
-  pointer-events: none;
-  visibility: hidden;
-}
-.one-shot-glitch canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.one-shot-glitch[data-scope="hero-only"] { position: absolute; }
-/* the no-WebGL stand-in: three tinted copies of the viewport stacked for a moment, then cleared */
-.one-shot-glitch-css { position: fixed; inset: 0; pointer-events: none; }
-.one-shot-glitch-css-copy {
-  position: absolute;
-  inset: 0;
-  mix-blend-mode: screen;
-  background: color-mix(in srgb, var(--field, #cbcbcb) 60%, transparent);
-}
-.one-shot-glitch-css-copy.copy-1 { transform: translate3d(6px, -3px, 0); background: rgba(255, 0, 64, .10); }
-.one-shot-glitch-css-copy.copy-2 { transform: translate3d(-8px, 4px, 0); background: rgba(0, 128, 255, .10); }
-@media (prefers-reduced-motion: reduce) { .one-shot-glitch-css { display: none; } }
+/* library/features/one-shot-glitch-pass/feature.css - the canvas exists only while a burst is running. */
+.one-shot-glitch { position: absolute; pointer-events: none; display: block; margin: 0; }

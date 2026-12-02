@@ -2,46 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>intro-veil-collapse &mdash; demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>intro-veil-collapse: Half Past, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --field: #cbcbcb; --ink: #0b0b0b; }
-  html, body { height: 100%; }
-  body { margin: 0; background: var(--field); color: var(--ink); position: relative;
-    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
-  .page { padding: clamp(20px, 6vw, 72px); }
-  h1 { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 500; margin: 0; letter-spacing: 0; }
-  p.meta { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .72; margin-top: 8px; }
+html, body { background: #ffd23e; color: #18130a; overflow: hidden; } body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; height: 100svh; min-height: 520px; overflow: clip; } .bar { position: absolute; inset: 26px clamp(16px, 2.4vw, 40px) auto; display: flex; justify-content: space-between; align-items: center; }
+.bar button { border: 0; border-radius: 99px; background: #18130a; color: #ffd23e; font: inherit; padding: 13px 24px; cursor: pointer; } .bar button:focus-visible { outline: 3px solid #18130a; outline-offset: 3px; }
+h1 { position: absolute; left: clamp(12px, 1.8vw, 30px); bottom: 74px; margin: 0; font: 700 clamp(86px, 20vw, 380px)/.8 var(--font-display); letter-spacing: -.02em; } .clock { position: absolute; right: 6vw; top: 9vh; width: min(34vw, 60vh); filter: drop-shadow(0 26px 18px rgba(90, 60, 0, .4)); }
+.rule { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); bottom: 34px; height: 12px; background: #18130a; }
+@media (max-width: 700px) { .clock { width: 74vw; top: 18vh; right: 13vw; } .bar span { display: none; } }
 </style>
 </head>
 <body>
-<main class="page">
-  <h1>Print<br>&amp; Code</h1>
-  <p class="meta">the veil should shrink into the rule at the foot of the page</p>
-</main>
+<main><div class="bar"><span>Half Past, clocks mended while you are late</span><button>Play it again</button></div><img class="clock" alt="An alarm clock"><h1>Half Past</h1><div class="rule"></div></main>
 <script type="module">
-import { knobs, ready } from "../../demo-kit/kit.js";
-import * as F from "./feature.js";
-let h = null;
-const k = knobs("Intro veil collapse", {
-  "hold-time":        { value: 3, min: 0, max: 8, step: .1, unit: "s" },
-  "collapse-time":    { value: .6, min: .2, max: 2, step: .05, unit: "s" },
-  "band-height":      { value: 40, min: 4, max: 120, step: 1, unit: "px" },
-  "band-width":       { value: 0, min: 0, max: 900, step: 10, unit: "px" },
-  "label-size":       { value: 12, min: 9, max: 28, step: 1, unit: "px" },
-  "label-tracking":   { value: .3, min: .05, max: .6, step: .01, unit: "em" },
-  "rule-height":      { value: 2, min: 1, max: 24, step: 1, unit: "px" },
-  "hands-off-to-rule":{ value: true },
-  "veil-colour":      { value: "#000000", type: "color" },
-  "label-colour":     { value: "#ffffff", type: "color" },
-  "band-anchor":      { value: "bottom-centre", options: ["bottom-centre","bottom-left","bottom-right","top-centre"] },
-  "collapse-easing":  { value: "cubic-bezier(.7,0,.3,1)", options: ["ease-in","ease-in-out","cubic-bezier(.7,0,.3,1)"] },
-  "hide-label":       { value: false },
-}, (v) => { if (h) h.update(v); });
-h = await F.mount(document.body, { label: "The archive" });
-setTimeout(() => h.replay(), 9000);   // replay-on-route stand-in: press the Reset button for an instant replay
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+document.querySelector(".clock").src = (await cutouts({ ids: ["alarm_clock_01"] }))[0].src;
+const K = knobs("Intro veil collapse", {
+  "hold-time": { value: 1.2, min: 0, max: 5, step: 0.1, unit: "s" }, "collapse-time": { value: 1.3, min: 0.2, max: 4, step: 0.05, unit: "s" }, "collapse-easing": { value: "cubic-bezier(.7,0,.2,1)", options: ["cubic-bezier(.7,0,.2,1)", "cubic-bezier(.85,0,.15,1)", "cubic-bezier(.16,1,.3,1)", "ease-in-out"] }, "band-height": { value: 92, min: 4, max: 300, step: 2, unit: "px" }, "band-pause": { value: 0.16, min: 0, max: 2, step: 0.02, unit: "s" }, "rule-target": { value: ".rule", options: [".rule", ""] }, "band-anchor": { value: "bottom-centre", options: ["bottom-centre", "bottom-left", "bottom-right", "top-centre", "centre"] }, "band-width": { value: 0, min: 0, max: 1200, step: 20, unit: "px" }, "hands-off-to-rule": { value: true }, "rule-height": { value: 12, min: 0, max: 60, step: 1, unit: "px" }, "reveal-at": { value: 0.36, min: 0, max: 1, step: 0.02 }, "reveal-rise": { value: 90, min: 0, max: 300, step: 5, unit: "px" }, "reveal-stagger": { value: 0.09, min: 0, max: 0.5, step: 0.01, unit: "s" },
+  "progress": { value: "fill", options: ["fill", "line", "none"] }, "gate-on-assets": { value: true }, "max-wait": { value: 5, min: 0.5, max: 12, step: 0.5, unit: "s" }, "label-size": { value: 120, min: 14, max: 260, step: 2, unit: "px" }, "label-tracking": { value: -0.02, min: -0.06, max: 0.6, step: 0.01, unit: "em" }, "hide-label": { value: false }, "veil-colour": { value: "#18130a", type: "color" }, "label-colour": { value: "#ffd23e", type: "color" }, "skippable": { value: true }, "once-per-visit": { value: false },
+}, v => { api.update(v); clearTimeout(t); t = setTimeout(() => api.replay(), 350); });
+let t = 0; const api = await mount(document.body, { ...K.values, label: "Wind me", "label-case": "as-written", "label-font": "var(--font-display)", "label-weight": 700, "reveal-targets": ".clock, h1, .bar" });
+document.querySelector(".bar button").onclick = () => api.replay();
+window.demo = api;
 ready();
 </script>
 </body>

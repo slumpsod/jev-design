@@ -58,21 +58,14 @@ knobs:
     effect: hairline weight, held at 1 px even on high-dpi screens
   - name: placement
     type: enum
-    options: [hand-placed, edge-grid, seeded-random, cell-corners]
-    default: hand-placed
-    effect: hand placement is what makes the marks sit in the empty space instead of on top of the hero;
-      cell-corners anchors one mark to a layout cell's corner (the wixtransparent plate of
-      letter tiles) instead of scattering a field over the page
-  - name: placement-units
-    type: enum
-    options: [viewport-percent, design-units, fixed-px]
-    default: viewport-percent
-    effect: viewport units keep the marks put on any window; design units tie them to a scaled artboard
+    options: ["hand-placed", "grid", "staggered", "seeded-random", "corners"]
+    default: "hand-placed"
+    effect: "how the marks are laid out"
   - name: mark-glyph
     type: enum
-    options: [plus, tick, dot, bracket, diagonal, none]
-    default: plus
-    effect: the registration mark itself; ticks and brackets read as crop marks instead
+    options: ["plus", "cross", "tick", "dot", "ring", "target", "bracket", "none"]
+    default: "plus"
+    effect: "the mark"
   - name: seed
     type: string
     default: "sheet-04"
@@ -103,27 +96,70 @@ knobs:
     effect: below this width the marks are dropped, as the studied page did
   - name: layer-order
     type: enum
-    options: [behind-content, behind-hero-above-field, above-field-only]
-    default: behind-content
-    effect: marks must never sit over type or the index panel
-  - name: cell-mark-size
+    options: ["behind-content", "behind-hero-above-field", "above-field-only", "on-top"]
+    default: "behind-content"
+    effect: "stacking"
+  - name: margin
     type: number
-    default: 60
-    range: [12, 140]
-    unit: px
-    effect: our addition; the mark size when placement is cell-corners, since a plate of
-      letter tiles needs a mark far larger than a page field's 14 px
-  - name: mark-corner
+    default: 0.04
+    range: [0, 0.2]
+    effect: "share of the field kept clear"
+  - name: react
     type: enum
-    options: [top-left, top-right, both, none]
-    default: both
-    effect: our addition; which corners of the cell carry a mark - the studied gradient card
-      carries its top pair, and a tile grid usually wants one
-  - name: invert-with-ground
+    options: ["none", "turn", "push", "pull", "swell", "comb"]
+    default: "none"
+    effect: "answer to the pointer"
+  - name: reach
+    type: number
+    default: 280
+    range: [20, 1000]
+    unit: "px"
+    effect: "how far it is felt"
+  - name: react-amount
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: "how strongly"
+  - name: click-ripple
     type: bool
-    default: true
-    effect: our addition; when a section flips to an ink ground the marks redraw in the
-      paper colour, which is what the studied dark spread needs
+    default: false
+    effect: "a press sends a wave through"
+  - name: stiffness
+    type: number
+    default: 120
+    range: [10, 400]
+    effect: "spring"
+  - name: damping
+    type: number
+    default: 13
+    range: [1, 40]
+    effect: "low overshoots"
+  - name: frame
+    type: string
+    default: ""
+    effect: "selector: four marks leave to frame the one pointed at or focused"
+  - name: frame-gap
+    type: number
+    default: 14
+    range: [0, 60]
+    unit: "px"
+    effect: "space round it"
+  - name: frame-size
+    type: number
+    default: 26
+    range: [6, 120]
+    unit: "px"
+    effect: "size of those four"
+  - name: frame-colour
+    type: color
+    default: ""
+    effect: "their ink"
+  - name: breathe
+    type: number
+    default: 0
+    range: [0, 20]
+    unit: "px"
+    effect: "idle drift"
 cost: light
 needs: []
 fallbacks:

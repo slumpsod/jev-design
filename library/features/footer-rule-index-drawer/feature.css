@@ -1,91 +1,15 @@
-
-/* library/features/footer-rule-index-drawer/feature.css - one element family: a 7 px rule that grows into a
-   full-height archive panel. Transitions are on bottom/height/max-width/left/right so the growth reads as the
-   rule unfolding rather than a modal appearing. */
-.footer-rule {
-  position: absolute;
-  left: var(--inset, 16px);
-  right: var(--inset, 16px);
-  bottom: var(--rule-lift, 0px);
-  height: var(--rule-hit, 40px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  z-index: 30;
-}
-.footer-rule::after {                    /* the visible rule itself, centred in the hit area */
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc((var(--rule-hit, 40px) - var(--rule-h, 7px)) / 2);
-  height: var(--rule-h, 7px);
-  width: var(--rule-w, 100%);
-  margin: 0 auto;
-  background: var(--rule-c, #000);
-  transition: height var(--open, .4s) cubic-bezier(.7,0,.3,1), opacity .2s linear;
-}
-.footer-rule:focus-visible { outline: 2px solid var(--rule-c, #000); outline-offset: 4px; }
-.footer-rule-hidden { visibility: hidden; }
-
-.footer-index-panel {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: var(--panel-w, 660px);
-  height: 100%;
-  z-index: 32;
-  margin: 0;
-  padding: 24px 28px;
-  background: var(--panel-bg, var(--field, #cbcbcb));
-  color: var(--ink, #000);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform var(--open, .4s) cubic-bezier(.7,0,.3,1);
-}
-.footer-index-panel[data-side="right"] { left: auto; right: 0; transform-origin: right center; }
-.footer-index-panel[data-side="centre"] { left: 50%; transform-origin: center center; margin-left: calc(var(--panel-w, 660px) / -2); }
-.footer-index-panel[data-height="inset"] { height: auto; top: 24px; }
-.footer-index-panel[data-height="capped"] { height: min(100%, 620px); }
-.footer-index-panel.open { transform: scaleX(1); }
-.footer-index-panel[data-inset="dim"] { box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--field, #cbcbcb) 72%, transparent); }
-
-.footer-index-list { list-style: none; margin: 0; padding: 0; opacity: 0; transition: opacity .3s linear var(--delay, .15s); }
-.footer-index-panel.open .footer-index-list { opacity: 1; }
-.footer-index-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 12px;
-  align-items: baseline;
-  padding: 10px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink, #000) 18%, transparent);
-}
-.footer-index-dot {
-  width: var(--dot-size, 4px);
-  height: var(--dot-size, 4px);
-  border-radius: 50%;
-  background: var(--dot, #d74848);
-  animation: footer-index-blink var(--blink, 1.2s) steps(2, end) infinite;
-}
-@keyframes footer-index-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .25; } }
-.footer-index-title { font-weight: 500; }
-.footer-index-meta { opacity: .72; font-size: .9em; }
-.footer-index-close {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  min-width: 44px;
-  min-height: 30px;
-  padding: 8px 12px;
-  border: 1px solid var(--ink, #000);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-}
-.footer-index-close:focus-visible { outline: 2px solid var(--ink, #000); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  .footer-index-panel, .footer-index-list, .footer-index-dot, .footer-rule::after { transition: none; animation: none; }
-}
+/* library/features/footer-rule-index-drawer/feature.css - a rule that stands up into an index. */
+.footer-rule { position: absolute; left: var(--inset); right: var(--inset); bottom: var(--rule-lift); height: var(--rule-hit); margin: 0; padding: 0; border: 0; background: none; cursor: pointer; z-index: 30; -webkit-tap-highlight-color: transparent; }
+.footer-rule::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--rule-w); height: var(--rule-h); translate: -50% -50%; background: var(--rule-c); transition: height .35s cubic-bezier(.2, 1.4, .4, 1); } .footer-rule:is(:hover, :focus-visible)::after { height: calc(var(--rule-h) + var(--rule-grow)); } .footer-rule:focus-visible { outline: 2px solid var(--rule-c); outline-offset: 2px; }
+.footer-index-veil { position: absolute; inset: 0; z-index: 31; background: var(--fri-dimc); opacity: 0; pointer-events: none; transition: opacity .5s; } .footer-index-open > .footer-index-veil { opacity: var(--fri-dim); pointer-events: auto; }
+.footer-index-panel { position: absolute; bottom: 0; right: 0; width: min(var(--panel-w), 100%); height: 100%; z-index: 32; background: var(--fri-bg); color: var(--fri-ink); display: flex; flex-direction: column; padding: 18px clamp(16px, 2vw, 30px) 24px; box-sizing: border-box; } .footer-index-panel[hidden] { display: none; }
+.footer-index-panel[data-side="left"] { left: 0; right: auto; } .footer-index-panel[data-side="centre"] { left: 50%; right: auto; translate: -50% 0; } .footer-index-panel[data-height="inset"] { height: calc(100% - 2 * var(--inset)); bottom: var(--inset); margin: 0 var(--inset); } .footer-index-panel[data-height="capped"] { height: min(100%, 620px); }
+.footer-index-close { align-self: flex-end; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; transition: rotate .25s; } .footer-index-close svg { width: 22px; } .footer-index-close:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.footer-index-list { list-style: none; margin: auto 0 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.footer-index-row { border-top: 1px solid color-mix(in srgb, currentColor 34%, transparent); opacity: 0; translate: 0 18px; transition: opacity .2s, translate .2s; position: relative; } .open .footer-index-row { opacity: 1; translate: 0; transition: opacity .5s calc(var(--fri-delay) + var(--i) * var(--fri-stag)), translate .8s cubic-bezier(.16, 1, .3, 1) calc(var(--fri-delay) + var(--i) * var(--fri-stag)); }
+.footer-index-hit { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 16px; padding: .38em 10px .46em; font-size: var(--fri-row); line-height: 1.1; cursor: pointer; transition: background .2s, color .2s, padding .4s cubic-bezier(.16, 1, .3, 1); }
+.footer-index-dot { width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: var(--dot); align-self: center; } [data-blink] .footer-index-dot { animation: fri-blink var(--blink) steps(2, jump-none) infinite; } @keyframes fri-blink { to { opacity: .15; } }
+.footer-index-meta { font-size: max(15px, .62em); opacity: .72; }
+[data-hover="invert"] .footer-index-hit:is(:hover, :focus-visible) { background: var(--fri-ink); color: var(--fri-bg); } [data-hover="shift"] .footer-index-hit:is(:hover, :focus-visible) { padding-left: 34px; } .footer-index-hit:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (max-width: 700px) { .footer-index-panel { width: 100%; } .footer-index-hit { grid-template-columns: auto 1fr; padding-top: .6em; padding-bottom: .6em; } .footer-index-meta { grid-column: 2; } }
+@media (prefers-reduced-motion: reduce) { .footer-index-row, .open .footer-index-row { transition: none; translate: none; } .footer-index-dot { animation: none !important; } }

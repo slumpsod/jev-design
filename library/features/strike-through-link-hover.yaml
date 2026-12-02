@@ -20,9 +20,9 @@ how: |
 knobs:
   - name: mark
     type: enum
-    options: [strike-through, underline, colour-swap, none]
-    default: strike-through
-    effect: what hovering a link does
+    options: ["strike-through", "underline", "double", "highlight", "scribble", "none"]
+    default: "strike-through"
+    effect: "the mark; it follows the words over every row they take"
   - name: thickness
     type: number
     default: 0.06
@@ -40,7 +40,7 @@ knobs:
   - name: also-on-current
     type: bool
     default: true
-    effect: the active section uses the same mark so state is visible without a pointer
+    effect: "the current page keeps it"
   - name: button-alpha-steps
     type: string
     default: "filed-row 0.05 to 0.10, close button 0.08 to 0.16, pill 0.10"
@@ -51,10 +51,6 @@ knobs:
     range: [0.05, 0.4]
     unit: seconds
     effect: how fast the fill lifts
-  - name: focus-outline
-    type: string
-    default: "2px solid ink, offset 2-4px, radius 4px or 999px on pills"
-    effect: keyboard focus stays a ring, never a strike
   - name: tap-highlight
     type: bool
     default: true
@@ -62,7 +58,39 @@ knobs:
   - name: hover-persist
     type: bool
     default: false
-    effect: if true the strike stays after a tap, which is how touch users can see state
+    effect: "stays until pressed"
+  - name: position
+    type: number
+    default: 0.54
+    range: [0.1, 1]
+    effect: "height of the strike in the line"
+  - name: time
+    type: number
+    default: 0.32
+    range: [0.05, 3]
+    unit: "s"
+    effect: "to draw it"
+  - name: exit
+    type: enum
+    options: ["through", "retract", "fade"]
+    default: "through"
+    effect: "how it leaves"
+  - name: overshoot
+    type: number
+    default: 0.06
+    range: [0, 1]
+    unit: "em"
+    effect: "runs past the word"
+  - name: wobble
+    type: number
+    default: 0.5
+    range: [0, 2]
+    effect: "shake of the scribble"
+  - name: fade-text
+    type: number
+    default: 1
+    range: [0.1, 1]
+    effect: "strength of struck words"
 needs: []
 cost: light
 fallbacks:
@@ -71,4 +99,4 @@ fallbacks:
   no_webgl: unaffected
 seen_in: [found]
 related: [lowercase-nav-strip, object-card-modal, blend-difference-row-wipe]
-status: described
+status: demo
