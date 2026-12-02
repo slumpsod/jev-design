@@ -21,7 +21,10 @@ export const defaults = {
   "ribbon-half-width": 1.55,         // world units each side of the path
   "frame-images": [],                // one image per project, printed in order
   "frame-length": 2.6,               // world units of tape per printed frame (the arc-length uv divisor)
-  "frame-style": "card",             // card (paper margin + caption row) | film (perforated edges)
+  "frame-style": "card",             // card (paper margin + caption row) | film (perforated edges) | proof (each
+                                     //   frame a designed printed page: poster, colour split, contact sheet, cover)
+  "frame-titles": [],                // proof: one short title per frame (falls back to "Proof 01"...)
+  "frame-palette": ["#e8b21c", "#1f4fd1", "#d8432f", "#141414", "#e9e3d6"],   // proof: the inks the pages are set in
   "frame-caption": true,             // index number + micro label on each frame
   "curve-type": "centripetal",       // centripetal | catmullrom | chordal
   "curve-tension": 0.5,
@@ -214,6 +217,62 @@ export async function mount(root, knobs = {}) {
   let images = [], tile = null, frameIndex = 0, sideMult = 1;
   const tainted = (c) => { try { c.getContext("2d").getImageData(0, 0, 1, 1); return false; } catch (e) { return true; } };
 
+  // proof pages: each frame is set like a printed sheet, so the tape reads as a run of real work, not a photo strip.
+  // Four layouts cycle (poster, colour split, contact sheet, cover); inks come from frame-palette.
+  const cover = (x, im, dx, dy, dw, dh, fx = 0.5, fy = 0.5) => {
+    if (!(im && im.complete && im.naturalWidth)) { x.fillStyle = "#cfccc4"; x.fillRect(dx, dy, dw, dh); return; }
+    const s = Math.max(dw / im.naturalWidth, dh / im.naturalHeight), sw = dw / s, sh = dh / s;
+    x.drawImage(im, (im.naturalWidth - sw) * fx, (im.naturalHeight - sh) * fy, sw, sh, dx, dy, dw, dh);
+  };
+  function proofPage(x, i, n, ox, W, H, im) {
+    const pal = k["frame-palette"] && k["frame-palette"].length ? k["frame-palette"] : ["#141414"];
+    const ink = pal[i % pal.length], dark = (c) => { const v = parseInt(c.slice(1), 16);
+      return (0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255)) < 140; };
+    const title = (k["frame-titles"] || [])[i] || `Proof ${String(i + 1).padStart(2, "0")}`;
+    const m = Math.round(H * 0.06), num = String(i + 1).padStart(2, "0");
+    const sans = '"Public Sans", "Inter", system-ui, sans-serif', mono = 'ui-monospace, "IBM Plex Mono", monospace';
+    const fs = Math.max(10, Math.round(H * 0.04));
+    x.save(); x.beginPath(); x.rect(ox, 0, W, H); x.clip();
+    x.fillStyle = "#f4f3ef"; x.fillRect(ox, 0, W, H);
+    const layout = i % 4;
+    x.textBaseline = "alphabetic";
+    if (layout === 0) {                                   // poster: photo bleeds the top, the title set big below
+      cover(x, im, ox + m, m, W - m * 2, H * 0.62);
+      x.fillStyle = "#151515"; x.font = `700 ${Math.round(H * 0.13)}px ${sans}`;
+      x.fillText(title.toUpperCase(), ox + m, H * 0.62 + m + H * 0.13, W - m * 2);
+      x.fillStyle = ink; x.fillRect(ox + m, H - m - H * 0.05, H * 0.05, H * 0.05);
+    } else if (layout === 1) {                            // colour split: an ink field, the photo on the right half
+      x.fillStyle = ink; x.fillRect(ox, 0, W * 0.5, H);
+      cover(x, im, ox + W * 0.5, 0, W * 0.5, H);
+      x.fillStyle = dark(ink) ? "#f4f3ef" : "#151515";
+      x.font = `600 ${Math.round(H * 0.085)}px ${sans}`;
+      const words = title.split(" ");
+      words.forEach((w, j) => x.fillText(w, ox + m, m + H * 0.09 * (j + 1), W * 0.5 - m * 2));
+      x.font = `500 ${fs}px ${mono}`; x.fillText(`Nº ${num}`, ox + m, H - m);
+    } else if (layout === 2) {                            // contact sheet: three crops of the same shot, a loupe ring
+      const cw = (W - m * 4) / 3, ch = H * 0.58;
+      for (let c = 0; c < 3; c++) cover(x, im, ox + m + c * (cw + m), m * 1.6, cw, ch, 0.2 + c * 0.3, 0.5);
+      x.strokeStyle = ink; x.lineWidth = Math.max(2, H * 0.012);
+      x.beginPath(); x.arc(ox + m + cw * 1.5 + m, m * 1.6 + ch / 2, ch * 0.36, 0, Math.PI * 2); x.stroke();
+      x.fillStyle = "#151515"; x.font = `600 ${Math.round(H * 0.07)}px ${sans}`;
+      x.fillText(title, ox + m, H - m * 1.6, W - m * 2);
+    } else {                                              // cover: full-bleed photo, a white band with the title
+      cover(x, im, ox, 0, W, H);
+      x.fillStyle = "rgba(244,243,239,.94)"; x.fillRect(ox + m, H - m - H * 0.22, W * 0.62, H * 0.22);
+      x.fillStyle = "#151515"; x.font = `700 ${Math.round(H * 0.075)}px ${sans}`;
+      x.fillText(title, ox + m * 1.6, H - m - H * 0.09, W * 0.62 - m * 1.2);
+      x.fillStyle = ink; x.fillRect(ox + m * 1.6, H - m - H * 0.055, W * 0.14, Math.max(2, H * 0.012));
+    }
+    // the registration row every proof carries: number, a crop tick, the run count
+    x.fillStyle = layout === 1 && dark(ink) ? "rgba(244,243,239,.7)" : "rgba(20,20,20,.55)";
+    x.font = `500 ${fs}px ${mono}`; x.textAlign = "right";
+    x.fillText(`${num} / ${String(n).padStart(2, "0")}`, ox + W - m, layout === 0 ? H - m : m + fs);
+    x.textAlign = "left";
+    x.restore();
+    // a hairline between sheets, like a cut mark
+    x.fillStyle = "rgba(20,20,20,.18)"; x.fillRect(ox, 0, 1, H);
+  }
+
   function buildTile() {            // one cell per frame; width runs along the tape, height across it
     const n = Math.max(1, images.length), W = Math.min(640, Math.floor(8192 / n));
     const H = Math.round(W * (k["ribbon-half-width"] * 2) / k["frame-length"]);
@@ -223,6 +282,7 @@ export async function mount(root, knobs = {}) {
     x.fillStyle = film ? "#151515" : "#f4f3ef"; x.fillRect(0, 0, g.width, g.height);
     for (let i = 0; i < n; i++) {
       const ox = i * W, im = images[i];
+      if (k["frame-style"] === "proof") { proofPage(x, i, n, ox, W, g.height, im); continue; }
       const pad = film ? g.height * 0.11 : g.height * 0.07, gutter = film ? 10 : 18;
       const capH = film || !k["frame-caption"] ? 0 : g.height * 0.13;
       const iw = W - gutter * 2, ih = g.height - pad * 2 - capH;
@@ -564,7 +624,7 @@ export async function mount(root, knobs = {}) {
       Object.assign(k, next);
       if ("head-scale" in next) sizeRoll();
       if ("frame-images" in next) setImages(next["frame-images"]);
-      else if (["frame-style", "frame-caption", "ribbon-half-width", "frame-length"].some(n => n in next) && images.length) setImages(images.map(i => i.src));
+      else if (["frame-style", "frame-caption", "ribbon-half-width", "frame-length", "frame-titles", "frame-palette"].some(n => n in next) && images.length) setImages(images.map(i => i.src));
       if (["camera-pitch", "camera-fov", "world-height"].some(n => n in next)) { view.pitch = k["camera-pitch"] * Math.PI / 180; resize(); }
       if ("roll-model" in next || "roll-tint" in next) loadRoll();
     },

@@ -46,7 +46,9 @@ knobs:
   - {name: ribbon-half-width, type: number, default: 1.55, range: [0.5, 4], unit: world units, effect: "the strip is built this far either side of the path"}
   - {name: frame-images, type: image-list, default: one image per project, effect: "printed in order along the tape; these frames are the page's colour"}
   - {name: frame-length, type: number, default: 2.6, range: [0.8, 6], unit: world units of tape per frame, effect: "arc-length uv divisor; short frames march more of them down the same tape"}
-  - {name: frame-style, type: enum, options: [card, film], default: card, effect: "card: paper margin with a caption row under each picture; film: dark stock with perforations"}
+  - {name: frame-style, type: enum, options: [card, film, proof], default: card, effect: "card: paper margin with a caption row under each picture; film: dark stock with perforations; proof: every frame set as a printed page from its photo (poster, colour split, contact sheet, cover in turn)"}
+  - {name: frame-titles, type: string-list, default: [], effect: "proof: one short title per frame, set on the page (falls back to Proof 01...)"}
+  - {name: frame-palette, type: colour-list, default: ["#e8b21c", "#1f4fd1", "#d8432f", "#141414", "#e9e3d6"], effect: "proof: the inks the pages are set in, one per frame in turn"}
   - {name: frame-caption, type: bool, default: true, effect: "index number and a micro label on each frame"}
   - {name: curve-type, type: enum, options: [centripetal, catmullrom, chordal], default: centripetal, effect: "centripetal stops the tape self-looping on slow strokes, the studied choice"}
   - {name: curve-tension, type: number, default: 0.5, range: [0.1, 1], effect: "slack while the path is live; rewinding raises it to 0.8"}

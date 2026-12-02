@@ -115,16 +115,26 @@ async function boot() {
   await marks.mount(field, CONFIG.marks);
 
   // 4. the hero: thirteen printed frames riding a tape the pointer (and the wheel) draws
-  const [pics, more] = await Promise.all([
-    photos({ n: 7, category: "tech", tone: "mid", w: 640, h: 440, seed: 11 }),
-    photos({ n: 6, category: "architecture", tone: "mid", w: 640, h: 440, seed: 5 }),
+  // varied subjects, so the run reads as thirteen different jobs: objects, faces, food, rooms, buildings
+  const sets = await Promise.all([
+    photos({ n: 3, category: "object", w: 720, h: 520, seed: 11 }),
+    photos({ n: 3, category: "portrait", w: 720, h: 520, seed: 4 }),
+    photos({ n: 2, category: "food", w: 720, h: 520, seed: 7 }),
+    photos({ n: 3, category: "interior", w: 720, h: 520, seed: 3 }),
+    photos({ n: 2, category: "architecture", w: 720, h: 520, seed: 5 }),
   ]);
-  const frames = [...pics, ...more].map(p => p.src).filter((s, i, a) => a.indexOf(s) === i);
+  const order = [0, 1, 3, 2, 4, 0, 1, 3, 2, 4, 0, 1, 3];       // interleave the sets so no two neighbours match
+  const used = sets.map(() => 0);
+  const frames = order.map(si => sets[si][used[si]++ % sets[si].length].src);
+  const thumb = document.querySelector(".callout-thumb");
+  if (thumb) thumb.src = sets[3][0].src;
 
   let stats = { points: 0, fps: 0, drawing: false, rewinding: false, orbiting: false };
   const rb = await ribbon.mount(heroEl, {
     ...CONFIG.ribbon,
     "frame-images": frames,
+    "frame-style": "proof",
+    "frame-titles": ENTRIES.map(e => e.title.replace(/ \d+$/, "")),
     "mode": light ? "pre-drawn" : "live",
     "sample-count": light ? 48 : CONFIG.ribbon["sample-count"],
     "cast-shadow": light ? false : CONFIG.ribbon["cast-shadow"],
