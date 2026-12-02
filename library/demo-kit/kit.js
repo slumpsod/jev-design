@@ -141,7 +141,7 @@ export const MODELS = {
 // made by tools/render_cutouts.py). Pick by tag; deterministic for a seed. -> [{ src, id, name, tags, w, h, source }]
 //   const [laptop] = await cutouts({ tags: ["laptop"] });
 let _cutouts;
-export async function cutouts({ n = 6, tags = [], ids = [], seed = 1 } = {}) {
+export async function cutouts({ ids = [], n = ids.length || 6, tags = [], seed = 1 } = {}) {
   if (!_cutouts) {
     try { _cutouts = await (await fetch(new URL("../assets/cutouts/manifest.json", import.meta.url))).json(); }
     catch { _cutouts = []; }
