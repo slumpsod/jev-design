@@ -27,6 +27,25 @@ how: |
   flat colour - so an inactive scene never shows a black rectangle. Pause the loop
   entirely when the tab is hidden, and optionally show a small frame-rate badge while
   developing.
+  A second park trigger is worth having on a chaptered page - bounds are not always the
+  right question. When the page knows which chapter is current, a named chapter (for
+  instance the light editorial one whose hero is no longer on screen) can park the loop
+  outright: draw one final frame, clear, and return without touching the renderer until
+  the chapter changes again, at which point a resume call restarts the loop and a dispose
+  call can free the scene that just left. This is the difference between "off screen, so
+  do not draw" and "the design has deliberately stopped needing me", and it is what keeps
+  a CPU-side particle simulation from running under an opaque panel (see inner-scroller-chapters
+  for the scroller that reports the current chapter).
+  A reveal that plays once is the extreme case of the same gate. The layer's observer
+  starts a single tween of the shader's progress uniform, the render call happens inside
+  that tween's update callback, and the loop is cancelled the moment the tween completes -
+  so the GPU is idle for as long as the reader is anywhere else on the page, and again
+  once the picture is fully in. The studied page takes this one step further and does not
+  create the canvas at all until the layer enters view, which is why a first-screen capture
+  of it shows empty dark stage rather than a half-drawn reveal: a poster colour for the
+  layer is not decoration, it is what makes an honest start look deliberate. A gate can
+  also run with no scroll library at all - IntersectionObserver in and out, a flag per
+  scene - and everything downstream reads the flag instead of the scrollbar.
 knobs:
   - name: pad-viewport
     type: number
@@ -85,6 +104,45 @@ knobs:
     type: bool
     default: true
     effect: share section anchors with the palette scrub so colour handoffs and scene handoffs land on the same scroll position
+  - name: park-by-chapter
+    type: enum
+    options: [offscreen-only, named-chapters, both]
+    default: offscreen-only
+    effect: park scenes by viewport bounds, by the name of the current chapter, or by either; named-chapters is how a page parks a hero whose panel is now opaque over it
+  - name: parked-chapters
+    type: string
+    default: a list of chapter names whose arrival parks every scene (the light editorial chapter is the usual one)
+    effect: which chapter names switch the renderer off entirely
+  - name: park-draws-once
+    type: bool
+    default: true
+    effect: a parked chapter paints exactly one frame and then waits, so a hidden scene leaves a still rather than a blank
+  - name: create-on-visible
+    type: bool
+    default: false
+    effect: do not build the renderer until the layer first enters the viewport; cheaper start, and it explains an empty hero in a first-screen capture
+  - name: idle-on-tween-complete
+    type: bool
+    default: false
+    effect: cancel the loop the instant the driving tween ends, even while the layer is still on screen, leaving its last frame as the image
+  - name: observer-only-mode
+    type: enum
+    options: [scroll-trigger, intersection-observer-only]
+    default: scroll-trigger
+    effect: gate with an IntersectionObserver alone, needing no scroll library and no eased position
+  - name: single-pass
+    type: bool
+    default: false
+    effect: mark a layer done after its first play so it never re-enters the loop, which is what a one-shot reveal needs
+    effect: draw one last frame and clear when parking, so the parked state leaves a correct picture instead of a frozen animation
+  - name: resume-on-chapter-change
+    type: bool
+    default: true
+    effect: restart the loop when the chapter changes rather than waiting for the next intersection event
+  - name: dispose-departed-scene
+    type: bool
+    default: false
+    effect: free the geometry and textures of a scene whose chapter has been visited and left; saves memory, costs a rebuild on a scroll back
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
@@ -92,6 +150,6 @@ fallbacks:
   reduced_motion: keep the gate (it is a cost feature, not an animation feature), but drop the sticky hero's held frames and let scenes show their poster stills
   touch: unchanged, since the gate follows the scrollbar; reduce pad-viewport and frame-throttle on phones, where one full-screen scene at a time is usually all that fits
   no_webgl: the gate survives as an IntersectionObserver that turns features on and off; without a renderer it simply saves DOM work instead of GPU work
-seen_in: [landonorris]
-related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub, pointer-fluid-wake-reveal, scroll-scrub-model-morph]
+seen_in: [landonorris, newmix, heatbureau]
+related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub, pointer-fluid-wake-reveal, scroll-scrub-model-morph, inner-scroller-chapters, drag-mix-point-cloud, blob-reveal, sticky-stage-slide-over]
 status: described

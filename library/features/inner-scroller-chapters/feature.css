@@ -1,0 +1,22 @@
+/* library/features/inner-scroller-chapters/feature.css
+   Two layers: the pinned bar sits above a fixed scrollbox, and every chapter is a screen that sticks
+   while the box moves. The page's own type and colours live outside this file. */
+.inner-scroller-chapters-box { position: fixed; left: 0; right: 0; bottom: 0;
+  top: var(--inset-top, 72px); overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior-y: contain; scrollbar-width: none; z-index: 1; }
+.inner-scroller-chapters-box::-webkit-scrollbar { width: 0; height: 0; }
+.inner-scroller-chapters-chapter { position: sticky; top: 0;
+  height: calc(100dvh - var(--inset-top, 72px)); min-height: calc(100dvh - var(--inset-top, 72px));
+  display: grid; place-items: center; }
+.inner-scroller-chapters-stage { width: 100%; height: 100%; will-change: transform; }
+.inner-scroller-chapters-chevron { position: fixed; left: 50%; transform: translateX(-50%); z-index: 40;
+  bottom: max(8px, env(safe-area-inset-bottom)); width: var(--hit, 56px); height: var(--hit, 56px);
+  padding: 0; border: 0; background: transparent; color: var(--line, #8e8e8e); cursor: pointer;
+  touch-action: pan-y; display: grid; place-items: center; }
+.inner-scroller-chapters-chevron svg { width: 22px; height: 16px; }
+.inner-scroller-chapters-chevron:hover { color: var(--ink, #fff); }
+.inner-scroller-chapters-chevron:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 3px; }
+.inner-scroller-chapters-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 1024px) { .inner-scroller-chapters-box { top: max(var(--inset-top, 72px), 80px); } }
+@media (max-width: 700px) { .inner-scroller-chapters-chapter { height: auto; min-height: calc(100dvh - 64px); } }
+@media (prefers-reduced-motion: reduce) { .inner-scroller-chapters-stage { will-change: auto; } }

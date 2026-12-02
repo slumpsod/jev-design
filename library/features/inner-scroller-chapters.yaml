@@ -1,0 +1,174 @@
+id: inner-scroller-chapters
+name: Inner-scroller chapters
+category: scroll
+slots: [scroll, section-reveal, page-transition]
+trigger: scroll
+what: >-
+  The document is exactly one screen tall and never scrolls. The content lives in its own
+  scrollable box beneath the pinned bar, and the page moves in discrete chapters - a
+  sticky full-screen hero wipes open with a clip-path inset, the next panel rises into
+  place, and the wheel or a chevron at the bottom edge (which is also a button) steps to
+  the next chapter. Scroll back and the same move plays in reverse, so a long site reads
+  as a set of staged screens rather than one tall page, and the header never leaves.
+how: |
+  Two layers, and the scroll belongs to the inner one. Outer document sized to
+  100dvh with overscroll-behavior contain so the page itself can never scroll; a
+  fixed scrollport element inset left, right and bottom and below the pinned bar
+  (top 72px, 80px at desktop), overflow-y auto, scrollbar hidden, and deliberately
+  visibility hidden until the first handoff has run, so nothing peeks out from under
+  the hero during load. Feed the wheel and touch deltas into a wheel/touch emitter
+  (the "virtual scroll" pattern: a small class that owns its own target position and
+  emits deltas) instead of letting the browser scroll the document; translate the
+  inner box by the emitted amount, or let a smooth-scroll instance drive that box
+  rather than the document. A sticky hero layer of 100dvh sits above the scrollport
+  with a clip-path inset(0 x% 0 0%) whose inset edge is tweened - the hero stays
+  pinned to the top while the content moves under it, and the inset is what uncovers
+  the next chapter without any cross-fade. When a boundary is crossed, run one
+  timeline - incoming panel from yPercent 100 to 0 with a power-out ease - and expose
+  that timeline's ratio so the hero's morph, colour sync and offsets can be written
+  from it (hand the ratio to shared-progress-colour-sync and glyph-cloud-morph-scrub).
+  Guard the handoff with a busy flag so an interrupted timeline is not re-triggered
+  mid-flight, and reverse the same timeline if the wheel flips direction before it
+  finishes. Put a small chevron at the bottom centre, touch-action pan-y so a vertical
+  drag still scrolls the box, and make it a real control: click or tap jumps to the
+  next chapter, and it is the affordance that tells visitors the page continues. On
+  chapter change, tell the heavy scenes which one is current so scenes that are not
+  current can park their loops. Deep-link each chapter (a hash or a query per chapter)
+  and set keyboard paths - arrow keys and PageDown mapped to the same step function as
+  the chevron - because a box with a hidden scrollbar is otherwise unreachable.
+knobs:
+  - name: chapter-count
+    type: number
+    default: 5
+    range: [2, 12]
+    effect: how many staged screens the page holds; each chapter is at least one viewport of content
+  - name: scroller-inset-top
+    type: number
+    default: 72
+    range: [40, 140]
+    unit: px
+    effect: how far below the pinned bar the scrollport starts, so the bar never covers a line of copy
+  - name: chapter-fit
+    type: enum
+    options: [one-viewport, taller-than-viewport, per-chapter]
+    default: one-viewport
+    effect: whether each chapter is exactly a screen or can run past it (then the box scrolls freely inside a chapter and snaps only at boundaries)
+  - name: handoff-duration
+    type: number
+    default: 0.9
+    range: [0.3, 2.5]
+    unit: seconds
+    effect: length of the chapter change; long feels like a scene change, short feels like a snap
+  - name: handoff-easing
+    type: enum
+    options: [power3.out, expo.out, power2.inOut, "cubic-bezier(.16,1,.3,1)"]
+    default: power3.out
+    effect: a fast rise that settles is what makes the panel feel placed rather than pushed
+  - name: panel-enter
+    type: enum
+    options: [slide-up, fade-only, wipe-in, scale-up]
+    default: slide-up
+    effect: how the incoming chapter arrives (yPercent 100 to 0 is the studied case)
+  - name: hero-wipe
+    type: enum
+    options: [wipe-from-left, wipe-from-bottom, iris, none]
+    default: wipe-from-left
+    effect: how the sticky hero gives the first chapter away - its clip edge eaten from the left
+      edge travelling right (wipe-from-left), from the bottom edge travelling up (wipe-from-bottom),
+      an inset iris (iris) - or none, where the hero simply stops being drawn
+  - name: hero-wipe-edge
+    type: number
+    default: 60
+    range: [0, 100]
+    unit: percent
+    effect: the share of the edge distance covered in step one, so the wipe leads and the last
+      30% of the progress closes the rest; 100 is a linear edge, 0 leaves it until the end
+  - name: wheel-sensitivity
+    type: number
+    default: 1
+    range: [0.3, 3]
+    effect: how many wheel notches it takes to cross a boundary, which is the feel of the whole page
+  - name: chevron-affordance
+    type: bool
+    default: true
+    effect: the bottom-centre double chevron that says the page continues; it is furniture and control at once
+  - name: chevron-hit-area
+    type: number
+    default: 56
+    range: [24, 120]
+    unit: px
+    effect: the invisible button around the chevron, since a 14px glyph is not a tap target
+  - name: chevron-position
+    type: string
+    default: bottom-centre, above the safe-area inset
+    effect: where the step control sits; a bottom-right corner keeps it clear of a centred hero
+  - name: busy-lock
+    type: bool
+    default: true
+    effect: ignore new boundary requests while a handoff is running; without it a fast wheel skips chapters or double-stacks timelines
+  - name: reverse-on-up
+    type: bool
+    default: true
+    effect: scrolling back plays the same timeline backwards instead of cutting
+  - name: step-keys
+    type: string
+    default: [ArrowDown/PageDown next, ArrowUp/PageUp previous, Enter on the focused chevron]
+    effect: keyboard routes for a scroller whose scrollbar is hidden
+  - name: deep-link
+    type: bool
+    default: true
+    effect: a hash or query per chapter so a shared URL can open a page already at chapter 3
+  - name: announce-chapter
+    type: bool
+    default: true
+    effect: an aria-live line naming the chapter on change, plus focus order kept inside the visible chapter only
+  - name: hide-until-ready
+    type: bool
+    default: true
+    effect: start the scrollport visibility hidden and reveal it with the first handoff, so no content flashes under the hero
+  - name: preload-next
+    type: bool
+    default: true
+    effect: fetch the next chapter's images and video before its boundary, since handoffs feel instant only when assets are already there
+  - name: overscroll-contain
+    type: bool
+    default: true
+    effect: stop the inner box from chaining scroll to the document and breaking the pinned bar
+  - name: scrollbar-visible
+    type: bool
+    default: false
+    effect: hide the native scrollbar by design; if a design wants a visible one, it is a deliberate knob, not an accident
+  - name: touch-step
+    type: enum
+    options: [drag-through, tap-chevron, both]
+    default: both
+    effect: on touch, a vertical drag inside the box moves it and the chevron jumps a chapter; both are offered
+  - name: park-other-scenes
+    type: bool
+    default: true
+    effect: tell the render gate which chapter is current so inactive WebGL scenes stop drawing
+  - name: reduced-motion
+    type: enum
+    options: [instant-swap, short-fade, scrub-anyway]
+    default: instant-swap
+    effect: with motion off, chapters change on the same step controls with no travel and no wipe
+  - name: phone-chapter-fit
+    type: enum
+    options: [one-viewport, allow-overflow, condensed-content]
+    default: allow-overflow
+    effect: phones often cannot hold a chapter's content in one screen, so let the box scroll inside a chapter there
+  - name: lenis
+    type: string
+    default: null
+    effect: the page's one Lenis instance (or window.lenis); when it is bound to the scrollbox the box scrolls smoothly and the feature only steps chapters, otherwise a small wheel/touch emitter adapted from lenis (MIT) owns the position
+cost: medium
+needs:
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
+  - {lib: lenis, licence: MIT, use: optional}
+fallbacks:
+  reduced_motion: keep the chapter structure and the step controls, swap chapters instantly (or with a 120ms opacity change); a hidden-scrollbar box still needs its keyboard and chevron routes
+  touch: a vertical drag plus the chevron button carry the page; the wheel emitter is replaced by touch deltas, and hit areas widen to 56px
+  no_webgl: unchanged - this is DOM layout and one clip-path; the hero under the wipe becomes a still image or a text panel
+seen_in: [newmix]
+related: [smooth-scroll-lerp, clip-path-wipe-reveal, shared-progress-colour-sync, scroll-visibility-render-gate, pinned-corner-chrome, low-power-capability-gate]
+status: described

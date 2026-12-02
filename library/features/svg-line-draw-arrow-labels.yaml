@@ -1,0 +1,183 @@
+id: svg-line-draw-arrow-labels
+name: Line-draw with tangent arrowhead and staggered labels
+category: transition
+slots: [section-reveal, media, nav]
+trigger: scroll
+what: >-
+  A hairline connector draws itself between two things on the page - a wordmark down to
+  a photograph, a caption to a diagram - and a small arrowhead rides the tip of the line,
+  always turned along the line's own curve. A handful of one-word labels then rise into
+  place beside it in the order the line reaches them, and a final raster lockup cross-fades
+  over the vector, so the page points at its own content instead of asking the reader to
+  find the next thing.
+how: |
+  One inline SVG, one path, and no SVG marker elements. Measure the path once
+  (getTotalLength), then set stroke-dasharray to a dash of length 0 with a gap far longer
+  than the path (0 and something like 10000), and tween the dash's first value from 0 to
+  the measured length - the visible dash grows and the tail never wraps around, which is
+  why the oversized gap matters. For the arrowhead, place a separate small path (a
+  triangle, a chevron, a dot) at getPointAtLength(progress * length) and rotate it by the
+  tangent: sample two nearby points (a short step back from the tip is usually steadier
+  than two ahead near an endpoint), take angle = atan2(dy, dx) in degrees, and write
+  rotate(angle - 90, x, y) because the head is authored pointing up. Positioning the head
+  in JS instead of using a marker is what lets it turn correctly through corners, sit a
+  few px behind the tip, and be a different size or shape than the stroke. Labels are
+  plain SVG or HTML text starting at opacity 0 and translated down about 12px, tweened
+  up with a stagger of roughly 0.08s in the order the line passes them - if the line
+  curves, order them by path distance rather than by DOM order so the reveal follows the
+  drawing. Finish with a raster or PNG version of the same lockup fading in over the
+  vector at progress near 1, which lets the vector stay hairline-cheap during the move
+  and the final image carry the finishing type. Drive progress from scroll (1:1 scrub,
+  ease none) when the connector belongs to a block the visitor passes, or one timeline
+  on entry when it belongs to a screen they land on; when scrubbing, the head has to
+  walk back along the same samples, so keep the sample cache and reuse it instead of
+  re-measuring per frame. Re-measure only on real resize, and derive the path itself
+  from measured DOM rects if the connector should join two live elements rather than
+  an authored shape.
+knobs:
+  - name: path-source
+    type: enum
+    options: [authored-path, auto-between-elements, vertical-drop, curved-arc, s-bend]
+    default: authored-path
+    effect: whether the connector is drawn by hand in the SVG or generated from the measured rectangles of two elements
+  - name: endpoints-from-dom
+    type: bool
+    default: false
+    effect: when true, the path is rebuilt from two elements' bounding boxes so the line still points correctly after a reflow
+  - name: line-colour
+    type: color
+    default: the muted ink, one step below body ink
+    effect: connectors are furniture; the studied page draws them in mid-grey under black-on-off-white copy
+  - name: line-weight
+    type: number
+    default: 1
+    range: [0.5, 4]
+    unit: px
+    effect: hairline weight keeps the connector quiet; above 2px it competes with the copy
+  - name: line-dash
+    type: enum
+    options: [solid, dashed, dotted]
+    default: dashed
+    effect: the study case is a dashed vertical line; a dashed connector reads as an annotation rather than a border
+  - name: dash-pattern
+    type: string
+    default: "6 6"
+    effect: the dash and gap lengths for the drawn line
+  - name: draw-source
+    type: enum
+    options: [scroll-scrub, timeline-once, hover, load]
+    default: scroll-scrub
+    effect: whether the line is drawn by passing the block or plays once when the block arrives
+  - name: draw-easing
+    type: enum
+    options: [none, power2.out, power1.inOut, power3.inOut]
+    default: none
+    effect: scrubbed draws want a 1-to-1 mapping (ease none) or the line appears to swim under the scrollbar
+  - name: draw-duration
+    type: number
+    default: 1.1
+    range: [0.3, 3]
+    unit: seconds
+    effect: length for the non-scrubbed variants
+  - name: draw-start
+    type: number
+    default: 0.15
+    range: [0, 0.9]
+    effect: where in the block's scroll the drawing begins, so the line starts after the reader's eye has landed
+  - name: draw-end
+    type: number
+    default: 0.85
+    range: [0.1, 1]
+    effect: where it finishes, before the block leaves
+  - name: head-shape
+    type: enum
+    options: [triangle, chevron, dot, square, none]
+    default: chevron
+    effect: the arrowhead riding the tip; none leaves a bare drawn line
+  - name: head-size
+    type: number
+    default: 10
+    range: [4, 32]
+    unit: px
+    effect: the head's size against the line weight; it should look like a pen stroke, not an icon
+  - name: head-lead
+    type: number
+    default: 0
+    range: [-24, 24]
+    unit: px
+    effect: how far ahead of or behind the drawn tip the head sits (negative keeps the point under the line's end)
+  - name: head-steps-behind
+    type: number
+    default: 12
+    range: [1, 60]
+    unit: px
+    effect: the distance back along the path used to compute the tangent angle; larger is steadier through curves
+  - name: head-enters-at
+    type: number
+    default: 0.06
+    range: [0, 0.5]
+    effect: the progress at which the head appears, so a zero-length line does not start with a floating arrowhead
+  - name: labels
+    type: string
+    default: three to six one-word labels, the page's own vocabulary
+    effect: the words that rise beside the line; this is where a design puts its own categories without a menu
+  - name: label-order-by-path
+    type: bool
+    default: true
+    effect: stagger labels by where the line reaches them instead of by markup order
+  - name: label-stagger
+    type: number
+    default: 0.08
+    range: [0, 0.3]
+    unit: seconds
+    effect: gap between label entrances
+  - name: label-rise
+    type: number
+    default: 12
+    range: [0, 40]
+    unit: px
+    effect: how far each label travels up from opacity 0
+  - name: label-type
+    type: string
+    default: 11 to 13px, uppercase, 0.08em tracking, muted ink
+    effect: labels sit under the line as a legend, so they should match the page's detail type, not its display
+  - name: final-raster-crossfade
+    type: bool
+    default: true
+    effect: a PNG or webp version of the same lockup fades in over the finished vector, which is how a cheap vector carries finished artwork
+  - name: final-raster-file
+    type: string
+    default: one webp or png cut of the finished lockup
+    effect: the image that replaces the vector at the end
+  - name: restart-on-reenter
+    type: bool
+    default: true
+    effect: scrubbed connectors un-draw when scrolled back and re-draw going forward
+  - name: cache-length
+    type: bool
+    default: true
+    effect: measure the path once and reuse the sample cache; re-measure only on a real resize
+  - name: corner-behaviour
+    type: enum
+    options: [smooth-round, hard-corner]
+    default: hard-corner
+    effect: whether a connector that turns does so with a radius (head swings cleanly) or a mitred corner
+  - name: phone-path
+    type: string
+    default: an authored shorter path for narrow screens
+    effect: a long vertical connector on desktop often needs to become a short drop or a diagonal on phones
+  - name: aria-treatment
+    type: enum
+    options: [decorative-hidden, labelled-figure]
+    default: decorative-hidden
+    effect: the SVG is decorative when the labels exist as real text elsewhere; otherwise it needs a title and desc
+cost: light
+needs:
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
+fallbacks:
+  reduced_motion: show the connector and arrowhead already drawn at full length with the labels in place; the point of the feature is the pointing, not the drawing
+  touch: unchanged for scrubbed connectors (the tap-driven scroll still scrubs); on tap-only builds prefer timeline-once when the block arrives
+  no_webgl: unaffected - this is one SVG path, its dash attribute and one transform per frame
+seen_in: [newmix]
+related: [scroll-scrubbed-vector-artboard, clip-path-wipe-reveal, keycap-hint-legend, section-palette-scrub, inner-scroller-chapters]
+status: described

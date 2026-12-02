@@ -28,6 +28,27 @@ how: |
   captions never slide under them. Decide an unpin point: either the chrome stays for
   the entire document, or it releases at a scroll fraction and becomes an ordinary
   header.
+  A single bar is the other shape the same idea takes. Instead of four corner blocks,
+  one fixed bar runs the width of the window at a fixed height (72px, 80px at desktop),
+  wordmark at one end and the whole menu plus a locale switch at the other, and the
+  page's scrollport starts below it - the content is inset by the bar height rather than
+  sliding under it, so the bar never has to fight the copy for contrast. Two details
+  make that variant work: the bar is opaque on the page ground, so it reads as a frame
+  edge and not as a floating panel; and the locale switch is a row of short codes (two
+  or three letters each) with a caret, one of them marked as current - switching locale
+  swaps labels and type on the same DOM, so the bar never moves and the visitor keeps
+  their place in the page.
+  The fixture has a centred-menu variant too. One opaque bar across the top carries the
+  wordmark at the left, the whole menu as a row of three or four short uppercase labels
+  centred on the page axis (not on the leftover space, so the wordmark and the far corner
+  balance each other), and instead of a control at the far end a small statement - a
+  year range with a copyright mark. The row keeps `white-space: nowrap` and collapses to
+  wordmark plus statement under about 700 px. On a page whose hero is a sticky stage
+  (see sticky-stage-slide-over) the bar is above every band for the whole document, and
+  the height the page uses for scroll-padding and anchor jumps is measured from it, not
+  typed in - a bar that has to fight the copy for contrast is a bar that was measured
+  wrong. If the wordmark carries a superscript mark, set it in its own span with a
+  smaller size and a raised baseline, and keep it out of the accessible name.
 knobs:
   - name: blocks
     type: string
@@ -59,12 +80,12 @@ knobs:
     default: 44
     range: [20, 120]
     unit: px
+    effect: how loudly the masthead states itself; the studied page keeps it modest and lets the space do the work
   - name: wordmark-tone
     type: enum
     options: [ink, muted]
     default: ink
     effect: whether the pinned mark carries the section ink or sits nearer the ground, as a printed masthead does
-    effect: how loudly the masthead states itself; the studied page keeps it modest and lets the space do the work
   - name: control-pair
     type: enum
     options: [accent-fill-plus-outline, both-outline, single-outline, none]
@@ -123,12 +144,132 @@ knobs:
     range: [0, 320]
     unit: px
     effect: how much empty space each corner reserves, so scrolling copy never runs under the chrome
+  - name: bar-mode
+    type: enum
+    options: [corner-blocks, single-top-bar, single-bottom-bar, top-and-bottom]
+    default: corner-blocks
+    effect: the fixture is either four corner blocks or one full-width bar; the bar is the variant a page with a full menu and a locale switch uses
+  - name: bar-height
+    type: number
+    default: 72
+    range: [40, 140]
+    unit: px
+    effect: the bar's height, which is also how far the content is inset below it; the studied page uses 72 rising to 80 at the desktop breakpoint
+  - name: bar-fill
+    type: enum
+    options: [page-ground-opaque, transparent, blurred-glass, hairline-bottom-rule]
+    default: page-ground-opaque
+    effect: an opaque bar on the page ground reads as a frame edge; glass or transparency lets content pass behind it and costs a contrast decision
+  - name: bar-sides
+    type: string
+    default: wordmark at the left edge, menu and locale switch at the right edge, both inset one gutter
+    effect: what sits at each end of the bar, and the shared gutter that keeps them aligned with the content below
+  - name: nav-items
+    type: number
+    default: 5
+    range: [2, 9]
+    effect: how many menu labels the bar holds before they have to collapse into a list or a hamburger
+  - name: locale-switch
+    type: enum
+    options: [none, inline-codes, chevron-menu, stacked-list]
+    default: none
+    effect: a row of short language codes with the current one marked is the quietest way to admit the page is translated; it must not shuffle the bar when it changes
+  - name: locale-count
+    type: number
+    default: 5
+    range: [2, 8]
+    effect: how many locales are offered; the studied page carries five, written as language classes on the same DOM rather than as separate pages
+  - name: current-locale-mark
+    type: enum
+    options: [full-opacity-among-dimmed, underline, caret-next-to, none]
+    default: full-opacity-among-dimmed
+    effect: how the active locale is shown; dimming the others one step is enough on a monochrome page
+  - name: content-inset-below-bar
+    type: bool
+    default: false
+    effect: when true, the page or its scrollport starts below the bar instead of scrolling under it - the bar then never needs a contrast guard against copy
+  - name: bar-collapse-at
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: at phone widths, whether the menu collapses to a list icon (0 keeps it full); the wordmark and the locale mark stay in both cases
+  - name: chrome-shape
+    type: enum
+    default: corner-blocks
+    options: [corner-blocks, full-width-bar]
+    effect: the bar variant - one opaque full-width bar (wordmark left, whole menu and locale row right) instead of four corner blocks; the studied brand chrome is a bar
+  - name: bar-height
+    type: number
+    default: 72
+    range: [48, 120]
+    unit: px
+    effect: bar height, rising to 80px at the desktop breakpoint; the scrollport's top inset must equal it
+  - name: bar-wordmark
+    type: string
+    default: null
+    effect: the single mark at the bar's left edge (falls back to the wordmark knob's first line)
+  - name: bar-links
+    type: string
+    default: []
+    effect: four or five section labels set sentence case with no pills and no rules; dropped under 700px
+  - name: locale-codes
+    type: string
+    default: []
+    effect: a row of two-or-three-letter language codes as real buttons, the current one at full opacity
+  - name: locale-active
+    type: number
+    default: 0
+    range: [0, 8]
+    effect: which code carries full opacity (the rest sit one step down)
+  - name: bar-invert
+    type: enum
+    default: follow-page
+    options: [follow-page, fixed-dark]
+    effect: whether the bar inverts with the page ground or keeps its own dark plate while the ground flips to off-white (the studied brand bar keeps its plate)
+  - name: bar-link-tone
+    type: enum
+    default: muted
+    options: [muted, ink]
+    effect: whether the menu labels sit one step below the mark or at full ink
+  - name: bar-nav-align
+    type: enum
+    options: [far-end, centred, after-wordmark]
+    default: far-end
+    effect: where the menu sits in the bar; centred makes the bar read as a masthead
+  - name: corner-statement
+    type: string
+    default: "a year range with a copyright mark, or one short status line"
+    effect: the small statement pinned at the far end of the bar, opposite the wordmark
+  - name: bar-over-content
+    type: enum
+    options: [inset-below, slide-under]
+    default: inset-below
+    effect: either the page starts below the bar, or content passes under a bar pinned above every section - the studied page is the second, over a sticky stage
+  - name: menu-label-case
+    type: enum
+    options: [uppercase, lowercase, sentence-case]
+    default: uppercase
+    effect: the case of the bar's menu labels; uppercase at 12-14px with negative tracking reads as printed chrome
+  - name: menu-collapse-below
+    type: number
+    default: 700
+    range: [420, 1100]
+    unit: px
+    effect: the width under which the menu row is dropped and only the wordmark and the statement survive
+  - name: trademark-mark
+    type: bool
+    default: false
+    effect: a superscript mark after the wordmark, in its own raised span and out of the accessible name
+  - name: measured-bar-height
+    type: bool
+    default: true
+    effect: publish the bar's measured height for scroll-padding, anchor jumps and the content inset instead of hard-coding it
 cost: light
 needs: []
 fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
-seen_in: [landonorris]
-related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend]
+seen_in: [landonorris, newmix, heatbureau]
+related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns]
 status: described

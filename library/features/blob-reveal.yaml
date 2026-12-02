@@ -1,0 +1,192 @@
+id: blob-reveal
+name: Organic blob mask reveal on one WebGL quad
+category: 3d
+slots: [hero-visual, section-reveal, gallery, media]
+trigger: scroll
+what: >-
+  A full-bleed photograph arrives through a hard-edged organic hole rather than a fade: an
+  opening grows from the middle of the frame while several off-centre lobes and a wobbling
+  angular rim push its edge outward, so the picture looks poured in. The edge stays a
+  crisp line, never a soft dissolve, and the reveal stops dead the moment the hole covers
+  the frame.
+how: |
+  One canvas, one quad, one hand-written shader - that is the cheapest way to get an organic
+  mask, and it is what the studied page does. (1) Mount: a WebGLRenderer with alpha true and
+  antialias false (the hard edge means antialiasing buys nothing), pixel ratio clamped to
+  min(device-pixel-ratio, 2), a PerspectiveCamera at fov 35 auto-framed so the plane exactly
+  fills its CSS box (distance = halfHeight / tan(fov/2), widened by the aspect ratio), and
+  one PlaneGeometry sized to the box with 128x128 segments - the subdivision is decorative
+  for a fragment-shader mask, so drop it to 1x1 if you want the smallest possible buffer.
+  (2) Shader uniforms: uProgress, uSize (the box), uImageSize, uTexture, uBlobCount. Fit the
+  texture the way CSS `background-size: cover` does: scale uv by the box-to-image ratio on
+  the axis that leaves no gap and centre it, so the photo never stretches. (3) The maths:
+  radius = pow(uProgress, `grow-exponent`) * half-diagonal, which keeps the opening small
+  for the first third of the tween and reaches the corners right at progress 1. Build the
+  mask as an SDF: one circle at the centre plus `blob-count` circles at angle i * 2PI/n
+  plus a per-blob hash offset, each at `blob-spread` of the half-diagonal and `lobe-size`
+  of the radius. Push each circle's rim with an angular noise sum - treat the angle
+  atan(p.y, p.x) as a coordinate and add sin/cos terms at two or three frequencies (about
+  3, 7, 13), amplitude a fraction of the radius; that is what turns a Venn diagram into a
+  creature. Merge the circles with softMin (the polynomial smooth-min) so the lobes weld
+  instead of showing overlapping rims. Output: a hard `step(mask, 0.0)` mixed into the
+  texture, transparent outside - `mix(vec4(0,0,0,0), texture, edge)`. Nothing is blurred,
+  which is why it reads as a cut rather than a fade. (4) Drive it two ways. Appear mode
+  (studied): an IntersectionObserver on the layer starts a 2 s tween of uProgress from 0 to
+  1 with an ease-out curve, and the rAF loop is cancelled the instant the tween finishes,
+  so the GPU idles the whole time the layer is off screen or already revealed - see
+  scroll-visibility-render-gate. Scrub mode: uProgress tracks the layer's viewport progress
+  and scrolls back up when the reader scrolls back. (5) If the texture fails to load, drop
+  the canvas and let the layer be a plain image block with a short opacity fade; a reveal
+  that never runs should not leave a black rectangle.
+  Two variants worth knowing. Put the same shader on a fixed fullscreen quad with uProgress
+  fed by the pointer and you get a cursor-driven curtain (see pointer-fluid-wake-reveal,
+  which does the liquid version). Put it behind a heading and set the opening to start at
+  the heading's centre so type is revealed before the picture; set `direction` to close and
+  the picture cuts itself out as the section leaves.
+knobs:
+  - name: image-source
+    type: enum
+    options: [layer-image, second-image, video-frame]
+    default: layer-image
+    effect: whether the mask reveals the section's own image (studied), a hidden second picture underneath, or a still from a video
+  - name: blob-count
+    type: number
+    default: 6
+    range: [0, 10]
+    effect: how many lobes ride the rim; 0 is a plain circle, more than 8 starts to read as a flower
+  - name: blob-spread
+    type: number
+    default: 0.42
+    range: [0, 0.95]
+    effect: how far each lobe's centre sits from the middle, as a fraction of the opening radius
+  - name: lobe-size
+    type: number
+    default: 0.5
+    range: [0.1, 0.9]
+    effect: the lobe's own radius as a fraction of the opening; bigger lobes make fewer, blunter arms
+  - name: wobble-amplitude
+    type: number
+    default: 0.16
+    range: [0, 0.5]
+    effect: how far the angular noise pushes the rim in and out, as a fraction of the radius
+  - name: noise-octaves
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: how many angular frequencies are summed; 1 is a lumpy blob, 3 is a torn edge
+  - name: noise-frequencies
+    type: string
+    default: [3, 7, 13]
+    effect: the angular frequencies summed around the rim - low is broad lobes, high is a fine fringe
+  - name: soft-min-blend
+    type: number
+    default: 0.08
+    range: [0, 0.4]
+    effect: how far apart circles weld; 0 gives visible overlapping rims, high gives one fat shape
+  - name: grow-exponent
+    type: number
+    default: 2.5
+    range: [1, 4]
+    effect: radius = pow(progress, this) * half-diagonal; higher hides more of the picture for longer
+  - name: max-radius
+    type: enum
+    options: [half-diagonal, half-width, custom]
+    default: half-diagonal
+    effect: whether the reveal is guaranteed to cover the corners of a wide frame or stops at a round blob
+  - name: edge
+    type: enum
+    options: [hard-step, single-pixel-smooth, soft-falloff]
+    default: hard-step
+    effect: hard step is a cut edge; single-pixel-smooth removes the jaggies on hi-dpi screens; soft falloff turns it into a glow mask
+  - name: seed
+    type: number
+    default: 0
+    range: [0, 999]
+    effect: the hash offset per blob - change it to re-cut the same reveal
+  - name: trigger-mode
+    type: enum
+    options: [appear-once, scroll-scrub, scroll-loop]
+    default: appear-once
+    effect: play once when the layer enters view (studied), scrub with the wheel, or loop on a timer
+  - name: direction
+    type: enum
+    options: [open, close]
+    default: open
+    effect: pour the picture in, or cut it out as the section leaves
+  - name: duration
+    type: number
+    default: 2
+    range: [0.4, 4]
+    unit: seconds
+    effect: the length of the appear tween
+  - name: delay
+    type: number
+    default: 0
+    range: [0, 1.5]
+    unit: seconds
+    effect: wait after the layer enters view, so the reveal does not start half off screen
+  - name: replay
+    type: bool
+    default: false
+    effect: whether the reveal re-runs when the layer re-enters the viewport
+  - name: easing
+    type: enum
+    options: [power2.out, expo.out, "cubic-bezier(.44,0,.56,1)", linear]
+    default: power2.out
+    effect: how the opening accelerates; an ease-out with a high grow-exponent is a slow, deliberate pour
+  - name: plane-segments
+    type: number
+    default: 128
+    range: [1, 256]
+    effect: quad subdivision; 1 is enough for a fragment-shader mask, raise it only if you add vertex displacement
+  - name: fov
+    type: number
+    default: 35
+    range: [10, 90]
+    unit: deg
+    effect: the auto-framing camera angle - keep it narrow so the quad's edges land exactly on the CSS box
+  - name: pixel-ratio-cap
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: the ceiling on device pixel ratio; full-bleed shader work on a phone is where this pays
+  - name: idle-when-complete
+    type: bool
+    default: true
+    effect: stop the render loop the moment the tween ends; the canvas keeps its last frame
+  - name: poster-until-visible
+    type: bool
+    default: true
+    effect: show the flat page colour (or the revealed still) before the canvas exists, so an off-screen layer never flashes empty
+  - name: texture-fit
+    type: enum
+    options: [cover, contain, stretch]
+    default: cover
+    effect: the UV fit inside the quad
+  - name: grain-overlay
+    type: bool
+    default: false
+    effect: multiply the revealed photo by a pre-dithered halftone PNG instead of doing it in the shader
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    uProgress starts at 1 with no tween, so the photo is simply there; if a sense of arrival
+    is still wanted, use a 0.3 s opacity fade on the plain layer instead of the mask.
+  touch: >-
+    appear mode beats scrub mode: fire the reveal when the layer is about a third up the
+    screen, and never re-run it on the way back down.
+  no_webgl: >-
+    rebuild it in CSS - take the same blob outline as an inline SVG path and animate
+    clip-path or mask-image from a small scale to one that covers the frame. The lobes stay
+    organic; the weld between them reads slightly less smooth.
+seen_in: [heatbureau]
+related: [clip-path-wipe-reveal, pointer-fluid-wake-reveal, scroll-visibility-render-gate, section-palette-scrub, intro-veil-collapse]
+built_from:
+  - {source: three-examples, files: [shader-material and texture-setup examples], licence: MIT}
+assets:
+  photos: picsum ids 1015 (Alexey Topolyanskiy) and 10 (Paul Arbachuk), greyscale-filtered
+  fonts: studio (Clash Display + General Sans)
+status: described

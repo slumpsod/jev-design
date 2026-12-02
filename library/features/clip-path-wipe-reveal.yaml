@@ -23,19 +23,25 @@ how: |
   of being uncovered in place. Keep reveals restartable on re-entry when the section
   scrubs both ways, staggered when the cards enter together, and independent per
   element so a grid never reveals as one block.
+  The mask does not have to sit on a picture. On a page that changes chapter rather than
+  section, the same animated inset is applied to a sticky full-screen hero layer (a
+  clip-path inset whose one edge travels while the layer stays pinned to the top), and
+  the wipe is what uncovers the next panel instead of revealing an image - one number on
+  a layer, no cross-fade, and the pinned bar above it never moves. See inner-scroller-chapters
+  for the scroller that triggers it.
 knobs:
   - name: shape
     type: enum
-    options: [ellipse-from-top, ellipse-from-bottom, iris, diagonal-band, authored-silhouette, rectangle-grow]
+    options: [ellipse-from-top, ellipse-from-bottom, iris, diagonal-band, authored-silhouette, rectangle-grow, hero-inset-wipe]
     default: ellipse-from-top
-    effect: the study case is an ellipse pinned to the top edge; the silhouette is the brand-shaped variant
+    effect: the study case is an ellipse pinned to the top edge; the silhouette is the brand-shaped variant, and hero-inset-wipe is the chapter-handoff variant
   - name: silhouette-path
     type: string
     default: an author clip-path polygon or ellipse for the shaped variant, with the same point count in its empty and full states
     effect: the mask can be any outline - a visor, a helmet, a monogram - and it must interpolate cleanly
   - name: progress-source
     type: enum
-    options: [scroll-block, hover-timeline, load-stagger, in-view-once]
+    options: [scroll-block, hover-timeline, load-stagger, in-view-once, chapter-tween]
     default: scroll-block
     effect: what drives the wipe, and therefore whether it is scrubbable
   - name: travel-start
@@ -92,12 +98,25 @@ knobs:
     type: bool
     default: true
     effect: captions and rules stay outside the clip so they never appear half-drawn
+  - name: mask-target
+    type: enum
+    options: [image, card-picture, sticky-hero-layer]
+    default: image
+    effect: what carries the mask; a sticky hero layer makes the wipe a chapter handoff rather than an image reveal
+  - name: inset-edges
+    type: string
+    default: inset(0 0% 0 0%) with one edge travelling and the other three flush to the viewport
+    effect: which edges of the hero layer the inset holds, so a handoff can open from the bottom, the right or a centre band
+  - name: hold-while-wiping
+    type: bool
+    default: true
+    effect: keep the wiped layer painted and pinned during the move, so the uncover reads as depth instead of as a cut
 cost: light
 needs: []
 fallbacks:
   reduced_motion: set the final clip state with no travel and no image counter-move; the images simply exist
   touch: drive from in-view-once so the reveal runs once as the block arrives, which is the only mode a phone reliably reaches
   no_webgl: unaffected - clip-path is CSS and works in every current browser, including on SVG and canvas elements
-seen_in: [landonorris]
-related: [notched-corner-card-grid, inertia-drag-archive-grid, section-palette-scrub, one-shot-glitch-pass]
+seen_in: [landonorris, newmix]
+related: [notched-corner-card-grid, inertia-drag-archive-grid, section-palette-scrub, one-shot-glitch-pass, inner-scroller-chapters, photo-column-lateral-parallax]
 status: described

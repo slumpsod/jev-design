@@ -4,6 +4,8 @@ Whole-page compositions with feature slots; see [docs/library-format.md](../../d
 
 | id | kind | page | summary | default features | based on | status |
 |---|---|---|---|---|---|---|
+| `black-stage-chaptered-editorial` | brand | chapters | A black stage with a pinned bar across the top and a hero made entirely of points that the visitor drags, the… | blend-difference-row-wipe, clip-path-wipe-reveal, drag-mix-point-cloud, footer-loop-video… | newmix | described |
 | `corner-pinned-contour-drive` | brand | scroll | One very tall page on a single full-bleed ground: a field of hairline topographic loops recolours itself sect… | clip-path-wipe-reveal, dom-hover-uniform-bridge, intro-veil-collapse, live-radio-player-c… | landonorris | described |
+| `dark-studio-sticky-stage` | portfolio | scroll | One dark stage held still while the work arrives on top of it. A pinned header and a large centred wordmark s… | blob-reveal, bracketed-label-columns, cursor-image-trail, pinned-corner-chrome, scroll-sc… | heatbureau | described |
 | `one-screen-drawn-ribbon-cabinet` | portfolio | one-screen | A single screen, one flat colour, one photoreal object: a roll of tape in the middle of the page pays out a p… | blend-difference-row-wipe, crosshair-mark-field, footer-rule-index-drawer, intro-veil-col… | laxspace | described |
 | `one-screen-wordmark-cabinet` | portfolio | one-screen | A single screen that never scrolls: one saturated colour field, a giant lowercase word dead centre, and a han… | inertia-drag-archive-grid, keycap-hint-legend, live-radio-player-card, lowercase-nav-stri… | found | described |

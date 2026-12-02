@@ -21,6 +21,15 @@ how: |
   reader once (mark the duplicate copy aria-hidden). Configure per element with data
   attributes for content, speed and gap so several bands can run at different speeds
   without separate code.
+  A hover state on the band itself is worth keeping as an option, since a running row
+  is often where a design puts its index or its media strip: under a (hover: hover)
+  media query only, the row the pointer is on tilts a few degrees and scales up while
+  the neighbouring rows stay flat, alternating the tilt sign so a stack of rows reads
+  as a fan rather than as a shake. Gate it behind that media query so a touch device
+  never ends up mid-tilt with no pointer left to clear it - the studied variant (newmix)
+  is recorded in the site entry notes as tilting plus or minus 30 degrees at scale 1.2;
+  its probe screenshots never show the rows, so treat those numbers as the site's own
+  settings rather than as an observed frame.
 knobs:
   - name: text
     type: string
@@ -102,6 +111,46 @@ knobs:
     type: bool
     default: true
     effect: stop updating a band that is scrolled out of view
+  - name: hover-tilt
+    type: number
+    default: 0
+    range: [0, 30]
+    unit: degrees
+    effect: how far the hovered row tips; the studied setting is 30, which is a loud poster-like fan
+  - name: hover-tilt-alternate
+    type: bool
+    default: true
+    effect: rows alternate the sign of the tilt so a hovered stack leans as a fan instead of all the same way
+  - name: hover-scale
+    type: number
+    default: 1
+    range: [1, 1.5]
+    effect: how much the hovered row grows; at 1.2 or more the row overlaps its neighbours, which is usually the point
+  - name: hover-duration
+    type: number
+    default: 0.4
+    range: [0.1, 1.2]
+    unit: seconds
+    effect: the tip-in length, with a slightly longer return so the row settles rather than snaps back
+  - name: hover-easing
+    type: enum
+    options: [back.out, power3.out, elastic.out, power2.inOut]
+    default: power3.out
+    effect: the curve of the tip; a small overshoot makes the row feel physical on a page of flat colour
+  - name: hover-gate-hover-media
+    type: bool
+    default: true
+    effect: apply the hover state only when the device reports a real pointer, which is what keeps phone layouts clean
+  - name: band-content
+    type: enum
+    options: [text-row, image-row, video-row, mixed-strip]
+    default: text-row
+    effect: a marquee band can carry running type or a strip of stills and loops; the hover knobs apply either way
+  - name: hover-z-order
+    type: enum
+    options: [hovered-on-top, markup-order, all-together]
+    default: hovered-on-top
+    effect: which row wins when an enlarged row overlaps its neighbours
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -109,6 +158,6 @@ fallbacks:
   reduced_motion: hold the line still at an authored position, no drift at all; the copy stays, the motion goes
   touch: use the wheel delta the smooth scroll library reports, or fall back to idle-speed so a phone visitor still sees a slow crawl
   no_webgl: unaffected - this is DOM and one transform per frame
-seen_in: [landonorris]
-related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field]
+seen_in: [landonorris, newmix]
+related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax]
 status: described

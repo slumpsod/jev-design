@@ -1,0 +1,194 @@
+site: newmix
+model: qwen3.8-flash-next-coder-iq1_m
+template: black-stage-chaptered-editorial
+template_file: library/templates/black-stage-chaptered-editorial.yaml
+page: chapters
+built: library/remakes/newmix/index.html + site.css + site.js (one CONFIG object at the top of site.js, no knob panel)
+checked: "\"python tools/check_demo.py --page remakes/newmix/index.html\" -> OK, default / reduced_motion / phone all ready=yes, errors=0, failed_requests=0"
+
+fonts:
+  display: "Inter Tight (Google Fonts, 400-700)"
+  body: "Inter (Google Fonts, 400-600)"
+  locale: "Noto Sans KR (Google Fonts, 400-500)"
+  stands_in_for: "SF Pro / SF Pro Display (the studied site self-hosts a subset woff2) and Pretendard Variable for the Korean cut; both are licensed Apple/Adobe faces, so Inter Tight + Inter + Noto Sans KR are the closest free pair - one humanist grotesque for labels and body, a tighter cut for display"
+
+palette:                     # the studied palette, written as roles the colour sync can tween
+  bg: "#000000"
+  ink: "#ffffff"
+  paper: "#f5f5f5"
+  paper-ink: "#1a1a1a"
+  line: "#8b8b8b"
+  muted: "#a4a4a4"
+  method: "shared-progress-colour-sync tweens bg/ink/line as CSS custom properties AND the point cloud's colour uniform from the same ratio (perceptual), so canvas and HTML invert in one frame"
+
+assets:
+  photos: [878, 384, 139, 43, 781, 823, 453, 91, 339, 331, 115, 815, 435, 123, 782, 0, 319, 378, 541, 318]     # ids in library/assets/photos/catalog.json, picked by the kit's photos()
+  photo_pick: 'tags ["black and white","hands","coffee cup","table","texture","camera","ceramic","counter"], tone dark, orientation landscape, 1100x620, seed 7'
+  models: []
+  hdri: null
+  video: null                 # no clip asset in the library, so the footer plate runs poster-only
+  copy: "our own: wordmark 'grindworks', chapters open / objects / places / people / close, one lede, three running rows, five gallery captions, five connector labels"
+features:
+  - {slot: nav, feature: pinned-corner-chrome, knobs: {"chrome-shape": "full-width-bar", "bar-height": 72, "bar-wordmark": "grindworks", "bar-links": ["Catalogue", "Projects", "Stores", "Contact", "Studio"], "locale-codes": ["KOR", "ENG", "JPN", "CHN", "TWN"], "locale-active": 1, "bar-invert": "fixed-dark", "bar-link-tone": "muted", "inset": 24, "clear-band": 96}}
+  - {slot: hero-visual, feature: drag-mix-point-cloud, knobs: {"point-count": 11000, "point-count-phone": 2200, "point-size": 2.3, "force-radius": 150, "pointer-force": 1.15, "grid-cell-size": 84, "pressure-decay": 0.9, "friction": 0.86, "return-rate": 2.1, "modes": "combined", "mode-weights": "drift 0.3, breath 0.22, wind 0.14", "soft-edge": "round-falloff", "depth-write": false, "size-attenuation": false, "per-point-alpha": true, "colour-mix-pair": ["#ffffff", "#1a1a1a"], "point-colour": "#ffffff", "drag-affordance": "label-plus-icon", "affordance-text": "pull to blend", "affordance-tone": "#8f8f8f", "entrance": "fade-in", "background-colour": "#000000", "frame-rate-cap": 60, "park-when-hidden": true, "scatter-jitter": 2, "trail-alpha": 0.05}}
+  - {slot: page-transition, feature: glyph-cloud-morph-scrub, knobs: {"word-text": "objects", "word-lines": 1, "word-width": 58, "sample-step": 4, "fill-density": 0.3, "sample-mode": "outline-plus-fill", "per-particle-lag": 0.08, "letter-jitter-px": 7, "travel-arc": "sine", "travel-stagger-order": "left-to-right", "point-count-share": 0.86, "reverse-on-scroll-up": true, "settled-then-physics": true, "at-chapter": 1, "alt-text": "the word brew drawn in a cloud of points, becoming the word objects as you scroll", "phone-sampling": "coarser"}}
+  - {slot: scroll, feature: inner-scroller-chapters, knobs: {"chapter-count": 5, "scroller-inset-top": 72, "handoff-duration": 0.9, "handoff-easing": "power3.out", "panel-enter": "slide-up", "hero-wipe": "wipe-from-left", "hero-wipe-edge": 66, "wheel-sensitivity": 1.15, "busy-lock": true, "reverse-on-up": true, "chevron-affordance": true, "chevron-hit-area": 56, "hide-until-ready": true, "announce-chapter": true, "deep-link": true, "park-other-scenes": false, "preload-next": true, "chapter-fit": "one-viewport", "phone-chapter-fit": "allow-overflow"}}
+  - {slot: system, feature: shared-progress-colour-sync, knobs: {"consumers": ["css-vars", "shader-uniform"], "css-var-names": ["--bg", "--ink", "--line"], "colour-from": ["#000000", "#ffffff"], "colour-to": ["#f5f5f5", "#1a1a1a"], "interpolation-space": "perceptual", "mid-cross-guard": "hold-contrast", "at-chapter": 1, "snap-ends": 0.03, "apply-per-frame": true, "dom-targets": null, "also-drive": "colour-plus-geometry"}}
+  - {slot: gallery, feature: photo-column-lateral-parallax, knobs: {"item-count": 20, "column-width": 1080, "item-width": 76, "frame-aspect": "4/3", "resting-offset-min": -15, "resting-offset-max": 18, "offset-pattern": "authored-per-item", "max-drift": 20, "drift-direction": "alternate", "overlap-previous-section": 12, "gap": 72, "reveal": "clip-wipe-staggered", "drift-jitter-absorb": 0.35, "phone-count": 10, "group-breaks": "empty-beat", "scrub-range": [0, 1], "scrub-easing": "none", "will-change-all": true}}
+  - {slot: media, feature: svg-line-draw-arrow-labels, knobs: {"line-colour": "#8b8b8b", "line-weight": 1, "line-dash": "dashed", "dash-pattern": "6 6", "draw-source": "scroll-scrub", "draw-start": 0.12, "draw-end": 0.8, "head-shape": "chevron", "head-size": 9, "head-steps-behind": 10, "head-enters-at": 0.05, "labels": ["roast", "rituals", "shops", "journeys", "plates"], "label-stagger": 0.09, "label-rise": 12, "restart-on-reenter": true}}
+  - {slot: background, feature: scroll-direction-marquee, knobs: {"text": "catalogue", "separator": " / ", "speed-factor": 0.3, "idle-speed": 34, "max-speed": 190, "direction-mode": "always-one-way", "edge": "bottom-band", "band-height": 44, "font-size": 13, "track": 0.09, "case": "lowercase"}}
+  - {slot: section-reveal, feature: blend-difference-row-wipe, knobs: {"plate-colour": "#ffffff", "blend": "difference", "direction": "left-to-right", "plate-height": "text-height", "time": 0.3, "targets": ".link-list", "also-on-focus-visible": true, "tilt-companion": false}}
+  - {slot: hover, feature: strike-through-link-hover, knobs: {"mark": "strike-through", "thickness": 0.06, "targets": ".strip-link", "hover-persist": false}}
+  - {slot: footer, feature: footer-loop-video, knobs: {"loop-mode": "poster-only", "poster-breathe": true, "poster-breathe-seconds": 22, "bleed-colour": "#000000", "height": 100, "fit": "cover", "captions": "decorative-hidden", "pause-offscreen": true}}
+template_knobs:
+  - {name: chapter-count, value: 5}
+  - {name: hero-shape, value: word, note: "the cloud holds one of our own words; the studied page's is its brand mark, which is off-limits"}
+  - {name: cloud-density, value: 11000, note: "phone 2200; the studied cloud is denser (see gaps)"}
+  - {name: drag-affordance, value: label-plus-icon}
+  - {name: handoff-move, value: clip-wipe-inset}
+  - {name: morph-word, value: word-only}
+  - {name: photo-column-length, value: 20}
+  - {name: drift-direction, value: alternate}
+  - {name: overlap-into-hero, value: 12}
+  - {name: ticker-rows, value: one}
+  - {name: connector, value: dashed-with-arrow}
+  - {name: locale-switch, value: inline-codes}
+  - {name: footer-loop, value: poster-only}
+  - {name: asset-budget, value: medium}
+  - {name: heading-crop, value: cut-by-frame}
+  - {name: content-inset-below-bar, value: inset-below-bar}
+
+fidelity:                        # each technique in library/sources/sites/newmix.yaml, judged against
+  #          the probe shots and our own rendered shots (workspace/demos/remakes__newmix__index/)
+  - {technique: "drag-to-mix point-cloud wordmark", verdict: close,
+    note: "ours renders and reacts: 11000 points at 2.3 px, one word centred, pointer drag shears it into a wedge
+      and it eases back (friction 0.86, return-rate 2.1), drift/breath/wind modes at 0.3/0.22/0.14, entrance fade-in.
+      Differs: the studied cloud is bigger and denser (the probe's own 1_load is pure black - headless could not draw
+      it - while ours draws), reads as a flat ortho field with no depth cues or size attenuation, and the word is ours
+      ('brew'), not the brand's mark."}
+  - {technique: "logo-to-word morph driven by one progress value", verdict: close,
+    note: "glyph-cloud-morph-scrub is mounted on the same ratio as the handoff: 0.86 of the points travel from the
+      hero word to 'objects' with 0.08 per-particle lag, 7 px letter jitter, sine arc, left-to-right stagger, and the
+      path is retraced on scroll up. Differs: there is no mark arrangement - the studied page morphs its own logo
+      outline into the word, and we cannot use that logo; `mark-source` (authored SVG path) is wired but unshipped."}
+  - {technique: "sticky full-screen hero wiped by clip-path over a fixed inner scrollport", verdict: match,
+    note: "inner-scroller-chapters: document pinned to 100dvh with overscroll-behavior contain, scrollport inset
+      72px under the bar (80px at desktop), chapters paged one per screen by wheel + chevron + keys, one timeline
+      whose ratio drives the wipe, the morph and the colour together, a reversed timeline on scroll up. Needed a
+      library fix first (see notes) - the first chapter is now revealed without consuming the hero wipe."}
+  - {technique: "scattered photo gallery with per-item lateral parallax", verdict: close,
+    note: "photo-column-lateral-parallax: 20 frames at 4:3, 76% of a 1080px centred column, resting offsets -15..18%
+      authored per item, lateral drift 20% 1-to-1 with the inner scrollbar with a 0.35s absorb, clip-wipe staggered
+      reveal, column pulled 12% up into the black chapter. Differs: the studied frames are documentary coffee
+      photography in one series; ours are kit stand-ins (picsum ids above) that share the monochrome tone but not the
+      subject consistency, and the studied column sits a touch wider on the page."}
+  - {technique: "SVG line-draw reveal with a tangent-following arrow and staggered word labels", verdict: close,
+    note: "svg-line-draw-arrow-labels: one dashed hairline (6 6) drawn 0.12-0.8 of the section scrub, chevron head
+      riding the tangent 10 steps behind, five labels rising 12px at 0.09 stagger, replaying on re-entry. Differs:
+      the studied page draws several connectors across sections; we ship one, and its optional raster cross-fade is
+      off because we have no lockup asset."}
+  # ---- items the site entry states in `look` rather than in `techniques` ----
+  - {technique: "black stage, then an off-white editorial column, then back to black for stores/contact/footer",
+    verdict: match,
+    note: "five chapters (open / objects / places / people / close); shared-progress-colour-sync inverts --bg #000 ->
+      #f5f5f5 and --ink #fff -> #1a1a1a on the handoff ratio, in perceptual space, and writes the cloud's colour uniform
+      in the same frame; our rendered 4_scroll shows the paper ground with the frames on it."}
+  - {technique: "fixed 72px/80px header: wordmark left, menu plus a KOR/ENG/JPN/CHN/TWN switcher right",
+    verdict: close,
+    note: "pinned-corner-chrome in its new full-width-bar variant (bar-height 72, 80 at desktop, muted links, active
+      locale brighter, chevron). Differs: the studied switcher really changes locale (Korean cut of the copy + Pretendard
+      font); ours is an honest-looking row of codes that only moves the highlight - no second-language content in the
+      library, so no page-transition to swap into (see gaps)."}
+  - {technique: "monochrome and gallery-quiet, colour only inside the photographs", verdict: match,
+    note: "no accent colour anywhere; type in ink/muted, hairlines in line, photos picked for 'black and white' tags
+      and dark tone."}
+  - {technique: "a footer video closing the page", verdict: missing,
+    note: "footer-loop-video is mounted full-bleed with the sampled ground colour, captions decorative-hidden and
+      pause-offscreen, but loop-mode is poster-only because library/assets has no video clip; the plate holds a photo
+      and breathes for 22s instead of playing a loop."}
+  - {technique: "type: SF Pro subset with Pretendard for Korean", verdict: close,
+    note: "Inter Tight for display/headings, Inter 400 for labels and running text, Noto Sans KR for the code row;
+      the studied face is a system grotesque so the two families sit very close in weight and tracking."}
+  - {technique: "loader / intro handoff (the template's veil slot, intro-veil-collapse)", verdict: missing,
+    note: "not mounted; the reveal is carried by inner-scroller-chapters' hide-until-ready (the box stays hidden
+      until fonts plus a short delay pass, then chapter 0 fades in while the hero cloud stays whole). The veil feature
+      exists but the page has no veil element."}
+
+rounds:                          # what each comparison round changed (knobs or the module, never a page special case)
+  - "1: the checker's shots showed only the bar, the chapter text and a red error block - the hero canvas was not
+     drawn at all. node --check found two syntax errors in features I had written (drag-mix-point-cloud's shader
+     chain, inner-scroller-chapters' duplicated block); both rewritten and re-checked."
+  - "2: point-size 0.62 -> 2.3 and count 5200 -> 11000 after stats() showed 9000 points drawn per frame at sub-pixel
+     size; the letters only became readable at >= 2 px, which is what the studied mark reads as at distance."
+  - "3: progress was 1 at load, so heroClip hid the hero. The intro in inner-scroller-chapters was running the first
+     handoff on page load; it now reveals chapter 0 only and leaves progress at 0. Same round: the hero clip maths
+     were inverted (0 hid the hero) - rewritten so 0 = hero whole, 1 = hero eaten, and scroll-up plays the timeline
+     backwards instead of rebuilding it."
+  - "4: the stage chapter broke the template's own rule (a headline block on the canvas stage). Chapter 0 now keeps
+     only a kicker and a one-line note in the corners, the sentence moved to the editorial chapter as its lede,
+     entrance changed to fade-in, gallery overlap 40 -> 12 so no frame pokes into the hero shot."
+
+  - "5: the hero shot had chapter 0's own copy sitting inside the cloud (the canvas composites transparently, so
+     DOM text behind it reads through the dots) and the affordance label was set twice. The stage chapter now carries
+     nothing but its kicker, per the template's own rule for that section, and the duplicate line is gone; the
+     cloud's letters are no longer crossed by anything."
+gaps:                          # what the library still lacks to remake this site fully
+  - "no video assets: library/assets has no clip, so footer-loop-video can only hold a poster and breathe
+    (poster-breathe / poster-breathe-seconds). A brand page whose ending is a film cannot be closed properly until
+    a licensed loop exists in the asset kit."
+  - "no mark assets and no path sampler in use: glyph-cloud-morph-scrub has `mark-source` + `mark-view-box` wired
+    but nothing under library/assets/marks to feed it, so arrangement A is text. A brand-free mark library (a few
+    authored SVG paths with licences) is what a real logo-to-word morph needs."
+  - "no locale system: the studied header's KOR/ENG/JPN/CHN/TWN row changes the page (different copy, Pretendard cut
+    and font stack). pinned-corner-chrome renders the row honestly but only moves the highlight; there is no
+    feature that swaps a page's copy and font pair, and no second-language placeholder content in the kit."
+  - "cloud density and depth: the CPU physics in drag-mix-point-cloud tops out around 11-15k points at 60fps; the
+    studied mark is far denser and has depth (size attenuation, z-spread). Matching it needs a GPU-side variant
+    (velocity/FBO buffers) or a `depth-layers`/`z-spread` knob with a perspective camera."
+  - "photo coverage: the kit catalog is 992 entries with 17 food and 40 'black and white' photos, and none of the
+    black-and-white set is coffee-related, so a monochrome documentary gallery of one subject cannot be picked
+    honestly out of it. Our column is tone-matched, not subject-matched."
+  - "the template's veil slot (intro-veil-collapse) is not mounted in this remake; the intro is carried by
+    inner-scroller-chapters' hide-until-ready. Either the template should say `loader: none` for this composition
+    or the remake should mount the veil - decided here (no veil), recorded as a gap rather than left silent."
+  - "editorial section-reveal: the template names clip-path-wipe-reveal for that slot; photo-column-lateral-parallax
+    ships its own staggered clip-wipe reveal, so mounting it separately would double-reveal. The template needs a
+    knob saying 'the gallery reveals itself'."
+  - "connectors are per-instance: svg-line-draw-arrow-labels mounts one line per SVG; the studied page draws several
+    across a section. A config that takes a list of paths would cut the boilerplate."
+
+notes:
+  - "assumptions (nobody at the terminal, so these are decisions): brand name, copy, wordmark and imagery are ours -
+    the page is 'grindworks' with the hero word 'brew'; the studied five-chapter order and black/paper rhythm are
+    kept; scratch files live under workspace/scratch/."
+  - "probe note: workspace/probe/newmix/1_load.png is pure black - the probe's headless run could not draw the site's
+    WebGL hero - while our remake does draw it here (three.js from the CDN under Chromium's SwiftShader), so the
+    hero comparison uses 2_mouse.png / 3_mouse2.png (a large centred graphic) rather than 1_load.png."
+  - "library/template change: none. The template's structure, slots and knobs were followed as written; deviations
+    (no veil, gallery reveals itself, one connector) are recorded above."
+  - "library/features changes made while making this page, all general (no page special cases):
+      pinned-corner-chrome: added chrome-shape [corner-blocks, full-width-bar], bar-height, bar-wordmark, bar-links,
+        locale-codes, locale-active, bar-link-tone, bar-invert and the matching DOM + feature.css, because the studied
+        chrome is one bar, not four corner blocks.
+      inner-scroller-chapters: hero-wipe enum renamed to [wipe-from-left, wipe-from-bottom, iris, none] and
+        hero-wipe-edge redefined; the hero clip now means 0 = hero whole, 1 = hero eaten; the intro no longer runs the
+        first handoff (it reveals chapter 0 only, progress stays 0); a finished timeline can no longer keep rewriting
+        the page ratio; scroll-up steps play the SAME timeline backwards; the wheel/touch feed measures the inner box
+        instead of preventing it (the earlier version swallowed the wheel and the page could not page).
+      drag-mix-point-cloud: the fragment-shader patch rebuilt as statements (the old chained expression was a syntax
+        error - the whole module failed to import), the knob normaliser accepts camelCase as well as dashed keys, and
+        window.jevCloud.stats() now reports frames/parked/points/size for debugging a blank canvas.
+      glyph-cloud-morph-scrub: added word-width and mark-view-box, and manual progress reads api.manual.
+      shared-progress-colour-sync: added at-chapter (which chapter owns the light ground) and the colour parser now
+        takes #rgb, #rrggbb and numeric triples, not only hex.
+      footer-loop-video: added poster-breathe and poster-breathe-seconds."
+  - "no feature status was set to demo: this job mounted the modules in the page, it did not ship demo.html pages,
+    so the YAML statuses stay as they were."
+  - "verify: python tools/check_demo.py --page remakes/newmix/index.html -> OK; default, reduced_motion and phone
+    runs all ready=yes with 0 console errors and 0 failed requests."
+  - "serving note: the feature modules are ES modules, so browsers only run the page over http (the library
+    server on :8770, or any static server). index.html now gates on the protocol: over http it loads site.js as a
+    module; opened over file:// it skips the import entirely, marks <html class=\"js-off\"> and shows the same
+    layout and type as one plain scrolling document - the chapter scroller, hero plate, gallery frames, connector
+    and crawl are dropped instead of left as empty plates, and a notice at the top of the body says what is missing.
+    Verified both ways: file:// gives zero console messages, http gives the full page with errors=0."

@@ -1,0 +1,159 @@
+id: black-stage-chaptered-editorial
+name: Black stage, chaptered editorial
+kind: brand
+based_on: [newmix]
+licence_note: our own composition after studying newmix (study only - none of its code, copy, images, fonts or assets are used)
+summary: >-
+  A black stage with a pinned bar across the top and a hero made entirely of points that
+  the visitor drags, then one decisive handoff - the sticky hero wipes open while the point
+  cloud re-spells itself and the ground inverts from black to off-white in the same frames
+  as the HTML - and a centred, quiet editorial column of black-and-white photographs set
+  like a printed page, each one nudged off-axis and drifting sideways with the scrollbar.
+  The page then returns to black for its remaining chapters and ends on a silent full-bleed
+  loop video. It pages in screens rather than scrolling as one tall document, so the bar
+  never moves and every chapter arrives as a scene change. Suits a brand or studio that
+  wants gallery-quiet monochrome with one loud, physical hero - and it assumes the only
+  colour on the page lives inside the photographs.
+page: chapters
+structure:
+  - section: veil
+    layout: one flat plate of the page's own ground colour filling the viewport, with nothing on it; the content layer below is held visibility-hidden (not opacity 0) so it has no hit areas either, until the entrance runs
+    content: at most a small mark and one short line, in the inverse of the plate; usually nothing at all
+    slots: {loader: intro-veil-collapse}
+  - section: chrome
+    layout: one opaque full-width bar fixed at the top, 72px tall rising to 80px at the desktop breakpoint, wordmark at the left edge and the whole menu plus a locale switch at the right; the page's own scrollport starts below the bar, so copy never passes under it
+    content: the wordmark, four or five menu labels, and a row of short language codes with the current one marked; all sentence case or small tracked caps, no pills, no rules
+    slots: {nav: pinned-corner-chrome}
+  - section: stage
+    layout: a fixed canvas inset to the viewport carries the whole first screen - no image, no text block, no frame - with the point cloud centred slightly above the middle, the pinned bar along the top and a faint chevron at the bottom centre; a two-word drag hint sits beside the cloud
+    content: the mark or word the cloud spells, one drag affordance, at most one short line of display type
+    slots: {hero-visual: drag-mix-point-cloud, cursor: drag-mix-point-cloud, background: shared-progress-colour-sync}
+  - section: handoff
+    layout: one timeline moves the incoming panel from yPercent 100 to 0 (about 0.9s, power3.out) while the sticky hero's clip-path inset edge travels; its ratio feeds the morph, the cloud's colour uniform and the DOM colours in the same frame, so the cloud reshapes as black becomes off-white
+    content: the mark becoming the first word of the editorial chapter, and the ground and ink swapping together
+    slots: {section-reveal: inner-scroller-chapters, hero-visual: glyph-cloud-morph-scrub, background: shared-progress-colour-sync, page-transition: inner-scroller-chapters}
+  - section: editorial
+    layout: a centred track of about 800 to 1000px holding a single column of roughly 27 photographs at 65 percent width in one authored aspect (16/9), each item offset off the axis and travelling sideways 1-to-1 with the scrollbar; the section is pulled up over the hero by a large negative margin (about minus 55vh, softened to minus 20vh at desktop) so the first photos rise out of the dark chapter behind them
+    content: black-and-white photography, a centred wordmark or short heading above the column, hairline dashed connectors dropping from that mark into a photograph, and three to six one-word labels set as a legend beside the line
+    slots: {gallery: photo-column-lateral-parallax, section-reveal: clip-path-wipe-reveal, media: svg-line-draw-arrow-labels, hover: blend-difference-row-wipe}
+  - section: ticker-band
+    layout: one or two rows pinned to a section edge running with the scrollbar; under a hover media query only, the hovered row tips about 30 degrees (alternating sign) and scales to about 1.2 while its neighbours stay flat
+    content: the chapter names as a crawl line, or the brand's own short repeated phrase
+    slots: {background: scroll-direction-marquee}
+  - section: chapters
+    layout: further one-screen chapters in the same inner scrollport, ground back to black and ink to white; a heading set so large it is cut by the bottom edge of the frame, one centred photograph, then a short list of links or addresses
+    content: one chapter per subject (a shop, a contact page, a behind-the-scenes note); chapter name as display type, one photograph, a link list
+    slots: {nav: pinned-corner-chrome, hover: strike-through-link-hover, section-reveal: inner-scroller-chapters}
+  - section: foot
+    layout: the page's last ground is a full-bleed silent loop, poster frame first, desktop and mobile cuts chosen at load, the section's background set to the clip's own first-frame colour so the loop has no visible edge; the wordmark and link list sit over it as live type
+    content: closing wordmark, a short list of outbound links, one line of the site's own voice
+    slots: {footer: footer-loop-video, media: footer-loop-video, hover: strike-through-link-hover}
+type:
+  display:
+    style: >-
+      one tight, quiet neo-grotesque, used at a single weight (500 to 700), set so large in
+      the later chapters that the frame crops it; no condensed or expressive face, because
+      the hero is a cloud of points and already loud
+    size: >-
+      cut-off chapter headings clamp(4rem, 14vw, 12rem); the editorial heading about 3rem
+      in the track; the cloud's word sized to about 60 percent of the viewport width
+    free_fonts: ["Inter Tight (Google Fonts)", "Archivo (Google Fonts)", "Saira (Google Fonts)", "Manrope (Google Fonts)", "General Sans (Fontshare)"]
+  body:
+    style: >-
+      a humanist grotesque at 400 for running text, the same family as the labels so the
+      page has two voices only; the studied page's own face is a system-style grotesque,
+      which Inter or IBM Plex Sans stand in for closely
+    size: 15 to 16px running text, 14px floor on phones, one measure inside the 800 to 1000px track
+    free_fonts: ["Inter (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Public Sans (Google Fonts)", "Manrope (Google Fonts)", "General Sans (Fontshare)"]
+  details:
+    style: >-
+      small labels throughout, uppercase or sentence case, tracked like a legend; a
+      locale row of two-or-three-letter codes with the active one at full opacity and the
+      rest dimmed one step
+    size: 10 to 12px, 0.06 to 0.12em tracking
+    free_fonts: ["Inter (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Space Mono (Google Fonts) for code-like labels"]
+  non-latin:
+    style: >-
+      the same weight and metrics in a family that actually covers the script - do not let
+      the latin face fall back mid-word
+    free_fonts: ["Noto Sans KR (Google Fonts, OFL)", "Noto Sans JP (Google Fonts, OFL)", "Noto Sans Devanagari (Google Fonts, OFL)"]
+palette:
+  bg: "#000000"
+  ink: "#ffffff"
+  bg-alt: "#f5f5f5"
+  ink-alt: "#1a1a1a"
+  muted: "#a4a4a4"
+  rule: "#a4a4a4"
+  accent: "none - the page carries no accent colour; all colour lives inside the photographs"
+grid: >-
+  The chrome is a bar, not a grid: full width, 72px tall (80px at desktop), its labels inset
+  one gutter that matches the content gutter below. The document itself is one viewport tall
+  - content pages inside its own scrollport, inset top 72px, left/right 0, bottom 0 - and
+  the editorial track is centred at 800 to 1000px (560 to 640px with 5vw gutters on phones)
+  with photos at 65 percent of the track in one authored aspect, offset -15 to +18 percent
+  from the axis per item and overlapping the chapter above by 55vh. Chapters are full-bleed
+  screens; the empty ground between photographs is the layout.
+motion:
+  scroll: inner-scroller-chapters
+  page-transition: inner-scroller-chapters
+  system: [smooth-scroll-lerp, shared-progress-colour-sync, scroll-visibility-render-gate]
+  easing: >-
+    chapter handoff about 0.9s power3.out (panel rise, clip inset travel, morph and colour
+    all reading one ratio); every scroll scrub eased none, 1-to-1, with a short 0.35s
+    absorb on the photo drift; the point cloud damped with an exponential lerp on its own
+    clock rather than on the scrollbar; hover row tips 0.4s power3.out with a slightly
+    slower return
+knobs:
+  - {name: palette, effect: invert the roles above (all-dark page, all-light page) or hold two grounds as studied; the accent stays empty unless a design wants exactly one accent, in which case use it three times at most}
+  - {name: chapter-count, options: [3, 4, 5, 6, 8], effect: how many staged screens the page holds; each chapter is at least one viewport}
+  - {name: hero-shape, options: [mark, word, blob, two-word-stack], effect: what the point cloud holds on arrival, and what it morphs into at the handoff}
+  - {name: cloud-density, options: [1200, 4000, 9000, 15000], effect: particle budget, chosen per breakpoint since the simulation is CPU-side}
+  - {name: drag-affordance, options: [label-plus-icon, icon-only, none], effect: whether the visitor is told the hero is draggable - the single biggest risk to this composition if it is left off}
+  - {name: handoff-move, options: [clip-wipe-inset, cross-fade, hard-cut], effect: how one chapter replaces the next; the clip wipe is the studied one and the other two are the reduced-motion and light-build settings}
+  - {name: morph-word, options: [mark-to-word, mark-only, word-only], effect: whether the cloud re-spells itself during the handoff or holds one arrangement}
+  - {name: photo-column-length, options: [9, 14, 20, 27, 40], effect: how long the editorial column runs; below about 12 the sideways drift stops reading as a field}
+  - {name: drift-direction, options: [alternate, converge-to-axis, all-same, none], effect: how the photographs weave as they pass}
+  - {name: overlap-into-hero, options: [0, 20, 40, 55], effect: how far the editorial column is pulled up into the black chapter above it, in percent of viewport height}
+  - {name: ticker-rows, options: [none, one, two], effect: whether the page carries the running rows at all, and how loud their hover is (off, tilt 12, tilt 30)}
+  - {name: connector, options: [dashed-with-arrow, solid-line, none], effect: whether hairline connectors point at the photographs, and whether they carry word labels}
+  - {name: locale-switch, options: [inline-codes, chevron-menu, none], effect: how many languages the bar admits, and how quietly}
+  - {name: footer-loop, options: [infinite-loop, once-then-hold, poster-only], effect: whether the page ends on moving image, a one-shot arrival, or a still}
+  - {name: asset-budget, options: [full, medium, light], effect: full ships the cloud and the loops; medium drops to stills plus the cloud; light drops WebGL entirely and keeps the chapter structure}
+  - {name: heading-crop, options: [cut-by-frame, fully-visible, oversized-centred], effect: whether chapter headings are deliberately cropped by the screen edge, which is the studied look}
+  - {name: content-inset-below-bar, options: [inset-below-bar, content-under-bar], effect: whether copy ever runs under the pinned bar, which decides how much contrast the bar needs}
+responsive: >-
+  Bar stays 72px (80px at desktop) and the scrollport's top inset always equals it. Cloud
+  drops to about 1200 points and a larger point size under the phone breakpoint, with the
+  drag restricted to the hero area only. Editorial track narrows to 560 to 640px with 5vw
+  gutters, photos widen to 80 percent of the track, lateral drift halves, and about half the
+  column survives. The hero overlap softens from 55vh to 20vh. Ticker rows drop to one,
+  heading crops keep their cut, chevron hit areas widen to 56px with a 44px minimum on every
+  step control, and the footer loop swaps to its separately composed mobile cut. Chapters
+  may scroll inside one chapter on phones where a screen cannot hold the content.
+notes: >-
+  Observed in the probe screenshots - the point cloud sheared into a stretched wedge spelling
+  letters on black with the bar pinned along the top (2_mouse.png), the cloud coalesced into a
+  tilted slab with a thin triangular edge and a faint double chevron at the bottom centre
+  (3_mouse2.png), the off-white ground with a centred grey wordmark, a vertical dashed
+  connector dropping into one centred square black-and-white photograph (4_scroll.png), and
+  a black chapter carrying one centred photograph with a very large white word cut by the
+  bottom edge (5_scroll2.png); 1_load.png is flat black, which the site entry explains as the
+  engine waiting on fonts plus a short delay with the content layer hidden, not as an empty
+  design. The probe's info.json reports a document height of 900px at a 900px viewport,
+  which is what an inner-scrollport page looks like from the outside - the document never
+  grows because the content box scrolls. What comes from the site entry's own reading of the
+  code rather than from a frame - the per-item offsets and travel limits, the negative-margin
+  overlap, the morph-progress wiring, the parked render loop, the "drag to mix" affordance,
+  and the marquee rows' hover tilt of plus or minus 30 degrees at scale 1.2 - is described
+  here as the site's settings and should be treated as reported rather than seen. Two
+  details I could not settle: the wordmark reads mirrored in the screenshots, which the
+  entry says is carried in copy rather than a CSS flip class, so I have treated the mirroring
+  as an authored glyph decision and not as a template rule (a guess, flagged as such); and
+  the language switcher's behaviour after a locale change was not studied beyond the fact
+  that five locales share one DOM. Hover states (blend-difference-row-wipe on the editorial
+  rows, strike-through-link-hover on links) are library defaults chosen for a monochrome
+  page - no hover state on newmix was rendered in the probe - and the footer loop video
+  fills the footer and media slots from the entry's list of footer and contact clips, whose
+  presentation was never studied. The page-transition is the chapter handoff itself, so
+  inner-scroller-chapters serves that slot rather than a separate transition effect.
+status: described

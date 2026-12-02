@@ -66,3 +66,29 @@
 .pinned-corner-chrome-wordmark[data-tone="muted"] {
   color: color-mix(in oklab, var(--ink) 55%, var(--ground));
 }
+
+/* ---- full-width-bar: one opaque bar pinned across the top. Mark left, menu and locale row right;
+   colours come from the page (--bg, --ink, --muted) so the colour sync inverts the bar in the same frame. */
+.pinned-corner-chrome-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex;
+  align-items: center; gap: clamp(14px, 2.4vw, 40px); height: var(--bar-height, 72px);
+  padding: 0 clamp(14px, 2.2vw, 40px); background: var(--bg, #000); color: var(--ink, #fff); }
+.pinned-corner-chrome-bar { justify-content: space-between; }
+.pinned-corner-chrome-bar-mark { font: 600 clamp(19px, 1.5vw, 23px)/1 var(--font-display, system-ui);
+  letter-spacing: -0.02em; color: var(--ink, #fff); text-decoration: none; white-space: nowrap; }
+.pinned-corner-chrome-bar-nav { display: flex; align-items: center; gap: clamp(12px, 1.8vw, 30px);
+  margin-left: auto; }
+.pinned-corner-chrome-bar-link { font: 400 13px/1 var(--font-body, system-ui); letter-spacing: 0.02em;
+  color: var(--muted, #a4a4a4); text-decoration: none; padding: 6px 0; }
+.pinned-corner-chrome-bar-link:hover { color: var(--ink, #fff); }
+.pinned-corner-chrome-bar-link:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 3px; }
+.pinned-corner-chrome-bar-locale { display: flex; align-items: center; gap: 10px; margin-left: 6px; }
+.pinned-corner-chrome-bar-locale-code { appearance: none; border: 0; background: none; padding: 6px 2px;
+  font: 500 11px/1 var(--font-body, system-ui); letter-spacing: 0.12em;
+  color: color-mix(in oklab, var(--ink, #fff) 34%, var(--bg, #000)); cursor: pointer; }
+.pinned-corner-chrome-bar-locale-code[data-active="true"] { color: var(--ink, #fff); }
+.pinned-corner-chrome-bar-locale-code:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 2px; }
+.pinned-corner-chrome-bar-caret { width: 0; height: 0; border-left: 4px solid transparent;
+  border-right: 4px solid transparent; border-top: 5px solid var(--ink, #fff); margin-left: 4px; }
+@media (min-width: 1024px) { .pinned-corner-chrome-bar { height: max(var(--bar-height, 72px), 80px); } }
+@media (max-width: 700px) { .pinned-corner-chrome-bar-nav { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pinned-corner-chrome-bar { transition: none; } }

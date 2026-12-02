@@ -1,0 +1,169 @@
+id: glyph-cloud-morph-scrub
+name: Glyph point-cloud morph scrub
+category: 3d
+slots: [hero-visual, section-reveal]
+trigger: scroll
+what: >-
+  One cloud of points holds two arrangements at once - a mark and a word - and a single
+  scroll value slides the cloud between them. As the visitor moves through the handoff,
+  points travel from the logo's outline to the lettering, whole letters jitter slightly,
+  and the same value that moves the cloud can also flip its colour, so the hero re-spells
+  itself in step with the scrollbar and reverses exactly when the visitor scrolls back.
+how: |
+  Two Float32Arrays of target positions per particle index: one sampled from the mark
+  (authored SVG path data, or the wordmark as paths), one sampled from the word set in
+  the real display face. Sample after the fonts have finished loading, because the second
+  array depends on glyph metrics; do it once and cache it, and redo it only on a real
+  resize. For each glyph, walk its outline at a fixed arc-length step (2 to 6 px) to get
+  outline points, and optionally reject random points against the path to fill the interior;
+  weight sampling so stems and counters get points instead of only the outer contour. If
+  there are more particles than targets, map particle i to target i modulo the target
+  count so the extras stack up and read as thicker strokes; if fewer, thin the sampling
+  step. Give each particle its own scatter by remembering which whole letter or path
+  segment it belongs to plus a small per-segment offset, so a letter can sit a few px
+  out of true and the cloud looks drawn rather than typeset. Per frame write
+  home = logoTarget + (textTarget - logoTarget) * progress, with progress eased, then
+  hand the position array to the point cloud feature's geometry (it owns the physics,
+  the material patch and the draw). Drive progress from one tween rather than from a
+  scroll callback - the cleanest wiring is an incoming panel tween (the next chapter
+  rising into place) whose onUpdate writes the tween's own ratio to three consumers at
+  once: the morph, the colour mix uniform and any DOM colour (see shared-progress-colour-sync).
+  Because progress is a scrub, scrolling up walks the same path backwards; keep a
+  reversed-usable easing (power-out works both ways, back.out does not) and clamp
+  progress to 0 and 1 so a stopped mid-handoff page reloads in a legible state.
+knobs:
+  - name: mark-source
+    type: string
+    default: authored SVG path data for the mark or wordmark (paths, not a screenshot)
+    effect: the first arrangement the cloud holds; a mark drawn as paths is what makes it sampleable
+  - name: word-text
+    type: string
+    default: one short word or two, the thing the mark becomes
+    effect: the second arrangement, set in the page's display face
+  - name: word-lines
+    type: number
+    default: 1
+    range: [1, 3]
+    effect: whether the word is one line or a stacked pair; stacked lines make the morph read as an unlock
+  - name: word-tracking
+    type: number
+    default: -0.02
+    range: [-0.1, 0.4]
+    unit: em
+    effect: letterspacing of the second arrangement, which changes how many points each letter needs
+  - name: sample-step
+    type: number
+    default: 4
+    range: [1, 12]
+    unit: px
+    effect: distance between sampled points along each outline; smaller is denser and costs more particles
+  - name: sample-mode
+    type: enum
+    options: [outline, outline-plus-fill, fill]
+    default: outline-plus-fill
+    effect: outline alone reads as a drawn letterform; adding interior fill reads as volume
+  - name: fill-density
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: share of particles allotted to interiors rather than contours
+  - name: fonts-ready-gate
+    type: bool
+    default: true
+    effect: wait for the display face to finish loading before sampling, or the second arrangement samples the fallback and lands wrong
+  - name: progress-source
+    type: enum
+    options: [chapter-tween, scroll-block-scrub, timeline-once, hover]
+    default: chapter-tween
+    effect: what carries the value from 0 to 1; a chapter tween keeps the morph locked to a real layout move
+  - name: scrub-range
+    type: string
+    default: {start: 0, end: 1}
+    effect: which part of the handoff carries the morph, so the cloud can finish spelling before the panel does
+  - name: morph-easing
+    type: enum
+    options: [linear, power2.out, power3.out, power1.inOut]
+    default: power3.out
+    effect: how the points rush and settle; linear feels mechanical, back/elastic makes it wobble and break the sync
+  - name: per-particle-lag
+    type: number
+    default: 0.06
+    range: [0, 0.4]
+    effect: random delay per point so the cloud does not move as one rigid sheet
+  - name: letter-jitter-px
+    type: number
+    default: 6
+    range: [0, 40]
+    unit: px
+    effect: how far whole letters are offset from true position in the second arrangement
+  - name: travel-arc
+    type: enum
+    options: [straight, arc-out, swirl]
+    default: straight
+    effect: straight interpolation is cheapest and cleanest; a slight arc or swirl hides the fact that points are being interpolated
+  - name: travel-stagger-order
+    type: enum
+    options: [random, left-to-right, by-letter, bottom-to-top]
+    default: random
+    effect: the order points reach their targets, which is the difference between a dissolve and a wipe
+  - name: colour-mix-linked
+    type: bool
+    default: true
+    effect: feed the same progress value to the cloud's colour uniform so the cloud inverts while it reshapes
+  - name: hard-cut-at
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: if the two grounds are black and off-white, cut the ground colour at this progress instead of letting ink cross ground
+  - name: reverse-on-scroll-up
+    type: bool
+    default: true
+    effect: scrolling back unmorphs the cloud along the same path
+  - name: settled-then-physics
+    type: bool
+    default: true
+    effect: after the morph finishes, hand the target positions to the drag physics so the settled word can still be mixed
+  - name: poster-frame
+    type: string
+    default: a still of the finished arrangement (webp)
+    effect: shown when WebGL is unavailable, when the capability gate takes the light build, or as the first paint before sampling finishes
+  - name: alt-text
+    type: string
+    default: one plain sentence naming the mark and the word the cloud spells
+    effect: the point cloud is decorative type; the readable content has to exist as text or alt
+  - name: point-count-share
+    type: number
+    default: 1
+    range: [0.2, 1]
+    effect: fraction of the cloud's particle budget used by the type arrangement, leaving the rest as ambient haze
+  - name: phone-sampling
+    type: enum
+    options: [same, coarser, still-image]
+    default: coarser
+    effect: phones sample at a larger step (fewer, fatter points) or fall back to the poster
+  - name: resize-remap
+    type: enum
+    options: [resample, scale-cached, ignore]
+    default: resample
+    effect: whether a real resize re-samples the outlines (correct) or just scales the cached arrays (cheap)
+  - name: word-width
+    type: number
+    default: 60
+    range: [20, 95]
+    unit: percent-of-viewport-width
+    effect: how large the word the cloud morphs into is scaled to, so the morph and the arrival arrangement are drawn at the sizes the design wants
+  - name: mark-view-box
+    type: string
+    default: [0, 0, 34, 34]
+    effect: the viewBox the authored mark's path data is read in, so the sampler scales it like the SVG would
+cost: medium
+needs:
+  - {lib: three.js, licence: "free (MIT)", use: install}
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
+fallbacks:
+  reduced_motion: jump between the two arrangements with a short opacity cross-fade and never interpolate points, or hold the finished arrangement and drop the morph entirely
+  touch: the morph follows the tap-driven chapter change instead of a wheel scrub, since a scrub has no continuous pointer on touch
+  no_webgl: the poster frame with a CSS-only cross-fade between a mark image and a text line; the morph is the feature being lost, so say so in the light build rather than faking it
+seen_in: [newmix]
+related: [drag-mix-point-cloud, shared-progress-colour-sync, inner-scroller-chapters, scroll-scrub-model-morph, section-palette-scrub]
+status: described
