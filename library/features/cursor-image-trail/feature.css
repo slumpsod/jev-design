@@ -1,0 +1,24 @@
+/* cursor-image-trail: the layer lives in viewport space; tiles are centred on their own x/y */
+.cursor-image-trail-layer { position: fixed; inset: 0; z-index: var(--trail-z, 60); pointer-events: none; overflow: hidden;
+  --tile: 150px; --grain-cell: 3px; --grain-a: 1; }
+.cit-tile { position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile); opacity: 0;
+  will-change: transform, opacity, filter; box-shadow: inset 0 0 0 1px rgba(238, 237, 228, .22); }
+.cit-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* baked-grain-images: the studied tiles were pre-dithered greyscale; here the same read, made in CSS */
+.cursor-image-trail-layer[data-assets="baked-grain-images"] .cit-tile img { filter: grayscale(1) contrast(1.16) brightness(.9); }
+.cursor-image-trail-layer[data-assets="baked-grain-images"] .cit-tile::after,
+.cursor-image-trail-layer[data-assets="clean-images-plus-overlay"] .cit-tile::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle at 50% 50%, rgba(20,20,20,.5) 0 42%, rgba(20,20,20,0) 44%);
+  background-size: var(--grain-cell) var(--grain-cell); opacity: var(--grain-a); mix-blend-mode: multiply; }
+/* clean-images-plus-overlay: the photograph keeps its colour; the screen sits over it */
+.cursor-image-trail-layer[data-assets="clean-images-plus-overlay"] .cit-tile::after { opacity: calc(var(--grain-a) * .55); }
+/* svg-shapes: flat printed marks, no photographs */
+.cit-tile[data-shape] { box-shadow: none; }
+.cit-tile[data-shape] svg { width: 100%; height: 100%; display: block; fill: var(--ink); }
+/* the region hides the native cursor while the pointer is inside it; links inside keep theirs */
+.cit-hide-cursor, .cit-hide-cursor * { cursor: none; }
+.cit-hide-cursor.cit-outside, .cit-hide-cursor.cit-outside * { cursor: auto; }
+.cit-hide-cursor [data-trail-chrome], .cit-hide-cursor [data-trail-chrome] * { cursor: auto; }
+.cit-hide-cursor-all, .cit-hide-cursor-all * { cursor: none; }
+@media (prefers-reduced-motion: reduce) { .cit-tile { will-change: opacity; } }

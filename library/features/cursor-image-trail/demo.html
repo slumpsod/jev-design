@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
 <style>
   /* one dark gallery stage, in the source site's roles: #202020 ground, #eeede4 ink, one shout of orange */
   :root {
@@ -29,10 +30,7 @@
     font-family: var(--font-body, "Inter Tight", system-ui, sans-serif);
     font-size: 15px; line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    cursor: none;
   }
-  body.show-cursor, body.outside { cursor: auto; }
-  body.reduced { cursor: auto; }
 
   /* -------------------------------------------------------------- hero */
   .stage {
@@ -106,22 +104,13 @@
   @media (max-width: 620px) { .furniture { background-image: none; } .furniture .m { display: none; } }
 
   /* -------------------------------------------------------------- trail layer */
-  #trail { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+  /* the trail's own layer and tiles come from feature.css; pressed proofs stay in the stage */
   .press-layer { position: absolute; inset: 0; z-index: 58; pointer-events: none; }
-  .tile {
-    position: absolute; left: 0; top: 0;
-    width: var(--tile); height: var(--tile);
-    opacity: 0; will-change: transform, opacity, filter;
-    box-shadow: inset 0 0 0 1px rgba(238, 237, 228, .22);
-  }
-  .tile img { width: 100%; height: 100%; object-fit: cover;
-    filter: grayscale(1) contrast(1.16) brightness(.9); }
-  .tile::after { /* printed halftone screen over each proof */
-    content: ""; position: absolute; inset: 0;
-    background-image: radial-gradient(circle at 50% 50%, rgba(20,20,20,.5) 0 42%, rgba(20,20,20,0) 44%);
-    background-size: var(--grain-cell) var(--grain-cell);
-    opacity: var(--grain-a); mix-blend-mode: multiply; }
-  .tile.imprint { box-shadow: inset 0 0 0 1px var(--accent), 0 14px 34px rgba(0,0,0,.42); }
+  .imprint { position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile);
+    box-shadow: inset 0 0 0 1px var(--accent), 0 14px 34px rgba(0,0,0,.42); }
+  .imprint img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.16) brightness(.9); }
+  #mark { display: none; }
+  body.drawn-cursor #mark { display: block; }
   #mark { position: fixed; left: 0; top: 0; z-index: 72; pointer-events: none;
     width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; }
   #mark .ring { position: absolute; inset: 0; border: 1px solid var(--accent); border-radius: 50%;
@@ -231,14 +220,14 @@
   .row:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   #mark .tag { left: calc(100% + 6px); }
   @media (prefers-reduced-motion: reduce) { a::after { transition: none; } .row .thumb { transition: none; } }
-</style></style>
+</style>
 </head>
 <body>
 
 <div id="veil"><div class="line">proof press · loading 12 plates</div></div>
 
 <div class="stage">
-  <header>
+  <header data-trail-chrome>
     <span class="brand">
       <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 L12 3 L21 21 Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>
       Proof&nbsp;Press <span class="sup">™</span>
@@ -297,7 +286,7 @@
       elements and real timelines: no canvas, no shader, nothing to fall back to.</p>
     <ul class="spec">
       <li>spacing 84 px</li><li>pool 32 plates</li><li>visible 0.9 s</li>
-      <li>spring 239 / 49</li><li>out 0.4 s · cubic-bezier(.84, 0, .24, 1)</li>
+      <li>spring 380 / 32</li><li>out 0.4 s · cubic-bezier(.84, 0, .24, 1)</li>
     </ul>
   </div>
   <div>
@@ -325,11 +314,11 @@
 </footer>
 
 <div class="furniture" aria-hidden="true"><i class="m m1"></i><i class="m m2"></i><i class="m m3"></i></div>
-<div id="trail"></div>
 <div id="mark"><i class="ring"></i><i class="h"></i><i class="v"></i><i class="tag"></i></div>
 
 <script type="module">
 import { knobs, fonts, ready, reducedMotion, coarsePointer, CDN } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
 
 const G = await import(CDN.gsap); const gsap = G.gsap || G.default;               // GSAP 3.15, free incl. plugins ((c) GreenSock / Webflow)
 const ST = await import(CDN.gsapPlugin("ScrollTrigger"));
@@ -337,7 +326,6 @@ const LenisM = await import(CDN.lenis);                                         
 const ScrollTrigger = ST.ScrollTrigger || ST.default;
 gsap.registerPlugin(ScrollTrigger);
 const Lenis = LenisM.default || LenisM;
-
 fonts("editorial");
 
 /* ------------------------------------------------------- photographs (Unsplash, served by picsum.photos) */
@@ -348,283 +336,82 @@ const IDS = {
 };
 const meta = new Map();
 for (const e of await (await fetch(new URL("../../assets/photos/picsum-list.json", import.meta.url))).json()) meta.set(Number(e.id), e);
-const photo = (id, w, h) => {
-  const m = meta.get(id) || {};
-  return { id, src: `https://picsum.photos/id/${id}/${w}/${h}`, author: m.author, link: m.unsplash };
-};
-const SOURCES = [
-  ...IDS.trail.map(id => photo(id, 360, 360)),
-  ...IDS.band.map(id => photo(id, 900, 1125)),
-  ...IDS.archive.map(id => photo(id, 360, 360))
-];
-await Promise.all(SOURCES.map(p => { const i = new Image(); i.decoding = "async"; i.src = p.src; return i.decode().catch(() => {}); }));
+const photo = (id, w, h) => ({ id, src: `https://picsum.photos/id/${id}/${w}/${h}` });
+const TRAIL = IDS.trail.map(id => photo(id, 360, 360));
+await Promise.all(TRAIL.map(p => { const i = new Image(); i.decoding = "async"; i.src = p.src; return i.decode().catch(() => {}); }));
 
-/* ---------------------------------------------------------- easing */
-// cubicEase: a sampler for the CSS cubic-bezier() curve, so the out phase can use the studied
-// cubic-bezier(.84, 0, .24, 1) exactly instead of a GSAP approximation.
-function cubicEase(x1, y1, x2, y2) {
-  const bx = t => 3 * (1 - t) * t * t * x1 + 3 * (1 - t) * (1 - t) * t * x2 + t * t * t;
-  const by = t => 3 * (1 - t) * t * t * y1 + 3 * (1 - t) * (1 - t) * t * y2 + t * t * t;
-  return x => {
-    let lo = 0, hi = 1, t = x;
-    for (let i = 0; i < 26; i++) { const b = bx(t); if (Math.abs(b - x) < 1e-4) break; if (b < x) lo = t; else hi = t; t = (lo + hi) / 2; }
-    return by(t);
-  };
-}
-const EASE_OUT = cubicEase(.84, 0, .24, 1);
-// springEase(stiffness, damping): sample a damped spring into a table and hand GSAP the result, the way
-// the studied build samples its spring physics into CSS linear() keyframes.
-const SPRINGS = new Map();
-function springEase(k, d, mass = 1) {
-  const key = `${k}|${d}`;
-  if (SPRINGS.has(key)) return SPRINGS.get(key);
-  const dt = 1 / 120, samples = [0];
-  let p = 0, v = 0;
-  for (let i = 0; i < 420; i++) {
-    const F = (-k * (p - 1) - d * v) / mass;
-    v += F * dt; p += v * dt; samples.push(p);
-    if (Math.abs(p - 1) < 5e-4 && Math.abs(v) < 5e-3) break;
-  }
-  const n = samples.length - 1;
-  const ease = t => { const i = Math.min(n - 1, Math.max(0, Math.floor(t * n))), f = t * n - i;
-    return samples[i] + (samples[i + 1] - samples[i]) * f; };
-  const built = { ease, duration: n * dt };
-  SPRINGS.set(key, built);
-  return built;
-}
-
-/* ------------------------------------------------------------- tiles */
-// Adapted from codrops/MotionTrailAnimations (MIT, (c) Codrops) - js/image.js + js/demo1/imageTrail.js:
-// a pool of tiles, killTweensOf before reuse, one timeline per stamp (spring in, deflate out) and
-// a plain fade in/out for visitors who prefer reduced motion.
-class Tile {
-  constructor() {
-    this.el = document.createElement("div");
-    this.el.className = "tile";
-    this.img = document.createElement("img");
-    this.img.alt = "";
-    this.el.appendChild(this.img);
-    // centred on its own x/y, so a stamp never needs measuring
-    gsap.set(this.el, { xPercent: -50, yPercent: -50, opacity: 0 });
-  }
-  stamp(s, k) {
-    gsap.killTweensOf(this.el);
-    const spring = springEase(k["in-stiffness"], k["in-damping"]);
-    const outDur = Math.max(0.08, k["out-duration"] / 1000);
-    const life = Math.min(10, Math.max(outDur, k["visible-for"] / 1000));   // 10 s hard cap
-    const tl = gsap.timeline()
-      .set(this.el, { x: s.x, y: s.y, zIndex: s.z, filter: "blur(0px)", rotation: s.rot }, 0)
-      .fromTo(this.el, { x: s.fromX, y: s.fromY, opacity: 0, scale: k["out-scale"] },
-        { x: s.x, y: s.y, opacity: 1, scale: 1, duration: spring.duration, ease: spring.ease }, 0)
-      .to(this.el, { duration: outDur, ease: EASE_OUT, opacity: 0, scale: k["out-scale"],
-        rotation: s.rot * 0.4 }, Math.max(0, life - outDur))
-      // the blur only develops in the last stretch, so each proof stays a legible photograph longer
-      .to(this.el, { duration: outDur * 0.5, ease: EASE_OUT, filter: `blur(${k.blur}px)` },
-        Math.max(0, life - outDur * 0.5));
-    return tl;
-  }
-  fade(x, y, z, life = 1.2) {
-    gsap.killTweensOf(this.el);
-    gsap.set(this.el, { clearProps: "transform,filter" });
-    return gsap.timeline()
-      .set(this.el, { x, y, zIndex: z, rotation: 0, scale: 1, filter: "blur(0px)" }, 0)
-      .fromTo(this.el, { opacity: 0 }, { duration: 0.36, ease: "power1.out", opacity: 1 }, 0)
-      .to(this.el, { duration: 0.6, ease: "power1.in", opacity: 0 }, Math.max(0.4, life - 0.6));
-  }
-}
-
-/* --------------------------------------------------------- the engine */
-// Adapted from codrops/MotionTrailAnimations (MIT, (c) Codrops) - js/trail.js: follows the pointer with
-// a trailing position that closes a refresh-rate-proof share of the gap each frame, and stamps every
-// `threshold` px of pointer travel - by distance, never by time - catching up on jumps. The studied
-// build measured its content layer's offset; here the layer is fixed to the viewport, so viewport
-// pixels already are the layer's space.
-class Trail {
-  constructor({ onImage, onFrame, onReset }) {
-    this.pointer = this.trailing = this.last = this.previous = null;
-    this.threshold = 44; this.lag = 0.1; this.maxPerFrame = 4; this.spawning = true;
-    this.count = 0; this.zIndex = 1; this.lastInput = 0;
-    this.onImage = onImage; this.onFrame = onFrame; this.onReset = onReset;
-    window.addEventListener("pointermove", e => this.move(e));
-    window.addEventListener("pointerdown", e => this.reset(e));
-    document.documentElement.addEventListener("pointerenter", e => this.reset(e));
-    queueMicrotask(() => gsap.ticker.add(this.tick));
-  }
-  move(e) { if (!this.pointer) return this.reset(e); this.pointer = { x: e.clientX, y: e.clientY }; this.lastInput = performance.now(); }
-  reset(e) {
-    const p = { x: e.clientX, y: e.clientY };
-    this.pointer = { ...p }; this.trailing = { ...p }; this.last = { ...p }; this.previous = { ...p };
-    this.lastInput = performance.now();
-    this.onReset?.();
-  }
-  tick = () => {
-    if (document.hidden) return;
-    this.gate?.();
-    const dt = gsap.ticker.deltaRatio(60);
-    let movement = { x: 0, y: 0 };
-    if (this.pointer) {
-      movement = { x: (this.pointer.x - this.previous.x) / dt, y: (this.pointer.y - this.previous.y) / dt };
-      this.previous = { ...this.pointer };
-      const follow = 1 - Math.pow(1 - this.lag, dt);
-      this.trailing.x += (this.pointer.x - this.trailing.x) * follow;
-      this.trailing.y += (this.pointer.y - this.trailing.y) * follow;
-      if (this.spawning) this.spawn(); else this.last = { ...this.pointer };
-    }
-    this.onFrame?.({ dt, movement, moved: !!this.pointer });
-  }
-  spawn() {
-    const dx = this.pointer.x - this.last.x, dy = this.pointer.y - this.last.y;
-    let distance = Math.hypot(dx, dy);
-    if (distance < this.threshold) return;
-    const step = { x: dx / distance * this.threshold, y: dy / distance * this.threshold };
-    for (let n = 0; distance >= this.threshold && n < this.maxPerFrame; ++n) {
-      this.last = { x: this.last.x + step.x, y: this.last.y + step.y };
-      distance -= this.threshold;
-      const lead = { x: this.pointer.x - this.trailing.x, y: this.pointer.y - this.trailing.y };
-      // keep the slide-in short however hard the pointer was flicked, or a fast drag turns the
-      // proofs into streaks instead of photographs
-      const ll = Math.hypot(lead.x, lead.y) || 1, cl = Math.min(1, 80 / ll);
-      this.onImage?.({ index: this.count++, zIndex: ++this.zIndex, to: { ...this.last },
-        from: { x: this.last.x - lead.x * cl, y: this.last.y - lead.y * cl }, lead, at: { ...this.last } });
-    }
-    if (distance >= this.threshold) this.last = { ...this.pointer };   // too far to fill in
-  }
-}
-
-/* --------------------------------------------------------------- page */
-const root = document.documentElement, body = document.body;
-const layer = document.getElementById("trail");
+/* --------------------------------------------------------------- the trail, from the feature module */
+const stage = document.querySelector(".stage");
 const mark = document.getElementById("mark");
 const ring = mark.querySelector(".ring"), tag = mark.querySelector(".tag");
 const presses = document.getElementById("presses");
+let m = null;
 
-let tiles = [], taken = 0, pressCount = 0, idleTween = null, k = {};
-
-function buildPool(n) {
-  while (tiles.length < n) { const t = new Tile(); layer.appendChild(t.el); tiles.push(t); }
-  while (tiles.length > n) { const t = tiles.pop(); t.el.remove(); }
-}
-function applySize() {
-  const narrow = innerWidth < 620;
-  root.style.setProperty("--tile", Math.round(k["tile-size"] * (narrow ? 0.72 : 1)) + "px");
-  root.style.setProperty("--grain-cell", (k.grain > 0 ? Math.round(2 + k.grain) : 0) + "px");
-  root.style.setProperty("--grain-a", k.grain > 0 ? 1 : 0);
-  trail.lag = k.lag;
-  trail.threshold = k["spacing"] * (narrow ? 0.8 : 1);
-  body.classList.toggle("show-cursor", !k["hide-cursor"] || reducedMotion);
-}
-function applyKnob(name) {
-  if (name === "pool-size" || name === "*") buildPool(k["pool-size"]);
-  if (name === "*" || name === "image-count") taken = 0;
-  if (name === "hide-cursor") body.classList.toggle("show-cursor", !k["hide-cursor"] || reducedMotion);
-  applySize();
-}
-
-const k2 = knobs("Cursor image trail", {
-  "image-count":  { value: 12, min: 3, max: 24, step: 1 },
-  "spacing":      { value: 84, min: 12, max: 240, step: 1, unit: "px" },
-  "pool-size":    { value: 32, min: 8, max: 64, step: 1 },
+const k = knobs("Cursor image trail", {
+  "image-count":  { value: 12, min: 1, max: 12, step: 1, unit: "pictures" },
+  spacing:        { value: 84, min: 12, max: 240, step: 1, unit: "px" },
+  "pool-size":    { value: 32, min: 8, max: 64, step: 1, unit: "tiles" },
   "tile-size":    { value: 150, min: 60, max: 320, step: 2, unit: "px" },
   "visible-for":  { value: 900, min: 150, max: 2500, step: 10, unit: "ms" },
   "out-duration": { value: 400, min: 100, max: 1200, step: 10, unit: "ms" },
-  "out-scale":    { value: 0.8, min: 0.2, max: 1.4, step: 0.05 },
-  "lag":          { value: 0.1, min: 0.02, max: 0.5, step: 0.01 },
-  "blur":         { value: 4, min: 0, max: 24, step: 1, unit: "px" },
-  "tilt":         { value: 7, min: 0, max: 25, step: 1, unit: "deg" },
-  "grain":        { value: 1, min: 0, max: 10, step: 1 },
-  "in-stiffness": { value: 239, min: 40, max: 600, step: 1 },
-  "in-damping":   { value: 49, min: 8, max: 140, step: 1 },
+  "out-scale":    { value: 0.8, min: 0.2, max: 1.4, step: 0.05, unit: "scale" },
+  lag:            { value: 0.1, min: 0.02, max: 0.5, step: 0.01, unit: "per frame" },
+  blur:           { value: 4, min: 0, max: 24, step: 1, unit: "px" },
+  tilt:           { value: 7, min: 0, max: 25, step: 1, unit: "deg" },
+  grain:          { value: 1, min: 0, max: 10, step: 1, unit: "screen" },
+  "in-stiffness": { value: 380, min: 40, max: 900, step: 1, unit: "spring" },
+  "in-damping":   { value: 32, min: 8, max: 140, step: 1, unit: "spring" },
   "hide-cursor":  { value: true },
-  "stage-scope":  { value: true }
-}, (values, changed) => { k = values; applyKnob(changed); });
-k = k2.values;
-
-const trail = new Trail({
-  onImage: s => {
-    const t = tiles[taken++ % tiles.length];
-    const count = Math.min(k["image-count"], SOURCES.length);
-    const pic = SOURCES[s.index % count];
-    t.img.setAttribute("src", pic.src);
-    const dir = gsap.utils.clamp(-1, 1, (s.lead.x + s.lead.y * 0.5) / 26);
-    t.stamp({ x: s.to.x, y: s.to.y, z: s.zIndex, fromX: s.from.x, fromY: s.from.y, rot: dir * k.tilt }, k);
-    if (!reducedMotion) tag.textContent = "plate " + String(s.index % count + 1).padStart(2, "0");
-  },
-  onFrame: f => {
-    const outside = trail.pointer && k["stage-scope"] && trail.pointer.y >= heroBottom - 4;
-    if (!trail.pointer || outside) {
-      gsap.set(mark, { opacity: 0 });
-      body.classList.toggle("outside", !!outside);
-      return;
-    }
-    body.classList.toggle("outside", false);
-    if (!reducedMotion && k["hide-cursor"]) {
-      gsap.set(mark, { x: trail.trailing.x, y: trail.trailing.y, opacity: 1 });
-      gsap.to(ring, { scale: 0.5 + gsap.utils.clamp(0, 0.55, Math.hypot(f.movement.x, f.movement.y) / 900),
-        duration: 0.5, ease: "power2.out", overwrite: true });
-    }
-    // a coarse pointer with no input: keep the ribbon running so the effect stays legible without a mouse
-    if (coarsePointer && performance.now() - trail.lastInput > 1500 && !idleTween?.isActive()) startIdle();
-  }
+  "trail-region": { value: "one-layer", options: ["whole-page", "one-layer", "layer-minus-chrome"] },
+  "park-when-offscreen": { value: true },
+  "hard-cap":     { value: 10, min: 2, max: 60, step: 1, unit: "s" },
+  "z-climb":      { value: true },
+  "tile-assets":  { value: "baked-grain-images", options: ["baked-grain-images", "clean-images-plus-overlay", "svg-shapes"] },
+}, async (values, changed) => {
+  if (!m) return;
+  if (changed === "trail-region" || changed === "park-when-offscreen" || changed === "*") { await build(values); return; }
+  m.update({ [changed]: values[changed] });
+  syncCursor();
 });
-buildPool(k["pool-size"]);
-applySize();
-
-function startIdle() {
-  const w = innerWidth, h = innerHeight, o = { p: 0 };
-  idleTween = gsap.fromTo(o, { p: 0 }, { p: 1, duration: 8, ease: "none",
-    onUpdate: () => { trail.pointer = { x: w * (0.16 + 0.66 * o.p + 0.05 * Math.sin(o.p * 12)), y: h * (0.4 + 0.2 * Math.sin(o.p * 6.4)) };
-      trail.lastInput = performance.now(); } });
+async function build(v) {
+  m?.destroy();
+  m = await mount(stage, { ...v, images: TRAIL,
+    onStamp: (s) => { if (!reducedMotion) tag.textContent = "plate " + String(s.index % v["image-count"] + 1).padStart(2, "0"); } });
+  syncCursor();
 }
+// the page draws its own crosshair where the native cursor is hidden
+const syncCursor = () => document.body.classList.toggle("drawn-cursor", k.values["hide-cursor"] && !reducedMotion && !coarsePointer);
+await build(k.values);
 
+// the crosshair follows the trail's own trailing point, and swells with pointer pace
+let px = 0, py = 0;
+gsap.ticker.add(() => {
+  const t = m?.state.trailing, inside = t && !stage.classList.contains("cit-outside");
+  if (!inside || !document.body.classList.contains("drawn-cursor")) { gsap.set(mark, { opacity: 0 }); return; }
+  const p = m.state.pointer, pace = Math.hypot(p.x - px, p.y - py); px = p.x; py = p.y;
+  gsap.set(mark, { x: t.x, y: t.y, opacity: 1 });
+  gsap.to(ring, { scale: 0.5 + Math.min(0.55, pace / 30), duration: 0.5, ease: "power2.out", overwrite: true });
+});
+
+/* -------------------------------------------------------- imprints: pressed proofs stay on the page */
+const imprints = []; let pressCount = 0;
 function imprint(cx, cy) {
-  // pressed proofs are pinned to the page, not to the viewport: they live in a layer inside the hero stage
   const sr = stage.getBoundingClientRect();
-  const x = cx - sr.left, y = cy - sr.top;
-  const el = document.createElement("div");
-  el.className = "tile imprint";
-  const pic = SOURCES[(pressCount * 5) % IDS.trail.length];
-  const im = document.createElement("img"); im.alt = ""; im.src = pic.src; el.appendChild(im);
+  const el = document.createElement("div"); el.className = "imprint";
+  const im = document.createElement("img"); im.alt = ""; im.src = TRAIL[(pressCount * 5) % TRAIL.length].src; el.appendChild(im);
   document.getElementById("press-layer").appendChild(el);
-  imprints.push(el);
-  if (imprints.length > 6) imprints.shift().remove();
-  gsap.fromTo(el, { x, y, xPercent: -50, yPercent: -50, opacity: 0, scale: 0.66, rotation: -4, zIndex: 20 + pressCount },
+  imprints.push(el); if (imprints.length > 6) imprints.shift().remove();
+  gsap.fromTo(el, { x: cx - sr.left, y: cy - sr.top, xPercent: -50, yPercent: -50, opacity: 0, scale: 0.66, rotation: -4, zIndex: 20 + pressCount },
     { opacity: 1, scale: 1, rotation: 0, duration: 0.8, ease: "expo.out" });
   pressCount++; presses.textContent = String(pressCount);
 }
-const imprints = [];
-/* the instrument belongs to the hero stage (the studied site scoped cursor:none and the pool to its hero
-   layer): below the fold the native cursor returns, the crosshair hides and nothing is stamped - so the
-   work band stays clean. */
-const stage = document.querySelector(".stage");
-let heroBottom = innerHeight;
-function measureHero() { heroBottom = stage.getBoundingClientRect().bottom; }
-let inStage = true;
-trail.gate = () => {
-  const inside = !!trail.pointer && (!k["stage-scope"] || trail.pointer.y < heroBottom - 4);
-  trail.spawning = inside && !reducedMotion;
-  if (inStage && !inside) tiles.forEach(t => t.timeline?.progress(1));   // the ribbon dries off off the stage
-  inStage = inside;
-};
-
-document.addEventListener("pointerdown", e => {
-  if (reducedMotion) {                                  // one proof fades in at the point, nothing travels
-    const t = tiles[taken++ % tiles.length];
-    t.img.setAttribute("src", SOURCES[taken % Math.min(k["image-count"], SOURCES.length)].src);
-    t.fade(e.clientX, e.clientY, ++trail.zIndex);
-    return;
-  }
-  if (e.pointerType === "touch") {                     // a tap never covers `spacing` px: stamp at once
-    const t = tiles[taken++ % tiles.length];
-    t.img.setAttribute("src", SOURCES[taken % Math.min(k["image-count"], SOURCES.length)].src);
-    t.stamp({ x: e.clientX, y: e.clientY, z: ++trail.zIndex, fromX: e.clientX, fromY: e.clientY, rot: 0 }, k);
-  } else imprint(e.clientX, e.clientY);
+stage.addEventListener("pointerdown", e => {
+  if (reducedMotion || e.pointerType === "touch" || e.target.closest("a, button")) return;   // the feature fades or stamps those
+  imprint(e.clientX, e.clientY);
 });
 addEventListener("keydown", e => {
   if (e.key === "x" || e.key === "Delete") { imprints.forEach(t => t.remove()); imprints.length = 0; pressCount = 0; presses.textContent = "0"; }
 });
-addEventListener("resize", () => { applySize(); measureHero(); ScrollTrigger.refresh(); });
-addEventListener("scroll", measureHero);
-measureHero();
 
 /* ------------------------------------------------ content + credits */
 document.querySelectorAll(".band figure img").forEach((im, i) => im.setAttribute("src", photo(IDS.band[i % IDS.band.length], 900, 1125).src));
@@ -633,7 +420,7 @@ document.querySelectorAll(".row img").forEach((im, i) => im.setAttribute("src", 
   const seen = new Set(), names = [];
   [...IDS.trail, ...IDS.band, ...IDS.archive].forEach(id => {
     if (seen.has(id)) return; seen.add(id);
-    const m = meta.get(id); if (m) names.push(`<a href="${m.unsplash}" target="_blank" rel="noopener">${m.author}</a>`);
+    const e = meta.get(id); if (e) names.push(`<a href="${e.unsplash}" target="_blank" rel="noopener">${e.author}</a>`);
   });
   document.getElementById("credits").innerHTML =
     "Photographs: " + names.join(", ") + " - Unsplash originals served at picsum.photos; credits reserved to the photographers above.";
@@ -668,8 +455,8 @@ function splitChars(el) {
 splitChars(document.querySelector(".word"));
 
 if (reducedMotion) {
-  trail.spawning = false;                 // fallback: no spawn on pointer travel, one faded proof per click
-  gsap.set("#veil", { opacity: 0 });
+  document.body.classList.add("reduced");
+  gsap.set("#veil", { opacity: 0, display: "none" });
   ready();
 } else {
   const tl = gsap.timeline({ onComplete: () => { ready(); sweep(); } });
@@ -686,15 +473,14 @@ if (reducedMotion) {
     .from(".hint", { opacity: 0, duration: 0.6, ease: "power1.out" }, 0.72)
     .from(".pin", { y: 20, opacity: 0, duration: 0.8, ease: "power3.out" }, 0.55)
     .to("#veil .line", { opacity: 0, duration: 0.35 }, 0.74)
-    .to("#veil", { scaleY: 0.0001, duration: 0.85, ease: "expo.inOut" }, 0.80);
+    .to("#veil", { scaleY: 0.0001, duration: 0.85, ease: "expo.inOut" }, 0.80)
+    .set("#veil", { display: "none" });
   function sweep() {                       // one scripted pointer pass across the hero: the ribbon prints itself once
-    const w = innerWidth, h = innerHeight;
-    trail.reset({ clientX: w * 0.15, clientY: h * 0.46 });
-    const o = { p: 0 };
+    if (coarsePointer) return;             // touch runs the feature's own idle path instead
+    const w = innerWidth, h = innerHeight, o = { p: 0 };
+    m.reset(w * 0.15, h * 0.46);
     gsap.fromTo(o, { p: 0 }, { p: 1, duration: 2.4, ease: "sine.inOut",
-      onUpdate: () => { trail.pointer = { x: w * (0.15 + 0.7 * o.p), y: h * (0.46 + 0.12 * Math.sin(o.p * Math.PI * 1.7)) };
-        trail.lastInput = performance.now(); },
-      onComplete: () => { trail.lastInput = performance.now(); } });
+      onUpdate: () => m.setPointer(w * (0.15 + 0.7 * o.p), h * (0.46 + 0.12 * Math.sin(o.p * Math.PI * 1.7))) });
   }
 }
 </script>
