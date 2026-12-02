@@ -67,6 +67,8 @@ export function placeholders(n = 8, { w = 640, h = 800, palette = ["#1129e2", "#
   return out;
 }
 
+// Photo policy: the picsum catalogue below is for PLACEHOLDERS (library demos, remakes, studies) only. A real project
+// uses photos the client brings, or images generated in ComfyUI (not wired in yet), so don't ship a picsum URL.
 // Real photos (Unsplash, served by picsum.photos; never stored in the repo). Picks from the tagged catalog
 // (library/assets/photos/catalog.json) by category / tags / tone / orientation; deterministic for a given `seed`.
 //   const imgs = await photos({ n: 8, category: "architecture", tone: "dark", w: 1200, h: 1500 });
@@ -88,6 +90,27 @@ export async function photos({ n = 6, category, tags = [], tone, orientation, w 
   pool = pool.map(p => [rnd(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const pick = pool.length ? pool.slice(0, n) : Array.from({ length: n }, (_, i) => ({ id: String(10 + i * 7) }));
   return pick.map(p => ({ ...p, src: `https://picsum.photos/id/${p.id}/${w}/${h}` }));
+}
+
+// Abstract vector marks (library/assets/marks/catalog.json): CC0, none is a real brand's logo. Filter by tags (any match:
+// round, angular, monogram, organic, letter, ring, star, arrow ...) or by ids; deterministic for a given `seed`.
+//   const ms = await marks({ n: 6, tags: ["monogram"] });
+//   ms[0] -> { id, name, tags, src (svg url), d (path data, 64x64, evenodd), viewBox, svg() -> inline markup }
+let _marks;
+export async function marks({ n = 12, tags = [], ids = [], seed = 1 } = {}) {
+  if (!_marks) {
+    try { _marks = await (await fetch(new URL("../assets/marks/catalog.json", import.meta.url))).json(); }
+    catch { _marks = []; }
+  }
+  const tagset = new Set(tags.map(t => t.toLowerCase()));
+  let pool = _marks.filter(m => (!ids.length || ids.includes(m.id)) && (!tagset.size || m.tags.some(t => tagset.has(t))));
+  let s = seed * 9301 + 49297;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  if (!ids.length) pool = pool.map(m => [rnd(), m]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return pool.slice(0, n).map(m => ({
+    ...m, src: new URL(`../assets/marks/${m.file}`, import.meta.url).href,
+    svg: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${m.viewBox}" fill="currentColor"><path fill-rule="evenodd" d="${m.d}"/></svg>`,
+  }));
 }
 
 // Pinned CDN builds (ES modules) of the libraries premium sites are built with. Licences in library/sources/.

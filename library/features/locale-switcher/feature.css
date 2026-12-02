@@ -1,0 +1,39 @@
+/* locale-switcher: the control, plus the font hooks the module drives through CSS variables on <html>:
+   --i18n-display / --i18n-body (font stacks), --i18n-scale (size multiplier), --i18n-tracking, --i18n-lh. */
+[data-i18n-font="display"] { font-family: var(--i18n-display, inherit); letter-spacing: var(--i18n-tracking, inherit); }
+[data-i18n-font="body"], html[data-locale-fonts="on"] body { font-family: var(--i18n-body, inherit); }
+[data-i18n-lines] { white-space: pre-line; }
+/* size a display line by locale in the page's own CSS: font-size: calc(clamp(...) * var(--i18n-scale, 1)) */
+
+.locale-switcher { --ls-line: color-mix(in srgb, currentColor 22%, transparent); --ls-accent: var(--accent, currentColor);
+  position: relative; display: inline-flex; font: 500 12px/1 var(--i18n-body, system-ui, sans-serif); }
+.locale-switcher button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.locale-switcher button:focus-visible, .locale-switcher__list:focus-visible { outline: 2px solid var(--ls-accent); outline-offset: 3px; border-radius: 4px; }
+
+.locale-switcher--row { gap: 2px; align-items: center; }
+.locale-switcher__item { position: relative; padding: 11px 9px; min-width: 34px; letter-spacing: .08em; opacity: .5; transition: opacity .25s; }
+.locale-switcher__item:hover { opacity: .85; }
+.locale-switcher__item.is-current { opacity: 1; }
+.locale-switcher__item::after { content: ""; position: absolute; inset-inline: 9px; bottom: 6px; height: 1px; background: currentColor;
+  transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.22,1,.36,1); }
+[dir="rtl"] .locale-switcher__item::after { transform-origin: right; }
+.locale-switcher__item.is-current::after { transform: scaleX(1); }
+
+.locale-switcher--dropdown .locale-switcher__button { display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px;
+  border: 1px solid var(--ls-line); border-radius: 999px; letter-spacing: .08em; transition: border-color .25s; }
+.locale-switcher--dropdown .locale-switcher__button:hover { border-color: currentColor; }
+.locale-switcher__chev { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform .3s; }
+[data-open] .locale-switcher__chev { transform: translateY(1px) rotate(225deg); }
+.locale-switcher__list { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 50; min-width: 200px; margin: 0; padding: 6px;
+  list-style: none; background: var(--ls-bg, #1b1916); color: var(--ls-fg, #f1ece2); border: 1px solid var(--ls-line); border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.locale-switcher__list[hidden] { display: none; }
+.locale-switcher__list [role="option"] { display: flex; justify-content: space-between; gap: 18px; padding: 11px 12px; border-radius: 9px; cursor: pointer; }
+.locale-switcher__list [role="option"].is-active { background: color-mix(in srgb, currentColor 12%, transparent); }
+.locale-switcher__list [aria-selected="true"] .locale-switcher__code { color: var(--ls-accent); opacity: 1; }
+.locale-switcher__code { letter-spacing: .08em; opacity: .7; }
+.locale-switcher[data-busy] { cursor: progress; }
+
+.locale-switcher__live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .locale-switcher * { transition: none !important; } }

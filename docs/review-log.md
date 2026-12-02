@@ -2,6 +2,21 @@
 
 Claude's checks of the worker's output: what passed, and what goes back for a polish pass. Newest first.
 
+## 2026-12-01 (marks + locale, branch marks-locale)
+
+Worker: Sonnet 5.5.
+
+- **Marks** (`library/assets/marks/`): 74 abstract single-path SVGs (round, angular, monogram letters, organic), 64x64,
+  `currentColor`, CC0, authored by `tools/make_marks.py` (no third-party set vendored: permissive icon sets are UI icons,
+  brand sets are trademarks). `catalog.json` carries tags, path counts and path data; `marks()` helper in the kit;
+  `index.html` previews the catalogue. Checked by eye on a contact sheet; weak shapes (swirl, S, Q, heart) were dropped.
+- **locale-switcher** (`status: demo`): copy + font stack swap with fade / slide / scramble, row or dropdown, persist,
+  auto, lang/dir (RTL), aria-live, keyboard, reduced motion. Demo in 6 languages (EN, KO, JA, zh-Hans, zh-Hant, AR).
+  `check_demo` clean on default, knob extremes, reduced motion and phone; screenshots read by eye (JA/KO/zh display
+  type needed a smaller `scale`). Not verified: real-device fonts offline, Hebrew, screen-reader output, copy quality
+  by native speakers.
+- **Photo policy** written into docs/library-format.md, docs/building-a-site.md and the kit's `photos()` comment.
+
 ## 2026-12-01
 
 **Jed, after testing the demos: quality is lacking; demos must be premium, built from actual code and assets.**
