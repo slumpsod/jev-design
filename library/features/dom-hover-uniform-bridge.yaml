@@ -1,0 +1,124 @@
+id: dom-hover-uniform-bridge
+name: Hover that pours colour into the page background
+category: navigation
+slots: [hover]
+trigger: hover
+what: >-
+  Hovering a button does not highlight the button. It raises a value in the page's own
+  background shader, so the contour field around and behind the button fills with that
+  button's colour. The feedback is a page-wide event rather than a local one, and it
+  arrives eased, so a quick sweep of the pointer blooms the field and settles.
+how: |
+  Tag hoverable elements with a colour in the markup (a data attribute carrying a hex,
+  optionally a threshold too). The page attaches mouseenter and mouseleave to that
+  selector set, and each handler only tweens two uniforms on the background layer: a
+  hover colour, blended with a colour lerp over about 0.25 s, and a hover amount from
+  0 to 1 over about 0.5 s with a strongly eased curve. The shader picks a threshold
+  channel from the field's baked texture (the second channel, separate from the
+  contour heights), and mixes: background becomes the hover colour wherever that
+  channel is above a threshold that itself rises with the hover amount, so whole
+  contour areas fill rather than a circle appearing under the cursor. The same bridge
+  can point at a second target - a 3D object or a photo plane - with its own amount
+  uniform, where the reveal edge is curved rather than flat by adding a sine term
+  across the object's uv scaled by the amount, which makes a model respond with a
+  sweep instead of a wash. Keep the local control as well: an underline, a border step
+  or a small alpha change on the element itself, because a colour change only in the
+  background is invisible to a keyboard user and to anyone whose field of view excludes
+  it. Mirror hover on focus-visible so the bridge works from the keyboard, and on touch
+  run the same tween for about 600 ms on tap.
+knobs:
+  - name: targets
+    type: string
+    default: the selector of every element that carries a hover colour
+    effect: one bridge can serve the whole page, so this is page-wide by default
+  - name: hover-colour
+    type: color
+    default: each element's own accent; the studied page passes a per-section colour
+    effect: the colour poured into the field, which is why different sections bloom differently
+  - name: fill-threshold
+    type: number
+    default: -0.1
+    range: [-1, 1]
+    effect: how much of the field is eligible to fill, i.e. how large the bloom is
+  - name: threshold-rise
+    type: number
+    default: 1.1
+    range: [0, 2]
+    effect: how far the threshold travels as the hover amount goes to 1, i.e. how the bloom grows
+  - name: amount-in-time
+    type: number
+    default: 0.5
+    range: [0.1, 2]
+    unit: seconds
+    effect: the bloom's opening; the studied page eases it over a full half second
+  - name: amount-out-time
+    type: number
+    default: 0.6
+    range: [0.1, 2]
+    unit: seconds
+    effect: the drain, slightly slower than the opening so the field drains like liquid
+  - name: colour-lerp-time
+    type: number
+    default: 0.25
+    range: [0, 1]
+    unit: seconds
+    effect: how fast the poured colour itself changes when a second target is hovered
+  - name: easing
+    type: enum
+    options: [power4.inOut, power2.out, expo.out, linear]
+    default: power4.inOut
+    effect: the studied value, a slow start and a fast middle, which is what makes it feel physical
+  - name: mask-channel
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: which channel of the field's texture acts as the eligibility mask (1 is the second channel)
+  - name: fill-mode
+    type: enum
+    options: [contour-areas, whole-field, soft-circle-under-cursor]
+    default: contour-areas
+    effect: how local the feedback looks; contour-areas is the page-wide reading, soft-circle is the conventional one
+  - name: secondary-target
+    type: enum
+    options: [none, 3d-model, photo-plane]
+    default: none
+    effect: let a model or image answer the same hover with its own amount uniform
+  - name: edge-curve
+    type: number
+    default: 0.2
+    range: [0, 0.6]
+    effect: the sine term that bends a model's reveal edge, so a sweep is not a straight line
+  - name: local-element-feedback
+    type: enum
+    options: [none, underline, border-step, alpha-step]
+    default: border-step
+    effect: the accessible local cue that pairs with the background bloom
+  - name: on-focus-visible
+    type: bool
+    default: true
+    effect: keyboard focus drives the same uniforms as hover
+  - name: tap-duration
+    type: number
+    default: 0.6
+    range: [0.2, 2]
+    unit: seconds
+    effect: on touch, the bloom runs open then drains as a one-shot
+  - name: blend
+    type: enum
+    options: [normal, overlay, hard-light]
+    default: normal
+    effect: how the poured colour mixes with the field, for pages whose field is busy
+  - name: ripple-origin
+    type: enum
+    options: [element-centre, pointer, page-centre]
+    default: pointer
+    effect: where the fill starts when the mask is a distance field rather than a texture channel
+cost: medium
+needs: []
+fallbacks:
+  reduced_motion: swap to the local element feedback only (border-step or underline) and set the field's hover colour instantly at a low mix, or drop the bridge entirely
+  touch: the tap variant is the whole touch story; without a hover-capable device, run it on the first tap of a section so the field still answers something
+  no_webgl: reproduce on a 2d canvas or an SVG overlay of the same contour shapes by raising the fill opacity of the paths under the cursor, or accept the local feedback only
+seen_in: [landonorris]
+related: [topographic-contour-field, section-palette-scrub, strike-through-link-hover, blend-difference-row-wipe, pinned-corner-chrome]
+status: described

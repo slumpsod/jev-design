@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>topographic-contour-field &mdash; demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  :root { --ground: #f4f4ed; --ink: #111112; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--ground); color: var(--ink); position: relative;
+    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
+  .drive { position: relative; z-index: 1; }
+  .drive section { min-height: 100vh; display: grid; align-content: end; padding: clamp(20px, 6vw, 72px); }
+  h1 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 800; text-transform: uppercase;
+       margin: 0; line-height: .92; letter-spacing: -.02em; }
+  p.meta { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .72; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="drive">
+  <section>
+    <h1>Contour<br>Ground</h1>
+    <p class="meta">scroll, then resize: one layer carries the whole page</p>
+  </section>
+  <section>
+    <p class="meta">the same field, three sections down &mdash; parallax drifts against the scrollbar</p>
+  </section>
+</div>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import * as F from "./feature.js";
+
+let h = null;
+const k = knobs("Topographic contour field", {
+  "ground-colour":    { value: "#f4f4ed", type: "color" },
+  "line-colour":      { value: "#c9c9b6", type: "color" },
+  "outline-colour":   { value: "#cbcbb9", type: "color" },
+  "line-threshold":   { value: 0.000005, min: 0.000001, max: 0.002, step: 0.000001 },
+  "line-weight-px":   { value: 1, min: 0.5, max: 4, step: 0.1, unit: "px" },
+  "contour-frequency":{ value: 1.0, min: 0.2, max: 4, step: 0.05 },
+  "blob-threshold":   { value: 0.35, min: 0, max: 0.9, step: 0.01 },
+  parallax:           { value: 0.06, min: 0, max: 0.4, step: 0.005 },
+  "reveal-size":      { value: 0.35, min: 0, max: 1, step: 0.01 },
+  "blob-fill":        { value: true },
+  "reveal-wipe":      { value: true },
+  "drive-mask-channel": { value: false },
+  "contrast-guard":   { value: true },
+  density:            { value: "normal", options: ["sparse", "normal", "dense"] },
+  "noise-source":     { value: "baked-texture", options: ["baked-texture", "runtime-value-noise", "supplied-image"] },
+}, () => { if (h) h.update(k.values); });
+
+h = await F.mount(document.body, { ...k.values });
+ready();
+</script>
+</body>
+</html>

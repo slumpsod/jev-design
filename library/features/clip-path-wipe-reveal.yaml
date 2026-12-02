@@ -1,0 +1,103 @@
+id: clip-path-wipe-reveal
+name: Shaped clip-path wipe reveal
+category: transition
+slots: [section-reveal, gallery, card]
+trigger: scroll
+what: >-
+  Images appear under a shaped mask instead of a fade: an ellipse pinned to the top edge
+  of the frame grows down and across, or the mask is a hand-drawn silhouette such as a
+  visor, so the picture is inked in by a shape that belongs to the page rather than
+  dissolving into view.
+how: |
+  Give the image (or the card's picture) a clip-path and animate that path, not the
+  opacity. For the common case, an ellipse whose centre is pinned to an edge and whose
+  radii grow: from an ellipse of full width and zero height at the top edge to one
+  covering the whole frame, which is a single two-keyframe animation and needs no
+  mask element or SVG. For a shaped reveal, author the polygon or ellipse path once
+  (a visor, a helmet profile, a badge) and interpolate the path between an empty and
+  a full version, which means the same number of points in both paths. Drive the
+  progress from the block's scroll position when the reveal should be scrubbable, or
+  from a one-shot timeline on hover or entry, and always clip the image, never its
+  caption. Under the mask, counter-move the image slightly (about 1.05 down to 1.0 scale,
+  or a few px of translate) so the picture appears to slide under its own frame instead
+  of being uncovered in place. Keep reveals restartable on re-entry when the section
+  scrubs both ways, staggered when the cards enter together, and independent per
+  element so a grid never reveals as one block.
+knobs:
+  - name: shape
+    type: enum
+    options: [ellipse-from-top, ellipse-from-bottom, iris, diagonal-band, authored-silhouette, rectangle-grow]
+    default: ellipse-from-top
+    effect: the study case is an ellipse pinned to the top edge; the silhouette is the brand-shaped variant
+  - name: silhouette-path
+    type: string
+    default: an author clip-path polygon or ellipse for the shaped variant, with the same point count in its empty and full states
+    effect: the mask can be any outline - a visor, a helmet, a monogram - and it must interpolate cleanly
+  - name: progress-source
+    type: enum
+    options: [scroll-block, hover-timeline, load-stagger, in-view-once]
+    default: scroll-block
+    effect: what drives the wipe, and therefore whether it is scrubbable
+  - name: travel-start
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: where in the block's scroll the wipe begins
+  - name: travel-end
+    type: number
+    default: 0.8
+    range: [0.1, 1]
+    effect: where it ends, so the picture is finished before its block leaves
+  - name: duration
+    type: number
+    default: 0.7
+    range: [0.2, 2.5]
+    unit: seconds
+    effect: length of the non-scroll variants
+  - name: easing
+    type: enum
+    options: [power2.out, expo.out, power1.inOut, "cubic-bezier(.16,1,.3,1)"]
+    default: expo.out
+    effect: a fast open that decelerates reads as a wipe rather than a slide
+  - name: image-under-mask
+    type: number
+    default: 1.05
+    range: [1, 1.3]
+    effect: how much the picture is scaled down under its mask as the reveal completes
+  - name: mask-image-shift
+    type: number
+    default: 0
+    range: [-30, 30]
+    unit: px
+    effect: a vertical drift of the picture while it is revealed, for the sliding-under-frame look
+  - name: restart-on-reenter
+    type: bool
+    default: true
+    effect: scrubbing back re-covers the image, which is what makes a scroll-linked reveal feel physical
+  - name: stagger
+    type: number
+    default: 60
+    range: [0, 250]
+    unit: ms
+    effect: delay between sibling reveals in a grid
+  - name: edge-line
+    type: bool
+    default: false
+    effect: draw an accent hairline along the moving edge of the mask, for pages that want the wipe itself visible
+  - name: targets
+    type: string
+    default: the selector of every image the reveal applies to
+    effect: one rule can serve the hero image, the grid cards and the section plates
+  - name: caption-excluded
+    type: bool
+    default: true
+    effect: captions and rules stay outside the clip so they never appear half-drawn
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: set the final clip state with no travel and no image counter-move; the images simply exist
+  touch: drive from in-view-once so the reveal runs once as the block arrives, which is the only mode a phone reliably reaches
+  no_webgl: unaffected - clip-path is CSS and works in every current browser, including on SVG and canvas elements
+seen_in: [landonorris]
+related: [notched-corner-card-grid, inertia-drag-archive-grid, section-palette-scrub, one-shot-glitch-pass]
+status: described

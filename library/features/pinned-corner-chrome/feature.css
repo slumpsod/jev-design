@@ -1,0 +1,68 @@
+.pinned-corner-chrome {
+  position: fixed; inset: 0; z-index: 30; pointer-events: none;
+  --chrome-inset: clamp(16px, 3vw, 40px);
+  --chrome-clear-band: 140px;
+  font-family: var(--font-body, system-ui, sans-serif);
+}
+.pinned-corner-chrome.unpinned { position: absolute; }
+.pinned-corner-chrome > [data-corner] {
+  position: absolute; pointer-events: auto;
+  color: var(--ink); transition: color .5s cubic-bezier(.4,0,.2,1);
+}
+.pinned-corner-chrome > [data-corner="top-left"]     { top: var(--chrome-inset); left: var(--chrome-inset); }
+.pinned-corner-chrome > [data-corner="top-right"]    { top: var(--chrome-inset); right: var(--chrome-inset); }
+.pinned-corner-chrome > [data-corner="top-centre"]   { top: var(--chrome-inset); left: 50%; transform: translateX(-50%); }
+.pinned-corner-chrome > [data-corner="bottom-left"]  { bottom: var(--chrome-inset); left: var(--chrome-inset);
+  padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pinned-corner-chrome > [data-corner="bottom-right"] { bottom: var(--chrome-inset); right: var(--chrome-inset); }
+
+.pinned-corner-chrome-wordmark { display: flex; flex-direction: column; line-height: .95; }
+.pinned-corner-chrome-wordmark .l0 { font-size: var(--wordmark-size); font-weight: 700; text-transform: uppercase;
+  letter-spacing: -.02em; }
+.pinned-corner-chrome-wordmark .l1 { font-size: calc(var(--wordmark-size) * .82); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .01em; opacity: .92; }
+.pinned-corner-chrome-wordmark .l2 { font-size: calc(var(--wordmark-size) * .34); letter-spacing: .12em; text-transform: uppercase; }
+@media (max-width: 700px) {
+  .pinned-corner-chrome-wordmark .l0 { font-size: calc(var(--wordmark-size) * .62); }
+}
+
+.pinned-corner-chrome-monogram svg { width: 34px; height: 34px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: square; }
+
+.pinned-corner-chrome-control-pair { display: flex; gap: 6px; align-items: stretch; }
+.pinned-corner-chrome-control-pair .pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--hit-area, 40px); min-width: 40px;
+  padding: 0 12px; border-radius: 999px; text-decoration: none;
+  font-size: 12px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+}
+.pinned-corner-chrome-control-pair .pill .ic { width: 14px; height: 14px; }
+/* the secondary control reads as a plain minus rather than a second box */
+.pinned-corner-chrome-control-pair .pill[data-pill="secondary"] .ic::before {
+  width: 10px; height: 1.5px; border: 0; background: currentColor; border-radius: 1px;
+}
+.pinned-corner-chrome-control-pair .pill .ic::before { content: ""; display: block; width: 12px; height: 12px;
+  border: 1.3px solid currentColor; border-radius: 2px; }
+[data-pair="both-outline"] .pinned-corner-chrome-control-pair .pill,
+.pinned-corner-chrome-control-pair .pill[data-pill="secondary"] {
+  border: 1px solid var(--ink); color: var(--ink); background: transparent;
+}
+.pinned-corner-chrome-control-pair .pill[data-pill="primary"] { background: var(--accent, #d2ff00); color: #101012; }
+.pinned-corner-chrome-control-pair .pill:focus-visible { outline: 2px solid var(--accent, #d2ff00); outline-offset: 3px; }
+
+.pinned-corner-chrome-info-card {
+  width: var(--card-width); padding: 10px 14px; border: 1px solid var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--notch)), calc(100% - var(--notch)) 100%, 0 100%);
+  display: grid; grid-template-columns: 1fr; gap: 6px;
+}
+.pinned-corner-chrome-info-card[data-accent] { border-color: var(--accent, #d2ff00); }
+.pinned-corner-chrome-info-card .card-title { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.pinned-corner-chrome-info-card .rule { height: 1px; background: var(--ink); opacity: .55; }
+.pinned-corner-chrome-info-card .card-mark { width: 30px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.pinned-corner-chrome-info-card .card-line, .pinned-corner-chrome-info-card .card-lineb {
+  font-size: 9px; letter-spacing: .14em; text-transform: uppercase; }
+.pinned-corner-chrome-info-card .card-lineb { color: var(--accent, #d2ff00); }
+.pinned-corner-chrome.static { transition: none; }
+
+/* the pinned mark can sit nearer the ground than the running ink, like a printed masthead on cream */
+.pinned-corner-chrome-wordmark[data-tone="muted"] {
+  color: color-mix(in oklab, var(--ink) 55%, var(--ground));
+}

@@ -1,0 +1,106 @@
+id: section-palette-scrub
+name: Palette scrub across scroll sections
+category: background
+slots: [background]
+trigger: scroll
+what: >-
+  The page's full-bleed background recolours itself as you move from one chapter to the
+  next: the same layer shifts cream to olive to black in place, with ground, line and
+  interior colours moving together, so a very long page reads as one surface passing
+  through moods instead of a stack of differently coloured blocks.
+how: |
+  Declare the handoff in the markup and animate it in the renderer. Each section boundary
+  carries a from-palette and a to-palette (ground, line, outline, ink) plus a trigger
+  anchor, so the design states its own colour story and the worker only wires it up.
+  On the trigger, tween each colour uniform in place - one tween per role, all in
+  lockstep - and mirror the same values into CSS custom properties so DOM text and
+  borders invert in step with the canvas and the page keeps its contrast. Two details
+  do the work: (1) the tween is driven by scroll progress across the boundary rather
+  than a fixed timer if the composition wants the change to be scrubbable, otherwise
+  a timed tween of 0.6 to 1.2 s fired onEnter/onEnterBack; (2) insert a filter colour
+  and a mix fraction so the change develops - the outgoing palette desaturates and
+  hard-lights toward the filter colour before the incoming one resolves, which reads
+  as a print exposure rather than a crossfade. Keep one layer: never add a second
+  background element per section, and never swap textures. Fire the same handoff on
+  the way back up, either by reversing the tween or by using the same trigger pair
+  with reversed progress. Where a section also gates a WebGL scene, the colour
+  handoff and the render gate share the same ScrollTrigger anchors so the picture
+  and the palette change together.
+knobs:
+  - name: palettes
+    type: string
+    default: an ordered list of {ground, line, outline, ink} colour sets, one per section
+    effect: the page's colour story top to bottom; this list is the whole design decision
+  - name: boundary-anchors
+    type: string
+    default: start "top center" end "bottom center" per boundary
+    effect: where each colour change begins and ends on the scrollbar
+  - name: scrub-bool
+    type: bool
+    default: true
+    effect: whether the change is tied to scroll position (scrubs both ways) or a one-shot timed tween
+  - name: tween-duration
+    type: number
+    default: 0.8
+    range: [0.2, 3]
+    unit: seconds
+    effect: length of the timed variant, for pages that are not scrubbable
+  - name: tween-easing
+    type: enum
+    options: [linear, power1.inOut, power2.out, expo.out]
+    default: power1.inOut
+    effect: how the colour accelerates through the change
+  - name: filter-colour
+    type: color
+    default: "#8a9a5b"
+    effect: the intermediate colour the palette passes through, which makes the handoff develop rather than dissolve
+  - name: filter-mix
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how far the filter colour comes in at the middle of the handoff
+  - name: desaturate-amount
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: how much saturation drops mid-handoff, so the transition can read as monochrome for a moment
+  - name: blend-mode
+    type: enum
+    options: [normal, overlay, hard-light, screen]
+    default: hard-light
+    effect: how the filter colour mixes with the field
+  - name: drive-dom-css
+    type: bool
+    default: true
+    effect: mirror the tweened colours into CSS custom properties so text, rules and borders flip with the canvas
+  - name: contrast-guard
+    type: bool
+    default: true
+    effect: clamp ink against the incoming ground so copy never drops below a usable ratio at any point in the tween
+  - name: hard-cut
+    type: bool
+    default: false
+    effect: switch palettes instantly at the boundary, the mode for pages that want a scene change rather than a fade
+  - name: reverse-on-up-scroll
+    type: bool
+    default: true
+    effect: whether scrolling back restores the earlier palette
+  - name: section-labels
+    type: string
+    default: one short name per boundary, used as data attribute values and debug labels
+    effect: lets the copy, the gate and the palette share one vocabulary for the sections
+  - name: scope
+    type: enum
+    options: [shader-uniforms, css-vars, both]
+    default: both
+    effect: what gets recoloured; both is what keeps a mixed DOM plus canvas page coherent
+cost: light
+needs:
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
+fallbacks:
+  reduced_motion: set the palette per section with IntersectionObserver and no tween, or a 200 ms colour crossfade with no filter-colour excursion
+  touch: unchanged - the trigger is scroll, which touch devices produce; drop the filter excursion on low-power builds
+  no_webgl: works unchanged when the background is CSS (a flat colour and a background image per palette); only the shader path needs replacing
+seen_in: [landonorris]
+related: [topographic-contour-field, scroll-visibility-render-gate, dom-hover-uniform-bridge, one-shot-glitch-pass]
+status: described

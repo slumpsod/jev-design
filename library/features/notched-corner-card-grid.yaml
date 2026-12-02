@@ -1,0 +1,138 @@
+id: notched-corner-card-grid
+name: Hairline card grid with a notched caption corner
+category: card
+slots: [gallery, card]
+trigger: hover
+what: >-
+  An archive drawn as a grid of equal cards whose interiors are the page's own colour,
+  so only hairline outlines separate them. Each outline is not a closed rectangle: one
+  bottom corner steps down diagonally, and the card's caption - a name in ink and a year
+  in the accent colour - sits on that notch. Rows run off the top and bottom of the
+  window, and exactly one card at a time wears the accent border instead of the grey one.
+how: |
+  CSS grid, four columns on a wide window and fewer as it narrows, equal rows, a small
+  gap, and card interiors explicitly the page background so the grid is pure line work.
+  Draw the outline as one inline SVG path per card (a rectangle with a diagonal step cut
+  into the bottom-right corner) rather than a CSS border, because a border cannot be
+  interrupted by a notch; stroke it 1 px with the hairline colour. The caption is DOM text
+  positioned on the notch tab, two runs in one line: the name in ink, the year in the
+  accent, uppercase, tiny, slightly tracked, aligned to the notch. The image inside is
+  the only filled thing in the card and it is revealed by a shaped wipe (see clip-path-wipe-reveal),
+  so the card is a frame, not a tile. Choose the active card by whichever rule fits the
+  page - the card under the pointer, the focused card, or the card whose block the
+  scrollbar is in - and restyle only its stroke (accent colour, and slightly thicker),
+  never its fill. Let the grid overflow the section: the top and bottom rows are cut by
+  the section edge on purpose, which makes a twelve-card grid read as a slice of a
+  much larger archive. Keep hairline contrast honest: at 1 px a mid-grey on near-black
+  disappears on phones, so raise the hairline to 1.25 to 1.5 px and lighten it under the
+  phone breakpoint.
+knobs:
+  - name: columns
+    type: number
+    default: 4
+    range: [1, 6]
+    effect: how many cards across; the studied grid shows four at desktop width
+  - name: rows-overflow
+    type: bool
+    default: true
+    effect: let the top and bottom rows be cut by the section, which is what makes the grid read as part of a bigger archive
+  - name: card-ratio
+    type: number
+    default: 1.25
+    range: [0.6, 2]
+    effect: how tall each card is; taller cards read as plates, squarer ones as tiles
+  - name: gap
+    type: number
+    default: 12
+    range: [0, 48]
+    unit: px
+    effect: the breathing room between hairlines; at 0 the outlines merge into a lattice
+  - name: hairline-colour
+    type: color
+    default: "#4a4a4c"
+    effect: the outline on a dark page; on a light page the same role is a warm mid-grey
+  - name: hairline-width
+    type: number
+    default: 1
+    range: [0.75, 3]
+    unit: px
+    effect: outline weight, with a phone bump because 1 px grey vanishes on small screens
+  - name: notch-size
+    type: number
+    default: 46
+    range: [0, 120]
+    unit: px
+    effect: the depth of the cut corner, which also sets the caption's room
+  - name: notch-corner
+    type: enum
+    options: [bottom-right-step, bottom-left-step, top-right-step, none]
+    default: bottom-right-step
+    effect: which corner is cut; one shape everywhere keeps the grid consistent
+  - name: caption-name
+    type: string
+    default: one short name per card, uppercase, e.g. a year or a theme
+    effect: the card's own label; it is the only copy on the card
+  - name: caption-year-accent
+    type: bool
+    default: true
+    effect: the second run of the caption in the accent colour, which is the only accent on the whole section
+  - name: caption-size
+    type: number
+    default: 11
+    range: [9, 18]
+    unit: px
+    effect: caption size; the studied captions are labels, not text
+  - name: active-by
+    type: enum
+    options: [pointer-hover, keyboard-focus, scroll-position, tap]
+    default: pointer-hover
+    effect: how the one highlighted card is chosen; scroll-position is the touch-friendly variant
+  - name: active-border-colour
+    type: color
+    default: "#d2ff00"
+    effect: the accent stroke of the active card (the studied page's single accent)
+  - name: active-border-width
+    type: number
+    default: 1.5
+    range: [1, 4]
+    unit: px
+    effect: the active card is only slightly heavier, so the colour does the work
+  - name: card-fill
+    type: enum
+    options: [page-colour, transparent, tinted-plate]
+    default: page-colour
+    effect: interiors matching the page is what turns the grid into line work
+  - name: image-fit
+    type: enum
+    options: [cover, contain-padded, duotone]
+    default: cover
+    effect: how the card's picture sits inside its frame
+  - name: hover-lift
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: px
+    effect: an optional small lift on the active card; the studied grid does not lift, so 0 is a real setting
+  - name: image-count-per-column
+    type: number
+    default: 3
+    range: [1, 8]
+    effect: how many cards per column, which sets how tall the archive block is
+  - name: caption-on-hairline-only
+    type: bool
+    default: true
+    effect: when false the caption sits inside the card, for grids whose cards are too small for a notch caption
+  - name: items
+    type: image-list
+    default: "[{src, name, year}] supplied by the page; the grid builds one card per item"
+    effect: the cards themselves - one per item in order, so a design sets count, captions and pictures without
+      the module owning content
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: the grid is static already; reveal every card's image immediately with no wipe and keep the active card's accent border on focus only
+  touch: active-by moves to scroll-position or tap, the notch caption moves inside the card when cards go narrow, and hairline-width rises to 1.5 px
+  no_webgl: unaffected - the grid is DOM, SVG and CSS clip-path
+seen_in: [landonorris]
+related: [clip-path-wipe-reveal, pinned-corner-chrome, object-card-modal, inertia-drag-archive-grid, section-palette-scrub]
+status: described

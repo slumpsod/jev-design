@@ -4,5 +4,6 @@ Whole-page compositions with feature slots; see [docs/library-format.md](../../d
 
 | id | kind | page | summary | default features | based on | status |
 |---|---|---|---|---|---|---|
+| `corner-pinned-contour-drive` | brand | scroll | One very tall page on a single full-bleed ground: a field of hairline topographic loops recolours itself sect… | clip-path-wipe-reveal, dom-hover-uniform-bridge, intro-veil-collapse, live-radio-player-c… | landonorris | described |
 | `one-screen-drawn-ribbon-cabinet` | portfolio | one-screen | A single screen, one flat colour, one photoreal object: a roll of tape in the middle of the page pays out a p… | blend-difference-row-wipe, crosshair-mark-field, footer-rule-index-drawer, intro-veil-col… | laxspace | described |
 | `one-screen-wordmark-cabinet` | portfolio | one-screen | A single screen that never scrolls: one saturated colour field, a giant lowercase word dead centre, and a han… | inertia-drag-archive-grid, keycap-hint-legend, live-radio-player-card, lowercase-nav-stri… | found | described |

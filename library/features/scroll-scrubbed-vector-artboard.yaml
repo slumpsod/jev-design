@@ -1,0 +1,109 @@
+id: scroll-scrubbed-vector-artboard
+name: Scroll-scrubbed vector artboard
+category: media
+slots: [media, nav]
+trigger: scroll
+what: >-
+  A hand-drawn vector illustration - a signature, a circuit diagram, a menu glyph - is
+  painted by a wasm vector engine into its own canvas, and the scrollbar plays it: the
+  drawing advances, holds a named state and rewinds with the visitor's scroll. Colour
+  and stroke weight can be swapped live from the markup, and real text can live inside
+  the same scene.
+how: |
+  Export the artwork as a vector animation (rive-style artboards, Lottie JSON, or a
+  compiled sprite sheet) and draw it with the engine into one canvas per artboard.
+  Wire it from the DOM: an attribute naming the artboard, one naming the state machine,
+  and a scrub range in scroll-trigger anchor terms (for example "top center" to "bottom
+  80 percent") whose progress is written straight to the animation's playhead, so
+  the animation is driven, not played. Two more flags are worth keeping: instant-play
+  (jump to a state instead of tweening) and hover-disabled, because an illustration
+  that reacts to the pointer competes with the page's real controls. Live input
+  hooks push a colour and a stroke weight into the engine each time the value changes,
+  which is how one illustration serves several colour sections without re-exporting.
+  Keep the artboard's own design units and scale the canvas by device pixel ratio, and
+  hand it to the render gate so an off-screen artboard stops decoding frames. For text
+  inside the scene, use an MSDF atlas so the type stays crisp when the artboard scales
+  - the original renders its wordmark inside the 3d scene this way - and always
+  duplicate any meaningful words as DOM text for the accessibility tree.
+knobs:
+  - name: engine
+    type: enum
+    options: [rive-wasm, lottie-web, svg-frame-sprite]
+    default: rive-wasm
+    effect: the wasm engine draws vector artboards; the svg sprite is its own fallback, not a different look
+  - name: artboard-source
+    type: string
+    default: one exported vector artboard file per illustration (signature, diagram, glyph, phrase)
+    effect: each artboard is one file; a page with four illustrations loads four
+  - name: state-machine
+    type: string
+    default: a named machine per artboard, e.g. an id plus scroll
+    effect: the named states the scrollbar moves between
+  - name: scrub-start
+    type: string
+    default: an anchor such as "top center"
+    effect: where on the scrollbar the drawing begins
+  - name: scrub-end
+    type: string
+    default: an anchor such as "bottom 80 percent"
+    effect: where it finishes, so a drawing can complete before its block leaves
+  - name: playhead-mode
+    type: enum
+    options: [scrubbed, forward-once, ping-pong]
+    default: scrubbed
+    effect: driven by the scrollbar, played once, or bounced with the scroll direction
+  - name: instant-play
+    type: bool
+    default: false
+    effect: jump to the target state instead of tweening, for artboards that should not animate
+  - name: hover-enabled
+    type: bool
+    default: false
+    effect: whether the pointer can scrub the artboard too; the studied page turns this off
+  - name: live-colour-input
+    type: color
+    default: follows the section palette
+    effect: recolours ink inside the artboard live, so one drawing works on cream and on black
+  - name: live-weight-input
+    type: number
+    default: 1
+    range: [0.5, 3]
+    effect: stroke weight pushed into the engine, for illustrations that should thicken on dark grounds
+  - name: scene-text
+    type: string
+    default: an optional set of text strings drawn inside the scene, one colour per line
+    effect: real words inside the artboard, e.g. a two-line caption stacked over an object
+  - name: msdf-text
+    type: bool
+    default: false
+    effect: render that scene text from a signed-distance-field atlas so it stays sharp when scaled
+  - name: design-units
+    type: number
+    default: 760
+    range: [200, 2000]
+    unit: units
+    effect: the artboard's own coordinate space, so the illustration keeps its proportions
+  - name: alt-text
+    type: string
+    default: one plain sentence describing the drawing
+    effect: a canvas carries no text, so this is the only description a screen reader gets
+  - name: layer-order
+    type: enum
+    options: [behind-copy, over-copy, alone-in-block]
+    default: behind-copy
+    effect: whether the paragraph sits on top of the drawing or beside it
+  - name: pause-when-hidden
+    type: bool
+    default: true
+    effect: hand the artboard to the render gate so off-screen artboards stop painting frames
+cost: medium
+needs:
+  - {lib: rive, licence: "wasm engine from rive.app; not listed in library/sources/tools.yaml - confirm the licence before shipping", use: optional}
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
+fallbacks:
+  reduced_motion: play the artboard to one authored end state and hold it (instant-play on); no scrub, no rewind
+  touch: play once when the block is reached, or make the scrub a vertical drag; the pointer flags are irrelevant without hover
+  no_webgl: unaffected - the engine draws on canvas 2d. With no wasm available, use the engine's JS fallback renderer, a lottie player, or a static SVG export of the end state
+seen_in: [landonorris]
+related: [scroll-visibility-render-gate, section-palette-scrub, pinned-corner-chrome, scroll-scrub-model-morph]
+status: described

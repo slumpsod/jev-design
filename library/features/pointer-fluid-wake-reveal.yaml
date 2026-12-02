@@ -1,0 +1,139 @@
+id: pointer-fluid-wake-reveal
+name: Fluid wake that reveals a hidden object
+category: 3d
+slots: [hero-visual, cursor]
+trigger: mouse
+what: >-
+  The pointer drags a smeared liquid wake across the hero image, and a second picture
+  - a 3D object, a face, a logo - exists only inside that wake. Slow strokes pool it,
+  fast strokes thin it to nothing, and the wake decays on its own, so the visitor
+  reveals the hidden subject by the way they move rather than by clicking.
+how: |
+  Two low-resolution render targets ping-ponged as the sim's state (a pressure field
+  and a velocity field), at a fraction of the hero size (the studied page runs the
+  sim at 0.1 scale: 1440 by 900 becomes about 144 by 90). Each frame: splat the
+  eased pointer position into the pressure buffer as an additive disc of radius cursor_size
+  scaled by mouse_force; advect both buffers by their own velocity texture; multiply
+  by dissipation (about 0.96) so the wake decays exponentially; a straightness and a
+  viscosity term bias the advection toward the direction of travel, which is what
+  makes streaks read as liquid rather than as smoke. Feed the shaders an eased
+  pointer, eased twice: a positional ease (about 0.025) for where the fluid is pushed
+  and a slower pace ease (about 0.01) for how fast it is being pushed, so the wake has
+  visible inertia. Separately render the hidden subject into its own target (a GLB
+  model lit by an HDRI studio environment, or a photographic plane, or MSDF text)
+  plus the base hero content into a third. A final full-screen composite pass
+  combines them: base is the background field plus the hero picture, then
+  mix(base, subject, step(wake-threshold, wake.red) * subject.alpha) - a hard step
+  keeps the reveal edge crisp and graphic; a smoothstep gives a wet edge. Because the
+  subject render and the sim are separate passes, the object can be expensive while
+  the wake stays cheap. Two extra switches are worth keeping: a permanent-reveal
+  flag (the sim stops being the mask) and a material-swap event that changes only
+  the subject's material for a special mode.
+knobs:
+  - name: subject-source
+    type: enum
+    options: [glb-model, photo-plane, msdf-text, dom-capture]
+    default: glb-model
+    effect: what the wake reveals; a photo plane is the cheapest, a model is the most expressive
+  - name: model-file
+    type: string
+    default: one GLB with draco compression, plus its texture sets
+    effect: the object the wake paints; swap it to change the whole hero
+  - name: environment
+    type: enum
+    options: [studio-hdri, matcap, flat-light]
+    default: studio-hdri
+    effect: HDRI gives reflective objects their look; matcap is a fraction of the cost
+  - name: sim-resolution
+    type: number
+    default: 0.1
+    range: [0.05, 0.5]
+    effect: the render-target scale of the fluid buffers; the single most important cost dial
+  - name: dissipation
+    type: number
+    default: 0.96
+    range: [0.85, 0.999]
+    effect: how long the wake lingers; 0.99 leaves a smear that never quite clears
+  - name: force
+    type: number
+    default: 50
+    range: [5, 200]
+    effect: how hard the pointer pushes, i.e. how wide and bright the wake gets
+  - name: cursor-size
+    type: number
+    default: 18
+    range: [4, 120]
+    unit: px of sim space
+    effect: the radius of the splat, i.e. the width of the brush
+  - name: wake-threshold
+    type: number
+    default: 0.1
+    range: [0.01, 0.9]
+    effect: the level of the field that counts as revealed; higher means the visitor must paint denser strokes
+  - name: reveal-edge
+    type: enum
+    options: [hard-step, soft-ramp, wet-rim]
+    default: hard-step
+    effect: graphic cut-out versus liquid edge; wet-rim adds a bright line along the threshold
+  - name: straightness
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how strongly the fluid follows the direction of travel instead of spreading evenly
+  - name: viscosity
+    type: number
+    default: 0.4
+    range: [0, 1]
+    effect: how thick the medium feels, i.e. how slowly the wake resolves
+  - name: sim-iterations
+    type: number
+    default: 1
+    range: [1, 3]
+    effect: extra advection passes per frame for a smoother flow at a real cost
+  - name: pointer-ease
+    type: number
+    default: 0.025
+    range: [0.005, 0.2]
+    effect: lag on the pointer position, which is what gives the wake its drag
+  - name: pace-ease
+    type: number
+    default: 0.01
+    range: [0.005, 0.2]
+    effect: lag on the pointer speed, which is what makes fast flicks bloom
+  - name: always-on
+    type: bool
+    default: false
+    effect: skip the wake mask and show the subject outright, the accessibility and low-power mode
+  - name: idle-motion
+    type: enum
+    options: [none, auto-splat, slow-drift]
+    default: none
+    effect: what the hero does before any pointer arrives, so a phone or a still screenshot is not blank
+  - name: blend-mode
+    type: enum
+    options: [normal, screen, overlay, hard-light]
+    default: normal
+    effect: how the revealed subject sits over the base picture
+  - name: subject-tint
+    type: color
+    default: none
+    effect: an optional colour wash on the revealed subject so it can match the section it is in
+  - name: material-swap-event
+    type: string
+    default: a page event name that flips the subject material for one mode
+    effect: the hook for a special variant of the same hero (a mirror finish, a different decal set)
+  - name: native-cursor
+    type: bool
+    default: false
+    effect: hide the OS cursor over the hero, since the wake is the cursor
+cost: heavy
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: postprocessing, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: show the subject at a fixed, authored reveal (one painted region kept in the buffer, or always-on at low opacity) and never run the per-frame sim; the hero becomes a still duotone composition
+  touch: touchmove splats at the finger, with a larger cursor-size and a lower sim resolution, and the hero starts from idle-motion so a phone visitor sees the subject without drawing
+  no_webgl: the classic goo trick - paint blurred blobs on a 2d canvas (or move divs under a container carrying a blur-then-contrast CSS filter) as the mask, and paste the subject image through it with mix-blend-mode; the wake is smeared by hand with alpha decay instead of advection
+seen_in: [landonorris]
+related: [cursor-image-trail, scroll-visibility-render-gate, topographic-contour-field, dom-hover-uniform-bridge, scroll-scrub-model-morph]
+status: described

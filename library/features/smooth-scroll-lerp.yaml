@@ -1,0 +1,93 @@
+id: smooth-scroll-lerp
+name: Eased scroll position for the whole page
+category: scroll
+slots: [scroll]
+trigger: scroll
+what: >-
+  The wheel is eased rather than literal: the document position chases its target, so a
+  long page glides, a flick reads as a swipe, and every scroll-driven effect on the page
+  (wipes, scrubs, model reveals, marquees) samples one smooth value instead of the raw
+  scrollbar.
+how: |
+  One loop holds the current position and the target the browser wants, lerps current
+  toward target by a multiplier per frame (about 0.1), and applies the result by transforming
+  a page wrapper or by scrolling the window to it, then tells every scroll-driven
+  observer and scroll-trigger list to sync on that same frame. Publish the velocity
+  (target minus current, or the frame delta) so other features can read direction and
+  speed: a marquee reverses on its sign, a parallax layer scales with its magnitude,
+  a scrubbed reveal uses the position. Two extra behaviours matter on long pages: optional
+  snapping, where the loop eases toward the nearest anchor when the reader stops within a
+  threshold (used for chapter pages), and a reduced-motion branch that stops lerping
+  entirely and hands the raw position straight through, which is the honest accessibility
+  mode. Keep the smoothing length short enough that a reader never feels left behind -
+  0.08 to 0.14 - and disable it for anchor jumps and for drag interactions that already
+  have their own inertia.
+knobs:
+  - name: multiplier
+    type: number
+    default: 0.1
+    range: [0.03, 0.4]
+    effect: how hard the page chases the wheel; lower is a longer, smoother glide
+  - name: duration-variant
+    type: number
+    default: 0
+    range: [0, 1.5]
+    unit: seconds
+    effect: a time-based variant instead of a per-frame lerp, for consistent easing at any frame rate
+  - name: easing
+    type: enum
+    options: [lerp, expo.out, power3.out, "cubic-bezier(.25,.9,.3,1)"]
+    default: lerp
+    effect: lerp never overshoots, which is what keeps long pages calm
+  - name: wheel-speed
+    type: number
+    default: 1
+    range: [0.4, 2]
+    effect: how far one notch of the wheel travels, i.e. how fast a reader covers a very tall page
+  - name: touch-enabled
+    type: bool
+    default: true
+    effect: smooth touch flings too; many sites turn this off because it fights native inertia
+  - name: snapping
+    type: enum
+    options: [none, near-anchors, always]
+    default: none
+    effect: settle the page to chapter anchors when the reader stops
+  - name: snap-anchors
+    type: string
+    default: a list of section ids or pixel offsets, plus a threshold in px
+    effect: which positions the page is willing to land on
+  - name: snap-duration
+    type: number
+    default: 1.1
+    range: [0.3, 3]
+    unit: seconds
+    effect: the length of the settle, which should be slower than the travel so it reads as a landing
+  - name: offset
+    type: number
+    default: 0
+    range: [-200, 200]
+    unit: px
+    effect: park the initial position partway down a page, used for hero-first pages
+  - name: velocity-output
+    type: bool
+    default: true
+    effect: publish smoothed velocity for marquees, parallax and directional effects
+  - name: sync-observers
+    type: bool
+    default: true
+    effect: resync every scroll-trigger and observer on each eased frame so reveals match what is on screen
+  - name: anchor-jump-bypass
+    type: bool
+    default: true
+    effect: skip smoothing for in-page anchor links and route changes, which should be immediate
+cost: light
+needs:
+  - {lib: lenis, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: pass the raw scroll position through with no easing (multiplier 1) and keep every scrub working, since other features read the position, not the smoothing
+  touch: touch-enabled true keeps flings gentle; if it fights native inertia, set it false and the page still smooths wheel and keyboard scrolling
+  no_webgl: unaffected - this is a rAF loop over a scroll value
+seen_in: [landonorris]
+related: [scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph]
+status: described

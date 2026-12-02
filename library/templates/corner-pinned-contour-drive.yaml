@@ -1,0 +1,146 @@
+id: corner-pinned-contour-drive
+name: Corner-pinned contour drive
+kind: brand
+based_on: [landonorris]
+licence_note: our own composition after studying landonorris (study only - none of its code, copy, images, fonts or 3d assets are used)
+summary: >-
+  One very tall page on a single full-bleed ground: a field of hairline topographic
+  loops recolours itself section by section from cream to olive to near-black while the
+  identity block stays nailed to the four corners for the whole drive. The first screen
+  is a pointer-painted fluid wake that only exists as a hole into a hidden 3D subject;
+  the rest is tiny tracked captions, a few plain photo plates, one serif pull-quote
+  with a single italic word, and an archive of hairline cards whose notch corners carry
+  the captions. Exactly one accent colour is allowed on the page, and it is used three
+  times. Suits a personal brand, athlete or maker who wants a long quiet document with
+  one loud colour.
+page: scroll
+structure:
+  - section: veil
+    layout: one fixed plate over the viewport, monogram stacked over one short line, opaque bars inset left and right, then resized to a band and wiped out once the hero scene reports ready
+    content: the site mark and one two-word loading line in the inverse of the plate; nothing else
+    slots: {loader: intro-veil-collapse}
+  - section: ground
+    layout: one full-viewport layer under all content and under the chrome, sized to the viewport rather than to the document, so the same field serves a page 10 to 15 times the window height
+    content: one flat ground colour carrying hairline closed loops and a few larger filled blobs; no image, no gradient, no pattern tile
+    slots: {background: topographic-contour-field}
+  - section: chrome
+    layout: four fixed blocks at one shared inset of clamp(16px, 3vw, 40px) plus safe-area padding - stacked name top-left, pill pair top-right, notched info card bottom-left; each reserves a clear band of about 140 px so scrolling copy never passes under it
+    content: the name in two lines, one accent-filled pill for the one outbound action plus one hairline-outlined pill for the menu, and a hairline-bordered card with a line-art mark, two hairline rules and two or three uppercase tracked labels in a name-plus-year pattern, optionally written from live data at load
+    slots: {nav: pinned-corner-chrome, hover: dom-hover-uniform-bridge}
+  - section: hero
+    layout: the hero artboard stays pinned while the document scrolls beneath it for the whole first chapter; the canvas fills the viewport and the subject sits slightly left of centre with a clear band along the top for the chrome
+    content: one hidden subject (a 3D object, a face, a mark) seen only inside the wake the pointer paints over a photographic plate, plus one short line of display type
+    slots: {hero-visual: pointer-fluid-wake-reveal, cursor: pointer-fluid-wake-reveal}
+  - section: identity
+    layout: stacked display line left-aligned in the first column of the content inset, a thin rule under it, and a crawl line at the band's edge; large empty space to the right
+    content: the site's one-line identity (role, year, affiliation as separate tracked labels) and a race-log ticker of venue-plus-year repeats
+    slots: {headline: scroll-direction-marquee}
+  - section: photo-log
+    layout: two or three plain rectangular photo plates placed by percentage, one running off an edge, each with a tiny uppercase caption above it; a clear diagonal through the middle so the pinned chrome never collides with a caption
+    content: three to five photographs, each with a name-plus-year label; no card, no border, no radius
+    slots: {section-reveal: clip-path-wipe-reveal}
+  - section: pull-quote
+    layout: a two-to-three-line sentence-case quote set in the serif at about 2.5rem with a single word italic, a hand-drawn signature mark under it, block inset one column from the left
+    content: one sentence of the page's own voice and one signature-like mark; this is the only sentence-case moment on the page
+    slots: {media: scroll-scrubbed-vector-artboard}
+  - section: diagram
+    layout: a full-bleed block whose vector diagram or model sits behind the copy, its playhead written by the scrollbar from the block's start to 80 percent of its height
+    content: one diagram (a route, a circuit, a technical drawing) or one 3D object that draws itself as the block passes, labelled by the same name-plus-year captions
+    slots: {hero-visual: scroll-scrub-model-morph, media: scroll-scrubbed-vector-artboard}
+  - section: archive
+    layout: a hairline card grid, four columns at desktop, gap 12 px, interiors the page colour, top and bottom rows deliberately cropped by the section edge; the section sits on the darkest ground
+    content: nine to sixteen archive cards, each one outline plus one picture, the caption on the notched bottom corner with the name in ink and the year in the accent, exactly one card wearing the accent border
+    slots: {gallery: notched-corner-card-grid, card: notched-corner-card-grid, section-reveal: clip-path-wipe-reveal}
+  - section: stream
+    layout: one card inside the content inset, about 320 px wide, on the page colour with a hairline border; optional, and it must never compete with the chrome
+    content: a live stream or radio player card with one title line and one tiny tracked label
+    slots: {media: live-radio-player-card}
+    slot-note: the studied page carried a live stream embed whose presentation was not studied; this player card is our stand-in, not an observation
+  - section: foot
+    layout: the pinned info card is already the page's last fixture; the foot itself is one hairline rule at the content inset with two tracked labels either side, at least 40 vh of empty ground above it
+    content: a closing line (the name once again, or the one outbound action restated); the studied page's ending was not reached, so treat this as our composition
+    slots: {footer: pinned-corner-chrome}
+type:
+  display: {style: "one heavy grotesque, uppercase, stacked in two tight lines for the masthead; sentence-case serif for the single pull-quote with exactly one italic word", size: "masthead clamp(2.5rem, 7vw, 5.5rem); pull-quote clamp(1.6rem, 3.4vw, 2.75rem)", free_fonts: ["Archivo", "Saira Condensed", "Bricolage Grotesque", "Anton", "Clash Display (Fontshare)"]}
+  serif: {style: "a text serif with a real italic for the pull-quote only, never for the labels", size: "clamp(1.6rem, 3.4vw, 2.75rem)", free_fonts: ["Newsreader", "Source Serif 4", "Fraunces", "Libre Caslon Text", "PT Serif"]}
+  body: {style: "a variable humanist grotesque at 400 to 500, small and quiet; the same family carries the captions so the page has two voices only", size: "15 to 16px running text, 12px floor on phones", free_fonts: ["Inter", "IBM Plex Sans", "Public Sans", "Manrope", "General Sans (Fontshare)"]}
+  details: >-
+    All labels are uppercase at 10 to 12px with 0.06 to 0.12em tracking and read like a
+    log: a name then a year, one on each line or joined by a comma. The masthead is the
+    only place display type appears in caps; the pull-quote is the only place sentence
+    case appears; one word in it is italic and nothing else on the page is. No underline
+    except on focused controls, no other italics, one weight (700) for display, one
+    (400) for labels.
+palette:
+  bg-cream: "#f4f4ed"
+  ink: "#111112"
+  ground-dark: "#282c20"
+  line-cream: "#c9c9b6"
+  line-dark: "#363b25"
+  outline-mid: "#cbcbb9"
+  accent: "#d2ff00"
+  accent-muted: "#b2c73a"
+  card-rule: "#4a4a4c"
+  plate: "#ffffff"
+grid: >-
+  No document grid on the field itself. Content sits at a 5vw inset with one shared
+  corner inset of clamp(16px, 3vw, 40px) for the pinned chrome; photo plates are placed
+  by viewport percentage; the archive is a separate 4-column hairline grid with a 12 px
+  gap whose cards are 1.25 tall and deliberately cropped by the section edge. Every
+  section is full-bleed and at least one viewport tall, and the empty ground between
+  them is the layout.
+motion:
+  scroll: smooth-scroll-lerp
+  page-transition: one-shot-glitch-pass
+  system: [scroll-visibility-render-gate, section-palette-scrub]
+  easing: >-
+    palette handoffs 0.8 s power1.inOut with a filter-colour excursion; hover uniforms
+    0.5 s in and 0.6 s out on power4.inOut; clip wipes expo.out with a 1.05 scale under
+    the mask; scroll lerp 0.1 so a flick glides; the model morph turns at 0.2 with a
+    2 s handoff, and the fluid wake uses a 0.025 position ease over a 0.01 pace ease.
+    The glitch burst is our stand-in for the source's vector-engine page transition,
+    which was read in its bundle and not seen.
+knobs:
+  - {name: mood-count, options: [two, three, four], effect: how many palette handoffs the drive has, i.e. cream to olive, or cream to olive to black, or one more; each handoff is one section-palette-scrub boundary}
+  - {name: accent-uses, default: 3, effect: the number of places the single accent may appear on the whole page - the studied page used three, one control pill, the signature, and the year in card captions; raising it is the easiest way to ruin this composition}
+  - {name: hero-reveal, options: [fluid-wake, always-on, still-plate], effect: whether the hidden subject is pointer-revealed, permanently visible, or a still image; low-power and reduced-motion builds take the last two}
+  - {name: chrome-blocks, options: [all-four, name-and-pills, name-only], effect: how much identity furniture stays pinned for the whole drive}
+  - {name: live-card, options: [live-data, static-text, none], effect: whether the bottom-left card carries an updated date and venue or fixed labels}
+  - {name: archive-density, options: [six, nine, twelve, sixteen, twenty], effect: how many hairline cards the archive holds, and how many rows run off the section edge}
+  - {name: notch, options: [bottom-right-step, bottom-left-step, none], effect: whether archive cards carry their captions on a cut corner or inside the card}
+  - {name: ticker, options: [bottom-band, right-rail, none], effect: the race-log crawl line, which is the page's only moving type besides the reveals}
+  - {name: quote-count, options: [one, two, none], effect: how many serif pull-quotes the page carries; the composition is built on there being exactly one}
+  - {name: diagram-mode, options: [vector-scrub, model-scrub, none], effect: whether the mid-page block is a scroll-scrubbed vector diagram or a scroll-scrubbed 3D object}
+  - {name: stream, options: [audio-card, video-embed, none], effect: whether a live player sits in the composition at all}
+  - {name: density, options: [airy, normal, tight], effect: how much empty ground sits between sections on a page this tall; airy is the studied setting}
+  - {name: error-page, options: [own-model, own-plate, none], effect: the 404 route reuses one object at a fixed jaunty angle and autorotating, or shows a still}
+responsive: >-
+  Phone: the chrome keeps the name and the two pills and drops the card's line-art mark
+  first; the archive goes to two columns with hairlines at 1.5 px and the notch caption
+  moved inside the card; photo plates stack at full inset width with captions above; the
+  hero switches to always-on or still rather than a live pointer sim, and the fluid sim
+  resolution drops; the ticker slows and drops a duplicate copy. Short windows
+  (landscape under 560 px tall) get an extra 24 px of top inset and the pinned card
+  moves to bottom-right so it never covers a caption. The studied page carries a mobile-portrait
+  easter egg in its copy, asking the visitor to rotate the device because the page is
+  authored as one vertical drive - keep that as an easter egg rather than as a layout
+  rule.
+notes: >-
+  What is claimed here was read in the probe screenshots and in the site's own HTML, CSS and
+  bundles: the pinned wordmark, pill pair and notched info card holding their corners across
+  four screenshots of a 13577 px document; the contour field recolouring from tan-on-cream
+  to pale-olive-on-dark-olive to near-black; the four-column hairline card grid whose bottom
+  corners are cut and carry a name-plus-year caption with the year in the accent, one card
+  wearing an accent border; the serif pull-quote with one italic word; the tiny uppercase
+  captions above plain photo plates. What is reconstructed from code and not seen rendered,
+  and should be treated as informed reconstruction rather than observed behaviour: the
+  fluid wake revealing a 3D object (the helmet never appeared in software-rendered GL),
+  the hover-to-uniform bridge, the scroll-scrubbed model and vector state machines, and the
+  page transition, for which one-shot-glitch-pass is our stand-in for the source's vector-engine
+  isolate transition. The stream card is our stand-in for a live embed whose presentation was
+  not studied, and the foot section was never reached - the store is a separate site and
+  nothing there was studied. low-power-capability-gate is deliberately not listed as a system
+  feature here: the source ships device-specific builds, which suggests a gate but does not
+  prove one, so the heavy-page fallback is a recommendation to pair with this template, not
+  an observation.
+status: described

@@ -1,0 +1,14 @@
+.scroll-direction-marquee {
+  position: fixed; left: 0; right: 0; z-index: 20; pointer-events: none;
+  height: var(--band-height, 48px); overflow: hidden; white-space: nowrap;
+  color: var(--ink); opacity: .8;
+  font-family: var(--font-body, system-ui, sans-serif);
+}
+.scroll-direction-marquee[data-edge="bottom-band"] { bottom: calc(var(--chrome-inset, 24px) + 8px); }
+.scroll-direction-marquee[data-edge="top-band"] { top: calc(var(--chrome-inset, 24px) + 8px); }
+.scroll-direction-marquee[data-edge^="vertical"] {
+  top: 0; bottom: 0; left: auto; right: 0; width: 42px; height: auto; overflow: hidden; white-space: normal;
+  writing-mode: vertical-rl; text-align: start;
+}
+.scroll-direction-marquee .track { position: absolute; inset: 0 auto 0 auto; display: inline-flex; will-change: transform; }
+.scroll-direction-marquee .track span { padding-right: 2ch; }

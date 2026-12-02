@@ -1,0 +1,108 @@
+id: topographic-contour-field
+name: Topographic contour field
+category: background
+slots: [background]
+trigger: scroll
+what: >-
+  One full-bleed field of hairline closed loops, like a topographic map printed in one
+  ink: pale lines on a flat ground, sparse enough that the page reads as blank until you
+  see the rings, with a few larger filled blobs where the loops close. The same single
+  layer carries the whole page and can be recoloured section by section, so a long
+  document never needs a second background element.
+how: |
+  One full-screen plane (or a canvas at viewport size) and one fragment shader. Bake a
+  noise texture once at load - small, a few hundred px wide, channel R carrying the
+  height field and channel G carrying a separate mask for other features to drive -
+  and sample it rather than computing noise per frame. Draw the iso-lines with a
+  4-neighbour edge test: for the sampled value, compare against the value at the four
+  neighbouring texels and mix in the line colour wherever the difference crosses a
+  threshold uniform, so the line weight stays constant on screen no matter how zoomed
+  the field is. Mix three colours by height (ground, mid outline, line) so closed
+  rings get a faint filled interior; that is where the soft amoeba blobs come from, and
+  they are the same field at a lower threshold, not a second shape. Slide the
+  sampled uv by a reveal uniform (uv.y offset times a reveal-size fraction) for a
+  wipe-in on load, and drift uv by a time and aspect-corrected parallax term so the
+  field breathes very slightly under the scrollbar. Recolouring per section means
+  tweening those colour uniforms in place (see section-palette-scrub) rather than
+  swapping textures or stacking layers. Keep the layer under the page content and
+  above the page colour, with its own z-index so pinned chrome stays readable.
+knobs:
+  - name: ground-colour
+    type: color
+    default: "#f4f4ed"
+    effect: the flat field behind the lines; the studied page runs this cream at the top of the page and near-black at the bottom
+  - name: line-colour
+    type: color
+    default: "#c9c9b6"
+    effect: the hairline rings; on the studied dark sections the lines become a pale olive and on the cream section a warm tan
+  - name: outline-colour
+    type: color
+    default: "#cbcbb9"
+    effect: the mid tone used to fill interior bands between rings, which is what makes the blobs legible as shapes
+  - name: line-threshold
+    type: number
+    default: 0.000005
+    range: [0.000001, 0.002]
+    effect: the 4-neighbour difference that counts as an edge; smaller is a finer, more continuous map
+  - name: line-weight-px
+    type: number
+    default: 1
+    range: [0.5, 4]
+    unit: px
+    effect: hairline thickness in device pixels, so the rings never go hairline-thin on a retina screen
+  - name: contour-frequency
+    type: number
+    default: 1.0
+    range: [0.2, 4]
+    effect: how zoomed in the height field is, i.e. how many rings per screen and how wide the valleys are
+  - name: noise-source
+    type: enum
+    options: [baked-texture, runtime-value-noise, supplied-image]
+    default: baked-texture
+    effect: baked webp or png keeps a 1x1 plane cheap; runtime noise costs per-frame and is only worth it for animated terrain
+  - name: blob-fill
+    type: bool
+    default: true
+    effect: whether interior bands are filled at a lower threshold, giving the soft large shapes among the rings
+  - name: blob-threshold
+    type: number
+    default: 0.35
+    range: [0, 0.9]
+    effect: the height at which interiors start filling, i.e. how much of the page is blob rather than line
+  - name: parallax
+    type: number
+    default: 0.06
+    range: [0, 0.4]
+    effect: how far the field drifts against the scrollbar and clock; the studied field drifts almost imperceptibly
+  - name: reveal-wipe
+    type: bool
+    default: true
+    effect: wipe the field in on load by sliding uv.y, so the page appears to draw its own ground
+  - name: reveal-size
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: fraction of the viewport the reveal travels, and how fast the field finishes
+  - name: drive-mask-channel
+    type: bool
+    default: false
+    effect: expose channel G of the noise texture as a threshold another feature can raise (the page-wide hover effect)
+  - name: density
+    type: enum
+    options: [sparse, normal, dense]
+    default: normal
+    effect: a convenience bundle of frequency plus blob-fill for pages that want more or less furniture
+  - name: contrast-guard
+    type: bool
+    default: true
+    effect: keep the line colour at least a small step from the ground colour so the field never goes invisible when recoloured
+cost: light
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: freeze the time and parallax terms, set the reveal to its end state, and keep the field perfectly still; the shader still runs, it just never moves
+  touch: unchanged, the field does not need a pointer; drop the parallax term on coarse pointers so scrolling does not shimmer
+  no_webgl: ship the baked field as one tiled or full-bleed webp/png per palette (or a set of SVG contour paths generated once by marching squares) and recolour by swapping the image, since the interesting part is the picture, not the maths
+seen_in: [landonorris]
+related: [section-palette-scrub, dom-hover-uniform-bridge, pointer-fluid-wake-reveal, crosshair-mark-field, scroll-visibility-render-gate]
+status: demo

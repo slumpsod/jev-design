@@ -1,0 +1,114 @@
+id: scroll-direction-marquee
+name: Marquee that follows the scroll direction
+category: text
+slots: [headline, background]
+trigger: scroll
+what: >-
+  A running line of type pinned to a page edge whose travel direction matches the
+  scrollbar: scroll down and it runs one way, scroll up and it reverses, so the ticker
+  agrees with the reader instead of looping on its own clock.
+how: |
+  Two (or more) copies of the same line inside an overflow-hidden band, laid end to end
+  with a fixed separator gap. Do not animate with a keyframe loop: accumulate a
+  per-frame offset in the scroll loop, adding the smoothed scroll velocity times a
+  speed factor, and wrap the offset modulo the width of one copy so the seam is invisible.
+  The sign of the velocity is the whole idea - the direction is the reader's, not the
+  animation's. Smooth the velocity itself (a small lerp, or the velocity value a smooth
+  scroll library already publishes) so a jerky wheel does not stutter the type. Clamp
+  the magnitude to a maximum crawl speed, and set a floor speed with a decay so the line
+  keeps drifting at a readable pace when the reader stops, or stops entirely if that
+  reads better. Keep the line as real text so it is selectable and read by a screen
+  reader once (mark the duplicate copy aria-hidden). Configure per element with data
+  attributes for content, speed and gap so several bands can run at different speeds
+  without separate code.
+knobs:
+  - name: text
+    type: string
+    default: one short repeated phrase, a list of section names, or a list of race venues and years
+    effect: what the band says; the studied page's captions are in this log-like name-plus-year voice
+  - name: separator
+    type: string
+    default: a single glyph such as a middot, slash or em dash, with padding either side
+    effect: what joins the repeats, and how the line reads as one continuous crawl
+  - name: speed-factor
+    type: number
+    default: 0.35
+    range: [0.05, 2]
+    effect: how many pixels of crawl per pixel of scroll
+  - name: max-speed
+    type: number
+    default: 220
+    range: [40, 600]
+    unit: px per second
+    effect: the ceiling on the crawl so a fast flick does not blur the type
+  - name: idle-speed
+    type: number
+    default: 40
+    range: [0, 120]
+    unit: px per second
+    effect: whether the line keeps drifting when the reader stops, or holds still
+  - name: velocity-smoothing
+    type: number
+    default: 0.1
+    range: [0.02, 0.5]
+    effect: how much the scroll velocity is smoothed before it drives the crawl
+  - name: direction-mode
+    type: enum
+    options: [scroll-sign, always-one-way, pointer-x-sign]
+    default: scroll-sign
+    effect: scroll-sign is this feature; the other two are what it degrades to
+  - name: reverse-on-up-scroll
+    type: bool
+    default: true
+    effect: the headline behaviour, on or off
+  - name: edge
+    type: enum
+    options: [top-band, bottom-band, vertical-right-rail, vertical-left-rail]
+    default: bottom-band
+    effect: where the crawl lives; a vertical rail is the same maths on the other axis
+  - name: band-height
+    type: number
+    default: 48
+    range: [24, 160]
+    unit: px
+    effect: the band's height, which usually equals the type's leading
+  - name: font-size
+    type: number
+    default: 14
+    range: [10, 72]
+    unit: px
+    effect: crawl type is usually a tracked label rather than display type, but a huge edge line is a valid setting
+  - name: tracking
+    type: number
+    default: 0.08
+    range: [0, 0.4]
+    unit: em
+    effect: letterspacing that makes the line read as furniture
+  - name: case
+    type: enum
+    options: [uppercase, none, lowercase]
+    default: uppercase
+    effect: the register of the crawl against the page's display type
+  - name: colour
+    type: color
+    default: follows the section ink
+    effect: usually the muted ink, occasionally the accent for one word in the repeat
+  - name: duplicates
+    type: number
+    default: 3
+    range: [2, 8]
+    effect: how many copies are laid end to end to cover the wrap
+  - name: pause-when-offscreen
+    type: bool
+    default: true
+    effect: stop updating a band that is scrolled out of view
+cost: light
+needs:
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
+fallbacks:
+  reduced_motion: hold the line still at an authored position, no drift at all; the copy stays, the motion goes
+  touch: use the wheel delta the smooth scroll library reports, or fall back to idle-speed so a phone visitor still sees a slow crawl
+  no_webgl: unaffected - this is DOM and one transform per frame
+seen_in: [landonorris]
+related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field]
+status: described

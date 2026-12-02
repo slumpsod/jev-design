@@ -53,7 +53,7 @@ export const defaults = {
 
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
-  const gsap = (await import(CDN.gsap)).gsap;   // GSAP 3.15 from the kit's pinned CDN
+  const _g = await import(CDN.gsap); const gsap = _g.gsap || _g.default;   // GSAP 3.15 from the kit's pinned CDN
 
   // ---------------------------------------------------------------- the surface
   const field = document.createElement("div");

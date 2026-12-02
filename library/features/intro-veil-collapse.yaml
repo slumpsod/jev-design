@@ -23,6 +23,13 @@ how: |
   clicks early hits the scene and not an invisible sheet. If the composition also has
   an intro glitch, arm the burst at the frame the veil finishes collapsing: the two
   together are a door opening, in that order.
+  Variant seen on landonorris: the veil is the brand's own accent field rather than the
+  inverse of the page - a full-bleed acid-lime plate carrying the monogram above a short
+  two-word loading line in black, with opaque bars inset at the left and right edges so
+  the plate reads as a screen inside the window - held until the hero assets land, then
+  collapsed the same way. Same gate, same hold-then-collapse order: only the field
+  colour, the mark and the edge bars change, so the accent plate can hand off into a
+  page whose accent is used almost nowhere else.
 knobs:
   - name: veil-colour
     type: color
@@ -93,12 +100,35 @@ knobs:
     type: bool
     default: true
     effect: our addition; a returning visitor goes straight to the scene rather than the veil again
+  - name: brand-mark
+    type: image-list
+    default: none
+    effect: a monogram or logo plate centred above the label, used by the accent-field variant (landonorris; not mounted by the demo yet)
+  - name: field-mode
+    type: enum
+    options: [inverse-of-page, brand-accent]
+    default: inverse-of-page
+    effect: whether the veil is the page's ink or the page's accent colour, the landonorris variant being a saturated lime field
+  - name: side-bars
+    type: bool
+    default: false
+    effect: opaque bars inset at the left and right edges of the veil, so the plate reads as a screen inside the window (landonorris variant)
+  - name: side-bar-width
+    type: number
+    default: 48
+    range: [8, 200]
+    unit: px
+    effect: the inset of those bars; wide enough to read as a frame, not as a margin
+  - name: gate-on-assets
+    type: bool
+    default: true
+    effect: hold the veil until the hero scene reports ready rather than on a fixed timer, which is how a heavy WebGL page avoids collapsing early
 cost: light
 needs: []
 fallbacks:
   reduced_motion: fade the veil out in about 200 ms with no size animation, or show the page rule only; the label can stay as a brief title card
   touch: unchanged, and prevent taps landing during the hold by keeping pointer-events none rather than adding a tap target
   no_webgl: unaffected - pure DOM and CSS, and it is the feature that hides a WebGL hero while it decodes
-seen_in: [laxspace]
+seen_in: [laxspace, landonorris]
 related: [footer-rule-index-drawer, one-shot-glitch-pass]
 status: demo

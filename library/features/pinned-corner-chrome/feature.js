@@ -1,0 +1,126 @@
+// library/features/pinned-corner-chrome/feature.js
+// Our own DOM fixture after reading the pinned corner blocks in workspace/probe/landonorris/ (study only - none of
+// that site's markup, marks, copy or fonts are used). Pure DOM + CSS custom properties: nothing here needs a
+// library, and the blocks read their colours from the section state the palette scrub writes.
+import { reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+
+export const defaults = {
+  blocks: ["wordmark", "monogram", "control-pair", "info-card"],
+  corners: { "wordmark": "top-left", "monogram": "top-centre", "control-pair": "top-right", "info-card": "bottom-left" },
+  "monogram-mark": "twin-strokes",   // | notched-frame
+  inset: 24,                          // px, one shared inset for every corner (clamped by CSS)
+  "wordmark": ["Name", "Surname"],    // 1-3 stacked lines; the only display type in the chrome
+  "wordmark-lines": 2,
+  "wordmark-size": 44,                // px at desktop; CSS clamps it down on phones
+  "wordmark-tone": "ink",             // | muted - the pinned mark sits nearer the ground than the ink
+  "control-pair": "accent-fill-plus-outline",   // | both-outline | single-outline
+  "pill-labels": { primary: "Store", secondary: "Menu" },
+  "pill-icon": true,                  // a tiny glyph inside the filled pill
+  "card-notch-size": 18,              // px of the cut corner the caption sits on
+  "card-width": 210,
+  "card-lines": { title: "Next fixture", lines: ["Team", "Since 2019"] },
+  "card-mark": null,                  // an inline SVG path string (our own line art), or null
+  "card-rules": 2,                    // hairline rules inside the card
+  "invert-with-section": true,        // colours follow --ink/--ground; false = fixed colours
+  "accent-on-card": false,            // the card wearing the page's single accent border
+  "unpin-at": 1,                      // scroll fraction where the chrome becomes an ordinary header (1 = never)
+  "hit-area": 40,                     // px minimum touch/click target for the pills
+  "clear-band": 140,                  // px of clear space reserved under the top blocks
+};
+
+const MARK = "M4 22 L4 8 L18 8 L18 14 L30 14 L30 30 L4 30 Z M10 14 L10 24 L24 24";   // our own line-art glyph
+
+export async function mount(root, knobs = {}) {
+  const k = { ...defaults, ...knobs };
+  const host = document.body;
+  const wrap = document.createElement("div");
+  wrap.className = "pinned-corner-chrome";
+  wrap.style.setProperty("--chrome-inset", `clamp(16px, ${k["inset"] / 16}vw, ${k["inset"]}px)`);
+  wrap.style.setProperty("--chrome-clear-band", k["clear-band"] + "px");
+  const els = {};
+
+  const mk = (cls, corner, html) => {
+    const el = document.createElement("div");
+    el.className = "pinned-corner-chrome-" + cls;
+    el.dataset.corner = corner;
+    el.innerHTML = html;
+    wrap.appendChild(el);
+    return el;
+  };
+
+  for (const b of k.blocks) {
+    const corner = k.corners[b] || "top-left";
+    if (b === "wordmark") {
+      const lines = (Array.isArray(k["wordmark"]) ? k["wordmark"] : String(k["wordmark"]).split("\n"))
+        .slice(0, k["wordmark-lines"]);
+      const el = mk("wordmark", corner, lines.map((l, i) => `<span class="l${i}">${l}</span>`).join(""));
+      el.style.setProperty("--wordmark-size", k["wordmark-size"] + "px");
+      el.dataset.tone = k["wordmark-tone"];
+      els.wordmark = el;
+    } else if (b === "monogram") {
+      const marks = {
+        "notched-frame": "M6 28 L6 6 L20 6 L20 13 L28 13 L28 28 Z",   // one outlined step; reads as a page glyph at 34px
+        "twin-strokes": "M7 27 L13.5 7 L20 27 M14 27 L20.5 7 L27 27", // two angular strokes: a mark, not an icon
+      };
+      mk("monogram", corner, `<svg viewBox="0 0 34 34" aria-hidden="true"><path d="${(marks[k["monogram-mark"]] || marks["twin-strokes"])}"/></svg>`);
+    } else if (b === "control-pair") {
+      const el = mk("control-pair", corner, `
+        <a class="pill" href="#" data-pill="primary"><span class="ic"></span><span>${k["pill-labels"].primary}</span></a>
+        <a class="pill" href="#" data-pill="secondary" aria-label="${k["pill-labels"].secondary}"><span class="ic"></span><span>${k["pill-labels"].secondary}</span></a>`);
+      el.style.setProperty("--hit-area", k["hit-area"] + "px");
+      if (k["control-pair"] === "both-outline") el.dataset.pair = "both-outline";
+      if (k["control-pair"] === "single-outline") { el.dataset.pair = "single-outline";
+        el.querySelector('[data-pill="secondary"]')?.setAttribute("hidden", ""); }
+      els.controls = el;
+    } else if (b === "info-card") {
+      const rules = Array.from({ length: Math.max(0, k["card-rules"]) }, () => '<span class="rule"></span>').join("");
+      const lines = (k["card-lines"].lines || []).map((l, i) =>
+        `<span class="card-line${i % 2 ? "b" : ""}">${l}</span>`).join("");
+      const el = mk("info-card", corner, `
+        <span class="card-title">${k["card-lines"].title}</span>${rules}
+        ${k["card-mark"] ? `<svg class="card-mark" viewBox="0 0 34 34" aria-hidden="true"><path d="${k["card-mark"]}"/></svg>` : ""}
+        ${lines}`);
+      el.style.setProperty("--card-width", k["card-width"] + "px");
+      el.style.setProperty("--notch", k["card-notch-size"] + "px");
+      if (k["accent-on-card"]) el.dataset.accent = "1";
+      els.card = el;
+    }
+  }
+  host.appendChild(wrap);
+
+  // Live-data hook: a page can write the card's fixture lines at load without remounting.
+  const setCard = ({ title, lines }) => {
+    if (!els.card) return;
+    if (title) els.card.querySelector(".card-title").textContent = title;
+    if (lines) els.card.querySelectorAll(".card-line, .card-lineb").forEach((el, i) => { el.textContent = lines[i] ?? el.textContent; });
+  };
+
+  // Unpin decision: after `unpin-at`, the layer stops being fixed and scrolls with the page.
+  const onScroll = () => {
+    const p = window.jevScrollProgress ?? (scrollY / Math.max(1, document.body.scrollHeight - innerHeight));
+    const past = p >= k["unpin-at"] && k["unpin-at"] < 1;
+    wrap.classList.toggle("unpinned", past);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+
+  if (!k["invert-with-section"] || reducedMotion) wrap.dataset.static = "1";   // colours stop tweening, they just set
+  const handle = {
+    blocks: els, wrap, setCard,
+    update(next) {
+      Object.assign(k, next);
+      if (k["card-lines"].title) setCard({ title: k["card-lines"].title, lines: k["card-lines"].lines });
+      wrap.style.setProperty("--chrome-inset", `clamp(16px, 3vw, 40px)`);
+      wrap.style.setProperty("--chrome-clear-band", k["clear-band"] + "px");
+      if (els.wordmark) { els.wordmark.style.setProperty("--wordmark-size", k["wordmark-size"] + "px");
+        els.wordmark.dataset.tone = k["wordmark-tone"]; }
+      if (els.card) { els.card.style.setProperty("--card-width", k["card-width"] + "px");
+        els.card.style.setProperty("--notch", k["card-notch-size"] + "px"); }
+      if (els.controls) els.controls.style.setProperty("--hit-area", k["hit-area"] + "px");
+      handle.wrap.classList.toggle("static", !k["invert-with-section"] || reducedMotion);
+      onScroll();
+    },
+    destroy() { removeEventListener("scroll", onScroll, { passive: true }); wrap.remove(); },
+  };
+  handle.update({});     // apply once so the CSS vars exist before first paint
+  return handle;
+}

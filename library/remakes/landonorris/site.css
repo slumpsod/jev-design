@@ -1,0 +1,135 @@
+/* Vesa Korn remake: one long quiet drive on a single ground. All colours come from the palette scrub
+   (--ground / --line / --outline / --ink); nothing here paints a second background. */
+:root {
+  --ground: #f4f4ed; --line: #c9c9b6; --outline: #cbcbb9; --ink: #111112;
+  --accent: #d2ff00; --accent-muted: #b2c73a; --card-rule: #4a4a4c;
+  --font-display: "Archivo", "Helvetica Neue", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-body: "Archivo", system-ui, sans-serif;
+  --inset: clamp(16px, 5vw, 72px);
+  --chrome-inset: clamp(16px, 3vw, 40px);
+  color-scheme: light;
+}
+html { background: var(--ground); }
+body { margin: 0; color: var(--ink); font-family: var(--font-body); font-weight: 400;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+.drive { position: relative; z-index: 1; }
+.drive section, .drive footer { position: relative; }
+.drive * { box-sizing: border-box; }
+img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- type ---- */
+.masthead, .hero-line, .foot-a { font-family: var(--font-display); font-weight: 800; text-transform: uppercase;
+  line-height: .9; letter-spacing: -.02em; margin: 0; }
+.masthead { font-size: clamp(2.5rem, 7vw, 5.5rem); }
+.hero-line { font-size: clamp(1.6rem, 3.6vw, 2.9rem); font-weight: 700; }
+p.meta, .caption, .id-labels, .board-caption, .foot, .card-note {
+  font-size: 11px; letter-spacing: .11em; text-transform: uppercase; margin: 0; }
+blockquote { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(1.6rem, 3.4vw, 2.75rem);
+  line-height: 1.22; max-width: 26ch; }
+blockquote em { font-style: italic; }
+
+/* ---- section rhythm: airy is the studied setting ---- */
+.hero { min-height: 100vh; }
+.identity { min-height: 100vh; padding-top: 34vh; }
+.photo-log { min-height: 132vh; }
+.pull-quote { min-height: 112vh; }
+.diagram { min-height: 112vh; }
+.archive { min-height: 160vh; }
+.stream { min-height: 80vh; }
+.foot { min-height: 56vh; }
+
+/* ---- hero: plate + the wake the pointer paints over it ---- */
+.hero { padding: var(--chrome-inset) var(--inset) 0; }
+/* the hero artboard: a bounded plate, so the contour ground still owns the first screen */
+.plate { position: absolute; left: 31vw; right: 39vw; top: 25vh; bottom: 29vh; z-index: 1; overflow: hidden; }
+.plate img { object-position: 52% 26%; filter: saturate(.5) contrast(.96) brightness(1.02); }
+/* the wake paints over the plate; the ground owns the rest of the screen */
+.plate canvas { position: absolute; z-index: 2; }
+.hero-line { position: absolute; left: var(--inset); bottom: calc(var(--chrome-inset) + 210px); z-index: 4;
+  color: var(--ink); margin: 0; font-size: clamp(1.1rem, 2.2vw, 1.7rem); letter-spacing: .1em; opacity: .8; }
+
+/* ---- identity: stacked display line, a rule, tracked labels ---- */
+.identity { padding: 34vh var(--inset) 0; }
+.identity::after { content: ""; display: block; width: min(46vw, 520px); height: 1px; background: var(--line); margin: 20px 0 16px; }
+.id-labels { display: flex; gap: 2.2ch; color: var(--ink); opacity: .78; flex-wrap: wrap; }
+.id-labels span + span::before { content: ""; }
+
+/* ---- photo-log: three plain plates placed by percentage, captions above ---- */
+.photo-log { padding-top: var(--chrome-inset); }
+.photo-log figure { position: absolute; margin: 0; overflow: hidden; background: transparent; }
+.photo-log figure img { position: relative; z-index: 0; }
+.photo-log figcaption { position: absolute; z-index: 3; bottom: 100%; margin-bottom: 6px; color: var(--ink);
+  letter-spacing: .12em; }
+.plate-lg { left: 8vw; top: 26vh; width: 27vw; height: 74vh; }
+.plate-sm { left: 41vw; top: 44vh; width: 17vw; height: 46vh; }
+.plate-edge { right: 0; top: 62vh; width: 34vw; height: 88vh; }   /* bleeds off the right edge */
+
+/* ---- pull-quote: the page's only sentence case, one italic word, one accent mark ---- */
+.pull-quote { padding: 26vh var(--inset) 0 calc(var(--inset) + 8vw); }
+.signature { width: min(240px, 32vw); height: auto; margin-top: 26px; color: var(--accent); }
+.signature path { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- diagram: one hairline route behind a caption ---- */
+.board { position: absolute; inset: 12vh var(--inset) 10vh; }
+.board-caption { position: relative; z-index: 4; display: flex; gap: 2.2ch; }
+.board-caption span + span { color: var(--ink); opacity: .6; }
+
+/* ---- archive: the darkest ground, hairline cards cropped by the section ---- */
+.reveal-block { position: absolute; inset: 0 var(--inset) auto; height: 84vh; }
+.grid-slot { position: absolute; left: var(--inset); right: var(--inset); top: 74vh; }
+.card-note { position: absolute; left: var(--inset); top: 68vh; color: var(--ink); opacity: .7; }
+
+/* ---- stream: one small card, never competing with the chrome ---- */
+.radio-slot { position: absolute; left: var(--inset); top: 22vh; width: 320px; }
+
+/* ---- foot: one hairline rule, two labels, 40 vh of empty ground above ---- */
+.foot { padding: 42vh var(--inset) 0; display: flex; flex-direction: column; gap: 14px; }
+.foot::before { content: ""; display: block; height: 1px; background: var(--line); margin-bottom: 22px; }
+.foot-a, .foot-b { color: var(--ink); }
+.foot { flex-direction: row; justify-content: space-between; align-items: baseline; }
+.foot-a { font-size: 14px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+
+/* ---- chrome reserve: scrolling copy never passes under the pinned blocks ---- */
+.hero, .photo-log, .archive { padding-top: max(var(--chrome-inset), 0px); }
+.hero::before, .photo-log::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 0; }
+
+@media (max-width: 760px) {
+  .plate-lg, .plate-sm, .plate-edge { position: relative; width: 100%; height: 62vh; margin-bottom: 10vh; }
+  .photo-log { display: block; }
+  .photo-log figure { position: relative; }
+  .photo-log figcaption { position: absolute; }
+  .grid-slot { position: relative; top: 0; }
+  .reveal-block { position: relative; height: 70vh; }
+  .archive { display: flex; flex-direction: column; gap: 6vh; }
+  .board { position: relative; inset: 0; height: 60vh; }
+  .diagram { display: block; }
+  .radio-slot { position: relative; top: 0; width: 100%; }
+  .stream { display: block; padding: 20vh var(--inset) 0; }
+}
+
+/* the crawl sits clear of the pinned info card, and quieter than the chrome */
+.scroll-direction-marquee { bottom: calc(var(--chrome-inset) + 190px); opacity: .42; }
+/* ---- pinned chrome, typeset to match the studied scale ---- */
+.pinned-corner-chrome-wordmark { font-family: var(--font-display); z-index: 1; }
+.pinned-corner-chrome-wordmark .l0, .pinned-corner-chrome-wordmark .l1 {
+  letter-spacing: -.055em; line-height: .84; }
+.pinned-corner-chrome-wordmark[data-tone="muted"] {
+  color: color-mix(in oklab, var(--ink) 42%, var(--ground)); }
+.pinned-corner-chrome-monogram { color: var(--ink); z-index: 1; }
+.pinned-corner-chrome-control-pair .pill { z-index: 1; font-size: 11px; letter-spacing: .14em; }
+.pinned-corner-chrome-info-card { z-index: 1; background: var(--ground); }
+.pinned-corner-chrome-info-card .card-title { font-size: 9px; letter-spacing: .16em; }
+.pinned-corner-chrome-info-card .card-line { font-size: 9px; letter-spacing: .16em; }
+.pinned-corner-chrome-info-card .card-lineb { font-size: 9px; letter-spacing: .16em; }
+
+/* ---- the archive, over the darkest ground ---- */
+.notched-corner-card-grid .plate { background: transparent; }
+.notched-corner-card-grid .rule { stroke: var(--card-rule); }
+.notched-corner-card-grid.is-active .rule { stroke: var(--accent); }
+.notched-corner-card-grid .hairlines { overflow: visible; }
+.archive-head h2 { color: var(--ink); }
+
+/* ---- the footer's second line carries the one accent ---- */
+.foot-b { color: var(--accent); }
+.signature { font-family: var(--font-serif); font-style: italic; text-transform: none; }

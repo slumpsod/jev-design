@@ -1,0 +1,126 @@
+id: scroll-scrub-model-morph
+name: Scroll-scrubbed model reveal and morph
+category: 3d
+slots: [hero-visual, section-reveal]
+trigger: scroll
+what: >-
+  A 3D object draws itself as the visitor passes its block: the reveal edge travels across
+  the model in step with the scrollbar, so scrolling up erases it and scrolling down finishes
+  it. One model file can hold a whole set of objects, and the block being scrolled names
+  which two are cross-fading, so a set of circuits or a series of objects becomes one
+  continuous scroll-scrubbed scene.
+how: |
+  Measure the DOM block into the renderer's bounds object, then map that block's scroll
+  progress straight onto a reveal uniform. In the model's shader the reveal acts as a
+  mask: a threshold travelling through a mask texture, or a planar or curved cut driven
+  by uv, so the object appears to be inked in rather than faded. Reveal the clone of
+  the model, not the hero model, so the two scenes never fight over one uniform. For the
+  morph, keep every object in one GLB as named parts and tween a weight between the two
+  part names over a fixed duration (the studied page used about 2 seconds of travel per
+  handoff) while the whole assembly turns at an autorotate speed (about 0.2 - a slow
+  turntable); a per-scene override object lets the same feature run at a different speed
+  and a fixed angle for another scene, e.g. a 404 page holding one object at a jaunty
+  angle. Read the active part name from the DOM, so copy and layout choose the model
+  rather than the code. Clamp the progress at both ends so entering and leaving the
+  block never leaves the object half-drawn, and hand the whole scene to the render gate
+  so it only paints while the block is on screen.
+knobs:
+  - name: block-selector
+    type: string
+    default: the DOM block whose scroll drives the reveal
+    effect: which piece of copy owns the model
+  - name: progress-map
+    type: enum
+    options: [linear, eased-out, ping-pong]
+    default: linear
+    effect: how scroll maps to reveal; linear is what makes the effect feel direct and scrubbable
+  - name: reveal-edge
+    type: enum
+    options: [planar-cut, curved-cut, radial-wipe, mask-texture]
+    default: mask-texture
+    effect: the shape of the inked-in edge; mask-texture lets an authored texture decide the pattern
+  - name: mask-image
+    type: image-list
+    default: one greyscale texture used as the reveal order
+    effect: the pattern in which the model appears, e.g. a halftone or a brush stroke
+  - name: reveal-min
+    type: number
+    default: 0
+    range: [0, 0.5]
+    effect: how much of the object is already drawn when the block enters
+  - name: reveal-max
+    type: number
+    default: 1
+    range: [0.3, 1]
+    effect: how complete the object is when the block leaves
+  - name: morph-duration
+    type: number
+    default: 2
+    range: [0.2, 6]
+    unit: seconds
+    effect: length of the object-to-object handoff (studied about 2 s)
+  - name: morph-easing
+    type: enum
+    options: [power2.inOut, power1.out, expo.out, linear]
+    default: power2.inOut
+    effect: how the two objects hold before and after the exchange
+  - name: autorotate-speed
+    type: number
+    default: 0.2
+    range: [0, 3]
+    effect: the slow turntable that keeps a static scene alive (studied 0.2)
+  - name: fixed-angle
+    type: number
+    default: 0
+    range: [-180, 180]
+    unit: degrees
+    effect: park the model at one angle instead of turning it, the mode for a one-object page such as a 404
+  - name: part-names
+    type: string
+    default: two named parts of the model plus the one currently current
+    effect: which objects the page is between; every block can name its own pair
+  - name: model-source
+    type: enum
+    options: [one-glb-named-parts, separate-glbs, sprite-frames]
+    default: one-glb-named-parts
+    effect: one compressed file holding the whole set is what makes the morph cheap
+  - name: clone-own-uniforms
+    type: bool
+    default: true
+    effect: give this scene its own copy of the material so the hero object is unaffected
+  - name: scale-override
+    type: string
+    default: an optional non-uniform scale (the studied reveal clone sits at about 6.9 by 6.9 by 7.1)
+    effect: let the reveal copy differ slightly from the hero object so the two scenes read apart
+  - name: scrub-back
+    type: bool
+    default: true
+    effect: scrolling up erases the model, which is the whole point of tying it to the scrollbar
+  - name: per-scene-preset
+    type: string
+    default: a named preset object of speed, angle and reveal overrides per scene id
+    effect: one feature instance serving several scenes with different behaviour
+  - name: model-file
+    type: string
+    default: "an authored glb href (a page passes kit.asset(kit.MODELS.bust) for a CC0 model)"
+    effect: which object this scene draws; with no href the scene builds one stand-in object so the reveal path is testable
+  - name: environment
+    type: enum
+    options: [studio-hdri, matcap, flat-light]
+    default: flat-light
+    effect: how the object is lit - a generated equirect softbox via PMREM, a generated matcap, or hemisphere plus key
+  - name: poster-frame
+    type: enum
+    options: [none, still-image, flat-silhouette]
+    default: none
+    effect: what the block shows when the scene is gated off
+cost: heavy
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: show the model at a fixed reveal (about 0.7) and a fixed angle with no autorotation; the block then carries copy only
+  touch: swap the scroll scrub for a vertical drag on the block, or reveal once when the block enters and stop; a phone screen rarely gives enough scroll travel for the morph
+  no_webgl: pre-render an image sequence of the reveal at 10 to 20 steps and key it to scroll progress, which keeps the effect exactly; with no sequence, one still of the finished object
+seen_in: [landonorris]
+related: [scroll-visibility-render-gate, pointer-fluid-wake-reveal, clip-path-wipe-reveal, topographic-contour-field]
+status: described

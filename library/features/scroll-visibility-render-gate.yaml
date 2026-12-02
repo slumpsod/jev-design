@@ -1,0 +1,97 @@
+id: scroll-visibility-render-gate
+name: Render-on-when-visible scene gate
+category: layout
+slots: [system]
+slot-scope: page-wide - fills no visual slot; a template mounts it once and every 3d or canvas feature reads it
+trigger: scroll
+what: >-
+  A page carries several heavy WebGL scenes at once but only paints the ones whose
+  block is on screen: each scene flips itself off when it scrolls out and back on when
+  it returns, all driven by one shared frame loop, so a long document can hold six
+  scenes without six rAF loops or six idle renderers.
+how: |
+  One renderer, one rAF loop, one list of scenes. Per scene, build a scroll trigger
+  over the DOM block that scene belongs to, padded by half a viewport above and below
+  (start "top center-=vh/2", end "bottom center+=vh/2" in scroll-trigger anchor terms)
+  whose onEnter, onEnterBack and onLeave only set scene.isRendering. The single loop
+  asks each scene before drawing anything: skip it entirely when the flag is false.
+  Two supporting pieces make this a composition rather than a trick. First, a sticky
+  hero: the hero artboard is pinned to the viewport while the document scrolls beneath
+  it, so the hero scene keeps painting frames for the whole first chapter while later
+  blocks arrive; the pinned block is measured into the app's bounds so scenes can size
+  themselves to it. Second, the page writes the section handoffs as data attributes
+  (a from-palette, a to-palette and a trigger start per boundary) so the gate, the
+  palette scrub and the scenes all agree on where a section begins. Measure DOM blocks
+  once at layout time into a bounds object the scenes read; re-measure on resize only.
+  Keep a poster for off-screen scenes - the last frame as an image, or the section's
+  flat colour - so an inactive scene never shows a black rectangle. Pause the loop
+  entirely when the tab is hidden, and optionally show a small frame-rate badge while
+  developing.
+knobs:
+  - name: pad-viewport
+    type: number
+    default: 0.5
+    range: [0, 1.5]
+    unit: viewport heights
+    effect: how far off screen a scene may go before it stops, i.e. how much head start it gets
+  - name: scene-ids
+    type: string
+    default: one short name per scene, used as data attribute values (hero, background, carousel, tracks, grid, notfound)
+    effect: the shared vocabulary between the DOM, the gate and the copy
+  - name: shared-loop
+    type: bool
+    default: true
+    effect: one rAF for every scene; false lets a scene own its loop, which is how a page ends up paying for idle scenes
+  - name: sticky-hero
+    type: enum
+    options: [pinned-full-chapter, pinned-first-screen, none]
+    default: pinned-full-chapter
+    effect: keep the hero artboard fixed while the page scrolls under it, which is what lets the hero stay alive
+  - name: sticky-target
+    type: string
+    default: the selector of the element that pins, plus the content elements that scroll beneath it
+    effect: what the gate treats as the hero frame and what it measures as content
+  - name: poster-when-off
+    type: enum
+    options: [last-frame, flat-colour, none]
+    default: flat-colour
+    effect: what an off-screen scene leaves behind
+  - name: pause-when-hidden
+    type: bool
+    default: true
+    effect: stop the loop while the tab is in the background
+  - name: resize-on-return
+    type: bool
+    default: false
+    effect: re-measure and resize a scene when it comes back, which fixes stale bounds at the cost of one slow frame
+  - name: frame-throttle
+    type: number
+    default: 60
+    range: [24, 60]
+    effect: cap the loop's frame rate on pages that are scrolling, not being watched
+  - name: bounds-object
+    type: string
+    default: one shared object of measured DOM bounds the scenes read (per scene id)
+    effect: how copy and layout talk to the renderer without the renderer touching the DOM
+  - name: debug-badge
+    type: bool
+    default: false
+    effect: a corner panel of fps, draw calls and which scenes are live, off in production
+  - name: light-build-fallback
+    type: bool
+    default: false
+    effect: when paired with a capability gate, swap in stills and DOM instead of scenes on devices that cannot carry them
+  - name: anchor-sync
+    type: bool
+    default: true
+    effect: share section anchors with the palette scrub so colour handoffs and scene handoffs land on the same scroll position
+cost: light
+needs:
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
+fallbacks:
+  reduced_motion: keep the gate (it is a cost feature, not an animation feature), but drop the sticky hero's held frames and let scenes show their poster stills
+  touch: unchanged, since the gate follows the scrollbar; reduce pad-viewport and frame-throttle on phones, where one full-screen scene at a time is usually all that fits
+  no_webgl: the gate survives as an IntersectionObserver that turns features on and off; without a renderer it simply saves DOM work instead of GPU work
+seen_in: [landonorris]
+related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub, pointer-fluid-wake-reveal, scroll-scrub-model-morph]
+status: described

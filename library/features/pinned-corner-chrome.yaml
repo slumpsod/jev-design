@@ -1,0 +1,134 @@
+id: pinned-corner-chrome
+name: Corner-pinned page chrome
+category: navigation
+slots: [nav, footer]
+trigger: load
+what: >-
+  On a page many times taller than the window, the identity block never scrolls away.
+  A two-line wordmark sits top-left, a pair of small control pills top-right (one filled
+  with the accent, one hairline-outlined), and a bordered information card with a notched
+  tab sits bottom-left; they stay nailed in the corners for the whole drive while
+  content passes under them, and only their colours change with the section.
+how: |
+  A fixed-position chrome layer above the background canvas and the scrolling content,
+  one element per block so each can be recoloured independently. Insets are a single
+  clamped value used by every corner (roughly clamp(16px, 3vw, 40px)) plus safe-area
+  insets on phones, so the four blocks read as one fixture. Each block is deliberately
+  small - 10 to 25 percent of the viewport width at most - because the page's power
+  comes from the empty space around it. Colours come from the section state rather than
+  from the blocks themselves: read the current palette (the same values section-palette-scrub
+  is tweening) and flip ink, fill and hairline from it, which is what lets a cream
+  wordmark become a white one over the dark olive section without a second element.
+  The card is a hairline-outlined panel whose top or bottom-right corner is cut
+  (clip-path polygon) into a tab carrying its caption; inside it, a small line-art
+  SVG mark, one or two hairline rules, and two or three uppercase tracked labels in
+  the race-log pattern (name then year), optionally updated from a data source at
+  load. Give the pills and the card 32 to 40 px hit areas even when they look 24 px
+  tall, keep a visible focus ring on each, and reserve a clear band so section
+  captions never slide under them. Decide an unpin point: either the chrome stays for
+  the entire document, or it releases at a scroll fraction and becomes an ordinary
+  header.
+knobs:
+  - name: blocks
+    type: string
+    default: [wordmark, monogram, control-pair, info-card]
+    effect: which corner blocks exist; every one is optional, so a page can pin only the wordmark
+  - name: corners
+    type: string
+    default: {wordmark: top-left, control-pair: top-right, info-card: bottom-left}
+    effect: which corner each block lives in
+  - name: monogram-mark
+    type: enum
+    options: [twin-strokes, notched-frame]
+    default: twin-strokes
+    effect: the pinned mark is two angular strokes; the notched frame is kept because at 34 px it
+      reads as a browser broken-image glyph rather than a mark
+  - name: inset
+    type: number
+    default: 24
+    range: [12, 64]
+    unit: px
+    effect: the one margin every corner block shares
+  - name: wordmark-lines
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: the name stacked in two or three lines, which is the page's masthead
+  - name: wordmark-size
+    type: number
+    default: 44
+    range: [20, 120]
+    unit: px
+  - name: wordmark-tone
+    type: enum
+    options: [ink, muted]
+    default: ink
+    effect: whether the pinned mark carries the section ink or sits nearer the ground, as a printed masthead does
+    effect: how loudly the masthead states itself; the studied page keeps it modest and lets the space do the work
+  - name: control-pair
+    type: enum
+    options: [accent-fill-plus-outline, both-outline, single-outline, none]
+    default: accent-fill-plus-outline
+    effect: one pill filled with the accent colour for the primary outbound link, one hairline pill for the menu
+  - name: pill-labels
+    type: string
+    default: one short uppercase word per pill, or an icon instead of the word
+    effect: the only two words pinned to the page; they are the page's whole call to action
+  - name: card-notch-size
+    type: number
+    default: 18
+    range: [0, 60]
+    unit: px
+    effect: how deep the cut corner is, which is where the card caption sits
+  - name: card-width
+    type: number
+    default: 210
+    range: [120, 340]
+    unit: px
+    effect: the width of the info card; wider than this and it stops reading as furniture
+  - name: card-lines
+    type: string
+    default: a title line, one or two short value lines, and a tiny "since" line
+    effect: the card's copy, in the name-plus-year log pattern; this is where live data (a date, a venue) can be injected
+  - name: card-mark
+    type: image-list
+    default: one line-art SVG mark at 36 to 60 px
+    effect: the drawing inside the card, e.g. a route, a diagram, a badge
+  - name: invert-with-section
+    type: bool
+    default: true
+    effect: read the current section palette and flip the chrome's colours from it, instead of fixing them
+  - name: accent-on-card
+    type: bool
+    default: false
+    effect: whether the card uses the accent colour anywhere; the studied page keeps the card black-on-white and saves the accent
+  - name: unpin-at
+    type: number
+    default: 1
+    range: [0, 1]
+    effect: scroll fraction at which the chrome releases and becomes an ordinary header; 1 means it never releases
+  - name: phone-hide
+    type: string
+    default: list of block names to drop under the phone breakpoint
+    effect: what gets trimmed on small screens; keep the control pair, hide the card's mark first
+  - name: min-hit-area
+    type: number
+    default: 36
+    range: [24, 56]
+    unit: px
+    effect: the invisible padding that makes the pills tappable
+  - name: clear-band
+    type: number
+    default: 140
+    range: [0, 320]
+    unit: px
+    effect: how much empty space each corner reserves, so scrolling copy never runs under the chrome
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
+  touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
+  no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
+seen_in: [landonorris]
+related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend]
+status: described
