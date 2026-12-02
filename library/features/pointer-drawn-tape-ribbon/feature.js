@@ -14,6 +14,8 @@ export const defaults = {
   // the object at the head of the path
   "roll-model": "tape",              // "tape" (the CC0 roll in the library) | any glTF url | "procedural"
   "roll-tint": "#9c9a96",            // multiplies the model's colour: grey reads as cloth/duct tape
+  "roll-wrap": false,                // true: the roll is wound from the printed strip itself - its outer face carries
+                                     //   the frames and its sides show the wound layers (paper edges)
   "head-scale": 4.2,                 // roll diameter in world units = head-scale * 0.62
   "cast-shadow": true,               // real shadow map on the floor + a soft contact shadow under the roll
   "shadow-strength": 0.22,           // opacity of the floor's shadow catcher
@@ -197,9 +199,51 @@ export async function mount(root, knobs = {}) {
     const holder = new THREE.Group();
     if (model.userData.axisY) holder.rotation.z = Math.PI / 2; else holder.rotation.y = Math.PI / 2;
     holder.add(model);
+    if (k["roll-wrap"] && model.userData.axisY) addWrap(holder, model);
     spin.clear(); spin.add(holder);
     sizeRoll();
   }
+  // the wound strip: an outer sleeve printed with the frames, and two faces of concentric paper edges
+  const wrap = { sleeve: null, faces: [], sleeveMat: null, faceTex: null };
+  function layersTexture() {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const x = c.getContext("2d"), cx = 256, R = 254, r0 = R * 0.6;
+    for (let r = R; r > r0; r -= 1.6) {                    // one ring per wound layer, the shade drifting a little
+      const v = 218 + Math.round(26 * Math.sin(r * 0.37) * Math.sin(r * 0.051));
+      x.strokeStyle = `rgb(${v},${v - 2},${v - 6})`; x.lineWidth = 1.7;
+      x.beginPath(); x.arc(cx, cx, r, 0, Math.PI * 2); x.stroke();
+    }
+    x.strokeStyle = "rgba(0,0,0,.18)"; x.lineWidth = 2;
+    x.beginPath(); x.arc(cx, cx, R - 1, 0, Math.PI * 2); x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  function addWrap(holder, model) {
+    const bb = new THREE.Box3().setFromObject(model), size = bb.getSize(V3());
+    const R = model.userData.radius, w = size.y, inner = R * 0.6;
+    wrap.sleeveMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.FrontSide });
+    wrap.sleeve = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.012, R * 1.012, w * 0.98, 96, 1, true), wrap.sleeveMat);
+    wrap.sleeve.castShadow = true;
+    wrap.faceTex = wrap.faceTex || layersTexture();
+    const faceMat = new THREE.MeshStandardMaterial({ map: wrap.faceTex, roughness: 0.85, side: THREE.DoubleSide });
+    wrap.faces = [1, -1].map(sgn => {
+      const f = new THREE.Mesh(new THREE.RingGeometry(inner, R * 1.012, 96, 1), faceMat);
+      // RingGeometry's UVs span its own bounding square: remap them so the 512px rings fit the ring's radius
+      const uv = f.geometry.attributes.uv, pos = f.geometry.attributes.position;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + pos.getX(i) / (2 * R * 1.012), 0.5 + pos.getY(i) / (2 * R * 1.012));
+      f.rotation.x = -sgn * Math.PI / 2; f.position.y = sgn * w * 0.495;
+      return f;
+    });
+    holder.add(wrap.sleeve, ...wrap.faces);
+    paintWrap();
+  }
+  function paintWrap() {                // the sleeve shows the same frames as the tape, at the same frame length
+    if (!wrap.sleeve || !tile) return;
+    const t = tile.tex.clone(); t.needsUpdate = true;
+    const R = rollRadius(), around = (2 * Math.PI * R) / k["frame-length"];
+    t.repeat.set(around / tile.n, 1); t.offset.x = 0;
+    wrap.sleeveMat.map?.dispose?.(); wrap.sleeveMat.map = t; wrap.sleeveMat.needsUpdate = true;
+  }
+
   function sizeRoll() {
     if (!rollModel) return;
     const s = rollRadius() / (rollModel.userData.radius || 1);
@@ -333,6 +377,7 @@ export async function mount(root, knobs = {}) {
     if (!tile) { images = []; tile = buildTile(); }      // never upload a tainted canvas
     stripMat.map = tile.tex; stripMat.needsUpdate = true;
     if (old) old.tex.dispose();
+    paintWrap();
   }
 
   // ------------------------------------------------------------------ path state (points on the floor, y = 0)
@@ -626,7 +671,7 @@ export async function mount(root, knobs = {}) {
       if ("frame-images" in next) setImages(next["frame-images"]);
       else if (["frame-style", "frame-caption", "ribbon-half-width", "frame-length", "frame-titles", "frame-palette"].some(n => n in next) && images.length) setImages(images.map(i => i.src));
       if (["camera-pitch", "camera-fov", "world-height"].some(n => n in next)) { view.pitch = k["camera-pitch"] * Math.PI / 180; resize(); }
-      if ("roll-model" in next || "roll-tint" in next) loadRoll();
+      if ("roll-model" in next || "roll-tint" in next || "roll-wrap" in next) loadRoll();
     },
     setImages,
     rewind: startRewind,

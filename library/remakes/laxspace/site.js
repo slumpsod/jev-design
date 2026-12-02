@@ -133,7 +133,7 @@ async function boot() {
   const rb = await ribbon.mount(heroEl, {
     ...CONFIG.ribbon,
     "frame-images": frames,
-    "frame-style": "proof",
+    "frame-style": "proof", "roll-wrap": true, "roll-tint": "#ffffff",
     "frame-titles": ENTRIES.map(e => e.title.replace(/ \d+$/, "")),
     "mode": light ? "pre-drawn" : "live",
     "sample-count": light ? 48 : CONFIG.ribbon["sample-count"],
