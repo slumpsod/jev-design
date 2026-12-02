@@ -60,7 +60,7 @@ export async function mount(root, knobs = {}) {
         const line = document.createElementNS(NS, poly ? "polygon" : "ellipse"); for (const a of hole.attributes) if (a.name !== "class" && a.name !== "fill") line.setAttribute(a.name, a.value); line.setAttribute("class", "rhg-line"); line.style.stroke = colour; svg.append(line);
         const side = x > 50 ? "right" : "left", lab = document.createElement("span"); lab.className = "rhg-label"; lab.dataset.kind = k.label; lab.dataset.side = side; lab.setAttribute("aria-hidden", "true"); lab.style.cssText = `--c:${colour};left:${side === "right" ? x + w / 2 : x - w / 2}%;top:${y}%`; lab.innerHTML = `<i></i><span><b></b><em></em></span>`; lab.querySelector("b").textContent = name; lab.querySelector("em").textContent = k.details[i] || "";
         layer.append(glow, el); if (k.label !== "none") layer.append(lab);
-        const p = { el, glow, hole, line, lab, i }; f.parts.push(p);
+        const p = { el, glow, hole, line, lab, i, side, box: [x, y, w, h] }; f.parts.push(p);
         el.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") light(f, p); }, on); el.addEventListener("pointerleave", () => { if (!k["glow-hold"] && !el.matches(":focus-visible")) light(f, null); }, on);
         el.addEventListener("focus", () => { if (el.matches(":focus-visible")) light(f, p); }, on); el.addEventListener("blur", () => { if (!k["glow-hold"]) light(f, null); }, on);
         el.addEventListener("pointermove", e => { const r = el.getBoundingClientRect(), q = k["glow-follow"]; glow.style.translate = `calc(-50% + ${((e.clientX - r.left) / r.width - .5) * r.width * q}px) calc(-50% + ${((e.clientY - r.top) / r.height - .5) * r.height * q}px)`; }, on);
@@ -73,7 +73,8 @@ export async function mount(root, knobs = {}) {
       if (k["hint-part"] === "pulse-in-turn" && !reducedMotion) { let n = 0, done = false; frame.addEventListener("pointerenter", () => { done = true; }, on); timers.push(setInterval(() => { if (done || layer.matches(":focus-within")) return; light(f, f.parts[n++ % f.parts.length]); }, k["hint-seconds"] * 1000)); }
     }
   }
-  function light(f, p) { f.lit = p ? p.i : -1; f.layer.classList.toggle("is-lit", !!p); for (const q of f.parts) for (const e of [q.el, q.glow, q.hole, q.line, q.lab]) e.classList.toggle("on", q === p); f.frame.dispatchEvent(new CustomEvent("hotspot:light", { bubbles: true, detail: { index: f.lit } })); }
+  function light(f, p) { f.lit = p ? p.i : -1; f.layer.classList.toggle("is-lit", !!p); for (const q of f.parts) for (const e of [q.el, q.glow, q.hole, q.line, q.lab]) e.classList.toggle("on", q === p); if (p && k.label !== "none" && innerWidth > 700) { const side = p.side; const put = d => { p.lab.dataset.side = d; p.lab.style.left = d === "right" ? p.box[0] + p.box[2] / 2 + "%" : p.box[0] - p.box[2] / 2 + "%"; }; put(side); const r = p.lab.getBoundingClientRect(); if (side === "right" ? r.right > innerWidth - 8 : r.left < 8) put(side === "right" ? "left" : "right"); }
+    f.frame.dispatchEvent(new CustomEvent("hotspot:light", { bubbles: true, detail: { index: f.lit } })); }
   function place(f) {                                              // the layer is laid over the picture as drawn, crop and all
     const m = f.img; if (!m?.naturalWidth) return; const cs = getComputedStyle(m), w = m.offsetWidth, h = m.offsetHeight, nw = m.naturalWidth, nh = m.naturalHeight, pos = cs.objectPosition.split(" ").map(parseFloat);
     const s = cs.objectFit === "cover" ? Math.max(w / nw, h / nh) : cs.objectFit === "contain" ? Math.min(w / nw, h / nh) : 0, iw = s ? nw * s : w, ih = s ? nh * s : h;
