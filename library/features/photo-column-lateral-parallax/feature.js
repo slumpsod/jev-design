@@ -1,137 +1,135 @@
 // library/features/photo-column-lateral-parallax/feature.js
-//
-// A centred printed column of photographs, each one parked off the axis and drifting sideways
-// 1-to-1 with the scrollbar, the whole section pulled up into the chapter above so the first frames
-// rise out of the dark. Everything is one transform plus one clip-path per item, written per frame from
-// the scroll position the inner scroller reports.
-//
-// Our own build of the technique described in library/sources/sites/newmix.yaml (study only - none of that
-//   site's markup, copy, images or code are used). No library is needed: the numbers are ours; the
-//   per-frame scrub follows the lenis-style "read the scroll, write the transform" pattern (MIT).
-// Reads: window.jevChapters.scroller (the inner box) when this page pages in chapters, window.scrollY otherwise.
-import { CDN, reducedMotion } from "../../demo-kit/kit.js";
+// A centred printed column of photographs, each parked off the axis and drifting sideways with the scrollbar, the
+// whole section pulled up into the chapter above so the first frames rise out of it. One transform per item and one
+// clip-path per picture, written per frame from measured layout offsets (never from a moving rect).
+// Our own build of the technique described in library/sources/sites/newmix.yaml (study only). No library.
+// Reads window.jevChapters.scroller (the inner box) when the page pages in chapters, the window otherwise.
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "item-count": 27,
+  "item-count": 27,                     // how many of the items are shown
   "column-width": 880,                  // px, the printed track
   "item-width": 65,                     // percent of the track
   "frame-aspect": "16/9",
-  "aspect-vary": false,
-  "resting-offset-min": -15,            // percent off the column axis, per item
+  "aspect-vary": false,                 // cycle 16/9, 3/2, 4/5 instead of one frame
+  "resting-offset-min": -15,            // percent of the item's width, off the column axis
   "resting-offset-max": 18,
-  "offset-pattern": "authored-per-item",// | seeded | alternate | converge-to-axis
-  "max-drift": 20,                      // percent of the track the item travels as it passes
-  "drift-direction": "alternate",       // | converge-to-axis | all-same | none
-  "vertical-parallax": 0,               // px of extra vertical offset speed
+  "offset-pattern": "authored-per-item",// data-offset-x where the page gives one, else spread | alternate-sides | random-seeded | wave
+  "max-drift": 20,                      // percent of the item's width it travels as it passes (data-max-x overrides)
+  "drift-direction": "alternate",       // | all-same | converge-to-axis | diverge-from-axis | none
+  "vertical-parallax": 0,               // px the item lags behind the scroll across its passage
   "overlap-previous-section": 55,       // vh the section is pulled up into the one above
-  "gap": 56,
-  "scrub-range": [0, 1],                // where inside the item's travel the drift is read from
-  "scrub-easing": "none",
-  "drift-jitter-absorb": 0.35,          // seconds the applied value takes to settle on the target
-  "group-breaks": "empty-beat",         // | rule | caption-row | none
-  "caption-style": "11px uppercase tracked label in muted ink, set outside the frame",
-  "clip-to-section": true,
-  "lazy-window": 4,
-  "reveal": "clip-wipe-staggered",      // | fade | none
+  gap: 56,
+  "scrub-range": [0, 1],                // where inside the item's passage the drift is read from
+  "scrub-easing": "none",               // | power1.out | power2.inOut
+  "drift-jitter-absorb": 0.35,          // seconds the applied value takes to settle on the target (0 = 1-to-1)
+  "group-breaks": "empty-beat",         // | rule | none
+  "group-size": 7,
+  "clip-to-section": true,              // the drifting frames never widen the page
+  reveal: "clip-wipe-staggered",        // | fade-up | none
   "phone-count": 14,
-  "alt-text": "one short caption per photo",
-  "reduced-motion-drift": "static-offsets",
+  "reduced-motion-drift": "static-offsets", // | half-drift | none (centred)
   "will-change-all": true,
 };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const EASE = { none: t => t, "power1.out": t => 1 - (1 - t) * (1 - t), "power2.inOut": t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 };
 
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
   const section = root && root.nodeType === 1 ? root : document.body;
-  let items = [...section.querySelectorAll("[data-gallery-item], .gallery-item")];
-  if (!items.length) return { update: () => {}, destroy: () => {} };
-  const phone = window.innerWidth < 700;
-  if (phone && items.length > k["phone-count"]) {          // half the column survives a narrow screen
-    items.slice(k["phone-count"]).forEach((el) => { el.dataset.galleryHidden = "true"; });
-    items = items.slice(0, k["phone-count"]);
-  }
-  section.style.setProperty("--column-width", k["column-width"] + "px");
-  section.style.setProperty("--item-width", k["item-width"] + "%");
-  section.style.setProperty("--frame-aspect", String(k["frame-aspect"]).replace("/", " / "));
-  section.style.setProperty("--gap", k["gap"] + "px");
-  section.style.setProperty("--overlap", `-${clamp(k["overlap-previous-section"], 0, 90)}vh`);
+  const all = [...section.querySelectorAll("[data-gallery-item], .gallery-item")];
+  if (!all.length) return { items: [], state: "no-items", update() {}, destroy() {} };
+  const track = section.matches(".photo-column-lateral-parallax-track") ? section : section.querySelector(".photo-column-lateral-parallax-track") || section;
+  const clipHost = track.parentElement && track.parentElement !== document.body ? track.parentElement : track;
+  const scroller = window.jevChapters?.scroller || null;
+  let items = [], breaks = [], raf = 0, last = performance.now(), dead = false;
 
-  // ---- authored per-item resting offsets: read the page's vars, or fall back to the knob range
-  let seed = 1;
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const rest = [], drift = [], sign = [];
-  items.forEach((el, i) => {
-    let off = el.dataset.offsetX !== undefined ? parseFloat(el.dataset.offsetX)
-      : (k["offset-pattern"] === "authored-per-item"
-        ? k["resting-offset-min"] + (k["resting-offset-max"] - k["resting-offset-min"]) * rnd()
-        : k["offset-pattern"] === "alternate" ? (i % 2 ? k["resting-offset-max"] : k["resting-offset-min"])
-          : k["offset-pattern"] === "converge-to-axis" ? (i % 2 ? 1 : -1) * (8 + (i % 3) * 3)
-          : 0);
-    let mx = el.dataset.maxX !== undefined ? parseFloat(el.dataset.maxX) : k["max-drift"];
-    const s = (k["drift-direction"] === "alternate" ? (i % 2 ? -1 : 1)
-      : k["drift-direction"] === "all-same" ? 1
-      : k["drift-direction"] === "converge-to-axis" ? (off > 0 ? -1 : 1)
-      : 0);
-    el.style.setProperty("--offset-x", off + "%");
-    el.dataset.maxX = String(mx);
-    el.style.willChange = k["will-change-all"] ? "transform, clip-path" : "auto";
-    rest.push(off); drift.push(Math.abs(mx) * (phone ? 0.5 : 1)); sign.push(s);
-    if (k["aspect-vary"]) el.style.aspectRatio = ["16/9", "3/2", "4/5"][i % 3];
-  });
-
-  // ---- group breaks: a beat or a hairline every 6-9 items, never invented copy
-  let breaks = [];
-  if (k["group-breaks"] === "rule" || k["group-breaks"] === "empty-beat") {
-    for (let i = 7; i < items.length - 1; i += 7) {
-      const b = document.createElement("div");
-      b.className = "photo-column-lateral-parallax-" + (k["group-breaks"] === "rule" ? "rule" : "beat");
-      items[i].parentNode.insertBefore(b, items[i]);
-      breaks.push(b);
+  function rest(el, i, n, rnd) {
+    if (el.dataset.offsetX !== undefined) return parseFloat(el.dataset.offsetX);
+    const a = k["resting-offset-min"], b = k["resting-offset-max"];
+    switch (k["offset-pattern"]) {
+      case "alternate-sides": case "alternate": return i % 2 ? b : a;
+      case "wave": return (a + b) / 2 + (b - a) / 2 * Math.sin(i * 0.9);
+      case "random-seeded": return a + (b - a) * rnd();
+      default: return a + (b - a) * ((i * 0.618034 + 0.12) % 1);       // golden-ratio spread: no two neighbours alike, no clumps
     }
   }
-
-  // ---- the scrub: where the item is inside the viewport window, read from the inner scroller when there is one
-  const scroller = window.jevChapters?.scroller || null;
-  let raf = 0;
-  const cur = items.map(() => 0), curR = items.map(() => 0);
-  const scrollY = () => (scroller ? scroller.scrollTop : window.scrollY);
-  const frame = (now) => {
-    raf = requestAnimationFrame(frame);
-    const y = scrollY();
-    const vh = window.innerHeight;
-    const absorb = clamp(k["drift-jitter-absorb"], 0, 2);
-    const smoothing = 1 - Math.exp(-clamp(1 / Math.max(0.02, absorb / 8), 0.2, 30) * 0.016);
-    items.forEach((el, i) => {
-      if (el.dataset.galleryHidden === "true") return;
-      if (!el._top) { el._top = el.getBoundingClientRect().top + y; }     // its offset inside the box
-      const r = el._top - y;                                             // its distance from the box top
-      let p = clamp((vh - r + el.offsetHeight) / (vh + el.offsetHeight), 0, 1);
-      const inRange = (p - k["scrub-range"][0]) / Math.max(0.001, k["scrub-range"][1] - k["scrub-range"][0]);
-      const t = clamp(inRange, 0, 1);
-      const want = sign[i] * (1 - 2 * t) * drift[i];
-      cur[i] += (want - cur[i]) * smoothing;
-      const rv = k["reveal"] === "clip-wipe-staggered"
-        ? clamp((p - 0.02 - (i % 7) * 0.035) / 0.34, 0, 1)
-        : k["reveal"] === "fade" ? clamp(p / 0.3, 0, 1) : 1;
-      curR[i] += (rv - curR[i]) * smoothing;
-      const e = 1 - Math.pow(1 - curR[i], 2);
-      const dy = k["vertical-parallax"] * (t - 0.5);
-      el.style.transform = `translateX(${(rest[i] + cur[i])}%, ${dy}px)`;
-      el.style.clipPath = `inset(-1px ${(1 - e) * 100}% -1px ${k["clip-to-section"] ? 0 : -1}px)`;
-      el.style.opacity = k["reveal"] === "fade" ? String(e) : String(clamp(p * 12, 0, 1));
+  function build() {
+    breaks.forEach(b => b.remove()); breaks = [];
+    const phone = innerWidth < 700, n = Math.min(all.length, k["item-count"], phone ? k["phone-count"] : 1e9);
+    const set = (p, v) => track.style.setProperty(p, v);
+    set("--column-width", k["column-width"] + "px"); set("--item-width", k["item-width"] + "%"); set("--gap", k.gap + "px");
+    set("--frame-aspect", String(k["frame-aspect"]).replace("/", " / ")); set("--overlap", `-${clamp(k["overlap-previous-section"], 0, 90)}vh`);
+    if (k["clip-to-section"]) clipHost.style.overflowX = "clip"; else clipHost.style.overflowX = "";
+    let s = 7; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    items = [];
+    all.forEach((el, i) => {
+      if (i >= n) { el.dataset.galleryHidden = "true"; return; }
+      delete el.dataset.galleryHidden;
+      const off = rest(el, i, n, rnd), mx = el.dataset.maxX !== undefined ? parseFloat(el.dataset.maxX) : k["max-drift"], side = off >= 0 ? 1 : -1;
+      const dir = { alternate: i % 2 ? -1 : 1, "all-same": 1, "converge-to-axis": side, "diverge-from-axis": -side, none: 0 }[k["drift-direction"]] ?? 0;
+      el.style.aspectRatio = k["aspect-vary"] ? ["16/9", "3/2", "4/5"][i % 3] : "";
+      el.style.willChange = k["will-change-all"] ? "transform" : "";
+      items.push({ el, pic: el.querySelector("img, video, canvas, [data-gallery-picture]") || el, off, drift: Math.abs(mx) * (phone ? .5 : 1), dir, x: null, r: null, top: 0, h: 1, i });
     });
-  };
+    if (k["group-breaks"] === "rule" || k["group-breaks"] === "empty-beat") {
+      for (let i = k["group-size"]; i < items.length - 1; i += k["group-size"]) {
+        const b = document.createElement("div"); b.className = "photo-column-lateral-parallax-" + (k["group-breaks"] === "rule" ? "rule" : "beat");
+        b.setAttribute("aria-hidden", "true"); items[i].el.before(b); breaks.push(b);
+      }
+    }
+    measure();
+  }
+  // layout offsets, read with the transforms ignored (offsetTop chain), so a drifting frame never measures itself
+  function measure() {
+    const y0 = scroller ? scroller.getBoundingClientRect().top - scroller.scrollTop : -scrollY;
+    const tr = track.getBoundingClientRect().top - y0;
+    for (const it of items) {
+      let t = 0, e = it.el; while (e && e !== track && track.contains(e)) { t += e.offsetTop; e = e.offsetParent; }
+      it.top = e === track ? tr + t : it.el.getBoundingClientRect().top - y0;
+      if (e !== track && e) it.top = tr + t - (track.offsetTop || 0);                // track is not positioned: offsets ran past it
+      it.h = it.el.offsetHeight || 1;
+    }
+  }
+  const still = reducedMotion;
+  function frame(now) {
+    if (dead) return;
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    const y = scroller ? scroller.scrollTop : scrollY, vh = scroller ? scroller.clientHeight : innerHeight;
+    const ease = EASE[k["scrub-easing"]] || EASE.none, [a, b] = k["scrub-range"];
+    const tau = Math.max(0, k["drift-jitter-absorb"]) / 3, s = tau ? 1 - Math.exp(-dt / tau) : 1;
+    for (const it of items) {
+      const p = clamp((y + vh - it.top) / (vh + it.h), 0, 1);                        // 0 entering at the foot, 1 gone at the head
+      if ((p === 0 || p === 1) && it.x !== null && it.p === p) continue;
+      it.p = p;
+      const t = ease(clamp((p - a) / Math.max(.001, b - a), 0, 1));
+      const amt = !still ? 1 : k["reduced-motion-drift"] === "half-drift" ? .5 : 0;
+      const want = it.dir * (1 - 2 * t) * it.drift * amt;
+      const rw = still || k.reveal === "none" ? 1 : clamp((p - .03 - (it.i % 3) * .025) / .26, 0, 1);
+      it.x = it.x === null ? want : it.x + (want - it.x) * s;
+      it.r = it.r === null ? rw : it.r + (rw - it.r) * s;
+      const e = 1 - Math.pow(1 - it.r, 3), base = still && k["reduced-motion-drift"] === "none" ? 0 : it.off;
+      const dy = still ? 0 : k["vertical-parallax"] * (.5 - t) + (k.reveal === "fade-up" ? (1 - e) * 60 : 0);
+      it.el.style.transform = `translate3d(${(base + it.x).toFixed(3)}%, ${dy.toFixed(1)}px, 0)`;
+      it.el.style.opacity = k.reveal === "fade-up" ? e.toFixed(3) : "";
+      const wipe = k.reveal === "clip-wipe-staggered" && e < .999;
+      it.pic.style.clipPath = wipe ? (it.i % 2 ? `inset(0 0 0 ${((1 - e) * 100).toFixed(2)}%)` : `inset(0 ${((1 - e) * 100).toFixed(2)}% 0 0)`) : "";
+    }
+  }
+  build();
+  const ro = new ResizeObserver(() => measure()); ro.observe(track); ro.observe(document.body);
+  let rz = 0; const onResize = () => { clearTimeout(rz); rz = setTimeout(build, 120); };
+  addEventListener("resize", onResize);
   raf = requestAnimationFrame(frame);
 
-  const api = {
-    items,
-    update(next) { Object.assign(k, next); },
+  return {
+    state: "ready", get items() { return items.map(i => i.el); }, measure,
+    update(next) { Object.assign(k, next); build(); },
     destroy() {
-      cancelAnimationFrame(raf);
-      items.forEach((el) => { el.style.transform = ""; el.style.clipPath = ""; delete el._top; });
-      breaks.forEach((b) => b.remove());
+      dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener("resize", onResize); clearTimeout(rz);
+      all.forEach(el => { el.style.transform = el.style.opacity = el.style.willChange = el.style.aspectRatio = ""; delete el.dataset.galleryHidden; });
+      items.forEach(it => { it.pic.style.clipPath = ""; }); breaks.forEach(b => b.remove()); clipHost.style.overflowX = "";
     },
-    state: "ready",
   };
-  return api;
 }
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
