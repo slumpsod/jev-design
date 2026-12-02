@@ -73,6 +73,30 @@ def gallery():
 </article>'''))
     cards.sort()
     n = sum(1 for c in cards if not c[0])
+    sites = []                                     # remakes (a studied site rebuilt from parts) and original builds
+    for kind, folder, label in (("Remake", "remakes", "remake of"), ("Original site", "builds", "brief")):
+        for dpath in sorted((LIB / folder).glob("*/index.html")):
+            sid = dpath.parent.name
+            rec = dpath.parent / ("recipe.yaml" if folder == "remakes" else "build.yaml")
+            d = {}
+            if rec.exists():
+                try:
+                    d = yaml.safe_load(rec.read_text(encoding="utf-8")) or {}
+                except yaml.YAMLError:
+                    d = {}
+            if folder == "remakes":
+                fid = d.get("fidelity") or []
+                verdicts = ", ".join(f"{sum(1 for x in fid if isinstance(x, dict) and x.get('verdict') == v)} {v}"
+                                     for v in ("match", "close", "missing"))
+                what = f"{label} <code>{h.escape(sid)}</code> from {len(d.get('features') or [])} feature modules · {verdicts}"
+            else:
+                what = h.escape(one_line(d.get("brief"), 220))
+            sites.append(f'''<article class="live site">
+  <div class="meta">{kind}</div>
+  <h2>{h.escape(sid)}</h2>
+  <p>{what}</p>
+  <div class="foot"><a class="go" href="{folder}/{sid}/">Open →</a></div>
+</article>''')
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Jev Design · feature demos</title>
 <style>
@@ -86,8 +110,15 @@ def gallery():
  .meta, .foot {{ font-size: 12px; color: #8a8984; }} code {{ color: #c9c7bf; }}
  .go {{ float: right; color: #0f0f10; background: #d4ff00; padding: 3px 10px; border-radius: 99px; text-decoration: none; font-weight: 600; }}
  .soon {{ float: right; }}
+ h3 {{ margin: 22px 5vw 0; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: #8a8984; }}
+ article.site {{ border-color: #d4ff0055; }} article.site p code {{ color: #e9e7e1; }}
 </style></head><body>
 <header><h1>Jev Design · features</h1><p>{n} working demos of {len(cards)} features. Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
+<h3>Sites: remakes and originals</h3>
+<main>
+{chr(10).join(sites)}
+</main>
+<h3>Features</h3>
 <main>
 {chr(10).join(c[2] for c in cards)}
 </main></body></html>'''
