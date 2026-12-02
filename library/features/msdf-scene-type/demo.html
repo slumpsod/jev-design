@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>msdf-scene-type: Loud, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../geometry-readout-callouts/feature.css">
+<link rel="stylesheet" href="../msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../muted-ambient-scroll-audio/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #12100e; color: #fff; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><p class="top"><span>Loud Type, spoken clearly</span><span>Lean on the letters</span></p></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as rig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const g = await rig(main, { stations: [{ pos: [0, 0, 9], look: [0, 0, 0], fov: 40 }], background: "#12100e", environment: "studio", fog: 0.035, "look-x": 0.8, "look-y": 0.4, "portrait-pull": 1 }), T = g.T, tall = innerWidth < 700;
+main.setAttribute("aria-label", "Giant words standing in space with a shiny ball between them"); const ball = new T.Mesh(new T.SphereGeometry(tall ? 0.45 : 0.95, 96, 64), new T.MeshPhysicalMaterial({ color: "#ff4d1f", roughness: 0.12, metalness: 0.1, clearcoat: 1 })); g.scene.add(ball); const l = new T.DirectionalLight(0xffffff, 2); l.position.set(3, 5, 4); g.scene.add(l); g.onFrame((dt, t) => ball.position.set(Math.sin(t * 0.7) * (tall ? 1 : 2.6), Math.sin(t * 1.4) * 0.9, Math.cos(t * 0.7) * 2.2));
+const S = tall ? 0.5 : 1.45, word = (text, y, zz, colour) => ({ text, at: [0, y, zz], size: S, align: "center", colour, weight: 800, face: "Unbounded", as: "h1" });
+const K = knobs("Scene type from a distance field", {
+  "thickness": { value: 0, min: -1, max: 1, step: 0.05 }, "softness": { value: 0, min: 0, max: 1, step: 0.02 }, "outline": { value: 0, min: 0, max: 1, step: 0.02 }, "glow": { value: 0.35, min: 0, max: 1.5, step: 0.05 }, "glow-size": { value: 0.5, min: 0.02, max: 1, step: 0.02 }, "glow-colour": { value: "#ff7a3d", type: "color" }, "enter": { value: "dissolve", options: ["dissolve", "type", "rise", "none"] }, "enter-time": { value: 1.6, min: 0.1, max: 6, step: 0.1, unit: "s" }, "stagger": { value: 0.05, min: 0, max: 0.4, step: 0.01, unit: "s" }, "leave-time": { value: 0.5, min: 0.05, max: 3, step: 0.05, unit: "s" }, "pointer-bend": { value: 0.6, min: -2, max: 2, step: 0.05 }, "pointer-reach": { value: 260, min: 20, max: 700, step: 10, unit: "px" }, "wave": { value: 0.25, min: 0, max: 2, step: 0.05 }, "wave-size": { value: 3, min: 0.2, max: 10, step: 0.1 }, "tracking": { value: -0.02, min: -0.2, max: 0.5, step: 0.01, unit: "em" }, "line-height": { value: 1.35, min: 0.8, max: 2.4, step: 0.05 }, "field-size": { value: 72, min: 24, max: 120, step: 4, unit: "px" }, "colour": { value: "#fff4e2", type: "color" }, "always-on-top": { value: false }
+}, v => { api.update(v).then(() => api.replay()); });
+const api = await mount(null, { ...K.values, rig: g, blocks: [word("SAY IT", S * 1.98, -0.9, "#ffd84d"), word("LOUDER", S * 0.68, 0, "#fff4e2"), word("PLEASE", -S * 0.58, 0.5, "#7ef0c9"), { text: "This is real text. Select it, or ask a screen reader.", pin: "center bottom", y: 34, size: 20, phone: 16, weight: 500 }] });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# library/remakes/igloo/recipe.yaml - rebuilt. No studied name, copy, mark, model, font or code is used.
+site: igloo
+model: claude-opus-5-5
+template: single-canvas-exhibit-corridor
+fonts: {display: Unbounded 800 (OFL), body: JetBrains Mono (OFL)}
+palette: {bg: '#a0a5b1', ink: '#ffffff', stone: '#5d616b', ice: '#f4f8ff'}
+assets: {models: [duck, cat, bust], hdri: [sky], licence: CC0}
+features:
+- {slot: scroll, feature: scene-timeline-scroll-rig, knobs: {length: 1100, roll: 2, look-x: 0.3, look-y: 0.16, portrait-pull: 2.3}}
+- {slot: background, feature: noise-terrain-horizon, knobs: {sky-low: '#a7acb9', sky-top: '#7b8292', sky-glow: 0.3}}
+- {slot: hero-visual, feature: block-assembly, knobs: {shape: dome}}
+- {slot: gallery, feature: ice-transmission-material, knobs: {size: 1.5, deep-colour: '#a9bcd8', click: melt}}
+- {slot: footer, feature: block-assembly, knobs: {shape: ring, radius: 3.1, rings: 3, edge-glow: 0.55}}
+- {slot: footer-inside, feature: ice-transmission-material, knobs: {shape: shards, edges: 0.8, shard-count: 26}}
+- {slot: cursor, feature: pointer-proximity-surface-glow, knobs: {radius: 1.5, strength: 0.7}}
+- {slot: captions, feature: geometry-readout-callouts, knobs: {links: 2, link-length: 1.7}}
+- {slot: headline, feature: msdf-scene-type, knobs: {glow: 0.55, glow-size: 0.5}}
+- {slot: media, feature: muted-ambient-scroll-audio, knobs: {inset: 48}}
+- {slot: system, feature: bloom-dof-post-chain, knobs: {blur: 0.45, bloom: 0.5, bloom-threshold: 0.9}}
+fidelity:
+- {technique: stone dome lit from inside, verdict: match, note: "blocks fly in, lift under the pointer, drift apart on the way out"}
+- {technique: noise terrain fading into fog, verdict: match}
+- {technique: objects in refractive ice with leader-line labels, verdict: match, note: three of them; a click thaws and refreezes}
+- {technique: glowing ring with broken inner rings and shards, verdict: match, note: our own arrangement, not the studied emblem}
+- {technique: text drawn in the scene, verdict: match, note: distance field made in the browser, real text under it}
+- {technique: numbers measured from the geometry, verdict: match}
+gaps: [the studied site opens a panel for each exhibit; ours thaws it in place]

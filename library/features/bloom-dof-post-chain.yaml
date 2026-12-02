@@ -9,125 +9,97 @@ what: >-
   are resolved by an anti-aliasing pass - with the chain's strength itself changing per
   scene, so each exhibit has its own lighting mood.
 how: |
-  Render the scene into a target that keeps its depth, then run an ordered chain: a
-  bloom pass (threshold above 1 so only genuinely bright material - emissive seams,
-  sparks, white type - blooms, and a mipmap-based blur so the halo is wide rather than
-  hard), a depth-of-field pass driven by that depth buffer (a focus distance, a
-  near-far focus range, and a maximum blur that only ever reaches the far copy, which
-  is what makes text in the background read as physically out of shot rather than as
-  faded opacity), and finally an anti-aliasing pass. Subpixel morphological AA (SMAA)
-  keeps thin leader lines and type crisp; a faster FXAA is the cheaper branch and
-  softens hairlines, so make the choice a knob rather than a constant. Order is not
-  free: AA after bloom keeps edges clean, AA before it lets the bloom eat the
-  hairlines, and DOF before bloom smears the focus error into the halo.
-  The important trick the studied page used is not the effects but the wiring: it
-  kept a handle on the bloom pass's own intensity uniform and animated that value
-  per scene, so the wide opening exhibit glows and a close-up exhibit does not.
-  Give every pass a per-scene profile (a small table of numbers the tour looks up
-  from its progress) and tween those numbers rather than switching them, so a
-  handoff between exhibits feels like the light changing and not like a filter
-  appearing. Depth-of-field focus is authored the same way: focus distance tracks
-  the subject the camera is dwelling on, and the far copy panels deliberately sit
-  outside the focus range - that soft ghosting is a design decision, not an
-  accident, so keep a knob for it (`far-copy-blur`) and let a design turn it off.
-  Budget: the whole chain is where a heavy WebGL page dies. Keep a device-pixel-ratio
-  that adapts - render below 1 and let AA recover the edges, raising or lowering it
-  on measured frame time - and let each pass be switched off individually, in the
-  order bloom then DOF then AA, since hairline type survives without AA more
-  comfortably than a low-power device survives without DOF. Colour space matters
-  too: work in linear, encode once at the end, or bloom and a dark background
-  band together and the haze goes blocky.
+  Takes the rig and replaces its render step with: the scene at half float with 4x antialiasing, a
+  depth of field pass (36 taps on a golden-angle disc, circle of confusion from a separate depth
+  render, so nothing sharp bleeds), UnrealBloomPass on what is brighter than the threshold, OutputPass
+  for tone and colour, and one last pass for fringe, tint, contrast, vignette and grain. Focus is
+  found by a ray through the middle of the window or the pointer, five times a second, and eased. per-
+  station holds one set of values per stop and they are mixed as you travel. Build materials' shaders
+  with the composer's first target bound (renderer.setRenderTarget(api.composer.renderTarget1), then
+  compileAsync) or the first move will stutter.
 knobs:
-  - name: passes
-    type: string
-    default: bloom, depth-of-field, smaa
-    effect: which passes run and in which order; every one is optional
   - name: bloom-threshold
     type: number
-    default: 1.0
-    range: [0.2, 3]
-    effect: how bright material must be before it blooms; seams and white type should clear it
-  - name: bloom-intensity
-    type: number
-    default: 0.7
-    range: [0, 3]
-    effect: the animated strength; the studied rig read this uniform back and tweened it per
-      scene
+    default: 0.85
+    range: [0.0, 1.5]
+    effect: "how bright material must be before it blooms; seams and white type should clear it"
   - name: bloom-radius
     type: number
     default: 0.6
-    range: [0, 1]
-    effect: how wide the halo spreads (mipmap blur, so wide and soft is cheap)
-  - name: bloom-by-scene
-    type: string
-    default: one intensity and radius pair per exhibit, tweened with the tour
-    effect: the lighting mood of each exhibit; this is the chain's expressive knob
+    range: [0.0, 1.0]
+    effect: "how wide the halo spreads (mipmap blur, so wide and soft is cheap)"
   - name: focus-distance
     type: number
-    default: the distance from camera to the exhibit being dwelled on, per scene
-    range: [0.1, 200]
-    unit: world-units
-    effect: what the camera is sharp on; it should track the subject, never the visitor
-  - name: focus-range
-    type: number
-    default: 1.2
-    range: [0.05, 20]
-    unit: world-units
-    effect: how much depth stays acceptably sharp around the subject
-  - name: far-copy-blur
-    type: number
-    default: 0.7
-    range: [0, 1]
-    effect: how far background copy panels sit outside focus - the seen ghosting
-  - name: max-blur
-    type: number
-    default: 0.01
-    range: [0.002, 0.05]
-    effect: how soft the far plane gets; past this it reads as fog rather than as lens
-  - name: aa-mode
-    type: enum
-    default: smaa
-    options: [smaa, fxaa, none]
-    effect: SMAA protects hairline leader lines and small type; FXAA is cheaper and softer
-  - name: adaptive-pixel-ratio
-    type: bool
-    default: true
-    effect: renders below 1 when needed and recovers edges with AA; watch frame time, not fps
-  - name: pixel-ratio-floor
-    type: number
-    default: 0.65
-    range: [0.4, 1]
-    effect: the lowest internal resolution the rig may fall to before type stops holding
-  - name: linear-workspace
-    type: bool
-    default: true
-    effect: work in linear and encode once; otherwise bloom bands against a flat grey ground
-  - name: keep-depth-buffer
-    type: bool
-    default: true
-    effect: DOF needs the scene's depth; other features can read the same buffer
-  - name: pass-off-order
-    type: string
-    default: bloom, then depth-of-field, then anti-aliasing
-    effect: what drops out first as the measured frame time rises
-  - name: bloom-on-text
-    type: bool
-    default: true
-    effect: lets bright small type carry a halo, which is how the studied labels felt lit
+    default: 8
+    range: [1.0, 20.0]
+    effect: "what the camera is sharp on; it should track the subject, never the visitor"
   - name: vignette
     type: number
-    default: 0
-    range: [0, 0.5]
-    effect: an optional darkening at the frame edge; off by default on a light page
+    default: 0.25
+    range: [0.0, 1.0]
+    effect: "an optional darkening at the frame edge; off by default on a light page"
   - name: grain
     type: number
+    default: 0.03
+    range: [0.0, 0.3]
+    effect: "a film-grain overlay, off here; pair with grain-seam-melt if a page wants texture"
+  - name: rig
+    type: string
+    default: ""
+    effect: "rig"
+  - name: bloom
+    type: number
+    default: 0.5
+    range: [0.0, 3.0]
+    effect: "bloom"
+  - name: bloom-breathe
+    type: number
     default: 0
-    range: [0, 0.2]
-    effect: a film-grain overlay, off here; pair with grain-seam-melt if a page wants texture
-  - name: post-profile-per-exhibit
-    type: bool
-    default: true
-    effect: whether the tour looks the chain's numbers up per scene at all
+    range: [0.0, 1.0]
+    effect: "bloom breathe"
+  - name: focus
+    type: enum
+    options: ["pointer", "auto", "distance"]
+    default: "auto"
+    effect: "auto (what the middle of the window looks at) | pointer | distance"
+  - name: focus-speed
+    type: number
+    default: 4
+    range: [0.5, 20.0]
+    effect: "focus speed"
+  - name: blur
+    type: number
+    default: 0.6
+    range: [0.0, 3.0]
+    effect: "blur"
+  - name: range
+    type: number
+    default: 2.5
+    range: [0.0, 8.0]
+    effect: "blur: how soft it gets; range: world units that stay sharp"
+  - name: fringe
+    type: number
+    default: 0.4
+    range: [0.0, 3.0]
+    effect: "fringe"
+  - name: tint
+    type: color
+    default: "#ffffff"
+    effect: "tint"
+  - name: contrast
+    type: number
+    default: 1
+    range: [0.5, 2.0]
+    effect: "contrast"
+  - name: saturation
+    type: number
+    default: 1
+    range: [0.0, 2.0]
+    effect: "saturation"
+  - name: per-station
+    type: string
+    default: "[]"
+    effect: "[{ bloom, blur, ... }] one per station, mixed as you travel"
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: postprocessing, licence: MIT, use: install}
@@ -140,7 +112,7 @@ fallbacks:
     emissive-looking gradient where the seams were - is the only honest stand-in
 seen_in: [igloo]
 related: [ice-transmission-material, bloom-glow-backdrop, grain-seam-melt, scroll-visibility-render-gate, geometry-readout-callouts, msdf-scene-type]
-status: described
+status: demo
 notes: >-
   The igloo entry lists the chain precisely: BloomEffect whose intensity uniform was read
   back and animated per scene, DepthOfFieldEffect using the scene depth texture (the far

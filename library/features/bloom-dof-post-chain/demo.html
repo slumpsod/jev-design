@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bloom-dof-post-chain: Focus Group, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../geometry-readout-callouts/feature.css">
+<link rel="stylesheet" href="../msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../muted-ambient-scroll-audio/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #0c0a1e; color: #ffffff; } main > .scroll-rig { z-index: 0; } h1 { z-index: 1; left: 50%; top: 17%; translate: -50% -50%; font: 800 clamp(60px, 16.4vw, 330px)/.74 var(--font-display); letter-spacing: -.06em; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><h1>Focus Group</h1><p class="top"><span>Focus Group, nine neon opinions</span><span>Point at one to bring it sharp</span></p></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as rig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const g = await rig(main, { stations: [{ pos: [0, 0.9, 7.6], look: [0, -0.1, -1.4], fov: 46 }], background: "#0c0a1e", fog: 0.045, environment: "night", "env-intensity": 0.7, "look-x": 0.35, "portrait-pull": 1.7 }), T = g.T;
+main.setAttribute("aria-label", "Glowing shapes standing at different depths in a dark room");
+const floor = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshStandardMaterial({ color: "#171334", roughness: 0.22, metalness: 0.4 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.4; g.scene.add(floor);
+const C9 = ["#ff3d7f", "#ffc83d", "#3df0ff", "#8b5bff", "#4dff88", "#ff6a3d", "#ff8bf0", "#3d7bff", "#f4ff5a"], made = [];
+for (let i = 0; i < 9; i++) { const geo = [new T.TorusGeometry(0.62, 0.15, 32, 120), new T.TorusKnotGeometry(0.42, 0.13, 220, 24), new T.SphereGeometry(0.6, 64, 40), new T.CapsuleGeometry(0.3, 0.8, 16, 48), new T.TorusGeometry(0.5, 0.3, 32, 100), new T.IcosahedronGeometry(0.66, 0)][i % 6], lit = i % 2 === 0, m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: lit ? "#000" : C9[i], emissive: lit ? C9[i] : "#000", emissiveIntensity: lit ? 1.5 : 0, roughness: 0.18, metalness: 0.3 })); m.position.set([-2.6, 0.3, 2.4, -4.4, -0.9, 4.2, -1.7, 1.6, 3.3][i], -0.5 + (i % 3) * 0.12, [2.6, 3.3, 1.4, -2, -0.6, -2.6, -5, -4.4, -7][i]); if (lit) { const l = new T.PointLight(C9[i], 4, 7, 1.8); l.position.copy(m.position); g.scene.add(l); } g.scene.add(m); made.push(m); }
+g.onFrame((dt, t) => made.forEach((m, i) => { m.rotation.y += dt * (0.25 + i * 0.03); m.rotation.x = Math.sin(t * 0.5 + i) * 0.35; m.position.y = -0.45 + Math.sin(t * 0.8 + i * 1.7) * 0.14; }));
+const K = knobs("Bloom and focus post chain", {
+  "bloom": { value: 0.28, min: 0, max: 3, step: 0.05 }, "bloom-radius": { value: 0.6, min: 0, max: 1, step: 0.05 }, "bloom-threshold": { value: 0.75, min: 0, max: 1.5, step: 0.05 }, "bloom-breathe": { value: 0.15, min: 0, max: 1, step: 0.05 }, "focus": { value: "pointer", options: ["pointer", "auto", "distance"] }, "focus-distance": { value: 8, min: 1, max: 20, step: 0.2 }, "focus-speed": { value: 4, min: 0.5, max: 20, step: 0.5 }, "blur": { value: 0.6, min: 0, max: 3, step: 0.05 }, "range": { value: 1, min: 0, max: 8, step: 0.1 }, "vignette": { value: 0.35, min: 0, max: 1, step: 0.05 }, "fringe": { value: 0.6, min: 0, max: 3, step: 0.1 }, "grain": { value: 0.04, min: 0, max: 0.3, step: 0.01 }, "tint": { value: "#ffffff", type: "color" }, "contrast": { value: 1.05, min: 0.5, max: 2, step: 0.05 }, "saturation": { value: 1.1, min: 0, max: 2, step: 0.05 }
+}, v => api.update(v));
+const api = await mount(null, { ...K.values, rig: g });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

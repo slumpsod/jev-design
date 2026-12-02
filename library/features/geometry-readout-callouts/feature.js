@@ -1,241 +1,32 @@
 // library/features/geometry-readout-callouts/feature.js
-// The instrument overlay. Each exhibit carries a small set of crosshair anchors whose numbers are not authored:
-// they are measured off the geometry (the distance from a piece's centroid to the nearest surface point, scaled
-// and zero-padded), so the readouts change when the pointer moves and the frame reads as measured rather than
-// as typeset. One hairline leader line runs from the anchor - pushed out along its own normal - to the label, a
-// registration mark closes the outer end, and every label fades in on its own over about a second when its
-// exhibit comes into play. The overlay is drawn in the scene-type layer's screen space, so hairlines stay 1 px
-// at any pixel ratio and the labels never get cut by a bounding-sphere test.
 //
-// Adapted from three.js examples/webgl_lines_fat.html (MIT, (c) three.js authors) for updating line geometry
-// attributes in place, and from gsap core easing (GSAP standard licence) for the per-label power2.out assemble.
-// Written from the study notes in library/sources/sites/igloo.yaml (study only: its readout values are not reused).
+// Measuring something while you look at it. Two layers over a 3D scene: a web of hairlines between points on the object,
+// each with a mark and a number that is really computed from where it is, and labels on leader lines that stay beside
+// the thing they describe, swap sides at the edges and type themselves in. Points near the pointer light up.
+// Needs scene-timeline-scroll-rig's api (project, onFrame). Canvas and HTML; no library; code ours.
 import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "readout-count": 5, "anchor-source": "piece-centroids",   // | sampled-point-cloud | named-anchors
-  "link-rule": "nearest-neighbour", "links-per-anchor": 1,
-  "readout-formula": "floor(centroid-to-surface distance * 50) modulo 100, zero padded to two digits",
-  "digits-per-readout": 2, "decimal-readouts": false, "signed-pair": false,
-  "unit-label": "TEMP",
-  "label-currency": "every-frame",           // | on-exhibit-change | on-demand
-  "mark-size": 12, "mark-shape": "plus",     // | dot | ring | bracket
-  "line-width": 1, "line-push-out": 0.2,
-  "label-offset": "40 to 90 px out from the anchor",
-  "label-case": "upper", "label-size": 13,
-  "identity-block-lines": 2, "identity-prefix": "PROJECT", "identity-rule": true,
-  "date-stamp": "D 02.12.2026", "invitation-text": "Click to explore",
-  "assemble-per-label": 0.18, "assemble-time": 0.9,
-  "visible-band": "0.12 to 0.9 of each exhibit's band",
-  "avoid-bands": "keep labels out of a 12vw box at the frame centre and the pinned chrome bands",
-  "overlay-colour": "#FFFFFF", "overlay-opacity": 1,
-  // seam (not a design knob): the pieces, the text layer and the camera the overlay is measured against
-  pieces: [],                     // from ice-transmission-material: [{centroid, normal, exhibit}]
-  text: null, world: null, THREE: null,
-  exhibits: [],                     // [{id, at:[x,y,z], radius, code, name, kind}]
-  state: null,                      // the scroll rig's live state {exhibit, local}
-  onOpen: null,                     // (exhibit) => {} when the invitation is clickable
+  "rig": null, "points": null,        // points: () => [Vector3] in the world
+  "station": -1, "point-cap": 48, "links": 2, "link-length": 1.9, // links to the nearest neighbours, up to this many world units
+  "line": 1, "line-opacity": 0.42, "colour": "#ffffff", "mark": "plus", // plus | dot | square | none
+  "mark-size": 9, "numbers": 0.5,     // share of the points that carry a number
+  "number": "height",                 // height (cm) | distance (from the camera) | gap (to its neighbour) | angle
+  "number-size": 14, "digits": 2, "hide-behind": 0.35, // points facing away keep this much
+  "pointer-reach": 170, "pointer-lines": 4,            // lines drawn from the pointer to the nearest points
+  "labels": [],                       // [{ at: Vector3|[x,y,z]|() => Vector3, lines: ["", () => ""], side: left|right|auto, rise, station, href, onclick }]
+  "label-size": 15, "label-gap": 120, "label-rise": 60, "label-edge": 24, "leader": "elbow", // elbow | straight | curve
+  "type-speed": 45, "refresh": 6,     // characters a second; readouts recomputed per second
+  "face": "'JetBrains Mono', ui-monospace, monospace", "fade": 0.5, "glow": 8,
 };
-
-const easeOut = (u) => 1 - (1 - u) * (1 - u);
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const host = (root && root.nodeType === 1) ? root : document.body;
-  const THREE = k.THREE;
-  const text = k.text;
-  if (!THREE || !text) return { unsupported: true, update() {}, destroy() {} };
-  const layer = text.layer;
-
-  // ------------------------------------------------ anchors per exhibit, nearest-neighbour links
-  const byExhibit = new Map();
-  for (const p of k.pieces) {
-    if (!byExhibit.has(p.exhibit)) byExhibit.set(p.exhibit, []);
-    byExhibit.get(p.exhibit).push(p);
-  }
-  const groups = [];
-  for (const ex of k.exhibits) {
-    const pool = byExhibit.get(ex.id) || [];
-    if (!pool.length) continue;
-    const centre = new THREE.Vector3(ex.at[0], ex.at[1], ex.at[2]);
-    const wanted = Math.min(pool.length, Math.max(1, Math.round(k["readout-count"])));
-    // spread the anchors out: greedy nearest-neighbour walk so the labels do not clump on one side
-    const picked = [pool[0]];
-    while (picked.length < wanted) {
-      let best = null, bestD = -1;
-      for (const p of pool) {
-        let dmin = Infinity;
-        for (const q of picked) dmin = Math.min(dmin, p.centroid.distanceTo(q.centroid));
-        if (dmin > bestD) { bestD = dmin; best = p; }
-      }
-      if (!best) break;
-      picked.push(best);
-    }
-    const links = [];
-    if (k["link-rule"] !== "none") {
-      for (let i = 0; i < picked.length; i++) {
-        const n = Math.max(0, Math.min(3, Math.round(k["links-per-anchor"])));
-        for (let j = 1; j <= n; j++) {
-          const q = picked[(i + j) % picked.length];
-          if (q) links.push([picked[i], q]);
-        }
-      }
-    }
-    groups.push({ ex, picked, links, centre });
-  }
-
-  // ------------------------------------------------ the measured value
-  function readout(g, p) {
-    let nearest = Infinity;
-    for (const q of g.picked) if (q !== p) nearest = Math.min(nearest, p.centroid.distanceTo(q.centroid));
-    const raw = Math.floor(nearest * 50) % 100;
-    const digits = String(raw).padStart(Math.max(1, Math.round(k["digits-per-readout"])), "0");
-    if (!k["decimal-readouts"]) return digits;
-    const frac = Math.floor((nearest * 50 % 1) * 100);
-    return `${digits.slice(0, Math.max(1, k["digits-per-readout"]))}.${String(frac).padStart(2, "0")}`;
-  }
-
-  // ------------------------------------------------ overlay geometry, rebuilt in px each frame
-  const geo = new THREE.BufferGeometry();
-  const maxSegs = 64;
-  const pos = new Float32Array(maxSegs * 2 * 3);
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const lineMat = new THREE.LineBasicMaterial({ color: new THREE.Color(k["overlay-colour"]), transparent: true,
-    opacity: k["overlay-opacity"], depthTest: false });
-  const lines = new THREE.LineSegments(geo, lineMat);
-  lines.frustumCulled = false;
-  lines.renderOrder = 880;
-  layer.add(lines);
-
-  const marks = [];
-  const labels = [];
-  let built = new Map();
-
-  function ensureLabel(exhibit, role) {
-    const key = exhibit + ":" + role;
-    if (built.has(key)) return built.get(key);
-    const h = text.text({
-      text: "--", size: k["label-size"], weight: role === "identity" ? 700 : 400,
-      ink: role === "identity" ? k["identity-ink"] || "#3C3C54" : k["overlay-ink"] || "#3C3C54",
-      tracking: role === "identity" ? 0.05 : 0, align: role === "identity" ? "left" : "left",
-      anchorBelow: role !== "identity", role: "p",
-    });
-    built.set(key, h);
-    return h;
-  }
-
-  function ensureMark(exhibit, i) {
-    const key = exhibit + ":mark" + i;
-    if (built.has("M" + key)) return built.get("M" + key);
-    const cv = document.createElement("canvas");
-    const s = Math.round(k["mark-size"] * 2);
-    cv.width = cv.height = s;
-    const c = cv.getContext("2d");
-    c.strokeStyle = k["overlay-colour"]; c.lineWidth = Math.max(1, k["line-width"]);
-    const h = k["mark-size"] / 2;
-    c.beginPath();
-    if (k["mark-shape"] === "plus" || k["mark-shape"] === "bracket") {
-      c.moveTo(h - h, h); c.lineTo(h + h, h); c.moveTo(h, h - h); c.lineTo(h, h + h);
-    } else if (k["mark-shape"] === "dot") { c.arc(h, h, h * 0.4, 0, 6.3); }
-    else { c.arc(h, h, h * 0.8, 0, 6.3); }
-    c.stroke();
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(k["mark-size"], k["mark-size"]),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false,
-        color: new THREE.Color(k["overlay-colour"]), opacity: 0 }));
-    mesh.frustumCulled = false; mesh.renderOrder = 890;
-    layer.add(mesh);
-    built.set("M" + key, mesh);
-    return mesh;
-  }
-
-  const bandNums = (s) => { const m = String(s).match(/([\d.]+)\D+([\d.]+)/); return m ? [Number(m[1]), Number(m[2])] : [0, 1]; };
-  const [BAND_A, BAND_B] = bandNums(k["visible-band"]);
-  const labelOff = bandNums(k["label-offset"]);
-
-  let t = 0;
-  function update(dt, state) {
-    t += dt;
-    const cam = k.world && k.world.camera;
-    if (!cam) return;
-    let seg = 0;
-    const W = layer.w, H = layer.h;
-    // the chrome bands the labels must not stack on: the identity block (top-left) and the statement block (top-right)
-    const chromeTop = H * 0.3, inset = Math.max(120, W * 0.22);
-    const offCentre = (x, y, cx, cy) => {
-      const dx = x - cx, dy = y - cy;
-      const l = Math.hypot(dx, dy) || 1;
-      return [dx / l, dy / l];
-    };
-    for (const g of groups) {
-      const idx = state && state.list ? state.list.findIndex((e) => e.id === g.ex.id) : -1;
-      const isActive = !!state && state.exhibit === idx && idx >= 0;
-      const local = state ? state.local : 1;
-      if (isActive && g.__seen === undefined) g.__seen = t;
-      if (!isActive) g.__seen = undefined;
-      const appear = g.__seen === undefined ? 0 : Math.min(1, (t - g.__seen) / k["assemble-time"]);
-      const alpha = easeOut(appear);
-      if (alpha <= 0.01) continue;
-      const centre = layer.project(g.centre);
-      for (let i = 0; i < g.picked.length; i++) {
-        const p = g.picked[i];
-        const s = layer.project(p.centroid.clone().addScaledVector(p.normal, k["line-push-out"]));
-        const inFrame = s && s.x > -40 && s.x < W + 40 && s.y > -40 && s.y < H + 40;
-        if (!inFrame || !centre) continue;
-        if (local < BAND_A || local > BAND_B) continue;
-        if (i >= Math.max(1, Math.round(k["readout-count"]))) continue;
-        const [ux, uy] = offCentre(s.x, s.y, centre.x, centre.y);
-        const off = labelOff[0] + ((i * 37) % Math.max(1, labelOff[1] - labelOff[0]));
-        const lx = s.x + ux * off, ly = s.y + uy * off;
-        if (ly > H - chromeTop && (lx < inset || lx > W - inset)) continue;   // never under the pinned chrome
-        if (seg < maxSegs) {
-          pos[seg * 6] = s.x; pos[seg * 6 + 1] = s.y; pos[seg * 6 + 2] = 0;
-          pos[seg * 6 + 3] = lx; pos[seg * 6 + 4] = ly; pos[seg * 6 + 5] = 0;
-          seg++;
-        }
-        const mark = ensureMark(g.ex.id, i);
-        mark.position.set(lx, ly, 0);
-        mark.material.opacity = alpha * k["overlay-opacity"];
-        const lbl = ensureLabel(g.ex.id, "readout" + i);
-        const value = readout(g, p);
-        if (lbl.__last !== value) { lbl.setText(value); lbl.__last = value; }
-        lbl.setScreen(lx + ux * 14, ly + uy * 14 - k["label-size"]);
-        lbl.setOpacity(alpha);
-      }
-      // the identity block and, on exhibits that can be opened, the invitation with its date stamp
-      if (g.ex.code && centre) {
-        const anchor = g.centre.clone().add(new THREE.Vector3(0, (g.ex.radius || 2) * 1.05, 0));
-        const s = layer.project(anchor);
-        if (s) {
-          const idl = ensureLabel(g.ex.id, "identity");
-          const want = [g.ex.code, ...(g.ex.name ? [g.ex.name] : [])].join("\n");
-          if (idl.__want !== want) { idl.setText(want.split("\n")); idl.__want = want; idl.setRule(!!k["identity-rule"]); }
-          idl.setScreen(s.x, s.y);
-          idl.setOpacity(alpha);
-          if (seg < maxSegs) {
-            pos[seg * 6] = s.x; pos[seg * 6 + 1] = s.y; pos[seg * 6 + 2] = 0;
-            pos[seg * 6 + 3] = s.x + 40; pos[seg * 6 + 4] = s.y - 26; pos[seg * 6 + 5] = 0;
-            seg++;
-          }
-        }
-        if (g.ex.kind !== "closing" && k["invitation-text"]) {
-          const inv = ensureLabel(g.ex.id, "invite");
-          if (inv.__want !== k["invitation-text"]) {
-            inv.setText(`${k["date-stamp"]}\n${k["invitation-text"]}`.split("\n"));
-            inv.__want = k["invitation-text"]; inv.setRule(true);
-          }
-          const s2 = layer.project(g.centre.clone().add(new THREE.Vector3((g.ex.radius || 2) * 0.85, -(g.ex.radius || 2) * 0.8, 0)));
-          if (s2) { inv.setScreen(s2.x, s2.y); inv.setOpacity(alpha); }
-        }
-      }
-    }
-    geo.setDrawRange(0, seg * 2);
-    geo.attributes.position.needsUpdate = true;
-  }
-
-  return {
-    update(next) { Object.assign(k, next); lineMat.color.set(k["overlay-colour"]); lineMat.opacity = k["overlay-opacity"]; },
-    destroy() { layer.remove(lines); geo.dispose(); lineMat.dispose(); for (const m of built.values()) layer.remove(m); },
-    updateLive: update,
-    values: k,
-  };
+  const k = { ...defaults, ...knobs }, g = k.rig; if (!g?.ok) return { update() {}, destroy() {} }; const cv = document.createElement("canvas"), layer = document.createElement("div"), c = cv.getContext("2d"); cv.className = "geometry-readout-canvas"; layer.className = "geometry-readout-labels"; cv.setAttribute("aria-hidden", "true"); g.box.after(cv, layer); let W = 1, H = 1, pr = 1, dead = false, show = 0, t0 = 0, pts = [], links = [], stamp = -1, px = -9999, py = -9999; const pad = n => String(Math.abs(Math.round(n)) % 10 ** k.digits).padStart(k.digits, "0"), ac = new AbortController(); g.box.addEventListener("pointermove", e => { const r = g.box.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; }, { signal: ac.signal }); g.box.addEventListener("pointerleave", () => { px = py = -9999; }, { signal: ac.signal });
+  const off = g.onSize((w, h) => { W = w; H = h; pr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * pr); cv.height = Math.round(h * pr); });
+  let labels = []; function build() { layer.textContent = ""; labels = (k.labels || []).map(d => { const el = document.createElement(d.href ? "a" : d.onclick ? "button" : "div"); el.className = "geometry-readout-label"; if (d.href) el.href = d.href; if (d.onclick) { el.type = "button"; el.onclick = d.onclick; } const ls = d.lines.map(() => { const s = document.createElement("span"); el.append(s); return s; }); layer.append(el); return { d, el, ls, show: 0, typed: 0, next: 0, vals: [], w: 0, side: 1 }; }); style(); }
+  function style() { for (const l of labels) { l.el.style.font = `500 ${Math.max(14, k["label-size"])}px/1.35 ${k.face}`; l.el.style.color = k.colour; l.el.style.textShadow = k.glow ? `0 0 ${k.glow}px color-mix(in srgb, ${k.colour} 60%, transparent)` : "none"; } }
+  const wp = v => typeof v === "function" ? v() : Array.isArray(v) ? new g.T.Vector3(...v) : v, near = s => s == null || s < 0 ? 1 : Math.max(0, Math.min(1, 1.6 - Math.abs(g.travel - s) * 4)), rnd = i => (Math.sin(i * 127.1 + 3) * 43758.5453) % 1;
+  function value(i, P, cam) { const p = P[i]; if (k.number === "distance") return p.w.distanceTo(cam) * 10; if (k.number === "gap") return (links.find(l => l[0] === i)?.[2] || 0) * 100; if (k.number === "angle") return Math.atan2(p.w.x, p.w.z) * 180 / Math.PI; return p.w.y * 100; }
+  const un = g.afterFrame((dt, t) => { if (dead) return; c.setTransform(pr, 0, 0, pr, 0, 0); c.clearRect(0, 0, W, H); const want = near(k.station); show += (want - show) * (reducedMotion ? 1 : 1 - Math.exp(-dt / Math.max(.02, k.fade) * 2)); c.strokeStyle = c.fillStyle = k.colour; c.lineWidth = k.line; c.shadowColor = k.colour; if (show > .01 && k.points) { const raw = k.points(); const step = Math.max(1, raw.length / k["point-cap"]), list = []; for (let i = 0; i < raw.length; i += step) list.push(raw[Math.floor(i)]); pts = list.map(w => ({ w, ...g.project(w) })); if (t - stamp > .5 || stamp < 0) { stamp = t; links = []; pts.forEach((p, i) => { pts.map((q, j) => [i, j, p.w.distanceTo(q.w)]).filter(l => l[1] !== i && l[2] < k["link-length"]).sort((a, b) => a[2] - b[2]).slice(0, Math.round(k.links)).forEach(l => { if (!links.some(m => m[0] === l[1] && m[1] === i)) links.push(l); }); }); } const cam = g.camera.position, mid = pts.reduce((s, p) => s + p.w.distanceTo(cam), 0) / Math.max(1, pts.length), al = p => p.w.distanceTo(cam) > mid ? k["hide-behind"] : 1; if (!t0) t0 = t; const grow = reducedMotion ? 1 : Math.min(1, (t - t0) / 2.2), near2 = p => Math.max(0, 1 - Math.hypot(p.x - px, p.y - py) / Math.max(1, k["pointer-reach"])); for (const [i, j] of links) { const a = pts[i], b = pts[j]; if (!a || !b) continue; const q = Math.max(0, Math.min(1, grow * 2 - (i / pts.length))); if (q <= 0) continue; c.globalAlpha = show * k["line-opacity"] * Math.min(al(a), al(b)) * (1 + 1.4 * Math.max(near2(a), near2(b))); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q); c.stroke(); } if (px > -999 && k["pointer-lines"] > 0) { pts.map(p => [p, Math.hypot(p.x - px, p.y - py)]).filter(p => p[1] < k["pointer-reach"]).sort((a, b) => a[1] - b[1]).slice(0, Math.round(k["pointer-lines"])).forEach(([p, d]) => { c.globalAlpha = show * (1 - d / k["pointer-reach"]) * .9; c.beginPath(); c.moveTo(px, py); c.lineTo(p.x, p.y); c.stroke(); }); } c.font = `500 ${Math.max(14, k["number-size"])}px ${k.face}`; c.textBaseline = "middle"; const boxes = []; pts.forEach((p, i) => { if (Math.max(0, Math.min(1, grow * 2 - i / pts.length)) <= .3) return; const n2 = near2(p); c.globalAlpha = Math.min(1, show * al(p) * (.75 + n2)); c.shadowBlur = k.glow * (.4 + n2); const s = k["mark-size"] / 2 * (1 + n2 * .6); if (k.mark === "plus") { c.beginPath(); c.moveTo(p.x - s, p.y); c.lineTo(p.x + s, p.y); c.moveTo(p.x, p.y - s); c.lineTo(p.x, p.y + s); c.stroke(); } else if (k.mark === "dot") { c.beginPath(); c.arc(p.x, p.y, s * .5, 0, 7); c.fill(); } else if (k.mark === "square") c.strokeRect(p.x - s, p.y - s, s * 2, s * 2); if (Math.abs(rnd(i)) < k.numbers) { const tw = pad(value(i, pts, cam)), x = p.x + k["mark-size"] * .8, y = p.y - k["mark-size"]; if (!boxes.some(b => Math.abs(b[0] - x) < 26 && Math.abs(b[1] - y) < 18)) { boxes.push([x, y]); c.fillText(tw, x, y); } } }); c.shadowBlur = 0; } else t0 = 0;
+    for (const l of labels) { const s = near(l.d.station ?? k.station); l.show += (s - l.show) * (reducedMotion ? 1 : 1 - Math.exp(-dt / Math.max(.02, k.fade) * 2)); if (l.show < .01) { l.el.style.visibility = "hidden"; l.typed = 0; continue; } l.el.style.visibility = ""; if (t > l.next) { l.next = t + 1 / Math.max(.2, k.refresh); l.vals = l.d.lines.map(f => typeof f === "function" ? f() : f); } l.typed = reducedMotion || k["type-speed"] <= 0 ? 9999 : l.typed + (s > .5 ? dt * k["type-speed"] : 0); let left = l.typed; l.ls.forEach((e, i) => { const v = String(l.vals[i] ?? ""), n = Math.max(0, Math.min(v.length, Math.floor(left))); const out = v.slice(0, n); if (e.textContent !== out) e.textContent = out; left -= v.length; }); const p = g.project(wp(l.d.at)), full = Math.max(...l.vals.map(v => String(v).length), 1) * Math.max(14, k["label-size"]) * .62, gap = Math.min(k["label-gap"], W * .12), rise = l.d.rise ?? k["label-rise"]; l.side = l.d.side === "left" ? -1 : l.d.side === "right" ? 1 : p.x > W / 2 ? 1 : -1; if (p.x + l.side * (gap + full) > W - k["label-edge"] || p.x + l.side * (gap + full) < k["label-edge"]) { const o = -l.side; if (p.x + o * (gap + full) < W - k["label-edge"] && p.x + o * (gap + full) > k["label-edge"]) l.side = o; } let x = p.x + l.side * gap, y = p.y - rise; x = l.side > 0 ? Math.min(x, W - k["label-edge"] - full) : Math.max(x, k["label-edge"] + full); y = Math.max(70, Math.min(H - 90, y)); l.el.style.opacity = l.show; l.el.style.textAlign = l.side > 0 ? "left" : "right"; l.el.style.transform = `translate(${Math.round(x + l.side * 10)}px, ${Math.round(y)}px) translate(${l.side > 0 ? "0" : "-100%"}, -.7em)`; c.globalAlpha = l.show * .8; c.beginPath(); const q = reducedMotion ? 1 : Math.min(1, l.typed / 10 + .1), ex = p.x + (x - p.x) * q, ey = p.y + (y - p.y) * q; c.moveTo(p.x, p.y); if (k.leader === "straight") c.lineTo(ex, ey); else if (k.leader === "curve") c.quadraticCurveTo(p.x, ey, ex, ey); else { const bx = p.x + l.side * Math.min(Math.abs(y - p.y), gap * .7); c.lineTo(p.x + (bx - p.x) * q, ey); c.lineTo(ex, ey); } c.stroke(); c.beginPath(); c.arc(p.x, p.y, 3, 0, 7); c.fill(); } c.globalAlpha = 1; });
+  build(); return { update(n) { Object.assign(k, n); if ("labels" in n) build(); else style(); stamp = -1; }, replay() { t0 = 0; labels.forEach(l => { l.typed = 0; }); }, destroy() { dead = true; un(); off(); ac.abort(); cv.remove(); layer.remove(); } };
 }

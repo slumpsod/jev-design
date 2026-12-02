@@ -8,126 +8,121 @@ what: >-
   visitor says yes: one visible toggle states its own state, and once it is on the
   levels of each layer follow the tour rather than the playhead.
 how: |
-  Ship the audio muted and say so. The page loads its beds (decode off the main thread
-  in a worker, which is what keeps a first gesture from stalling on a big buffer),
-  sets each source's volume in config but leaves the whole thing muted, and puts a
-  small glyph plus a state word - the studied page read as a speaker mark and
-  "Sound: Off" - in the page's corner chrome. That label is the point: it tells the
-  visitor the option exists, it never surprises them, and it flips to the opposite
-  state when used. Because a browser will not start audio without a gesture, the
-  toggle is the gesture; do not try to resume from a scroll or a timer.
-  Once sound is on, do not just play a loop. Author one volume ramp per layer over
-  the same 0-to-1 progress the scene rig publishes (wind rising through the wide
-  passage, a closer texture peaking at its exhibit, everything thinning out during a
-  camera handoff), evaluated each time progress changes and applied as a short
-  gain tween, never an instant jump, so the mix moves the way the camera does.
-  Trigger events on crossings rather than on frames - a layer that should start
-  only once the visitor reaches its exhibit needs an edge, not a threshold test -
-  and keep every layer looping with matched loop points so a slow tour never reveals
-  a seam. Two small behaviours carry the polish: a crossfade when the visitor
-  scrubs backwards fast (ramp the mix to the pose they landed on over a second
-  instead of replaying the trip through the mix), and a master fade-out when the
-  tab is hidden or the tour parks, so an abandoned page is never a drone.
-  Keep the control honest: the toggle is a real button with a real accessible name
-  that changes with the state, a hit area of at least 32 px around a glyph that
-  looks 16 px, a visible focus ring, and a keyboard shortcut documented wherever
-  the page documents its other hidden affordances. Nothing on the page should
-  animate harder because sound turned on - the mix is atmosphere, not a second
-  interaction.
+  A real button states whether it is sounding; nothing is made until it is pressed. Then noise through
+  a moving band-pass is the wind, four oscillators under a low-pass are the drone, and struck sine
+  partials with an echo are the glass. mixes has one row of three levels per place; progress says
+  where you are, levels are ramped, moving fast opens the wind and arriving rings a note. It suspends
+  in a hidden tab, and off means the audio context is asleep.
 knobs:
-  - name: tracks
-    type: string
-    default: two or three named ambience layers, in the order the tour meets them
-    effect: what exists in the mix; each needs its own ramp
-  - name: default-muted
-    type: bool
-    default: true
-    effect: the page is silent until the visitor opts in; this is the feature's premise
-  - name: master-volume
+  - name: volume
     type: number
-    default: 1
-    range: [0, 1]
-    effect: the ceiling every layer ramp is multiplied by
-  - name: toggle-glyph
+    default: 0.5
+    range: [0.0, 1.0]
+    effect: "volume"
+  - name: fade-in
+    type: number
+    default: 1.6
+    range: [0.1, 6.0]
+    unit: "s"
+    effect: "fade in"
+  - name: fade-out
+    type: number
+    default: 0.5
+    range: [0.1, 4.0]
+    unit: "s"
+    effect: "fade out"
+  - name: progress
     type: enum
-    default: speaker
-    options: [speaker, speaker-plus-waves, dot, word-only]
-    effect: the mark drawn beside the state word
-  - name: toggle-label
+    options: ["page", "a"]
+    default: "page"
+    effect: "page | a function returning 0..number of places - 1"
+  - name: mixes
     type: string
-    default: one word stating the current state, off or on
-    effect: the label doubles as the affordance; keep it in the page's small uppercase register
-  - name: toggle-position
-    type: string
-    default: the corner the pinned chrome reserves for a control
-    effect: where the toggle lives so copy never slides under it
-  - name: toggle-hit-area
+    default: "[[0.9, 0.35, 0.2], [0.35, 0.6, 0.7], [0.2, 0.9, 0.5]]"
+    effect: "wind, drone, glass, one row per place"
+  - name: root
     type: number
-    default: 36
-    range: [24, 72]
-    unit: px
-    effect: real target around a small glyph
-  - name: ramp-per-track
-    type: string
-    default: 3 or 4 progress-to-volume keyframes per layer
-    effect: the mix the tour walks through; the studied page drove wind and subject layers
-      from scroll
-  - name: scroll-linked
-    type: bool
-    default: true
-    effect: whether the mix follows the tour's progress at all
-  - name: gain-tween-time
-    type: number
-    default: 0.35
-    range: [0.05, 2]
-    unit: seconds
-    effect: how long a volume change takes; no jumps, or the mix clicks
-  - name: crossfade-on-fast-scrub
-    type: number
-    default: 1.2
-    range: [0, 3]
-    unit: seconds
-    effect: how quickly the mix settles when the visitor jumps between exhibits
-  - name: event-on-crossing
-    type: bool
-    default: true
-    effect: layers start and stop at band edges rather than by threshold each frame
-  - name: loop-points-matched
-    type: bool
-    default: true
-    effect: seamless loops, so a slow tour never exposes a seam
-  - name: decode-in-worker
-    type: bool
-    default: true
-    effect: buffers decode off the main thread (the studied build shipped an audio worker)
-  - name: preload
+    default: 110
+    range: [55.0, 220.0]
+    unit: "Hz"
+    effect: "root"
+  - name: scale
     type: enum
-    default: eager-after-scene
-    options: [eager-after-scene, on-toggle, never]
-    effect: when the bytes are fetched; a heavy page should not pay for audio before its art
-  - name: pause-when-hidden
+    options: ["pentatonic", "minor", "whole", "fifths"]
+    default: "pentatonic"
+    effect: "pentatonic | minor | whole | fifths"
+  - name: wind-tone
+    type: number
+    default: 520
+    range: [150.0, 2000.0]
+    unit: "Hz"
+    effect: "wind tone"
+  - name: wind-gust
+    type: number
+    default: 0.5
+    range: [0.0, 1.0]
+    effect: "wind gust"
+  - name: glass-rate
+    type: number
+    default: 0.5
+    range: [0.0, 6.0]
+    effect: "glass rate"
+  - name: echo
+    type: number
+    default: 0.45
+    range: [0.0, 0.95]
+    effect: "echo"
+  - name: rush
+    type: number
+    default: 0.8
+    range: [0.0, 2.0]
+    effect: "rush: how much speed opens the wind"
+  - name: arrive-note
     type: bool
     default: true
-    effect: the mix fades out when the tab is hidden and returns when it is shown
-  - name: state-announced
-    type: bool
-    default: true
-    effect: the toggle's accessible name and state change with it, so screen readers follow
-  - name: keyboard-toggle
+    effect: "arrive note"
+  - name: label-on
     type: string
-    default: one documented key, mentioned wherever the page lists its affordances
-    effect: the control is reachable without a pointer
-  - name: spatial-panning
+    default: "Sound: On"
+    effect: "label on"
+  - name: label-off
+    type: string
+    default: "Sound: Off"
+    effect: "label off"
+  - name: look
+    type: enum
+    options: ["bars", "dot", "word"]
+    default: "bars"
+    effect: "bars | dot | word"
+  - name: position
+    type: enum
+    options: ["bottom center", "bottom left", "bottom right", "top right"]
+    default: "bottom left"
+    effect: "position"
+  - name: inset
     type: number
-    default: 0
-    range: [0, 1]
-    effect: optional left-right drift tied to the pointer or progress; 0 keeps it a bed
-  - name: idle-fade
+    default: 28
+    range: [8.0, 120.0]
+    unit: "px"
+    effect: "inset"
+  - name: size
     type: number
-    default: 6
-    range: [0, 30]
-    unit: seconds
-    effect: after the tour parks and nothing moves, dip the mix toward silence
+    default: 16
+    range: [14.0, 40.0]
+    unit: "px"
+    effect: "size"
+  - name: colour
+    type: color
+    default: "#ffffff"
+    effect: "colour"
+  - name: key
+    type: string
+    default: "s"
+    effect: "key"
+  - name: pause-hidden
+    type: bool
+    default: true
+    effect: "pause hidden"
 needs: []
 cost: light
 fallbacks:
@@ -139,7 +134,7 @@ fallbacks:
     follow the same progress number the stills scrub on
 seen_in: [igloo]
 related: [pinned-corner-chrome, scene-timeline-scroll-rig, live-radio-player-card, scroll-visibility-render-gate]
-status: described
+status: demo
 notes: >-
   From the igloo entry: ambient audio is muted by default (config volume 1, muted true, the
   "Sound: Off" toggle), wind and subject volumes are set by scroll (webgl_set_audio_volume,

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>muted-ambient-scroll-audio: Three Rooms, demo</title>
+
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../geometry-readout-callouts/feature.css">
+<link rel="stylesheet" href="../msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../muted-ambient-scroll-audio/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #11303a; color: #fffbe9; } main { transition: background 1s; } h1 { left: 50%; top: 47%; translate: -50% -50%; font: 800 clamp(64px, 17vw, 340px)/.8 var(--font-display); letter-spacing: -.06em; text-align: center; transition: opacity .25s; } .rooms { position: absolute; left: 0; right: 0; bottom: 110px; display: flex; justify-content: center; gap: clamp(8px, 1.4vw, 20px); z-index: 3; } .rooms button { font: 600 clamp(16px, 1.3vw, 20px)/1 var(--font-body); min-height: 52px; padding: 0 26px; border-radius: 99px; border: 2px solid currentColor; background: none; color: inherit; cursor: pointer; transition: background .3s, color .3s; } .rooms button[aria-pressed="true"] { background: #fffbe9; color: #11303a; } canvas.wave { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><canvas class="wave" aria-hidden="true"></canvas><h1>Attic</h1><p class="top"><span>Rooms that hum, if you let them</span><span>Press the switch, then change room</span></p><div class="rooms" role="group" aria-label="Rooms"><button>Attic</button><button>Cellar</button><button>Chapel</button></div></main>
+<script type="module">
+import { knobs, fonts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const h1 = document.querySelector("h1"), B = [...document.querySelectorAll(".rooms button")], BG = ["#11303a", "#4a1030", "#2f2a86"]; let room = 0, at = 0;
+const go = i => { room = i; B.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j))); h1.style.opacity = 0; setTimeout(() => { h1.textContent = B[i].textContent; h1.style.opacity = 1; }, 240); main.style.background = BG[i]; }; B.forEach((b, i) => { b.type = "button"; b.onclick = () => go(i); }); go(0);
+const K = knobs("Muted ambient audio", {
+  "volume": { value: 0.5, min: 0, max: 1, step: 0.02 }, "fade-in": { value: 1.6, min: 0.1, max: 6, step: 0.1, unit: "s" }, "fade-out": { value: 0.5, min: 0.1, max: 4, step: 0.1, unit: "s" }, "root": { value: 110, min: 55, max: 220, step: 1, unit: "Hz" }, "scale": { value: "pentatonic", options: ["pentatonic", "minor", "whole", "fifths"] }, "wind-tone": { value: 520, min: 150, max: 2000, step: 10, unit: "Hz" }, "wind-gust": { value: 0.5, min: 0, max: 1, step: 0.02 }, "glass-rate": { value: 0.9, min: 0, max: 6, step: 0.1 }, "echo": { value: 0.45, min: 0, max: 0.95, step: 0.05 }, "rush": { value: 0.8, min: 0, max: 2, step: 0.05 }, "arrive-note": { value: true }, "look": { value: "bars", options: ["bars", "dot", "word"] }, "position": { value: "bottom center", options: ["bottom center", "bottom left", "bottom right", "top right"] }, "inset": { value: 34, min: 8, max: 120, step: 2, unit: "px" }, "size": { value: 22, min: 14, max: 40, step: 1, unit: "px" }, "colour": { value: "#fffbe9", type: "color" }, "pause-hidden": { value: true }
+}, v => api.update(v));
+const api = await mount(main, { ...K.values, progress: () => at, "label-off": "Sound: Off", "label-on": "Sound: On" });
+const cv = document.querySelector(".wave"), c = cv.getContext("2d"); let amp = 0, t = 0, last = performance.now(); (function draw(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; t += dt; at += (room - at) * (1 - Math.exp(-dt * 2.2)); amp += ((api.on ? 1 : 0.14) - amp) * dt * 2; const d = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); } c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); c.strokeStyle = "#fffbe9"; c.lineWidth = 1.5; for (let j = 0; j < 22; j++) { c.globalAlpha = 0.08 + 0.2 * (1 - Math.abs(j - 11) / 11); c.beginPath(); for (let x = 0; x <= W; x += 8) { const f = x / W, e = Math.sin(f * Math.PI) ** 2; c.lineTo(x, H * (0.5 + (j - 11) * 0.028) + e * amp * H * 0.2 * Math.sin(f * (5 + at * 7) + j * (0.22 + at * 0.1) + t * (0.8 + at * 0.7)) * Math.cos(f * 3 - t * 0.5 + j * 0.15)); } c.stroke(); } if (!reducedMotion || t < 2) requestAnimationFrame(draw); else setTimeout(() => draw(performance.now()), 200); })(last);
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

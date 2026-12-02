@@ -3,42 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Northyard Works bench &mdash; remake of a single-canvas exhibit corridor</title>
-<meta name="description" content="One WebGL scene, one cold grey field, a tour you pedal with the wheel: rebuilt from Jev Design library parts only.">
-<meta name="color-scheme" content="light">
-<!-- Free type standing in for the studied site's own mono: one face, two weights, tabular digits. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<!-- three.js addons import "three" by name; the kit pins the build every feature uses. -->
-<script type="importmap">
-{"imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"
-}}
-</script>
+<title>Coldstow</title>
+<meta name="description" content="Coldstow keeps objects on ice until their owners are ready to look at them again.">
+<meta name="theme-color" content="#a0a5b1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@800&display=swap">
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="../../features/crosshair-mark-field/feature.css">
-<link rel="stylesheet" href="../../features/pinned-corner-chrome/feature.css">
-<link rel="stylesheet" href="../../features/object-card-modal/feature.css">
+<link rel="stylesheet" href="../../features/geometry-readout-callouts/feature.css">
 <link rel="stylesheet" href="../../features/msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../../features/muted-ambient-scroll-audio/feature.css">
 <link rel="stylesheet" href="site.css">
-<noscript><p>Northyard Works. One WebGL scene: an assembled block object, a corridor of transmissive exhibits
-and a stone emblem, travelled with the wheel. Exhibits: #entrance, #drift, #field, #closing. Sound is off by
-default; press S or the switch in the corner to turn the ambient bed on.</p></noscript>
+<noscript><style>.veil { display: none; }</style><p class="plain">Coldstow keeps objects on ice until their owners are ready to look at them again.</p></noscript>
 </head>
 <body>
-<!-- canvas-shell: one canvas at 100vw x 100dvh is the document; the html keeps a fixed height and never scrolls -->
-<div class="stage" id="stage">
-  <canvas class="scene" id="scene" aria-hidden="true" width="1440" height="900"></canvas>
-</div>
-
-<!-- corner-chrome: the identity block pinned top-left; the statement block and the readouts are drawn by the
-     scene text layer, and the audio switch is the media slot's own honest control -->
-<div class="chrome" id="chrome"></div>
-
-<!-- the scene copy the text layer mirrors for assistive tech: same words, same reading order, real elements -->
-<div class="mirror" id="mirror" aria-live="off"></div>
+<main class="stage" aria-label="A dome of stone blocks in the snow, three objects frozen in ice, and a ring of stone"></main>
+<nav class="stops" aria-label="Stops"></nav>
+<div class="veil" aria-hidden="true"></div>
 <script type="module" src="site.js"></script>
 </body>
 </html>

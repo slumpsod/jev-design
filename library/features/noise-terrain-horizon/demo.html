@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>noise-terrain-horizon: Nowhere, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../geometry-readout-callouts/feature.css">
+<link rel="stylesheet" href="../msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../muted-ambient-scroll-audio/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #b9a3d9; color: #fff7ea; } main > .scroll-rig { z-index: 0; } h1 { z-index: 1; left: 50%; top: 24%; translate: -50% -50%; font: 800 clamp(64px, 18.5vw, 360px)/.74 var(--font-display); letter-spacing: -.06em; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><h1>Nowhere</h1><p class="top"><span>Nowhere Holidays, now with weather</span><span>The pointer looks round</span></p></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as rig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const g = await rig(main, { stations: [{ pos: [0, 1.8, 9], look: [0, 2.1, 0], fov: 44, fog: 0.022 }], background: "#e7a9b8", environment: "sunset", "env-intensity": 0.25, "look-x": 0.5, "look-y": 0.12 }), T = g.T;
+main.setAttribute("aria-label", "An empty valley at dusk, a small duck standing in the middle of it");
+const K = knobs("Noise terrain horizon", {
+  "size": { value: 130, min: 60, max: 220, step: 5 }, "detail": { value: 320, min: 80, max: 420, step: 20 }, "seed": { value: 2, min: 1, max: 60, step: 1 }, "clearing": { value: 3.4, min: 0, max: 14, step: 0.2 }, "clearing-soft": { value: 7, min: 1, max: 20, step: 0.5 }, "rough": { value: 0.75, min: 0, max: 2.5, step: 0.05 }, "rough-scale": { value: 0.45, min: 0.1, max: 1.5, step: 0.05 }, "ridge": { value: 11, min: 0, max: 30, step: 0.5 }, "ridge-start": { value: 13, min: 4, max: 40, step: 1 }, "ridge-scale": { value: 0.05, min: 0.02, max: 0.15, step: 0.005 }, "ridge-sharp": { value: 1.5, min: 0.5, max: 4, step: 0.1 }, "rock": { value: "#3b2a5c", type: "color" }, "drift": { value: "#f08f86", type: "color" }, "drift-amount": { value: 0.5, min: 0, max: 1, step: 0.02 }, "drift-softness": { value: 0.3, min: 0.02, max: 1, step: 0.02 }, "bump": { value: 1, min: 0, max: 4, step: 0.1 }, "bump-scale": { value: 2.2, min: 0.5, max: 8, step: 0.1 }, "sun": { value: 2.2, min: 0, max: 6, step: 0.1 }, "sun-colour": { value: "#ffd9a0", type: "color" }, "sun-angle": { value: 215, min: 0, max: 360, step: 2, unit: "deg" }, "sun-height": { value: 16, min: 2, max: 85, step: 1, unit: "deg" }, "sky-light": { value: 0.55, min: 0, max: 3, step: 0.05 }, "sky-top": { value: "#6a58b8", type: "color" }, "sky-low": { value: "#ffb39a", type: "color" }, "sky-glow": { value: 0.8, min: 0, max: 2, step: 0.05 }, "grains": { value: 400, min: 0, max: 3000, step: 50 }, "grain-size": { value: 0.04, min: 0.005, max: 0.2, step: 0.005 }, "grain-speed": { value: 1, min: 0, max: 6, step: 0.1 }, "grain-colour": { value: "#ffe9c8", type: "color" }, "wind": { value: 25, min: 0, max: 360, step: 5, unit: "deg" }
+}, v => { api.update(v); sit(); });
+const api = await mount(null, { ...K.values, rig: g });
+const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js"); let duck = null; const X = innerWidth < 700 ? 0.4 : 1.6; const sit = () => { if (duck) duck.position.y = api.height(X, 2.2) - 0.04; };
+new GLTFLoader().load(asset(MODELS.duck), o => { const b = new T.Box3().setFromObject(o.scene), z = 0.75 / b.getSize(new T.Vector3()).y; duck = new T.Group(); o.scene.position.y = -b.min.y; duck.add(o.scene); duck.scale.setScalar(z); duck.position.set(X, 0, 2.2); duck.rotation.y = -0.9; duck.traverse(e => { if (e.isMesh) e.castShadow = true; }); g.scene.add(duck); sit(); });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pointer-proximity-surface-glow: Warm Hands, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../geometry-readout-callouts/feature.css">
+<link rel="stylesheet" href="../msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../muted-ambient-scroll-audio/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #170f2b; color: #ffe8c7; } main > .scroll-rig { z-index: 0; } h1 { z-index: 1; left: 50%; top: 13%; translate: -50% -50%; font: 800 clamp(60px, 11.5vw, 230px)/.74 var(--font-display); letter-spacing: -.06em; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><h1>Warm Hands</h1><p class="top"><span>Warm Hands, do touch the exhibits</span><span>Sweep across, then press</span></p></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as rig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const g = await rig(main, { stations: [{ pos: [0, 0.75, 7.8], look: [0, 0.5, 0], fov: 38 }], background: "#170f2b", environment: "night", "env-intensity": 0.35, "look-x": 0.15, "portrait-pull": 1.5 }), T = g.T, { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js"), load = new GLTFLoader(), mats = [], meshes = [];
+main.setAttribute("aria-label", "Statues in the dark that light up where the pointer passes");
+const back = new T.Mesh(new T.PlaneGeometry(40, 24, 1, 1), new T.MeshStandardMaterial({ color: "#2b1d4d", roughness: 0.9 })); back.position.z = -1.6; g.scene.add(back); mats.push(back.material); meshes.push(back); const l = new T.DirectionalLight("#b9a6ff", 0.7); l.position.set(-3, 5, 4); g.scene.add(l);
+await Promise.all([["cat", -2.7, 2.7, 0.4], ["bust", 0, 3.3, -0.3], ["horse", 2.7, 3, -0.6]].map(([m, x, h, r]) => load.loadAsync(asset(MODELS[m])).then(o => { const b = new T.Box3().setFromObject(o.scene), z = h / b.getSize(new T.Vector3()).y, c = b.getCenter(new T.Vector3()), w = new T.Group(); o.scene.position.set(-c.x, -c.y, -c.z); w.add(o.scene); w.scale.setScalar(z); w.position.set(x, -0.1, 0); w.rotation.y = r; const mat = new T.MeshStandardMaterial({ color: "#5d5077", roughness: 0.75 }); mats.push(mat); w.traverse(e => { if (e.isMesh) { mat.normalMap ||= e.material.normalMap; e.material = mat; meshes.push(e); } }); g.scene.add(w); })));
+const K = knobs("Pointer proximity surface glow", {
+  "radius": { value: 1.7, min: 0.2, max: 6, step: 0.1 }, "strength": { value: 1.1, min: 0, max: 4, step: 0.05 }, "colour": { value: "#ff6a2b", type: "color" }, "hot-colour": { value: "#ffe9a8", type: "color" }, "falloff": { value: 2, min: 0.5, max: 6, step: 0.1 }, "trail": { value: 1.4, min: 0, max: 6, step: 0.1, unit: "s" }, "ease": { value: 9, min: 1, max: 30, step: 0.5 }, "facing": { value: 0.5, min: 0, max: 1, step: 0.05 }, "pattern": { value: "veins", options: ["veins", "smooth", "dots", "bands"] }, "pattern-scale": { value: 4, min: 0.5, max: 16, step: 0.5 }, "ring": { value: true }, "ring-speed": { value: 5, min: 0.5, max: 20, step: 0.5 }, "ring-width": { value: 0.35, min: 0.05, max: 2, step: 0.05 }, "ring-strength": { value: 1.4, min: 0, max: 5, step: 0.1 }, "ring-reach": { value: 7, min: 1, max: 20, step: 0.5 }, "idle": { value: true }, "idle-path": { value: 1.6, min: 0.2, max: 5, step: 0.1 }
+}, v => { api.update(v); });
+const api = await mount(null, { ...K.values, rig: g, materials: mats, meshes });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

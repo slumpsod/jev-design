@@ -1,232 +1,39 @@
 // library/features/scene-timeline-scroll-rig/feature.js
-// The document never scrolls. One listener on the canvas - wheel, plus a one-finger drag when the pointer is
-// coarse - feeds a target number in 0-to-1 space; each frame the current value chases it with a frame-rate-proof
-// lerp, and that one eased number is the page's only scroll truth: the camera walks a per-exhibit waypoint list
-// from it, the interior panel scroll, the block displacement, the label currency and the audio ramps all read it.
-// Each exhibit owns a band of the progress number, holds an intro pose and a list of timeline poses, and hands
-// off to the next band without a jump; a readable hash per exhibit lands the tour inside one band with no tween.
 //
-// Adapted from three.js examples/webgl_animation_keyframes.html (MIT, (c) three.js authors) for interpolating
-// authored poses onto a camera, and from gsap core's easing (GSAP standard licence) for power2.out / power1.inOut.
-// Written from the study notes in library/sources/sites/igloo.yaml (study only: none of its numbers or code).
-import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// Scroll walks a camera through a place. Each station is somewhere to stand and something to look at; the wheel, a drag,
+// the arrow keys or the page's own scrollbar move one number, and the camera follows it on a spring between stations,
+// resting a little at each. It owns the renderer and hands it out, so other 3D modules build in the same world.
+// three.js (MIT) from the kit's pinned CDN. Described in library/sources/sites/igloo.yaml (study only); code ours.
+import { CDN, asset, HDRI, reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  exhibits: 2,                     // how many corridor exhibits the authored list uses
-  "poses-per-exhibit": 3,
-  "band-start": 0.2, "band-end": 0.76, // the corridor's share of the progress number
-  "hold-centre": 0.495,            // one fixed centre for a single-exhibit band (the studied page's value)
-  smoothing: 0.1,                  // chase factor per frame at 60 fps
-  "wheel-sensitivity": 900,        // wheel px per exhibit - the quiet setting
-  "touch-drag-sensitivity": 1.4,
-  "intro-takeover": true,          // the wheel takes over from the intro dolly rather than waiting for input
-  "clamp-at-ends": true,
-  "camera-ease": "lerp",           // | spring | power2.out | power1.inOut
-  "look-at-ease": 0.12,
-  "fov-range": "32 to 48 degrees",
-  "inner-panel-scroll": true,
-  "panel-scroll-max": 1.6, "panel-scroll-margin": 0.2, "panel-copy-lines": 14,
-  "piece-displacement": true,
-  "displacement-1": 0.35, "displacement-2": 0.18, "displacement-bounce": 0.08,
-  "scroll-hint-text": "Scroll down\nto explore",
-  "hint-arrows": 2,
-  "hint-visible-band": "the middle 60 percent of each exhibit's band",
-  "deep-links": ["/#entrance", "/#corridor", "/#closing"],
-  "progress-output": "one normalised 0-to-1 number",
-  "keyboard-stepping": "ArrowDown / ArrowUp step one exhibit; Space nudges one pose",
-  "reduced-motion-jump": "progress tracks instantly and steps band to band",
-  "page-shell": "one canvas, fixed body height, overflow hidden",
-  // seam (not a design knob): { camera, onProgress, poses } - the page authors the waypoint list
-  camera: null,
-  poses: [],                       // [{id, hash, band:[a,b], intro:{pos,look,fov}, timeline:[{pos,look,fov}]}]
-  onProgress: null,                // (state) => {} for audio, callouts, displacement, chrome
-  onChange: null,                  // (progress, state) => {}
+  "stations": [],                     // [{ name, pos:[x,y,z], look:[x,y,z], fov, hold (share of its stretch it rests), via:[x,y,z] (bends the path to the next), background, fog }]
+  "source": "virtual",                // virtual (wheel, drag, keys; the page itself does not scroll) | document (the host's tall parent scrolls)
+  "length": 1400,                     // px of wheel per station
+  "ease": 4.5,                        // how quickly the camera catches up
+  "hold": 0.3, "snap": 0.6,           // snap: how strongly it settles on the nearest station once you stop
+  "snap-after": 0.35,
+  "look-x": 0.25, "look-y": 0.12,     // how far the pointer swings the view, world units per unit of distance / 10
+  "look-ease": 3, "breathe": 0.03,    // idle drift
+  "roll": 0,                          // deg of bank while travelling
+  "portrait-pull": 1.5,               // on a tall window the camera stands this much further off
+  "background": "#a0a5b1", "fog": 0, "fog-colour": "",
+  "exposure": 1, "environment": "sky", "env-intensity": 1, "shadows": true, "pixel-ratio-cap": 1.75, "adapt": true, // adapt: draws fewer pixels if the machine cannot keep up
 };
-
-const CURVE = {
-  "power2.out": (u) => 1 - (1 - u) * (1 - u),
-  "power1.inOut": (u) => u * (3 - 2 * u) * u,      // smoothstep-ish in/out
-  lerp: (u) => u,
-  spring: (u) => 1 - Math.cos(u * Math.PI) * 0.18 * (1 - u),
-};
-
-function parseFovRange(s) {                        // "32 to 48 degrees" -> [32, 48]
-  const m = String(s).match(/([\d.]+)\D+([\d.]+)/);
-  return m ? [Number(m[1]), Number(m[2])] : [32, 48];
-}
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const el = (root && root.nodeType === 1) ? root : document.body;
-  const camera = k.camera;
-  const fovLim = parseFovRange(k["fov-range"]);
-
-  // ------------------------------------------------ author the bands
-  const authored = k.poses.length ? k.poses : Array.from({ length: Math.max(1, Math.round(k.exhibits)) }, (_, i) => ({
-    id: "exhibit-" + (i + 1), hash: "#exhibit-" + (i + 1),
-    band: [0, 1], intro: { pos: [0, 3, 14], look: [0, 2, 0], fov: fovLim[0] },
-    timeline: Array.from({ length: Math.max(1, Math.round(k["poses-per-exhibit"])) }, (_, j) => ({
-      pos: [0, 3 - j, 14 - j * 6], look: [0, 2, 0 - j * 6], fov: fovLim[0] })),
-  }));
-  // band layout: entrance exhibit owns [0, band-start], corridor owns [band-start, band-end], closing owns the tail
-  const list = authored.map((e) => ({ ...e }));
-  const bandStart = Math.min(0.9, Math.max(0, k["band-start"]));
-  const bandEnd = Math.min(1, Math.max(bandStart + 0.02, k["band-end"]));
-  const corridor = list.filter((e) => e.band === undefined || e.band[0] === 0 && e.band[1] === 1);
-  let span = (bandEnd - bandStart) / Math.max(1, corridor.length);
-  list.forEach((e, i) => {
-    if (e.band && (e.band[0] !== 0 || e.band[1] !== 1)) return;
-    const n = corridor.indexOf(e);
-    e.band = n >= 0 ? [bandStart + n * span, bandStart + (n + 1) * span] : (i === 0 ? [0, bandStart] : [bandEnd, 1]);
-  });
-  const hashes = k["deep-links"].length ? k["deep-links"] : list.map((e) => "#" + e.hash.replace(/^#/, ""));
-  list.forEach((e, i) => { e.hash = hashes[i % hashes.length]; });
-
-  const state = {
-    progress: 0, target: 0, exhibit: 0, local: 0, list,
-    panelScroll: 0, panelLocal: 0, hintVisible: false,
-    displacement: { d1: 0, d2: 0, bounce: 0 },
-    pose: { pos: list[0].intro.pos.slice(), look: list[0].intro.look.slice(), fov: list[0].intro.fov || fovLim[0] },
-    reduced: reducedMotion,
-  };
-  const tmp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-
-  // ------------------------------------------------ page shell: no document scroll exists
-  if (k["page-shell"] && /overflow hidden/.test(k["page-shell"])) {
-    el.classList && el.classList.add("scene-timeline-scroll-rig-shell");
-  }
-
-  // ------------------------------------------------ input
-  let touchY = null;
-  const onWheel = (e) => {
-    e.preventDefault();
-    state.target += (k.reduced ? 1 : e.deltaY) / k["wheel-sensitivity"];
-  };
-  const onTouchStart = (e) => { touchY = e.touches ? e.touches[0].clientY : null; };
-  const onTouchMove = (e) => {
-    if (touchY === null) return;
-    const y = e.touches[0].clientY;
-    state.target += (touchY - y) * -1 * k["touch-drag-sensitivity"] / k["wheel-sensitivity"] * 40;
-    touchY = y;
-  };
-  const onKey = (e) => {
-    if (!k["keyboard-stepping"]) return;
-    const step = 1 / Math.max(1, list.length);
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") state.target += step;
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") state.target -= step;
-    else if (e.key === " ") { state.target += 1 / Math.max(1, k["poses-per-exhibit"]) / Math.max(1, corridor.length); }
-    else return;
-    e.preventDefault();
-  };
-  addEventListener("wheel", onWheel, { passive: false });
-  if (coarsePointer || k["touch-drag-sensitivity"]) {
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchmove", onTouchMove, { passive: true });
-    el.addEventListener("touchend", () => { touchY = null; }, { passive: true });
-  }
-  addEventListener("keydown", onKey, true);
-
-  // ------------------------------------------------ deep links arrive with progress set, no tween
-  const hash = location.hash || "";
-  for (const e of list) {
-    if (hash && hash === e.hash) {
-      state.target = state.progress = (e.band[0] + e.band[1]) / 2;
-      break;
-    }
-  }
-  if (k["intro-takeover"] && state.progress === 0) state.target += 0.001;   // the rig takes over the intro
-
-  // ------------------------------------------------ per-frame drive
-  const look = { ease: k["look-at-ease"] };
-  let cur = { pos: list[0].intro.pos.slice(), look: list[0].intro.look.slice() };
-
-  function update(dt) {
-    if (k.reduced) {
-      state.progress = k["reduced-motion-jump"].includes("steps")
-        ? Math.round(state.target * corridor.length) / corridor.length : state.target;
-    } else {
-      const chase = 1 - Math.pow(1 - Math.min(0.999, Math.max(0.001, k.smoothing)), (dt || 0.016) * 60);
-      state.progress += (state.target - state.progress) * chase;
-    }
-    if (k["clamp-at-ends"]) state.target = Math.min(1, Math.max(0, state.target));
-    state.progress = Math.min(1, Math.max(0, state.progress));
-
-    // which band owns the progress number
-    let idx = 0, band = list[0];
-    for (let i = 0; i < list.length; i++) {
-      if (state.progress >= list[i].band[0] - 1e-6) { idx = i; band = list[i]; }
-    }
-    state.exhibit = idx;
-    const [a, b] = band.band;
-    const local = (state.progress - a) / Math.max(1e-6, b - a);
-    state.local = Math.min(1.2, Math.max(-0.2, local));
-
-    // poses: intro pose eases in, then the timeline list is walked
-    const easeF = CURVE[k["camera-ease"]] || CURVE.lerp;
-    const seq = [band.intro, ...(band.timeline || [])];
-    const u = Math.min(1.999, Math.max(0, state.local * (seq.length - 1)));
-    const seg = Math.min(seq.length - 2, Math.floor(u));
-    const f = easeF(Math.min(1, u - seg));
-    const P = seq[seg], Q = seq[seg + 1] || seq[seg];
-    const wantPos = tmp(P.pos, Q.pos, f), wantLook = tmp(P.look, Q.look, f);
-    const fov = (P.fov ?? state.pose.fov) + ((Q.fov ?? state.pose.fov) - (P.fov ?? state.pose.fov)) * f;
-    const posChase = k.reduced ? 1 : 1 - Math.pow(1 - Math.min(0.999, Math.max(0.001, k.smoothing)), (dt || 0.016) * 60);
-    const lookChase = k.reduced ? 1 : 1 - Math.pow(1 - look.ease, (dt || 0.016) * 60);
-    cur.pos = tmp(cur.pos, wantPos, posChase);
-    cur.look = tmp(cur.look, wantLook, lookChase);
-    state.pose.pos = cur.pos; state.pose.look = cur.look; state.pose.fov = fov;
-    if (camera) {
-      camera.position.set(cur.pos[0], cur.pos[1], cur.pos[2]);
-      camera.lookAt(cur.look[0], cur.look[1], cur.look[2]);
-      if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-    }
-
-    // interior panel scroll: long copy scrolls inside the plane while the camera holds still
-    if (k["inner-panel-scroll"]) {
-      const m = k["panel-scroll-margin"];
-      const t = Math.min(1, Math.max(0, (state.local - m) / Math.max(1e-6, 1 - 2 * m)));
-      state.panelLocal = t;
-      state.panelScroll = t * k["panel-scroll-max"];
-    }
-    // per-piece displacement: the tour pushes the assembled blocks apart
-    if (k["piece-displacement"]) {
-      const wob = Math.sin(state.progress * Math.PI * 2);
-      state.displacement.d1 = wob * k["displacement-1"];
-      state.displacement.d2 = Math.sin(state.progress * Math.PI * 4 + 1.2) * k["displacement-2"];
-      state.displacement.bounce = Math.max(0, Math.sin(state.progress * Math.PI * 6)) * k["displacement-bounce"];
-    }
-    // the scroll hint shows while the rig is mid-band and hides at the ends and on the closing object
-    const mid = state.local > 0.2 && state.local < 0.8;
-    state.hintVisible = mid && idx < list.length - 1;
-
-    if (k.onProgress) k.onProgress(state);
-    if (k.onChange) k.onChange(state.progress, state);
-    return state;
-  }
-
-  return {
-    update(next) {
-      Object.assign(k, next);
-      if (next.poses) return;                        // re-authoring needs a remount
-    },
-    destroy() {
-      removeEventListener("wheel", onWheel, { passive: false });
-      removeEventListener("keydown", onKey, true);
-      el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchmove", onTouchMove);
-      el.removeEventListener("touchend", onTouchStart);
-    },
-    updateLive: update,
-    step: (toExhibit) => {                            // click a hint arrow / a chrome row: one exhibit at a time
-      const i = Math.max(0, Math.min(list.length - 1, toExhibit));
-      state.target = (list[i].band[0] + list[i].band[1]) / 2;
-    },
-    goToHash: (h) => {
-      const e = list.find((x) => x.hash === h);
-      if (!e) return false;
-      state.target = (e.band[0] + e.band[1]) / 2; return true;
-    },
-    goPanel: (px) => { state.panelLocal = px; return state; },
-    state, list, values: k,
-  };
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, box = document.createElement("div"), cv = document.createElement("canvas"); box.className = "scroll-rig"; box.style.cssText = "position:absolute;inset:0;overflow:clip;"; cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;"; box.append(cv); if (getComputedStyle(host).position === "static") host.style.position = "relative"; host.prepend(box);
+  const T = await import(CDN.three); let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" }); } catch { box.remove(); return { ok: false, update() {}, destroy() {}, go() {}, onFrame() {}, progress: 0 }; }
+  R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, .05, 400), ac = new AbortController(), V = (a = [0, 0, 0]) => new T.Vector3(...a), hooks = [], frames = new Set(), env = new T.Group(); scene.add(env); let target = 0, pos = 0, last = 0, raf = 0, dead = false, seen = true, W = 1, H = 1, t = 0, mx = 0, my = 0, lx = 0, ly = 0, idle = 0, render = null, sizers = new Set(), drag = null, bank = 0, pmrem = null, envName = "", station = -1, quality = 1, qAt = 0, slow = .016; const pointer = new T.Vector2(9, 9), ray = new T.Raycaster();
+  async function light() { if (envName === k.environment) return; const n = envName = k.environment; if (n === "none") { scene.environment = null; return; } const { HDRLoader } = await import(CDN.threeAddons("loaders/HDRLoader.js")); const h = await new HDRLoader().loadAsync(asset(HDRI[n] || HDRI.sky)).catch(() => null); if (!h || dead || n !== envName) return; h.mapping = T.EquirectangularReflectionMapping; const p = new T.PMREMGenerator(R); pmrem?.dispose(); pmrem = p.fromEquirectangular(h); scene.environment = pmrem.texture; h.dispose(); p.dispose(); kick(); }
+  const N = () => Math.max(1, k.stations.length), bg = new T.Color(), c2 = new T.Color();
+  // progress 0..N-1; a station holds for part of its stretch
+  const warp = p => { const i = Math.floor(p), f = p - i, h = (k.stations[Math.min(N() - 1, i)]?.hold ?? k.hold) / 2, h2 = (k.stations[Math.min(N() - 1, i + 1)]?.hold ?? k.hold) / 2, u = Math.max(0, Math.min(1, (f - h) / Math.max(.05, 1 - h - h2))); return i + u * u * u * (u * (u * 6 - 15) + 10); };
+  function place(p) { const n = N(), i = Math.min(n - 1, Math.floor(p)), f = p - i, a = k.stations[i] || { pos: [0, 0, 8], look: [0, 0, 0] }, b = k.stations[Math.min(n - 1, i + 1)] || a, A = V(a.pos), B = V(b.pos), P = A.clone().lerp(B, f); if (a.via && i < n - 1) { const M = V(a.via); P.copy(A.multiplyScalar((1 - f) ** 2)).add(M.multiplyScalar(2 * f * (1 - f))).add(B.multiplyScalar(f * f)); } const L = V(a.look).lerp(V(b.look), f), d = P.distanceTo(L), tall = Math.max(0, Math.min(1, 1.15 - W / H)); P.lerp(L, -(k["portrait-pull"] - 1) * tall); const e = reducedMotion ? 0 : 1, side = L.clone().sub(P).normalize().cross(camera.up).normalize(); P.addScaledVector(side, (lx * k["look-x"] + Math.sin(t * .4) * k.breathe) * d * e * .4); P.y += (-ly * k["look-y"] + Math.cos(t * .31) * k.breathe) * d * e * .4; camera.position.copy(P); camera.lookAt(L); camera.rotateZ(bank); camera.fov = (a.fov || 38) + ((b.fov || 38) - (a.fov || 38)) * f; camera.updateProjectionMatrix(); bg.set(a.background || k.background).lerp(c2.set(b.background || k.background), f); scene.background = scene.background?.isColor ? scene.background.copy(bg) : bg.clone(); const fd = (a.fog ?? k.fog) + ((b.fog ?? k.fog) - (a.fog ?? k.fog)) * f; if (fd > 0) { if (!scene.fog) scene.fog = new T.FogExp2(0, fd); scene.fog.density = fd; scene.fog.color.copy(k["fog-colour"] ? c2.set(k["fog-colour"]) : bg); } else if (scene.fog) scene.fog.density = 0; }
+  function step(now) { raf = 0; if (dead) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; t += dt; idle += dt; if (k.source === "document") { const r = host.getBoundingClientRect(), par = host.parentElement.getBoundingClientRect(), span = Math.max(1, par.height - r.height); target = Math.max(0, Math.min(1, (r.top - par.top) / span)) * (N() - 1); } else if (idle > k["snap-after"] && k.snap > 0 && !drag) { const n = Math.round(target); target += (n - target) * (1 - Math.exp(-dt * k.snap * 3)); } if (k.adapt && dt < .05) { slow += (dt - slow) * .03; if (slow > .027 && quality > .5 && t > 3 && t - qAt > 1.5) { quality = Math.max(.5, quality - .18); qAt = t; slow = .016; size(); } } const was = pos; pos += (target - pos) * (1 - Math.exp(-dt * k.ease)); if (reducedMotion) pos = k.source === "document" ? target : Math.round(target); const e = 1 - Math.exp(-dt * k["look-ease"]); lx += (mx - lx) * e; ly += (my - ly) * e; bank += (((pos - was) / Math.max(dt, .001)) * -k.roll * Math.PI / 180 - bank) * (1 - Math.exp(-dt * 4)); if (reducedMotion) bank = 0; place(warp(pos)); R.toneMappingExposure = k.exposure; scene.environmentIntensity = k["env-intensity"]; R.shadowMap.enabled = k.shadows; const s = Math.round(pos); if (s !== station) { station = s; host.dispatchEvent(new CustomEvent("rig:station", { bubbles: true, detail: { index: s, name: k.stations[s]?.name } })); } api.progress = pos; api.travel = warp(pos); for (const f of frames) f(dt, t); render ? render(dt) : R.render(scene, camera); for (const f of hooks) f(dt, t); if (seen && !document.hidden) kick(); }
+  const kick = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(step); } }; function size() { W = Math.max(1, box.clientWidth); H = Math.max(1, box.clientHeight); R.setPixelRatio(Math.min(k["pixel-ratio-cap"], devicePixelRatio || 1) * (k.adapt ? quality : 1)); R.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); for (const f of sizers) f(W, H); kick(); }
+  const push = d => { target = Math.max(0, Math.min(N() - 1, target + d / k.length)); idle = 0; kick(); }, on = (n, f, o) => box.addEventListener(n, f, { signal: ac.signal, ...o });
+  on("wheel", e => { if (k.source !== "virtual") return; e.preventDefault(); push(Math.max(-220, Math.min(220, e.deltaY * (e.deltaMode ? 30 : 1)))); }, { passive: false }); on("pointerdown", e => { if (k.source === "virtual" && e.pointerType !== "mouse") { drag = { y: e.clientY, id: e.pointerId }; } }); on("pointermove", e => { const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; pointer.set(x * 2 - 1, 1 - y * 2); if (e.pointerType !== "touch") { mx = x * 2 - 1; my = y * 2 - 1; } if (drag && drag.id === e.pointerId) { push((drag.y - e.clientY) * 2.4); drag.y = e.clientY; } }); const up = () => { drag = null; }; on("pointerup", up); on("pointercancel", up); on("pointerleave", () => { mx = my = 0; pointer.set(9, 9); }); addEventListener("keydown", e => { if (k.source !== "virtual" || !seen || /INPUT|SELECT|TEXTAREA|BUTTON|A/.test(e.target.tagName) && e.key === " " || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const d = { ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (e.key === "Home" || e.key === "End") { e.preventDefault(); api.go(e.key === "Home" ? 0 : N() - 1); } if (d) { e.preventDefault(); api.go(Math.round(target) + d); } }, { signal: ac.signal }); document.addEventListener("visibilitychange", kick, { signal: ac.signal }); const io = new IntersectionObserver(e => { seen = e[0].isIntersecting; kick(); }); io.observe(box); const ro = new ResizeObserver(size); ro.observe(box);
+  const style = () => { box.style.touchAction = k.source === "virtual" ? "none" : "pan-y"; light(); kick(); }, q = new T.Vector3();
+  const api = { ok: true, T, scene, camera, renderer: R, box, canvas: cv, progress: 0, travel: 0, get size() { return [W, H]; }, get time() { return t; }, pointer, knobs: k, onFrame(f) { frames.add(f); kick(); return () => frames.delete(f); }, afterFrame(f) { hooks.push(f); return () => hooks.splice(hooks.indexOf(f), 1); }, onSize(f) { sizers.add(f); f(W, H); return () => sizers.delete(f); }, setRender(f) { render = f; kick(); }, near: i => Math.max(0, 1 - Math.abs(api.travel - i)), project(v) { q.copy(v).project(camera); return { x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, front: q.z < 1 }; }, cast(objs, rec = true) { if (pointer.x > 2) return null; ray.setFromCamera(pointer, camera); return ray.intersectObjects(objs, rec)[0] || null; }, go(i) { target = Math.max(0, Math.min(N() - 1, i)); idle = -2; kick(); }, jump(i) { target = pos = Math.max(0, Math.min(N() - 1, i)); idle = 0; kick(); }, update(n) { Object.assign(k, n); style(); size(); }, destroy() { dead = true; cancelAnimationFrame(raf); ac.abort(); io.disconnect(); ro.disconnect(); scene.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); pmrem?.dispose(); R.dispose(); R.forceContextLoss(); box.remove(); } };
+  size(); style(); return api;
 }

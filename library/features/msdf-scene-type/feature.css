@@ -1,43 +1,4 @@
-/* library/features/msdf-scene-type/feature.css - the scene carries the type, so the html mirror of it is real
-   text that is hidden at rest and impossible to miss once it takes focus. Class names are prefixed with the
-   feature id. */
-.msdf-scene-type-mirror {
-  position: absolute;
-  width: 1px; height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  pointer-events: none;              /* the canvas owns the pointer; the mirror owns the reading order */
-  font-family: var(--font-mono, var(--font-body, ui-monospace, monospace));
-  font-size: 12px;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: var(--ink, currentColor);
-}
-.msdf-scene-type-mirror * { margin: 0; }
-.msdf-scene-type-mirror-link { pointer-events: auto; text-decoration: underline; }
-/* an invisible-at-rest element that can still be focused must show a state when it is */
-.msdf-scene-type-mirror-link:focus-visible,
-.msdf-scene-type-mirror:focus-within {
-  position: fixed;
-  width: auto; height: auto;
-  left: clamp(16px, 3vw, 40px); bottom: clamp(16px, 3vw, 40px);
-  z-index: 70;
-  clip-path: none;
-  overflow: visible;
-  padding: 6px 9px;
-  background: var(--bg, #fff);
-  outline: 2px solid var(--ink, #000);
-  outline-offset: 3px;
-}
-/* with no WebGL the mirror is promoted: the same words, in the same small monospace register, as real text */
-.msdf-scene-type-mirror.msdf-scene-type-promoted {
-  position: fixed;
-  inset: 0;
-  width: auto; height: auto;
-  padding: clamp(16px, 3vw, 40px);
-  clip-path: none;
-  overflow: visible;
-  pointer-events: auto;
-  z-index: 5;
-}
-.msdf-scene-type-mirror.msdf-scene-type-promoted * { display: block; margin: 0 0 10px; }
+/* library/features/msdf-scene-type/feature.css: the words are drawn on the canvas; the real text under them is clear */
+.msdf-scene-type { position: absolute; inset: 0; pointer-events: none; overflow: clip; z-index: 2; }
+.msdf-scene-type .mst-mirror { position: absolute; margin: 0; padding: 0; border: 0; background: none; color: transparent; white-space: pre-line; text-decoration: none; font-weight: 500; } .mst-mirror[hidden] { display: none; }
+.mst-mirror::selection { background: rgba(255, 255, 255, .3); } .msdf-scene-type a, .msdf-scene-type button { cursor: pointer; } .mst-mirror:focus-visible { outline: 2px solid #fff; outline-offset: 8px; }
