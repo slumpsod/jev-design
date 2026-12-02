@@ -43,12 +43,16 @@
   nav a { color: inherit; text-decoration: none; }
   .hud { margin-left: auto; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px;
          line-height: 1.6; letter-spacing: .02em; color: var(--dim); text-align: left;
-         display: grid; grid-template-columns: repeat(6, auto); gap: 0 10px 0 18px; white-space: nowrap; }
-  .hud b { font-weight: 600; color: var(--ink); padding-right: 4px; }
+         display: grid; grid-template-columns: repeat(6, auto); column-gap: 7px; row-gap: 0; white-space: nowrap; }
+  /* the gap value used to carry four lengths, which is invalid, so the whole rule fell away and the readout
+     ran together ("0.38sfrom"); a label and its value sit 7px apart, pairs 18px apart */
+  .hud b { font-weight: 600; color: var(--ink); }
+  .hud span { margin-right: 18px; }
 
   .top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
          gap: calc(var(--u) * 2.4); align-items: end; margin-top: calc(var(--u) * 1.6); }
-  h1 { margin: 0; font-size: var(--h1); font-weight: 900; line-height: .88; letter-spacing: -.055em;
+  /* the headline's descenders used to fall into the lede (line-height .88, no margin) */
+  h1 { margin: 0 0 calc(var(--u) * 1.1); font-size: var(--h1); font-weight: 900; line-height: .98; letter-spacing: -.055em;
        text-transform: lowercase; }
   .lede { color: var(--dim); max-width: 40ch; margin: 0 0 calc(var(--u) * .6); }
   .legend { font-size: 12px; color: var(--dim); max-width: 48ch; line-height: 1.5; }
@@ -251,7 +255,7 @@
       <p class="lede">Hover a row and nothing recolours: a plate the colour of the page sweeps
         across it and inverts everything it passes &mdash; ink and field swap places for a moment,
         same weight, same size.</p>
-      <div class="companion"><span class="lift">open the index <kbd>&#82;&#82;</kbd></span></div>
+      <div class="companion"><span class="lift">open the index <kbd>&#8629;</kbd></span></div>
     </div>
     <div>
       <p class="legend">One <code>::before</code> per row, <code>mix-blend-mode</code> at the <b>blend</b>

@@ -4,7 +4,7 @@ One effect or component per file; see [docs/library-format.md](../../docs/librar
 
 | id | category | slots | what | knobs | seen in | status |
 |---|---|---|---|---|---|---|
-| `blend-difference-row-wipe` | navigation | hover | Hovering a row of an index does not recolour it: a page-coloured plate sweeps across the row and inverts ever… | plate-colour, blend, direction, plate-height, time, easing, hold-plate, targets… | laxspace | described |
+| `blend-difference-row-wipe` | navigation | hover | Hovering a row of an index does not recolour it: a page-coloured plate sweeps across the row and inverts ever… | plate-colour, blend, direction, plate-height, time, easing, hold-plate, targets… | laxspace | demo |
 | `blob-reveal` | 3d | hero-visual, section-reveal, gallery, media | A full-bleed photograph arrives through a hard-edged organic hole rather than a fade: an opening grows from t… | image-source, blob-count, blob-spread, lobe-size, wobble-amplitude, noise-octav… | heatbureau | described |
 | `bracketed-label-columns` | navigation | footer, nav | The end of the page is a small printed index: three to five equal columns, each headed by a bracketed micro-l… | columns, labels, bracket-style, links-per-column, link-labels, label-size, link… | heatbureau | described |
 | `clip-path-wipe-reveal` | transition | section-reveal, gallery, card | Images appear under a shaped mask instead of a fade: an ellipse pinned to the top edge of the frame grows dow… | shape, silhouette-path, progress-source, travel-start, travel-end, duration, ea… | landonorris, newmix | described |
