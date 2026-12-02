@@ -6,9 +6,22 @@
 }
 .scroll-direction-marquee[data-edge="bottom-band"] { bottom: calc(var(--chrome-inset, 24px) + 8px); }
 .scroll-direction-marquee[data-edge="top-band"] { top: calc(var(--chrome-inset, 24px) + 8px); }
+.scroll-direction-marquee { display: flex; align-items: center; transition: opacity .5s ease; }
+.scroll-direction-marquee.is-off { opacity: 0; }
 .scroll-direction-marquee[data-edge^="vertical"] {
-  top: 0; bottom: 0; left: auto; right: 0; width: 42px; height: auto; overflow: hidden; white-space: normal;
-  writing-mode: vertical-rl; text-align: start;
+  top: 0; bottom: 0; left: auto; right: var(--chrome-inset, 0px); width: var(--band-height, 42px); height: auto;
+  writing-mode: vertical-rl;
 }
-.scroll-direction-marquee .track { position: absolute; inset: 0 auto 0 auto; display: inline-flex; will-change: transform; }
-.scroll-direction-marquee .track span { padding-right: 2ch; }
+.scroll-direction-marquee[data-edge="vertical-left-rail"] { right: auto; left: var(--chrome-inset, 0px); }
+/* the track is a flex child, centred on the band's cross axis; the script owns its transform */
+.scroll-direction-marquee .track { position: relative; flex: none; display: inline-flex; white-space: nowrap; will-change: transform; }
+.scroll-direction-marquee .track span { padding-inline-end: 2ch; }
+/* in-flow: a row in the page's own flow, which the pointer can reach */
+.scroll-direction-marquee[data-edge="in-flow"] { position: relative; left: auto; right: auto; pointer-events: auto;
+  opacity: 1; transform-origin: 50% 50%; overflow: visible; clip-path: inset(-40vh 0); }
+.scroll-direction-marquee[data-edge="in-flow"] .track { overflow: visible; }
+/* image strips: stills sized to the band */
+.scroll-direction-marquee .track img { height: calc(var(--band-height, 48px) * .82); width: auto; aspect-ratio: 4 / 3;
+  object-fit: cover; border-radius: 4px; margin-inline-end: 1.2ch; vertical-align: middle; display: inline-block; }
+.scroll-direction-marquee[data-content="mixed-strip"] .track img { margin-inline: 1.2ch; }
+.scroll-direction-marquee .track span { display: inline-flex; align-items: center; }

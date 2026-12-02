@@ -72,9 +72,9 @@ knobs:
     effect: the headline behaviour, on or off
   - name: edge
     type: enum
-    options: [top-band, bottom-band, vertical-right-rail, vertical-left-rail]
+    options: [top-band, bottom-band, vertical-right-rail, vertical-left-rail, in-flow]
     default: bottom-band
-    effect: where the crawl lives; a vertical rail is the same maths on the other axis
+    effect: "where the crawl lives; a vertical rail is the same maths on the other axis; in-flow is a row in the page's own flow (stack several: the hover knobs apply to those)"
   - name: band-height
     type: number
     default: 48
@@ -141,6 +141,10 @@ knobs:
     type: bool
     default: true
     effect: apply the hover state only when the device reports a real pointer, which is what keeps phone layouts clean
+  - name: images
+    type: image-list
+    default: none
+    effect: the stills an image-row or mixed-strip band carries (video-row is not built yet and falls back to stills)
   - name: band-content
     type: enum
     options: [text-row, image-row, video-row, mixed-strip]
@@ -160,4 +164,4 @@ fallbacks:
   no_webgl: unaffected - this is DOM and one transform per frame
 seen_in: [landonorris, newmix]
 related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax]
-status: described
+status: demo
