@@ -1,0 +1,206 @@
+/* library/remakes/laxspace/site.css
+   The template's composition (library/templates/one-screen-drawn-ribbon-cabinet.yaml) with our own copy, our
+   own mark and the library's feature styles. Every effect class here belongs to a feature module - this file
+   only places the page, sets the roles and keeps the document to exactly one viewport. */
+
+:root {
+  /* palette roles, from the template */
+  --bg: #cbcbcb;
+  --ink: #000000;
+  --paper: #ffffff;
+  --veil: #000000;
+  --mark: rgba(0, 0, 0, .5);
+  --dot-design: #d74848;
+  --dot-dev: #4242dd;
+  --ok: #4a8f5b;
+
+  --font-display: "Archivo", "Public Sans", system-ui, sans-serif;
+  --font-body: "Public Sans", "Archivo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "JetBrains Mono", monospace;
+
+  /* the corner inset the template measures in px, and the two type registers it allows */
+  --inset: 20px;
+  --label: 10px;
+  --pitch: 15px;
+  --word: clamp(2.5rem, 6vw, 5rem);
+
+  --rule-h: 7px;
+  --rule-w: 56%;
+  --rule-hit: 40px;
+  --panel-w: 660px;
+  --open: .4s;
+  --delay: .15s;
+  --dot-size: 4px;
+  --blink: 1.2s;
+  --inset: 20px;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;                 /* one viewport: the wheel feeds the drawing, it does not scroll a document */
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+body::-webkit-scrollbar { display: none; }
+
+.stage { position: fixed; inset: 0; overflow: hidden; }
+
+/* the field: flat colour plus the marks layer, below the hero */
+.field { position: absolute; inset: 0; z-index: 1; }
+.crosshair-mark-field { --mark: var(--mark); }
+
+/* the hero: viewport-sized WebGL, above the field and below the furniture */
+.hero { position: absolute; inset: 0; z-index: 5; }
+/* the pass composites the scene only, so the corner furniture stays above it while it is armed */
+.one-shot-glitch { z-index: 4; }
+
+/* masthead: one stack in the top-left corner */
+.masthead {
+  position: absolute;
+  left: var(--inset);
+  top: var(--inset);
+  z-index: 20;
+  margin: 0;
+  max-width: 22rem;
+  pointer-events: none;
+}
+.masthead .glyph { display: block; height: 55px; width: 60px; color: var(--ink); }
+.masthead .site-line {
+  margin: 6px 0 0;
+  font-size: var(--label);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.masthead .pitch {
+  margin: 18px 0 0;
+  font-size: var(--pitch);
+  line-height: 1.45;
+  max-width: 20rem;
+}
+
+/* telemetry: the live counters and the two key pills, top-right, in the monospace register */
+/* the legend module places its own block (absolute, right/bottom insets); the page only feeds it the inset
+   and keeps the container static, so a 0-width positioned box cannot push the block off-screen */
+.telemetry {
+  position: static;
+  --legend-right: var(--inset);
+  --legend-bottom: var(--inset);
+  --legend-side: var(--inset);
+  z-index: 20;
+  text-align: right;
+  color: var(--ink);
+  --legend-ink: rgba(0, 0, 0, .78);
+}
+
+/* callout: a small page-colour panel sitting on the scene, not beside it */
+.callout {
+  position: absolute;
+  right: var(--inset);
+  bottom: 96px;
+  z-index: 20;
+  width: 200px;
+  margin: 0;
+}
+.callout-label {
+  margin: 0 0 8px;
+  font-size: var(--label);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.callout-card {
+  display: grid;
+  gap: 8px;
+  width: 200px;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: #101010;
+  text-decoration: none;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .18);
+}
+.callout-card:hover { background: #f6f6f3; }
+.callout-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.callout-dots { display: inline-flex; gap: 6px; }
+.callout-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot-design); }
+.callout-dots i + i { background: var(--ok); }
+.callout-body { font-size: 11px; line-height: 1.4; }
+
+/* the archive band: the two words that state what the maker does, either end of the rule */
+.archive {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7rem;
+  z-index: 20;
+  pointer-events: none;
+}
+.edge-word {
+  position: absolute;
+  bottom: 18px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--word);
+  font-weight: 500;
+  line-height: .95;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+}
+.edge-left { left: var(--inset); }
+.edge-right { right: var(--inset); }
+
+/* the footer drawer's own feature.css places its rule and panel; the page supplies the roles.
+   Mount the drawer on the stage so its panel can be full-height. */
+.stage { --panel-bg: var(--bg); }
+
+/* phone: the studied page drops the words, the telemetry and the marks; this remake keeps the rule,
+   because on a phone the rule is the only way to reach the archive */
+@media (max-width: 650px) {
+  :root { --inset: 14px; --pitch: 14px; --label: 12px; }
+  .edge-word { display: none; }
+  .telemetry { display: none; }
+  .callout { right: 14px; bottom: 84px; width: 170px; }
+  .callout-card { width: 170px; }
+  .footer-index-panel {
+    width: 100%;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+            calc(18px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+  }
+  .footer-index-row { grid-template-columns: auto 1fr; row-gap: 4px; font-size: 12px; }
+  .footer-index-meta { grid-column: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* the features carry their own reduced-motion branches; the page only stops the dot blink */
+  .callout-dots i { animation: none; }
+}
+
+/* opened straight from the filesystem there is no origin for the feature modules to be fetched from, so the
+   page shows what to run instead of failing; over http this notice never exists */
+.serve-notice {
+  display: none;
+}
+html[data-served="file"] body { padding: 24px; }
+html[data-served="file"] .serve-notice {
+  display: block;
+  position: absolute;
+  left: var(--inset);
+  right: var(--inset);
+  bottom: 6.5rem;               /* above the archive band, so the edge words stay readable underneath */
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--paper);
+  border-left: 3px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .02em;
+  color: var(--ink);
+  z-index: 60;
+}

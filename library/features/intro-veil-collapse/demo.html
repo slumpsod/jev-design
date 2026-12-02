@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>intro-veil-collapse &mdash; demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  :root { --field: #cbcbcb; --ink: #0b0b0b; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--field); color: var(--ink); position: relative;
+    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
+  .page { padding: clamp(20px, 6vw, 72px); }
+  h1 { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 500; margin: 0; letter-spacing: 0; }
+  p.meta { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .72; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Print<br>&amp; Code</h1>
+  <p class="meta">the veil should shrink into the rule at the foot of the page</p>
+</main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import * as F from "./feature.js";
+let h = null;
+const k = knobs("Intro veil collapse", {
+  "hold-time":        { value: 3, min: 0, max: 8, step: .1, unit: "s" },
+  "collapse-time":    { value: .6, min: .2, max: 2, step: .05, unit: "s" },
+  "band-height":      { value: 40, min: 4, max: 120, step: 1, unit: "px" },
+  "band-width":       { value: 0, min: 0, max: 900, step: 10, unit: "px" },
+  "label-size":       { value: 12, min: 9, max: 28, step: 1, unit: "px" },
+  "label-tracking":   { value: .3, min: .05, max: .6, step: .01, unit: "em" },
+  "rule-height":      { value: 2, min: 1, max: 24, step: 1, unit: "px" },
+  "hands-off-to-rule":{ value: true },
+  "veil-colour":      { value: "#000000", type: "color" },
+  "label-colour":     { value: "#ffffff", type: "color" },
+  "band-anchor":      { value: "bottom-centre", options: ["bottom-centre","bottom-left","bottom-right","top-centre"] },
+  "collapse-easing":  { value: "cubic-bezier(.7,0,.3,1)", options: ["ease-in","ease-in-out","cubic-bezier(.7,0,.3,1)"] },
+  "hide-label":       { value: false },
+}, (v) => { if (h) h.update(v); });
+h = await F.mount(document.body, { label: "The archive" });
+setTimeout(() => h.replay(), 9000);   // replay-on-route stand-in: press the Reset button for an instant replay
+ready();
+</script>
+</body>
+</html>

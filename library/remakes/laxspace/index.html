@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Print room cabinet &mdash; remake of a one-screen drawn ribbon site</title>
+<meta name="description" content="One screen, one flat field, one drawn ribbon of project frames: built from library parts only.">
+<!-- Free type standing in for the studied site's self-hosted grotesque: one weight for everything small,
+     500 for the two words at the page edges, and a monospace for the telemetry only. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Public+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/intro-veil-collapse/feature.css">
+<link rel="stylesheet" href="../../features/crosshair-mark-field/feature.css">
+<link rel="stylesheet" href="../../features/pointer-drawn-tape-ribbon/feature.css">
+<link rel="stylesheet" href="../../features/one-shot-glitch-pass/feature.css">
+<link rel="stylesheet" href="../../features/keycap-hint-legend/feature.css">
+<link rel="stylesheet" href="../../features/footer-rule-index-drawer/feature.css">
+<link rel="stylesheet" href="../../features/blend-difference-row-wipe/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<!-- one viewport: the document height is locked and the wheel feeds the drawing rather than a scrolling page -->
+<div class="stage" id="stage">
+
+  <!-- stage: the flat field and the marks layer between the field and the hero -->
+  <div class="field" id="field" aria-hidden="true"></div>
+
+  <!-- hero: the WebGL layer, viewport-sized, above the field and below the corner furniture -->
+  <div class="hero" id="hero"></div>
+
+  <!-- masthead: a stack top-left -->
+  <header class="masthead">
+    <svg class="glyph" width="60" height="55" viewBox="0 0 60 55" role="img" aria-label="Mark">
+      <path d="M4 4 H56 V51 H4 Z M4 51 L56 4 M14 30 A16 16 0 0 1 46 30" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    </svg>
+    <p class="site-line">Print Room 04</p>
+    <p class="pitch">Curator of printed matter +<br>
+      the developer who keeps the<br>
+      press honest.</p>
+  </header>
+
+  <!-- masthead: the telemetry block top-right, mounted by a feature -->
+  <div class="telemetry" id="telemetry"></div>
+
+  <!-- callout: a small page-colour panel on the scene, inviting a visit off the page -->
+  <aside class="callout">
+    <p class="callout-label">Open the Workshop</p>
+    <a class="callout-card" href="https://example.com" target="_blank" rel="noopener">
+      <span class="callout-dots" aria-hidden="true"><i></i><i></i></span>
+      <span class="callout-body">A workshop of frames, proofs and presses &mdash; opens in a new tab</span>
+    </a>
+  </aside>
+
+  <!-- archive-rule: the two words that state what the maker does, and the rule the whole index hides under -->
+  <div class="archive" id="archive">
+    <p class="edge-word edge-left">Print</p>
+    <p class="edge-word edge-right">Code</p>
+  </div>
+</div>
+
+<script>
+  /* A library page: it mounts the feature modules, so it must be served over http - the library server
+     (python tools/check_demo.py --serve, then http://127.0.0.1:8770/remakes/laxspace/index.html) or
+     tools/check_demo.py --page remakes/laxspace/index.html. A browser refuses to fetch ES modules opened
+     straight from the filesystem (their origin is null), so rather than fail with CORS errors the page says
+     what to run. Nothing about the page changes: the same site.js loads the moment there is an origin. */
+  if (location.protocol === "file:") {
+    document.documentElement.dataset.served = "file";
+    addEventListener("DOMContentLoaded", () => {
+      const n = document.createElement("p");
+      n.className = "serve-notice";
+      n.textContent = "Serve the library to view this page:  python tools/check_demo.py --serve  ->  " +
+        "http://127.0.0.1:8770/remakes/laxspace/index.html";
+      document.body.appendChild(n);
+    });
+  } else {
+    const s = document.createElement("script");
+    s.type = "module";
+    s.src = "site.js";
+    document.head.appendChild(s);
+  }
+</script>
+</body>
+</html>

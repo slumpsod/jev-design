@@ -1,0 +1,34 @@
+
+/* library/features/pointer-drawn-tape-ribbon/feature.css
+   The layer is the whole stage: the page's flat field shows through the transparent canvas, and nothing here
+   paints a colour of its own. Class names are prefixed with the feature id. */
+.pointer-tape-ribbon {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  pointer-events: auto;          /* the layer must receive the pointer path */
+  touch-action: none;            /* so a drag on a phone draws instead of panning */
+  contain: paint;
+}
+.pointer-tape-ribbon canvas { display: block; width: 100%; height: 100%; }
+.pointer-tape-ribbon canvas { position: absolute; inset: 0; }
+
+/* touch stand-in for the Space key: a tappable rewind, only mounted under a coarse pointer */
+.pointer-tape-ribbon-rewind {
+  position: absolute;
+  left: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.pointer-tape-ribbon-rewind:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

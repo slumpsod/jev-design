@@ -1,0 +1,90 @@
+
+/* library/features/footer-rule-index-drawer/feature.css - one element family: a 7 px rule that grows into a
+   full-height archive panel. Transitions are on bottom/height/max-width/left/right so the growth reads as the
+   rule unfolding rather than a modal appearing. */
+.footer-rule {
+  position: absolute;
+  left: var(--inset, 16px);
+  right: var(--inset, 16px);
+  bottom: 0;
+  height: var(--rule-hit, 40px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 30;
+}
+.footer-rule::after {                    /* the visible rule itself, centred in the hit area */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc((var(--rule-hit, 40px) - var(--rule-h, 7px)) / 2);
+  height: var(--rule-h, 7px);
+  width: var(--rule-w, 100%);
+  margin: 0 auto;
+  background: var(--rule-c, #000);
+  transition: height var(--open, .4s) cubic-bezier(.7,0,.3,1), opacity .2s linear;
+}
+.footer-rule:focus-visible { outline: 2px solid var(--rule-c, #000); outline-offset: 4px; }
+.footer-rule-hidden { visibility: hidden; }
+
+.footer-index-panel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--panel-w, 660px);
+  height: 100%;
+  z-index: 32;
+  margin: 0;
+  padding: 24px 28px;
+  background: var(--panel-bg, var(--field, #cbcbcb));
+  color: var(--ink, #000);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--open, .4s) cubic-bezier(.7,0,.3,1);
+}
+.footer-index-panel[data-side="right"] { left: auto; right: 0; transform-origin: right center; }
+.footer-index-panel[data-side="centre"] { left: 50%; transform-origin: center center; margin-left: calc(var(--panel-w, 660px) / -2); }
+.footer-index-panel[data-height="inset"] { height: auto; top: 24px; }
+.footer-index-panel[data-height="capped"] { height: min(100%, 620px); }
+.footer-index-panel.open { transform: scaleX(1); }
+.footer-index-panel[data-inset="dim"] { box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--field, #cbcbcb) 72%, transparent); }
+
+.footer-index-list { list-style: none; margin: 0; padding: 0; opacity: 0; transition: opacity .3s linear var(--delay, .15s); }
+.footer-index-panel.open .footer-index-list { opacity: 1; }
+.footer-index-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink, #000) 18%, transparent);
+}
+.footer-index-dot {
+  width: var(--dot-size, 4px);
+  height: var(--dot-size, 4px);
+  border-radius: 50%;
+  background: var(--dot, #d74848);
+  animation: footer-index-blink var(--blink, 1.2s) steps(2, end) infinite;
+}
+@keyframes footer-index-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .25; } }
+.footer-index-title { font-weight: 500; }
+.footer-index-meta { opacity: .72; font-size: .9em; }
+.footer-index-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  min-width: 44px;
+  min-height: 30px;
+  padding: 8px 12px;
+  border: 1px solid var(--ink, #000);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+.footer-index-close:focus-visible { outline: 2px solid var(--ink, #000); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .footer-index-panel, .footer-index-list, .footer-index-dot, .footer-rule::after { transition: none; animation: none; }
+}

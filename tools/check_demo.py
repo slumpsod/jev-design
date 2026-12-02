@@ -43,7 +43,10 @@ def serve(block=False):
     handler = functools.partial(Quiet, directory=str(LIB))
     socketserver.TCPServer.allow_reuse_address = True
     try:
-        httpd = socketserver.ThreadingTCPServer(("127.0.0.1", PORT), handler)
+        class Server(socketserver.ThreadingTCPServer):
+            request_queue_size = 128          # a page importing many feature modules at once overflowed the default 5
+            daemon_threads = True
+        httpd = Server(("127.0.0.1", PORT), handler)
     except OSError:
         return None   # already being served (another checker or --serve): use that one
     if block:

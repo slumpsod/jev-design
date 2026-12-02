@@ -44,6 +44,14 @@ def _worker_env():
     return {**env, "PYTHONIOENCODING": "utf-8", "COLUMNS": "120"}
 
 
+def _model_name(worker: str) -> str:
+    try:
+        with urllib.request.urlopen(WORKERS[worker]["slots"] + "/v1/models", timeout=10) as r:
+            return json.loads(r.read())["data"][0]["id"]
+    except Exception:
+        return ""
+
+
 def _processing(worker: str) -> bool:
     try:
         with urllib.request.urlopen(WORKERS[worker]["slots"] + "/slots", timeout=10) as r:
@@ -76,7 +84,10 @@ def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout
     if busy(worker):
         return 2, 0.0
     w = WORKERS[worker]
-    cmd = [str(JEVH), "-c", job_text + FOOTER, "--project", str(ROOT), "--tier", w["tier"]]
+    name = _model_name(worker)
+    me = (f"\nYou are the model `{name}`, served on {w['slots']}: wherever a file asks for `model:`, write that."
+          if name else "")
+    cmd = [str(JEVH), "-c", job_text + FOOTER + me, "--project", str(ROOT), "--tier", w["tier"]]
     if w["model"]:
         cmd += ["--model", w["model"]]
     if persona:

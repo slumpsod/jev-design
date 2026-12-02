@@ -1,0 +1,56 @@
+
+/* library/features/intro-veil-collapse/feature.css - one element that plays three roles: full veil, short band,
+   nothing. The page's footer rule is a sibling of the same colour, which is what makes the hand-off read. */
+.intro-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: var(--veil, #000);
+  color: var(--label, #fff);
+  pointer-events: none;
+  /* the band role: shrunk to a short strip anchored where the footer rule lives */
+  transition: height var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
+              width var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
+              top var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
+              bottom var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
+              left var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
+              right var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1));
+}
+.intro-veil[data-stage="band"] {
+  inset: auto auto 0 0;
+  height: var(--band, 40px);
+  width: 100%;
+}
+
+.intro-veil[data-anchor="bottom-centre"] { left: 0; right: 0; bottom: 0; }
+.intro-veil[data-anchor="bottom-left"] { left: 0; right: auto; bottom: 0; }
+.intro-veil[data-anchor="bottom-right"] { left: auto; right: 0; bottom: 0; }
+.intro-veil[data-anchor="top-centre"] { left: 0; right: 0; top: 0; }
+.intro-veil[data-stage="collapse"] { height: 0 !important; width: 0 !important; }
+.intro-veil[data-stage="collapse"] {
+  height: 0 !important;
+  width: 0 !important;
+}
+.intro-veil-label {
+  font-size: var(--label-size, 12px);
+  letter-spacing: var(--tracking, .3em);
+  text-transform: uppercase;
+  font-weight: 500;
+  text-align: center;
+  transition: opacity var(--dur, .6s) var(--ease, ease-in) ;
+}
+.intro-veil[data-stage="collapse"] .intro-veil-label { opacity: 0; }
+.intro-veil-rule {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 39;
+  transition: opacity .25s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-veil { transition: opacity .2s linear; }
+}

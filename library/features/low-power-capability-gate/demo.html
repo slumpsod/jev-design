@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>low-power-capability-gate &mdash; demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+  :root { --field: #cbcbcb; --ink: #0b0b0b; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--field); color: var(--ink); position: relative;
+    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
+  .verdict { position: fixed; top: 40px; left: 24px; right: 24px; font-size: clamp(2rem, 6vw, 4rem); font-weight: 500; }
+  .why { position: fixed; bottom: 40px; left: 24px; right: 24px; font-family: ui-monospace, monospace; font-size: 13px; opacity: .8; }
+  [data-capabilities="full"] .accent { color: #1c1c1c; }
+  [data-capabilities]:not([data-capabilities="full"]) .accent { color: #d74848; }
+</style>
+</head>
+<body>
+<main id="stage">
+  <p class="verdict">heavy path: <span class="accent">loading&hellip;</span></p>
+  <pre class="why" id="why"></pre>
+</main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import * as F from "./feature.js";
+const why = document.getElementById("why"), accent = document.querySelector(".accent");
+let h = null;
+const k = knobs("Low-power capability gate", {
+  "memory-floor":     { value: 4, min: 1, max: 16, step: 1, unit: "GB" },
+  "core-floor":       { value: 4, min: 1, max: 16, step: 1 },
+  "off-under":        { value: 650, min: 0, max: 900, step: 10, unit: "px" },
+  "report-flag":      { value: true },
+  "force-full":       { value: false },
+  "mobile-ua":        { value: true },
+  "coarse-pointer":   { value: true },
+  "probe-precision":  { value: true },
+  "skip-webgl-without-debug-info": { value: true },
+  "light-mode":       { value: "pre-drawn-path", options: ["css-only","still-image","pre-drawn-path","empty-field"] },
+  "weak-gpu-list":    { value: "Mali, PowerVR, Adreno, Intel UHD, integrated" },
+  "heavy-features":   { value: "3d hero, post pass, per-frame geometry rebuilds, shadows, glitch bursts" },
+}, (v) => { if (h) h.update(v); });
+h = await F.mount(document.getElementById("stage"), {});
+const s = h.state();
+accent.textContent = s.heavy ? "heavy path on" : s.verdict;
+why.textContent = s.reasons.length ? s.reasons.join("\n") : "all checks passed";
+ready();
+</script>
+</body>
+</html>

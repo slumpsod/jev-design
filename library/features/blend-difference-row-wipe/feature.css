@@ -1,0 +1,35 @@
+
+/* library/features/blend-difference-row-wipe/feature.css - the plate itself. It is a pseudo-element scaled on
+   one axis from the chosen edge, blended in `difference` against the row, so ink goes field and field goes ink
+   for the length of the sweep. `isolation: isolate` keeps each row's inversion inside its own box. */
+.plate-row { position: relative; isolation: isolate; }
+.plate-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1px;
+  height: var(--plate-h, 100%);
+  top: 50%;
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: left center;
+  background: var(--plate, #fff);
+  mix-blend-mode: var(--plate-blend, difference);
+  z-index: 1;
+  transition: transform var(--plate-time, .3s) var(--plate-ease, cubic-bezier(.2,.8,.2,1));
+  pointer-events: none;
+}
+.plate-row:hover::before, .plate-row:focus-visible::before, .plate-row.plate-persisted::before {
+  transform: translateY(-50%) scaleX(1);
+}
+.plate-row > :is(span, b, strong, em, a, .plate-row-title) { position: relative; z-index: 2; }
+.plate-row[data-plate-ok="no"]::before { mix-blend-mode: normal; }
+.plate-right-to-left .plate-row::before { transform-origin: right center; }
+.plate-centre-out .plate-row::before { transform-origin: center center; }
+.plate-bottom-up .plate-row::before {
+  transform: scaleY(0) translateY(0); transform-origin: center bottom; inset: auto -1px 0 -1px; height: var(--plate-h, 100%);
+}
+.plate-bottom-up .plate-row:hover::before { transform: scaleY(1) translateY(0); }
+.plate-tilt.plate-row { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+@media (prefers-reduced-motion: reduce) {
+  .plate-row::before { transition: none; transform: translateY(-50%) scaleX(0); }
+  .plate-row:hover::before { transform: translateY(-50%) scaleX(1); }   /* a single swap, no sweep */
+}

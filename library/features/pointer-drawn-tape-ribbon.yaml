@@ -138,14 +138,54 @@ knobs:
     type: bool
     default: true
     effect: Draco for the glb and KTX2 for the textures keep a hero this heavy small enough to draw at load
+  - name: mode
+    type: enum
+    default: live
+    options: [live, pre-drawn]
+    effect: pre-drawn draws one authored path and installs no listeners, which is what low-power-capability-gate hands a phone or a weak GPU
+  - name: world-height
+    type: number
+    default: 12
+    range: [6, 24]
+    unit: world units
+    effect: how many world units the viewport height spans, which fixes px-per-unit and so the roll and strip size on any screen
+  - name: camera-fit
+    type: bool
+    default: true
+    effect: solves the camera distance so the drawing plane is exactly world-height tall, keeping the tape under the pointer one for one
+  - name: camera-z
+    type: number
+    default: 16.5
+    range: [6, 40]
+    unit: world units
+    effect: the distance used when camera-fit is off
+  - name: stats-hook
+    type: string
+    default: none
+    effect: a page-supplied function called each frame with {points, fps, drawing, rewinding, orbiting} so a keycap-hint-legend can show live counters
 cost: heavy
 needs:
   - {lib: three.js, licence: MIT, use: install}
-  - {lib: "@react-three/fiber", licence: MIT, use: install}
 fallbacks:
   reduced_motion: draw one pre-authored ribbon from a stored path once, no live growth, no rewind, no shadow animation; keep the frame images as a static print strip
   touch: touchmove draws and touchend stops; because a phone screen is narrower than a mouse path, drop the sample count and the shadow, and give the rewind control a tappable button instead of a key
   no_webgl: stroke a 2d canvas polyline (or an SVG path) with the frame pattern - the de-kink, the arc-length spacing and the growth all survive; lose the roll model and the floor shadow, or ship one still image of the ribbon
+built_from:
+  - {source: ogl-examples, files: [examples/curves.html], licence: MIT}
+  - {source: three-examples, files: [examples/webgl_shaders_ocean.html], licence: MIT}
+assets:
+  photos: ["0 (Alejandro Escamilla)", "60 (Vadim Sherbakov)", "84 (Johnny Lam)", "181 (Nick Turner)"]
+  note: the frames are whatever project images the page supplies; these are the kit ids the remake mounts
+  fonts: grotesk
+notes: >-
+  The module drives three.js directly rather than through @react-three/fiber, which is what the source used: the
+  page owns the renderer, scene and camera and hands them to one-shot-glitch-pass through the module's
+  scene3d(), so the post pass composites the hero the page already has instead of building a second one. The
+  floor shadow is a billboard under the head, not a ShadowMaterial ground plane: the camera looks straight on at
+  the drawing plane, where a horizontal plane would be edge-on and invisible. Frames are drawn into one canvas
+  tile (image, gutters, perforations, a deliberately mirrored micro-label) and uploaded as a repeating texture,
+  so frame images must be same-origin or CORS-enabled: a tainted canvas cannot be uploaded, and the module
+  detects that and falls back to unprinted frames rather than failing the render.
 seen_in: [laxspace]
 related: [spider-silk-weaver, one-shot-glitch-pass, keycap-hint-legend, crosshair-mark-field, low-power-capability-gate]
-status: described
+status: demo

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-shot-glitch-pass &mdash; demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  :root { --field: #cbcbcb; --ink: #0b0b0b; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--field); color: var(--ink); position: relative;
+    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
+  .hero { position: fixed; inset: 0; }
+  .hero canvas { width: 100%; height: 100%; display: block; }
+  .meta { position: fixed; top: 16px; left: 16px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .75; z-index: 9; }
+  .note { position: fixed; bottom: 20px; left: 16px; right: 16px; display: flex; justify-content: space-between;
+    font-size: clamp(2rem, 5vw, 4rem); font-weight: 500; z-index: 9; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="hero" id="hero"></div>
+<p class="meta">a burst, armed for about a second, then the page heals itself</p>
+<div class="note"><span>Glitch</span><span>Burst</span></div>
+<script type="module">
+import { knobs, ready, CDN } from "../../demo-kit/kit.js";
+import * as F from "./feature.js";
+const T = await import(CDN.three);
+// a small stand-in hero: the page owns the three.js objects and hands them to the pass
+const heroBox = document.getElementById("hero");
+const heroRenderer = new T.WebGLRenderer({ canvas: document.createElement("canvas"), antialias: true });
+heroRenderer.setClearColor(0xcbcbcb, 1);
+heroBox.appendChild(heroRenderer.domElement);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, .1, 100);
+camera.position.set(0, 1.4, 9);
+const band = new T.Mesh(new T.PlaneGeometry(9, 2.4), new T.MeshBasicMaterial({ map: await new T.TextureLoader().loadAsync(
+  "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128"><rect width="512" height="128" fill="#101010"/><text x="20" y="80" font-size="52" fill="#f2f1ed" font-family="sans-serif">PRINT FRAME 07</text></svg>')) }));
+scene.add(band);
+scene.add(new T.Mesh(new T.TorusKnotGeometry(1.5, .45, 120, 24), new T.MeshStandardMaterial({ color: 0x2b2b2b, roughness: .4 })));
+function sizeHero() {
+  const w = innerWidth, h = innerHeight;
+  heroRenderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+sizeHero();
+addEventListener("resize", sizeHero);
+let f = 0;
+(function loop() { requestAnimationFrame(loop); band.rotation.y = Math.sin(f++ * .01) * .3; heroRenderer.render(scene, camera); })();
+let h = null;
+const k = knobs("One-shot glitch pass", {
+  "burst-time":        { value: 1000, min: 200, max: 3000, step: 50, unit: "ms" },
+  "interval":          { value: 3, min: .5, max: 10, step: .1 },
+  "strength-max":      { value: 1, min: .2, max: 2, step: .05 },
+  "shake-amplitude":   { value: .02, min: 0, max: .1, step: .005 },
+  "rgb-split":         { value: .004, min: 0, max: .02, step: .001 },
+  "wave-height":       { value: .01, min: 0, max: .08, step: .005 },
+  "band-blocks":       { value: 12, min: 2, max: 40, step: 1 },
+  "grain":             { value: .08, min: 0, max: .4, step: .01 },
+  "on-load":           { value: true },
+  "colour-mode":       { value: "rgb-split", options: ["rgb-split","channel-shift-down-only","mono-flash","displacement-only"] },
+  "scope":             { value: "whole-scene", options: ["whole-scene","hero-only","hero-plus-overlay"] },
+  "low-power-off":     { value: false },
+}, (v) => { if (h) h.update(v); });
+h = await F.mount(document.body, { renderer: heroRenderer, scene, camera, "low-power-off": false });
+addEventListener("keydown", (e) => { if (e.code === "KeyG") h.arm(); });
+document.body.addEventListener("click", () => h.arm());
+ready();
+</script>
+</body>
+</html>
