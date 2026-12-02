@@ -20,7 +20,7 @@ await line($(".caption"), { lines: ["Baking, drawing, moving pictures.", "A warm
 await document.fonts.ready; document.dispatchEvent(new Event("type:in"));
 
 // the head stands exactly where the missing letter is
-function seat() { const b = stage.getBoundingClientRect(), r = hole.getBoundingClientRect(), w = word.getBoundingClientRect(), fs = parseFloat(getComputedStyle(word).fontSize), H = b.height; return { fit: fs * 0.94 / H, "offset-x": (r.left + r.width / 2 - b.width / 2) / H, "offset-y": (H / 2 - (w.top + fs * 0.47)) / H, "prop-band": b.width < 700 ? 0.76 : 0.79, "prop-size": b.width < 700 ? 0.12 : 0.16 }; }
+function seat() { const b = stage.getBoundingClientRect(), r = hole.getBoundingClientRect(), w = word.getBoundingClientRect(), fs = parseFloat(getComputedStyle(word).fontSize), H = b.height; return { fit: fs * 1.14 / H, "offset-x": (r.left + r.width / 2 - b.width / 2) / H, "offset-y": (H / 2 - (w.top + fs * 0.46)) / H, "prop-band": b.width < 700 ? 0.76 : 0.79, "prop-size": b.width < 700 ? 0.12 : 0.16 }; }
 // a tail runs from the foot of the L, under the head, and up into the f
 function swash() { const w = word.getBoundingClientRect(), fs = parseFloat(getComputedStyle(word).fontSize), P = (x, y) => `${(x * fs).toFixed(1)} ${(y * fs).toFixed(1)}`; $(".swash").setAttribute("viewBox", `0 0 ${w.width} ${w.height}`); $(".swash path").setAttribute("d", `M${P(0.46, 0.83)} C${P(0.66, 1.34)} ${P(1.26, 1.42)} ${P(1.565, 1.04)} C${P(1.26, 1.28)} ${P(0.8, 1.22)} ${P(0.52, 0.82)} Z`); }
 swash();
