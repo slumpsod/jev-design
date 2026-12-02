@@ -1,0 +1,166 @@
+id: split-accent-caption
+name: Sentence split across a full-bleed photo
+category: text
+slots: [gallery, headline, media, hero-visual]
+trigger: scroll
+what: >-
+  One short sentence in the page's accent colour is broken in half and set at opposite
+  edges of a full-bleed photograph, lowercase and large, so the picture is the pause in
+  the middle of the line. It is the only shout of colour on an otherwise monochrome page,
+  and the reader finishes the sentence across the image rather than under it.
+how: |
+  Authored as two fields, not one line. (1) The copy arrives as `line-a` and `line-b` - the
+  studied band ran a short phrase split left and right over the frame - because any
+  auto-wrapped sentence will split at the wrong place on the next breakpoint. Keep the
+  break at a natural breath (after a verb or a comma), and let the two halves read as one
+  sentence at a glance by giving them one type spec. (2) Layout: a full-bleed band with the
+  photo behind, one flex or grid row above it, `justify-content: space-between`, each
+  half left-aligned to the page gutter at its own edge, both on the same baseline (an
+  `align-items: baseline` row with an empty middle column of about 20 to 40 percent of
+  the width is the cheap way to hold that baseline; the photo occupies it). Type size
+  clamp(2.2rem, 6vw, 4.5rem) at desktop, line-height about 1.05, tracking slightly
+  negative, weight 500-600, lowercase, in the accent role - one accent per band, nothing
+  else on that band in colour. (3) Contrast is the hard part of putting type on a photo.
+  Three honest options, as a knob: flatten the photo behind the type (a grey or duotone
+  treatment so the mid-tones are predictable), lay a flat plate or a bottom gradient scrim
+  under the row, or set `mix-blend-mode: difference` and accept that the letterforms
+  invert where the photo is bright. Whichever is picked, measure the pair and keep a
+  contrast ratio of at least 4.5 at the lightest part of the photo under the glyphs -
+  test it with the actual image, not the average colour. (4) Arrival: the halves come in
+  with the band, not before it. A per-half fade with a small rise, `line-b` about 120 ms
+  after `line-a`, so the sentence finishes after the picture has landed; or a clip wipe
+  per half synced to the band's own reveal (see blob-reveal / clip-path-wipe-reveal).
+  Read the band's viewport progress if the page scrubs, so scrolling up puts the words
+  back. (5) Responsive: under about 800 px the two halves stack in one centred column with
+  a tight gap and the size drops to about 8vw, still split - a single wrapped line loses
+  the joke. Keep the copy inside the gutter and give it a min 1.4 line gap when it stacks.
+  The row must never sit so close to the image edge that a crop on a phone clips a letter:
+  reserve `edge-inset` and clip the band, not the type.
+knobs:
+  - name: line-a
+    type: string
+    default: "first half of a short sentence, three or four words"
+    effect: the left fragment; ends at a natural breath
+  - name: line-b
+    type: string
+    default: "closing half, two or three words"
+    effect: the right fragment; carries the full stop
+  - name: size
+    type: string
+    default: "clamp(2.2rem, 6vw, 4.5rem)"
+    effect: display-scale type for the two halves; the photo is the whitespace between them
+  - name: colour-role
+    type: enum
+    options: [accent, ink, muted]
+    default: accent
+    effect: accent is the studied shout of colour; ink makes the band quiet, muted hides it
+  - name: case
+    type: enum
+    options: [lowercase, sentence-case, uppercase]
+    default: lowercase
+    effect: lowercase reads as a spoken line; uppercase turns it into a label
+  - name: tracking
+    type: number
+    default: -0.02
+    range: [-0.08, 0.04]
+    unit: em
+    effect: negative tracking keeps the large letters from drifting apart
+  - name: weight
+    type: number
+    default: 500
+    range: [300, 900]
+    effect: the strokes must survive whatever is behind them
+  - name: middle-gap
+    type: number
+    default: 30
+    range: [5, 60]
+    unit: percent
+    effect: how much of the row is left to the photograph
+  - name: baseline
+    type: enum
+    options: [shared-baseline, stacked-centred]
+    default: shared-baseline
+    effect: one line across the frame, or two stacked when the viewport is narrow
+  - name: vertical-anchor
+    type: enum
+    options: [centre, lower-third, above-bottom-edge]
+    default: centre
+    effect: where the sentence sits in the band
+  - name: contrast-strategy
+    type: enum
+    options: [flatten-photo, scrim-plate, blend-difference, nothing]
+    default: flatten-photo
+    effect: how the accent text stays legible over the photograph
+  - name: photo-tone
+    type: enum
+    options: [greyscale, duotone, natural]
+    default: greyscale
+    effect: the studied page keeps photo bands monochrome so the accent and the layout do the work
+  - name: scrim-opacity
+    type: number
+    default: 0.28
+    range: [0, 0.7]
+    effect: strength of the plate or gradient under the type when a scrim is the strategy
+  - name: scrim-shape
+    type: enum
+    options: [full-band, bottom-gradient, per-line-plate]
+    default: bottom-gradient
+    effect: how the scrim is drawn, if used
+  - name: blend-mode
+    type: enum
+    options: [normal, difference, exclusion, hard-light]
+    default: normal
+    effect: blend the line into the photo instead of floating it above; only with a known mid-tone photo
+  - name: arrival
+    type: enum
+    options: [none, per-half-fade-rise, clip-wipe, letter-stagger]
+    default: per-half-fade-rise
+    effect: how the two halves enter with their band
+  - name: arrival-delay
+    type: number
+    default: 0.12
+    range: [0, 0.5]
+    unit: seconds
+    effect: the gap between the two halves landing, so the sentence completes after the photo
+  - name: arrival-duration
+    type: number
+    default: 0.6
+    range: [0.2, 1.5]
+    unit: seconds
+    effect: length of each half's entrance, matched to the band's own reveal
+  - name: scrub-with-band
+    type: bool
+    default: false
+    effect: tie the words' opacity to band progress so scrolling up puts them back
+  - name: edge-inset
+    type: number
+    default: 24
+    range: [12, 64]
+    unit: px
+    effect: gutter the halves are held inside, so a phone crop never clips a letter
+  - name: overlap-image
+    type: number
+    default: 0
+    range: [0, 80]
+    unit: px
+    effect: how far a half may push over the photo edge for a hand-set look
+  - name: phone-stack
+    type: enum
+    options: [stack-centred, shrink-row, hide-second-half]
+    default: stack-centred
+    effect: what the split does under about 800 px
+  - name: section-marker
+    type: bool
+    default: false
+    effect: add the small accent icon chip with the section name under one half (studied bands carry one)
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    both halves are simply present at full opacity when the band is on screen; keep the
+    colour and the split, drop the fade and the rise, and drop any scrub-linked opacity.
+  touch: unchanged; on a coarse pointer raise the size floor to about 7vw so the split still reads on a small window
+  no_webgl: unaffected - this is DOM text over an image
+seen_in: [heatbureau]
+related: [scroll-scrub-spring-scale, blob-reveal, clip-path-wipe-reveal, pinned-corner-chrome, bracketed-label-columns]
+status: described

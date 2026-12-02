@@ -1,0 +1,134 @@
+id: shared-progress-colour-sync
+name: Shared progress colour sync
+category: background
+slots: [system, background, section-reveal]
+trigger: scroll
+what: >-
+  A page-wide rule rather than one element - one number, several consumers. During the
+  handoff between two chapters a single 0-to-1 progress value is written, in the same
+  frame, to a WebGL colour uniform, to the page's own background, and to the type that
+  sits on it, so a black canvas with white points becomes an off-white canvas with
+  near-black points at the same moment the HTML does. The visitor never sees the canvas
+  and the document disagree about what colour the page is.
+how: |
+  Put the progress in one place and let every consumer read it, rather than tweening
+  each consumer on its own timeline. In the page's render loop, after the layout tween
+  that owns the handoff has updated, take its ratio and apply it everywhere in the
+  same requestAnimationFrame - a separate scroll callback would land a frame later and
+  read as a tear between the canvas and the text. Three applications: (1) the shader
+  uniform, a float the patched point or background material lerps between two authored
+  colours; (2) the page ground, either by setting CSS custom properties on the root
+  (--bg, --ink, --line) so every DOM layer follows for free, or by writing the element's
+  colour directly when only one element must move; (3) any element whose colour is the
+  inverse, computed in JS as rgb(n,n,n) with n running 255 down to 0 (or up) - the
+  studied page lerps its DOM text colour in the same frame as the uniform, which is
+  exactly why the inversion looks like one gesture. Choose the interpolation space
+  deliberately: a straight sRGB lerp between black and white passes through a dull grey
+  that can go briefly unreadable, so either lerp in a perceptual space, or accept the
+  grey and pair it with a guard - hold ink at least 3:1 against ground for the whole
+  cross (raise ink toward white while lowering ground, or hard-swap ink at one
+  progress point while the ground keeps easing). Also let the direction be reversible
+  by writing the same value on the way back. Keep a "who owns the truth" switch: either
+  JS writes the CSS variables (fast, and the CSS never lags), or CSS is the source and
+  JS reads the computed value back (a11y-friendly: it lets a user stylesheet or a
+  forced-colours mode win, at the cost of a getComputedStyle read per frame).
+knobs:
+  - name: progress-owner
+    type: enum
+    options: [chapter-tween, scroll-block, section-palette-scrub, external-data]
+    default: chapter-tween
+    effect: which single driver produces the 0-to-1 value everything else reads
+  - name: consumers
+    type: string
+    default: [shader-uniform, css-vars, dom-colour]
+    effect: which layers the one value drives; adding or dropping one is the whole customisation of this feature
+  - name: shader-uniform-name
+    type: string
+    default: uColorMix
+    effect: the uniform name the material patch expects, so a design can rename it
+  - name: css-var-names
+    type: string
+    default: [--bg, --ink, --line]
+    effect: the custom properties written on the root; naming them keeps the feature portable across templates
+  - name: dom-targets
+    type: string
+    default: a selector list of the elements whose colour must invert (wordmark, nav labels, section rules)
+    effect: which HTML elements join the inversion; anything not listed keeps its own colour
+  - name: colour-from
+    type: color
+    default: ["#000000", "#ffffff"]
+    effect: ground and ink at progress 0 (the studied page starts pure black with white points and white type)
+  - name: colour-to
+    type: color
+    default: ["#f5f5f5", "#1a1a1a"]
+    effect: ground and ink at progress 1; the study pair is off-white with near-black, not white with black
+  - name: interpolation-space
+    type: enum
+    options: [srgb, perceptual, hue-preserving]
+    default: perceptual
+    effect: perceptual keeps the mid-cross from going muddy or neon; srgb is cheapest and fine when the two grounds are far apart in lightness
+  - name: mid-cross-guard
+    type: enum
+    options: [hold-contrast, hard-swap-ink, none]
+    default: hold-contrast
+    effect: how to keep text readable while ground and ink pass each other; hard-swap picks one progress point where ink jumps
+  - name: hard-swap-at
+    type: number
+    default: 0.45
+    range: [0, 1]
+    effect: the progress at which the ink colour jumps when the guard is hard-swap
+  - name: contrast-floor
+    type: number
+    default: 3
+    range: [1, 7]
+    effect: the minimum contrast ratio ink must keep against the moving ground; the guard enforces it
+  - name: apply-per-frame
+    type: bool
+    default: true
+    effect: write every consumer each frame (never a tear) versus writing only when the value changes (cheaper, occasionally one frame late)
+  - name: snap-ends
+    type: number
+    default: 0.02
+    range: [0, 0.2]
+    effect: clamp progress inside this of 0 and 1 so a finished chapter holds exact authored colours instead of 254.6
+  - name: also-drive
+    type: enum
+    options: [colour-only, colour-plus-geometry, colour-plus-filters]
+    default: colour-plus-geometry
+    effect: whether the same value also feeds a morph progress, an offset or a filter mix - the reason this feature exists
+  - name: css-is-source
+    type: bool
+    default: false
+    effect: read the computed CSS value into JS instead of writing it, so user stylesheets and forced-colours mode keep control
+  - name: section-scope
+    type: string
+    default: the handoff between two named chapters only
+    effect: whether the sync runs once at a boundary or continuously across the document
+  - name: announce
+    type: bool
+    default: false
+    effect: an aria-live note when a chapter's colours invert, for visitors who follow the text rather than the motion
+  - name: debug-outline
+    type: bool
+    default: false
+    effect: a hairline on every consumer being driven, so a desync is visible while tuning
+  - name: reduced-motion-mode
+    type: enum
+    options: [instant-cut, half-speed-cross, none]
+    default: instant-cut
+    effect: with motion off, jump the colours together at the boundary rather than scrubbing a grey crossing
+  - name: at-chapter
+    type: number
+    default: 1
+    range: [0, 11]
+    effect: which chapter index owns the light ground, so the sync knows which handoff is the inversion and holds every other chapter's own colour
+cost: light
+needs:
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
+fallbacks:
+  reduced_motion: cut the two colour states together at the chapter boundary - the sync is about coherence, not about motion, and a single instant change is coherent
+  touch: unchanged, since the value comes from a chapter change or a scrub that a tap-driven scroller still emits
+  no_webgl: keep the DOM half (CSS variables and element colours on one tween) and drop the uniform; the page still inverts as one, it just has no canvas to keep in step
+seen_in: [newmix]
+related: [section-palette-scrub, dom-hover-uniform-bridge, glyph-cloud-morph-scrub, drag-mix-point-cloud, inner-scroller-chapters]
+status: described

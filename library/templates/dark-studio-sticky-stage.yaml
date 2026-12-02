@@ -1,0 +1,111 @@
+id: dark-studio-sticky-stage
+name: Dark stage, pinned wordmark, photo bands sliding over
+kind: portfolio
+based_on: [heatbureau]
+licence_note: our own composition after studying the source; no copied code, copy, images or fonts
+summary: >-
+  One dark stage held still while the work arrives on top of it. A pinned header and a
+  large centred wordmark stay put for the first screenfuls; full-bleed monochrome photo
+  bands slide over them, each poured in by an organic mask, growing as it crosses the
+  window, and carrying one lowercase sentence in a single shout of accent colour. It
+  suits a studio or portfolio with a handful of strong projects and no interest in
+  cards, grids or captions - the page reads as a projector, not a feed.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      one opaque bar fixed to the top edge for the whole document, height 56 to 80 px,
+      wordmark at the left, three or four short uppercase menu labels centred on the page
+      axis, a small copyright-year statement at the far end; it sits above every band
+    content: a two-word mark with an optional raised superscript, the menu of the page's own sections, one year-range statement
+    slots: {nav: pinned-corner-chrome}
+  - section: stage
+    layout: >-
+      the hero is one sticky 100vh layer on the page colour - wordmark dead centre at
+      about 34vw, a one-line statement centred near the bottom edge, nothing else; the
+      document reserves its own viewport of scroll height while later sections overlap
+      it in z-order
+    content: the wordmark as an inline SVG path or a heavy display face at display size; a one-line statement whose first two words sit in the muted role; a tiny year mark in a corner
+    slots: {cursor: cursor-image-trail}
+  - section: bands
+    layout: >-
+      two to four full-bleed photographic bands, each one viewport tall, each arriving
+      absolutely positioned at the top of a flowed wrapper so it slides over the still
+      stage; inside a band, one large inset photo over a wider background image, a
+      sentence split across the frame at the page gutters, and a small accent icon chip
+      with the section name under it
+    content: one project per band - photograph, a split sentence of four to seven words, a section chip; no captions, no dates, no cards
+    slots: {section-reveal: blob-reveal, gallery: scroll-scrub-spring-scale, headline: split-accent-caption}
+  - section: foot
+    layout: >-
+      a full-width panel in the page colour separated by a mid-tone band, holding three
+      to five equal columns of micro-type aligned to the page gutters, and a bottom row
+      with a colophon line at one end and two legal links at the other
+    content: bracketed micro-labels heading short link lists (site sections, social handles, contact, place), a copyright statement, two legal links
+    slots: {footer: bracketed-label-columns}
+system:
+  - sticky-stage-slide-over
+  - scroll-visibility-render-gate
+type:
+  display:
+    style: >-
+      a single heavy lowercase brush-script mark, one flat colour, no serifs and no
+      outline; on the studied page it is a vector path rather than a face, so treat it as
+      a drawn mark first and fall back to a script face only if the mark is set as type.
+      The secondary display voice is one lowercase sentence at display size, weight 500
+      to 600, slightly negative tracking
+    size: "wordmark clamp(200px, 34vw, 520px); split sentences clamp(2.2rem, 6vw, 4.5rem)"
+    free_fonts: ["Kaushan Script (Google Fonts)", "Sriracha (Google Fonts)", "Lobster Two (Google Fonts)", "Caveat (Google Fonts)"]
+  body:
+    style: >-
+      a plain neutral grotesque, nothing expressive; uppercase micro-labels with negative
+      tracking for the header and footer, lowercase for the accent sentences and the
+      statement line
+    size: "15 to 16px paragraphs, 12 to 16px labels at -0.02 to -0.04em, 13px footer links at 1.8 leading"
+    free_fonts: ["General Sans (Fontshare)", "Inter (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Public Sans (Google Fonts)"]
+  details: >-
+    micro-labels want a mono - Fragment Mono or IBM Plex Mono or JetBrains Mono, uppercase,
+    12 to 14px, -0.02em, in the muted role; the one-line statement mixes a muted opening
+    with ink for the rest of the sentence, which is the page's only emphasis device; the
+    wordmark's raised superscript sits in its own span and stays out of the accessible
+    name; nothing is underlined except links on hover.
+palette:
+  bg: "#202020"
+  ink: "#eeede4"
+  accent: "#f54304"
+  accent-alt: "#6ed4fb"
+  muted: "#535353"
+grid: >-
+  12 columns, 24px gutters, 24px outer margin at desktop (about 5vw at wide); the header
+  row, the band sentences and the footer index all share those gutters, while the
+  wordmark sits on the page axis rather than in a column; bands are the full window
+  width and their inner photo is inset about 8vw left and right
+motion:
+  scroll: smooth-scroll-lerp
+  easing: >-
+    sampled damped springs turned into lookup tables or CSS linear() curves - scrub
+    stiffness 215 damping 100, stamp stiffness 239 damping 49 - with hand-off fades on
+    cubic-bezier(.44, 0, .56, 1) and tile outs on cubic-bezier(.84, 0, .24, 1)
+  page-transition: none
+knobs:
+  - {name: palette, effect: swap the roles above; the composition needs one accent and one off-white, everything else may go}
+  - {name: accent-count, options: [one, two], effect: one shout of colour (studied) or the accent plus a tinted icon chip}
+  - {name: band-count, options: [1, 2, 3, 4, 5, 6], effect: how many photo bands slide over the stage, and therefore how long the document is}
+  - {name: reveal-mode, options: [blob, clip-path-wipe, plain-fade], effect: which section-reveal feature fills the bands' slot; the mask is the studied choice, plain fade is the reduced-motion-shaped option}
+  - {name: cursor-mode, options: [image-trail, native-cursor, click-only], effect: whether the hero hides the pointer and stamps tiles, keeps a real cursor, or stamps only on click}
+  - {name: wordmark-treatment, options: [inline-svg-path, script-face, heavy-grotesque], effect: how the centred mark is built, and therefore what it scales with}
+  - {name: caption-split, options: [split-across-frame, single-line, hidden], effect: the sentence treatment over a band; split is the studied voice}
+  - {name: photo-tone, options: [greyscale, duotone, natural], effect: greyscale keeps the accent as the only colour, which is what makes one orange sentence loud}
+  - {name: density, options: [airy, normal, tight], effect: gutter, band inset, footer leading and the size of the micro-labels}
+  - {name: scroll-smoothing, options: [library, library-free, off], effect: which smooth-scroll-lerp variant the page runs, and whether the wheel is eased at all}
+  - {name: chrome-shape, options: [bar, corner-blocks, none], effect: how the pinned identity is drawn, or whether the page starts with its stage alone}
+  - {name: section-order, effect: bands may reorder and the foot may move up, but the stage is always the first viewport and always pinned}
+  - {name: scroll-length, options: [3, 4.8, 7], effect: total document height in viewports - the stage's one, one per band, plus the foot panel}
+responsive: >-
+  under about 900px the menu row drops out of the bar and only the wordmark and the
+  year statement stay; band sentences stack in one centred column at about 8vw and the
+  inner photo goes to a 90vw inset; the footer index goes to two-by-two columns; the
+  stage stays 100vh; the page's scroll smoothing stands down under 768px (as the studied
+  build did) and the cursor trail moves to the tap point with one tile per tap; render
+  cost falls by dropping pixel-ratio to 1.5 and the trail pool to 16 on phones.
+status: described

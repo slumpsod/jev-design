@@ -26,6 +26,14 @@ export const defaults = {
   "unpin-at": 1,                      // scroll fraction where the chrome becomes an ordinary header (1 = never)
   "hit-area": 40,                     // px minimum touch/click target for the pills
   "clear-band": 140,                  // px of clear space reserved under the top blocks
+  "chrome-shape": "corner-blocks",    // | full-width-bar - one opaque bar across the top of the page
+  "bar-height": 72,                   // px; 80px at the desktop breakpoint (feature CSS)
+  "bar-wordmark": null,              // the single mark at the bar's left edge
+  "bar-links": [],                    // four or five section labels, sentence case, no pills
+  "locale-codes": [],                // a row of short language codes; the active one at full opacity
+  "locale-active": 0,
+  "bar-link-tone": "muted",          // | ink - labels sit one step below the mark
+  "bar-invert": "follow-page",       // | fixed-dark - the bar keeps its own dark plate as the ground inverts
 };
 
 const MARK = "M4 22 L4 8 L18 8 L18 14 L30 14 L30 30 L4 30 Z M10 14 L10 24 L24 24";   // our own line-art glyph
@@ -38,6 +46,71 @@ export async function mount(root, knobs = {}) {
   wrap.style.setProperty("--chrome-inset", `clamp(16px, ${k["inset"] / 16}vw, ${k["inset"]}px)`);
   wrap.style.setProperty("--chrome-clear-band", k["clear-band"] + "px");
   const els = {};
+
+  // ---- full-width-bar: one opaque bar pinned across the top, mark left, whole menu plus a locale
+  //      switch right. The studied page's chrome is a bar rather than corner blocks, and the bar has to
+  //      invert with the page in the same frame as the colour sync, so the bar reads --bg/--ink/--muted.
+  if (k["chrome-shape"] === "full-width-bar") {
+    const bar = document.createElement("header");
+    bar.className = "pinned-corner-chrome-bar";
+    bar.style.setProperty("--bar-height", k["bar-height"] + "px");
+    const mark = document.createElement("a");
+    mark.className = "pinned-corner-chrome-bar-mark";
+    mark.href = "#";
+    mark.textContent = k["bar-wordmark"] ?? (Array.isArray(k["wordmark"]) ? k["wordmark"][0] : k["wordmark"]);
+    bar.appendChild(mark);
+    const nav = document.createElement("nav");
+    nav.className = "pinned-corner-chrome-bar-nav";
+    (k["bar-links"] || []).forEach((label) => {
+      const a = document.createElement("a");
+      a.className = "pinned-corner-chrome-bar-link";
+      a.href = "#"; a.textContent = label;
+      nav.appendChild(a);
+    });
+    bar.appendChild(nav);
+    const loc = document.createElement("div");
+    loc.className = "pinned-corner-chrome-bar-locale";
+    (k["locale-codes"] || []).forEach((code, i) => {
+      const b = document.createElement("button");
+      b.className = "pinned-corner-chrome-bar-locale-code";
+      b.type = "button";
+      b.textContent = code;
+      b.dataset.active = i === k["locale-active"] ? "true" : "false";
+      b.setAttribute("aria-label", `${code}${i === k["locale-active"] ? " (current language)" : ""}`);
+      loc.appendChild(b);
+    });
+    if ((k["locale-codes"] || []).length) {
+      const caret = document.createElement("span");
+      caret.className = "pinned-corner-chrome-bar-caret";
+      caret.setAttribute("aria-hidden", "true");
+      loc.appendChild(caret);
+    }
+    bar.appendChild(loc);
+    if (k["bar-invert"] === "fixed-dark") {          // the studied bar keeps its black plate while the page
+      bar.style.background = "#000000";              // ground flips to off-white beneath it
+      bar.style.color = "#ffffff";
+      bar.querySelectorAll(".pinned-corner-chrome-bar-link").forEach((a) => { a.style.color = "#a4a4a4"; });
+      bar.querySelectorAll(".pinned-corner-chrome-bar-locale-code").forEach((b, i) => {
+        if (b.dataset.active !== "true") b.style.color = "rgba(255,255,255,.34)";
+      });
+    }
+    document.body.appendChild(bar);
+    window.jevChrome = { bar, mark, nav, locale: loc };
+    return {
+      state: "full-width-bar",
+      bar, mark, nav, locale: loc,
+      update(next) {
+        Object.assign(k, next);
+        bar.style.setProperty("--bar-height", k["bar-height"] + "px");
+        if (k["bar-wordmark"]) mark.textContent = k["bar-wordmark"];
+        if (k["bar-invert"] === "fixed-dark") { bar.style.background = "#000000"; bar.style.color = "#ffffff"; }
+        loc.querySelectorAll(".pinned-corner-chrome-bar-locale-code").forEach((b, i) => {
+          b.dataset.active = i === k["locale-active"] ? "true" : "false";
+        });
+      },
+      destroy() { bar.remove(); if (window.jevChrome) window.jevChrome = null; },
+    };
+  }
 
   const mk = (cls, corner, html) => {
     const el = document.createElement("div");

@@ -1,0 +1,152 @@
+id: scroll-scrub-spring-scale
+name: Scroll-scrubbed spring scale on photo groups
+category: layout
+slots: [gallery, section-reveal, hero-visual]
+trigger: scroll
+what: >-
+  Photographs grow as their band crosses the viewport and shrink back when the reader
+  scrolls up: the image starts smaller than its frame and drifts to full size, with a
+  spring's overshoot and settle rather than a linear ramp, so a group of pictures feels
+  like it has weight instead of being switched on.
+how: |
+  Progress, then value, then a spring. (1) For each target measure how far it has travelled
+  through the window: p = (scrollY + vh - top) / (vh + height), clamped to 0-1, using the
+  eased scroll position the page publishes (see smooth-scroll-lerp) rather than window
+  scrollY, so a flick and a slow drag look the same. That full traverse is the studied
+  timing: the reveal is spread across the whole crossing, not the first screenful. (2) Map
+  the progress to a value - scale = from + (to - from) * ease(p) - and write it as
+  `transform: scale()` on a promoted layer (`translateZ(0)`, `will-change: transform`);
+  never width/height, which re-lays-out the band. (3) Ease it with a damped spring sampled
+  into a curve: step the spring at fixed dt (stiffness 215, damping 100, mass 1, bounce
+  0 - the studied numbers), dump the samples into an array and hand them to the tween as a
+  lookup-table ease (or build a CSS `linear(...)` string from them). Sampling is the
+  whole point: a spring re-seeded from a current value is continuous, whereas a
+  cubic-bezier restarts and the photo visibly jumps when the reader changes direction.
+  (4) Re-seed on interruption: when the sign of the scroll velocity flips, or the target
+  progress jumps because content above changed height, start the spring from the value
+  and velocity the element currently has. In the studied DOM this is legible as scale
+  1.1231 on a wrapper while its inner image sits at 0.897318 - two nested targets
+  scrubbing at once, their scales multiplying. (5) Nest deliberately: an image inside a
+  wrapper can run 0.8 -> 1.3 while the wrapper runs 1 -> 1.4, which compounds and lets
+  one band travel further than another without changing either element's layout box. Cap
+  the composite so a phone-sized frame never blows a photo up past legibility. (6) Skip
+  off-screen groups: hold the last written value when the band is out of the viewport and
+  resume on re-entry (same discipline as scroll-visibility-render-gate). Measure geometry
+  once at layout time and again on resize only.
+  The same machinery drives anything by progress: translateY for a lagging column
+  (photo-column-lateral-parallax), an opacity or a clip inset for a wipe, a filter
+  strength. Keep the ranges small (.05 to .6 of scale, a few vw of travel) - larger
+  reads as a screensaver.
+knobs:
+  - name: targets
+    type: string
+    default: "the image elements of one band, plus their wrapper"
+    effect: which elements scrub; a band is usually 1 to 3 images and one group container
+  - name: from-scale
+    type: number
+    default: 0.8
+    range: [0.3, 1.2]
+    effect: the size a photo has when its band enters the window
+  - name: to-scale
+    type: number
+    default: 1.3
+    range: [0.8, 2]
+    effect: the size it reaches by the time the band leaves
+  - name: wrapper-scale
+    type: string
+    default: {from: 1, to: 1.4}
+    effect: a second scale run on the group container, multiplying with the images inside it
+  - name: composite-cap
+    type: number
+    default: 1.5
+    range: [1, 3]
+    effect: the ceiling on multiplied nested scale, so a band on a phone never scales into blur
+  - name: travel
+    type: enum
+    options: [full-traverse, entering-only, while-pinned]
+    default: full-traverse
+    effect: spread the scrub across the whole crossing, finish it as the band enters, or keep it running while a sticky hero sits still
+  - name: per-item-progress
+    type: bool
+    default: true
+    effect: measure each image separately (studied) so a group fans out, or share one progress so it moves as a slab
+  - name: item-offset
+    type: number
+    default: 0
+    range: [0, 40]
+    unit: percent
+    effect: shift each item's progress window past the group's, the cheap way to get a stagger
+  - name: spring-stiffness
+    type: number
+    default: 215
+    range: [40, 400]
+    effect: how eagerly the scale chases the scrub
+  - name: spring-damping
+    type: number
+    default: 100
+    range: [20, 300]
+    effect: how much the settle wobbles; damping near stiffness is nearly rigid
+  - name: overshoot
+    type: number
+    default: 0.06
+    range: [0, 0.35]
+    effect: how far past `to-scale` the spring is allowed to go before settling - this is the weight
+  - name: curve-samples
+    type: number
+    default: 40
+    range: [12, 120]
+    effect: how finely the spring is sampled into an ease table or a CSS linear() string
+  - name: fallback-ease
+    type: enum
+    options: ["cubic-bezier(.44,0,.56,1)", expo.out, lerp, linear]
+    default: "cubic-bezier(.44,0,.56,1)"
+    effect: the easing used when a sampled curve is not wanted, e.g. in a hand-written CSS version
+  - name: reseed-on-reversal
+    type: bool
+    default: true
+    effect: restart the spring from the element's current value and velocity when scroll direction flips
+  - name: scroll-source
+    type: enum
+    options: [published-eased-position, native-scrollY]
+    default: published-eased-position
+    effect: read the page's smoothed scroll value, or the raw scrollbar
+  - name: write-as
+    type: enum
+    options: [inline-transform, css-variable]
+    default: inline-transform
+    effect: write the transform directly, or publish --scrub-scale and let CSS compose it with the rest of the transform
+  - name: value-axis
+    type: enum
+    options: [scale, translateY, clip-inset, filter-strength]
+    default: scale
+    effect: what the scrub drives - the same maths, a different property
+  - name: offscreen-hold
+    type: bool
+    default: true
+    effect: freeze the last written value while the band is outside the viewport instead of recomputing it
+  - name: initial-state
+    type: enum
+    options: [from-value, computed-for-position]
+    default: computed-for-position
+    effect: on load, either start each band at `from-scale` or set it instantly to wherever it already is
+  - name: motion-blur
+    type: number
+    default: 0
+    range: [0, 6]
+    unit: px
+    effect: blur the image in proportion to scrub velocity, an optical touch that reads as speed
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    no scrub at all: every target sits at its `to-scale` (or at 1, if the band was designed
+    to be seen full-size), geometry unchanged. Keep the layout the scrub relies on, so
+    nothing reflows.
+  touch: >-
+    scrubbing works with touch flings, but a fast fling runs through the whole range in
+    under a second; raise spring-damping and shorten the travel (entering-only) so a phone
+    reader still sees the arrival.
+  no_webgl: unaffected - this is a rAF loop writing transforms to DOM elements
+seen_in: [heatbureau]
+related: [photo-column-lateral-parallax, smooth-scroll-lerp, scroll-visibility-render-gate, clip-path-wipe-reveal, inertia-drag-archive-grid]
+status: described

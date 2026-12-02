@@ -22,6 +22,28 @@ how: |
   mode. Keep the smoothing length short enough that a reader never feels left behind -
   0.08 to 0.14 - and disable it for anchor jumps and for drag interactions that already
   have their own inertia.
+  The eased value does not have to be the document's. On a page whose content lives in
+  its own scrollable box (a pinned bar and a sticky hero above a scrollport, so the
+  document itself is one screen tall and never scrolls), the same smoothing wraps a
+  wheel and touch emitter instead: it chases a target position for that box, and every
+  consumer - scrubs, marquees, gates - reads the box's position and the same velocity
+  output. Nothing else in the recipe changes, which is why the two features pair so
+  cleanly; see inner-scroller-chapters.
+  The eased value does not need a library. The second implementation studied here keeps
+  its own target and per frame runs `t = 1 - Math.exp(-k * 60 * dt); current += (target
+  - current) * t; window.scrollTo(current)` - exponential decay is already frame-rate
+  proof, so a smoothing library is a convenience, not a requirement. That version is
+  worth copying for three behaviours a library rarely gives you. It takes the wheel
+  event rather than listening to it (stopImmediatePropagation on trusted wheel events)
+  and re-dispatches a synthetic `scrollend` once the eased position settles, so code
+  waiting on that event still works. It measures the pinned chrome instead of trusting
+  a CSS constant - probe `document.elementsFromPoint` across a grid covering roughly
+  the top tenth of the window, take the deepest point the bar reaches, write it as
+  `scroll-padding-top`, and ease `#anchor` jumps through that value so a jump lands
+  below the bar. And it stands down instead of fighting the page: if html or body has
+  `overflow: hidden` or `clip`, if the viewport is under a set width, or if the user
+  agent is a phone, it removes itself before attaching anything, and it honours an
+  author-level escape-hatch attribute so one unusual page can scroll natively.
 knobs:
   - name: multiplier
     type: number
@@ -81,6 +103,66 @@ knobs:
     type: bool
     default: true
     effect: skip smoothing for in-page anchor links and route changes, which should be immediate
+  - name: smoothed-target
+    type: enum
+    options: [document, inner-scrollport, single-element]
+    default: document
+    effect: what the smoothing chases - the document, a scrollport box, or one oversized element - which is the difference between a tall page and a chaptered one
+  - name: input-emitter
+    type: enum
+    options: [native-wheel, wheel-plus-touch-emitter, programmatic]
+    default: native-wheel
+    effect: where the delta comes from; a wheel plus touch emitter is what lets a page whose document never scroll still feel smoothed
+  - name: boundary-snap-at-chapters
+    type: bool
+    default: false
+    effect: add snap points at chapter boundaries so the eased position settles on a screen rather than mid-handoff
+  - name: damping-constant
+    type: number
+    default: 0.12
+    range: [0.02, 0.6]
+    effect: the hand-written decay rate, t = 1 - exp(-k * 60 * dt); lower k is a longer, more distant chase
+  - name: library-free
+    type: bool
+    default: false
+    effect: run the whole loop yourself - rAF plus window.scrollTo - instead of pulling in a smoothing library
+  - name: wheel-capture
+    type: enum
+    options: [listen, take-and-replay, passive-observer-only]
+    default: listen
+    effect: taking the wheel event (stopImmediatePropagation on trusted wheel events) is what lets a page whose document scroll is programmatic stay in control
+  - name: synthetic-scrollend
+    type: bool
+    default: false
+    effect: re-dispatch a scrollend event when the eased position settles, so listeners on the modern event still fire
+  - name: chrome-probe
+    type: bool
+    default: false
+    effect: measure the pinned header instead of trusting a CSS number - probe document.elementsFromPoint over a grid at the top of the window and write the deepest reach as scroll-padding-top
+  - name: chrome-probe-band
+    type: number
+    default: 10
+    range: [4, 30]
+    unit: percent
+    effect: how much of the window's height that grid samples; it must cover the tallest pinned bar or sticky stage
+  - name: anchor-ease-through-chrome
+    type: bool
+    default: true
+    effect: route hash jumps through the eased position so they land below the pinned bar
+  - name: stand-down-below
+    type: number
+    default: 768
+    range: [320, 1200]
+    unit: px
+    effect: the width under which the smoothing removes itself; the studied build also stood down for phone user-agents
+  - name: stand-down-when-clipped
+    type: bool
+    default: true
+    effect: disable when html or body carries overflow hidden or clip, since those pages drive their own scroll
+  - name: escape-hatch
+    type: string
+    default: "a data attribute on the host element that turns smoothing off for that page"
+    effect: an author-level off switch, so one unusual page can scroll natively
 cost: light
 needs:
   - {lib: lenis, licence: MIT, use: install}
@@ -88,6 +170,6 @@ fallbacks:
   reduced_motion: pass the raw scroll position through with no easing (multiplier 1) and keep every scrub working, since other features read the position, not the smoothing
   touch: touch-enabled true keeps flings gentle; if it fights native inertia, set it false and the page still smooths wheel and keyboard scrolling
   no_webgl: unaffected - this is a rAF loop over a scroll value
-seen_in: [landonorris]
-related: [scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph]
+seen_in: [landonorris, newmix, heatbureau]
+related: [scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph, inner-scroller-chapters, photo-column-lateral-parallax, sticky-stage-slide-over, blob-reveal]
 status: described

@@ -1,0 +1,189 @@
+id: drag-mix-point-cloud
+name: Drag-mix point cloud
+category: 3d
+slots: [hero-visual, cursor]
+trigger: mouse
+what: >-
+  The hero is a cloud of a few thousand small points on a flat ground, and the pointer's
+  drag is what moves them. Hold the button down and sweep it through the cloud and the
+  points shear along the direction of travel into a stretched wedge, like ink dragged
+  through water; let go and the cloud eases itself back into whatever shape it was holding
+  - the site mark, a word, a loose blob. The visitor is not clicking a control, they are
+  mixing the hero with their own hand.
+how: |
+  Keep the render dumb and put the physics in JavaScript. One BufferGeometry holds a
+  Float32Array of positions plus a per-point alpha attribute; the material is the
+  library's ordinary points material with its shader chunks patched in place - inject the
+  extra attribute and varying and one colour-mix uniform, then rewrite the fragment
+  output so per-point alpha and one lerped colour are available. Patching the built-in
+  material (rather than writing a whole shader) keeps the point sprite, the round falloff
+  and any size logic the library already provides. Set point size to about 0.5 to 0.8
+  times the device pixel ratio clamped at 2, turn size attenuation off so points stay
+  legible at any depth, and turn depth writing off so the cloud never occludes itself.
+  Simulate on the CPU. Each particle keeps its home position (where the shape wants it)
+  plus a velocity. Bucket the particles into a coarse grid of cells (cell size about 1/10
+  of the canvas); each cell accumulates a pressure value from the pointer's own velocity
+  and from the particles inside it, so force is local and dense clumps push harder than
+  scattered ones - this is what makes a drag read as fluid rather than as a repulsor.
+  A mode table holds force functions - free drift, wind along a direction, a spiral
+  pull, a travelling wave, gather-into-a-line, a reveal that pushes points to their
+  targets, a slow breath, layered wind, and a combined default - and the frame sums the
+  weighted modes plus the pointer cell force into each particle's velocity. Damp the
+  pointer twice: a fast positional ease for where the force is applied and a slower ease
+  for how strong it is, which gives the drag visible inertia. Integrate with an
+  exponential lerp (1 - exp(-rate * dt) style) so the motion is identical at 30 and at
+  144 fps, and let particles at rest ease back to their home points so the shape
+  regenerates. Draw once per frame and park the loop whenever the hero is off screen
+  or a different chapter owns the screen.
+knobs:
+  - name: point-count
+    type: number
+    default: 4000
+    range: [400, 30000]
+    effect: how dense the cloud reads; the whole simulation is CPU-side, so cost scales with this number, not with the shader
+  - name: point-count-phone
+    type: number
+    default: 1200
+    range: [200, 4000]
+    effect: the budget used under the phone breakpoint, where a full desktop cloud eats the main thread
+  - name: point-size
+    type: number
+    default: 0.7
+    range: [0.3, 2.0]
+    unit: multiplier-on-devicePixelRatio
+    effect: dot size, multiplied by the device pixel ratio clamped at 2 so dots stay the same visual size on retina screens
+  - name: size-attenuation
+    type: bool
+    default: false
+    effect: off keeps every dot the same size regardless of depth, which is what makes the cloud read as print rather than as 3D
+  - name: point-colour
+    type: color
+    default: "#ffffff"
+    effect: the cloud colour on a dark ground; swap to a near-black cloud on a light chapter
+  - name: colour-mix-uniform
+    type: bool
+    default: true
+    effect: expose one 0-to-1 uniform that lerps the cloud between two colours, so the cloud can invert with the page in a single frame
+  - name: colour-mix-pair
+    type: color
+    default: ["#ffffff", "#000000"]
+    effect: the two ends the mix uniform lerps between (white cloud on black becoming black cloud on off-white)
+  - name: per-point-alpha
+    type: bool
+    default: true
+    effect: inject a per-point alpha attribute so dots can fade individually and the cloud can have soft edges and depth cues
+  - name: soft-edge
+    type: enum
+    options: [round-falloff, hard-square, ring]
+    default: round-falloff
+    effect: how each point sprite is drawn; a soft round dot reads as dust, a hard square dot reads as a printed halftone
+  - name: depth-write
+    type: bool
+    default: false
+    effect: off, so overlapping dots simply add up instead of hiding one another
+  - name: force-radius
+    type: number
+    default: 120
+    range: [30, 400]
+    unit: px
+    effect: how wide the pointer's influence is - a wide radius shears whole regions, a tight one lets you carve
+  - name: pointer-force
+    type: number
+    default: 1.0
+    range: [0, 4]
+    effect: how hard a drag pushes; above about 2 the cloud tears into ribbons
+  - name: grid-cell-size
+    type: number
+    default: 90
+    range: [20, 300]
+    unit: px
+    effect: the neighbour grid the pressure is accumulated in; small cells give crisp local eddies, large cells give one broad swell
+  - name: pressure-decay
+    type: number
+    default: 0.86
+    range: [0.5, 0.99]
+    effect: how long a drag keeps pushing after the pointer stops, which is the difference between paint and smoke
+  - name: friction
+    type: number
+    default: 0.82
+    range: [0.4, 0.98]
+    effect: how quickly particle velocity dies; low friction makes a long comet smear
+  - name: return-rate
+    type: number
+    default: 2.2
+    range: [0.2, 8]
+    effect: the exponential-lerp rate back to home shape; slow reads as a recovering liquid, fast snaps back like an elastic
+  - name: modes
+    type: enum
+    options: [combined, drift, wind, spiral, wave, wind-gather, wave-reveal, breath, layered-wind]
+    default: combined
+    effect: which force field drives the ambient motion when the pointer is idle - a named mode per feel, summed by weight
+  - name: mode-weights
+    type: string
+    default: "drift 0.35, breath 0.2, wind 0.15"
+    effect: a per-mode weight so idle motion can be tuned without touching code
+  - name: idle-motion
+    type: bool
+    default: true
+    effect: whether the cloud lives at all when nobody is dragging; off leaves it perfectly still until touched
+  - name: shape-source
+    type: string
+    default: sampled glyph or mark target positions (see glyph-cloud-morph-scrub) or a random blob
+    effect: what the cloud is holding - a wordmark, a word, a silhouette, or plain noise
+  - name: scatter-jitter
+    type: number
+    default: 0
+    range: [0, 40]
+    unit: px
+    effect: how far whole letters or whole clumps sit off their true positions, which keeps a type-shaped cloud from looking typeset
+  - name: drag-affordance
+    type: enum
+    options: [label-plus-icon, icon-only, none]
+    default: label-plus-icon
+    effect: a small chip near the cloud that says the drag is interactive (a two-word hint plus a handle icon); the studied page ships one and it is the only thing that tells visitors to drag
+  - name: affordance-text
+    type: string
+    default: two short words, verb plus object, e.g. "drag to mix"
+    effect: the hint's copy
+  - name: affordance-tone
+    type: color
+    default: the muted ink, one step above the ground
+    effect: the hint should be visible enough to find and quiet enough to leave the composition alone
+  - name: touch-drag
+    type: enum
+    options: [drag-anywhere, drag-on-hero-only, off]
+    default: drag-on-hero-only
+    effect: on touch the same force has to come from a finger drag rather than a hover, so restrict it to the hero area and leave the rest of the screen to scroll
+  - name: park-when-hidden
+    type: bool
+    default: true
+    effect: stop the simulation and the draw when the hero leaves the viewport; pair with scroll-visibility-render-gate
+  - name: frame-rate-cap
+    type: number
+    default: 60
+    range: [24, 120]
+    effect: run the loop at most this often, since the CPU cost is per particle and scrolling users are not watching the hero
+  - name: entrance
+    type: enum
+    options: [gather-from-noise, rise-from-baseline, fade-in, none]
+    default: gather-from-noise
+    effect: how the cloud arrives once its fonts and geometry are ready
+  - name: background-colour
+    type: color
+    default: "#000000"
+    effect: the ground the cloud sits on; keep it the page ground so the cloud has no visible box
+  - name: trail-alpha
+    type: number
+    default: 0
+    range: [0, 0.5]
+    effect: draw the previous frame at a low alpha instead of clearing, so fast drags leave a smear for free
+cost: medium
+needs:
+  - {lib: three.js, licence: "free (MIT)", use: install}
+fallbacks:
+  reduced_motion: keep the shape, drop the life - draw the cloud once in its final arrangement and let a click or a slow drift nudge it; never run force fields that the visitor cannot predict
+  touch: pointer force arrives from a finger drag on the hero only, with a larger radius and lower force so a palm never smears the whole cloud
+  no_webgl: draw the same point set to a 2D canvas (thousands of 1-to-2 px rects with globalAlpha is the honest cheap version) or show the mark as a still image with the drag affordance hidden
+seen_in: [newmix]
+related: [glyph-cloud-morph-scrub, shared-progress-colour-sync, pointer-fluid-wake-reveal, scroll-visibility-render-gate, cursor-image-trail]
+status: described

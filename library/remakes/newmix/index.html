@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>grindworks - a second cup</title>
+<meta name="description" content="A remake of a studied brand page from Jev Design library parts only: a
+  drag-mixable point-cloud mark, one chapter handoff that inverts the ground, and a printed column of
+  photographs. Our own copy, our own photographs, free fonts.">
+
+<!-- Free type standing in for the studied page's system-style grotesque: one tight neo-grotesque for
+     display, one humanist grotesque for running text, Noto for the non-latin locale codes. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500&display=swap">
+
+<!-- the kit, then every feature's own stylesheet, then the page's -->
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/pinned-corner-chrome/feature.css">
+<link rel="stylesheet" href="../../features/drag-mix-point-cloud/feature.css">
+<link rel="stylesheet" href="../../features/inner-scroller-chapters/feature.css">
+<link rel="stylesheet" href="../../features/photo-column-lateral-parallax/feature.css">
+<link rel="stylesheet" href="../../features/footer-loop-video/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+  <!-- chrome: one opaque bar pinned across the top (the feature builds it from its knobs) -->
+
+  <!-- stage: the sticky hero the visitor drags; the cloud is drawn by the feature, this layer is the copy -->
+  <p class="js-off-note">The interactive layer is a set of ES modules, and browsers only allow module
+    imports over http. Open this page through the library server (or any static server) to get the point-cloud
+    hero, the chapter handoffs and the gallery scrub - what you see here is the same layout and type without them.</p>
+
+  <section class="hero" data-chapter-hero>
+    <p class="hero-alt">the word brew drawn in a cloud of points</p>
+    <p class="hero-word" aria-hidden="true">brew</p>
+    <p class="hero-line">A second cup is a different coffee.</p>
+    
+  </section>
+
+  <!-- the inner scrollport: the document never scrolls, these screens page one by one -->
+  <div class="chapters" data-chapters-scroller>
+
+    <section class="chapter" data-chapter data-chapter-name="open">
+      <div data-chapter-stage>
+        <p class="eyebrow">open</p>
+      </div>
+    </section>
+
+    <section class="chapter editorial" data-chapter data-chapter-name="objects">
+      <div data-chapter-stage>
+        <div class="editorial">
+          <h1 class="chapter-heading">objects</h1>
+          <p class="lede">The bar opens at seven, and closes when the beans do. What is left over is a
+            cup, a card and a counter — and none of it new.</p>
+
+          <svg class="connector" viewBox="0 0 120 176" width="120" height="176" aria-hidden="true">
+            <path class="hairline" data-line-path d="M60 6 C60 54 60 118 60 170"></path>
+          </svg>
+
+          <div class="photo-column-lateral-parallax-track gallery-track">
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+            <figure class="gallery-item" data-gallery-item></figure>
+          </div>
+        </div>
+      </div>
+      <div class="ticker-band" data-chapter-name="ticker"></div>
+    </section>
+
+    <section class="chapter" data-chapter data-chapter-name="places">
+      <div data-chapter-stage>
+        <h1 class="chapter-heading crop">places</h1>
+        <ul class="link-list">
+          <li><a class="strip-link" href="#">North row 14 - offline bar</a></li>
+          <li><a class="strip-link" href="#">Studio lane 3 - roastery</a></li>
+          <li><a class="strip-link" href="#">Counter 9 - online shop</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter" data-chapter data-chapter-name="people">
+      <div data-chapter-stage>
+        <h1 class="chapter-heading crop">people</h1>
+        <figure class="plate" data-plate></figure>
+        <p class="running">Two hands do the whole thing: one grinds, one pours. Everything else in this
+          page is a photograph of one of those two moves.</p>
+        <ul class="link-list">
+          <li><a class="strip-link" href="#">Bar shifts</a></li>
+          <li><a class="strip-link" href="#">Wholesale list</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter foot" data-chapter data-chapter-name="now">
+      <div data-chapter-stage>
+        <p class="closing-mark">grindworks</p>
+        <p class="closing-line">Everything here is a second draft.</p>
+        <ul class="link-list">
+          <li><a class="strip-link" href="#">Catalogue</a></li>
+          <li><a class="strip-link" href="#">Projects</a></li>
+          <li><a class="strip-link" href="#">Stores</a></li>
+          <li><a class="strip-link" href="#">Contact</a></li>
+        </ul>
+      </div>
+    </section>
+
+  </div>
+
+
+  <!-- modules over http; over file:// the page degrades to its static layout instead of failing on CORS -->
+  <script>
+    if (location.protocol === "file:") {
+      document.documentElement.classList.add("js-off");
+    } else {
+      const s = document.createElement("script");
+      s.type = "module"; s.src = "site.js";
+      document.head.appendChild(s);
+    }
+  </script>
+</body>
+</html>

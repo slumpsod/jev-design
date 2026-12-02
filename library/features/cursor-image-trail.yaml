@@ -41,6 +41,16 @@ how: |
   has not moved. The halftone on the studied tiles is baked into their PNGs; here it
   is a printed-screen overlay on each tile (dot pattern + mix-blend-mode) so the same
   treatment can be a knob rather than an asset.
+  The studied instance hid the cursor for one layer only - a rule of cursor none on the
+  hero and on every descendant - so links and controls elsewhere on the page kept a real
+  pointer, and its 12 tiles were pre-dithered greyscale PNGs: the halftone lives inside
+  the pictures rather than in a shader or an overlay, which is why a 150 px tile stayed
+  cheap on a page this light. Its stamp interval was 24 px, deliberately shorter than the
+  tile itself, so the stamps overlap into one continuous ribbon of pictures rather than
+  a dotted line; a design that wants each picture legible should raise spacing above
+  tile-size instead. The pool was parked by resize and intersection observers whenever
+  the host layer left the viewport, with a 10 s backstop releasing any tile a stalled
+  tween had failed to expire.
 knobs:
   - name: images
     type: image-list
@@ -111,6 +121,30 @@ knobs:
     type: bool
     default: true
     effect: switch the native cursor off and draw the crosshair instead
+  - name: trail-region
+    type: enum
+    options: [whole-page, one-layer, layer-minus-chrome]
+    default: one-layer
+    effect: which part of the page hides the pointer and stamps tiles; the studied hero did this while the rest of the page kept a real cursor
+  - name: park-when-offscreen
+    type: bool
+    default: true
+    effect: resize and intersection observers hide the pool and stop the loop when the host layer leaves the viewport
+  - name: hard-cap
+    type: number
+    default: 10
+    range: [2, 60]
+    unit: seconds
+    effect: the backstop that releases a tile even if a stalled tween or a backgrounded tab left it alive
+  - name: z-climb
+    type: bool
+    default: true
+    effect: every stamp gets a higher stacking value than the last, so newer pictures always cross in front of older ones
+  - name: tile-assets
+    type: enum
+    options: [baked-grain-images, clean-images-plus-overlay, svg-shapes]
+    default: baked-grain-images
+    effect: whether the printed texture lives inside the pictures (studied, cheapest), as a CSS overlay on each tile, or as vector shapes with no photos at all
 needs:
   - {lib: gsap, licence: "free (Webflow)", use: install}
   - {lib: lenis, licence: MIT, use: install}
@@ -130,7 +164,7 @@ fallbacks:
     Unaffected - the whole effect is DOM `<img>` elements and GSAP tweens; there is no
     WebGL/WebGPU anywhere in the demo.
 seen_in: [heatbureau]
-related: [lookbook-hover-effects, glass-dom-magnifier, scattered-keepsake-cluster]
+related: [spider-silk-weaver, glass-dom-magnifier, scattered-keepsake-cluster, sticky-stage-slide-over]
 built_from:
   - {source: codrops-motion-trail, files: [js/image.js, js/demo1/imageTrail.js, js/trail.js], licence: MIT}
 assets:

@@ -1,0 +1,16 @@
+/* library/features/footer-loop-video/feature.css
+   The closing full-bleed plate: the clip (or its poster, breathing slowly when no clip is shipped) fills the
+   section, and the page writes its own wordmark and links over it as live type. */
+.footer-loop-video-frame { position: absolute; inset: 0; z-index: 0; display: grid;
+  background: var(--bleed, transparent); }
+.footer-loop-video-clip { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; }
+.footer-loop-video-poster { grid-area: 1 / 1; background: var(--poster, transparent) center / cover no-repeat; }
+.footer-loop-video-poster[data-breathe="on"] { animation: footer-loop-video-breathe var(--breathe-seconds, 18s)
+  cubic-bezier(.4, 0, .3, 1) infinite alternate; }
+@keyframes footer-loop-video-breathe {
+  from { transform: scale(1.02) translateY(0); }
+  to { transform: scale(1.12) translateY(-1.5%); }
+}
+.footer-loop-video-duotone .footer-loop-video-clip { filter: grayscale(1) contrast(1.08); }
+.footer-loop-video-duotone .footer-loop-video-poster { filter: grayscale(1) contrast(1.08); }
+@media (prefers-reduced-motion: reduce) { .footer-loop-video-poster[data-breathe="on"] { animation: none; } }

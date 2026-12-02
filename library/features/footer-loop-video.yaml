@@ -1,0 +1,156 @@
+id: footer-loop-video
+name: Footer loop video
+category: media
+slots: [footer, media]
+trigger: load
+what: >-
+  The page ends on a silent full-bleed video loop - a mark animating, a slow product
+  move, a texture turning - whose desktop and phone cuts are separate files chosen at
+  load, held by a poster frame until the file arrives. It can run forever, play once and
+  freeze, or play only while the pointer is on it, and it sits on the page's own ground
+  colour so the loop bleeds into the page instead of looking like an embedded player.
+how: |
+  A video element in the last section, width 100 percent, height 100dvh or a fixed
+  band, object-fit cover, and a poster set to the file's own first frame so the section
+  is never a black hole while the video downloads. Ship two cuts and let the browser
+  pick: two source elements with a min-width media query (the studied page carries
+  distinct desktop and mobile cuts of the same footer animation, plus separate clips
+  used inside chapters), which avoids a JavaScript choice and downloads the right one
+  on first paint. Keep the clip short (3 to 8 seconds) and small (about 1080p desktop
+  and 720p phone, encoded hard - a CRF near 28 for a quiet monochrome loop), because a
+  footer plays on every visit, not only on the pages people care about. Set muted,
+  playsinline and autoplay together or none of them: a muted inline autoplay is the only
+  combination phones accept, and an un-muted autoplay never runs at all. Loop modes:
+  infinite (the usual), once-and-hold (let it reach the end, then pin currentTime to
+  the last frame so no seam is visible), or play-on-hover (paused at frame 0 until
+  the pointer enters, which turns the footer into a control). Trim the loop by setting
+  currentTime to the in-point on playend rather than relying on an authored seamless
+  cut, and add a short cross-fade of opacity at the very start and end if the clip has
+  hard black ends. Match the ground: pick the dominant background colour of the clip's
+  first frame and set the section's background to it, so the loop has no visible edge
+  against the page; if the clip carries a lockup, place the lockup as real text or SVG
+  over the video rather than burning it in, so the type stays crisp and readable.
+  Pause the element when it leaves the viewport (IntersectionObserver) and in
+  reduced-motion builds, where the poster plus the real text lockup is the whole design.
+knobs:
+  - name: source-desktop
+    type: string
+    default: one mp4 or webm cut, about 1080p
+    effect: the file used from the tablet breakpoint up
+  - name: source-mobile
+    type: string
+    default: a separate re-cropped cut, about 720p
+    effect: the phone file, recomposed for the narrow frame rather than the desktop file cropped by object-fit
+  - name: poster
+    type: string
+    default: a webp of the clip's first frame, one per cut
+    effect: holds the section while the video downloads, and is the whole footer in reduced-motion builds
+  - name: placement
+    type: enum
+    options: [full-bleed-last-section, band-above-footer-rules, inset-card]
+    default: full-bleed-last-section
+    effect: whether the loop is the page's final ground, one band above the colophon, or a small framed player
+  - name: height
+    type: number
+    default: 100
+    range: [30, 100]
+    unit: percent-of-viewport
+    effect: how tall the loop is; a short band leaves room for a wordmark and links over it
+  - name: fit
+    type: enum
+    options: [cover, contain, none]
+    default: cover
+    effect: cover crops to fill, contain keeps the whole frame and shows the ground around it
+  - name: loop-mode
+    type: enum
+    options: [infinite, once-then-hold, hover-only, click-plays]
+    default: infinite
+    effect: infinite is calm furniture; once-then-hold turns it into an arrival gesture; hover and click make the footer a control
+  - name: autoplay
+    type: bool
+    default: true
+    effect: with muted plus playsinline, autoplay is what phones require; off leaves the poster plus a play control
+  - name: muted
+    type: bool
+    default: true
+    effect: footer loops are silent furniture; un-muting needs a visible control and a reason
+  - name: playsinline
+    type: bool
+    default: true
+    effect: without it phones open their own fullscreen player chrome over the design
+  - name: in-point
+    type: number
+    default: 0
+    range: [0, 10]
+    unit: seconds
+    effect: where the loop starts, so a bad first frame can be skipped without re-encoding
+  - name: out-point
+    type: number
+    default: 6
+    range: [1, 20]
+    unit: seconds
+    effect: where the loop ends; pinning currentTime here is more reliable than hoping the cut is seamless
+  - name: bleed-colour
+    type: color
+    default: sampled from the clip's first frame
+    effect: the section background set to the video's own ground so the loop has no visible rectangle
+  - name: end-fade
+    type: number
+    default: 0.3
+    range: [0, 1]
+    unit: seconds
+    effect: a short opacity fade at the loop's ends, hiding a seam in a monochrome page where any jump is obvious
+  - name: overlay-lockup
+    type: enum
+    options: [real-text, baked-in-file, none]
+    default: real-text
+    effect: a wordmark or closing line over the video as live type stays sharp and accessible; baked-in type softens with the compression
+  - name: duotone-filter
+    type: bool
+    default: false
+    effect: push the clip toward the page's two-tone palette with a CSS filter (grayscale plus contrast), for pages where colour lives only inside photographs
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: stop decoding when the section leaves the viewport, including when a chapter scroller hides it
+  - name: preload
+    type: enum
+    options: [none, metadata, auto]
+    default: metadata
+    effect: metadata grabs the poster and the dimensions cheaply; auto only for a page where the footer is the point
+  - name: data-budget
+    type: enum
+    options: [1080p, 720p, 540p]
+    default: 720p
+    effect: the encode size to ship when the footer is furniture rather than the hero; the studied page ships full-size footer loops and pays for it
+  - name: second-clips
+    type: string
+    default: zero to four further clips with their own cuts, used inside chapters
+    effect: the same feature serves mid-page clips (a brand story, a contact vignette) as long as each has its own poster and budget
+  - name: play-once-per-visit
+    type: bool
+    default: false
+    effect: for once-then-hold loops, remember the visit so a returning visitor lands on the held final frame
+  - name: captions
+    type: string
+    default: one sentence describing the loop for assistive tech, or decorative-hidden when it is pure texture
+    effect: motion that carries information needs text; motion that is texture should be hidden from assistive tech
+  - name: poster-breathe
+    type: bool
+    default: false
+    effect: with no clip shipped (or loop-mode poster-only), a slow scale-and-drift on the poster so the closing plate is not dead; the library's answer to "no video assets"
+  - name: poster-breathe-seconds
+    type: number
+    default: 18
+    range: [6, 60]
+    unit: seconds
+    effect: the length of one breath; long enough to read as furniture, not as an animation
+cost: medium
+needs: []
+fallbacks:
+  reduced_motion: show the poster with the live-type lockup and stop the element before it ever starts; if loop-mode is hover or click, that control becomes a plain link to the clip
+  touch: two cuts already cover phones; make sure tap targets for any play control are 44px and that playsinline plus muted are on, since a phone without them shows native player chrome
+  no_webgl: unaffected - this is a video element; the only risk is memory, so pause-offscreen and the data budget do the work
+seen_in: [newmix]
+related: [live-radio-player-card, intro-veil-collapse, pinned-corner-chrome, inner-scroller-chapters, low-power-capability-gate]
+status: described

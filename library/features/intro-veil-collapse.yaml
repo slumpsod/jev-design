@@ -30,6 +30,17 @@ how: |
   collapsed the same way. Same gate, same hold-then-collapse order: only the field
   colour, the mark and the edge bars change, so the accent plate can hand off into a
   page whose accent is used almost nowhere else.
+  The veil does not have to carry a label. The spare variant is the page's own ground
+  colour filling the viewport with nothing on it at all - the visitor is looking at the
+  finished background while the hero builds - and the whole page stays hidden (a scroller
+  held at visibility hidden, not opacity 0, so no hit area exists either) until the
+  entrance runs. Two gates belong together here: assets, and fonts. A hero whose geometry
+  is sampled from glyph outlines cannot build before the display face has loaded, or the
+  sampled arrangement lands wrong and is visibly re-cut, so hold on fonts-ready plus a
+  short deliberate delay (a few tens of milliseconds) to let layout settle, then run the
+  entrance. A flat hold is a design risk - a black screen with no signal reads as a broken
+  page if the wait is long - so keep the hold under about 1.5 seconds, or put one quiet
+  mark back on the plate.
 knobs:
   - name: veil-colour
     type: color
@@ -123,12 +134,41 @@ knobs:
     type: bool
     default: true
     effect: hold the veil until the hero scene reports ready rather than on a fixed timer, which is how a heavy WebGL page avoids collapsing early
+  - name: label-less-veil
+    type: bool
+    default: false
+    effect: the spare variant - the plate is the page ground with no mark and no line at all, just a held frame while the hero builds
+  - name: veil-is-page-ground
+    type: bool
+    default: false
+    effect: use the page background colour for the veil instead of a separate plate colour, so the veil has no edge and cannot be seen as a panel
+  - name: gate-on-fonts
+    type: bool
+    default: false
+    effect: also wait for the display face to finish loading, which a glyph-sampled hero requires before its geometry can be built correctly
+  - name: fonts-hold-delay
+    type: number
+    default: 50
+    range: [0, 400]
+    unit: ms
+    effect: a short deliberate pause after fonts resolve, so layout and font metrics have settled before the entrance measures anything
+  - name: hide-content-layer
+    type: enum
+    options: [visibility-hidden, opacity-zero, none]
+    default: visibility-hidden
+    effect: keep the not-yet-revealed content unclickable as well as invisible, which is what stops a hidden section taking taps
+  - name: max-hold
+    type: number
+    default: 1.5
+    range: [0.3, 6]
+    unit: seconds
+    effect: the longest the plate may hold before the page gives up and shows itself, so a slow connection never looks like a dead page
 cost: light
 needs: []
 fallbacks:
   reduced_motion: fade the veil out in about 200 ms with no size animation, or show the page rule only; the label can stay as a brief title card
   touch: unchanged, and prevent taps landing during the hold by keeping pointer-events none rather than adding a tap target
   no_webgl: unaffected - pure DOM and CSS, and it is the feature that hides a WebGL hero while it decodes
-seen_in: [laxspace, landonorris]
-related: [footer-rule-index-drawer, one-shot-glitch-pass]
+seen_in: [laxspace, landonorris, newmix]
+related: [footer-rule-index-drawer, one-shot-glitch-pass, glyph-cloud-morph-scrub, inner-scroller-chapters, scroll-visibility-render-gate]
 status: demo

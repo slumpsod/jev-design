@@ -1,0 +1,176 @@
+id: bracketed-label-columns
+name: Footer index of bracketed label columns
+category: navigation
+slots: [footer, nav]
+trigger: hover
+what: >-
+  The end of the page is a small printed index: three to five equal columns, each headed
+  by a bracketed micro-label (a word inside square brackets, dimmed) with two or four
+  plain links under it, and one row at the very bottom carrying a copyright statement at
+  one end and two short legal links at the other. Nothing moves; it reads like the colophon
+  of a print sheet, and the brackets do the grouping instead of rules or headings.
+how: |
+  A grid, a type pattern and a stacking rule. (1) The panel is a full-width band in the
+  page's own colour, with a tonal step above it (a 1 px hairline, or a mid-tone divider
+  band about 8 to 16 px tall) so the index separates from the last image without a card
+  around it. Inside, `display: grid; grid-template-columns: repeat(column-count, 1fr)`
+  with one gutter (about 24 to 32 px) and the outer inset matching the page margin, so
+  the columns align with the header and the hero above. (2) Each column: heading first
+  - the label wrapped in literal square brackets, one short word inside, set in the mono
+  face at 12 to 14 px, tracking about -0.02em, in the muted role (dimmed grey on a dark
+  page) so the bracket is the visual anchor and the colour hierarchy stays flat. Then
+  the links, stacked with a line gap of about 1.6 to 1.9, 12 to 16 px, ink at full
+  strength, uppercase or lowercase consistently; one short word each (or two, for a
+  place name). Keep the label and its links left-aligned on one axis; do not centre the
+  index. (3) Bottom row: a flex row, `justify-content: space-between`, below the columns
+  with a clear gap of about 24 to 40 px - a copyright line (a year range plus the studio
+  and a rights sentence) at one end, two legal links (terms, privacy) at the other, both
+  at 12 to 14 px in the muted role. (4) Interaction: each link gets a hover treatment
+  that is not a colour change alone (an underline that grows from 0 to full width, or a
+  tone step to ink), plus a visible focus ring - 2 px solid ink, 3 to 4 px offset -
+  and an invisible hit area padded to at least 32 px tall, since 13 px text is otherwise
+  a hard target on a phone. (5) One column may hold a small status dot or availability
+  mark next to its heading; treat it as a caption marker, not a decoration. (6) Responsive
+  in order: at tablet keep the grid but drop to two-by-two, and under about 640 px
+  stack the columns with the bracketed label on the same line as its first link, or
+  scroll the index horizontally rather than turning the page into a long list. The
+  panel is content, not chrome: it scrolls away with the document (see pinned-corner-chrome
+  for the parts that stay), and it never sits under a photo band's caption.
+knobs:
+  - name: columns
+    type: number
+    default: 4
+    range: [2, 6]
+    effect: how many index columns; each is a different kind of link (site, social, contact, place)
+  - name: labels
+    type: string
+    default: "one short lowercase word per column, drawn inside literal square brackets"
+    effect: the bracketed headings - the words inside the brackets are the whole navigation aid
+  - name: bracket-style
+    type: enum
+    options: [square, none, angle, quoted]
+    default: square
+    effect: literal [ ] characters in the text, so they stay in the type rhythm instead of becoming icons
+  - name: links-per-column
+    type: number
+    default: 3
+    range: [1, 5]
+    effect: the column's link list; keep them one or two words each
+  - name: link-labels
+    type: string
+    default: "site sections in column one, social handles in the next, then contact and location"
+    effect: what each column actually links to; the first column mirrors the header nav
+  - name: label-size
+    type: number
+    default: 13
+    range: [10, 18]
+    unit: px
+    effect: the bracketed heading is micro-type, deliberately below the links' colour weight
+  - name: link-size
+    type: number
+    default: 14
+    range: [11, 20]
+    unit: px
+    effect: body size for the index links
+  - name: label-tone
+    type: enum
+    options: [muted, ink, accent]
+    default: muted
+    effect: dimmed labels keep the links as the loudest thing in the panel
+  - name: link-case
+    type: enum
+    options: [uppercase, lowercase, literal]
+    default: uppercase
+    effect: the studied panel is uppercase with negative tracking; literal keeps a place name spelled as authored
+  - name: label-tracking
+    type: number
+    default: -0.02
+    range: [-0.08, 0.06]
+    unit: em
+    effect: negative tracking makes micro-labels read as printed matter
+  - name: line-gap
+    type: number
+    default: 1.8
+    range: [1.2, 2.6]
+    effect: leading inside a column; roomy leading is what stops the index looking like a paragraph
+  - name: gutter
+    type: number
+    default: 28
+    range: [12, 64]
+    unit: px
+    effect: the one horizontal gap between columns
+  - name: edge-inset
+    type: number
+    default: 24
+    range: [12, 64]
+    unit: px
+    effect: page margin the panel shares with the header and hero
+  - name: panel-top
+    type: enum
+    options: [none, hairline, tonal-band]
+    default: tonal-band
+    effect: a full-width mid-tone band (about 8 to 16 px) or a hairline separating the index from the section above
+  - name: divider-height
+    type: number
+    default: 12
+    range: [1, 40]
+    unit: px
+    effect: thickness of that divider band when used
+  - name: legal-row
+    type: bool
+    default: true
+    effect: the bottom row with a copyright statement at one end and legal links at the other
+  - name: copyright-text
+    type: string
+    default: "year range, studio name, rights sentence"
+    effect: the colophon line; keep it one line on desktop
+  - name: legal-links
+    type: string
+    default: "terms of service, privacy"
+    effect: the two short links at the far end of the row
+  - name: hover-treatment
+    type: enum
+    options: [underline-grow, tone-step, strike-through, none]
+    default: underline-grow
+    effect: what a hovered index link does; underline-grow reads as a link without changing colour
+  - name: hover-rule-thickness
+    type: number
+    default: 1
+    range: [1, 4]
+    unit: px
+    effect: thickness of the underline drawn on hover
+  - name: hit-area
+    type: number
+    default: 34
+    range: [24, 56]
+    unit: px
+    effect: invisible tap height around each 13 px link
+  - name: status-dot
+    type: bool
+    default: false
+    effect: a small dot marker beside one column's label (an availability or live-state cue)
+  - name: dot-size
+    type: number
+    default: 8
+    range: [4, 18]
+    unit: px
+    effect: the marker's size, and the minimum for a tappable dot
+  - name: phone-layout
+    type: enum
+    options: [stack, two-by-two, horizontal-scroll]
+    default: two-by-two
+    effect: what the index does under about 640 px
+  - name: panel-colour
+    type: enum
+    options: [page-bg, ink, accent-tint]
+    default: page-bg
+    effect: the panel is usually the page colour; an ink panel inverts the index into a solid block
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: nothing moves by design; the only animated part is an underline growing on hover, so replace it with a static underline or a tone step and keep the focus ring
+  touch: hit-area padding does the work; under 640 px stack the columns or scroll the index sideways rather than making the page taller
+  no_webgl: unaffected - text and a grid
+seen_in: [heatbureau]
+related: [pinned-corner-chrome, keycap-hint-legend, footer-rule-index-drawer, lowercase-nav-strip, strike-through-link-hover]
+status: described
