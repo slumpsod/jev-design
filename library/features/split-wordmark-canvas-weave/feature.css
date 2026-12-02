@@ -1,0 +1,28 @@
+/* split-wordmark-canvas-weave: two identical copies of one word; the .wcv-ghost spans are
+   exactly transparent holes in the lower layer so the metrics never move. Layer stack (from the
+   feature's `how`): content 1, hairline grid 2, cursor canvas 60, the front letters 65. */
+.wcv-frame {
+  position: absolute;
+  font-family: var(--wcv-family, inherit);
+  font-weight: var(--wcv-weight);
+  font-size: calc(var(--wcv-size) * var(--u));
+  line-height: calc(var(--wcv-lh) * var(--u));
+  letter-spacing: var(--wcv-track);
+  text-indent: var(--wcv-indent);
+  white-space: var(--wcv-nw, nowrap);
+  color: inherit;
+  z-index: 1;
+  pointer-events: none;
+}
+.wcv-frame .wcv-ghost { color: inherit; display: inline; }
+.wcv-frame .wcv-ghost.wcv-off { color: var(--wcv-ghost, transparent); }
+.wcv-over-wrap {
+  position: absolute; z-index: 66; pointer-events: none;
+  font-family: var(--wcv-family, inherit); font-weight: var(--wcv-weight);
+  font-size: calc(var(--wcv-size) * var(--u)); line-height: calc(var(--wcv-lh) * var(--u));
+  letter-spacing: var(--wcv-track); text-indent: var(--wcv-indent); white-space: var(--wcv-nw, nowrap);
+}
+.wcv-word { color: transparent; display: block; }
+.wcv-keep { color: transparent; }
+.wcv-keep.wcv-off { color: var(--wcv-ink); }
+@media (prefers-reduced-motion: no-preference) { .wcv-over-wrap { transition: none; } }

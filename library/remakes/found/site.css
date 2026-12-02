@@ -1,0 +1,91 @@
+/* keeps - remake of the studied "one-screen wordmark cabinet" composition (library/templates/
+one-screen-wordmark-cabinet.yaml). The page owns layout, palette and type; every effect is a library
+feature module mounted by site.js with knob values. All sizes are design units: calc(N * var(--u)),
+where --u comes from features/viewport-scale-frame (a 2000 x 1125 artboard). */
+
+:root {
+  --bg: #1129e2;          /* the one colour field */
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, .7);
+  --glass: rgba(255, 255, 255, .1);
+  --glass-raised: #293fe5;
+  --hairline: #5e6eeb;
+  --accent: #ff5a5a;      /* one accent, only on the LIVE dot */
+  --scrim: rgba(4, 6, 31, .6);
+  --font-display: "Manrope", "Public Sans", system-ui, sans-serif;
+  --font-body: "Public Sans", "Manrope", system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Script", cursive;
+  --font-hand-size: 1;
+}
+
+html, body { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  letter-spacing: -.02em; text-transform: lowercase; }
+::selection { background: var(--ink); color: var(--bg); }
+
+.stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
+
+/* ---------- layer stack (the studied page: content 1, grid 2, cursor canvas 60, pill 72, modal 95) ---- */
+.archive-grid { z-index: 2; opacity: .58; }
+.keepsake-cluster { z-index: 3; }
+.radio-card { z-index: 4; }
+.nav-strip { z-index: 5; }
+.pitch { z-index: 6; }
+.wcv-frame { z-index: 40; }              /* the word sits under the silk canvas, over the grid */
+.wcv-over-wrap { z-index: 66; }
+.spider-silk-weaver-canvas { z-index: 60; }
+.keycap-legend { z-index: 72; }
+.card-scrim { z-index: 90; }
+.object-card { z-index: 95; }
+.scroll-nudge { z-index: 6; }
+
+/* ---------- wordmark: centred on the artboard, pulled up 48 units ------------------------------ */
+.wcv-frame {
+  left: 50%;
+  top: 48.6%;                       /* the studied anchor: 547 of 1125 units */
+  /* the studied page pulled the box up 48 units inside that line; our display face sits lower in
+     the same line-height, so the page pulls it up more (a placement value, not a module change) */
+  transform: translate(-50%, calc(-190 * var(--u)));
+  color: var(--ink);
+  font-family: var(--font-display);
+}
+
+/* ---------- the pitch: two type blocks pinned lower-left, plain and readable ------------------ */
+.pitch { position: absolute; left: var(--u-edge, max(16px, 7vw)); right: var(--u-edge, max(16px, 7vw));
+  top: 0; bottom: 0; pointer-events: none; }
+.pitch-heading {
+  position: absolute; left: 0; top: 68.9dvh;
+  margin: 0; font-family: var(--font-display); font-weight: 500;
+  font-size: calc(80 * var(--u)); line-height: calc(80 * var(--u));
+  letter-spacing: -.1em; color: var(--ink); white-space: nowrap;
+}
+.pitch-line {
+  position: absolute; left: 0; top: 85.2dvh; margin: 0;
+  font-size: max(13px, calc(24 * var(--u))); letter-spacing: -.06em; color: var(--ink);
+  max-width: 34ch;
+  white-space: nowrap;
+}
+.pitch-w2 { display: inline-block; }
+
+.scroll-nudge {
+  position: absolute; left: 47.4vw; top: 77.2dvh; margin: 0;
+  font-size: calc(34 * var(--u)); color: var(--ink);
+  animation: nudge 2.6s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+@keyframes nudge { 0%, 100% { transform: translateY(-6%); } 50% { transform: translateY(8%); } }
+
+/* phone (portrait) and short windows: the composition restacks, the studied rules re-declared */
+@media (max-aspect-ratio: 1/1) {
+  .pitch-heading { top: 52dvh; font-size: calc(96 * var(--u)); }
+  .pitch-line { top: 66dvh; }
+  .scroll-nudge { display: none; }
+  .archive-grid { opacity: .34; }
+}
+@media (max-height: 560px) {
+  .pitch-heading { top: 30dvh; }
+  .pitch-line { top: 55dvh; }
+  .radio-card { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-nudge { animation: none; }
+}

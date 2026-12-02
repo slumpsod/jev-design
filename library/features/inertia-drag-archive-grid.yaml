@@ -46,7 +46,9 @@ knobs:
     default: 1.4
     range: [1, 2.5]
     unit: factor-of-viewport
-    effect: how far the grid hangs past the window; more oversize means slower apparent drift
+    effect: how far the grid hangs past the window; one number for both axes, or [x, y] for a
+      grid that hangs further one way than the other (the studied page was 133.3vw x 166.7dvh,
+      so [1.34, 1.67]); more oversize means slower apparent drift
   - name: hairline-colour
     type: color
     default: "#5e6eeb"
@@ -125,6 +127,14 @@ knobs:
     type: bool
     default: true
     effect: cells are role=button with an inset focus ring (outline-offset -6px style) so the grid is operable
+  - name: cells
+    type: image-list
+    default: [{folder, object, alt, caption, tag}]
+    effect: the archive pieces themselves; the module ships no copy of its own
+  - name: click-opens-card
+    type: bool
+    default: true
+    effect: a tap or Enter on a cell dispatches card-open for object-card-modal
 needs: []
 cost: medium
 fallbacks:

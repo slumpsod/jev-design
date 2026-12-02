@@ -158,6 +158,14 @@ knobs:
     effect: delay before the spider becomes reactive, so first paint is calm; the studied page
       sat at about 3 s, the default here is 0 because the effect should answer the first pointer
       move, and the load-time anchor lines already keep first paint calm
+  - name: intro-tie
+    type: enum
+    options: [farthest, nearest]
+    default: farthest
+    effect: which anchor the spider's own first lines tie to before any pointer input; "farthest"
+      throws a line across the page so a fresh load reads as a web (the demo default), while "nearest"
+      keeps the spider sitting over whatever it is already on - right for a composition whose whole
+      screen is one wordmark
 needs: []
 cost: medium
 fallbacks:

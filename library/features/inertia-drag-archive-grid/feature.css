@@ -1,0 +1,32 @@
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+/* inertia-drag-archive-grid: the lines are made the cheap way - 1px gap and padding with the
+   grid's own background as the hairline colour, every cell filled in the page colour. The only thing
+   that moves is --gx/--gy on the grid itself. */
+.archive-grid {
+  position: absolute; z-index: 2; display: grid;
+  transform: translate(var(--gx, 0px), var(--gy, 0px));
+  transition: transform var(--settle) var(--settle-ease);
+  will-change: transform;
+}
+.archive-dragging { transition: none; }
+.archive-cell { position: relative; overflow: hidden; background: var(--cell-fill); --p: 0;
+  transition: --p var(--settle) var(--settle-ease); }
+.cell-folder { position: absolute; inset: 0; opacity: var(--p);
+  background-size: cover; background-position: center; }
+.cell-object { position: absolute; inset: calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u));
+  opacity: calc(1 - var(--p)); transform: translateY(calc(var(--lift) * var(--u) * var(--p)))
+    rotate(calc(var(--reveal-rotate) * var(--p))) scale(calc(1 - var(--crossfade) * var(--p) * (1 - var(--scale-bump)))); }
+.cell-object img { width: 100%; height: 100%; object-fit: cover; }
+.cell-caption { position: absolute; left: calc(12 * var(--u)); bottom: calc(12 * var(--u)); z-index: 2;
+  font-size: max(11px, calc(14 * var(--u))); font-weight: 500; letter-spacing: -.06em;
+  background: var(--cell-fill); border-radius: 9px; padding: calc(3 * var(--u)) calc(7 * var(--u));
+  opacity: calc(1 - var(--p)); }
+.cell-tag { position: absolute; right: calc(12 * var(--u)); top: calc(12 * var(--u)); z-index: 2;
+  font-size: max(10px, calc(12 * var(--u))); letter-spacing: .04em; opacity: calc(1 - var(--p)); }
+.archive-cell:hover, .archive-cell:focus-visible { --p: 1; }
+.archive-cell:hover, .archive-cell:focus-visible { z-index: 3; }
+.archive-cell:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
+.archive-caption { position: absolute; z-index: 3; font-size: max(12px, calc(40 * var(--u))); font-weight: 500;
+  letter-spacing: -.08em; text-transform: lowercase; }
+.archive-decoy { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .archive-grid { transition: none; } }

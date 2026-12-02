@@ -1,0 +1,27 @@
+/* lowercase-nav-strip: one row pinned to the top inset of the page, sized in design units.
+   The studied header was 56 design units tall with a 40px floor, inset max(16px, 7vw). */
+.nav-strip {
+  position: absolute; left: var(--u-edge, max(16px, 7vw)); right: var(--u-edge, max(16px, 7vw));
+  top: calc(3.4 * var(--u, 1px)); z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u));
+  min-height: max(40px, calc(56 * var(--u))); text-transform: lowercase;
+}
+.brand { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); font-weight: 500;
+  font-size: calc(24 * var(--u)); letter-spacing: -.04em; text-decoration: none; color: inherit; }
+.brand svg { width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+.strip-nav { display: flex; gap: calc(var(--nav-gap) * var(--u)); flex: 0 1 auto; }
+.strip-link { position: relative; color: inherit; text-decoration: none; font-size: calc(var(--nav-size) * var(--u));
+  letter-spacing: var(--nav-track); padding: calc(6 * var(--u)) calc(2 * var(--u)); min-height: var(--nav-hit);
+  display: inline-flex; align-items: center; }
+.strip-link[data-current]::after { content: ""; position: absolute; left: calc(2 * var(--u)); right: calc(2 * var(--u));
+  height: var(--nav-strike); background: currentColor; top: 55%; }
+.strip-link[data-unbuilt] { opacity: .4; }
+.mode-radio { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)); }
+.mode-pill { font: inherit; color: inherit; text-transform: lowercase; background: transparent; border: 0;
+  padding: calc(5 * var(--u)) calc(10 * var(--u)); border-radius: 999px; opacity: .6; cursor: pointer;
+  letter-spacing: var(--nav-track); }
+.mode-pill[aria-pressed="true"] { background: var(--ink, #fff); color: var(--bg, #111); opacity: 1; }
+.strip-icon { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer;
+  width: var(--nav-hit); height: var(--nav-hit); display: inline-grid; place-items: center; }
+.strip-icon svg { width: calc(var(--nav-icon) * var(--u)); height: calc(var(--nav-icon) * var(--u)); min-width: 24px; min-height: 24px; }
+.nav-strip a:focus-visible, .mode-pill:focus-visible, .strip-icon:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }

@@ -21,8 +21,9 @@ brief `library/builds/{id}/brief.md`. Then build it:
   `library/builds/{id}/build.yaml` as the doc describes. Load the kit with `../../demo-kit/kit.js` and
   `../../demo-kit/kit.css` (paths are relative to the page). No knob panel on a real site: put the knob values in
   one CONFIG object at the top of the script instead.
-- For every feature the brief names, read its YAML in `library/features/` and its demo if one exists, and reuse
-  that code; for the rest, adapt the real code the brief points to in `workspace/vendor/` (keep licence comments).
+- For every feature the brief names, read its YAML in `library/features/`; if it has a `feature.js`, import it and
+  mount it with your knob values (never copy or bundle its code into the page: pages are served over http);
+  otherwise reuse its demo's code; for the rest, adapt the real code the brief points to in `workspace/vendor/` (keep licence comments).
 - Real photos via `photos()`, a font pairing via `fonts()`, GSAP + Lenis from `CDN`. Invent the copy for the brand;
   never a source site's name, copy or images.
 - Check it: `python tools/check_demo.py --page builds/{id}/index.html`, fix every error, look_at

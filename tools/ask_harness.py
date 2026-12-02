@@ -37,6 +37,13 @@ folder; put any scratch files (downloads, notes, test pages) under workspace/scr
 as a guess. Write your result to the file named above, in the format asked, and stop."""
 
 
+def _worker_env():
+    # Claude Code's own variables (AI_AGENT, CLAUDECODE...) leak into the worker otherwise, and a worker read them
+    # as "the model I am" (2026-12-01, found remake recipe said claude-code).
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("AI_AGENT", "CLAUDE"))}
+    return {**env, "PYTHONIOENCODING": "utf-8", "COLUMNS": "120"}
+
+
 def _processing(worker: str) -> bool:
     try:
         with urllib.request.urlopen(WORKERS[worker]["slots"] + "/slots", timeout=10) as r:
@@ -78,7 +85,7 @@ def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout
     t = time.time()
     with open(log, "w", encoding="utf-8") as f:
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT,
-                             env={**os.environ, "PYTHONIOENCODING": "utf-8", "COLUMNS": "120"},
+                             env=_worker_env(),
                              start_new_session=os.name != "nt")
         try:
             code = p.wait(timeout=timeout)

@@ -1,0 +1,12 @@
+/* spider-silk-weaver: one full-viewport 2d canvas above the content, below the headline's
+   upper letter layer and the hint pill. The page owns its own z-index; these are the stack
+   values the feature's `how` describes (content 1, grid 2, canvas 60, upper letter 65, pill 72). */
+.spider-silk-weaver-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 60;
+  pointer-events: none;
+}
+.spider-silk-weaver-reduced .spider-silk-weaver-canvas { display: none; }

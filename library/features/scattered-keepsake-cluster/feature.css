@@ -1,0 +1,39 @@
+/* scattered-keepsake-cluster: pieces placed by artboard coordinates, angles baked in by the
+   photographer on the studied page so `tilt` defaults to 0. --kw is in design units (calc(kw * var(--u))). */
+.keepsake-cluster { position: absolute; inset: 0; z-index: 3; pointer-events: auto; }
+.keepsake {
+  position: absolute;
+  left: var(--kx); top: var(--ky);
+  width: calc(var(--kw) * var(--u));
+  transform: translate(var(--kpx, 0px), var(--kpy, 0px)) rotate(var(--krot, 0deg));
+  transform-origin: 50% 40%;
+  margin: 0;
+}
+.keepsake img { width: 100%; height: auto; display: block; border-radius: 10px;
+  box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 20, .28); }
+.keepsake-card {
+  background: rgba(255, 255, 255, .1);
+  backdrop-filter: blur(9px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+  border-radius: 14px; padding: calc(18 * var(--u));
+}
+.keepsake-card .card-title { margin: 0 0 calc(6 * var(--u)); font-weight: 600;
+  font-size: var(--u-type-min); letter-spacing: -.04em; }
+.keepsake-card .card-body { margin: 0; font-size: var(--u-type-min); opacity: .78; letter-spacing: -.02em; }
+.keepsake-note {   /* the marker note sits ON the object, like a note written on it */
+  font-family: var(--font-hand, var(--hand, inherit));
+  color: var(--k-annotation, #101010);
+  position: absolute; left: 5%; right: 5%; bottom: 5%;
+  font-size: calc(30 * var(--u)); line-height: 1.1; margin: 0;
+  transform: rotate(-1.5deg); pointer-events: none;
+  text-shadow: 0 0 calc(10 * var(--u)) rgba(255, 255, 255, .45), 0 1px 2px rgba(0, 0, 0, .4);
+}
+.keepsake-card .keepsake-note {   /* a glass card cannot hold dark ink: its note is set in ink below */
+  position: static; display: block; color: var(--ink, #fff);
+  font-size: calc(24 * var(--u)); transform: none; margin-top: calc(8 * var(--u));
+}
+.keepsake-note.note-type { font-family: inherit; font-weight: 500; font-size: calc(20 * var(--u)); }
+.keepsake-note.note-off { display: none; }
+.keepsake-dark .keepsake-note { color: #fff; }
+.keepsake-dropped { display: none; }
+@media (prefers-reduced-motion: reduce) { .keepsake { transition: none; } }

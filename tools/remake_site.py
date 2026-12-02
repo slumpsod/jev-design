@@ -35,7 +35,9 @@ Its parts: the template in `library/templates/` whose `based_on` lists `{site}`,
    feature modules with knob values tuned to match the original, our own placeholder copy in the same lengths and
    rhythm, photos from the kit's `photos()` (pick by category/tags/tone to match the original's imagery), and
    free fonts close to the original's (kit `fonts()` pairs, or other Fontshare / Google Fonts links). One Lenis +
-   GSAP system for the page. Load the kit with `../../demo-kit/kit.js` and `../../demo-kit/kit.css`. No knob panel:
+   GSAP system for the page. Pages are served over http (the checker, the library server on :8770), so
+   import the feature modules (`import * as trail from "../../features/<id>/feature.js"`) and the kit; never copy
+   or bundle module code into the page (that forks the library: a fix to a feature must reach every page). Load the kit with `../../demo-kit/kit.js` and `../../demo-kit/kit.css`. No knob panel:
    one CONFIG object at the top of the script. Never the brand's name, copy, images, logo or code.
 3. Check it: `python tools/check_demo.py --page remakes/{site}/index.html`, fix every error. Then look_at your
    `workspace/demos/remakes__{site}__index/default_1_load.png` next to `workspace/probe/{site}/1_load.png`, and your
@@ -45,7 +47,7 @@ Its parts: the template in `library/templates/` whose `based_on` lists `{site}`,
 4. Write `library/remakes/{site}/recipe.yaml` in the doc's format: template, fonts, palette, every slot's feature
    with the knob values you used, assets, a `fidelity` verdict (match / close / missing + what differs) for every
    technique in the site entry, and `gaps`: what the library still lacks to remake it fully. Set `model:` to the
-   model you are. If you changed the template's or a feature's YAML (new knob, better `how`), say so under `notes:`.
+   model you are (the model name you run as, not a tool or environment variable). If you changed the template's or a feature's YAML (new knob, better `how`), say so under `notes:`.
 5. Run `python tools/library_index.py`.
 
 Aim to finish in about 60 minutes. Write only under library/remakes/{site}/ and library/features/."""
