@@ -65,15 +65,14 @@ knobs:
     effect: the hotspot set; the studied layer carries three named areas over one hero render
   - name: part-rects
     type: string
-    default: "x, y, w, h in percent of the render box, per part"
-    effect: where each invisible region sits; percentages survive a resized render, pixels do not
+    default: "x, y, w, h in percent of the picture, or an outline of points, per part"
+    effect: "where each part sits on the picture, mapped through its own crop"
   - name: part-tilt
     type: number
-    default: -4
+    default: 0
     range: [-25, 25]
-    unit: deg
-    effect: rotation of an individual hit rectangle so it follows a tilted object; the studied
-      page rotates one region by -4 deg
+    unit: "deg"
+    effect: "turn of a rectangular part"
   - name: glow-colours
     type: color
     default: ["#0be369", "#d17d00", "#63e3ff"]
@@ -89,9 +88,9 @@ knobs:
       part it describes
   - name: glow-falloff
     type: number
-    default: 0.55
-    range: [0.1, 0.95]
-    effect: where the gradient starts fading, low for a hard lamp, high for a soft bloom
+    default: 0.35
+    range: [0.05, 0.95]
+    effect: "how solid the lamp's centre is"
   - name: ramp-in
     type: number
     default: 0.18
@@ -111,24 +110,14 @@ knobs:
     effect: the fade curve on both ends of the tween
   - name: glow-blend
     type: enum
-    options: [normal, screen, plus-lighter, overlay]
-    default: screen
-    effect: how the disc sits over a dark render; screen keeps the print's shadows intact
-  - name: cursor-swap
-    type: bool
-    default: true
-    effect: replace the pointer's image while it is over a part; the studied page ships a cursor
-      library for exactly this
+    options: ["screen", "normal", "plus-lighter", "overlay", "color-dodge"]
+    default: "screen"
+    effect: "how the lamp sits on the art"
   - name: cursor-mode
     type: enum
-    options: [css-cursor-url, pointer-follow-div, none]
-    default: css-cursor-url
-    effect: how the swap is built; url() costs one small file per part and no frame loop, the
-      tracking div can scale and animate but needs its own rAF
-  - name: cursor-images
-    type: image-list
-    default: one small icon per part, 24 to 32 px, hotspot centred
-    effect: what the pointer becomes over each region
+    options: ["crosshair", "pointer", "pointer-follow-ring", "none"]
+    default: "crosshair"
+    effect: "what the pointer becomes over the art"
   - name: links
     type: string
     default: "one target per part - an in-page anchor, a project page or an external profile"
@@ -141,54 +130,75 @@ knobs:
     effect: invisible padding that makes each region tappable
   - name: focus-ring
     type: enum
-    options: [outline-glow, accent-ring, none]
-    default: accent-ring
-    effect: what a keyboard visitor sees; a ring is required, the glow alone is not a focus state
+    options: ["outline-glow", "accent-ring", "none"]
+    default: "outline-glow"
+    effect: "the keyboard focus mark"
   - name: hint-part
     type: enum
-    options: [none, first-part-lit, random-pulse]
-    default: none
-    effect: leave one disc faintly lit so a visitor learns the field exists before hovering it
+    options: ["none", "first-part-lit", "pulse-in-turn"]
+    default: "none"
+    effect: "how the page hints that the art is live"
   - name: tap-mode
     type: enum
-    options: [glow-then-navigate, glow-instant, ignore]
-    default: glow-then-navigate
-    effect: touch behaviour where hover does not exist
+    options: ["glow-then-navigate", "glow-instant"]
+    default: "glow-then-navigate"
+    effect: "what a first tap does on touch"
   - name: glow-hold
     type: bool
     default: false
     effect: keep a part lit after it is clicked or visited, so the page remembers where the
       visitor has been
-  - name: glow-off
-    type: bool
-    default: false
-    effect: run the whole field with no light at all, which is the drawn-object case where
-      the icon glyphs are already painted into the artwork; the regions, focus rings and
-      links all still work
   - name: affordance
     type: enum
-    options: [glow-disc, painted-into-art, hover-lift, none]
-    default: glow-disc
-    effect: how a visitor learns a region is clickable - a disc of light, art that already
-      draws the target, a small lift of the object, or nothing beyond the pointer and the
-      keyboard ring
-  - name: hover-lift
-    type: number
-    default: 0
-    range: [0, 24]
-    unit: px
-    effect: how far the whole illustration or object moves when one of its regions is entered;
-      only used when affordance is hover-lift or glow-off
-  - name: label-source
-    type: enum
-    options: [aria-label, visually-hidden-text, title-attribute]
-    default: aria-label
-    effect: where an invisible region gets its accessible name when the artwork cannot be
-      read by a screen reader
+    options: ["glow-disc", "spotlight", "outline", "none"]
+    default: "glow-disc"
+    effect: "a lamp, a lamp with the rest dimmed, a drawn outline, or nothing"
   - name: targets
     type: string
     default: [selector for the render frames that carry hotspot regions; the page marks them data-hotspots]
     effect: selector for the render frames that carry hotspot regions; the page marks them data-hotspots
+  - name: details
+    type: string
+    default: "one short line per part"
+    effect: "what the leader reads out under the part's name"
+  - name: part-radius
+    type: number
+    default: 50
+    range: [0, 50]
+    unit: "%"
+    effect: "corner of a rectangular part's mask"
+  - name: glow-strength
+    type: number
+    default: 0.9
+    range: [0, 1]
+    effect: "the lamp's peak"
+  - name: glow-follow
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "how far the lamp leans toward the pointer inside its part"
+  - name: dim-rest
+    type: number
+    default: 0.45
+    range: [0, 0.95]
+    effect: "how far spotlight dims everything else"
+  - name: label
+    type: enum
+    options: ["leader", "chip", "none"]
+    default: "leader"
+    effect: "how a part's name is read out"
+  - name: label-length
+    type: number
+    default: 70
+    range: [10, 260]
+    unit: "px"
+    effect: "length of the drawn leader"
+  - name: hint-seconds
+    type: number
+    default: 1.4
+    range: [0.4, 5]
+    unit: "s"
+    effect: "pace of the pulse"
 cost: light
 needs: []
 fallbacks:
@@ -200,4 +210,4 @@ fallbacks:
     variant needs a frame loop, and css-cursor-url avoids it entirely
 seen_in: [thibaut, rohith]
 related: [device-screen-loop, keycap-link-bank, dom-hover-uniform-bridge, notched-corner-card-grid, strike-through-link-hover, blend-difference-row-wipe, bloom-glow-backdrop, pinned-corner-chrome]
-status: described
+status: demo

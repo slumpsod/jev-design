@@ -1,148 +1,90 @@
 // library/features/render-hotspot-glow/feature.js
-// Our own hotspot layer, written from the overlay divs and paired opacity-0 gradient divs the probe read in
-// workspace/probe/thibaut/ (study only: no markup, classes, artwork or code is reused). Two elements per part,
-// exactly as the studied DOM ships it: a tracking region and its own separate glow.
+// The parts of a still render are live: each named region (a rect or a traced outline, in percent of the picture) lights
+// its own lamp on the art under the pointer, dims the rest, and reads out its name beside the object on a drawn leader.
+// Regions are real links or buttons, reachable by Tab and Arrow keys, mapped through the picture's own object-fit crop.
+// Our own layer, written from the overlay and glow pairs read in library/sources/sites/thibaut.yaml (study only).
 import { coarsePointer, reducedMotion } from "../../demo-kit/kit.js";
 
-const CURSOR = (colour) => "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'"
-  + "%3E%3Ccircle cx='14' cy='14' r='10.5' fill='none' stroke='%23" + colour.slice(1) + "' stroke-width='2'/%3E"
-  + "%3Cpath d='M14 4v20M4 14h20' stroke='%23" + colour.slice(1) + "' stroke-width='1.4'/%3E%3C/svg%3E\") 14 14, pointer";
-
 export const defaults = {
-  parts: ["first", "second", "third"],           // names after the objects they cover; also the accessible name
-  "part-rects": [[30, 55, 24, 26], [58, 52, 18, 22], [76, 60, 20, 24]],  // x, y, w, h in % of the render box
-  "part-tilt": -4,                             // deg, applied to the region that follows a tilted object
+  targets: "[data-hotspots]",        // the picture frames; each holds one <img>
+  parts: [],                         // names after the objects they cover
+  details: [],                       // one short line per part
+  "part-rects": [],                  // [x, y, w, h] (percent, x/y the centre) or an outline [[x,y], ...]
+  "part-radius": 50,                 // percent corner of a rect part's mask
+  "part-tilt": 0,
+  links: [],                         // one href per part; empty = a button that stays lit
   "glow-colours": ["#0be369", "#d17d00", "#63e3ff"],
-  "glow-size": 1.6,                            // the glow box relative to its region
-  "glow-falloff": 0.55,                        // where the gradient starts dying
-  "ramp-in": 0.18, "ramp-out": 0.4,            // seconds
-  "ramp-easing": "ease-out",                   // | expo-out | power2-inout | linear
-  "glow-blend": "screen",                      // | normal | plus-lighter | overlay
-  "cursor-swap": true,
-  "cursor-mode": "css-cursor-url",             // | pointer-follow-div | none
-  "cursor-images": [],                           // optional per-part icon instead of the generated mark
-  links: [],                                   // one target per part; empty = the region stays non-interactive
-  "min-hit-area": 36,                          // px floor on the region
-  "focus-ring": "accent-ring",                 // | outline-glow | none
-  "hint-part": "none",                       // | first-part-lit | random-pulse
-  "tap-mode": "glow-then-navigate",            // | glow-instant | ignore
-  "glow-hold": false,                          // the glow stays lit after the pointer leaves
-  targets: "[data-hotspots]",
+  "glow-size": 1.6, "glow-falloff": 0.35, "glow-strength": 0.9,
+  "glow-follow": 0.35,               // 0..1 how far the lamp leans toward the pointer inside its part
+  "ramp-in": 0.18, "ramp-out": 0.4, "ramp-easing": "ease-out", // | expo-out | power2-inout | linear
+  "glow-blend": "screen",            // | normal | plus-lighter | overlay | color-dodge
+  affordance: "glow-disc",           // | spotlight (dims the rest) | outline | none
+  "dim-rest": 0.45,                  // how far spotlight dims everything else
+  label: "leader",                   // | chip | none
+  "label-length": 70,                // px of the leader
+  "cursor-mode": "crosshair",        // | pointer | pointer-follow-ring | none
+  "min-hit-area": 36,
+  "focus-ring": "outline-glow",      // | accent-ring | none
+  "hint-part": "none",               // | first-part-lit | pulse-in-turn
+  "hint-seconds": 1.4,
+  "tap-mode": "glow-then-navigate",  // | glow-instant
+  "glow-hold": false,                // a part stays lit until another takes over
 };
-const EASE = { "ease-out": "cubic-bezier(.22,.68,.36,1)", "expo-out": "cubic-bezier(.16,1,.3,1)",
-               "power2-inout": "cubic-bezier(.46,.03,.52,.96)", "linear": "linear" };
+const EASE = { "ease-out": "cubic-bezier(.22,.68,.36,1)", "expo-out": "cubic-bezier(.16,1,.3,1)", "power2-inout": "cubic-bezier(.46,.03,.52,.96)", linear: "linear" };
+const NS = "http://www.w3.org/2000/svg"; let uid = 0;
 
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const frames = Array.from(root.matches(k.targets) ? [root, ...root.querySelectorAll(k.targets)]
-                                                    : root.querySelectorAll(k.targets));
-  let follow = null, raf = 0;
-  const made = [];
-
-  for (const frame of frames) {
-    const layer = document.createElement("div");
-    layer.className = "render-hotspot-glow-layer";
-    frame.append(layer);
-    k.parts.forEach((name, i) => {
-      const rect = (k["part-rects"] || [])[i] || [50, 50, 20, 20];
-      const colour = (k["glow-colours"] || [])[i % (k["glow-colours"] || []).length] || "#0be369";
-      const [x, y, w, h] = rect;
-      const host = (k.links || [])[i] ? document.createElement("a") : document.createElement("div");
-      if ((k.links || [])[i]) { host.href = k.links[i]; }
-      host.className = "render-hotspot-glow-part";
-      host.tabIndex = 0;
-      host.setAttribute("aria-label", name);
-      host.style.left = `${x - w / 2}%`; host.style.top = `${y - h / 2}%`;
-      host.style.width = `${w}%`; host.style.height = `${h}%`;
-      host.style.minWidth = `${k["min-hit-area"]}px`; host.style.minHeight = `${k["min-hit-area"]}px`;
-      host.style.transform = `rotate(${k["part-tilt"]}deg)`;
-      host.dataset.part = name;
-
-      const glow = document.createElement("div");
-      glow.className = "render-hotspot-glow-disc";
-      glow.style.setProperty("--glow-colour", colour);
-      glow.style.width = `${k["glow-size"] * 100}%`; glow.style.height = `${k["glow-size"] * 100}%`;
-      glow.style.setProperty("--falloff", `${Math.max(0.05, Math.min(0.95, k["glow-falloff"])) * 100}%`);
-      glow.style.mixBlendMode = k["glow-blend"];
-      glow.style.transitionDuration = `${k["ramp-in"]}s`;
-      glow.setAttribute("aria-hidden", "true");
-      host.append(glow);
-      host.style.setProperty("--ramp-in", `${k["ramp-in"]}s`);
-      host.style.setProperty("--ramp-out", `${k["ramp-out"]}s`);
-      host.style.setProperty("--ramp-ease", EASE[k["ramp-easing"]] || EASE["ease-out"]);
-      if (k["cursor-swap"]) {
-        if (k["cursor-mode"] === "css-cursor-url")
-          host.style.cursor = (k["cursor-images"] || [])[i] ? `url("${(k["cursor-images"])[i]}") 16 16, pointer` : CURSOR(colour);
-        else if (k["cursor-mode"] === "none") host.style.cursor = "pointer";
-      } else host.style.cursor = "pointer";
-      if (k["focus-ring"] === "accent-ring") host.dataset.focusRing = "accent";
-      else if (k["focus-ring"] === "outline-glow") host.dataset.focusRing = "glow";
-      else host.dataset.focusRing = "none";
-
-      let lit = false;
-      const light = (on) => {
-        lit = on;
-        glow.style.transitionDuration = `${on ? k["ramp-in"] : k["ramp-out"]}s`;
-        glow.style.transitionTimingFunction = EASE[k["ramp-easing"]] || EASE["ease-out"];
-        glow.style.opacity = on ? "1" : "0";
-      };
-      host.addEventListener("pointerenter", (e) => { if (coarsePointer && k["tap-mode"] === "ignore") return; light(true); });
-      host.addEventListener("pointerleave", () => { if (!k["glow-hold"] && !host.matches(":focus-visible")) light(false); });
-      host.addEventListener("focus", () => light(true));
-      host.addEventListener("blur", () => { if (!k["glow-hold"]) light(false); });
-      host.addEventListener("pointerdown", () => {
-        if (coarsePointer && k["tap-mode"] === "glow-then-navigate") light(true);
+  const k = { ...defaults, ...knobs }, host = root?.nodeType === 1 ? root : document.body;
+  const frames = [...(host.matches(k.targets) ? [host] : []), ...host.querySelectorAll(k.targets)];
+  let made = [], timers = [], ac = new AbortController(), ro = null;
+  const box = p => Array.isArray(p[0]) ? (() => { const xs = p.map(q => q[0]), ys = p.map(q => q[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys); return [(a + b) / 2, (c + d) / 2, b - a, d - c]; })() : p;
+  function build() {
+    clear(); ac = new AbortController(); const on = { signal: ac.signal };
+    ro = new ResizeObserver(() => made.forEach(place));
+    for (const frame of frames) {
+      if (getComputedStyle(frame).position === "static") frame.style.position = "relative";
+      const img = frame.querySelector("img"), layer = document.createElement("div"); layer.className = "render-hotspot-glow"; layer.dataset.mode = k.affordance;
+      layer.style.cssText = `--in:${k["ramp-in"]}s;--out:${k["ramp-out"]}s;--ease:${EASE[k["ramp-easing"]] || EASE["ease-out"]};--len:${k["label-length"]}px;--dim:${k["dim-rest"]}`;
+      const id = "rhg" + (++uid), svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "rhg-svg"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
+      svg.innerHTML = `<defs><mask id="${id}"><rect width="100" height="100" fill="#fff"/><g></g></mask></defs><rect class="rhg-dim" width="100" height="100" mask="url(#${id})"/>`; layer.append(svg);
+      const f = { frame, img, layer, svg, hole: svg.querySelector("g"), parts: [], lit: -1, ring: null };
+      if (k["cursor-mode"] === "pointer-follow-ring" && !coarsePointer) { f.ring = document.createElement("i"); f.ring.className = "rhg-ring"; layer.append(f.ring); }
+      k.parts.forEach((name, i) => {
+        const raw = k["part-rects"][i]; if (!raw) return; const poly = Array.isArray(raw[0]) ? raw : null, [x, y, w, h] = box(raw), colour = k["glow-colours"][i % Math.max(1, k["glow-colours"].length)] || "#0be369", href = k.links[i];
+        const glow = document.createElement("i"); glow.className = "rhg-glow"; glow.style.cssText = `--c:${colour};--fall:${k["glow-falloff"] * 60}%;--a:${k["glow-strength"]};mix-blend-mode:${k["glow-blend"]};left:${x}%;top:${y}%;width:${w * k["glow-size"]}%;height:${h * k["glow-size"]}%`;
+        const el = document.createElement(href ? "a" : "button"); if (href) el.href = href; else el.type = "button"; el.className = "rhg-part"; el.dataset.ring = k["focus-ring"]; el.dataset.cursor = k["cursor-mode"];
+        el.setAttribute("aria-label", k.details[i] ? `${name}: ${k.details[i]}` : name); el.style.cssText = `--c:${colour};left:${x}%;top:${y}%;width:${w}%;height:${h}%;min-width:${k["min-hit-area"]}px;min-height:${k["min-hit-area"]}px;rotate:${poly ? 0 : k["part-tilt"]}deg`;
+        if (!poly) el.style.borderRadius = k["part-radius"] + "%";
+        else el.style.clipPath = `polygon(${poly.map(p => `${(p[0] - x + w / 2) / w * 100}% ${(p[1] - y + h / 2) / h * 100}%`).join()})`;
+        const hole = document.createElementNS(NS, poly ? "polygon" : "ellipse"); if (poly) hole.setAttribute("points", poly.map(p => p.join()).join(" ")); else { hole.setAttribute("cx", x); hole.setAttribute("cy", y); hole.setAttribute("rx", w / 2); hole.setAttribute("ry", h / 2); } hole.setAttribute("fill", "#000"); hole.setAttribute("class", "rhg-hole"); f.hole.append(hole);
+        const line = document.createElementNS(NS, poly ? "polygon" : "ellipse"); for (const a of hole.attributes) if (a.name !== "class" && a.name !== "fill") line.setAttribute(a.name, a.value); line.setAttribute("class", "rhg-line"); line.style.stroke = colour; svg.append(line);
+        const side = x > 50 ? "right" : "left", lab = document.createElement("span"); lab.className = "rhg-label"; lab.dataset.kind = k.label; lab.dataset.side = side; lab.setAttribute("aria-hidden", "true"); lab.style.cssText = `--c:${colour};left:${side === "right" ? x + w / 2 : x - w / 2}%;top:${y}%`; lab.innerHTML = `<i></i><span><b></b><em></em></span>`; lab.querySelector("b").textContent = name; lab.querySelector("em").textContent = k.details[i] || "";
+        layer.append(glow, el); if (k.label !== "none") layer.append(lab);
+        const p = { el, glow, hole, line, lab, i }; f.parts.push(p);
+        el.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") light(f, p); }, on); el.addEventListener("pointerleave", () => { if (!k["glow-hold"] && !el.matches(":focus-visible")) light(f, null); }, on);
+        el.addEventListener("focus", () => { if (el.matches(":focus-visible")) light(f, p); }, on); el.addEventListener("blur", () => { if (!k["glow-hold"]) light(f, null); }, on);
+        el.addEventListener("pointermove", e => { const r = el.getBoundingClientRect(), q = k["glow-follow"]; glow.style.translate = `calc(-50% + ${((e.clientX - r.left) / r.width - .5) * r.width * q}px) calc(-50% + ${((e.clientY - r.top) / r.height - .5) * r.height * q}px)`; }, on);
+        el.addEventListener("click", e => { const was = f.lit === p.i; if (href && coarsePointer && k["tap-mode"] === "glow-then-navigate" && !was) e.preventDefault(); light(f, !href && was && e.detail ? null : p); }, on);
+        el.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); f.parts[(f.parts.indexOf(p) + d + f.parts.length) % f.parts.length].el.focus(); } if (e.key === "Escape") light(f, null); }, on);
       });
-      if (k["hint-part"] === "first-part-lit" && i === 0 && !reducedMotion) {
-        glow.style.opacity = "0.28";
-        host.addEventListener("pointerenter", () => { light(true); });
-      } else if (k["hint-part"] === "random-pulse" && i % 3 === 0 && !reducedMotion) {
-        glow.animate([{ opacity: 0 }, { opacity: 0.3 }, { opacity: 0 }],
-          { duration: 2600, delay: 400 + i * 700, iterations: 2, easing: "ease-in-out" });
-      }
-      if (k["cursor-mode"] === "pointer-follow-div") {                 // one shared marker div that tracks the pointer
-        if (!follow) {
-          follow = document.createElement("div");
-          follow.className = "render-hotspot-glow-cursor";
-          frame.append(follow);
-          let tx = 0, ty = 0;
-          const track = () => {
-            raf = requestAnimationFrame(track);
-            if (follow.dataset.on === "1") {
-              tx += (follow._x - tx) * 0.22; ty += (follow._y - ty) * 0.22;
-              follow.style.transform = `translate(${tx}px, ${ty}px)`;
-            }
-          };
-          track();
-        }
-        frame.addEventListener("pointermove", (e) => {
-          const r = frame.getBoundingClientRect();
-          follow._x = e.clientX - r.left; follow._y = e.clientY - r.top; follow.dataset.on = "1";
-        });
-        frame.addEventListener("pointerleave", () => { follow.dataset.on = "0"; follow.style.opacity = "0"; });
-      }
-      layer.append(host);
-      made.push({ frame, layer, host, glow, name, colour });
-    });
+      if (f.ring) { frame.addEventListener("pointermove", e => { const r = layer.getBoundingClientRect(); f.ring.style.translate = `${e.clientX - r.left}px ${e.clientY - r.top}px`; f.ring.style.opacity = 1; }, on); frame.addEventListener("pointerleave", () => { f.ring.style.opacity = 0; }, on); }
+      frame.append(layer); made.push(f); img?.addEventListener("load", () => place(f), on); ro.observe(frame); place(f);
+      if (k["hint-part"] === "first-part-lit" && f.parts[0]) light(f, f.parts[0]);
+      if (k["hint-part"] === "pulse-in-turn" && !reducedMotion) { let n = 0, done = false; frame.addEventListener("pointerenter", () => { done = true; }, on); timers.push(setInterval(() => { if (done || layer.matches(":focus-within")) return; light(f, f.parts[n++ % f.parts.length]); }, k["hint-seconds"] * 1000)); }
+    }
   }
-
+  function light(f, p) { f.lit = p ? p.i : -1; f.layer.classList.toggle("is-lit", !!p); for (const q of f.parts) for (const e of [q.el, q.glow, q.hole, q.line, q.lab]) e.classList.toggle("on", q === p); f.frame.dispatchEvent(new CustomEvent("hotspot:light", { bubbles: true, detail: { index: f.lit } })); }
+  function place(f) {                                              // the layer is laid over the picture as drawn, crop and all
+    const m = f.img; if (!m?.naturalWidth) return; const cs = getComputedStyle(m), w = m.offsetWidth, h = m.offsetHeight, nw = m.naturalWidth, nh = m.naturalHeight, pos = cs.objectPosition.split(" ").map(parseFloat);
+    const s = cs.objectFit === "cover" ? Math.max(w / nw, h / nh) : cs.objectFit === "contain" ? Math.min(w / nw, h / nh) : 0, iw = s ? nw * s : w, ih = s ? nh * s : h;
+    Object.assign(f.layer.style, { left: m.offsetLeft + (w - iw) * pos[0] / 100 + "px", top: m.offsetTop + (h - ih) * pos[1] / 100 + "px", width: iw + "px", height: ih + "px" });
+  }
+  function clear() { ac.abort(); ro?.disconnect(); timers.forEach(clearInterval); timers = []; made.forEach(f => f.layer.remove()); made = []; }
+  build();
   return {
-    parts: made,
-    update(next) {
-      Object.assign(k, next);
-      made.forEach((m, i) => {
-        const gs = (i % Math.max(1, (k["glow-colours"] || []).length));
-        m.glow.style.setProperty("--glow-colour", (k["glow-colours"] || [])[gs] || "#0be369");
-        m.glow.style.width = `${k["glow-size"] * 100}%`; m.glow.style.height = `${k["glow-size"] * 100}%`;
-        m.glow.style.setProperty("--falloff", `${Math.max(0.05, Math.min(0.95, k["glow-falloff"])) * 100}%`);
-        m.glow.style.mixBlendMode = k["glow-blend"];
-        m.host.style.setProperty("--ramp-in", `${k["ramp-in"]}s`);
-        m.host.style.setProperty("--ramp-out", `${k["ramp-out"]}s`);
-        m.host.style.setProperty("--ramp-ease", EASE[k["ramp-easing"]] || EASE["ease-out"]);
-        m.host.style.transform = `rotate(${k["part-tilt"]}deg)`;
-        m.host.style.minWidth = `${k["min-hit-area"]}px`; m.host.style.minHeight = `${k["min-hit-area"]}px`;
-      });
-    },
-    destroy() { cancelAnimationFrame(raf); made.forEach(m => m.layer.remove()); },
+    get frames() { return made; },
+    light(i, frame = 0) { const f = made[frame]; if (f) light(f, f.parts.find(p => p.i === i) || null); },
+    update(next = {}) { Object.assign(k, next); const lit = made.map(f => f.lit); build(); made.forEach((f, j) => { const p = f.parts.find(q => q.i === lit[j]); if (p) light(f, p); }); },
+    destroy: clear,
   };
 }

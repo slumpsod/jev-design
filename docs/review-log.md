@@ -71,6 +71,7 @@ The v1 demos (spider, row wipe, crosshair, footer drawer, strike-through) are be
 | 2026-12-02 | bloom-glow-backdrop | rebuilt: eased falloff, grain only inside the light, replay, breathe, lean; demo Second Evening | quality-pass |
 | 2026-12-02 | italic-tail-headline | rebuilt: masked lines, tail arrives last, lean on hover, every knob live; demo The Slow Lunch | quality-pass |
 | 2026-12-02 | perspective-lift-appear | rebuilt: real tilt and depth, replay, scrub, honest observer boxes; demo Paper Round | quality-pass |
+| 2026-12-02 | render-hotspot-glow | rebuilt: traced outlines, spotlight, leaders, crop-aware, arrow keys; demo Owner's Manual | quality-pass |
 | feature `spider-silk-weaver` demo | Strata | pass | Spider drawn in code, multi-stroke silk ties to words and cards, 24 knobs all visibly change it, all checker runs clean. Its bottom caption overlapped the kit label (kit label moved to the top). Hit the 40-min limit after writing. |
 | split of `found` (template + 11 features) | Strata | pass | Thorough; knobs concrete with ranges; honest about guesses. `viewport-scale-frame` had no slot: added a `system` slot to the format. html2canvas added to tools.yaml. |
 | site entry `found` | Strata | pass | Every claim checked against the page (iframe to /found.html, three r160, base64+gzip libs, --u scale, anchors, #1129e2). |
