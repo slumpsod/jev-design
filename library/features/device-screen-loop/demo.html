@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>device-screen-loop: Night Desk, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); --l: #f2ebdf; }
+html, body { height: auto; background: #0c0f10; color: var(--l); }
+body { font: 400 clamp(16px, 1.15vw, 19px)/1.45 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+.band { position: relative; min-height: 100svh; overflow: clip; }
+.set { position: absolute; inset: 0; } .set img:not(.device-screen-loop-poster) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; display: block; }
+.txt { position: absolute; inset: var(--in); z-index: 3; pointer-events: none; display: grid; grid-template-rows: auto 1fr auto; }
+.bar { display: flex; justify-content: space-between; gap: 20px; }
+h1, h2 { font: 600 clamp(54px, 10.6vw, 220px)/.82 var(--font-display); letter-spacing: -.045em; margin: 0; grid-row: 3; }
+h2 { font-size: clamp(48px, 8.2vw, 170px); } .side { justify-self: end; max-width: 25ch; align-self: center; grid-row: 2; margin: 0; }
+.two { color: #231d16; } .three { color: #ffe3c2; } .three .side { justify-self: start; align-self: end; grid-row: 2; } .three h2 { text-align: right; } .two .side { justify-self: start; }
+.two h2 { align-self: end; max-width: 5ch; }
+@media (max-width: 899px) { .set img:not(.device-screen-loop-poster) { object-position: var(--mx, 42%) 40%; } .side { align-self: end !important; padding-bottom: 20px; justify-self: start; } h1 { font-size: 19vw; } h2 { font-size: 16vw; } .three h2 { text-align: left; } }
+</style>
+</head>
+<body>
+<section class="band one" style="--mx:24%"><div class="set" data-dsl></div><div class="txt"><div class="bar"><span>Night Desk</span><span>Shortwave monitoring, 22:00 to 06:00</span></div><p class="side">Someone has to watch the trace. From ten until six, that is us, and the kettle.</p><h1>Still<br>awake</h1></div></section>
+<section class="band two" style="--mx:42%"><div class="set" data-dsl></div><div class="txt"><p class="side">Harbour four reports every eight seconds. The level comes in, goes out, and nobody in town has to know the number.</p><h2>Tide’s<br>up</h2></div></section>
+<section class="band three" style="--mx:40%"><div class="set" data-dsl></div><div class="txt"><p class="side">The log writes itself. We only correct the spelling.</p><h2>Read it back</h2></div></section>
+<script type="module">
+import { knobs, fonts, ready, asset, clips } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const stills = await (await fetch(asset("stills/manifest.json"))).json(), st = ["tv_wood", "tv_box", "laptop_beige"].map(i => stills.find(s => s.id === i));
+const alts = ["A wooden television on a dark ground", "A grey box television", "A beige laptop from the nineties"];
+document.querySelectorAll("[data-dsl]").forEach((f, i) => { const im = new Image(); im.src = asset(st[i].file); im.alt = alts[i]; f.append(im); });
+const cl = await clips({ ids: ["screen_scope", "screen_tide", "screen_roll"] });
+const K = knobs("Device screen loop", {
+  "aperture-inset": { value: 0, min: 0, max: 16, step: 0.5, unit: "%" }, "corner-radius": { value: 4, min: 0, max: 40, step: 0.5, unit: "%" }, "fit": { value: "cover", options: ["cover", "contain", "fill"] },
+  "playback-rate": { value: 1, min: 0.25, max: 2, step: 0.05, unit: "x" }, "brightness": { value: 1.1, min: 0.2, max: 2, step: 0.05 }, "clip-blend": { value: "screen", options: ["normal", "screen", "plus-lighter"] },
+  "screen-tint": { value: "#0be369", type: "color" }, "tint-blend": { value: "screen", options: ["screen", "overlay", "multiply", "normal", "plus-lighter"] }, "tint-alpha": { value: 0, min: 0, max: 0.6, step: 0.01 },
+  "scanlines": { value: "horizontal-lines", options: ["none", "horizontal-lines", "dot-matrix", "crt-grid"] }, "scanline-size": { value: 3, min: 1, max: 12, step: 0.5, unit: "px" }, "scanline-strength": { value: 0.35, min: 0, max: 1, step: 0.01 }, "vignette": { value: 0.45, min: 0, max: 1, step: 0.01 },
+  "glow-spill": { value: true }, "glow-colour": { value: "from-clip", options: ["from-clip", "screen-tint"] }, "glow-strength": { value: 0.45, min: 0, max: 1, step: 0.01 }, "glow-size": { value: 2.1, min: 1, max: 4, step: 0.05 },
+  "power-on": { value: "crt", options: ["crt", "fade", "none"] }, "power-seconds": { value: 0.7, min: 0.1, max: 2, step: 0.05, unit: "s" }, "click-to-play": { value: false }, "pause-offscreen": { value: true }, "request-mode": { value: "in-view-src", options: ["in-view-src", "preload-metadata", "eager"] },
+}, (v) => screens.update(v));
+const screens = await mount(document.body, { ...K.values, aperture: st.map(s => s.screen), clips: cl.map(c => ({ mp4: c.mp4 })), poster: cl.map(c => c.poster) });
+window.demo = screens;
+ready();
+</script>
+</body>
+</html>

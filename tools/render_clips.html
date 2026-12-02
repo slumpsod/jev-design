@@ -28,6 +28,7 @@ async function turntable(s) {
     if (s.mode === "ground") {
       const gr = o.createRadialGradient(s.w * (.5 + (s.shiftX ?? 0)), s.h * .45, 0, s.w * (.5 + (s.shiftX ?? 0)), s.h * .45, Math.max(s.w, s.h) * .7);
       gr.addColorStop(0, s.ground2); gr.addColorStop(1, s.ground); o.fillStyle = gr; o.fillRect(0, 0, s.w, s.h); o.drawImage(gl, 0, 0);
+    if (s.patch) { o.fillStyle = "#101214"; o.beginPath(); s.patch.forEach(([x, y], i) => i ? o.lineTo(x, y) : o.moveTo(x, y)); o.fill(); }   // a maker's plate painted out
     } else if (s.mode === "flat") { o.fillStyle = s.ground; o.fillRect(0, 0, s.w, s.h); o.drawImage(gl, 0, 0); }
     else if (s.mode === "stacked") {            // colour half: the object over its own blurred self, so edges never pull in black
       o.globalCompositeOperation = "source-over"; o.fillStyle = "#000"; o.fillRect(0, 0, s.w, s.h * 2);

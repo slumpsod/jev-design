@@ -41,6 +41,18 @@ CLIPS = {
     "screen_roll":  (dict(screen="roll", w=640, h=480), 9, 24, ["screen", "type"], "Rolling type"),
 }
 
+# stills of objects with a screen; the screen's four corners (percent of the picture, tl tr br bl) are read off the render
+D = dict(mode="ground", w=1600, h=1200, fov=20)
+STILLS = {
+    "tv_wood": (dict(D, model=M + "Television_01/Television_01_1k.gltf", hdri=STUDIO, ground="#0c0f10", ground2="#20292b", env=.35, key=2.4, keyColour="#cfe9ff", rim=3, rimColour="#ff7a3a", patch=[[884, 349], [1048, 352], [1048, 392], [884, 388]], yaw=-.42, dist=4.2, camY=.5), ["television", "wood", "crt"]),
+    "tv_box": (dict(D, model=M + "television_02/television_02_1k.gltf", hdri=STUDIO, ground="#b9ad97", ground2="#ded5c4", env=.9, key=1.6, keyColour="#fff2dc", rim=1, yaw=.34, dist=4.2, camY=.35), ["television", "crt"]),
+    "laptop_beige": (dict(D, model=M + "classic_laptop/classic_laptop_1k.gltf", hdri=WARM, ground="#3b1710", ground2="#7d2d1b", env=.7, key=2, keyColour="#ffe3c2", rim=2, rimColour="#ff9a5a", yaw=.3, dist=4.3, camY=1.1), ["laptop", "computer"]),
+}
+
+SCREENS = {"tv_wood": [[23.25, 31.5], [53.0, 32.33], [52.94, 66.33], [23.62, 63.33]],
+           "tv_box": [[36.75, 22.33], [75.38, 22.67], [75.19, 62.67], [36.75, 64.17]],
+           "laptop_beige": [[30.31, 24.42], [60.62, 22.58], [60.38, 54.92], [30.94, 58.17]]}
+
 
 def serve():
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
@@ -92,6 +104,25 @@ async def one(browser, cid):
                 source=spec.get("model", "drawn in tools/render_clips.html").replace("/library/", ""))
 
 
+async def still(browser, sid):
+    spec, tags = STILLS[sid]
+    page = await browser.new_page()
+    page.on("pageerror", lambda e: print("  page:", e))
+    await page.goto(f"http://127.0.0.1:{PORT}/tools/render_clips.html")
+    await page.wait_for_function("window.isReady === true")
+    await page.evaluate("s => window.setup(s)", spec)
+    url = await page.evaluate("window.shot(0, true)")
+    out = OUT.parent / "stills"
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as td:
+        f = Path(td) / "a.png"
+        f.write_bytes(base64.b64decode(url.split(",", 1)[1]))
+        ff("-i", f, "-quality", 88, out / f"{sid}.webp")
+    await page.close()
+    print("still", sid)
+    return dict(id=sid, file=f"stills/{sid}.webp", w=spec["w"], h=spec["h"], tags=tags, licence="CC0 (our render)", screen=SCREENS[sid], source=spec["model"].replace("/library/", ""))
+
+
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only")
@@ -101,7 +132,13 @@ async def main():
     have = {c["id"]: c for c in json.loads(man.read_text(encoding="utf-8"))} if man.exists() else {}
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
-        for cid in ([a.only] if a.only else CLIPS):
+        sman = OUT.parent / "stills/manifest.json"
+        shave = {c["id"]: c for c in json.loads(sman.read_text(encoding="utf-8"))} if sman.exists() else {}
+        for sid in ([a.only] if a.only in STILLS else [] if a.only else STILLS):
+            shave[sid] = {**shave.get(sid, {}), **await still(b, sid)}
+        if shave:
+            sman.write_text(json.dumps([shave[c] for c in STILLS if c in shave], indent=1) + chr(10), encoding="utf-8")
+        for cid in ([] if a.only in STILLS else [a.only] if a.only else CLIPS):
             have[cid] = await one(b, cid)
         await b.close()
     man.write_text(json.dumps([have[c] for c in CLIPS if c in have], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
