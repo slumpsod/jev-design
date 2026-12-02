@@ -1,6 +1,6 @@
 """Have a harness worker remake a studied site from library parts only, and judge how close it got.
 
-  python tools/remake_site.py <site> [--worker strata] [--timeout 4200]
+  python tools/remake_site.py <site> [--worker strata] [--timeout 5400]
 
 Reads the site entry, its template and features, and the probe screenshots; writes library/remakes/<site>/
 (index.html + recipe.yaml) and the feature modules it needs (library/features/<id>/feature.js). The remake is the
@@ -50,21 +50,28 @@ Its parts: the template in `library/templates/` whose `based_on` lists `{site}`,
    model you are (the model name you run as, not a tool or environment variable). If you changed the template's or a feature's YAML (new knob, better `how`), say so under `notes:`.
 5. Run `python tools/library_index.py`.
 
-Aim to finish in about 60 minutes. Write only under library/remakes/{site}/ and library/features/."""
+Write a first recipe.yaml as soon as the page loads clean, then refine it: a run cut off without one is wasted.
+Aim to finish in about 75 minutes. Write only under library/remakes/{site}/ and library/features/."""
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("site")
     ap.add_argument("--worker", choices=list(WORKERS), default="strata")
-    ap.add_argument("--timeout", type=int, default=4200)
+    ap.add_argument("--timeout", type=int, default=5400)
     a = ap.parse_args()
     if not (ROOT / f"library/sources/sites/{a.site}.yaml").exists():
         sys.exit(f"no site entry library/sources/sites/{a.site}.yaml")
-    code, secs = run(JOB.format(site=a.site), ROOT / f"workspace/logs/remakes/{a.site}.{a.worker}.log",
+    job = JOB.format(site=a.site)
+    notes = ROOT / f"docs/redo/{a.site}.md"                # the reviewer's notes on an earlier try
+    if notes.exists():
+        job += "\n\nReviewer's notes on the last try (they outrank the general steps above):\n" + notes.read_text(encoding="utf-8")
+    code, secs = run(job, ROOT / f"workspace/logs/remakes/{a.site}.{a.worker}.log",
                      timeout=a.timeout, worker=a.worker)
     ok = (ROOT / f"library/remakes/{a.site}/index.html").exists()
-    print(f"{a.site}: exit {code}, {secs:.0f}s, {'remake written' if ok else 'NO REMAKE'}", flush=True)
+    recipe = (ROOT / f"library/remakes/{a.site}/recipe.yaml").exists()
+    print(f"{a.site}: exit {code}, {secs:.0f}s, {'remake written' if ok else 'NO REMAKE'}"
+          f"{'' if recipe else ' (no recipe)'}", flush=True)
     return ok
 
 

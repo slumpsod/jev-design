@@ -1,0 +1,355 @@
+site: rohith
+template: framed-scene-ticker-works-list
+model: qwen3.8-flash-next-coder-iq1_m
+built: 2026-12-02
+stands_in_for: "a one-page portfolio seen through a wall aperture (rohithmanikkoth.framer.website)"
+
+fonts:
+  display: "Pixelify Sans (Google Fonts, 400)"
+  display_for: "Nothing Font (5x7) Regular"
+  body: "Montserrat (Google Fonts, 400/500/700)"
+  body_for: "Metropolis Bold and its regular text face"
+  note: >-
+    the dot-matrix face carries the running ticker line, the section label and the nav links, as the
+    studied page puts its bitmap face on the running line and the small chrome; one geometric grotesque
+    is taken through three weights for card titles and copy.
+
+palette:
+  bg: "#050505"
+  ink: "#e3e3e3"
+  muted: "#ababab"
+  accent: "#d62222"
+  frame: "#d5cebc"
+  wall: "#45444c"
+  wall_measured: "#4d4b4e"
+  brick: ["#1e1d22", "#383641", "#2a2930"]
+  art: ["#cfc7b6", "#7b8060", "#5a6d84", "#9c5148", "#bd9a3c", "#3fa394", "#e8e1d2"]
+  wash: ["#e04c5b", "#32ad38", "#ffffff"]
+
+assets:
+  scene: >-
+    our own SVG layer pack: 12 transparent layers authored on one 4608x2160 canvas (3.2 x 2.4 the
+    aperture box), handed to the module as data-URI SVG. No photography in the hero: the studied hero
+    is drawn, not photographed.
+  photos:
+    - "kit photos(): category texture, tags [brick, wall], tone mid, seed 3, 900x700"
+    - "kit photos(): category city, tone mid, seed 5, 900x700"
+    - "kit photos(): category interior, tone dark, seed 2, 900x700"
+  photos_note: >-
+    each card shows the same photograph twice, re-cropped for its loud state. That is the studied
+    technique (one component, two authored states) and the honest way a remake gets two states from
+    licensed photography without using the brand's artwork.
+  models: []
+  hdri: null
+
+features:
+  - slot: hero-visual
+    feature: framed-parallax-layer-stack
+    knobs:
+      layer-count: 12
+      speed-back: 30
+      speed-front: 95
+      speed-unit: 900
+      speed-ramp: authored-per-layer
+      oversize-x: 3.2
+      oversize-y: 2.4
+      travel-axis: vertical
+      aperture-inset: [10, 118, 214, 118]
+      aperture-inset-phone: [10, 26, 196, 26]
+      phone-breakpoint: 899
+      aperture-style: mask-cutout
+      frame-static: true
+      edge-duplicate: false
+      pixel-snap: true
+      back-layer-softness: 0.35
+      hover-speed-factor: 1
+      idle-drift: 0
+      enter-preset: scale-steps
+      enter-stagger-ms: 90
+      scroll-anchor: section-top
+      will-change-count: 4
+      phone-layer-drop: 3
+      phone-speed-scale: 0.55
+      image-width-max: 2048
+      multiply-layers: 1
+      scene-labels: false
+    tuned_to: >-
+      the reveal box measured off probe 1_load.png by colour bbox: x 118-1321, y ~4-692 at a 1440-wide
+      window; the wall strip at x 0-118 stays pixel-identical while the interior moves by tens of px.
+      30 -> 95 px per 900 px of scroll is the site entry's own recorded per-layer speed range; oversize
+      3.2 x 2.4 is its fit:fill layer geometry.
+
+  - slot: background
+    feature: grain-seam-melt
+    knobs:
+      grain-source: "the module's own inline SVG turbulence tile, 256x256"
+      grain-step: 130
+      grain-opacity: 0.032
+      grain-segment-height: 1200
+      grain-blend: normal
+      grain-above-type: false
+      grain-fixed: false
+      melt-bands: 4
+      melt-height: 320
+      melt-colour: "#050505"
+      melt-stops: "0 1, 15 0.15, 53 0.53, 100 1"
+      melt-direction: fade-down
+      melt-targets: "[data-melt]"
+      melt-layer: section-pseudo-element
+      banding-guard: true
+      text-guard: melt-under-text-only
+      phone-melt-height: 200
+    tuned_to: >-
+      the entry records one 256x256 noise tile repeated down six stacked segments and 167px/325px
+      gradient bands that dissolve section seams into the black; 320 with stops 1/.15/.53/1 sits between
+      those two measures.
+
+  - slot: background
+    feature: bloom-glow-backdrop
+    knobs:
+      discs: 1
+      colour-roles: ["#e04c5b", "#32ad38", "#ffffff"]
+      disc-size: 74vh
+      disc-offset-y: -4
+      peak-alpha: 0.05
+      mid-stop: 0.45
+      edge-stop: 1
+      grow-from: 0.6
+      grow-duration: 0.7
+      blend: normal
+      grain: false
+      parallax: 0.04
+      ride-fixed: per-band-absolute
+      band-overrides: [{target: "[data-bloom]", discs: 2, disc-offset-y: 12, peak-alpha: 0.045}]
+    tuned_to: >-
+      the entry's two multiply prop layers at alpha .04-.05 in pink #e04c5b, green #32ad38 and white,
+      border-radius 1088px - read as discs sized to the viewport rather than to a fixed px, so they survive
+      a resize the way the studied bands do.
+
+  - slot: headline
+    feature: scroll-direction-marquee
+    knobs:
+      text: "what the hands know before the head does"
+      separator: "      x      "
+      edge: in-flow
+      drive-mode: own-clock-loop
+      cycle-seconds: 16
+      direction-mode: always-one-way
+      duplicates: 4
+      font-size: 31
+      band-height: 46
+      track: 0.02
+      case: none
+      pause-when-offscreen: true
+      colour: "#e3e3e3"
+    tuned_to: >-
+      the probe's line is ~31 px tall with ~46 px of pitch at 1440 wide, lower case, and it moves on its
+      own clock: probe 4 and 5 show the same line offset ~121 px at equal scroll, so drive-mode is the
+      clock, not scroll velocity.
+
+  - slot: section-reveal
+    feature: perspective-lift-appear
+    knobs:
+      preset: scale-up-soft
+      scale-start: 1.06
+      appear-duration: 0.7
+      appear-easing: ease-out
+      perspective-distance: 1100
+      lift: 40
+      stagger: 110
+      observer-threshold: 0.35
+    tuned_to: >-
+      the entry's appear states: near-flat scale steps (1.015-1.2) with transformPerspective 1054-1200,
+      duration .6-.8. The hero's own planes arrive through the same module with enter-preset scale-steps.
+
+  - slot: gallery
+    feature: hover-variant-swap-card
+    knobs:
+      variants: 2
+      card-width: 769
+      card-height: 299
+      overhang-x: -110
+      overhang-y: -143
+      swap-spring: "mass 1, stiffness 500, damping 60"
+      nudge-spring: "mass 1, stiffness 400, damping 30"
+      nudge-scale: 1.02
+      swap-trigger: pointerenter
+      title-size-small: 26
+      title-size-big: 30
+      title-tracking: -0.04
+      accent-letter: one-letter
+      accent-colour: "#d62222"
+      hit-area: 44
+      persist-after-tap: true
+      keyboard-parity: true
+      inactive-display: none
+      reveal-with: none
+    tuned_to: >-
+      the card block in the probe is 769x299; the entry's compiled rules push the loud state's art about
+      113 px right and 143 px up, and its springs are mass1/stiffness500/damping60 with a 1.02 nudge on
+      the companion piece; the caption is a bold grotesque at -0.04em.
+
+  - slot: hover
+    feature: render-hotspot-glow
+    knobs:
+      parts: ["the archive", "the shop", "the desk"]
+      part-rects: [[42, 17, 17, 7], [42, 35.4, 17, 7], [42, 53.8, 17, 7]]
+      part-tilt: 0
+      glow-colours: ["#c23b3b", "#c9a13c", "#3fa394"]
+      glow-size: 2.1
+      glow-falloff: 0.5
+      ramp-in: 0.18
+      ramp-out: 0.4
+      ramp-easing: ease-out
+      glow-blend: screen
+      cursor-swap: true
+      cursor-mode: css-cursor-url
+      min-hit-area: 48
+      focus-ring: accent-ring
+      tap-mode: glow-then-navigate
+    tuned_to: >-
+      the signal is one painted traffic light about half a viewport tall, its pole fading to the page
+      ground; the three lenses are the links, so the rects are percentages of our own drawing and follow
+      it at every width.
+
+  - slot: chrome
+    feature: lowercase-nav-strip
+    knobs:
+      links: ["about", "contact"]
+      wordmark: ""
+      glyph: none
+      mode-radio: none
+      menu-icon: none
+      search-icon: none
+      link-size: 22
+      link-tracking: 0.02
+      link-gap: 40
+      hide-links-under: 0
+      hit-area: 44
+      icon-size: 22
+      anchor-marks: false
+      current-section-mark: underline
+      dim-unbuilt: false
+    tuned_to: >-
+      the studied header is lower case, small and slightly open; nothing in the captures shows a menu
+      or search control, so the icon knobs are switched off (which is what made the two new knobs land
+      in the feature).
+
+scroll:
+  feature: smooth-scroll-lerp
+  knobs: {multiplier: 0.085, easing: lerp, wheel-speed: 1, touch-enabled: false,
+          anchor-jump-bypass: true, velocity-output: true}
+  note: >-
+    one Lenis and one GSAP for the whole page; the ticker deliberately does not read scroll velocity,
+    and no page-level scroll listener exists because each module owns its own.
+
+fidelity:
+  - technique: "Multi-layer parallax illustration inside a fixed frame"
+    verdict: close
+    note: >-
+      geometry and motion match: a static brick-and-mat surround, a reveal at x 118-1321 / y ~4-692 that
+      never moves, 12 transparent layers on one oversized canvas travelling 30 -> 95 px per 900 px of
+      scroll, and the wall strip at x 0-118 stays pixel-identical while the interior moves by tens of px
+      (checked by colour-bbox on my own capture). What differs is the asset, not the feature: the studied
+      room is a shaded painterly comic with readable props and faces with hair, glasses and beards, ours is
+      flat vector line art with shade panels and noticeably lower object density. The live scene was never
+      seen in a probe (headless WebGL blank, as the site entry warns), so the drawing is our own reading
+      of the entry's prop list and the speeds are the entry's recorded numbers, not measured off captures.
+  - technique: "Endless marquee line in a dot-matrix pixel font"
+    verdict: close
+    note: >-
+      one band pinned across the top, one repeat unit, lower case, running on its own 16 s clock with the
+      ends cut by the viewport - the same reason the two scroll captures show ~121 px of offset at equal
+      scroll. Differs in face: the studied face is a 5x7 bitmap (Nothing Font), Pixelify Sans is a rounder
+      pixel face with more ink per glyph, so at 31 px the line reads a shade heavier.
+  - technique: "Hover switches a project card between named big/small variants (spring, not tween)"
+    verdict: close
+    note: >-
+      two authored states per card, swapped on pointerenter with the entry's springs (mass 1 / stiffness
+      500 / damping 60, softer 400/30 with a 1.02 nudge on the companion), the loud state deliberately
+      breaking the box (-110, -143), the title 30 -> 26 at -0.04em with one accent letter. Differs in what
+      the states hold: the studied page swaps to different artwork, ours re-crops the same licensed
+      photograph, since a remake may not have the brand's second artwork. The studied threshold 0.5 /
+      delay 0-0.1 / duration .6-.8 states are CSS transitions there; ours integrates the same numbers
+      into the module's spring, so the settle matches but the entry curve does not.
+  - technique: "Grain overlay + gradient masks so the art melts into the black"
+    verdict: match
+    note: >-
+      a 256x256 turbulence tile in 1200 px segments at alpha .032 with a 130 px step, four 320 px gradient
+      bands (stops 1 -> .15 -> .53 -> 1) dissolving each seam into the page ground, under type only. No
+      seam or band reads in any capture, and nothing in it animates or needs WebGL, so it survives both
+      prefers-reduced-motion and the headless checker. Differs only in the source of the tile (ours is
+      drawn by the module, not a bitmap) and that the studied bands also carry multiply prop layers.
+  - technique: "Social links drawn as a traffic light, not as a row of icons"
+    verdict: close
+    note: >-
+      one painted signal with three lens discs on a pole that fades into the ground, invisible hit rects
+      over each lens, a screen-blend glow ramping in .18 s and out .4 s under the pointer, cursor swap,
+      accent focus ring, keyboard parity and 48 px minimum hit areas. Differs: the studied lenses carry
+      brand glyphs, ours carry our own pictograms, and the studied glow is a paired opacity-0 gradient
+      div per hotspot where ours is one element.
+  - technique: "Scroll-into-view appear/exit with staggered scale steps"
+    verdict: close
+    note: >-
+      mounted on the works list and the label band (1.06 start, 1100 px perspective, 40 px lift, 110 ms
+      stagger, observer at 0.35) and driving the hero's own plane-by-plane arrival through the parallax
+      module's scale-steps preset. Differs: only the enter half is implemented here. The entry records
+      exit states, but no capture caught one, so the exit curve is a guess and was left out rather than
+      invented.
+
+gaps:
+  - "no shaded or hand-painted scene art in the library: a remake must author its own, and flat vector
+    layers are the single biggest fidelity loss against this site. A painted-scene-layer-pack asset kit
+    (or a documented comfyui brief: one oversized canvas, layers back to front, transparent PNG) would
+    close most of it."
+  - "no 5x7 / dot-matrix face in the kit's font pairs, so Pixelify Sans is an approximation of Nothing
+    Font."
+  - "render-hotspot-glow has no glyph-plate knob, so signal lenses read emptier than the studied ones
+    (brand marks are unusable, but our own marks need a slot)."
+  - "perspective-lift-appear has no exit half, though this site's entry records exit states."
+  - "the study has no phone capture: the phone composition (thin wall, phone-layer-drop 3, speed 0.55)
+    is designed rather than verified - a probe at 390 px would let it be checked."
+  - "the entry records Framer's fit:fill export quirk (packs wider than the export width); the module maps
+    the pack 1:1 onto the layer box with preserveAspectRatio=none instead, which keeps the stack registered
+    but is not the same as authoring at export size."
+
+notes:
+  - >-
+    library/features/framed-parallax-layer-stack/feature.js grew two knobs while building this remake:
+    aperture-inset-phone and phone-breakpoint (a surround 118 px thick at 1440 eats a 390 px screen whole).
+    cutHole() now also writes the aperture back onto the host as --pls-apex / --pls-apew / --pls-apeb /
+    --pls-aplw, recomputed on resize, so a page's own wall paint can read them and the surround and the
+    module cut cannot drift apart; the page's site.css was switched to those vars. The YAML knob
+    aperture-inset was retyped number -> string because it takes a four-number list.
+  - >-
+    library/features/lowercase-nav-strip/feature.js: added the search-icon knob and let both menu-icon and
+    search-icon be "none" (listeners and the icon row guarded), because this composition has no menu bar.
+    Its YAML gained search-icon and the none option on menu-icon.
+  - >-
+    library/features/hover-variant-swap-card/feature.js: the state setter on the returned handle was
+    renamed set -> setTo; a bare `set` accessor collided with the property the page assigned and silently
+    swallowed the call. Worth watching in every feature handle.
+  - >-
+    three feature modules were written for this job (framed-parallax-layer-stack, grain-seam-melt,
+    hover-variant-swap-card): each ships feature.js plus a small feature.css, and each keeps
+    status: described in its YAML, because no demo.html was written inside this job's time - the doc
+    makes status: demo conditional on a demo page existing, so it was deliberately left. Writing the
+    three knob-panel demos is the first thing a follow-up pass should do.
+  - "template framed-scene-ticker-works-list: not edited."
+  - >-
+    every link on the page is real: the nav row and the signal lenses point at the page's own section ids
+    (#room, #about, #pieces, #contact), each card carries its own anchor (#wall-rats, #bus-shelter,
+    #night-shift) and the asset links are relative paths into the library. No stand-in domains in any link.
+  - >-
+    the page's module entry is added by protocol rather than declared in markup: over http the page loads
+    site.js as a module and the whole composition runs; opened off disk (a file:// origin, where a browser
+    refuses to fetch ES module imports) the entry is never requested, so the console stays clean and nothing
+    fails, and a classic script prints a high-contrast banner naming the served address instead. No effect
+    code is copied into the page in either case, so a fix to a feature still reaches every page.
+assumed:
+  - "no one was at the terminal, so: our own brand (offcut press), our own copy at the same lengths and
+    rhythm, our own drawn room, and a studio corner as the scene subject - the entry's prop list, not the
+    site's artwork."
+  - "the site entry says the live hero is a WebGL scene the headless probe renders blank; the probe's
+    hero capture nonetheless shows the drawn room, so the room was matched to the capture and the WebGL
+    note is treated as the entry's caveat about the original, not about the probes."

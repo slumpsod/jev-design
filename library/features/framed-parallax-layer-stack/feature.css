@@ -1,0 +1,10 @@
+/* library/features/framed-parallax-layer-stack/feature.css
+   The stage sizes itself to the section it is mounted in: give the host a height and position it
+   (the module sets position:relative itself). Class names are prefixed pls-. */
+.pls-stack { position: absolute; inset: 0; z-index: 1; }
+.pls-layer { position: absolute; will-change: transform; backface-visibility: hidden; }
+.pls-art { position: absolute; inset: 0; }        /* the canvas fills its layer; the transform lives on the layer */
+.pls-frame { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* a static surround must paint over the travelling art: give it its own background/foreground art here
+   or supply an image on [data-pls-frame]. */
+.pls-label { position: absolute; left: 8%; bottom: 12%; font: inherit; white-space: pre; }

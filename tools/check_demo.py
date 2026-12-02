@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "library"
 OUT = Path(os.environ.get("JEVD_CHECK_OUT", ROOT / "workspace/demos"))
 PORT = int(os.environ.get("JEVD_CHECK_PORT", "8770"))   # a worktree sets its own port so it never tests the main checkout's pages
-GPU_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+GPU_ARGS = ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist",
             "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"]
 
 

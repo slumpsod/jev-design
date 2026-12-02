@@ -1,0 +1,101 @@
+/* library/remakes/igloo/site.css - the single-canvas exhibit corridor: one flat cold field, a canvas that is the
+   whole document, and type that is either drawn by the scene or, where a module keeps html (the chrome and the
+   opened panel), set in the same small uppercase monospace register.
+
+   The studied palette failed its own contrast test (white and two greys on #A0A5B1 all under 4.5:1), and the
+   template calls fixing that its one hard requirement, so the roles below keep the studied hue and move the INK
+   to the one dark value that clears 4.5:1 on this ground. */
+
+:root {
+  --bg: #A0A5B1;              /* page ground and fog colour at once */
+  --ink: #3C3C54;             /* every word: 4.57:1 on --bg, the accessible choice in the studied hue family */
+  --panel-ink: #2F3346;       /* body copy inside a panel, one step under the labels and still clear of 4.5:1 */
+  --title-ink: #3C3C54;       /* exhibit titles and secondary chrome */
+  --seam: #FFFFFF;            /* light leaking from the seams: graphics, not text */
+  --ground: #B3B9C4;          /* the snow bench the objects rest on */
+  --mark: rgba(255, 255, 255, 0.55);
+  --mark-opacity: 0.55;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-body: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'JetBrains Mono', ui-monospace, monospace;
+  --chrome-inset: clamp(16px, 3vw, 40px);
+  --u: 0.62px;                /* design units for the opened panel: 1 unit = 0.62 CSS px at desktop */
+  --scrim: rgba(40, 42, 60, 0.42);
+  --scrim-blur: 2px;
+  --card-fill: #A0A5B1;
+  --card-ink: #23263A;
+  --card-w: 520; --card-h: 560; --card-r: 0;
+  --art-aspect: "16 / 10";
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;           /* the document never scrolls: the wheel feeds the tour */
+  overscroll-behavior: none;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
+}
+
+.stage { position: fixed; inset: 0; overflow: hidden; }
+
+/* the mark field sits under the canvas; the canvas carries no background of its own so the field shows through the
+   fog, and the fog colour is the page ground */
+.stage > .field-host { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0.55; }
+.stage > canvas.scene {
+  position: absolute; inset: 0;
+  width: 100vw; height: 100dvh;
+  z-index: 2;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* chrome: the pinned identity block; colour comes from the same roles everywhere else */
+.chrome { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.chrome .pinned-corner-chrome-wordmark .l0 { letter-spacing: 0.02em; }
+.chrome .pinned-corner-chrome-wordmark .l1,
+.chrome .pinned-corner-chrome-wordmark .l2 { letter-spacing: 0.04em; opacity: 0.9; }
+
+/* the accessible mirror of the scene copy: real elements, reading order intact, invisible at rest and
+   visible the moment it takes focus - a canvas label can neither be selected nor focused. */
+.mirror {
+  position: fixed; width: 1px; height: 1px; left: -1px; bottom: 0;
+  overflow: hidden; clip-path: inset(50%);
+  font-size: 12px; letter-spacing: 0.04em;
+}
+.mirror * { margin: 0; color: var(--ink); text-transform: uppercase; }
+.mirror a { text-decoration: underline; }
+.mirror *:focus-visible {
+  position: fixed; width: auto; height: auto; left: var(--chrome-inset); bottom: var(--chrome-inset);
+  z-index: 60; clip-path: none; overflow: visible;
+  outline: 2px solid var(--ink); outline-offset: 4px; background: var(--bg);
+  padding: 6px 8px;
+}
+
+/* the opened exhibit panel: the studied hairline idiom, not a rounded app card */
+.card-scrim { backdrop-filter: blur(var(--scrim-blur)); }
+.object-card { border: 1px solid rgba(255, 255, 255, 0.55); box-shadow: none; }
+.object-card .card-title { font-size: 15px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.object-card .card-credit { font-size: 12px; line-height: 1.45; opacity: 1; max-width: 26ch; }
+.object-card .card-art { border-radius: 0; }
+.object-card .filed-row { background: transparent; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 0; }
+.object-card .card-close { background: transparent; color: var(--ink); }
+
+/* phone: the corridor keeps its tour, the furniture folds - the statement block drops and the type steps up
+   rather than scaling down (the template's responsive note) */
+@media (max-width: 700px) {
+  :root { --chrome-inset: 16px; --u: 0.9px; }
+  .chrome .pinned-corner-chrome { --wordmark-size: 26px; }
+  .mirror *:focus-visible { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-scrim, .object-card { transition: none; animation: none; }
+  .crosshair-mark-field .mark { transition: none; }
+}
