@@ -159,23 +159,25 @@ export async function cutouts({ ids = [], n = ids.length || 6, tags = [], seed =
 
 // Type pairings that read as premium. Fontshare (free for commercial use, loaded from their CDN) and Google Fonts.
 // fonts("editorial") adds the <link> and returns { display, body } font-family strings.
+// one request per Fontshare family: a combined ?f[]=a&f[]=b answers with the first family only, or not, by its cache
+const FS = f => `https://api.fontshare.com/v2/css?f[]=${f}&display=swap`;
 export const FONT_PAIRS = {
-  studio:    { css: "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&f[]=clash-display@500,600,700&display=swap",
+  studio:    { css: [FS("general-sans@400,500,600"), FS("clash-display@500,600,700")],
                display: "'Clash Display', sans-serif", body: "'General Sans', sans-serif" },
   grotesk:   { css: "https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap",
                display: "'Satoshi', sans-serif", body: "'Satoshi', sans-serif" },
   editorial: { css: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap",
                display: "'Instrument Serif', serif", body: "'Inter Tight', sans-serif" },
-  brutal:    { css: "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,800,900&f[]=jet-brains-mono@400&display=swap",
+  brutal:    { css: [FS("cabinet-grotesk@400,500,800,900"), FS("jet-brains-mono@400")],
                display: "'Cabinet Grotesk', sans-serif", body: "'Cabinet Grotesk', sans-serif" },
   luxe:      { css: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&display=swap",
                display: "'Cormorant Garamond', serif", body: "'Manrope', sans-serif" },
-  tech:      { css: "https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&f[]=supreme@400,500,800&display=swap",
+  tech:      { css: [FS("switzer@400,500,600"), FS("supreme@400,500,800")],
                display: "'Supreme', sans-serif", body: "'Switzer', sans-serif" },
 };
 export function fonts(pair = "studio") {
   const p = FONT_PAIRS[pair] || FONT_PAIRS.studio;
-  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = p.css; document.head.appendChild(l);
+  for (const href of [].concat(p.css)) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); }
   document.documentElement.style.setProperty("--font-display", p.display);
   document.documentElement.style.setProperty("--font-body", p.body);
   return p;
