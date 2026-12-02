@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>smooth-scroll-lerp: Eleven Thousand, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); --ink: #04222c; }
+html, body { height: auto; } html { background: #bfe3e6; }
+body { background: none; --fg: #04222c; color: #eafcff; font: 400 clamp(16px, 1.15vw, 19px)/1.45 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+.water { position: fixed; inset: 0; z-index: -1; background: #bfe3e6; }
+a { color: inherit; }
+nav { position: fixed; z-index: 5; left: var(--in); top: var(--in); display: flex; gap: 20px; color: var(--fg); transition: color .5s; }
+nav a { text-decoration: none; padding: 6px 0; } nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.zone { min-height: 190svh; position: relative; padding: 24svh var(--in) 0; display: grid; grid-template-columns: repeat(12, 1fr); align-content: start; row-gap: 8vh; }
+.zone h2, .zone h1 { grid-column: 1 / -1; font: 600 clamp(60px, 15.4vw, 320px)/.78 var(--font-display); letter-spacing: -.055em; margin: 0; transform: skewY(calc(var(--scroll-velocity, 0) * -.045deg)); transform-origin: 0 50%; }
+.zone p { grid-column: 2 / 6; margin: 0; max-width: 36ch; }
+.zone p + p { grid-column: 6 / 10; margin-top: 60svh; }
+.surface { color: var(--ink); }
+.read { position: fixed; z-index: 5; right: var(--in); bottom: var(--in); text-align: right; color: var(--fg); transition: color .5s; }
+.read b { display: block; font: 600 clamp(44px, 6vw, 120px)/.9 var(--font-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+canvas { position: fixed; z-index: 4; right: var(--in); top: calc(var(--in) + 40px); width: clamp(130px, 15vw, 280px); height: 34svh; pointer-events: none; }
+.key { position: fixed; z-index: 4; right: var(--in); top: calc(var(--in) + 40px + 34svh + 8px); font-size: 13px; color: var(--fg); transition: color .5s; display: flex; gap: 14px; } .key i { display: inline-block; width: 16px; border-top: 2px solid; vertical-align: middle; margin-right: 6px; } .key span:first-child i { border-top-style: dotted; opacity: .7; }
+.floor { min-height: 100svh; padding-bottom: 30vh; }
+canvas.snow { inset: 0; width: 100%; height: 100%; z-index: 0; } main { position: relative; z-index: 1; }
+@media (max-width: 700px) { canvas:not(.snow) { height: 16svh; width: 26vw; } .key { display: none !important; } .zone p, .zone p + p { grid-column: 1 / 11; } nav { gap: 14px; } .key, canvas { opacity: .8; } nav a:nth-child(n+4) { display: none; } }
+</style>
+</head>
+<body>
+<div class="water" aria-hidden="true"></div><canvas class="snow" aria-hidden="true"></canvas>
+<nav aria-label="Depth"><a href="#z0">Surface</a><a href="#z1">Twilight</a><a href="#z2">Midnight</a><a href="#z3">Floor</a></nav>
+<canvas aria-hidden="true"></canvas><div class="key" aria-hidden="true"><span><i></i>wheel</span><span><i></i>page</span></div>
+<main>
+<section class="zone surface" id="z0" data-snap><h1>Going down</h1><p>The winch pays out at forty metres a minute and will not be hurried. Push the wheel as hard as you like; the cable decides.</p><p>Last light you could read by. The crew eats here, on principle.</p></section>
+<section class="zone" id="z1" data-snap><h2>Twilight</h2><p>Below two hundred metres everything makes its own light or goes without. The jellies go without.</p><p>A squid looked in through the port for eleven minutes and left a note in ink.</p></section>
+<section class="zone" id="z2" data-snap><h2>Midnight</h2><p>Four degrees, no weather, no Tuesday. The only sound is the hull reminding you of its price.</p><p>Snow falls the whole way. It is mostly lunch, from above.</p></section>
+<section class="zone floor" id="z3" data-snap><h2>Floor</h2><p>Eleven thousand metres. One lamp, one flat grey field, one shrimp that has never heard of you. <a href="#z0">Back to the surface</a></p></section>
+</main>
+<div class="read" aria-hidden="true"><b>0</b>metres</div>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Smooth scroll", {
+  "multiplier": { value: 0.075, min: 0.03, max: 0.4, step: 0.005 }, "duration-variant": { value: 0, min: 0, max: 1.5, step: 0.05, unit: "s" }, "easing": { value: "expo.out", options: ["expo.out", "power3.out", "sine.inout", "cubic-bezier(.25,.9,.3,1)"] },
+  "wheel-speed": { value: 1, min: 0.4, max: 2, step: 0.05, unit: "x" }, "touch-enabled": { value: false }, "snapping": { value: "none", options: ["none", "near-anchors", "always"] }, "snap-threshold": { value: 0.28, min: 0.05, max: 0.6, step: 0.01 }, "snap-duration": { value: 1.1, min: 0.3, max: 3, step: 0.1, unit: "s" },
+  "anchor-mode": { value: "eased", options: ["eased", "immediate", "native"] }, "anchor-seconds": { value: 1.8, min: 0.4, max: 4, step: 0.1, unit: "s" }, "velocity-output": { value: true }, "stand-down-below": { value: 0, min: 0, max: 1200, step: 10, unit: "px" },
+}, (v) => sc.update(v));
+const sc = await mount(document.body, { ...K.values });
+window.demo = sc;
+const water = document.querySelector(".water"), num = document.querySelector(".read b"), cv = document.querySelector("canvas:not(.snow)"), sn = document.querySelector(".snow"), sx = sn.getContext("2d"), x = cv.getContext("2d");
+const stops = [[0, [191, 227, 230]], [.16, [42, 148, 168]], [.38, [10, 62, 92]], [.7, [5, 18, 34]], [1, [2, 4, 8]]], log = [];
+const R = n => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); }, flakes = Array.from({ length: 260 }, (_, i) => [R(i + 1), R(i + 400), .15 + R(i + 900) ** 3]);
+let py = 0, now = 0;
+function tick(t0 = 0) {
+  requestAnimationFrame(tick);
+  const lim = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = sc.position / lim, t = sc.target / lim;
+  let i = 1; while (i < stops.length - 1 && p > stops[i][0]) i++; const [a, ca] = stops[i - 1], [b, cb] = stops[i], f = Math.min(1, Math.max(0, (p - a) / (b - a)));
+  water.style.background = `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * f)).join()})`;
+  num.textContent = Math.round(p * 10994).toLocaleString("en-GB");
+  document.body.style.setProperty("--fg", p < .1 ? "#04222c" : "#eafcff");
+  const W = innerWidth, H = innerHeight; if (sn.width !== W || sn.height !== H) { sn.width = W; sn.height = H; } sx.clearRect(0, 0, W, H); sx.fillStyle = "#eafcff"; now = t0 / 1000;
+  flakes.forEach(([fx, fy, z], i) => { const a = Math.min(1, Math.max(0, p * 5 - .4)) * z; if (a < .02) return; const y = (((fy * 2400 + now * 14 * z - sc.position * z * .9) % (H + 60)) + H + 60) % (H + 60) - 30; sx.globalAlpha = a; sx.beginPath(); sx.arc(fx * W + Math.sin(now * .4 + i) * 16 * z, y, .6 + z * 2.4, 0, 7); sx.fill(); }); sx.globalAlpha = 1;
+  const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, devicePixelRatio); if (cv.width !== Math.round(w * d)) { cv.width = w * d; cv.height = h * d; } x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+  log.push([t, p]); if (log.length > 220) log.shift();
+  x.strokeStyle = p < .1 ? "rgba(4,34,44,.3)" : "rgba(234,252,255,.3)"; x.lineWidth = 1; for (let g = 0; g < 5; g++) { x.beginPath(); x.moveTo(0, Math.round(g / 4 * (h - 1)) + .5); x.lineTo(w, Math.round(g / 4 * (h - 1)) + .5); x.stroke(); }
+  for (const [n, dash, al, lw] of [[0, [2, 4], .8, 1.5], [1, [], 1, 2.5]]) { x.setLineDash(dash); x.strokeStyle = p < .1 ? `rgba(4,34,44,${al})` : `rgba(234,252,255,${al})`; x.lineWidth = lw; x.beginPath(); log.forEach((v, j) => x.lineTo(w - (log.length - j) * w / 220, 2 + v[n] * (h - 4))); x.stroke(); } x.setLineDash([]);
+}
+tick(); ready();
+</script>
+</body>
+</html>

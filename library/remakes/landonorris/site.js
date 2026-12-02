@@ -34,7 +34,7 @@ const CONFIG = {
   "error-page": "none",
 
   // feature knob values, tuned against workspace/probe/landonorris/
-  scroll: { multiplier: 0.1, "wheel-speed": 1, easing: "lerp", "velocity-output": true },
+  scroll: { multiplier: 0.1, "wheel-speed": 1, easing: "expo.out", "velocity-output": true },
   ground: {
     "ground-colour": "#f4f4ed", "line-colour": "#dad9cc", "outline-colour": "#cbcbb9",
     "line-threshold": 0.000005, "line-weight-px": 1, "contour-frequency": 0.8,

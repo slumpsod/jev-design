@@ -20,8 +20,8 @@ const CONFIG = {
   "headline-treatment": "italic-tail", "density": "normal", "media-weight": "one-fluid-art",
 
   // ---- scroll: one Lenis for the page (the studied page ships Lenis' classes; the runtime never ran in the probe)
-  scroll: { multiplier: 0.1, "wheel-speed": 1, easing: "lerp", "velocity-output": true,
-            "sync-observers": true, "anchor-jump-bypass": true },
+  scroll: { multiplier: 0.1, "wheel-speed": 1, easing: "expo.out", "velocity-output": true,
+            "sync-observers": true, "anchor-mode": "eased" },
 
   // ---- the pinned panel: the only fixed element, its labels are the document's own anchors
   chrome: {
