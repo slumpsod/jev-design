@@ -6,9 +6,11 @@
 
 export const defaults = {
   "artboard": "2000 x 1125",
-  "fit": "contain",
+  "fit": "contain",                   // | cover | width | height
   "phone-artboard-width": 560,
-  "short-window-unit": "cap-at-1px",
+  "short-window-unit": "cap-at-1px",  // | scale-down
+  "unit-min": 0, "unit-max": 0,       // px the unit may not leave; 0 = free
+  "ease": 0,                          // seconds the composition takes to follow a resize; 0 = at once
   "type-floor": 13,
   "edge-inset": 16,
   "edge-fraction": 0.07,              // page margin as a share of the artboard width (the studied frame: 7%)
@@ -16,13 +18,14 @@ export const defaults = {
   "icon-scale-max": 1.25,
   "safe-area-padding": true,
   "touch-swaps": true,
-  "drop-under-short": "the two outermost keepsakes",
+  "drop-under-short": "",              // a selector: what a short window hides
+  "guides": false,                    // draws the artboard, its margins and its centre lines
 };
 
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
   const el = (root && root.nodeType === 1) ? root : document.documentElement;
-  const [AW, AH] = (String(k["artboard"]).match(/\d+/g) || [2000, 1125]).map(Number);
+  const board = () => (String(k["artboard"]).match(/\d+/g) || [2000, 1125]).map(Number);
   const style = document.createElement("style");
   style.className = "viewport-scale-frame-style";
   document.head.appendChild(style);
@@ -33,8 +36,8 @@ export async function mount(root, knobs = {}) {
   const mCoarse = matchMedia("(hover: none) and (pointer: coarse)");
 
   function apply() {
-    const vw = innerWidth, vh = innerHeight;
-    let u;
+    const vw = innerWidth, vh = innerHeight, [AW, AH] = board();
+    let u; state.short = state.phone = false;
     if (mShort.matches) {                       // short window: the unit is capped so nothing grows
       u = k["short-window-unit"] === "cap-at-1px" ? 1 : Math.min(vh / 900, vw / AW);
       state.short = true;
@@ -43,9 +46,21 @@ export async function mount(root, knobs = {}) {
       state.phone = true;
     } else {
       const w = vw / AW, h = vh / AH;
-      u = k["fit"] === "width" ? w : k["fit"] === "height" ? h : Math.min(w, h);
+      u = k["fit"] === "width" ? w : k["fit"] === "height" ? h : k["fit"] === "cover" ? Math.max(w, h) : Math.min(w, h);
     }
+    if (k["unit-min"] > 0) u = Math.max(u, k["unit-min"]); if (k["unit-max"] > 0) u = Math.min(u, k["unit-max"]);
+    follow(u); return u;
+  }
+  let cur = 0, raf = 0, last = 0, want = 0;
+  function follow(u) {
+    want = u; if (!cur || k.ease <= 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) { cur = u; write(u); return; }
+    const step = now => { raf = 0; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; cur += (want - cur) * (1 - Math.exp(-dt * 4 / k.ease)); if (Math.abs(want - cur) < .0004) cur = want; write(cur); if (cur !== want) raf = requestAnimationFrame(step); };
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+  }
+  let guide = null;
+  function write(u) {
     state.unit = u;
+    const [AW, AH] = board();
     const r = document.documentElement.style;
     r.setProperty("--u", u.toFixed(5) + "px");
     r.setProperty("--aw", AW + "px");
@@ -54,7 +69,8 @@ export async function mount(root, knobs = {}) {
     const edgeUnits = state.phone ? 24 : AW * k["edge-fraction"];
     r.setProperty("--u-edge", `max(${k["edge-inset"]}px, calc(${edgeUnits} * var(--u)))`);
     r.setProperty("--u-type-min", `max(${k["type-floor"]}px, calc(26 * var(--u)))`);
-    r.setProperty("--u-icon", `clamp(${k["icon-scale-min"]}, calc(var(--u) * 1.4), ${k["icon-scale-max"]})`);
+    r.setProperty("--u-icon", Math.min(k["icon-scale-max"], Math.max(k["icon-scale-min"], u * 1.4)).toFixed(4));
+    r.setProperty("--ox", `calc((100vw - ${AW} * var(--u)) / 2)`); r.setProperty("--oy", `calc((100dvh - ${AH} * var(--u)) / 2)`);   // where the artboard's own corner is
     r.setProperty("--u-safe-top", k["safe-area-padding"] ? "env(safe-area-inset-top, 0px)" : "0px");
     r.setProperty("--u-safe-bottom", k["safe-area-padding"] ? "env(safe-area-inset-bottom, 0px)" : "0px");
     r.setProperty("--u-safe-left", k["safe-area-padding"] ? "env(safe-area-inset-left, 0px)" : "0px");
@@ -67,16 +83,18 @@ export async function mount(root, knobs = {}) {
     state.coarse = mCoarse.matches;
     state.mode = state.short ? "short" : state.phone ? "phone" : "wide";
     state.unitPx = u;
-    return u;
+    if (k.guides) { guide ||= document.body.appendChild(Object.assign(document.createElement("i"), { className: "vsf-guides", ariaHidden: "true" })); guide.dataset.label = `${AW} x ${AH}, 1 unit = ${u.toFixed(3)} px`; } else { guide?.remove(); guide = null; }
+    document.documentElement.dispatchEvent(new CustomEvent("frame:unit", { detail: { unit: u, mode: state.mode } }));
   }
 
   // the piece of the job this module cannot do with variables alone: the restack rules themselves
   style.textContent = `
     .viewport-scale-frame-stage { position: absolute; inset: 0; width: 100vw; height: 100dvh; }
-    @media (max-aspect-ratio: 1/1) { .vfr-phone-restack { /* the page's own phone composition */ } }
     @media (hover: none) and (pointer: coarse) { .vfr-touch-hide { display: none; } }
   `;
 
+  const dropRule = () => { style.textContent = style.textContent.split("/*drop*/")[0] + (k["drop-under-short"] ? `/*drop*/ .vfr-drop :is(${k["drop-under-short"]}) { display: none !important; }` : ""); };
+  dropRule();
   const on = () => apply();
   const bound = [];
   const bind = (t, type, f) => { t.addEventListener(type, f); bound.push([t, type, f]); };
@@ -87,8 +105,8 @@ export async function mount(root, knobs = {}) {
   apply();
 
   return {
-    update(next) { Object.assign(k, next); apply(); },
-    destroy() { running = false; style.remove(); bound.forEach(([t, ty, f]) => t.removeEventListener(ty, f)); },
+    update(next) { Object.assign(k, next); dropRule(); apply(); },
+    destroy() { running = false; cancelAnimationFrame(raf); guide?.remove(); style.remove(); bound.forEach(([t, ty, f]) => t.removeEventListener(ty, f)); },
     state, values: k,
   };
 }

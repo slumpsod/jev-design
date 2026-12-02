@@ -14,12 +14,14 @@ export const defaults = {
                                    // note-at: [x%, y%] where the note is written on the object; note-rot: degrees
   "tilt": 0,
   "width": 280,
-  "gap-band": 30,
   "annotation-font": "",
   "annotation-colour": "#101010",
   "glass-cards": true,
   "parallax": 0,
-  "nudge-on-touch": false,
+  "draggable": true,               // pick a keepsake up, throw it, leave it somewhere else
+  "throw": 0.9,                    // how far a thrown piece slides (0 = stops dead)
+  "bounds": 0.5,                   // share of a piece that has to stay on the stage
+  "entrance": "deal",              // | fade | none
   "drop-outer-on-short": true,
   "alt-text": "object name plus where it was found",
   "anchor-attribute": "data-web-anchor",
@@ -39,7 +41,7 @@ export async function mount(root, knobs = {}) {
   layer.className = "keepsake-cluster";
   layer.setAttribute("aria-label", "Keepsakes");
   stage.appendChild(layer);
-  const state = { pieces: [], pointer: { x: innerWidth / 2, y: innerHeight / 2 }, parallax: false };
+  const state = { top: 10, moved: new Map(), pieces: [], pointer: { x: innerWidth / 2, y: innerHeight / 2 }, parallax: false };
   let raf = 0;
   const short = matchMedia("(max-height: 560px)");
   const narrow = matchMedia("(max-aspect-ratio: 1/1)");      // portrait: a piece's own `phone` placement wins
@@ -77,7 +79,7 @@ export async function mount(root, knobs = {}) {
         im.decoding = "async"; im.draggable = false;
         body.append(im);
       }
-      if (p.glass && kind !== "card") {             // a frosted card standing in front of part of the object
+      if (p.glass && k["glass-cards"] && kind !== "card") {             // a frosted card standing in front of part of the object
         const [top, h, rot] = [].concat(p.glass);
         const g = document.createElement("span");
         g.className = "keepsake-glass";
@@ -101,11 +103,28 @@ export async function mount(root, knobs = {}) {
         fig.addEventListener("keydown", e => {
           if (e.key === "Enter") openCard({ ...p, el: fig });
         });
-        fig.addEventListener("click", () => openCard({ ...p, el: fig }));
+        fig.addEventListener("click", () => { if (!fig.dataset.dragged) openCard({ ...p, el: fig }); });
       }
+      fig.style.setProperty("--kin", k.entrance === "none" || reducedMotion || state.shown ? "0" : "1"); fig.dataset.entrance = state.shown ? "none" : k.entrance; fig.style.setProperty("--kno", i);
+      if (k.draggable) drag(fig, i);
       layer.append(fig);
       state.pieces.push({ el: fig, depth: (p.depth != null ? p.depth : (i % 3) * 0.5) });
     });
+  }
+
+  function drag(fig, i) {                            // a hand, not a cursor: it lifts, follows with a little lag, and slides when let go
+    const d = state.moved.get(i) || { x: 0, y: 0, r: 0 }; state.moved.set(i, d); let vx = 0, vy = 0, on = false, raf = 0, lx = 0, ly = 0, sx = 0, sy = 0, travelled = 0, last = 0, tx = d.x, ty = d.y;
+    const put = () => { fig.style.setProperty("--kdx", d.x.toFixed(1) + "px"); fig.style.setProperty("--kdy", d.y.toFixed(1) + "px"); fig.style.setProperty("--kdr", d.r.toFixed(2) + "deg"); }; put();
+    const limit = () => { const a = fig.getBoundingClientRect(), b = stage.getBoundingClientRect(), keep = 1 - k.bounds, ox = Math.max(b.left - a.left - a.width * keep, Math.min(0, b.right + a.width * keep - a.right)), oy = Math.max(b.top - a.top - a.height * keep, Math.min(0, b.bottom + a.height * keep - a.bottom)); return [ox > 0 || a.right > b.right + a.width * keep ? ox : 0, oy > 0 || a.bottom > b.bottom + a.height * keep ? oy : 0]; };
+    const step = now => { const dt = Math.min(.04, (now - last) / 1000 || .016); last = now; raf = 0;
+      if (on) { const q = reducedMotion ? 1 : 1 - Math.exp(-dt * 22), px = d.x, py = d.y; d.x += (tx - d.x) * q; d.y += (ty - d.y) * q; vx += ((d.x - px) / dt - vx) * .3; vy += ((d.y - py) / dt - vy) * .3; d.r += (Math.max(-14, Math.min(14, vx * .012)) - d.r) * .2; }
+      else { const f = Math.exp(-dt * (1 / Math.max(.05, k.throw)) * 3.2); d.x += vx * dt; d.y += vy * dt; vx *= f; vy *= f; const [ox, oy] = limit(); if (ox) { d.x += ox * .3; vx *= -.35; } if (oy) { d.y += oy * .3; vy *= -.35; } if (Math.hypot(vx, vy) < 6 && !ox && !oy) { put(); return; } }
+      put(); raf = requestAnimationFrame(step); };
+    fig.addEventListener("pointerdown", e => { if (e.button) return; on = true; delete fig.dataset.dragged; travelled = 0; lx = e.clientX; ly = e.clientY; sx = d.x; sy = d.y; tx = sx; ty = sy; vx = vy = 0; fig.setPointerCapture(e.pointerId); fig.classList.add("is-held"); fig.style.zIndex = ++state.top; last = performance.now(); raf ||= requestAnimationFrame(step); });
+    fig.addEventListener("pointermove", e => { if (!on) return; tx = sx + e.clientX - lx; ty = sy + e.clientY - ly; travelled = Math.max(travelled, Math.hypot(tx - sx, ty - sy)); if (travelled > 6) fig.dataset.dragged = "1"; });
+    const up = () => { if (!on) return; on = false; fig.classList.remove("is-held"); if (reducedMotion || !k.throw) vx = vy = 0; if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+    fig.addEventListener("pointerup", up); fig.addEventListener("pointercancel", up);
+    fig.addEventListener("keydown", e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!m) return; e.preventDefault(); d.x += m[0] * 24; d.y += m[1] * 24; put(); });
   }
 
   function openCard(p) {
@@ -126,17 +145,18 @@ export async function mount(root, knobs = {}) {
     }
   }
   const onMove = e => { state.pointer.x = e.clientX; state.pointer.y = e.clientY; };
-  const onR = () => build();
+  const onR = () => { const key = [narrow.matches, short.matches].join(); if (key !== state.key) { state.key = key; state.moved.clear(); build(); } };
   addEventListener("pointermove", onMove, true);
   addEventListener("resize", onR, true);
 
-  build();
+  state.key = [narrow.matches, short.matches].join(); build(); state.shown = true;
   if (k["parallax"] && !reducedMotion) raf = requestAnimationFrame(loop);
 
   return {
     update(next) {
       Object.assign(k, next);
-      build();
+      if ("entrance" in next && next.entrance !== state.ent) { state.shown = false; state.ent = next.entrance; }
+      build(); state.shown = true;
       if (raf) cancelAnimationFrame(raf);
       raf = (k["parallax"] && !reducedMotion) ? requestAnimationFrame(loop) : 0;
     },

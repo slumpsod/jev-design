@@ -71,12 +71,6 @@ knobs:
     range: [90, 420]
     unit: artboard-units
     effect: base width of a piece before per-item variation
-  - name: gap-band
-    type: number
-    default: 30
-    range: [10, 60]
-    unit: percent-of-width
-    effect: the clear horizontal band kept free for the headline
   - name: annotation-font
     type: font
     default: Caveat or Patrick Hand (Google Fonts)
@@ -95,10 +89,6 @@ knobs:
     range: [0, 60]
     unit: px
     effect: depth offset per piece against the pointer (our addition, not observed on the source)
-  - name: nudge-on-touch
-    type: bool
-    default: false
-    effect: pieces shift aside when the cursor effect works on them; off in the studied shipped build
   - name: drop-outer-on-short
     type: bool
     default: true
@@ -116,6 +106,25 @@ knobs:
     type: bool
     default: true
     effect: a tap or Enter on a piece dispatches a card-open event for object-card-modal
+  - name: draggable
+    type: bool
+    default: true
+    effect: "a piece can be picked up, thrown and left elsewhere (arrow keys too)"
+  - name: throw
+    type: number
+    default: 0.9
+    range: [0, 3]
+    effect: "how far a thrown piece slides; 0 stops dead"
+  - name: bounds
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "share of a piece that has to stay on the stage"
+  - name: entrance
+    type: enum
+    options: ["deal", "fade", "none"]
+    default: "deal"
+    effect: "how the pieces arrive"
 needs: []
 cost: light
 fallbacks:
@@ -124,4 +133,4 @@ fallbacks:
   no_webgl: unaffected - plain positioned images
 seen_in: [found]
 related: [inertia-drag-archive-grid, object-card-modal, spider-silk-weaver]
-status: described
+status: demo

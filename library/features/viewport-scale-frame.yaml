@@ -33,9 +33,9 @@ knobs:
     effect: the frame every position and size is measured in
   - name: fit
     type: enum
-    options: [contain, width, height]
-    default: contain
-    effect: contain keeps proportions; width or height let one axis crop for bleed layouts
+    options: ["contain", "cover", "width", "height"]
+    default: "contain"
+    effect: "how the artboard meets the window"
   - name: phone-artboard-width
     type: number
     default: 560
@@ -81,9 +81,31 @@ knobs:
     effect: "under (hover none) and (pointer coarse) swap keyboard hints and hit sizes"
 
   - name: drop-under-short
-    type: string
-    default: "the two outermost keepsakes"
-    effect: which pieces are display:none when the window is short
+    type: selector
+    default: ""
+    effect: "what a short window hides"
+  - name: unit-min
+    type: number
+    default: 0
+    range: [0, 2]
+    unit: "px"
+    effect: "the unit never goes below this; 0 free"
+  - name: unit-max
+    type: number
+    default: 0
+    range: [0, 4]
+    unit: "px"
+    effect: "the unit never goes above this; 0 free"
+  - name: ease
+    type: number
+    default: 0
+    range: [0, 2]
+    unit: "s"
+    effect: "seconds the composition takes to follow a resize"
+  - name: guides
+    type: bool
+    default: false
+    effect: "draws the artboard, margins and centre lines"
 needs: []
 cost: light
 fallbacks:
@@ -92,4 +114,4 @@ fallbacks:
   no_webgl: not affected - this is CSS only
 seen_in: [found]
 related: [split-wordmark-canvas-weave, scattered-keepsake-cluster, inertia-drag-archive-grid]
-status: described
+status: demo

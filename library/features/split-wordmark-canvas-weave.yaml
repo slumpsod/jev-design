@@ -97,9 +97,9 @@ knobs:
     effect: the second copy stays out of the accessibility tree
   - name: layer-order
     type: enum
-    options: [under-canvas-only, weave, over-canvas-only]
-    default: weave
-    effect: under-canvas-only and over-canvas-only are the cheap two-layer-free variants
+    options: ["weave", "under-canvas-only", "over-canvas-only"]
+    default: "weave"
+    effect: "weave, or the whole word on one side of the canvas"
   - name: word
     type: string
     default: ""
@@ -112,6 +112,18 @@ knobs:
     type: bool
     default: true
     effect: mark the lower layer with the anchor attribute so the cursor effects can tie to the word
+  - name: swap-seconds
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: "s"
+    effect: "the letters in front and behind change places this often; 0 never"
+  - name: swap-fade
+    type: number
+    default: 0.5
+    range: [0, 2]
+    unit: "s"
+    effect: "length of the exchange"
 needs: []
 cost: light
 fallbacks:
@@ -120,4 +132,4 @@ fallbacks:
   no_webgl: unaffected; a 2d canvas effect works with it
 seen_in: [found]
 related: [spider-silk-weaver, glass-dom-magnifier]
-status: described
+status: demo

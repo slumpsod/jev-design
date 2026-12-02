@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>split-wordmark-canvas-weave: Murmur, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../viewport-scale-frame/feature.css">
+<link rel="stylesheet" href="../drag-mix-point-cloud/feature.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #f0a58f; color: #3a1330; overflow: hidden; }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; height: 100svh; min-height: 480px; background: linear-gradient(#c9657a, #f0a58f 46%, #fbd9a6); }
+.flock { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
+.wcv-frame { left: 50%; top: 50%; translate: -50% -50%; color: #fff6e6; } .wcv-over-wrap { z-index: 66; }
+.bar, .foot { position: absolute; left: var(--u-edge); right: var(--u-edge); z-index: 70; display: flex; justify-content: space-between; gap: 24px; } .bar { top: 28px; color: #fff6e6; } .foot { bottom: 28px; align-items: end; } .foot p { margin: 0; max-width: 21em; }
+@media (max-width: 700px) { .bar span:last-child, .foot span { display: none; } }
+</style>
+</head>
+<body>
+<main><div class="flock"></div><div class="bar"><span>Murmur, a marsh you can walk into</span><span>Best at dusk, November to February</span></div><div class="foot"><p>Forty thousand starlings come down on the reeds every evening. Nobody has worked out who decides.</p><span>Boardwalk open, bring a coat</span></div></main>
+<script type="module">
+import { knobs, fonts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount as frame } from "../viewport-scale-frame/feature.js";
+import { mount as flock } from "../drag-mix-point-cloud/feature.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+await document.fonts.ready;
+await frame(document.body, { artboard: "1600 x 900", "phone-artboard-width": 560, "edge-fraction": .022 });
+const K = knobs("Split wordmark canvas weave", {
+  "word": { value: "murmur" }, "weave-mode": { value: "alternating", options: ["one-letter", "alternating", "first-and-last", "whole-word"] }, "weave-letters": { value: "2, 5" }, "layer-order": { value: "weave", options: ["weave", "under-canvas-only", "over-canvas-only"] }, "swap-seconds": { value: 0, min: 0, max: 12, step: 0.5, unit: "s" }, "swap-fade": { value: 0.5, min: 0, max: 2, step: 0.1, unit: "s" },
+  "font-size": { value: 560, min: 120, max: 800, step: 5 }, "line-height": { value: 480, min: 120, max: 800, step: 5 }, "tracking": { value: -0.04, min: -0.15, max: 0.1, step: 0.005, unit: "em" }, "indent": { value: 0, min: -0.2, max: 0.2, step: 0.01, unit: "em" }, "weight": { value: 400, min: 300, max: 800, step: 100 }, "fit-width": { value: 0.93, min: 0.2, max: 1, step: 0.01 }, "upper-layer-colour": { value: "#fff6e6", type: "color" },
+}, v => weave.update(v));
+const main = document.querySelector("main"), weave = await mount(main, { ...K.values, "font-family": "var(--font-display)" });
+const birds = await flock(document.querySelector(".flock"), { "point-count": 9000, "point-count-phone": 3200, "point-size": 4.2, "size-spread": .8, "point-colour": "#3a1330", "colour-mix-uniform": false, "background-colour": "transparent", "return-rate": 2.4, "mode-weights": "drift 1.2, wind .6", "force-radius": 130, "hover-force": .9, "grid-cell-size": 32, "drag-affordance": "none", "touch-drag": "pan-y", entrance: "fade-in" });
+birds.onFrame((t, dt, f) => { // a flock strung out along a slow figure that threads the word
+  const W = birds.width, H = birds.height, T = reducedMotion ? 2 : t; for (let i = 0; i < f.count; i++) { const n = f.n[i], lag = n * 2.1, a = T * .55 - lag, w = Math.sin(n * 9 + T * .7) * .5 + .7, g = f.stagger[i] * 6.2832, r = Math.sqrt((f.base[i] - .45) / .55) * Math.min(W, H) * .11 * w; f.hx[i] = Math.sin(a) * W * .44 + Math.cos(g + T * .4) * r * 1.6; f.hy[i] = Math.sin(a * 2 + .6) * H * .25 + Math.sin(g + T * .4) * r + Math.sin(a * 3.1 + T * .2) * H * .06; }
+});
+window.demo = weave;
+ready();
+</script>
+</body>
+</html>

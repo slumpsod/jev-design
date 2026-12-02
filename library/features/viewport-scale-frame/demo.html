@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>viewport-scale-frame: Toy Hospital, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #ffd23f; color: #11233f; overflow: hidden; }
+body { font-family: var(--font-body); font-weight: 500; -webkit-font-smoothing: antialiased; }
+/* every length on the board is a design unit: nothing here knows how big the window is */
+main { position: fixed; left: var(--ox); top: var(--oy); width: calc(1600 * var(--u)); height: calc(900 * var(--u)); }
+main > * { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); margin: 0; }
+h1 { font: 800 calc(268 * var(--u))/.82 var(--font-display); letter-spacing: -.05em; white-space: nowrap; }
+h1.b { color: #e5342b; }
+img { width: calc(var(--w) * var(--u)); rotate: var(--r); filter: drop-shadow(0 calc(18 * var(--u)) calc(16 * var(--u)) rgba(80, 50, 0, .35)); transition: rotate .6s cubic-bezier(.2, 1.4, .4, 1), scale .6s cubic-bezier(.2, 1.4, .4, 1); } img:hover { rotate: calc(var(--r) * -1); scale: 1.06; }
+p { font-size: max(13px, calc(23 * var(--u))); line-height: 1.3; width: calc(var(--w) * var(--u)); }
+.tag { background: #11233f; color: #ffd23f; padding: calc(10 * var(--u)) calc(16 * var(--u)); font-size: max(13px, calc(21 * var(--u))); rotate: var(--r); white-space: nowrap; border-radius: calc(40 * var(--u)); line-height: 1; }
+.read { position: fixed; right: 14px; bottom: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+@media (max-aspect-ratio: 1/1) { main { left: 0; top: 0; width: 100vw; height: 100dvh; } main > * { left: calc(var(--px, var(--x)) * var(--u)); top: var(--py); } main > [data-wide] { display: none; } h1 { font-size: calc(132 * var(--u)); } img { width: calc(var(--pw, var(--w)) * var(--u)); } p { width: calc(440 * var(--u)); font-size: calc(26 * var(--u)); } .tag { font-size: calc(22 * var(--u)); } .read { bottom: 8px; } }
+</style>
+</head>
+<body>
+<main id="board">
+  <h1 style="--x:40;--y:70;--px:24;--py:12dvh">Toy</h1><h1 class="b" style="--x:40;--y:610;--px:24;--py:25dvh">Hospital</h1>
+  <img data-c="rubber_duck_toy" alt="A rubber duck" style="--x:610;--y:40;--w:330;--r:-8deg;--px:300;--py:6dvh;--pw:160"><img data-c="gamepad" alt="A game controller" style="--x:1040;--y:120;--w:430;--r:10deg;--px:30;--py:43dvh;--pw:260"><img data-c="carved_wooden_elephant" alt="A wooden elephant" style="--x:30;--y:290;--w:250;--r:4deg;--px:300;--py:50dvh;--pw:210"><img data-c="ukulele_01" alt="A ukulele" style="--x:500;--y:400;--w:520;--r:-16deg;--px:40;--py:64dvh;--pw:300"><img data-c="baseball_01" alt="A baseball" style="--x:1270;--y:490;--w:170;--r:12deg;--px:370;--py:72dvh;--pw:120">
+  <span class="tag" style="--x:850;--y:70;--r:6deg;--px:330;--py:4dvh">squeak gone</span><span class="tag" data-wide style="--x:1330;--y:370;--r:-5deg">left stick</span><span class="tag" data-wide style="--x:240;--y:330;--r:-7deg">one tusk</span><span class="tag" data-wide style="--x:1040;--y:500;--r:4deg">G string</span>
+  <p style="--x:1260;--y:730;--w:300;--px:24;--py:88dvh">Doctors in on Saturdays. Bring the patient and whatever fell off.</p>
+</main>
+<span class="read" aria-hidden="true"></span>
+<script type="module">
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const imgs = [...document.querySelectorAll("[data-c]")], cuts = await cutouts({ ids: imgs.map(i => i.dataset.c) }); imgs.forEach((im, i) => { im.src = cuts[i].src; });
+const read = document.querySelector(".read"); document.documentElement.addEventListener("frame:unit", e => { read.textContent = `1 unit = ${e.detail.unit.toFixed(3)} px, ${e.detail.mode}`; });
+const K = knobs("Viewport scale frame", {
+  "artboard": { value: "1600 x 900" }, "fit": { value: "contain", options: ["contain", "cover", "width", "height"] }, "unit-min": { value: 0, min: 0, max: 1.5, step: 0.05, unit: "px" }, "unit-max": { value: 0, min: 0, max: 3, step: 0.05, unit: "px" }, "ease": { value: 0.35, min: 0, max: 2, step: 0.05, unit: "s" }, "guides": { value: false },
+  "phone-artboard-width": { value: 500, min: 320, max: 800, step: 10 }, "short-window-unit": { value: "scale-down", options: ["cap-at-1px", "scale-down"] }, "drop-under-short": { value: ".tag" }, "edge-inset": { value: 16, min: 0, max: 80, step: 1, unit: "px" }, "edge-fraction": { value: 0.03, min: 0, max: 0.2, step: 0.01 }, "type-floor": { value: 13, min: 9, max: 24, step: 1, unit: "px" }, "icon-scale-min": { value: 0.6, min: 0.2, max: 1, step: 0.05 }, "icon-scale-max": { value: 1.25, min: 0.8, max: 3, step: 0.05 }, "safe-area-padding": { value: true }, "touch-swaps": { value: true },
+}, v => f.update(v));
+const f = await mount(document.body, { ...K.values });
+window.demo = f;
+ready();
+</script>
+</body>
+</html>
