@@ -1,36 +1,75 @@
-/* object-card-modal: the scrim keeps the page faintly visible; the art rises on one overshoot
-   curve, which is the whole personality of the card. Sizes are design units via the page's --u. */
-.card-scrim { position: absolute; inset: 0; z-index: 90; background: var(--scrim);
-  backdrop-filter: blur(var(--scrim-blur, 0px)); }
-.object-card { position: absolute; z-index: 95; left: 50%; top: 50%;
-  width: min(calc(var(--card-w) * var(--u)), 92vw);
-  height: calc(var(--card-h) * var(--u));
-  transform: translate(-50%, -50%);
+/* object-card-modal: the scrim keeps the page faintly visible; the art rises on one overshoot curve, which is
+   the whole personality of the card. Studied: 1360 x 840 artboard units, radius 20, rows of 112 (head),
+   the art, and 96 (foot). Sizes are design units via the page's --u (1px when there is none). */
+.object-card-layer { --cu: var(--u, 1px); position: fixed; inset: 0; z-index: 95; display: grid; place-items: center;
+  padding: max(12px, calc(24 * var(--cu))); }
+.object-card-layer[hidden] { display: none; }
+.card-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity .3s ease;
+  -webkit-backdrop-filter: blur(var(--scrim-blur, 0px)); backdrop-filter: blur(var(--scrim-blur, 0px)); }
+.object-card { position: relative; box-sizing: border-box;
+  width: min(calc(var(--card-w, 1360) * var(--cu)), 100%);
+  height: min(calc(var(--card-h, 840) * var(--cu)), 100%); min-height: min(440px, 100%);
+  display: grid; grid-template-rows: max(64px, calc(112 * var(--cu))) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  padding: 0 max(18px, calc(32 * var(--cu))) max(16px, calc(28 * var(--cu)));
   background: var(--card-fill); color: var(--card-ink);
-  border-radius: calc(var(--card-r) * var(--u));
-  padding: calc(28 * var(--u)); display: grid; align-content: start;
-  box-shadow: 0 calc(24 * var(--u)) calc(60 * var(--u)) rgba(0, 0, 20, .35); }
-.card-head { display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
-.card-title { margin: 0; font-size: calc(40 * var(--u)); font-weight: 600; letter-spacing: -.06em;
-  text-transform: lowercase; }
-.card-credit { margin: 0; font-size: max(11px, calc(12 * var(--u))); line-height: 1.3; opacity: .7; }
-.card-art { margin: calc(18 * var(--u)) 0 0; position: relative; overflow: hidden;
-  aspect-ratio: var(--art-ar); border-radius: calc(10 * var(--u)); }
-.card-art img { width: 100%; height: 100%; object-fit: cover;
-  transform: translateY(28%); opacity: 0;
-  animation: card-rise var(--rise) var(--rise-ease) both; }
-@keyframes card-rise { from { transform: translateY(28%); opacity: 0; } to { transform: none; opacity: 1; } }
-.card-art .card-keywords { font-size: calc(12 * var(--u)); opacity: .75; margin: calc(6 * var(--u)) 0 0; }
-.filed-row { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); margin-top: auto;
-  border-radius: 999px; padding: calc(5 * var(--u)) calc(10 * var(--u)); background: rgba(17,41,226,.07); }
-.filed-thumb { width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 5px; background-size: cover; }
-.filed-label { font-size: max(10px, calc(12 * var(--u))); letter-spacing: .04em; }
-.card-close { position: absolute; right: calc(18 * var(--u)); top: calc(18 * var(--u)); width: var(--close-size);
-  height: var(--close-size); border-radius: 50%; border: 0; cursor: pointer; font-size: 20px;
-  background: rgba(17,41,226,.08); color: inherit; transition: background .15s ease; }
-.card-close:hover { background: rgba(17,41,226,.16); }
-.object-card :focus-visible { outline: 2px solid currentColor; outline-offset: var(--scrim-focus, -6px); }
-@media (min-width: 600px) and (max-width: 1180px) {
-  .object-card.card-fold { grid-template-columns: 1.1fr 1fr; column-gap: calc(20 * var(--u));
-    border-left: 1px solid rgba(17,41,226,.2); padding-left: calc(34 * var(--u)); } }
-@media (prefers-reduced-motion: reduce) { .card-art img { animation: none; transform: none; opacity: 1; } }
+  border-radius: calc(var(--card-r, 20) * var(--cu));
+  box-shadow: 0 calc(30 * var(--cu)) calc(80 * var(--cu)) -10px rgba(0, 0, 20, .4);
+  opacity: 0; transform: translateY(14px) scale(.975); transition: opacity .3s ease, transform .45s cubic-bezier(.2, .9, .25, 1); }
+.object-card-layer.is-open .card-scrim { opacity: 1; }
+.object-card-layer.is-open .object-card { opacity: 1; transform: none; }
+.object-card-layer.is-closing .object-card { transition-duration: .2s, .3s; transform: translateY(8px) scale(.985); }
+
+.card-head { display: flex; align-items: center; gap: max(10px, calc(16 * var(--cu))); min-width: 0; }
+.card-num { font-size: max(11px, calc(13 * var(--cu))); letter-spacing: .06em; opacity: .55; font-variant-numeric: tabular-nums; }
+.card-title { margin: 0; flex: 1; min-width: 0; font-size: max(22px, calc(40 * var(--cu))); line-height: 1; font-weight: 600;
+  letter-spacing: -.05em; text-transform: lowercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-close { flex: none; display: grid; place-items: center; padding: 0; cursor: pointer;
+  width: max(40px, calc(var(--close-size, 48) * var(--cu))); height: max(40px, calc(var(--close-size, 48) * var(--cu)));
+  border-radius: 50%; border: 0; color: inherit; background: color-mix(in oklab, currentColor 8%, transparent);
+  transition: background .15s ease, transform .3s cubic-bezier(.2, .9, .25, 1.1); }
+.card-close svg { width: 45%; height: 45%; }
+.card-close:hover { background: color-mix(in oklab, currentColor 16%, transparent); transform: rotate(90deg); }
+
+/* the art keeps its own ratio and is fitted inside its row; it rises in with the overshoot */
+.card-art { margin: 0; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.card-art img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; aspect-ratio: var(--img-ar, var(--art-ar));
+  object-fit: contain; opacity: 0; transform: translateY(18%); }
+.object-card-layer.is-open .card-art img { animation: card-rise var(--rise, .5s) var(--rise-ease, cubic-bezier(.2,.9,.25,1.1)) .08s both; }
+@keyframes card-rise { from { transform: translateY(18%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the foot: a hairline pill saying where it is filed, then the credit */
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  min-height: max(52px, calc(96 * var(--cu))); }
+.filed-row { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 12px;
+  background: color-mix(in oklab, currentColor 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 20%, transparent); }
+.filed-thumb { width: 34px; height: 34px; border-radius: 8px; background: center/cover no-repeat; flex: none; }
+.filed-thumb.is-empty { background: color-mix(in oklab, currentColor 12%, transparent); }
+.filed-label { font-size: max(12px, calc(14 * var(--cu))); letter-spacing: -.01em; text-transform: lowercase; }
+.filed-word { opacity: .6; }
+.card-credit { margin: 0; font-size: max(11px, calc(13 * var(--cu))); line-height: 1.4; opacity: .7; max-width: 52ch; text-align: right; }
+.card-keywords { flex-basis: 100%; margin: 0; font-size: max(11px, calc(12 * var(--cu))); opacity: .75; }
+.object-card :focus-visible { outline: 2px solid currentColor; outline-offset: var(--focus-offset, -4px); }
+
+/* the fold: at tablet widths in landscape, the art takes the left page and the words the right, one hairline down the middle */
+@media (min-width: 600px) and (max-width: 1180px) and (min-aspect-ratio: 5/4) {
+  .object-card-layer.card-fold .object-card { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 0; padding: 0; overflow: hidden; }
+  .object-card-layer.card-fold .card-art { grid-column: 1; grid-row: 1 / span 2; padding: 28px; border-right: 1px solid color-mix(in oklab, currentColor 20%, transparent); }
+  .object-card-layer.card-fold .card-head { grid-column: 2; grid-row: 1; padding: 22px 22px 0 26px; align-items: flex-start; }
+  .object-card-layer.card-fold .card-title { white-space: normal; }
+  .object-card-layer.card-fold .card-foot { grid-column: 2; grid-row: 2; align-items: flex-end; align-content: flex-end; justify-content: flex-start;
+    padding: 0 22px 22px 26px; }
+  .object-card-layer.card-fold .card-credit { text-align: left; }
+}
+/* phones: a full-width sheet; the art keeps its ratio */
+@media (max-width: 599px) {
+  .object-card-layer { padding: 10px; align-items: end; }
+  .object-card { width: 100%; height: auto; max-height: 100%; grid-template-rows: 64px auto auto; border-radius: 18px; }
+  .card-art img { max-height: 52vh; }
+  .card-credit { text-align: left; }
+}
+.object-card-layer.card-still .card-scrim, .object-card-layer.card-still .object-card { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .object-card-layer .card-art img { animation: none !important; transform: none; opacity: 1; }
+  .card-scrim, .object-card { transition: none !important; }
+}
