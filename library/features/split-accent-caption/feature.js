@@ -1,112 +1,67 @@
 // library/features/split-accent-caption/feature.js
-// No third-party code: layout, contrast handling and the arrival are ours, built on GSAP (GreenSock standard
-// licence, (c) Webflow, Inc.) for the one-shot arrival. The studied page's voice - one lowercase sentence split
-// across the frame at the page gutters, in a single shout of accent colour - is reproduced as knobs.
-import { CDN, reducedMotion } from "../../demo-kit/kit.js";
+//
+// One short sentence broken in two and pushed to the edges of a picture: the first half starts at the left margin, the
+// second ends at the right, both on one baseline, in one loud colour. The halves can arrive from anywhere, slide apart
+// or together as the band is scrolled through, and the picture under them is measured so the words always read.
+// No library. The voice is described in library/sources/sites/heatbureau.yaml (study only).
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "line-a": "first half of a short sentence, three or four words",
-  "line-b": "closing half, two or three words",
-  size: "clamp(2.2rem, 6vw, 4.5rem)",     // the shared display size of both halves
-  "colour-role": "accent",                // | ink | muted
-  case: "lowercase",                    // | sentence-case | uppercase
-  tracking: -0.02,
-  weight: 500,
-  "middle-gap": 30,                     // px of clear space the sentence leaves around the frame's centre
-  baseline: "shared-baseline",          // | stacked-centred
-  "vertical-anchor": "centre",          // | lower-third | above-bottom-edge
-  "contrast-strategy": "flatten-photo", // | scrim-plate | blend-difference | nothing
-  "photo-tone": "greyscale",            // | duotone | natural
-  "scrim-opacity": 0.28, "scrim-shape": "bottom-gradient",   // | full-band | per-line-plate
-  "blend-mode": "normal",               // | difference | exclusion | hard-light
-  arrival: "per-half-fade-rise",        // | none | clip-wipe | letter-stagger
-  "arrival-delay": 0.12, "arrival-duration": 0.6,
-  "scrub-with-band": false,             // the caption drifts with the band's own travel
-  "edge-inset": 24, "overlap-image": 0, // px the halves may sit over the photo
-  "phone-stack": "stack-centred",       // | shrink-row | hide-second-half
-  "section-marker": false,              // the small accent icon chip with the section name
-  "marker-label": "index", "marker-size": 30,
-  "marker-icon": "folder",              // | dot | tag | none
+  "line-a": "first half", "line-b": "second half",
+  size: 6.4,                         // vw, between min and max
+  "size-min": 30, "size-max": 140,   // px
+  colour: "var(--accent, #f54304)",
+  case: "as-set",                    // as-set | lowercase | uppercase
+  tracking: -0.035, weight: 600, leading: 0.92,
+  "split": "edges",                  // edges | diagonal (first high, second low) | centre (the halves meet in the middle) | stacked
+  "middle-gap": 4,                   // vw that always stay clear between the halves
+  "vertical": 50,                    // percent down the band
+  "edge-inset": 2.4,                 // vw
+  "contrast-strategy": "measure",    // measure (shades only as much as the photo needs) | scrim | plate | blend-difference | none
+  "contrast-floor": 3,               // ratio measure aims for
+  "scrim": 0.35,                     // strength of scrim
+  "photo": null,                     // selector of the picture inside the band; null finds the first img or background
+  "photo-tone": "natural",           // natural | greyscale | duotone
+  "duotone": "#1a1030",
+  arrival: "rise",                   // rise | letters | wipe | slide-in | none
+  "arrival-at": 0.35, "arrival-duration": 0.9, "half-delay": 0.14,
+  "replay": true,                    // arrives again every time the band comes back
+  "travel": 0,                       // vw each half stands off from its place while the band is away from the middle; + outward, - inward
+  "phone": "stack",                  // stack | shrink
+  "marker": "", "marker-icon": "none",  // a small label between the halves; icon none | dot | folder | arrow
+  "marker-colour": "var(--accent-alt, #6ed4fb)",
 };
 
+const ICON = { dot: '<circle cx="12" cy="12" r="7"/>', folder: '<path d="M2 6h7l2 3h11v10H2z"/>', arrow: '<path d="M11 3h2v13l5-5 1.4 1.4L12 20l-7.4-7.6L6 11l5 5z"/>' };
+const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, lum = (r, g, b) => .2126 * lin(r / 255) + .7152 * lin(g / 255) + .0722 * lin(b / 255);
+
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const host = (root && root.dataset) ? root : document.body;
-  const gs = await import(CDN.gsap); const gsap = gs.gsap || gs.default;
-
-  const box = document.createElement("div"); box.className = "cap-layer";
-  host.classList.add("cap-host"); host.appendChild(box);
-  const mk = (cls, txt) => { const s = document.createElement("p"); s.className = cls; s.textContent = txt; return s; };
-  const a = mk("cap-line-a", k["line-a"]);
-  const b = mk("cap-line-b", k["line-b"]);
-  box.append(a, b);
-
-  box.style.setProperty("--cap-size", k.size);
-  box.style.setProperty("--cap-tracking", k.tracking + "em");
-  box.style.setProperty("--cap-weight", k.weight);
-  box.style.setProperty("--cap-gap", k["middle-gap"] + "px");
-  box.style.setProperty("--cap-inset", k["edge-inset"] + "px");
-  box.style.setProperty("--cap-overlap", k["overlap-image"] + "px");
-  box.style.setProperty("--cap-scrim", k["scrim-opacity"]);
-  box.classList.add("cap-" + k["colour-role"], "cap-case-" + k.case, "cap-anchor-" + k["vertical-anchor"],
-    "cap-tone-" + k["photo-tone"], "cap-contrast-" + k["contrast-strategy"], "cap-scrim-" + k["scrim-shape"],
-    "cap-blend-" + k["blend-mode"], "cap-phone-" + k["phone-stack"]);
-  if (k.baseline === "stacked-centred") box.classList.add("cap-stacked");
-  if (k["blend-mode"] !== "normal") box.classList.add("cap-mix");
-
-  if (k["section-marker"]) {                       /* the studied chip: one small accent glyph, its name beneath */
-    const chip = document.createElement("div"); chip.className = "cap-marker";
-    const svg = k["marker-icon"] === "folder"
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h7l2 3h11v10H2z"/></svg>'
-      : k["marker-icon"] === "dot" ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>'
-      : k["marker-icon"] === "tag" ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor"/></svg>'
-      : "";
-    chip.innerHTML = svg + `<span>${k["marker-label"]}</span>`;
-    chip.style.setProperty("--marker-size", k["marker-size"] + "px");
-    box.appendChild(chip);
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body;
+  if (getComputedStyle(host).position === "static") host.style.position = "relative"; host.classList.add("cap-host");
+  const shade = document.createElement("i"); shade.className = "cap-shade"; shade.setAttribute("aria-hidden", "true"); const box = document.createElement("div"); box.className = "cap-layer"; const p = document.createElement("p"); p.className = "cap-text"; box.append(p); host.append(shade, box);
+  let raf = 0, seen = false, shown = false, dead = false, text = "", marker = null;
+  function build() {
+    const key = [k["line-a"], k["line-b"], k.arrival].join("|"); if (key !== text) { text = key; p.setAttribute("aria-label", `${k["line-a"]} ${k["line-b"]}`); p.replaceChildren(...["a", "b"].map(n => { const half = document.createElement("span"); half.className = `cap-half cap-${n}`; half.setAttribute("aria-hidden", "true"); const inner = document.createElement("span"); inner.className = "cap-in"; if (k.arrival === "letters") { let i = 0; k[`line-${n}`].split(" ").forEach((w, wi) => { if (wi) inner.append(" "); const ws = document.createElement("span"); ws.className = "cap-word"; [...w].forEach(c => { const s = document.createElement("span"); s.textContent = c; s.style.setProperty("--i", i++); ws.append(s); }); inner.append(ws); }); } else inner.textContent = k[`line-${n}`]; half.append(inner); return half; })); }
+    marker?.remove(); marker = null; if (k.marker || ICON[k["marker-icon"]]) { marker = document.createElement("span"); marker.className = "cap-marker"; marker.innerHTML = ICON[k["marker-icon"]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICON[k["marker-icon"]]}</svg>` : ""; if (k.marker) marker.append(Object.assign(document.createElement("span"), { textContent: k.marker })); box.append(marker); }
+    Object.assign(box.dataset, { split: k.split, arrival: k.arrival, phone: k.phone, contrast: k["contrast-strategy"] }); const s = (n, v) => host.style.setProperty(n, v);
+    s("--cap-size", `clamp(${k["size-min"]}px, ${k.size}vw, ${k["size-max"]}px)`); s("--cap-colour", k.colour); s("--cap-case", k.case === "as-set" ? "none" : k.case); s("--cap-track", k.tracking + "em"); s("--cap-weight", k.weight); s("--cap-lead", k.leading); s("--cap-gap", k["middle-gap"] + "vw"); s("--cap-y", k.vertical + "%"); s("--cap-inset", `max(16px, ${k["edge-inset"]}vw)`); s("--cap-ms", k["arrival-duration"] + "s"); s("--cap-half", k["half-delay"] + "s"); s("--cap-marker", k["marker-colour"]); s("--cap-duo", k.duotone);
+    host.dataset.capTone = k["photo-tone"]; fitType(); measure();
   }
-
-  /* the arrival: the band's own reveal carries it, so the caption lands half a beat late, one half after the other */
-  if (!reducedMotion && k.arrival !== "none") {
-    const dur = Math.max(0.15, k["arrival-duration"]);
-    const tl = gsap.timeline({ delay: Math.max(0, k["arrival-delay"]) });
-    if (k.arrival === "per-half-fade-rise") {
-      tl.from(a, { y: 18, opacity: 0, duration: dur, ease: "power3.out" })
-        .from(b, { y: 18, opacity: 0, duration: dur, ease: "power3.out" }, `-=${dur * 0.55}`);
-    } else if (k.arrival === "clip-wipe") {
-      tl.from(a, { clipPath: "inset(0 100% 0 0)", duration: dur, ease: "power2.out" })
-        .from(b, { clipPath: "inset(0 0 0 100%)", duration: dur, ease: "power2.out" }, `-=${dur * 0.6}`);
-    } else if (k.arrival === "letter-stagger") {
-      for (const line of [a, b]) {
-        const words = line.textContent.split(" ");
-        line.textContent = "";
-        words.forEach((w, i) => { const s = document.createElement("span"); s.textContent = w + " "; s.className = "cap-word";
-          line.appendChild(s); tl.from(s, { y: 14, opacity: 0, duration: dur * 0.7, ease: "power3.out" }, i * 0.045); });
-      }
-    }
+  function fitType() { if (dead) return; p.style.fontSize = ""; if (k.split === "stacked" || k.split === "diagonal" || (innerWidth < 720 && k.phone === "stack")) { const w = Math.max(...[...p.children].map(h => h.scrollWidth)), room = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2; if (w > room) p.style.fontSize = parseFloat(getComputedStyle(p).fontSize) * room / w * .99 + "px"; return; }
+    const w = [...p.children].reduce((a, h) => a + h.firstChild.getBoundingClientRect().width, 0), room = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2 - innerWidth * k["middle-gap"] / 100; if (w > room && room > 0) p.style.fontSize = parseFloat(getComputedStyle(p).fontSize) * room / w + "px"; }
+  // the picture is sampled behind each half; the shade is only as dark (or pale) as the worst spot asks for
+  let token = 0; async function measure() {
+    const t = ++token; shade.style.background = ""; const mode = k["contrast-strategy"]; if (mode === "scrim") { shade.style.background = `linear-gradient(transparent, rgba(0,0,0,${k.scrim}) 45% 65%, transparent)`; return; } if (mode !== "measure") return;
+    const el = k.photo ? host.querySelector(k.photo) : host.querySelector("img"); let src = el?.currentSrc || el?.src; if (!src) { const bg = [...host.querySelectorAll("*")].map(e => getComputedStyle(e).backgroundImage).find(b => b.startsWith("url(")); src = bg?.slice(5, -2); } if (!src) return;
+    const im = new Image(); im.crossOrigin = "anonymous"; im.src = src; try { await im.decode(); } catch { return; } if (dead || t !== token) return;
+    const b = host.getBoundingClientRect(), c = document.createElement("canvas"); c.width = 96; c.height = Math.max(8, Math.round(96 * b.height / b.width)); const x = c.getContext("2d", { willReadFrequently: true }), z = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight); x.drawImage(im, (c.width - im.naturalWidth * z) / 2, (c.height - im.naturalHeight * z) / 2, im.naturalWidth * z, im.naturalHeight * z);
+    const cx = document.createElement("canvas").getContext("2d"); cx.fillStyle = getComputedStyle(p).color; cx.fillRect(0, 0, 1, 1); const ink = lum(...cx.getImageData(0, 0, 1, 1).data); let need = 0; const dark = ink > .18 || ink > .05 && ink * 2 > .1; let d; try { d = x.getImageData(0, 0, c.width, c.height).data; } catch { return; }
+    for (const h of p.children) { const r = h.getBoundingClientRect(), x0 = Math.max(0, (r.left - b.left) / b.width * c.width | 0), x1 = Math.min(c.width - 1, (r.right - b.left) / b.width * c.width | 0), y0 = Math.max(0, (r.top - b.top) / b.height * c.height | 0), y1 = Math.min(c.height - 1, (r.bottom - b.top) / b.height * c.height | 0), L = []; for (let y = y0; y <= y1; y++) for (let q = x0; q <= x1; q++) { const i = (y * c.width + q) * 4; L.push([d[i], d[i + 1], d[i + 2]]); } L.sort((m, n) => lum(...m) - lum(...n)); const worst = L[Math.floor(L.length * (dark ? .9 : .1))]; if (!worst) continue; for (let a = 0; a <= .92; a += .04) { const m = worst.map(v => dark ? v * (1 - a) : v + (255 - v) * a), l = lum(...m), ratio = (Math.max(l, ink) + .05) / (Math.min(l, ink) + .05); if (ratio >= k["contrast-floor"] || a > .88) { need = Math.max(need, a); break; } } }
+    const y = k.vertical, col = dark ? "0,0,0" : "255,255,255"; shade.style.background = need < .03 ? "" : `linear-gradient(rgba(${col},${(need * .25).toFixed(2)}), rgba(${col},${need.toFixed(2)}) ${Math.max(0, y - 18)}% ${Math.min(100, y + 18)}%, rgba(${col},${(need * .25).toFixed(2)}))`; host.dataset.capShade = need.toFixed(2);
   }
-
-  let raf = 0;
-  if (!reducedMotion && k["scrub-with-band"]) {   /* the caption rides the band's travel, a fraction of it */
-    const tick = () => { raf = requestAnimationFrame(tick);
-      const r = host.getBoundingClientRect();
-      const p = (innerHeight - r.top) / (innerHeight + r.height);
-      box.style.transform = `translateY(${((0.5 - p) * 40).toFixed(2)}px)`; };
-    raf = requestAnimationFrame(tick);
-  }
-
-  return {
-    update(next) {
-      Object.assign(k, next);
-      a.textContent = k["line-a"]; b.textContent = k["line-b"];
-      box.style.setProperty("--cap-size", k.size);
-      box.style.setProperty("--cap-tracking", k.tracking + "em");
-      box.style.setProperty("--cap-weight", k.weight);
-      box.style.setProperty("--cap-gap", k["middle-gap"] + "px");
-      box.style.setProperty("--cap-inset", k["edge-inset"] + "px");
-      box.style.setProperty("--cap-overlap", k["overlap-image"] + "px");
-      box.style.setProperty("--cap-scrim", k["scrim-opacity"]);
-    },
-    destroy() { cancelAnimationFrame(raf); box.remove(); host.classList.remove("cap-host"); },
-  };
+  function show(on) { if (on === shown || (!on && !k.replay)) return; shown = on; host.classList.toggle("cap-on", on); }
+  function tick() { raf = 0; if (!seen || dead) return; if (k.travel && !reducedMotion) { const r = host.getBoundingClientRect(), q = Math.max(-1, Math.min(1, (r.top + r.height / 2 - innerHeight / 2) / innerHeight)); host.style.setProperty("--cap-shift", (Math.abs(q) * k.travel).toFixed(2) + "vw"); } else host.style.setProperty("--cap-shift", "0vw"); raf = requestAnimationFrame(tick); }
+  const io = new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(tick); const at = Math.min(k["arrival-at"], .9); if (!seen) show(false); else if (e.intersectionRatio >= at || e.intersectionRect.height > innerHeight * .5) show(true); }), { threshold: [0, .1, .2, .35, .5, .7, .9] });
+  const ro = new ResizeObserver(() => { fitType(); clearTimeout(tm); tm = setTimeout(measure, 160); }); let tm = 0; build(); io.observe(host); ro.observe(host); document.fonts.ready.then(() => { if (!dead) { fitType(); measure(); } }); if (reducedMotion) host.classList.add("cap-on");
+  return { update(n) { Object.assign(k, n); build(); if (n["photo"] !== undefined) measure(); }, measure, replay() { shown = false; host.classList.remove("cap-on"); void host.offsetWidth; show(true); }, destroy() { dead = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); clearTimeout(tm); box.remove(); shade.remove(); host.classList.remove("cap-host", "cap-on"); delete host.dataset.capTone; } };
 }

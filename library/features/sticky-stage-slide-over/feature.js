@@ -1,73 +1,52 @@
 // library/features/sticky-stage-slide-over/feature.js
-// Our own DOM after reading the single sticky/absolute rule pair in workspace/probe/heatbureau/ (study only:
-// none of that site's markup, copy or marks are used). Two rules do the whole composition; the rest of this
-// module measures so the stage keeps its viewport of scroll length and the bands land on top of it.
+//
+// One still stage, and everything else slides over the top of it. The stage is sticky for the whole document, the
+// bands ride above it in z, and each band may itself hold still while the next one covers it, like cards being dealt.
+// What gets covered can be dimmed, sunk, blurred or pushed away in step with how much of it is gone.
+// Layout is two CSS rules; the module only measures coverage. The composition is described in
+// library/sources/sites/heatbureau.yaml (study only).
+//
+// markup: [data-stage], then any number of [data-band]. Every band gets --cover (0..1, how much the next hides) and
+// --enter (0..1, how far it has come up); the stage gets --cover. Event "slide:band" when the top band changes.
 import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "band-count": 3,
-  "stage-height": "100vh", "stage-hold": 0.4,    // viewport of scroll length the stage holds before the first band bites
-  "band-height": "100vh", "overlap-order": "ascending",
-  "z-stage": 1, "z-bands": 2, "z-step": 1,       // one step per band; fixed chrome sits far above all
-  "appear-delay": 0.4, "appear-duration": 0.8, "appear-from": 0.001,
-  "appear-ease": "cubic-bezier(.44,0,.56,1)",
-  "stage-exit": "stay-painted", "cropped-edges": true, "anchor-padding": true,
-  "band-marker": true, "marker-size": 34,
-  "scroll-length": 4.8,                       // viewports total: the stage's one, one per band, plus the foot panel
+  "stage-hold": 0,              // windows of empty scroll before the first band arrives
+  "stack": true,                // a band sticks until the next has covered it; false = bands pass as one sheet
+  "band-hold": 0,               // windows a covered-over band rests before the next starts
+  "band-height": 1,             // windows
+  "stage-exit": "stay-painted", // stay-painted | dim | sink | lift | blur
+  "band-exit": "sink",          // the same choices for a band being covered
+  "exit-amount": 0.5,           // how strongly
+  "enter": "slide",             // slide | tilt | inset (arrives narrower and opens to full width)
+  "enter-amount": 0.5,
+  "radius": 0,                  // px, rounded upper corners while a band is on its way in
+  "shadow": 0.35,               // cast upward by the arriving band
+  "z-stage": 1, "z-bands": 2,
+  "offset-top": 0,              // px the pile is held down from the top of the window (a bar's height)
+  "peek": 0,                    // px of every covered band left showing at the top
+  "anchor-padding": true,
 };
 
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const host = (root && root.dataset) ? root : document.body;
-  const stage = host.querySelector("[data-stage]") || host.querySelector(".stage");
-  const bands = [...host.querySelectorAll("[data-band]")];
-  const setVars = () => {
-    host.classList.add("slide-host");
-    host.style.setProperty("--stage-height", k["stage-height"]);
-    host.style.setProperty("--band-height", k["band-height"]);
-    host.style.setProperty("--z-stage", k["z-stage"]);
-    host.style.setProperty("--z-bands", k["z-bands"]);
-    host.style.setProperty("--appear-duration", k["appear-duration"] + "s");
-    host.style.setProperty("--appear-delay", k["appear-delay"] + "s");
-    host.style.setProperty("--appear-ease", k["appear-ease"]);
-    host.style.setProperty("--appear-from", k["appear-from"]);
-    host.style.setProperty("--scroll-length", k["scroll-length"]);
-  };
-  setVars();
-  bands.forEach((b, i) => {
-    b.classList.add("slide-band");
-    b.style.setProperty("--band-z", k["z-bands"] + (k["overlap-order"] === "ascending" ? i : bands.length - 1 - i));
-    if (k["band-marker"]) b.setAttribute("data-marker", "on");
-    if (b.parentElement && b.parentElement !== host) b.parentElement.classList.add("slide-band-wrap");
-  });
-  if (stage) { stage.classList.add("slide-stage"); if (k["cropped-edges"]) stage.classList.add("slide-crop"); }
-  /* the stage must keep a viewport of scroll length even though the bands overlap it in z: pad the document
-     by the bands' own height so nothing is swallowed, and write scroll-padding-top so anchors clear the chrome */
-  const measure = () => {
-    const pad = Math.round(innerHeight * Math.max(0, k["scroll-length"] - 1 - bands.length));
-    host.style.setProperty("--slide-pad", Math.max(0, pad) + "px");
-    if (k["anchor-padding"]) {
-      const bar = document.querySelector("[data-chrome]");
-      if (bar) document.documentElement.style.setProperty("scroll-padding-top", Math.round(bar.getBoundingClientRect().height) + "px");
-    }
-  };
-  measure();
-  /* a band paints when it enters: the appear hand-off runs once, then stays painted */
-  let io = null;
-  if (k["appear-duration"] > 0 && !reducedMotion) {
-    io = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) e.target.classList.add("is-visible"); }); },
-      { threshold: 0.01 });
-    bands.forEach((b) => io.observe(b));
-  } else bands.forEach((b) => b.classList.add("is-visible"));
-  const onResize = () => measure();
-  window.addEventListener("resize", onResize);
-  return {
-    update(next) { Object.assign(k, next); setVars(); bands.forEach((b, i) => {
-      b.style.setProperty("--band-z", k["z-bands"] + (k["overlap-order"] === "ascending" ? i : bands.length - 1 - i)); });
-      measure(); },
-    get bands() { return bands.length; },
-    destroy() { window.removeEventListener("resize", onResize); io?.disconnect();
-      host.classList.remove("slide-host"); stage?.classList.remove("slide-stage", "slide-crop");
-      bands.forEach((b) => b.classList.remove("slide-band")); },
-  };
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, stage = host.querySelector("[data-stage]") || host.querySelector(".stage"), bands = [...host.querySelectorAll("[data-band]")];
+  let raf = 0, top = -2, seen = true; host.classList.add("slide-host"); stage?.classList.add("slide-stage");
+  // a wrapper that holds one band is dissolved (display: contents) so the band sticks against the whole page; a
+  // zero-height marker in the flow says where each band would be if it did not stick
+  const marks = bands.map((b, i) => { b.classList.add("slide-band"); b.style.setProperty("--n", i); const w = b.parentElement, lone = w !== host && w.querySelectorAll("[data-band]").length === 1; if (lone) w.classList.add("slide-run"); const m = document.createElement("i"); m.className = "slide-mark"; m.setAttribute("aria-hidden", "true"); b.before(m); return m; });
+  function vars() {
+    const s = (n, v) => host.style.setProperty(n, v); s("--slide-hold", k["stage-hold"]); s("--slide-rest", k["band-hold"]); s("--slide-h", k["band-height"]); s("--slide-top", k["offset-top"] + "px"); s("--slide-peek", k.peek + "px"); s("--slide-radius", k.radius + "px"); s("--slide-shadow", k.shadow); s("--slide-zs", k["z-stage"]); s("--slide-zb", k["z-bands"]);
+    host.toggleAttribute("data-slide-stack", !!k.stack); host.dataset.slideEnter = k.enter; if (k["anchor-padding"]) document.documentElement.style.scrollPaddingTop = k["offset-top"] + "px"; kick();
+  }
+  const clamp = v => Math.min(1, Math.max(0, v));
+  function exit(el, mode, c) { const st = el.style, a = reducedMotion ? 0 : k["exit-amount"] * c; st.setProperty("--cover", c.toFixed(4)); st.scale = mode === "sink" && a ? (1 - a * .22).toFixed(4) : ""; st.translate = mode === "lift" && a ? `0 ${(-a * 45).toFixed(2)}%` : ""; st.filter = (mode === "dim" || mode === "sink") && a ? `brightness(${(1 - a * (mode === "dim" ? 1 : .6)).toFixed(3)})` : mode === "blur" && a ? `blur(${(a * 30).toFixed(1)}px)` : ""; }
+  function draw() {
+    raf = 0; const vh = innerHeight, at = marks.map(r => r.getBoundingClientRect().top); let t = -1;
+    at.forEach((y, i) => { const b = bands[i], e = clamp((vh - y) / Math.max(1, vh - k["offset-top"])); b.style.setProperty("--enter", e.toFixed(4)); if (e > .5) t = i; const q = reducedMotion ? 0 : (1 - e) * k["enter-amount"]; b.style.rotate = k.enter === "tilt" && q ? (q * 9).toFixed(2) + "deg" : ""; b.style.clipPath = k.enter === "inset" && q ? `inset(0 ${(q * 34).toFixed(2)}% 0 ${(q * 34).toFixed(2)}% round ${k.radius}px)` : "";
+      const c = i < bands.length - 1 ? clamp((vh - at[i + 1]) / vh) : 0; if (k.stack) exit(b, k["band-exit"], c); else exit(b, "stay-painted", c); b.toggleAttribute("data-covered", c > .995); });
+    if (stage && at.length) { const c = clamp((vh - at[0]) / vh); exit(stage, k["stage-exit"], c); stage.style.visibility = c >= 1 && bands.length && !k.peek && k["stage-exit"] !== "stay-painted" ? "hidden" : ""; }
+    if (t !== top) { top = t; host.dispatchEvent(new CustomEvent("slide:band", { bubbles: true, detail: { index: t, name: bands[t]?.dataset.bandName || "" } })); }
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); }; addEventListener("scroll", kick, { passive: true }); addEventListener("resize", kick); vars();
+  return { get bands() { return bands.length; }, get index() { return top; }, goTo(i) { const r = marks[i]; scrollTo({ top: i < 0 || !r ? 0 : r.getBoundingClientRect().top + scrollY - k["offset-top"], behavior: reducedMotion ? "auto" : "smooth" }); }, update(n) { Object.assign(k, n); vars(); }, destroy() { cancelAnimationFrame(raf); removeEventListener("scroll", kick); removeEventListener("resize", kick); host.classList.remove("slide-host"); host.removeAttribute("data-slide-stack"); [stage, ...bands].filter(Boolean).forEach(el => { ["scale", "translate", "filter", "rotate", "clip-path", "visibility", "--cover", "--enter"].forEach(q => el.style.removeProperty(q)); el.classList.remove("slide-stage", "slide-band"); }); marks.forEach(m => { m.parentElement?.classList.remove("slide-run"); m.remove(); }); } };
 }

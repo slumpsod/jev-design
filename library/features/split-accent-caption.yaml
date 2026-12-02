@@ -46,19 +46,16 @@ knobs:
     default: "closing half, two or three words"
     effect: the right fragment; carries the full stop
   - name: size
-    type: string
-    default: "clamp(2.2rem, 6vw, 4.5rem)"
-    effect: display-scale type for the two halves; the photo is the whitespace between them
-  - name: colour-role
-    type: enum
-    options: [accent, ink, muted]
-    default: accent
-    effect: accent is the studied shout of colour; ink makes the band quiet, muted hides it
+    type: number
+    default: 6.4
+    range: [2, 14]
+    unit: "vw"
+    effect: "type size"
   - name: case
     type: enum
-    options: [lowercase, sentence-case, uppercase]
-    default: lowercase
-    effect: lowercase reads as a spoken line; uppercase turns it into a label
+    options: ["as-set", "lowercase", "uppercase"]
+    default: "as-set"
+    effect: "case"
   - name: tracking
     type: number
     default: -0.02
@@ -72,103 +69,121 @@ knobs:
     effect: the strokes must survive whatever is behind them
   - name: middle-gap
     type: number
-    default: 30
-    range: [5, 60]
-    unit: percent
-    effect: how much of the row is left to the photograph
-  - name: baseline
-    type: enum
-    options: [shared-baseline, stacked-centred]
-    default: shared-baseline
-    effect: one line across the frame, or two stacked when the viewport is narrow
-  - name: vertical-anchor
-    type: enum
-    options: [centre, lower-third, above-bottom-edge]
-    default: centre
-    effect: where the sentence sits in the band
+    default: 4
+    range: [0, 30]
+    unit: "vw"
+    effect: "always clear between them"
   - name: contrast-strategy
     type: enum
-    options: [flatten-photo, scrim-plate, blend-difference, nothing]
-    default: flatten-photo
-    effect: how the accent text stays legible over the photograph
+    options: ["measure", "scrim", "plate", "blend-difference", "none"]
+    default: "measure"
+    effect: "how the words stay readable; measure shades only as much as the photo needs"
   - name: photo-tone
     type: enum
-    options: [greyscale, duotone, natural]
-    default: greyscale
-    effect: the studied page keeps photo bands monochrome so the accent and the layout do the work
-  - name: scrim-opacity
-    type: number
-    default: 0.28
-    range: [0, 0.7]
-    effect: strength of the plate or gradient under the type when a scrim is the strategy
-  - name: scrim-shape
-    type: enum
-    options: [full-band, bottom-gradient, per-line-plate]
-    default: bottom-gradient
-    effect: how the scrim is drawn, if used
-  - name: blend-mode
-    type: enum
-    options: [normal, difference, exclusion, hard-light]
-    default: normal
-    effect: blend the line into the photo instead of floating it above; only with a known mid-tone photo
+    options: ["natural", "greyscale", "duotone"]
+    default: "natural"
+    effect: "treatment of the picture"
   - name: arrival
     type: enum
-    options: [none, per-half-fade-rise, clip-wipe, letter-stagger]
-    default: per-half-fade-rise
-    effect: how the two halves enter with their band
-  - name: arrival-delay
-    type: number
-    default: 0.12
-    range: [0, 0.5]
-    unit: seconds
-    effect: the gap between the two halves landing, so the sentence completes after the photo
+    options: ["rise", "letters", "wipe", "slide-in", "none"]
+    default: "rise"
+    effect: "how the halves arrive"
   - name: arrival-duration
     type: number
-    default: 0.6
-    range: [0.2, 1.5]
-    unit: seconds
-    effect: length of each half's entrance, matched to the band's own reveal
-  - name: scrub-with-band
-    type: bool
-    default: false
-    effect: tie the words' opacity to band progress so scrolling up puts them back
+    default: 0.9
+    range: [0.2, 3]
+    unit: "s"
+    effect: "length"
   - name: edge-inset
     type: number
-    default: 24
-    range: [12, 64]
-    unit: px
-    effect: gutter the halves are held inside, so a phone crop never clips a letter
-  - name: overlap-image
-    type: number
-    default: 0
-    range: [0, 80]
-    unit: px
-    effect: how far a half may push over the photo edge for a hand-set look
-  - name: phone-stack
-    type: enum
-    options: [stack-centred, shrink-row, hide-second-half]
-    default: stack-centred
-    effect: what the split does under about 800 px
-  - name: section-marker
-    type: bool
-    default: false
-    effect: the small accent icon chip at the frame's centre with the section name under it
-  - name: marker-label
-    type: string
-    default: index
-    effect: the chip's one-word section name
-  - name: marker-size
-    type: number
-    default: 30
-    range: [12, 64]
-    unit: px
-    effect: the glyph size of the chip
+    default: 2.4
+    range: [0, 12]
+    unit: "vw"
+    effect: "margin"
   - name: marker-icon
     type: enum
-    options: [folder, dot, tag, none]
-    default: folder
-    effect: which small mark the chip draws
-    effect: add the small accent icon chip with the section name under one half (studied bands carry one)
+    options: ["none", "dot", "folder", "arrow"]
+    default: "none"
+    effect: "its icon"
+  - name: size-min
+    type: number
+    default: 30
+    range: [16, 80]
+    unit: "px"
+    effect: "smallest"
+  - name: size-max
+    type: number
+    default: 140
+    range: [40, 300]
+    unit: "px"
+    effect: "largest"
+  - name: colour
+    type: color
+    default: "#f54304"
+    effect: "the one loud colour"
+  - name: split
+    type: enum
+    options: ["edges", "diagonal", "centre", "stacked"]
+    default: "edges"
+    effect: "where the halves stand"
+  - name: vertical
+    type: number
+    default: 50
+    range: [10, 90]
+    unit: "%"
+    effect: "height in the band"
+  - name: contrast-floor
+    type: number
+    default: 3
+    range: [1, 9]
+    effect: "ratio measure aims for"
+  - name: scrim
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "strength of the scrim"
+  - name: photo
+    type: selector
+    default: ""
+    effect: "the picture; empty finds it"
+  - name: duotone
+    type: color
+    default: "#1a1030"
+    effect: "the dark of the duotone"
+  - name: arrival-at
+    type: number
+    default: 0.35
+    range: [0.1, 0.9]
+    effect: "share of the band in view"
+  - name: half-delay
+    type: number
+    default: 0.14
+    range: [0, 1.5]
+    unit: "s"
+    effect: "the second half waits"
+  - name: replay
+    type: bool
+    default: true
+    effect: "arrives again each time"
+  - name: travel
+    type: number
+    default: 0
+    range: [-40, 40]
+    unit: "vw"
+    effect: "stand-off while the band is away from the middle; + outward"
+  - name: phone
+    type: enum
+    options: ["stack", "shrink"]
+    default: "stack"
+    effect: "on a phone"
+  - name: marker
+    type: string
+    default: ""
+    effect: "small label between the halves"
+  - name: marker-colour
+    type: color
+    default: "#6ed4fb"
+    effect: "its colour"
 needs: []
 cost: light
 fallbacks:

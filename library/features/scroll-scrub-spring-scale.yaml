@@ -39,9 +39,9 @@ how: |
   reads as a screensaver.
 knobs:
   - name: targets
-    type: string
-    default: "the image elements of one band, plus their wrapper"
-    effect: which elements scrub; a band is usually 1 to 3 images and one group container
+    type: selector
+    default: ""
+    effect: "elements inside the root"
   - name: from-scale
     type: number
     default: 0.8
@@ -54,87 +54,81 @@ knobs:
     effect: the size it reaches by the time the band leaves
   - name: wrapper-scale
     type: string
-    default: {from: 1, to: 1.4}
-    effect: a second scale run on the group container, multiplying with the images inside it
+    default: "{\"from\":1,\"to\":1.06}"
+    effect: "the wrapper's own range"
   - name: composite-cap
     type: number
-    default: 1.5
-    range: [1, 3]
-    effect: the ceiling on the PRODUCT of the wrapper ramp and the item ramp, so a band never scales past its own box (the item is capped against whatever the wrapper is already doing)
+    default: 1.6
+    range: [0.5, 3]
+    effect: "wrapper times item never passes this"
   - name: travel
     type: enum
-    options: [full-traverse, entering-only, while-pinned]
-    default: full-traverse
-    effect: spread the scrub across the whole crossing, finish it as the band enters, or keep it running while a sticky hero sits still
-  - name: per-item-progress
-    type: bool
-    default: true
-    effect: measure each image separately (studied) so a group fans out, or share one progress so it moves as a slab
+    options: ["full-traverse", "entering", "peak"]
+    default: "full-traverse"
+    effect: "where in the window it grows"
   - name: item-offset
     type: number
     default: 0
-    range: [0, 40]
-    unit: percent
-    effect: shift each item's progress window past the group's, the cheap way to get a stagger
+    range: [0, 20]
+    unit: "%"
+    effect: "travel each later item lags by"
   - name: spring-stiffness
     type: number
-    default: 215
-    range: [40, 400]
-    effect: how eagerly the scale chases the scrub
+    default: 160
+    range: [10, 500]
+    effect: "stiffness"
   - name: spring-damping
     type: number
-    default: 100
-    range: [20, 300]
-    effect: how much the settle wobbles; damping near stiffness is nearly rigid
-  - name: overshoot
-    type: number
-    default: 0.06
-    range: [0, 0.35]
-    effect: how far past `to-scale` the spring is allowed to go before settling - this is the weight
-  - name: curve-samples
-    type: number
-    default: 40
-    range: [12, 120]
-    effect: how finely the spring is sampled into an ease table or a CSS linear() string
-  - name: fallback-ease
-    type: enum
-    options: ["cubic-bezier(.44,0,.56,1)", expo.out, lerp, linear]
-    default: "cubic-bezier(.44,0,.56,1)"
-    effect: the easing used when a sampled curve is not wanted, e.g. in a hand-written CSS version
-  - name: reseed-on-reversal
-    type: bool
-    default: true
-    effect: restart the spring from the element's current value and velocity when scroll direction flips
-  - name: scroll-source
-    type: enum
-    options: [published-eased-position, native-scrollY]
-    default: published-eased-position
-    effect: read the page's smoothed scroll value, or the raw scrollbar
+    default: 16
+    range: [1, 60]
+    effect: "damping; low overshoots"
   - name: write-as
     type: enum
-    options: [inline-transform, css-variable]
-    default: inline-transform
-    effect: write the transform directly, or publish --scrub-scale and let CSS compose it with the rest of the transform
-  - name: value-axis
-    type: enum
-    options: [scale, translateY, clip-inset, filter-strength]
-    default: scale
-    effect: what the scrub drives - the same maths, a different property
-  - name: offscreen-hold
-    type: bool
-    default: true
-    effect: freeze the last written value while the band is outside the viewport instead of recomputing it
-  - name: initial-state
-    type: enum
-    options: [from-value, computed-for-position]
-    default: computed-for-position
-    effect: on load, either start each band at `from-scale` or set it instantly to wherever it already is
+    options: ["transform", "css-variable"]
+    default: "transform"
+    effect: "transforms, or only custom properties"
   - name: motion-blur
     type: number
     default: 0
-    range: [0, 6]
-    unit: px
-    effect: blur the image in proportion to scrub velocity, an optical touch that reads as speed
+    range: [0, 30]
+    unit: "px"
+    effect: "blur at speed"
+  - name: wrapper
+    type: string
+    default: "none"
+    effect: "none, parent, or a selector whose box swells too"
+  - name: peak-width
+    type: number
+    default: 0.5
+    range: [0, 0.9]
+    effect: "how long it stays large in peak"
+  - name: spring-mass
+    type: number
+    default: 1
+    range: [0.2, 5]
+    effect: "weight"
+  - name: rotate
+    type: number
+    default: 0
+    range: [-120, 120]
+    unit: "deg"
+    effect: "turn over the travel"
+  - name: lift
+    type: number
+    default: 0
+    range: [-300, 300]
+    unit: "px"
+    effect: "rise over the travel"
+  - name: velocity-lean
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: "deg"
+    effect: "lean at a hard throw"
+  - name: origin
+    type: string
+    default: "50% 50%"
+    effect: "transform origin"
 needs: []
 cost: light
 fallbacks:

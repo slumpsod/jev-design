@@ -38,61 +38,31 @@ how: |
   for the parts that stay), and it never sits under a photo band's caption.
 knobs:
   - name: columns
-    type: number
-    default: 4
-    range: [2, 6]
-    effect: how many index columns; each is a different kind of link (site, social, contact, place)
-  - name: labels
     type: string
-    default: "one short lowercase word per column, drawn inside literal square brackets"
-    effect: the bracketed headings - the words inside the brackets are the whole navigation aid
+    default: "[]"
+    effect: "label, links ({text, href, note}) and dot per column"
   - name: bracket-style
     type: enum
-    options: [square, none, angle, quoted]
-    default: square
-    effect: literal [ ] characters in the text, so they stay in the type rhythm instead of becoming icons
-  - name: links-per-column
-    type: number
-    default: 3
-    range: [1, 5]
-    effect: the column's link list; keep them one or two words each
-  - name: link-labels
-    type: string
-    default: "site sections in column one, social handles in the next, then contact and location"
-    effect: what each column actually links to; the first column mirrors the header nav
+    options: ["square", "round", "curly", "angle", "none"]
+    default: "square"
+    effect: "the pair"
   - name: label-size
     type: number
-    default: 13
-    range: [10, 18]
-    unit: px
-    effect: the bracketed heading is micro-type, deliberately below the links' colour weight
+    default: 15
+    range: [12, 40]
+    unit: "px"
+    effect: "label size"
   - name: link-size
     type: number
-    default: 14
-    range: [11, 20]
-    unit: px
-    effect: body size for the index links
-  - name: label-tone
-    type: enum
-    options: [muted, ink, accent]
-    default: muted
-    effect: dimmed labels keep the links as the loudest thing in the panel
-  - name: link-case
-    type: enum
-    options: [uppercase, lowercase, literal]
-    default: uppercase
-    effect: the studied panel is uppercase with negative tracking; literal keeps a place name spelled as authored
-  - name: label-tracking
-    type: number
-    default: -0.02
-    range: [-0.08, 0.06]
-    unit: em
-    effect: negative tracking makes micro-labels read as printed matter
+    default: 22
+    range: [14, 72]
+    unit: "px"
+    effect: "link size"
   - name: line-gap
     type: number
-    default: 1.8
-    range: [1.2, 2.6]
-    effect: leading inside a column; roomy leading is what stops the index looking like a paragraph
+    default: 1.35
+    range: [1, 2.2]
+    effect: "link spacing"
   - name: gutter
     type: number
     default: 28
@@ -107,69 +77,107 @@ knobs:
     effect: page margin the panel shares with the header and hero
   - name: panel-top
     type: enum
-    options: [none, hairline, tonal-band]
-    default: tonal-band
-    effect: a full-width mid-tone band (about 8 to 16 px) or a hairline separating the index from the section above
-  - name: divider-height
-    type: number
-    default: 12
-    range: [1, 40]
-    unit: px
-    effect: thickness of that divider band when used
-  - name: legal-row
-    type: bool
-    default: true
-    effect: the bottom row with a copyright statement at one end and legal links at the other
-  - name: copyright-text
-    type: string
-    default: "year range, studio name, rights sentence"
-    effect: the colophon line; keep it one line on desktop
+    options: ["hairline", "band", "none"]
+    default: "hairline"
+    effect: "upper edge"
   - name: legal-links
     type: string
-    default: "terms of service, privacy"
-    effect: the two short links at the far end of the row
-  - name: hover-treatment
+    default: "[]"
+    effect: "closing links"
+  - name: label-weight
+    type: number
+    default: 500
+    range: [300, 800]
+    effect: "weight"
+  - name: link-weight
+    type: number
+    default: 500
+    range: [300, 800]
+    effect: "weight"
+  - name: link-face
+    type: string
+    default: ""
+    effect: "font of the links"
+  - name: label-colour
+    type: color
+    default: "inherit"
+    effect: "label colour"
+  - name: label-fade
+    type: number
+    default: 0.62
+    range: [0.3, 1]
+    effect: "label strength"
+  - name: case
     type: enum
-    options: [underline-grow, tone-step, strike-through, none]
-    default: underline-grow
-    effect: what a hovered index link does; underline-grow reads as a link without changing colour
-  - name: hover-rule-thickness
+    options: ["as-set", "uppercase", "lowercase"]
+    default: "as-set"
+    effect: "case"
+  - name: pad
+    type: number
+    default: 48
+    range: [12, 140]
+    unit: "px"
+    effect: "space above and below"
+  - name: hover
+    type: enum
+    options: ["bracket", "underline", "strike", "indent", "none"]
+    default: "bracket"
+    effect: "what a link does"
+  - name: dim-others
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "strength of the rest while one is lit"
+  - name: label-open
+    type: number
+    default: 10
+    range: [0, 40]
+    unit: "px"
+    effect: "how far a column's brackets open"
+  - name: rule-thickness
     type: number
     default: 1
-    range: [1, 4]
-    unit: px
-    effect: thickness of the underline drawn on hover
-  - name: hit-area
+    range: [1, 10]
+    unit: "px"
+    effect: "hover rule"
+  - name: band-height
     type: number
-    default: 34
-    range: [24, 56]
-    unit: px
-    effect: invisible tap height around each 13 px link
-  - name: status-dot-column
-    type: number
-    default: 1
-    range: [0, 5]
-    effect: which column's label carries the status marker
-  - name: status-dot
+    default: 12
+    range: [2, 60]
+    unit: "px"
+    effect: "band"
+  - name: band-colour
+    type: color
+    default: "#6a6a6a"
+    effect: "band colour"
+  - name: column-rules
     type: bool
     default: false
-    effect: a small dot marker beside one column's label (an availability or live-state cue)
-  - name: dot-size
+    effect: "rules between columns"
+  - name: dot-colour
+    type: color
+    default: "#3ddc84"
+    effect: "status dot"
+  - name: legal
+    type: string
+    default: ""
+    effect: "closing line"
+  - name: reveal
+    type: enum
+    options: ["rise", "type", "none"]
+    default: "rise"
+    effect: "arrival"
+  - name: reveal-seconds
     type: number
-    default: 8
-    range: [4, 18]
-    unit: px
-    effect: the marker's size, and the minimum for a tappable dot
-  - name: phone-layout
+    default: 0.8
+    range: [0.2, 3]
+    unit: "s"
+    effect: "length"
+  - name: phone
     type: enum
-    options: [stack, two-by-two, horizontal-scroll]
-    default: two-by-two
-    effect: what the index does under about 640 px
-  - name: panel-colour
-    type: enum
-    options: [page-bg, ink, accent-tint]
-    default: page-bg
-    effect: the panel is usually the page colour; an ink panel inverts the index into a solid block
+    options: ["two-by-two", "stack", "fold"]
+    default: "two-by-two"
+    effect: "on a phone"
 needs: []
 cost: light
 fallbacks:

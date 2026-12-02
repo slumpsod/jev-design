@@ -2,61 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>sticky stage slide-over - demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sticky-stage-slide-over: Weekend, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --bg:#202020; --ink:#eeede4; --accent:#f54304; --accent-alt:#6ed4fb; --muted:#535353; }
-  html, body { margin:0; background: var(--bg); color: var(--ink);
-    font-family: var(--font-body, "General Sans", system-ui, sans-serif); font-size:15px; }
-  .bar { position: fixed; top:0; left:0; right:0; z-index:50; height:56px; display:flex; align-items:center;
-    justify-content:space-between; padding:0 24px; background: var(--bg); font-size:12px; letter-spacing:.02em;
-    text-transform: uppercase; }
-  .bar nav { display:flex; gap:24px; color: var(--muted); }
-  .bar .statement { color: color-mix(in oklab, var(--ink) 72%, var(--bg)); }
-  .stage .mark { font-size: clamp(90px, 28vw, 320px); margin:0; }
-  .stage .note { position:absolute; bottom:6vh; left:24px; right:24px; text-align:center; font-size:12px;
-    text-transform:uppercase; letter-spacing:-0.02em; color:#bdbdbd; }
-  .band { display:grid; place-items:center; }
-  .band p { margin:0; color: var(--accent); text-transform:lowercase; font-size: clamp(1.8rem,5vw,3.4rem); }
-  .band .a { justify-self:start; margin-left:24px; } .band .b { justify-self:end; margin-right:24px; }
-  .end { padding: 24vh 8vw 30vh; max-width: 40em; color:#bdbdbd; }
+html, body { background: #111a14; color: #fff; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+[data-stage] { background: #e9ff5c; color: #111a14; } [data-stage] h1 { position: absolute; left: clamp(12px, 1.8vw, 30px); bottom: 4vh; margin: 0; font: 800 clamp(74px, 19.6vw, 380px)/.8 var(--font-display); letter-spacing: -.06em; } [data-stage] p { position: absolute; left: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; max-width: 20em; } [data-stage] img { position: absolute; right: 7vw; top: 6vh; width: min(30vw, 46vh); rotate: -10deg; filter: drop-shadow(0 26px 20px rgba(60, 70, 0, .4)); }
+[data-band] { background: var(--g); color: var(--i); } [data-band] h2 { position: absolute; left: clamp(16px, 2.4vw, 40px); top: 4vh; margin: 0; font: 800 clamp(56px, 11vw, 210px)/.82 var(--font-display); letter-spacing: -.055em; } [data-band] img { position: absolute; right: 8vw; bottom: 6vh; max-width: min(56vw, 900px); max-height: 66vh; filter: drop-shadow(0 34px 26px rgba(0, 0, 0, .32)); } [data-band] p { position: absolute; left: clamp(16px, 2.4vw, 40px); bottom: 5vh; margin: 0; max-width: 18em; }
+footer { position: relative; z-index: 60; background: #111a14; padding: 18vh clamp(16px, 2.4vw, 40px) 12vh; font: 800 clamp(48px, 9vw, 170px)/.86 var(--font-display); letter-spacing: -.055em; color: #e9ff5c; }
+@media (max-width: 700px) { [data-band] img { max-width: 84vw; right: 8vw; bottom: 22vh; max-height: 46vh; } [data-stage] img { width: 66vw; top: 18vh; right: 16vw; } }
 </style>
 </head>
-<body id="page">
-  <header class="bar" data-chrome><span>mark tm</span><nav><a href="#">index</a><a href="#">work</a></nav><span class="statement">(c) 2026</span></header>
-
-  <section class="stage" data-stage><h1 class="mark">stage</h1><p class="note">the stage stays pinned while the bands arrive over it - scroll down</p></section>
-  <div><section class="band" data-band><p class="a">first band</p><p class="b">slides over</p></section></div>
-  <div><section class="band" data-band><p class="a">second band</p><p class="b">keeps the mark under</p></section></div>
-  <p class="end">The appear hand-off (delay / duration / easing) is in the panel; anchor jumps clear the bar because
-    the feature measures it and writes scroll-padding-top. Scroll back up: the bands stay painted.</p>
+<body>
+<section data-stage><p>Sixty hours. Here they are in the order they usually go.</p><img data-c="pocket_watch" alt="A pocket watch"><h1>Weekend</h1></section>
+<section data-band data-band-name="Friday" style="--g:#ff5a36;--i:#2b0600"><h2>Friday,<br>18:00</h2><img data-c="classic_laptop" alt="A laptop"><p>Shut it. Put it somewhere you will have to look for it.</p></section>
+<section data-band data-band-name="Saturday" style="--g:#f3ede0;--i:#15120d"><h2>Saturday,<br>late</h2><img data-c="croissant" alt="A croissant"><p>Two of these. The second one does not count.</p></section>
+<section data-band data-band-name="Saturday night" style="--g:#1a1b6b;--i:#dfe3ff"><h2>Saturday,<br>later</h2><img data-c="boombox" alt="A boombox"><p>The neighbours have been invited, which is cheaper than apologising.</p></section>
+<section data-band data-band-name="Sunday" style="--g:#9fd8ff;--i:#06243a"><h2>Sunday,<br>16:00</h2><img data-c="alarm_clock_01" alt="An alarm clock"><p>You can hear it from here.</p></section>
+<footer>See you at five on Friday.</footer>
 <script type="module">
-import { knobs, fonts, ready } from "../../demo-kit/kit.js";
-import * as scroll from "../../features/smooth-scroll-lerp/feature.js";
-import * as slide from "./feature.js";
-
-fonts("studio");
-await scroll.mount(document.body, { multiplier: 0.08, easing: "lerp" });
-
-const k = knobs("Sticky stage slide-over", {
-  "band-count":            { value: 2, min: 1, max: 6, step: 1 },
-  "z-stage":               { value: 1, min: 0, max: 5, step: 1 },
-  "z-bands":               { value: 2, min: 1, max: 9, step: 1 },
-  "appear-delay":          { value: 0.4, min: 0, max: 1.5, step: 0.05, unit: "s" },
-  "appear-duration":       { value: 0.8, min: 0, max: 2, step: 0.05, unit: "s" },
-  "appear-from":           { value: 0.001, min: 0, max: 1, step: 0.01 },
-  "appear-ease":           { value: "cubic-bezier(.44,0,.56,1)", options: ["cubic-bezier(.44,0,.56,1)","linear","expo.out"] },
-  "cropped-edges":         { value: true },
-  "anchor-padding":        { value: true },
-  "band-marker":           { value: false },
-  "marker-size":           { value: 34, min: 12, max: 80, step: 1, unit: "px" },
-  "scroll-length":         { value: 4, min: 2, max: 8, step: 0.2, unit: "viewports" },
-  "stage-hold":            { value: 0.4, min: 0, max: 1, step: 0.05 },
-}, (v) => handle.update(v));
-
-const handle = await slide.mount(document.getElementById("page"), { ...k.values });
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const im = [...document.querySelectorAll("[data-c]")], cuts = await cutouts({ ids: im.map(i => i.dataset.c) }); im.forEach((e, i) => { e.src = cuts[i].src; }); await Promise.all(im.map(e => e.decode().catch(() => {})));
+const K = knobs("Sticky stage slide over", {
+  "stack": { value: true }, "stage-hold": { value: 0, min: 0, max: 2, step: 0.05 }, "band-hold": { value: 0.15, min: 0, max: 1.5, step: 0.05 }, "band-height": { value: 1, min: 0.5, max: 1, step: 0.01 }, "stage-exit": { value: "sink", options: ["sink", "dim", "lift", "blur", "stay-painted"] }, "band-exit": { value: "sink", options: ["sink", "dim", "lift", "blur", "stay-painted"] }, "exit-amount": { value: 0.5, min: 0, max: 1, step: 0.05 }, "enter": { value: "tilt", options: ["tilt", "slide", "inset"] }, "enter-amount": { value: 0.6, min: 0, max: 1, step: 0.05 }, "radius": { value: 36, min: 0, max: 160, step: 2, unit: "px" }, "shadow": { value: 0.4, min: 0, max: 1, step: 0.05 }, "offset-top": { value: 0, min: 0, max: 120, step: 2, unit: "px" }, "peek": { value: 0, min: 0, max: 60, step: 2, unit: "px" }, "anchor-padding": { value: true },
+}, v => s.update(v));
+const s = await mount(document.body, { ...K.values });
+window.demo = s;
 ready();
 </script>
 </body>

@@ -1,25 +1,6 @@
-/* library/features/sticky-stage-slide-over/feature.css
-   The composition in two rule pairs: the stage is sticky and pinned to the top edge while it is the first
-   viewport; the bands are absolutely positioned at the top of their flowed wrappers, so they arrive ON TOP of
-   the still stage instead of the page scrolling normally. The appear hand-off is one shared easing. */
-.slide-host { position: relative; }
-.slide-stage {
-  position: sticky; top: 0; height: var(--stage-height, 100vh);
-  z-index: var(--z-stage, 1); display: grid;
-}
-.slide-crop { overflow: clip; }
-.slide-band-wrap { position: relative; width: 100%; height: var(--band-height, 100vh); }
-.slide-band {
-  position: absolute; top: 0; left: 0; width: 100%; height: var(--band-height, 100vh);
-  z-index: var(--band-z, 2);
-  opacity: var(--appear-from, 0.001);
-}
-.slide-band.is-visible { animation: slide-appear var(--appear-duration, 0.8s) var(--appear-ease, cubic-bezier(.44,0,.56,1))
-  var(--appear-delay, 0.4s) both; }
-@keyframes slide-appear { from { opacity: var(--appear-from, 0.001); } to { opacity: 1; } }
-.slide-band[data-marker]::after {
-  content: ""; position: absolute; left: 50%; bottom: 3vh; width: var(--marker-size, 34px); height: 2px;
-  background: color-mix(in srgb, var(--ink, #eeede4) 30%, transparent); transform: translateX(-50%);
-}
-.slide-host::after { content: ""; display: block; height: var(--slide-pad, 0px); }
-@media (prefers-reduced-motion: reduce) { .slide-band { opacity: 1; animation: none !important; } }
+/* library/features/sticky-stage-slide-over/feature.css - the stage stays, the bands ride over it. */
+.slide-host { overflow-x: clip; height: auto; min-height: 100%; }
+.slide-stage { position: sticky; top: var(--slide-top, 0px); height: calc(100svh - var(--slide-top, 0px)); overflow: clip; z-index: var(--slide-zs, 1); transform-origin: 50% 30%; margin-bottom: calc(var(--slide-hold, 0) * 100svh); }
+.slide-run { display: contents; } .slide-mark { display: block; height: 0; }
+.slide-band { position: relative; z-index: calc(var(--slide-zb, 2) + var(--n, 0)); height: calc(100svh * var(--slide-h, 1)); overflow: clip; transform-origin: 50% 0; border-radius: calc(var(--slide-radius) * (1 - var(--enter, 1))) calc(var(--slide-radius) * (1 - var(--enter, 1))) 0 0; box-shadow: 0 -20px 70px rgba(0, 0, 0, calc(var(--slide-shadow) * (1 - var(--cover, 0)))); }
+.slide-host[data-slide-stack] .slide-band { position: sticky; top: calc(var(--slide-top, 0px) + var(--slide-peek, 0px) * var(--n)); margin-bottom: calc(var(--slide-rest, 0) * 100svh); }

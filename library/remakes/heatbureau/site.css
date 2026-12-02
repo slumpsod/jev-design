@@ -18,7 +18,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body {
-  font: 400 15px/1.55 var(--font-body);
+  font: 400 16px/1.5 var(--font-body);
   -webkit-font-smoothing: antialiased;
   padding: 0; overflow-x: hidden;
 }
@@ -47,11 +47,11 @@ body.js-on .js-off-note { display: none; }
 .mark-tm { font-size: 0.14em; line-height: 1; transform: translateY(0.9em); margin-left: 0.08em; color: var(--ink); }
 .pitch {
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: 5vh; margin: 0; text-align: center;
-  font: 500 clamp(12px, 1.1vw, 16px)/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: -0.02em;
+  font: 500 clamp(14px, 1.2vw, 18px)/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: -0.02em;
 }
 .pitch-muted { color: var(--muted-text); }
 .pitch-ink { color: var(--ink); font-weight: 600; }
-.year-mark { position: absolute; left: var(--gutter); bottom: 3vh; margin: 0; font: 400 12px/1 var(--font-mono);
+.year-mark { position: absolute; left: var(--gutter); bottom: 3vh; margin: 0; font: 400 14px/1 var(--font-mono);
   color: var(--muted-text); letter-spacing: 0.02em; }
 
 /* ---- bands (the photo bands sliding over the stage) --------------------------- */
@@ -60,33 +60,27 @@ body.js-on .js-off-note { display: none; }
 .band-backdrop {
   position: absolute; inset: 0; z-index: 0;
   background: #141414 var(--band-back, none) center / cover no-repeat;
-  filter: grayscale(1) brightness(0.52) contrast(1.04);
+  filter: grayscale(1) brightness(0.5) contrast(1.1);
 }
-.images-wrapper {           /* the inset photo, framed by the band's own backdrop plate */
-  position: absolute; left: var(--band-inset); right: var(--band-inset);
-  top: 13vh; height: 62vh; margin: 0; z-index: 1;
-  transform-origin: 50% 50%;
-}
+.images-wrapper { position: absolute; left: 50%; top: 53%; width: min(66vw, 108vh); aspect-ratio: 3 / 2; margin: 0; transform: translate(-50%, -50%); z-index: 1; filter: brightness(.66); }
 .band-reveal { position: absolute; inset: 0; }        /* the blob-reveal canvas fills this box */
 
 /* ---- foot (the index panel) -------------------------------------------------- */
 .foot { position: relative; z-index: 3; }
-.foot .foot-panel { border-top: 12px solid #6a6a6a; }        /* the mid-tone band, in the studied order */
-.foot .foot-grid { margin-top: 6px; }
+.foot { background: var(--bg); z-index: 60; }
 
 /* ---- small screens (the template's responsive note) -------------------------
      under 900px the bar keeps only its mark and the statement; band captions
      stack in one centred column, the inner photo goes to a 90vw inset. ---- */
 @media (max-width: 900px) {
   :root { --band-inset: 5vw; }
-  .pitch { font-size: 12px; bottom: 8vh; }
-  .images-wrapper { top: 16vh; height: 62vh; }
+  .pitch { font-size: 14px; bottom: 9vh; }
+  .images-wrapper { width: 90vw; aspect-ratio: 4 / 5; }
   .stage { place-items: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .images-wrapper { transform: none !important; }
 }
 
 /* one line of photo credits in the panel's own micro voice */
-.credits { margin: 1.4rem 0 0; font: 400 11px/1.7 var(--font-mono); color: var(--muted-text);
-  letter-spacing: 0.01em; text-transform: lowercase; }
+.credits { margin: 0; font: 400 14px/1.6 var(--font-body); color: var(--muted-text);
+  letter-spacing: 0.01em; padding: 0 24px 26px; max-width: 70em; }

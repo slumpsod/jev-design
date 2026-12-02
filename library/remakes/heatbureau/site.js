@@ -23,45 +23,29 @@ const CONFIG = {
   },
   scroll: { multiplier: 0.1, "wheel-speed": 1, "touch-enabled": false, easing: "expo.out", offset: 0,
     "anchor-mode": "eased", "velocity-output": true },
-  stage: { "band-count": 3, "stage-height": "100vh", "band-height": "100vh", "z-stage": 1, "z-bands": 2,
-    "appear-delay": 0.4, "appear-duration": 0.8, "appear-from": 0.001, "appear-ease": "cubic-bezier(.44,0,.56,1)",
-    "cropped-edges": true, "anchor-padding": true, "band-marker": false, "scroll-length": 4.6 },
+  stage: { "stack": true, "band-hold": 0.55, "stage-hold": 0, "stage-exit": "stay-painted", "band-exit": "sink", "exit-amount": 0.35,
+    enter: "slide", radius: 0, shadow: 0.5, "z-stage": 1, "z-bands": 2 },
   trail: { spacing: 26, "tile-size": 150, "pool-size": 32, "image-count": 12, "visible-for": 620,
     "out-duration": 400, "out-scale": 0.8, lag: 0.1, blur: 4, tilt: 7, grain: 4, "hide-cursor": true,
     "trail-region": "one-layer", "park-when-offscreen": true, "hard-cap": 10, "z-climb": true,
     "tile-assets": "baked-grain-images" },
-  reveal: { "blob-count": 6, "blob-spread": 0.42, "lobe-size": 0.5, "wobble-amplitude": 0.18,
-    "noise-octaves": 2, "noise-frequencies": [3, 7, 13], "soft-min-blend": 0.08, "grow-exponent": 2.5,
-    "max-radius": "half-diagonal", edge: "hard-step", "trigger-mode": "appear-once", direction: "open",
-    duration: 2, delay: 0, replay: false, easing: "power2.out", "plane-segments": 128, fov: 35,
-    "pixel-ratio-cap": 2, "idle-when-complete": true, "poster-until-visible": true, "texture-fit": "cover",
-    "grain-overlay": false, "full-at-end": true },
-  scrub: { "from-scale": 0.84, "to-scale": 1.0, "wrapper-scale": { from: 1, to: 1.06 }, "composite-cap": 1.08,
-    travel: "full-traverse", "per-item-progress": true, "item-offset": 6, "spring-stiffness": 215,
-    "spring-damping": 100, overshoot: 0.06, "curve-samples": 40, "fallback-ease": "cubic-bezier(.44,0,.56,1)",
-    "reseed-on-reversal": true, "scroll-source": "native-scrollY", "write-as": "inline-transform",
-    "value-axis": "scale", "offscreen-hold": true, "initial-state": "computed-for-position", "motion-blur": 0 },
-  caption: { size: "clamp(2.2rem, 6vw, 4.5rem)", "colour-role": "accent", case: "lowercase", tracking: -0.02,
-    weight: 600, "middle-gap": 30, baseline: "shared-baseline", "vertical-anchor": "centre",
-    "contrast-strategy": "flatten-photo", "photo-tone": "greyscale", "scrim-opacity": 0.28,
-    "scrim-shape": "bottom-gradient", "blend-mode": "normal", arrival: "per-half-fade-rise",
-    "arrival-delay": 0.16, "arrival-duration": 0.6, "scrub-with-band": false, "edge-inset": 24,
-    "overlap-image": 0, "phone-stack": "stack-centred", "section-marker": true, "marker-size": 30,
-    "marker-icon": "folder" },
-  foot: { columns: 4, labels: ["kiln", "social", "reach", "place"], "bracket-style": "square",
-    "links-per-column": 3, "label-size": 13, "link-size": 13, "label-tone": "muted", "link-case": "uppercase",
-    "label-tracking": -0.02, "line-gap": 1.8, gutter: 28, "edge-inset": 24, "panel-top": "tonal-band",
-    "divider-height": 12, "legal-row": true, "hover-treatment": "underline-grow", "hover-rule-thickness": 1,
-    "hit-area": 34, "status-dot": false, "dot-size": 8, "phone-layout": "two-by-two", "panel-colour": "page-bg" },
+  reveal: { "trigger-mode": "appear-once", "appear-at": 0.55, "blob-count": 6, "blob-spread": 0.6, "lobe-size": 0.46, "soft-min-blend": 0.2,
+    "wobble-amplitude": 0.1, "noise-octaves": 3, "grow-exponent": 1.1, duration: 2, easing: "in-out", edge: "sharp", lip: 40, greyscale: 1, contrast: 1.08, grain: 0.06 },
+  scrub: { travel: "entering", "from-scale": 0.8, "to-scale": 1.06, "wrapper": "none", "composite-cap": 1.2, "spring-stiffness": 215, "spring-damping": 22 },
+  caption: { size: 6.2, "size-min": 34, "size-max": 128, colour: "#ff5214", weight: 600, tracking: -0.04, split: "edges", vertical: 55, "edge-inset": 1.6, "middle-gap": 16,
+    "contrast-strategy": "none", arrival: "rise", "arrival-at": 0.6, "arrival-duration": 1, "half-delay": 0.16, "marker-icon": "folder", "marker-colour": "#6ed4fb" },
+  foot: { "bracket-style": "square", "label-size": 15, "link-size": 21, "label-fade": 0.7, gutter: 28, "edge-inset": 24, pad: 64, "panel-top": "band", "band-height": 12,
+    "band-colour": "#6a6a6a", hover: "bracket", "dim-others": 0.35, reveal: "rise", phone: "two-by-two" },
 };
 
 document.body.classList.add("js-on");
 
 /* ---- photographs: the kit's picsum catalogue, chosen in the studied tone (dark, greyscale-ready) ---------- */
+const one = async (tags, seed, w = 1800, h = 1100) => (await photos({ n: 1, tags, w, h, seed }))[0];
 const [tiles, backdrops, insets] = await Promise.all([
   photos({ n: 12, category: "people", tone: "dark", w: 300, h: 300, seed: 7 }),
-  photos({ n: 3, category: "sky", tone: "light", w: 1800, h: 1000, seed: 31 }),   /* a lighter plate: the frame around the inset must read as a different picture */
-  photos({ n: 3, category: "architecture", tone: "dark", w: 1200, h: 1000, seed: 4 }),
+  Promise.all([one(["fog"], 3), one(["desert"], 5), one(["ocean"], 4)]),
+  Promise.all([one(["typewriter", "machine", "tools"], 2, 1500, 1000), one(["book", "books", "paper"], 4, 1500, 1000), one(["night", "stars", "window"], 6, 1500, 1000)]),
 ]);
 
 /* ---- chrome: one opaque bar pinned for the whole document, mark left, menu centred, statement at the end ---- */
@@ -78,52 +62,30 @@ const stageHandle = await stageSystem.mount(document.body, CONFIG.stage);
 const stageEl = document.querySelector(".stage");
 const trailHandle = await trail.mount(stageEl, { ...CONFIG.trail, images: tiles.map((p) => p.src) });
 
-/* ---- bands: one organic-masked quad per band, one split caption, one scroll-scrubbed scale ---------------- */
+/* ---- bands: a photograph poured through an organic mask, scaled by a spring, one sentence split across it ------- */
 const bands = [...document.querySelectorAll(".band")];
-const CAPTIONS = [
-  { a: "ink remembers", b: "every press.", marker: "pressroom" },
-  { a: "paper keeps", b: "its teeth.", marker: "paper" },
-  { a: "a studio holds", b: "its hour.", marker: "hours" },
-];
+const CAPTIONS = [["ink remembers", "every press.", "pressroom"], ["paper keeps", "its teeth.", "paper"], ["a studio holds", "its hour.", "hours"]];
 const blobs = [], scrubs = [], captions = [];
-for (let i = 0; i < bands.length; i++) {              /* reveal, caption and scale all belong to one band */
+for (let i = 0; i < bands.length; i++) {
   bands[i].style.setProperty("--band-back", `url("${backdrops[i].src}")`);
-  blobs.push(await blob.mount(bands[i].querySelector(".band-reveal"), { ...CONFIG.reveal, src: insets[i].src }));
-  scrubs.push(await scrub.mount(bands[i], { ...CONFIG.scrub, targets: ".band-reveal" }));
+  blobs.push(await blob.mount(bands[i].querySelector(".band-reveal"), { ...CONFIG.reveal, seed: 3 + i * 5, src: insets[i].src }));
+  scrubs.push(await scrub.mount(bands[i], { ...CONFIG.scrub, targets: [bands[i].querySelector(".images-wrapper")] }));
+  captions.push(await caption.mount(bands[i], { ...CONFIG.caption, "line-a": CAPTIONS[i][0], "line-b": CAPTIONS[i][1], marker: CAPTIONS[i][2] }));
 }
+document.querySelectorAll(".slide-mark").forEach((m, i) => { m.id = CAPTIONS[i][2]; });      // what the foot's links land on
 
-/* a caption belongs to its band's arrival, so it mounts when the band enters view: the half-beat order is
-   band, mask, then the sentence - not three animations competing at load. */
-const seen = new Set();
-const captionIO = new IntersectionObserver(async (entries) => {
-  for (const e of entries) {
-    if (!e.isIntersecting) continue;
-    const band = e.target, i = bands.indexOf(band);
-    if (i < 0 || seen.has(i)) continue;
-    seen.add(i);
-    captions.push(await caption.mount(band, { ...CONFIG.caption, "line-a": CAPTIONS[i].a, "line-b": CAPTIONS[i].b,
-      "marker-label": CAPTIONS[i].marker }));
-  }
-}, { threshold: 0.01 });
-bands.forEach((b) => captionIO.observe(b));
-
-/* ---- foot: the bracketed index panel, the legal row, and the mid-tone band above them ---- */
+/* ---- foot: the bracketed index panel and the legal row ---- */
 const footEl = document.querySelector(".foot");
-await footer.mount(footEl, { ...CONFIG.foot,
-  "link-labels": [
-    ["Projects", "Editions", "Journal"],
-    ["Mastodon", "Are.na", "Newsletter"],
-    ["Book a call", "Email", "Visit"],
-    ["Lisbon, Portugal", "Open Fridays", "Studio kit"],
-  ],
-  "copyright-text": "\u00a9 2026 KILN STUDIO. All rights reserved.",
-  "legal-links": ["Terms of service", "Privacy"],
-});
+await footer.mount(footEl, { ...CONFIG.foot, legal: "© 2026 Kiln Studio", "legal-links": ["Terms of service", "Privacy"], columns: [
+  { label: "kiln", links: [{ text: "Pressroom", href: "#pressroom" }, { text: "Paper", href: "#paper" }, { text: "Hours", href: "#hours" }] },
+  { label: "social", links: ["Mastodon", "Are.na", "Newsletter"] },
+  { label: "reach", dot: true, links: ["Book a call", "Write to us", "Visit on Friday"] },
+  { label: "place", links: [{ text: "Lisbon", href: null }, { text: "Rua do Forno 9", href: null }, "Studio kit"] } ] });
 
 /* credits for the photographs the page is served with, in the kit's own convention */
 const credit = document.createElement("p");
 credit.className = "credits";
-credit.textContent = "photographs: " + [...tiles, ...backdrops, ...insets].map((p) => `${p.id} (${p.author})`).join(" \u00b7 ");
+credit.textContent = "Photographs, via picsum: " + [...tiles, ...backdrops, ...insets].map((p) => `${p.id} (${p.author})`).join(" \u00b7 ");
 footEl.appendChild(credit);
 
 /* one handle object the page (and a worker checking it) can read without scraping the DOM */

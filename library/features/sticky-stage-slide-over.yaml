@@ -37,91 +37,86 @@ how: |
   sequence of full-bleed sections. Keep that path in the CSS, which is what makes the
   reduced-motion branch honest.
 knobs:
-  - name: band-count
-    type: number
-    default: 3
-    range: [1, 8]
-    effect: how many full-bleed bands slide over the stage before normal content resumes
-  - name: stage-height
-    type: enum
-    options: [100vh, inset, content-height]
-    default: 100vh
-    effect: the pinned layer fills the window, or leaves a margin, or sizes to its own content
   - name: stage-hold
     type: number
-    default: 0.4
-    range: [0, 1.5]
-    unit: viewport
-    effect: how far the page scrolls with the stage alone on screen before the first band starts covering it
+    default: 0
+    range: [0, 2]
+    effect: "windows of empty scroll before the first band"
   - name: band-height
-    type: enum
-    options: [100vh, taller-than-viewport]
-    default: 100vh
-    effect: a band taller than the window scrolls itself for a while before it overlaps the stage
-  - name: overlap-order
-    type: enum
-    options: [ascending, later-over-earlier, stage-over-bands]
-    default: ascending
-    effect: which band ends up on top where two overlap; stage-over-bands inverts the effect for a page that peels away
+    type: number
+    default: 1
+    range: [0.5, 1]
+    effect: "windows tall"
   - name: z-stage
     type: number
     default: 1
     effect: the stage's layer (chrome and bands must be above it)
   - name: z-bands
-    type: string
-    default: "2 upward, one step per band; fixed chrome well above all"
-    effect: the stacking plan, written out once so the header can never be buried
-  - name: appear-delay
     type: number
-    default: 0.4
-    range: [0, 1.2]
-    unit: seconds
-    effect: the beat the stage gets before each band covers it
-  - name: appear-duration
-    type: number
-    default: 0.8
-    range: [0.2, 2]
-    unit: seconds
-    effect: how long a band takes to become opaque as it slides over
-  - name: appear-from
-    type: number
-    default: 0.001
-    range: [0, 0.2]
-    effect: the opacity a band starts at; a hair above 0 keeps it composited so it does not pop
-  - name: appear-ease
-    type: enum
-    options: ["cubic-bezier(.44,0,.56,1)", "cubic-bezier(.84,0,.24,1)", expo.out]
-    default: "cubic-bezier(.44,0,.56,1)"
-    effect: the hand-off curve shared by the band fade and the page's other entrances
+    default: 2
+    range: [1, 50]
+    effect: "first band's layer"
   - name: stage-exit
     type: enum
-    options: [stay-painted, fade-under, release-to-flow]
-    default: stay-painted
-    effect: whether the stage keeps painting behind later content, dims out, or stops being sticky
-  - name: cropped-edges
-    type: bool
-    default: true
-    effect: overflow clip on the stage, so a scaled photo group never spills past its band
+    options: ["stay-painted", "dim", "sink", "lift", "blur"]
+    default: "stay-painted"
+    effect: "what a covered stage does"
   - name: anchor-padding
     type: bool
     default: true
-    effect: publish the pinned chrome's height as scroll-padding-top so anchor jumps land below it
-  - name: band-marker
+    effect: "anchors clear the offset"
+  - name: stack
     type: bool
     default: true
-    effect: each band carries a small accent icon chip and a caption naming the section it belongs to
-  - name: marker-size
+    effect: "a band sticks until the next has covered it"
+  - name: band-hold
     type: number
-    default: 34
-    range: [16, 96]
-    unit: px
-    effect: the icon chip on an arriving band; keep it small enough to read as a label, not a logo
-  - name: scroll-length
+    default: 0
+    range: [0, 1.5]
+    effect: "windows of rest before the next band starts"
+  - name: band-exit
+    type: enum
+    options: ["stay-painted", "dim", "sink", "lift", "blur"]
+    default: "sink"
+    effect: "what a covered band does"
+  - name: exit-amount
     type: number
-    default: 4.8
-    range: [2, 12]
-    unit: viewport
-    effect: total document height the composition needs - one for the stage, one per band, plus the foot
+    default: 0.5
+    range: [0, 1]
+    effect: "how strongly"
+  - name: enter
+    type: enum
+    options: ["slide", "tilt", "inset"]
+    default: "slide"
+    effect: "how a band arrives"
+  - name: enter-amount
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "how strongly"
+  - name: radius
+    type: number
+    default: 0
+    range: [0, 160]
+    unit: "px"
+    effect: "upper corners on the way in"
+  - name: shadow
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "cast by the arriving band"
+  - name: offset-top
+    type: number
+    default: 0
+    range: [0, 120]
+    unit: "px"
+    effect: "held down from the top"
+  - name: peek
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: "px"
+    effect: "of every covered band left showing"
 needs: []
 cost: light
 fallbacks:

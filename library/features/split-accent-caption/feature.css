@@ -1,77 +1,21 @@
-/* library/features/split-accent-caption/feature.css
-   One lowercase sentence, split across the frame at the page gutters, both halves on one baseline, in a single
-   shout of colour. Contrast is a knob: a page-colour veil (with backdrop-filter, so the photo beneath actually
-   desaturates rather than being recoloured), a scrim gradient, or a blend mode on the type itself. */
-.cap-host { position: relative; }
-.cap-layer {
-  position: absolute; inset: 0; z-index: 6; pointer-events: none;
-  font-size: var(--cap-size, clamp(2.2rem, 6vw, 4.5rem));
-  font-weight: var(--cap-weight, 500);
-  letter-spacing: var(--cap-tracking, -0.02em);
-  line-height: 1.06; text-transform: lowercase;
-}
-.cap-line-a, .cap-line-b {
-  position: absolute; margin: 0;
-  width: calc(50% - var(--cap-inset, 24px) - var(--cap-gap, 30px) / 2 + var(--cap-overlap, 0px));
-  top: 50%; transform: translateY(-50%);
-}
-.cap-line-a { left: var(--cap-inset, 24px); text-align: left; }
-.cap-line-b { right: var(--cap-inset, 24px); text-align: right; }
-
-.cap-anchor-lower-third .cap-line-a, .cap-anchor-lower-third .cap-line-b { top: 66%; }
-.cap-anchor-above-bottom-edge .cap-line-a, .cap-anchor-above-bottom-edge .cap-line-b { top: auto; bottom: 8vh; transform: none; }
-
-.cap-stacked .cap-line-a, .cap-stacked .cap-line-b {
-  left: 0; right: 0; width: auto; text-align: center;
-}
-.cap-stacked .cap-line-a { top: 42%; }
-.cap-stacked .cap-line-b { top: 54%; }
-
-.cap-accent { color: var(--accent, #f54304); }
-.cap-ink { color: var(--ink, #eeede4); }
-.cap-muted { color: var(--muted, #535353); }
-.cap-case-uppercase { text-transform: uppercase; }
-.cap-case-sentence-case { text-transform: none; }
-
-/* the veil: one page-colour plate the caption sits on. backdrop-filter is what keeps the photograph readable
-   without letting it compete with the type. */
-.cap-contrast-flatten-photo::before, .cap-contrast-scrim-plate::before {
-  content: ""; position: absolute; inset: 0;
-  background: color-mix(in srgb, var(--bg, #202020) calc(var(--cap-scrim, 0.28) * 100%), transparent);
-}
-.cap-contrast-scrim-plate.cap-scrim-bottom-gradient::before {
-  background: linear-gradient(to top,
-    color-mix(in srgb, var(--bg, #202020) calc(var(--cap-scrim, 0.28) * 100%), transparent), transparent 62%);
-}
-.cap-contrast-scrim-plate.cap-scrim-per-line-plate::before { display: none; }
-.cap-contrast-scrim-plate.cap-scrim-per-line-plate .cap-line-a,
-.cap-contrast-scrim-plate.cap-scrim-per-line-plate .cap-line-b {
-  padding: 0.18em 0.4em; background: color-mix(in srgb, var(--bg, #202020) calc(var(--cap-scrim, 0.28) * 100%), transparent);
-  width: auto;
-}
-.cap-contrast-flatten-photo::before { backdrop-filter: grayscale(1) contrast(1.08); background: transparent; }
-.cap-tone-greyscale::before { backdrop-filter: grayscale(1); }
-.cap-tone-duotone::before { backdrop-filter: grayscale(1) sepia(0.35) hue-rotate(-24deg) saturate(1.4); }
-.cap-tone-natural::before { backdrop-filter: none; }
-.cap-blend-difference .cap-line-a, .cap-blend-difference .cap-line-b { mix-blend-mode: difference; }
-.cap-blend-exclusion .cap-line-a, .cap-blend-exclusion .cap-line-b { mix-blend-mode: exclusion; }
-.cap-blend-hard-light .cap-line-a, .cap-blend-hard-light .cap-line-b { mix-blend-mode: hard-light; }
-
-.cap-marker {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  display: grid; justify-items: center; gap: 6px; text-align: center;
-  color: var(--accent-alt, #6ed4fb); font-size: 12px; letter-spacing: 0;
-}
-.cap-marker svg { width: var(--marker-size, 30px); height: var(--marker-size, 30px); fill: currentColor; }
-.cap-marker span { color: var(--ink, #eeede4); font-size: 11px; letter-spacing: 0.02em; }
-
-@media (max-width: 760px) {
-  .cap-phone-stack-centred .cap-line-a, .cap-phone-stack-centred .cap-line-b {
-    left: 6vw; right: 6vw; width: auto; text-align: center;
-  }
-  .cap-phone-stack-centred .cap-line-a { top: 34%; }
-  .cap-phone-stack-centred .cap-line-b { top: 46%; }
-  .cap-phone-shrink-row .cap-line-a, .cap-phone-shrink-row .cap-line-b { font-size: 4.2vw; }
-  .cap-phone-hide-second-half .cap-line-b { display: none; }
-}
-@media (prefers-reduced-motion: reduce) { .cap-layer { opacity: 1; } }
+/* library/features/split-accent-caption/feature.css - two halves of one sentence, held to the edges of a band. */
+.cap-host { --cap-shift: 0vw; }
+.cap-shade { position: absolute; inset: 0; pointer-events: none; z-index: 4; transition: opacity .6s; }
+.cap-layer { position: absolute; left: 0; right: 0; top: var(--cap-y, 50%); translate: 0 -50%; padding: 0 var(--cap-inset, 24px); z-index: 5; pointer-events: none; }
+.cap-text { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--cap-gap); color: var(--cap-colour); font-size: var(--cap-size); font-weight: var(--cap-weight); letter-spacing: var(--cap-track); line-height: var(--cap-lead); text-transform: var(--cap-case); }
+.cap-half { display: block; white-space: nowrap; overflow: clip; padding: .12em 0 .2em; margin: -.12em 0 -.2em; overflow-clip-margin: .1em; } .cap-a { translate: calc(var(--cap-shift) * -1) 0; } .cap-b { translate: var(--cap-shift) 0; text-align: right; }
+.cap-in, .cap-word { display: inline-block; white-space: nowrap; } .cap-word > span { display: inline-block; }
+[data-split="centre"] .cap-text { justify-content: center; } [data-split="stacked"] .cap-text { flex-direction: column; align-items: center; } [data-split="stacked"] .cap-b { text-align: center; }
+[data-split="diagonal"] .cap-text { display: block; } [data-split="diagonal"] .cap-b { margin-top: .5em; }
+[data-contrast="blend-difference"] { mix-blend-mode: difference; } [data-contrast="plate"] .cap-in { background: var(--cap-plate, #111); padding: .05em .18em .12em; margin: 0 -.08em; }
+.cap-marker { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 6px; color: var(--cap-marker); font: 600 15px/1 var(--font-body, system-ui); } .cap-marker svg { width: 30px; height: 30px; } .cap-marker span { color: #fff; }
+/* arrivals */
+.cap-in, .cap-word > span { transition: translate var(--cap-ms) cubic-bezier(.16, 1, .3, 1), clip-path var(--cap-ms) cubic-bezier(.65, 0, .2, 1), opacity calc(var(--cap-ms) * .5); } .cap-b .cap-in { transition-delay: var(--cap-half); }
+.cap-host:not(.cap-on) [data-arrival="rise"] .cap-in { translate: 0 130%; } .cap-host:not(.cap-on) [data-arrival="slide-in"] .cap-a .cap-in { translate: -60vw 0; } .cap-host:not(.cap-on) [data-arrival="slide-in"] .cap-b .cap-in { translate: 60vw 0; } [data-arrival="slide-in"] .cap-half { overflow: visible; }
+.cap-host:not(.cap-on) [data-arrival="wipe"] .cap-a .cap-in { clip-path: inset(-.3em 100% -.3em 0); } .cap-host:not(.cap-on) [data-arrival="wipe"] .cap-b .cap-in { clip-path: inset(-.3em 0 -.3em 100%); } .cap-on [data-arrival="wipe"] .cap-in { clip-path: inset(-.3em -.1em); }
+[data-arrival="letters"] .cap-word > span { transition-delay: calc(var(--i) * 28ms); } [data-arrival="letters"] .cap-b .cap-word > span { transition-delay: calc(var(--cap-half) + var(--i) * 28ms); } .cap-host:not(.cap-on) [data-arrival="letters"] .cap-word > span { translate: 0 130%; }
+.cap-marker { transition: opacity .5s var(--cap-half), scale .6s cubic-bezier(.2, 1.4, .4, 1) var(--cap-half); } .cap-host:not(.cap-on) .cap-marker { opacity: 0; scale: .4; }
+/* the picture */
+.cap-host[data-cap-tone="greyscale"] :is(img, [data-cap-photo]) { filter: grayscale(1) contrast(1.08); } .cap-host[data-cap-tone="duotone"] :is(img, [data-cap-photo]) { filter: grayscale(1) contrast(1.15); } .cap-host[data-cap-tone="duotone"] .cap-shade { background-color: var(--cap-duo); mix-blend-mode: screen; }
+@media (max-width: 719px) { [data-phone="stack"] .cap-text { font-size: max(var(--cap-size), 14vw); } [data-phone="stack"]:not([data-split="diagonal"]) .cap-text { flex-direction: column; align-items: stretch; gap: .1em; } .cap-layer { padding: 0 16px; } [data-phone="stack"] .cap-marker { position: static; translate: none; margin-top: 18px; } }
+@media (prefers-reduced-motion: reduce) { .cap-in, .cap-word > span, .cap-marker { transition: none; } }

@@ -2,66 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>split accent caption - demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>split-accent-caption: Four Weathers, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --bg:#202020; --ink:#eeede4; --accent:#f54304; --accent-alt:#6ed4fb; }
-  html, body { margin:0; background: var(--bg); color: var(--ink);
-    font-family: var(--font-body, "General Sans", system-ui, sans-serif); font-size:15px; }
-  .lead, .outro { padding: 18vh 8vw 8vh; max-width: 40em; color: #bdbdbd; }
-  .band { position: relative; height: 100svh; }
-  .band img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter: grayscale(1) contrast(1.05); }
-  .outro { padding-bottom: 40vh; }
+html, body { background: #0d1014; color: #fff; overflow-x: clip; }
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+section { position: relative; height: 100svh; min-height: 440px; overflow: clip; } section img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cap-text { font-family: var(--font-display); }
+.bar { position: fixed; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 24px; z-index: 20; display: flex; justify-content: space-between; mix-blend-mode: difference; pointer-events: none; }
 </style>
 </head>
 <body>
-  <p class="lead">One lowercase sentence, split across the frame at the page gutters, both halves on one
-    baseline, in a single shout of colour - over a photograph the accent has to survive.</p>
-  <section class="band" id="band">
-    <img alt="a greyscale landscape filling the band" />
-  </section>
-  <p class="outro">Try the contrast knobs: flatten-photo puts a page-colour veil with backdrop-filter over the
-    photograph, scrim-plate pours a gradient at the bottom, blend-difference lets the photo eat the type. The
-    chip in the middle is the section marker.</p>
+<div class="bar"><span>Four weathers</span><span>Keep going</span></div>
+<section></section><section></section><section></section><section></section>
 <script type="module">
 import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
-import * as caption from "./feature.js";
-
-fonts("studio");
-const [pic] = await photos({ n: 1, category: "landscape", tone: "mid", w: 1600, h: 900, seed: 21 });
-document.querySelector("#band img").src = pic.src;
-
-const k = knobs("Split accent caption", {
-  "line-a":            { value: "ink remembers" },
-  "line-b":            { value: "every press." },
-  "colour-role":       { value: "accent", options: ["accent","ink","muted"] },
-  case:                { value: "lowercase", options: ["lowercase","sentence-case","uppercase"] },
-  tracking:            { value: -0.02, min: -0.08, max: 0.04, step: 0.005, unit: "em" },
-  weight:              { value: 500, min: 300, max: 900, step: 10 },
-  "middle-gap":        { value: 30, min: 5, max: 60, step: 1, unit: "px" },
-  baseline:            { value: "shared-baseline", options: ["shared-baseline","stacked-centred"] },
-  "vertical-anchor":   { value: "centre", options: ["centre","lower-third","above-bottom-edge"] },
-  "contrast-strategy": { value: "flatten-photo", options: ["flatten-photo","scrim-plate","blend-difference","nothing"] },
-  "photo-tone":        { value: "greyscale", options: ["greyscale","duotone","natural"] },
-  "scrim-opacity":     { value: 0.28, min: 0, max: 0.7, step: 0.01 },
-  "scrim-shape":       { value: "bottom-gradient", options: ["full-band","bottom-gradient","per-line-plate"] },
-  "blend-mode":        { value: "normal", options: ["normal","difference","exclusion","hard-light"] },
-  arrival:             { value: "per-half-fade-rise", options: ["none","per-half-fade-rise","clip-wipe","letter-stagger"] },
-  "arrival-delay":     { value: 0.12, min: 0, max: 0.5, step: 0.01, unit: "s" },
-  "arrival-duration":  { value: 0.6, min: 0.2, max: 1.5, step: 0.01, unit: "s" },
-  "scrub-with-band":   { value: false },
-  "edge-inset":        { value: 24, min: 12, max: 64, step: 1, unit: "px" },
-  "overlap-image":     { value: 0, min: 0, max: 80, step: 1, unit: "px" },
-  "phone-stack":       { value: "stack-centred", options: ["stack-centred","shrink-row","hide-second-half"] },
-  "section-marker":    { value: true },
-  "marker-label":      { value: "pressroom" },
-  "marker-size":       { value: 30, min: 12, max: 64, step: 1, unit: "px" },
-  "marker-icon":       { value: "folder", options: ["folder","dot","tag","none"] },
-}, (v) => handle.update(v));
-
-const handle = await caption.mount(document.getElementById("band"), { ...k.values });
+import { mount } from "./feature.js";
+fonts("grotesk");
+const S = [["ocean", 3, "the tide", "has no manners", "#ffd23f"], ["forest", 5, "nobody", "asked the trees", "#ff9ad5"], ["mountain", 7, "up here", "it is tuesday", "#fff06a"], ["sunset", 2, "that will do", "for today", "#ffffff"]];
+const secs = [...document.querySelectorAll("section")];
+for (let i = 0; i < S.length; i++) { const p = (await photos({ n: 1, tags: [S[i][0]], w: 2000, h: 1300, seed: S[i][1] }))[0], im = new Image(); im.alt = p?.subject || ""; im.crossOrigin = "anonymous"; im.src = p?.src || ""; secs[i].append(im); }
+const K = knobs("Split accent caption", {
+  "split": { value: "edges", options: ["edges", "diagonal", "centre", "stacked"] }, "size": { value: 8.6, min: 2, max: 14, step: 0.2, unit: "vw" }, "weight": { value: 700, min: 300, max: 900, step: 100 }, "tracking": { value: -0.04, min: -0.1, max: 0.2, step: 0.005, unit: "em" }, "case": { value: "as-set", options: ["as-set", "lowercase", "uppercase"] }, "middle-gap": { value: 3, min: 0, max: 30, step: 0.5, unit: "vw" }, "vertical": { value: 52, min: 10, max: 90, step: 1, unit: "%" }, "edge-inset": { value: 2.4, min: 0, max: 12, step: 0.2, unit: "vw" },
+  "arrival": { value: "letters", options: ["letters", "rise", "wipe", "slide-in", "none"] }, "arrival-duration": { value: 0.9, min: 0.2, max: 3, step: 0.05, unit: "s" }, "half-delay": { value: 0.22, min: 0, max: 1.5, step: 0.02, unit: "s" }, "arrival-at": { value: 0.5, min: 0.1, max: 0.9, step: 0.05 }, "replay": { value: true }, "travel": { value: 14, min: -40, max: 40, step: 1, unit: "vw" },
+  "contrast-strategy": { value: "measure", options: ["measure", "scrim", "plate", "blend-difference", "none"] }, "contrast-floor": { value: 3, min: 1, max: 9, step: 0.25 }, "scrim": { value: 0.4, min: 0, max: 1, step: 0.05 }, "photo-tone": { value: "natural", options: ["natural", "greyscale", "duotone"] }, "duotone": { value: "#2a1458", type: "color" }, "marker-icon": { value: "none", options: ["none", "dot", "folder", "arrow"] }, "phone": { value: "stack", options: ["stack", "shrink"] },
+}, v => caps.forEach(c => c.update(v)));
+const caps = await Promise.all(secs.map((s, i) => mount(s, { ...K.values, "line-a": S[i][2], "line-b": S[i][3], colour: S[i][4] })));
+window.demo = caps;
 ready();
 </script>
 </body>
