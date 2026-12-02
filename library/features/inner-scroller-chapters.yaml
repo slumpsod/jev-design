@@ -50,9 +50,9 @@ knobs:
     effect: how far below the pinned bar the scrollport starts, so the bar never covers a line of copy
   - name: chapter-fit
     type: enum
-    options: [one-viewport, taller-than-viewport, per-chapter]
-    default: one-viewport
-    effect: whether each chapter is exactly a screen or can run past it (then the box scrolls freely inside a chapter and snaps only at boundaries)
+    options: [one-viewport, per-chapter]
+    default: per-chapter
+    effect: per-chapter lets a chapter whose content is taller than the screen (or one marked data-chapter-fit="tall") scroll through inside the box before the next handoff; one-viewport keeps every chapter a single screen
   - name: handoff-duration
     type: number
     default: 0.9
@@ -160,7 +160,27 @@ knobs:
   - name: lenis
     type: string
     default: null
-    effect: the page's one Lenis instance (or window.lenis); when it is bound to the scrollbox the box scrolls smoothly and the feature only steps chapters, otherwise a small wheel/touch emitter adapted from lenis (MIT) owns the position
+    effect: kept so older pages still mount; the box is driven by this feature (the stepped glide below)
+  - name: staging
+    type: enum
+    options: [stepped, native]
+    default: stepped
+    effect: stepped makes one wheel gesture one chapter (an eased glide, busy until it lands) and lets tall chapters glide inside first; native lets the browser scroll the box and hands off as chapter edges pass. Touch devices are always native.
+  - name: step-threshold
+    type: number
+    default: 40
+    range: [10, 200]
+    unit: px of wheel delta in one gesture
+    effect: how hard a flick must be before it steps a chapter
+  - name: glide
+    type: number
+    default: 9
+    range: [3, 30]
+    effect: how quickly a tall chapter's scroll catches up with the wheel (higher is tighter)
+  - name: opaque-panels
+    type: bool
+    default: true
+    effect: every chapter after the first paints its own ground (its local --bg), so a rising panel never shows the one under it
 cost: medium
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}

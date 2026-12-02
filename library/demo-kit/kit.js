@@ -72,22 +72,40 @@ export function placeholders(n = 8, { w = 640, h = 800, palette = ["#1129e2", "#
 //   const imgs = await photos({ n: 8, category: "architecture", tone: "dark", w: 1200, h: 1500 });
 //   imgs[0] -> { src, id, author, unsplash, subject, colours }
 let _catalog;
-export async function photos({ n = 6, category, tags = [], tone, orientation, w = 1200, h = 800, seed = 1 } = {}) {
+export async function photos({ n = 6, category, tags = [], tone, orientation, w = 1200, h = 800, seed = 1,
+  ids = null, strict = false } = {}) {
   if (!_catalog) {
     try { _catalog = await (await fetch(new URL("../assets/photos/catalog.json", import.meta.url))).json(); }
     catch { _catalog = []; }
   }
+  const src = (p) => ({ ...p, src: `https://picsum.photos/id/${p.id}/${w}/${h}` });
+  if (ids && ids.length) {                       // hand-picked frames, in the order given (cycled to n)
+    const byId = new Map(_catalog.map(p => [String(p.id), p]));
+    const list = ids.map(id => byId.get(String(id)) || { id: String(id) });
+    return Array.from({ length: n || list.length }, (_, i) => src(list[i % list.length]));
+  }
   const tagset = new Set(tags.map(t => t.toLowerCase()));
-  let pool = _catalog.filter(p =>
-    (!category || p.category === category) && (!tone || p.tone === tone) &&
-    (!orientation || p.orientation === orientation) &&
-    (!tagset.size || (p.tags || []).some(t => tagset.has(String(t).toLowerCase()))));
-  if (pool.length < n) pool = pool.concat(_catalog.filter(p => !pool.includes(p)));    // widen rather than fail
+  // score by how many asked-for tags (or subject words) a photo carries, so the best matches come first
+  const score = (p) => {
+    if (!tagset.size) return 1;
+    const words = new Set([...(p.tags || []).map(t => String(t).toLowerCase()),
+      ...String(p.subject || "").toLowerCase().split(/\W+/)]);
+    let sc = 0; for (const t of tagset) if (words.has(t)) sc++;
+    return sc;
+  };
   let s = seed * 9301 + 49297;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  pool = pool.map(p => [rnd(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const ok = (p) => (!category || p.category === category) && (!tone || p.tone === tone) &&
+    (!orientation || p.orientation === orientation);
+  let pool = _catalog.filter(ok).map(p => [score(p), rnd(), p]).filter(x => x[0] > 0)
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]);
+  if (pool.length < n) {
+    if (strict && pool.length) pool = Array.from({ length: n }, (_, i) => pool[i % pool.length]);   // repeat, never off-subject
+    else pool = pool.concat(_catalog.filter(p => !pool.includes(p)).map(p => [rnd(), p])
+      .sort((a, b) => a[0] - b[0]).map(x => x[1]));                                   // widen rather than fail
+  }
   const pick = pool.length ? pool.slice(0, n) : Array.from({ length: n }, (_, i) => ({ id: String(10 + i * 7) }));
-  return pick.map(p => ({ ...p, src: `https://picsum.photos/id/${p.id}/${w}/${h}` }));
+  return pick.map(src);
 }
 
 // Pinned CDN builds (ES modules) of the libraries premium sites are built with. Licences in library/sources/.

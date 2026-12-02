@@ -54,7 +54,7 @@ body { background: var(--bg); color: var(--ink); }
 .chapter.stage { display: grid; place-items: end start; padding: clamp(20px, 4vw, 64px); }
 .lede { margin: 0; max-width: 34ch; text-align: center; color: var(--muted);
   font: 400 var(--t-body)/1.6 var(--body); }
-.editorial { width: min(var(--track), 92vw); display: grid; justify-items: center;
+[data-chapter-stage] > .editorial { width: min(var(--track), 92vw); margin: 0 auto; display: grid; justify-items: center;
   gap: clamp(10px, 2vh, 28px); }
 .editorial .chapter-heading { color: var(--muted); }
 .connector { display: block; }
@@ -120,3 +120,17 @@ html.js-off .connector { display: none; }
 html.js-off .ticker-band { display: none; }
 html.js-off .plate { display: none; }   /* the people plate is filled by the photo kit; without JS it is a bare slab */
 html.js-off .link-list { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 0; margin: clamp(14px,3vh,32px) 0 0; list-style: none; }
+
+/* ---- each chapter carries its own ground: black screens, one paper column. The colour sync still turns the
+   root ground (and the hero cloud) at the first handoff; a chapter's local roles keep its own panel exact. ---- */
+.chapter { --bg: #000000; --ink: #ffffff; --line: #7c7c7c; }
+.chapter.editorial { --bg: #f2f1ee; --ink: #1a1a1a; --line: #9a9a9a;
+  background-image: radial-gradient(rgba(0,0,0,.05) 1px, transparent 1.2px); background-size: 3px 3px; }
+.chapter.editorial > [data-chapter-stage] { padding: clamp(48px, 10vh, 120px) 0 clamp(80px, 16vh, 180px); }
+.chapter { --muted: color-mix(in oklab, var(--ink) 62%, var(--bg)); }
+.chapter.editorial .chapter-heading { font-size: clamp(3rem, 7vw, 6rem); letter-spacing: -0.045em; }
+.chapter[data-chapter-name="open"] .eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* the closing still sits in the page's monochrome, dimmed so the closing words and links read over it */
+.foot .footer-loop-video-poster, .foot .footer-loop-video-clip { filter: grayscale(1) brightness(.42) contrast(1.08); }
+.chapter[data-chapter-name="people"] .chapter-heading.crop { margin-bottom: clamp(8px, 2vh, 24px); }
+.chapter[data-chapter-name="open"] { background: #000; }   /* under the hero: never the root ground the sync turns light */

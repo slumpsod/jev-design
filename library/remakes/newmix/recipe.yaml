@@ -72,16 +72,21 @@ fidelity:                        # each technique in library/sources/sites/newmi
       path is retraced on scroll up. Differs: there is no mark arrangement - the studied page morphs its own logo
       outline into the word, and we cannot use that logo; `mark-source` (authored SVG path) is wired but unshipped."}
   - {technique: "sticky full-screen hero wiped by clip-path over a fixed inner scrollport", verdict: match,
-    note: "inner-scroller-chapters: document pinned to 100dvh with overscroll-behavior contain, scrollport inset
-      72px under the bar (80px at desktop), chapters paged one per screen by wheel + chevron + keys, one timeline
-      whose ratio drives the wipe, the morph and the colour together, a reversed timeline on scroll up. Needed a
-      library fix first (see notes) - the first chapter is now revealed without consuming the hero wipe."}
+    note: "inner-scroller-chapters: document pinned to 100dvh, scrollport under the bar, one wheel gesture = one
+      chapter (an eased glide, busy until it lands), keys and chevron the same, the paper column scrolled through
+      inside the box before the next handoff, every panel opaque on its own ground. One forward timeline per
+      handoff whose ratio drives the hero wipe, the morph and the colour sync. Quality pass 2026-12-01 - before,
+      the box scrolled freely with transparent sticky panels, so a wheel stopped between chapters and three
+      chapters (objects / places / people) showed through each other, the paper ground covered 880px of the
+      width, and a reverse step hid its own destination; the earlier 'match' was not earned until now. Phones
+      scroll natively with the same opaque panels."}
   - {technique: "scattered photo gallery with per-item lateral parallax", verdict: close,
-    note: "photo-column-lateral-parallax: 20 frames at 4:3, 76% of a 1080px centred column, resting offsets -15..18%
-      authored per item, lateral drift 20% 1-to-1 with the inner scrollbar with a 0.35s absorb, clip-wipe staggered
-      reveal, column pulled 12% up into the black chapter. Differs: the studied frames are documentary coffee
-      photography in one series; ours are kit stand-ins (picsum ids above) that share the monochrome tone but not the
-      subject consistency, and the studied column sits a touch wider on the page."}
+    note: "photo-column-lateral-parallax: 19 frames at 4:3, 42% of a 1080px centred column with 132px of air
+      between, resting offsets -15..18% authored per item, lateral drift 1-to-1 with the inner scrollbar, clip-wipe
+      staggered reveal, printed monochrome on a paper ground. Quality pass 2026-12-01: the frames are hand-picked
+      from the kit catalogue so every one is on subject (pour-over, latte art, beans, cups, the bar, hands at a
+      table); before, a tag query widened into trees and the Eiffel Tower. Differs: the studied set is one
+      documentary series shot for the brand; ours are separate photographers' frames sharing a subject."}
   - {technique: "SVG line-draw reveal with a tangent-following arrow and staggered word labels", verdict: close,
     note: "svg-line-draw-arrow-labels: one dashed hairline (6 6) drawn 0.12-0.8 of the section scrub, chevron head
       riding the tangent 10 steps behind, five labels rising 12px at 0.09 stagger, replaying on re-entry. Differs:
@@ -145,9 +150,8 @@ gaps:                          # what the library still lacks to remake this sit
   - "cloud density and depth: the CPU physics in drag-mix-point-cloud tops out around 11-15k points at 60fps; the
     studied mark is far denser and has depth (size attenuation, z-spread). Matching it needs a GPU-side variant
     (velocity/FBO buffers) or a `depth-layers`/`z-spread` knob with a perspective camera."
-  - "photo coverage: the kit catalog is 992 entries with 17 food and 40 'black and white' photos, and none of the
-    black-and-white set is coffee-related, so a monochrome documentary gallery of one subject cannot be picked
-    honestly out of it. Our column is tone-matched, not subject-matched."
+  - "photo coverage: about 20 coffee-related frames exist in the 992-photo catalogue (now picked by id through kit
+    photos({ids})); they are enough for one column but not for a second coffee page without repeats."
   - "the template's veil slot (intro-veil-collapse) is not mounted in this remake; the intro is carried by
     inner-scroller-chapters' hide-until-ready. Either the template should say `loader: none` for this composition
     or the remake should mount the veil - decided here (no veil), recorded as a gap rather than left silent."

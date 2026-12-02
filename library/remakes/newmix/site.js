@@ -48,9 +48,9 @@ const CONFIG = {
     "interpolation-space": "perceptual", "mid-cross-guard": "hold-contrast", "at-chapter": 1,
     "snap-ends": 0.03, "apply-per-frame": true, "dom-targets": null, "also-drive": "colour-plus-geometry" },
   // ---- the printed column
-  gallery: { "item-count": 20, "column-width": 1080, "item-width": 76, "frame-aspect": "4/3",
+  gallery: { "item-count": 20, "column-width": 1080, "item-width": 42, "frame-aspect": "4/3",
     "resting-offset-min": -15, "resting-offset-max": 18, "offset-pattern": "authored-per-item",
-    "max-drift": 20, "drift-direction": "alternate", "overlap-previous-section": 12, "gap": 72,
+    "max-drift": 20, "drift-direction": "alternate", "overlap-previous-section": 12, "gap": 132,
     "reveal": "clip-wipe-staggered", "drift-jitter-absorb": 0.35, "phone-count": 10,
     "group-breaks": "empty-beat", "scrub-range": [0, 1], "scrub-easing": "none",
     "will-change-all": true },
@@ -73,8 +73,11 @@ const CONFIG = {
     "bleed-colour": "#000000", height: 100, fit: "cover", captions: "decorative-hidden",
     "pause-offscreen": true },
   // ---- photographs: dark, monochrome, hands and objects - the studied column's tone
-  photos: { n: 22, tags: ["black and white", "hands", "coffee cup", "table", "texture", "camera",
-    "ceramic", "counter"], tone: "dark", orientation: "landscape", w: 1100, h: 620, seed: 7 },
+  // hand-picked from the kit catalogue so every frame is on subject (pour-over, cups, beans, the bar, hands);
+  // the column prints them in monochrome, so their colour casts do not matter
+  // the first 19 are the column, then the people plate (people round a bar table), then the closing still (beans)
+  photos: { ids: [1060, 431, 425, 42, 882, 113, 755, 513, 63, 192, 691, 856, 30, 365, 490, 225, 4, 504, 366, 7, 766],
+    w: 1100, h: 620 },
   captions: ["hands on the bar", "the second cup", "a counter detail", "grinder, mid-shift",
     "paper and card", "the tray rail", "two hands, one pour", "shelf of samples",
     "the window over the bar", "grounds in the hopper"],
@@ -118,7 +121,7 @@ const main = async () => {
     const s = scaleTo / Math.max(1, max - min);
     for (let i = 0; i < arrival.positions.length; i += 2) {
       arrival.positions[i] = (arrival.positions[i] - (min + max) / 2) * s;
-      arrival.positions[i + 1] *= s;
+      arrival.positions[i + 1] *= -s;                 // the sampler's canvas y runs down, the cloud's runs up
     }
   }
   cloud.setLayout("A", arrival.positions);
@@ -131,7 +134,7 @@ const main = async () => {
   const cloudMorph = await morph.mount(hero, CONFIG.morph);
 
   // 4. the photographs and the connector that points at them
-  const shots = await photos(CONFIG.photos);
+  const shots = await photos({ ...CONFIG.photos, n: CONFIG.photos.ids.length });
   document.querySelectorAll(".gallery-item").forEach((fig, i) => {
     const shot = shots[i % shots.length];
     const img = document.createElement("img");
@@ -152,7 +155,7 @@ const main = async () => {
   const people = document.querySelector(".plate");
   if (people) {
     const img = document.createElement("img");
-    img.src = shots[shots.length - 2]?.src;
+    img.src = shots[shots.length - 2]?.src;           // people around a bar table
     img.alt = "the pour, from the side";
     people.appendChild(img);
   }
