@@ -1,150 +1,88 @@
 // library/features/italic-tail-headline/feature.js
-// Our own type treatment, written from the two-line oversized serif headings the probe read in
-// workspace/probe/thibaut/ (study only: the copy here is ours, and no rule or markup is reused). Real text, real
-// italic cut - nothing is drawn, so it stays selectable and searchable.
+// An oversized display line whose last words turn italic: the roman states, the italic leans out of it. Each line rises
+// out of its own mask, the tail last, with its own slant-in; the italic can hang into the gutter, sit on a baseline
+// shift, or re-lean while the pointer is over the line. Real text in a real italic cut, one accessible name.
+// Our own build of the headings read in library/sources/sites/thibaut.yaml (study only). No library.
 import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  lines: ["two short lines", "three or four words each."],  // only used when the markup carries no lines
-  "italic-on": "last-word",       // | tail-phrase | first-word | none
-  "size-hero": "clamp(2.4rem, 8vw, 6rem)",
-  "size-band": "clamp(1.9rem, 5vw, 3.4rem)",
-  "line-height": 1.1,
-  "tracking": -0.015,             // em
-  face: "EB Garamond",            // a serif with a true italic
-  "italic-source": "same-family-italic",   // | second-family | grotesque-tail
-  "tail-family": "EB Garamond",
-  "tail-words": 2,                  // how many words the tail-phrase option italicises
-  alignment: "centred",          // | left | right
-  overhang: false, "overhang-amount": 3,   // vw the display line may run past its column
-  "per-breakpoint-copy": [],     // an alternative line set for narrow windows, same rhythm
-  "line-stagger": 80,            // ms between lines; the arrival, not the treatment
-  "max-lines": 2,
-  "colour-role": "ink",          // | accent | split-ink-accent
+  targets: "[data-headline]",        // "hero" or "band"; lines are [data-line] spans, <br>s, or the knob's own
+  lines: [],                         // used only when the markup is empty
+  "italic-on": "last-word",          // | tail-phrase | first-word | last-line | second-line | alternating-words | none
+  "tail-words": 2,
+  "size-hero": "clamp(2.4rem, 8vw, 6rem)", "size-band": "clamp(1.9rem, 5vw, 3.4rem)",
+  "line-height": 1.1, tracking: -0.015, // em
+  face: "",                          // empty = the page's own heading face
+  "italic-source": "same-family-italic", // | second-family
+  "tail-family": "", "tail-scale": 1, "tail-tracking": 0, "tail-shift": 0, // em, baseline shift of the tail
+  "tail-swash": false,               // asks the face for its swash and discretionary forms
+  alignment: "centred",              // | left | right
+  overhang: false, "overhang-amount": 3, // vw
+  "per-breakpoint-copy": [],         // another line set for narrow windows
+  arrival: "mask-rise",              // | fade | slant-in | none
+  "arrival-seconds": 0.95, "line-stagger": 80, // ms
+  "tail-delay": 160,                 // ms the tail waits after its line
+  "hover-lean": 0,                   // deg the tail leans further under the pointer
+  "colour-role": "ink",              // | accent | split-ink-accent
+  "accent-colour": "var(--accent, #0be369)",
   hyphenation: false,
-  "one-accent-word-elsewhere": false,
-  targets: "[data-headline]",
 };
-
+const ALIGN = { centred: "center", left: "left", right: "right" };
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const heads = Array.from(root.matches(k.targets) ? [root, ...root.querySelectorAll(k.targets)]
-                                                 : root.querySelectorAll(k.targets));
-  const made = [];
-  for (const h of heads) {
-    const hero = h.dataset.headline === "hero";
-    h.classList.add("italic-tail-headline");
-    if (hero) h.classList.add("italic-tail-headline-hero"); else h.classList.add("italic-tail-headline-band");
-    h.style.setProperty("--headline-size", hero ? k["size-hero"] : k["size-band"]);
-    h.style.setProperty("--headline-lh", String(k["line-height"]));
-    h.style.setProperty("--headline-tracking", `${k.tracking}em`);
-    h.style.setProperty("--headline-align", k.alignment === "left" ? "flex-start" : k.alignment === "right" ? "flex-end" : "center");
-    h.style.setProperty("--headline-overhang", k.overhang ? `-${k["overhang-amount"]}vw` : "0px");
-    h.style.setProperty("--max-lines", String(k["max-lines"]));
-    h.style.fontFamily = `"${k.face}", Georgia, "Times New Roman", serif`;
-    h.style.hyphens = k.hyphenation ? "auto" : "none";
-    h.style.webkitHyphens = h.style.hyphens;
-    if (k["colour-role"] === "accent") h.style.color = "var(--accent, #0be369)";
-
-    // the lines: markup wins, otherwise the knob's own line set
-    let lines = Array.from(h.querySelectorAll("[data-line]"));
-    if (!lines.length) {
-      const raw = h.innerHTML.split(/<br\s*\/?>/i);
-      if (raw.length > 1) {
-        h.replaceChildren();
-        lines = raw.map((txt) => {
-          const s = document.createElement("span");
-          s.className = "italic-tail-headline-line"; s.innerHTML = txt.trim();
-          h.appendChild(s); return s;
-        });
-      } else if ((k.lines || []).length && !h.textContent.trim()) {
-        h.replaceChildren();
-        lines = k.lines.map((txt) => {
-          const s = document.createElement("span");
-          s.className = "italic-tail-headline-line"; s.textContent = txt;
-          h.appendChild(s); return s;
-        });
-      } else {
-        const s = document.createElement("span");
-        s.className = "italic-tail-headline-line";
-        s.innerHTML = h.innerHTML.trim();          // the page's own words, kept as one line
-        h.replaceChildren(s); lines = [s];
-      }
-    } else {
-      lines.forEach(s => s.classList.add("italic-tail-headline-line"));
-    }
-    // one accessible name for the whole heading: spans, never a break element
-    lines.forEach((s, i) => { if (i) s.style.setProperty("--line-gap", "1"); });
-
-    if (k["italic-on"] !== "none") {
-      const mode = k["italic-on"];
-      const targetLines = (mode === "last-line" ? [lines.length - 1]
-        : mode === "second-line" ? [Math.min(1, lines.length - 1)] : [lines.length - 1]);
-      const em = () => {
-        const span = document.createElement("em");
-        span.className = "italic-tail-headline-tail";
-        if (k["italic-source"] === "second-family") span.style.fontFamily = `"${k["tail-family"]}", Georgia, serif`;
-        if (k["italic-source"] === "grotesque-tail") span.style.fontFamily = "var(--font-body, system-ui, sans-serif)";
-        if (k["colour-role"] === "split-ink-accent" || k["one-accent-word-elsewhere"])
-          span.style.color = "var(--accent, #0be369)";
-        return span;
-      };
-      for (const li of targetLines) {
-        const line = lines[li];
-        const words = (line.textContent || "").trim().split(/\s+/).filter(Boolean);
-        if (!words.length) continue;
-        const count = Math.max(1, Math.min(words.length, Number(k["tail-words"]) || 2));
-        const mark = new Set();
-        if (mode === "last-word") mark.add(words.length - 1);
-        else if (mode === "first-word") mark.add(0);
-        else if (mode === "tail-phrase") for (let a = words.length - count; a < words.length; a++) mark.add(a);
-        else if (mode === "alternating-words") words.forEach((_, a) => { if (a % 2) mark.add(a); });
-        else words.forEach((_, a) => mark.add(a));            // last-line / second-line: the whole line
-        line.textContent = "";
-        let run = null;
-        words.forEach((w, a) => {
-          if (mark.has(a)) {
-            if (!run) {
-              run = em();
-              if (line.textContent) line.append(document.createTextNode(" "));
-              line.append(run);
-            }
-            if (run.textContent) run.append(document.createTextNode(" "));
-            run.append(document.createTextNode(w));
-          } else {
-            run = null;
-            if (line.textContent) line.append(document.createTextNode(" "));
-            line.append(document.createTextNode(w));
-          }
-        });
-      }
-    }
-    if (k["per-breakpoint-copy"].length) {            // the sentence re-authored per device, as the studied build does
-      const narrow = document.createElement("span");
-      narrow.className = "italic-tail-headline-narrow";
-      narrow.setAttribute("aria-hidden", "false");
-      narrow.innerHTML = k["per-breakpoint-copy"].join("<br>");
-      h.appendChild(narrow);
-    }
-    if (k["line-stagger"] > 0 && !reducedMotion) {
-      lines.forEach((s, i) => s.animate([{ opacity: 0 }, { opacity: 1 }],
-        { duration: 320, delay: i * k["line-stagger"], easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
-    }
-    made.push({ head: h, lines });
+  const k = { ...defaults, ...knobs }, host = root?.nodeType === 1 ? root : document.body, ac = new AbortController();
+  const mq = matchMedia("(max-width: 899px)");
+  const heads = [...(host.matches(k.targets) ? [host] : []), ...host.querySelectorAll(k.targets)].map(el => ({ el, html: el.innerHTML, style: el.getAttribute("style"), seen: false }));
+  function read(h) {
+    if (mq.matches && k["per-breakpoint-copy"]?.length && h.el.dataset.headline === "hero") return k["per-breakpoint-copy"];
+    const t = document.createElement("div"); t.innerHTML = h.html; const marked = [...t.querySelectorAll("[data-line]")].map(e => e.textContent.trim());
+    if (marked.length) return marked;
+    const split = h.html.split(/<br\s*\/?>/i).map(s => { const d = document.createElement("div"); d.innerHTML = s; return d.textContent.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+    return split.length ? split : k.lines;
   }
+  function build(h) {
+    const lines = read(h), mode = k["italic-on"], last = lines.length - 1, el = h.el;
+    el.textContent = ""; el.setAttribute("aria-label", lines.join(" "));
+    h.lines = lines.map((text, li) => {
+      const words = text.split(/\s+/), n = words.length, count = Math.min(n, Math.max(1, Math.round(k["tail-words"])));
+      const it = i => mode === "none" ? false : mode === "last-word" ? li === last && i === n - 1 : mode === "tail-phrase" ? li === last && i >= n - count : mode === "first-word" ? li === 0 && i === 0 : mode === "last-line" ? li === last : mode === "second-line" ? li === Math.min(1, last) : mode === "alternating-words" ? i % 2 === 1 : false;
+      const line = document.createElement("span"); line.className = "ith-line"; line.setAttribute("aria-hidden", "true");
+      const inner = document.createElement("span"); inner.className = "ith-inner"; line.append(inner);
+      let run = null, kind = null;
+      words.forEach((w, i) => { const t = it(i); if (t !== kind) { if (run) inner.append(" "); run = document.createElement(t ? "em" : "span"); if (t) run.className = "ith-tail"; inner.append(run); kind = t; } run.append((run.textContent ? " " : "") + w); });
+      el.append(line); return line;
+    });
+  }
+  function style(h) {
+    const el = h.el, p = (n, v) => el.style.setProperty(n, v); el.classList.add("italic-tail-headline");
+    p("--ith-size", el.dataset.headline === "hero" ? k["size-hero"] : k["size-band"]); p("--ith-lh", k["line-height"]); p("--ith-track", k.tracking + "em"); p("--ith-align", ALIGN[k.alignment] || "left");
+    if (k.face) el.style.fontFamily = `"${k.face}", Georgia, serif`; p("--ith-tail-face", k["italic-source"] === "second-family" && k["tail-family"] ? `"${k["tail-family"]}", Georgia, serif` : "inherit");
+    p("--ith-tail-scale", k["tail-scale"] + "em"); p("--ith-tail-track", k["tail-tracking"] + "em"); p("--ith-tail-shift", k["tail-shift"] + "em"); p("--ith-hang", k.overhang ? k["overhang-amount"] + "vw" : "0px");
+    p("--ith-colour", k["colour-role"] === "accent" ? k["accent-colour"] : "inherit"); p("--ith-tail-colour", k["colour-role"] === "split-ink-accent" ? k["accent-colour"] : "inherit"); p("--ith-lean", -k["hover-lean"] + "deg");
+    el.dataset.swash = k["tail-swash"] ? "1" : "0"; el.style.hyphens = k.hyphenation ? "auto" : "manual"; el.dataset.align = k.alignment;
+  }
+  function arrive(h) {
+    h.lines.forEach(l => l.getAnimations({ subtree: true }).forEach(a => a.cancel()));
+    if (reducedMotion || k.arrival === "none") return;
+    const d = k["arrival-seconds"] * 1000, e = "cubic-bezier(.16,1,.3,1)";
+    h.lines.forEach((l, i) => {
+      const delay = i * k["line-stagger"], inner = l.firstElementChild, tails = [...l.querySelectorAll(".ith-tail")], rest = [...inner.children].filter(c => !tails.includes(c));
+      const from = k.arrival === "fade" ? { opacity: 0 } : k.arrival === "slant-in" ? { opacity: 0, transform: "translateX(-.35em) skewX(12deg)" } : { transform: "translateY(115%)" }, to = { opacity: 1, transform: "none" };
+      l.classList.toggle("ith-mask", k.arrival === "mask-rise");
+      rest.forEach(c => c.animate([from, to], { duration: d, delay, easing: e, fill: "backwards" }));
+      tails.forEach(c => c.animate([k.arrival === "fade" ? from : k.arrival === "slant-in" ? from : { transform: "translateY(115%) skewX(14deg)" }, to], { duration: d * 1.15, delay: delay + k["tail-delay"], easing: e, fill: "backwards" }));
+      setTimeout(() => l.classList.remove("ith-mask"), delay + k["tail-delay"] + d * 1.15);
+    });
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => { const h = heads.find(x => x.el === e.target); if (e.isIntersecting && !h.seen) { h.seen = true; h.el.style.visibility = ""; arrive(h); } }), { threshold: .15 });
+  heads.forEach(h => { build(h); style(h); if (!reducedMotion && k.arrival !== "none") h.el.style.visibility = "hidden"; io.observe(h.el); });
+  mq.addEventListener("change", () => heads.forEach(h => { if (k["per-breakpoint-copy"]?.length) build(h); }), { signal: ac.signal });
   return {
-    heads: made,
-    update(next) {
-      Object.assign(k, next);
-      for (const m of made) {
-        m.head.style.setProperty("--headline-size", (m.head.dataset.headline === "hero") ? k["size-hero"] : k["size-band"]);
-        m.head.style.setProperty("--headline-lh", String(k["line-height"]));
-        m.head.style.setProperty("--headline-tracking", `${k.tracking}em`);
-        m.head.style.setProperty("--headline-align", k.alignment === "left" ? "flex-start" : k.alignment === "right" ? "flex-end" : "center");
-        m.head.style.fontFamily = `"${k.face}", Georgia, serif`;
-        m.head.style.color = k["colour-role"] === "accent" ? "var(--accent, #0be369)" : "";
-      }
+    heads,
+    replay() { heads.forEach(arrive); },
+    update(next = {}) {
+      Object.assign(k, next); const keys = Object.keys(next);
+      heads.forEach(h => { if (keys.some(n => ["italic-on", "tail-words", "lines", "per-breakpoint-copy"].includes(n))) build(h); style(h); if (keys.length < 6 && keys.some(n => ["arrival", "arrival-seconds", "line-stagger", "tail-delay"].includes(n)) && h.seen) arrive(h); });
     },
-    destroy() { made.forEach(m => m.head.classList.remove("italic-tail-headline")); },
+    destroy() { io.disconnect(); ac.abort(); heads.forEach(h => { h.el.innerHTML = h.html; h.style === null ? h.el.removeAttribute("style") : h.el.setAttribute("style", h.style); h.el.removeAttribute("aria-label"); h.el.classList.remove("italic-tail-headline"); }); },
   };
 }

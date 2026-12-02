@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>italic-tail-headline: The Slow Lunch, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(18px, 3vw, 56px); --accent: #c8371b; }
+html, body { height: auto; background: #f4ead9; color: #1d1a16; }
+body { font: 400 clamp(16px, 1.15vw, 19px)/1.5 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; }
+.p { min-height: 100svh; padding: var(--in); display: grid; grid-template-rows: auto 1fr auto; position: relative; overflow: clip; }
+.p h1, .p h2 { align-self: center; }
+.bar { display: flex; justify-content: space-between; gap: 20px; }
+.col { display: grid; grid-template-columns: repeat(12, 1fr); } .col p { grid-column: 8 / 13; margin: 0; max-width: 40ch; }
+.red { background: #c8371b; color: #fbe9d0; --accent: #ffd089; } .green { background: #20382b; color: #e9e3cd; --accent: #f3b23c; }
+.red .col p { grid-column: 1 / 6; }
+.photo { position: absolute; inset: 0; z-index: 0; } .photo img { width: 100%; height: 100%; object-fit: cover; } .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,14,8,.72), rgba(20,14,8,.1) 75%); }
+.dark { color: #fff3df; --accent: #ffb454; } .dark > *:not(.photo) { position: relative; z-index: 1; }
+@media (max-width: 700px) { .col p, .red .col p { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<section class="p"><div class="bar"><span>The Slow Lunch</span><span>Tuesdays, twelve until whenever</span></div><h1 data-headline="hero"><span data-line>Sit down.</span> <span data-line>Nobody is</span> <span data-line>leaving yet.</span></h1><div class="col"><p>One table, nine chairs, five courses and a walk between the third and the fourth.</p></div></section>
+<section class="p red"><div></div><h2 data-headline="hero"><span data-line>Bring an</span> <span data-line>appetite and</span> <span data-line>an argument.</span></h2><div class="col"><p>Last week: whether soup is a drink. It went to a second bottle.</p></div></section>
+<section class="p dark"><div class="photo" aria-hidden="true"></div><div></div><h2 data-headline="hero"><span data-line>The coffee</span> <span data-line>comes last,</span> <span data-line>and twice.</span></h2><div></div></section>
+<section class="p green"><div></div><h2 data-headline="hero"><span data-line>Then cheese,</span> <span data-line>then coffee,</span> <span data-line>then dusk.</span></h2><div class="col"><p>Write to the kitchen by Sunday. Say what you will not eat and who you will not sit beside.</p></div></section>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const [ph] = await photos({ n: 1, tags: ["coffee", "food", "table"], w: 1800, h: 1100, seed: 2 });
+if (ph) { const im = new Image(); im.src = ph.src; im.alt = ""; document.querySelector(".photo").append(im); }
+const K = knobs("Italic tail headline", {
+  "italic-on": { value: "last-word", options: ["last-word", "tail-phrase", "first-word", "last-line", "second-line", "alternating-words", "none"] }, "tail-words": { value: 2, min: 1, max: 4, step: 1 },
+  "size-hero": { value: "clamp(64px, 17vw, 340px)" }, "line-height": { value: 0.86, min: 0.7, max: 1.4, step: 0.01 }, "tracking": { value: -0.035, min: -0.08, max: 0.05, step: 0.005, unit: "em" },
+  "alignment": { value: "left", options: ["left", "centred", "right"] }, "overhang": { value: false }, "overhang-amount": { value: 3, min: 0, max: 12, step: 0.5, unit: "vw" },
+  "tail-scale": { value: 1.06, min: 0.5, max: 1.6, step: 0.01, unit: "em" }, "tail-tracking": { value: -0.04, min: -0.1, max: 0.1, step: 0.005, unit: "em" }, "tail-shift": { value: 0, min: -0.3, max: 0.3, step: 0.01, unit: "em" }, "tail-swash": { value: false },
+  "colour-role": { value: "split-ink-accent", options: ["ink", "accent", "split-ink-accent"] },
+  "arrival": { value: "mask-rise", options: ["mask-rise", "fade", "slant-in", "none"] }, "arrival-seconds": { value: 1.1, min: 0.2, max: 3, step: 0.05, unit: "s" }, "line-stagger": { value: 110, min: 0, max: 300, step: 5, unit: "ms" }, "tail-delay": { value: 180, min: 0, max: 800, step: 10, unit: "ms" }, "hover-lean": { value: 9, min: 0, max: 30, step: 1, unit: "deg" },
+}, (v) => hl.update(v));
+await document.fonts.load("400 40px 'Instrument Serif'").catch(() => {}); await document.fonts.load("italic 400 40px 'Instrument Serif'").catch(() => {});
+const hl = await mount(document.body, { ...K.values });
+window.demo = hl;
+ready();
+</script>
+</body>
+</html>
