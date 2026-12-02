@@ -1,0 +1,25 @@
+/* library/features/sticky-stage-slide-over/feature.css
+   The composition in two rule pairs: the stage is sticky and pinned to the top edge while it is the first
+   viewport; the bands are absolutely positioned at the top of their flowed wrappers, so they arrive ON TOP of
+   the still stage instead of the page scrolling normally. The appear hand-off is one shared easing. */
+.slide-host { position: relative; }
+.slide-stage {
+  position: sticky; top: 0; height: var(--stage-height, 100vh);
+  z-index: var(--z-stage, 1); display: grid;
+}
+.slide-crop { overflow: clip; }
+.slide-band-wrap { position: relative; width: 100%; height: var(--band-height, 100vh); }
+.slide-band {
+  position: absolute; top: 0; left: 0; width: 100%; height: var(--band-height, 100vh);
+  z-index: var(--band-z, 2);
+  opacity: var(--appear-from, 0.001);
+}
+.slide-band.is-visible { animation: slide-appear var(--appear-duration, 0.8s) var(--appear-ease, cubic-bezier(.44,0,.56,1))
+  var(--appear-delay, 0.4s) both; }
+@keyframes slide-appear { from { opacity: var(--appear-from, 0.001); } to { opacity: 1; } }
+.slide-band[data-marker]::after {
+  content: ""; position: absolute; left: 50%; bottom: 3vh; width: var(--marker-size, 34px); height: 2px;
+  background: color-mix(in srgb, var(--ink, #eeede4) 30%, transparent); transform: translateX(-50%);
+}
+.slide-host::after { content: ""; display: block; height: var(--slide-pad, 0px); }
+@media (prefers-reduced-motion: reduce) { .slide-band { opacity: 1; animation: none !important; } }

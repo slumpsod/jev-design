@@ -1,0 +1,157 @@
+id: grain-seam-melt
+name: Tiled grain and gradient seam melt
+category: background
+slots: [background]
+trigger: load
+what: >-
+  A long dark page whose sections have no visible edges. One small noise tile is repeated
+  in stacked segments all the way down the document, and each place where artwork, a
+  card or a prop would otherwise end is covered by a wide gradient band in the page's
+  own colour, so objects melt into the ground instead of stopping in a rectangle and
+  the large flat field never shows banding stripes.
+how: |
+  Three separate jobs, and mixing them up is the usual failure.
+  1) GRAIN. One 256 by 256 noise PNG or an inline SVG turbulence tile, painted as a
+  repeating background on an absolutely positioned layer. Do not stretch one layer over
+  a 3800 px document: a single stretched tile turns the noise into smearing clouds. The
+  studied page stacks six segments along the document (one at the top of a group and then
+  roughly every 1200 to 1500 px of height) each about 1200 px tall, so the tiling stays
+  regular down a page of any length; make the segment count a knob derived from document
+  height rather than hard-coding six. Shrink the tile below its natural size (the source
+  sets background-size to about half, roughly 130 px steps) so the grain is texture rather
+  than pattern, and hold its alpha between 2 and 4 percent. Keep the layer above the art
+  it is grading and below any type that must stay crisp, or put it above everything at
+  2 to 3 percent if nothing needs hard contrast; either way do not let it scroll with the
+  art it grades unless it is fixed to the viewport, because a scrolling grain layer
+  swims.
+  2) SEAM MELT. Full-width linear-gradient overlays placed at each junction, in the page
+  colour at one end and transparent at the other, so a section boundary reads as fog rather
+  than an edge. Two recipes cover most needs: a two-stop fade (page colour at 0 percent,
+  the same colour at zero alpha at 100 percent) about 170 px tall at the very top of a page,
+  and a four-stop band about 325 px tall mid-document that starts transparent, passes through
+  the page colour at about 15 percent then 53 percent and lands fully opaque - that longer
+  one is what swallows the base of a tall illustration. Put the melt inside the section it
+  belongs to (a pseudo-element pinned to its top or bottom edge) rather than absolutely
+  positioned in the document, so it survives reflow and resize; flip the gradient direction
+  for the top edge. Never melt with pure black over a near-black page when the art is
+  coloured - use the page's own ground colour so the fade is invisible on one side and the
+  art's own dark tones do the rest.
+  3) TINT, which is not this feature's job. Colour in a ground like this comes from a
+  handful of very soft radial discs (in the studied page four, at 4 to 5 percent opacity,
+  a huge border-radius near 1100 px rather than a circle, in pink, green and off-white)
+  and those belong to bloom-glow-backdrop; reach for that feature rather than duplicating
+  discs here. What you may add on top here is a couple of small layers set to mix-blend-mode
+  multiply so a sticker or a prop picks up the ground colour instead of sitting on it.
+  Guard rails: a melt band that lightens the ground behind body copy loses contrast
+  exactly where the reader is looking, so keep melt bands over art and under text, and
+  re-check ink-on-ground contrast where a melt band overlaps type. Grain is also the
+  banding fix for any large dark gradient, so when bloom-glow-backdrop or section-palette-scrub
+  is on a page, this layer is what stops the staircase; run one grain layer per page,
+  not one per section. Cost is trivial - a handful of divs with gradient and tiled
+  backgrounds, no per-frame work.
+knobs:
+  - name: grain-source
+    type: image-list
+    default: one 256 by 256 noise tile, or an inline SVG turbulence data URI
+    effect: the texture itself; a second, coarser tile can be stacked at half alpha for paper feel
+  - name: grain-step
+    type: number
+    default: 130
+    range: [40, 600]
+    unit: px
+    effect: the repeated tile size, i.e. background-size; small reads as film grain, large as clouds
+  - name: grain-opacity
+    type: number
+    default: 0.03
+    range: [0, 0.12]
+    effect: how present the grain is; 0.02 to 0.04 stops banding without being seen
+  - name: grain-segments
+    type: number
+    default: 6
+    range: [1, 40]
+    effect: how many stacked tile segments run down the document; derive from document height, do not hard-code
+  - name: grain-segment-height
+    type: number
+    default: 1200
+    range: [400, 3000]
+    unit: px
+    effect: the height of each tiled segment, so the tile never has to stretch
+  - name: grain-fixed
+    type: bool
+    default: false
+    effect: whether the grain rides the viewport (steady, cheap) or scrolls with the page (can swim)
+  - name: grain-blend
+    type: enum
+    options: [normal, overlay, soft-light, multiply]
+    default: normal
+    effect: how the grain sits on the ground; overlay and soft-light lift mid-tones on a dark page
+  - name: grain-above-type
+    type: bool
+    default: false
+    effect: whether type is graded too; true at 2 to 3 percent gives a printed look, false keeps copy crisp
+  - name: melt-bands
+    type: number
+    default: 2
+    range: [1, 12]
+    effect: how many seam bands the page carries, one per junction that needs hiding
+  - name: melt-height
+    type: number
+    default: 320
+    range: [60, 900]
+    unit: px
+    effect: how tall the dissolve is; the studied page uses about 170 px at the top and 325 px mid-page
+  - name: melt-colour
+    type: color
+    default: the page ground colour, never pure black on a tinted page
+    effect: the opaque end of every band, which must match the ground exactly or the band shows
+  - name: melt-stops
+    type: string
+    default: ground at 0 percent, ground at 15 percent alpha, ground at 53 percent alpha, ground opaque at 100 percent
+    effect: the stop recipe; two stops for a short fade, four for swallowing a tall illustration
+  - name: melt-direction
+    type: enum
+    options: [fade-down, fade-up, fade-both, radial-inward]
+    default: fade-down
+    effect: which edge of the section dissolves; fade-both works on a centred object floating in the ground
+  - name: melt-targets
+    type: string
+    default: the sections, illustration blocks and card groups the page marks with a data attribute
+    effect: which blocks get a band; art needs one, plain text sections usually do not
+  - name: melt-layer
+    type: enum
+    options: [section-pseudo-element, document-absolute, viewport-fixed]
+    default: section-pseudo-element
+    effect: where the band lives; the section pseudo-element is the only one that survives a content reorder
+  - name: multiply-layers
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: how many small prop layers get mix-blend-mode multiply so they take up the ground colour
+  - name: blend-on-layers
+    type: bool
+    default: true
+    effect: whether those multiply layers blend at all; off leaves them as printed stickers
+  - name: banding-guard
+    type: bool
+    default: true
+    effect: force one grain layer above any full-bleed dark gradient on the page, which is where banding shows
+  - name: text-guard
+    type: enum
+    options: [melt-under-text-only, melt-over-copy, none]
+    default: melt-under-text-only
+    effect: keeps the dissolve off the reading column so a melt band cannot lift the ground under body copy
+  - name: phone-melt-height
+    type: number
+    default: 200
+    range: [60, 600]
+    unit: px
+    effect: the band height under about 700 px, where a 325 px fade can eat a whole small section
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: unchanged - nothing here animates; keep the grain and the bands exactly as they are
+  touch: unchanged; check only that melt bands and the grain layer do not intercept taps, so they carry pointer-events none
+  no_webgl: unaffected - this is tiled backgrounds and CSS gradients, and it is the default treatment for a page that runs no canvas at all
+seen_in: [rohith]
+related: [bloom-glow-backdrop, crosshair-mark-field, framed-parallax-layer-stack, section-palette-scrub, shared-progress-colour-sync, topographic-contour-field]
+status: described

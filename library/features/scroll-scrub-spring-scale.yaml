@@ -60,7 +60,7 @@ knobs:
     type: number
     default: 1.5
     range: [1, 3]
-    effect: the ceiling on multiplied nested scale, so a band on a phone never scales into blur
+    effect: the ceiling on the PRODUCT of the wrapper ramp and the item ramp, so a band never scales past its own box (the item is capped against whatever the wrapper is already doing)
   - name: travel
     type: enum
     options: [full-traverse, entering-only, while-pinned]
@@ -149,4 +149,4 @@ fallbacks:
   no_webgl: unaffected - this is a rAF loop writing transforms to DOM elements
 seen_in: [heatbureau]
 related: [photo-column-lateral-parallax, smooth-scroll-lerp, scroll-visibility-render-gate, clip-path-wipe-reveal, inertia-drag-archive-grid]
-status: described
+status: demo

@@ -1,0 +1,88 @@
+/* library/features/bracketed-label-columns/feature.css
+   A full-width index panel: bracketed micro-labels heading short link lists, a mid-tone band separating it
+   from the work above, and a legal row along the bottom edge. Nothing here moves except the hover rule, so
+   reduced motion only has to settle that. */
+.foot-host { position: relative; }
+.foot-panel {
+  position: relative; width: 100%;
+  padding: 2.2rem var(--foot-inset, 24px) 1.6rem;
+  background: var(--bg, #202020); color: var(--ink, #eeede4);
+  display: grid; gap: 1.8rem;
+}
+.foot-panel-foot-ink { background: var(--ink, #eeede4); color: var(--bg, #202020); }
+.foot-panel-foot-accent-tint { background: color-mix(in srgb, var(--accent, #f54304) 12%, var(--bg, #202020)); }
+
+.foot-top-tonal-band { border-top: var(--foot-divider, 12px) solid color-mix(in srgb, var(--ink, #eeede4) 42%, var(--bg, #202020)); }
+.foot-top-hairline { border-top: 1px solid color-mix(in srgb, var(--ink, #eeede4) 24%, transparent); }
+.foot-divider { display: none; }
+
+.foot-grid {
+  display: grid; gap: var(--foot-gutter, 28px);
+  grid-template-columns: repeat(var(--foot-cols, 4), minmax(0, 1fr));
+  align-items: start;
+}
+.foot-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.foot-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.foot-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.foot-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.foot-label {
+  margin: 0 0 0.55em; font-size: var(--foot-label, 13px); line-height: 1.3;
+  letter-spacing: var(--foot-tracking, -0.02em); text-transform: lowercase;
+  font-weight: 500;
+}
+.foot-tone-muted { color: var(--muted, #535353); }
+.foot-tone-ink { color: var(--ink, #eeede4); }
+.foot-tone-accent { color: var(--accent, #f54304); }
+.foot-label-foot-bracket-none::first-letter { opacity: 1; }
+
+.foot-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2em; }
+.foot-links a {
+  display: inline-block; padding: calc((var(--foot-hit, 34px) - var(--foot-link, 14px)) / 2) 0;
+  color: inherit; text-decoration: none; position: relative;
+  font-size: var(--foot-link, 14px); line-height: var(--foot-gap, 1.8);
+}
+.foot-case-uppercase .foot-links a { text-transform: uppercase; letter-spacing: 0.01em; }
+.foot-case-lowercase .foot-links a { text-transform: lowercase; }
+.foot-links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc((var(--foot-link, 14px) - var(--foot-link, 14px)) / 2);
+  height: var(--foot-rule, 1px); background: currentColor; transform: scaleX(0); transform-origin: left;
+  transition: transform 0.34s cubic-bezier(.44, 0, .56, 1);
+}
+.foot-hover-underline-grow .foot-links a:hover::after, .foot-hover-underline-grow .foot-links a:focus-visible::after { transform: scaleX(1); }
+.foot-hover-tone-step .foot-links a::after { display: none; }
+.foot-hover-tone-step .foot-links a:hover, .foot-hover-tone-step .foot-links a:focus-visible { color: var(--accent, #f54304); }
+.foot-hover-strike-through .foot-links a::after { transform: scaleX(0); }
+.foot-hover-strike-through .foot-links a:hover::after, .foot-hover-strike-through .foot-links a:focus-visible::after {
+  transform: scaleX(1); bottom: 50%; }
+.foot-hover-none .foot-links a::after { display: none; }
+.foot-links a:focus-visible { outline: 2px solid var(--accent, #f54304); outline-offset: 2px; }
+
+.foot-dot {
+  position: absolute; width: var(--foot-dot, 8px); height: var(--foot-dot, 8px); border-radius: 50%;
+  background: var(--accent-alt, #6ed4fb); margin: 0 0 0 8px; display: inline-block;
+}
+
+.foot-legal { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between;
+  padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--ink, #eeede4) 14%, transparent); }
+.foot-copyright { margin: 0; font-size: calc(var(--foot-link, 14px) - 1px); color: var(--muted, #535353);
+  text-transform: uppercase; letter-spacing: 0.01em; }
+.foot-legal-links { display: flex; gap: 1.2rem; }
+.foot-legal-links a { color: var(--muted, #535353); text-decoration: none; font-size: calc(var(--foot-link, 14px) - 1px);
+  text-transform: uppercase; position: relative; padding: 6px 0; }
+.foot-legal-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 0.34s cubic-bezier(.44,0,.56,1); }
+.foot-legal-links a:hover::after, .foot-legal-links a:focus-visible::after { transform: scaleX(1); }
+.foot-legal-links a:focus-visible { outline: 2px solid var(--accent, #f54304); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .foot-phone-two-by-two .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .foot-phone-stack .foot-grid { grid-template-columns: 1fr; }
+  .foot-phone-horizontal-scroll .foot-grid { grid-template-columns: none; grid-auto-flow: column;
+    grid-auto-columns: 44vw; overflow-x: auto; padding-bottom: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foot-links a::after, .foot-legal-links a::after { transition: none; }
+  .foot-hover-underline-grow .foot-links a:hover::after, .foot-hover-underline-grow .foot-links a:focus-visible::after { transform: none; opacity: 0; }
+  .foot-hover-underline-grow .foot-links a:hover, .foot-hover-underline-grow .foot-links a:focus-visible { text-decoration: underline; }
+}

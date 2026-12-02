@@ -1,0 +1,33 @@
+.device-screen-loop-aperture {           /* the only always-on element: a percent box over the render */
+  position: absolute; z-index: 3; overflow: hidden; pointer-events: none;
+}
+.device-screen-loop-spill {                     /* the screen lights its bezel and the surface under it */
+  position: absolute; left: -25%; top: -60%; width: 150%; height: 220%;
+  background: radial-gradient(ellipse at 50% 50%, var(--spill-colour, #0be369) 0%, transparent 64%);
+  opacity: .16; filter: blur(6px);
+}
+.device-screen-loop-poster,
+.device-screen-loop-video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.device-screen-loop-video { background: transparent; }
+.device-screen-loop-tint { position: absolute; inset: 0; background: var(--tint, #0be369); opacity: var(--tint-alpha, .14); }
+.device-screen-loop-scanlines-horizontal-lines {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.34) 0 1px, transparent 1px var(--scan-size, 3px));
+}
+.device-screen-loop-scanlines-crt-grid {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.36) 0 1px, transparent 1px var(--scan-size, 3px)),
+              repeating-linear-gradient(to right, rgba(0,0,0,.22) 0 1px, transparent 1px var(--scan-size, 3px));
+}
+.device-screen-loop-scanlines-dot-matrix {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle, rgba(0,0,0,.5) 0 28%, transparent 32%);
+  background-size: var(--scan-size, 3px) var(--scan-size, 3px);
+}
+.device-screen-loop-play {
+  position: absolute; right: 8px; bottom: 8px; z-index: 4; width: 34px; height: 34px; padding: 0;
+  border: 1px solid rgba(255,255,255,.5); border-radius: 50%; background: rgba(0,0,0,.45); cursor: pointer;
+}
+.device-screen-loop-play:focus-visible { outline: 2px solid #0be369; outline-offset: 3px; }
+.device-screen-loop-frame { position: relative; }                 /* the render's own frame element */
+@media (prefers-reduced-motion: reduce) { .device-screen-loop-video { display: none; } }

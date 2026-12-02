@@ -1,0 +1,132 @@
+id: pointer-steered-glb-hero
+name: Pointer-steered 3D object with idle drift
+category: 3d
+slots: [hero-visual]
+trigger: mouse
+what: >-
+  The hero is one 3D object that faces the pointer. Moving the mouse turns it within a
+  limited range of yaw and pitch, damped hard enough that it never snaps; when the pointer
+  stops, the object keeps turning and bobbing on its own, so a page nobody is touching still
+  breathes. The object is deliberately larger than the window, so the visitor sees part of a
+  body rather than a model on a plinth.
+how: |
+  A single WebGL canvas covers the hero. The pointer handler stores nothing but two
+  fractions of the viewport (clientX over innerWidth, clientY over innerHeight) in one
+  mutable ref; no tween is started inside the handler, which is what keeps a fast mouse
+  from queueing work. One frame loop reads that ref and damps two angles toward (px - 0.5)
+  * 2 * yaw-range and (py - 0.5) * 2 * pitch-range - the studied page used about 35 degrees
+  of yaw and 25 of pitch - with a per-frame factor around 0.08. Normalise that factor by
+  frame time, as 1 - 0.001 raised to dt seconds, so a 30 fps machine and a 144 fps machine
+  travel the same distance per second rather than the fast one running twice as far.
+  Count frames in which the pointer has not moved at all. Past a set count (the source
+  used about 90 frames), blend, with a progress value of min(idle_frames / threshold, 1),
+  into autonomous motion: yaw advancing with elapsed time at about 0.04 radians per second,
+  plus a small vertical bob on the model or its container, and let the light rig drift on
+  the same curve so the specular travel keeps moving even when the object is still. The
+  handoff has to be a blend, not a switch: a pointer that pauses mid-gesture should not
+  see the object change owner.
+  Size the container larger than the frame - the studied wrapper sat at left -40 percent
+  with width 180 percent and height 215 percent, with the canvas inside it - and put one
+  opacity transition on that wrapper so the scene can be shown and hidden as a single
+  object. Ship a lighter cut of the same model (fewer polygons, smaller textures) for small
+  or weak devices and pick it from the same flag the page's capability gate sets.
+  On touch there is no hover to read: put an invisible button element over the scene and
+  drive the same two fractions from its own position plus device tilt (the orientation
+  events mapped into the same ref), so a phone can steer the object the way a mouse does
+  without anyone having to touch the pixels of the model.
+knobs:
+  - name: model
+    type: string
+    default: one GLB (compressed geometry, KTX2 or webp textures)
+    effect: the object the page turns into
+  - name: mobile-model
+    type: string
+    default: a lighter cut of the same GLB
+    effect: what small or weak devices load instead
+  - name: yaw-range
+    type: number
+    default: 35
+    range: [5, 90]
+    unit: deg
+    effect: how far the object turns left and right
+  - name: pitch-range
+    type: number
+    default: 25
+    range: [5, 60]
+    unit: deg
+    effect: how far it tips up and down
+  - name: pointer-map
+    type: enum
+    options: [viewport-fraction, container-fraction, hotspot-plus-tilt]
+    default: viewport-fraction
+    effect: which geometry of the pointer drives the two angles
+  - name: follow-strength
+    type: number
+    default: 0.08
+    range: [0.01, 0.4]
+    effect: the damping factor, so how heavily the object lags the pointer
+  - name: frame-normalise
+    type: bool
+    default: true
+    effect: scale damping by 1 - 0.001^dt so the feel is the same at any frame rate
+  - name: idle-frames
+    type: number
+    default: 90
+    range: [10, 600]
+    unit: frames
+    effect: how long the pointer may rest before autonomous drift takes over
+  - name: idle-spin-rate
+    type: number
+    default: 0.04
+    range: [0.005, 0.3]
+    unit: radians/second
+    effect: speed of the self-driven turn
+  - name: idle-bob
+    type: number
+    default: 0.02
+    range: [0, 0.25]
+    effect: amplitude of the vertical breathing
+  - name: light-drift
+    type: bool
+    default: true
+    effect: whether the key light swings with the same idle curve as the model
+  - name: hero-bleed
+    type: enum
+    options: [fit, bleed, full-bleed]
+    default: full-bleed
+    effect: whether the model container is clipped to the window or allowed past its edges
+  - name: bleed-insets
+    type: string
+    default: "left -40%, width 180%, height 215%"
+    effect: the exact insets the container gets in bleed mode
+  - name: container-fade
+    type: number
+    default: 900
+    range: [0, 2500]
+    unit: ms
+    effect: the fade on the container when the scene is shown or hidden
+  - name: tilt-steering
+    type: bool
+    default: true
+    effect: on touch, whether device orientation is mapped into the pointer ref
+  - name: hide-control
+    type: bool
+    default: true
+    effect: whether the page carries an accessible control that hides the object outright
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: "@react-three/fiber", licence: MIT, use: optional}
+cost: heavy
+fallbacks:
+  reduced_motion: >-
+    hold one authored angle, no pointer tracking, and if the page still needs a sign of
+    life, one breathing cycle over about 20 seconds; otherwise drop to the still render
+  touch: >-
+    the hotspot-plus-tilt pointer map is the touch path; drop idle spin if a resting finger
+    makes the drift read as a bug, and keep the hide control as a plain button
+  no_webgl: >-
+    a still render or a short silent loop of the same camera move, inside the same oversized
+    container with the same fade, so the composition survives without the steering
+seen_in: [rolfjensen]
+related: [keyed-alpha-video, click-ripple-wobble, material-chrome-morph, spark-arc-burst, low-power-capability-gate, scroll-visibility-render-gate, drag-mix-point-cloud]
+status: described

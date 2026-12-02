@@ -26,6 +26,14 @@ how: |
   with reversed progress. Where a section also gates a WebGL scene, the colour
   handoff and the render gate share the same ScrollTrigger anchors so the picture
   and the palette change together.
+  With hard-cut on and exactly two palettes this becomes the cheapest possible
+  version of the same idea, which is the mode the wixtransparent study uses: a paper
+  spread and a near-black spread, with ground and ink simply swapping roles so the
+  hairline rules, the letter tiles, the code rows and the crosshair marks all invert
+  with them, and no tween at all. One accent stays identical on both sides, which is
+  what keeps a page like that feeling like one document in two moods instead of two
+  documents; the ink and paper behind that accent is what has to be checked for
+  contrast on each side, not the accent itself.
 knobs:
   - name: palettes
     type: string
@@ -81,6 +89,29 @@ knobs:
     type: bool
     default: false
     effect: switch palettes instantly at the boundary, the mode for pages that want a scene change rather than a fade
+  - name: palette-count
+    type: number
+    default: 3
+    range: [2, 6]
+    effect: two is a page with two grounds and a cut between them; more is a scrubbing
+      chaptered page, and the tween knobs are only worth turning above two
+  - name: accent-carries
+    type: bool
+    default: true
+    effect: whether the accent keeps one value through every palette, which is what holds
+      a hard-cut page together; off means the accent inverts with the ground as well
+  - name: hairline-inverts
+    type: bool
+    default: true
+    effect: rules, grid borders, registration marks and code rows take the opposite ink
+      on the far side, so a hairline grid does not have to be redrawn per section
+  - name: contrast-check-side
+    type: enum
+    options: [both-sides, light-side-only, dark-side-only]
+    default: both-sides
+    effect: accent-on-ground contrast is measured where the copy actually sits; a lime
+      accent that works on near-black is often unusable on paper, which is the trap in
+      this mode
   - name: reverse-on-up-scroll
     type: bool
     default: true
@@ -101,6 +132,12 @@ fallbacks:
   reduced_motion: set the palette per section with IntersectionObserver and no tween, or a 200 ms colour crossfade with no filter-colour excursion
   touch: unchanged - the trigger is scroll, which touch devices produce; drop the filter excursion on low-power builds
   no_webgl: works unchanged when the background is CSS (a flat colour and a background image per palette); only the shader path needs replacing
-seen_in: [landonorris]
-related: [topographic-contour-field, scroll-visibility-render-gate, dom-hover-uniform-bridge, one-shot-glitch-pass]
+notes:
+  - "the wixtransparent page is this feature with palette-count 2 and hard-cut on: it flips
+    from a white hero spread to a near-black library spread (both grounds are in its
+    palette, and near-black appears in its theme variables as an RGB triplet), keeping one
+    acid lime accent on both
+    sides; no tween was seen in any screenshot, so nothing here claims an interpolation"
+seen_in: [landonorris, wixtransparent]
+related: [topographic-contour-field, scroll-visibility-render-gate, dom-hover-uniform-bridge, one-shot-glitch-pass, index-code-rule-strip, hairline-letter-tile-grid]
 status: described

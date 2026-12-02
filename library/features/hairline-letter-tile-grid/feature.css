@@ -1,0 +1,29 @@
+/* library/features/hairline-letter-tile-grid/feature.css - the plate is a grid of square cells ruled in 1 px
+   hairlines: the container carries the top and left rules, cells carry right and bottom, so rules never double.
+   Cells are painted by the module (--cell-bg / --cell-ink), the glyph is real type, and a keyed clip shares the
+   cell with it rather than replacing it. */
+.hairline-letter-tile-grid { position: relative; color: inherit; background: transparent; }
+.hairline-letter-tile-grid > [data-tile] { position: relative; background: var(--cell-bg, transparent); color: var(--cell-ink, currentColor); overflow: hidden; }
+.hairline-letter-tile-grid > [data-tile][data-fill="G"] {
+  background: linear-gradient(var(--card-angle, 180deg), var(--card-top, transparent), var(--card-bottom, transparent));
+  overflow: hidden;
+}
+.hlk-glyph { display: block; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+             text-align: center; pointer-events: none; }
+.hlk-keyed { position: absolute; inset: 4%; z-index: 1; }            /* the keyed glyph sits inside the cell's rules */
+.hlk-mark { position: absolute; width: var(--hlk-mark, 60px); height: var(--hlk-mark, 60px); color: var(--hlk-rule, currentColor);
+            opacity: .55; pointer-events: none; z-index: 2; }
+.hlk-mark-tl { left: calc(var(--hlk-mark, 60px) / -2); top: calc(var(--hlk-mark, 60px) / -2); }
+.hlk-mark-br { right: calc(var(--hlk-mark, 60px) / -2); bottom: calc(var(--hlk-mark, 60px) / -2); }
+.hlk-mark-tr { right: calc(var(--hlk-mark, 60px) / -2); top: calc(var(--hlk-mark, 60px) / -2); }
+.hlk-mark-bl { left: calc(var(--hlk-mark, 60px) / -2); bottom: calc(var(--hlk-mark, 60px) / -2); }
+.hlk-hidden { opacity: 0; transform: translateY(14px); }
+[data-tile] { transition: opacity .5s cubic-bezier(.22,.6,.2,1) var(--hlk-delay, 0s), transform .5s cubic-bezier(.22,.6,.2,1) var(--hlk-delay, 0s); }
+.hairline-letter-tile-grid.hlk-wipe { clip-path: inset(0 100% 0 0); transition: clip-path 1.1s cubic-bezier(.6,0,.2,1); }
+.hlk-invertible:hover { filter: invert(1); }
+.hairline-letter-tile-grid-debug { outline: 1px solid #2f7bff; }
+@media (prefers-reduced-motion: reduce) {
+  .hlk-hidden { opacity: 1; transform: none; }
+  .hairline-letter-tile-grid.hlk-wipe { clip-path: none; }
+  [data-tile] { transition: none; }
+}

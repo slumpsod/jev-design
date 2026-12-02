@@ -1,0 +1,19 @@
+.italic-tail-headline {
+  display: flex; flex-direction: column; align-items: var(--headline-align, center);
+  font-size: var(--headline-size, clamp(1.9rem, 5vw, 3.4rem));
+  line-height: var(--headline-lh, 1.1);
+  letter-spacing: var(--headline-tracking, -0.015em);
+  color: var(--ink, #fff);
+  margin-inline-end: var(--headline-overhang, 0px);
+  font-variant-numeric: lining-nums;
+  text-indent: 0;
+}
+.italic-tail-headline-line { display: block; }
+.italic-tail-headline-hero { font-size: var(--headline-size, clamp(2.4rem, 8vw, 6rem)); }
+.italic-tail-headline-tail { font-style: italic; font-weight: inherit; }
+.italic-tail-headline-narrow { display: none; }
+@media (max-width: 899px) {
+  /* the studied page re-authors its headline per device: swap in the narrow line set */
+  .italic-tail-headline:has(.italic-tail-headline-narrow) .italic-tail-headline-line { display: none; }
+  .italic-tail-headline-narrow { display: block; text-align: center; }
+}

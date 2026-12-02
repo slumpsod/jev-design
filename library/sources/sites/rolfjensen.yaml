@@ -1,0 +1,41 @@
+id: rolfjensen
+name: "Rolf Jensen - freelance creative director"
+url: https://www.rolfjensen.studio
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack: ["l5e (__l5e asset store)", "three.js (vendor-three, WebGL2)", "@react-three/fiber (r3f)", "React", "Vite hashed chunks", "Tailwind CSS"]
+look: "Near-black (#0C0C0C) single-viewport hero: a chroma-keyed 'Rolf' wordmark video floating over a live 3D head, thin wide-tracked mono nav labels above, project cards scattered as props; everything else is grayscale off-white text (only red #B91C1C accents). Type is GT Pressura Mono Light body with GT Pressura Bold display (Roslindale variable serif face also shipped); mood is quiet, dark, gallery-like."
+techniques:
+  - name: "cursor-steered 3D head (r3f)"
+    trigger: mouse
+    how: "GLB head (rolf-head.glb, lighter rolf-head-mobile.glb) mounted in an @react-three/fiber canvas; pointermove stores {x: clientX/innerWidth, y: clientY/innerHeight} in a ref, and one rAF/useFrame loop damps yaw/pitch toward (px-0.5)*2*35deg and *(25deg) with a 0.07-0.09 lerp plus exponential smoothing 1-0.001^dt, then adds sine idle sway (rotation.y += time*0.04, y bob). After ~90 frames of still pointer (Q=min(idle/90,1)) the head/light motion blends into autonomous sine drift so the scene keeps breathing when nobody moves the mouse."
+    seen: "yes - live site; probe frames 1-3 show the head alone with no nav text"
+  - name: "click ripple + wobble injected into standard materials"
+    trigger: click
+    how: "r3f onPointerDown on the head group reads the intersection w.point and writes it into uRippleOrigin; every MeshStandard/Physical material is patched with onBeforeCompile sharing one uniform object: vertex shader adds sin*sin*sin normal displacement (uDistortTime/uDistortAmp/uDistortFreq) whose amplitude runs a sin(t/T*PI) envelope (a one-shot wobble), plus an expanding liquid ring - band = exp(-pow((d-front)*1.6,2)) times falloff = exp(-d*k), amplitude decaying pow(1-t,1.8)."
+    seen: "yes - read in the live Head3D-Bsp2UyqJ.js chunk; not visible in the software-rendered probe shots"
+  - name: "chrome morph of the whole model"
+    trigger: click
+    how: "A boolean state is damped per frame (Pe += (target-Pe)*(0.045|0.09)): each material's color/roughness/metalness/envMapIntensity/clearcoat/reflectivity lerp toward chrome targets (metalness 1, roughness .05, envMapIntensity 3, clearcoat 1) while its map/normalMap/roughnessMap/aoMap are cleared; a separate chrome-head.glb is also shipped. The head visibly turned metallic after clicking it in the live browser."
+    seen: yes
+  - name: "GPU spark / electric-arc burst around the head"
+    trigger: click
+    how: "Points + BufferGeometry with custom attributes aKind/aVel/aSeed/aSize/aWarm and a hand-written ShaderMaterial: vertex curl-noise drift, buoyant lift for dust, high-frequency perpendicular kinks when aKind marks an arc (near-instant ttl), screen-space streak vectors for motion blur; fragment composites core + halo with a temperature ramp, additive blending, depthTest off, uT driven over uDur=2.6s from the click."
+    seen: "yes - live chunk source; not rendered in the probe screenshots"
+  - name: "chroma-keyed wordmark video over the WebGL canvas"
+    trigger: load
+    how: "logo-rolf.webm + .mp4 are preloaded as fetch so the bytes are cached before the component mounts, then played through a canvas chroma-key path (the 1409x743 canvas the probe found) with a direct <video> path on iOS Safari; a preloader spinner image and 'waiting for first frame...' state bridge the load, and the head signals splash:head-ready + window.__splashHeadReady after two rAFs once scene.compile succeeds."
+    seen: "yes - 'Rolf' wordmark sits over the head in the live screenshot; matches probe canvas 1409x743"
+  - name: "playable WebGL route with keyboard controls"
+    trigger: click
+    how: "Separate lazy chunk (WebGLGame-*.js, 779 KB) runs a third WebGL scene from GLB props (troll_statue.glb, english-ship.glb, cat/viking) with WASD/arrow keys moving the camera rig via addScaledVector, race rings/timer HUD, mp3 ambience pre-warmed with canplaythrough, plus matchMedia gates for portrait, pointer:coarse and prefers-reduced-motion."
+    seen: "yes - chunk source and the live GAMES / 'Norway by WebGL' entry"
+fonts: ["GTPressuraMono (300)", "GTPressura (700)", "RoslindaleDisplay variable"]
+palette: ["#0C0C0C", "#111111", "#8A8A8A", "#DCDEDD", "#B91C1C"]
+recipe_ideas:
+  - "damped cursor-steered GLB hero: one pointer ref, exponential smoothing in a single useFrame loop, sine idle drift when the pointer stops moving"
+  - "onBeforeCompile ripple + wobble on stock MeshStandardMaterials, with one shared uniform object and an expanding-ring band/falloff pair"
+  - "chrome morph: damp metalness/roughness/envMapIntensity/clearcoat toward targets per frame and clear the texture maps"
+  - "chroma-key a logo video on a canvas so the wordmark composites over live WebGL, with a plain <video> path for iOS"
+notes: "Headless probe saw only the 3D object (no nav): text is FOIT-gated behind .fonts-ready with a 1500ms cap, and the software-rendered WebGL gave half-loaded frames - the '124/A24' glyphs in 2_mouse/5_scroll2 are the A24 After-Yang prop card in front of the head. Runs WebGL2, not WebGPU (canvas.getContext('webgl2')); libs' webgpu/curtains/gsap matches are false positives from the standard three build - custom GLSL via onBeforeCompile + ShaderMaterial is real and worth studying. Heavy: chrome-head.glb 4.6 MB, rolf-head GLB, 1 MB game GLBs, logo webm+mp4, 779 KB game chunk; models use meshopt decoder + KTX2; assets live under /__l5e/assets-v1. Touch path uses an invisible .head3d-hotspot div and DeviceOrientationEvent tilt mapped into the same pointer ref; there is a Shift+L spotlight debug overlay, an /admin route, webglcontextlost/restored recovery and a one-shot hard reload on failed module chunks. og:image is served from gpt-engineer-file-uploads (AI-builder origin)."

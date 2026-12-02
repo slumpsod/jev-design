@@ -1,0 +1,77 @@
+/* library/features/split-accent-caption/feature.css
+   One lowercase sentence, split across the frame at the page gutters, both halves on one baseline, in a single
+   shout of colour. Contrast is a knob: a page-colour veil (with backdrop-filter, so the photo beneath actually
+   desaturates rather than being recoloured), a scrim gradient, or a blend mode on the type itself. */
+.cap-host { position: relative; }
+.cap-layer {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  font-size: var(--cap-size, clamp(2.2rem, 6vw, 4.5rem));
+  font-weight: var(--cap-weight, 500);
+  letter-spacing: var(--cap-tracking, -0.02em);
+  line-height: 1.06; text-transform: lowercase;
+}
+.cap-line-a, .cap-line-b {
+  position: absolute; margin: 0;
+  width: calc(50% - var(--cap-inset, 24px) - var(--cap-gap, 30px) / 2 + var(--cap-overlap, 0px));
+  top: 50%; transform: translateY(-50%);
+}
+.cap-line-a { left: var(--cap-inset, 24px); text-align: left; }
+.cap-line-b { right: var(--cap-inset, 24px); text-align: right; }
+
+.cap-anchor-lower-third .cap-line-a, .cap-anchor-lower-third .cap-line-b { top: 66%; }
+.cap-anchor-above-bottom-edge .cap-line-a, .cap-anchor-above-bottom-edge .cap-line-b { top: auto; bottom: 8vh; transform: none; }
+
+.cap-stacked .cap-line-a, .cap-stacked .cap-line-b {
+  left: 0; right: 0; width: auto; text-align: center;
+}
+.cap-stacked .cap-line-a { top: 42%; }
+.cap-stacked .cap-line-b { top: 54%; }
+
+.cap-accent { color: var(--accent, #f54304); }
+.cap-ink { color: var(--ink, #eeede4); }
+.cap-muted { color: var(--muted, #535353); }
+.cap-case-uppercase { text-transform: uppercase; }
+.cap-case-sentence-case { text-transform: none; }
+
+/* the veil: one page-colour plate the caption sits on. backdrop-filter is what keeps the photograph readable
+   without letting it compete with the type. */
+.cap-contrast-flatten-photo::before, .cap-contrast-scrim-plate::before {
+  content: ""; position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--bg, #202020) calc(var(--cap-scrim, 0.28) * 100%), transparent);
+}
+.cap-contrast-scrim-plate.cap-scrim-bottom-gradient::before {
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--bg, #202020) calc(var(--cap-scrim, 0.28) * 100%), transparent), transparent 62%);
+}
+.cap-contrast-scrim-plate.cap-scrim-per-line-plate::before { display: none; }
+.cap-contrast-scrim-plate.cap-scrim-per-line-plate .cap-line-a,
+.cap-contrast-scrim-plate.cap-scrim-per-line-plate .cap-line-b {
+  padding: 0.18em 0.4em; background: color-mix(in srgb, var(--bg, #202020) calc(var(--cap-scrim, 0.28) * 100%), transparent);
+  width: auto;
+}
+.cap-contrast-flatten-photo::before { backdrop-filter: grayscale(1) contrast(1.08); background: transparent; }
+.cap-tone-greyscale::before { backdrop-filter: grayscale(1); }
+.cap-tone-duotone::before { backdrop-filter: grayscale(1) sepia(0.35) hue-rotate(-24deg) saturate(1.4); }
+.cap-tone-natural::before { backdrop-filter: none; }
+.cap-blend-difference .cap-line-a, .cap-blend-difference .cap-line-b { mix-blend-mode: difference; }
+.cap-blend-exclusion .cap-line-a, .cap-blend-exclusion .cap-line-b { mix-blend-mode: exclusion; }
+.cap-blend-hard-light .cap-line-a, .cap-blend-hard-light .cap-line-b { mix-blend-mode: hard-light; }
+
+.cap-marker {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: grid; justify-items: center; gap: 6px; text-align: center;
+  color: var(--accent-alt, #6ed4fb); font-size: 12px; letter-spacing: 0;
+}
+.cap-marker svg { width: var(--marker-size, 30px); height: var(--marker-size, 30px); fill: currentColor; }
+.cap-marker span { color: var(--ink, #eeede4); font-size: 11px; letter-spacing: 0.02em; }
+
+@media (max-width: 760px) {
+  .cap-phone-stack-centred .cap-line-a, .cap-phone-stack-centred .cap-line-b {
+    left: 6vw; right: 6vw; width: auto; text-align: center;
+  }
+  .cap-phone-stack-centred .cap-line-a { top: 34%; }
+  .cap-phone-stack-centred .cap-line-b { top: 46%; }
+  .cap-phone-shrink-row .cap-line-a, .cap-phone-shrink-row .cap-line-b { font-size: 4.2vw; }
+  .cap-phone-hide-second-half .cap-line-b { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cap-layer { opacity: 1; } }

@@ -1,0 +1,159 @@
+id: spark-arc-burst
+name: GPU spark and electric-arc burst around an object
+category: 3d
+slots: [hero-visual, section-reveal]
+trigger: click
+what: >-
+  A click sets off a short storm beside the object: a cloud of sparks blooms outward and
+  a few hard lightning arcs crack across it, all drawn additively so they burn over the
+  model rather than sit in front of it, and the whole event fades out in a couple of
+  seconds. It is the loudest thing on a near-monochrome page, and it only ever answers a
+  gesture the visitor made.
+how: |
+  One Points object over a hand-written BufferGeometry, built once and reused for every
+  burst so a click never allocates. Each point carries its own attributes rather than
+  being told apart in code: a kind flag (dust spark versus arc segment), a velocity
+  vector, a random seed, a size and a warmth value that feeds a colour ramp. One
+  time uniform, uT, is reset to 0 on the click and driven to 1 over a fixed life of
+  about 2.6 seconds.
+  The vertex stage does the motion. Dust: an offset from the seed through a low-frequency
+  curl noise, plus a buoyant lift so the cloud drifts up like embers, plus the
+  velocity scaled by progress for the initial outward kick. Arcs: points laid along a
+  polyline between two authored endpoints, given a high-frequency perpendicular kink
+  (a sine or noise term across the run parameter) that appears only while progress is
+  inside a very short window, so each arc exists for a fraction of a second and the
+  flicker reads as electricity rather than smoke. Arcs also get a near-instant time-to-live
+  so they do not linger while the dust is still floating. Screen-space streaks: extend
+  each point along its own velocity projected into screen space, which is what gives
+  motion blur without a post pass.
+  The fragment stage composites a bright core over a soft halo for each point and
+  ramps both through the warmth value, cool white at the core through to the accent
+  at the edges. Additive blending with depth writing and depth testing off, so sparks
+  in front of the object and behind it both burn; draw the burst after the model in the
+  same scene. Keep the burst's own render state so a page that also runs post passes
+  can composite it in the same buffer as the model.
+knobs:
+  - name: spark-count
+    type: number
+    default: 1200
+    range: [100, 8000]
+    effect: size of the dust cloud
+  - name: arc-count
+    type: number
+    default: 6
+    range: [0, 24]
+    effect: how many lightning arcs crack per burst
+  - name: arc-points
+    type: number
+    default: 120
+    range: [24, 600]
+    effect: resolution of each arc; low gives a polygonal zigzag, high a fine filament
+  - name: life
+    type: number
+    default: 2.6
+    range: [0.4, 8]
+    unit: seconds
+    effect: the clock uT runs over (the studied burst used 2.6 s)
+  - name: arc-ttl
+    type: number
+    default: 0.12
+    range: [0.02, 1]
+    unit: seconds
+    effect: how long one arc is visible inside the burst
+  - name: burst-radius
+    type: number
+    default: 1.5
+    range: [0.2, 10]
+    unit: model-units
+    effect: how far from the object the sparks start
+  - name: spread
+    type: number
+    default: 2.5
+    range: [0.2, 10]
+    unit: model-units
+    effect: how wide the cloud reaches at the end of the burst
+  - name: curl-frequency
+    type: number
+    default: 0.8
+    range: [0.05, 4]
+    effect: scale of the noise field the dust swims in
+  - name: buoyant-lift
+    type: number
+    default: 0.4
+    range: [0, 3]
+    effect: how much the cloud rises
+  - name: arc-kink-frequency
+    type: number
+    default: 24
+    range: [2, 120]
+    effect: number of zigzags along an arc
+  - name: arc-kink-amplitude
+    type: number
+    default: 0.18
+    range: [0, 1]
+    unit: model-units
+    effect: how far an arc wanders from its line
+  - name: point-size-min
+    type: number
+    default: 1
+    range: [0.5, 8]
+    unit: px
+    effect: smallest spark
+  - name: point-size-max
+    type: number
+    default: 5
+    range: [1, 24]
+    unit: px
+    effect: largest spark
+  - name: core-colour
+    type: color
+    default: "#F9F9F9"
+    effect: the hot centre of each spark
+  - name: warm-colour
+    type: color
+    default: "#B91C1C"
+    effect: the ramp end; on a monochrome page this is where the accent colour is allowed
+  - name: halo-alpha
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: softness of the glow around each core
+  - name: additive
+    type: bool
+    default: true
+    effect: whether sparks burn over what is behind them
+  - name: depth-test
+    type: bool
+    default: false
+    effect: whether sparks can be hidden by the model
+  - name: streak-scale
+    type: number
+    default: 2
+    range: [0, 8]
+    effect: length of the screen-space motion smear
+  - name: rearm-on-tap
+    type: bool
+    default: true
+    effect: a new click restarts the same pool instead of starting another
+  - name: max-bursts
+    type: number
+    default: 1
+    range: [1, 4]
+    effect: how many bursts may be in flight at once
+cost: medium
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: >-
+    one static frame of the burst at about a third of its progress, at reduced alpha, with
+    no clock; or a single frame of a soft flash and no particles at all
+  touch: >-
+    tap arms the same burst from the tap point; raise the hit area and lower spark-count
+    on small or weak devices
+  no_webgl: >-
+    a canvas-2d or css stand-in: a few absolutely-positioned radial-gradient dots animating
+    outward with a zigzag SVG path drawing itself for one arc; keep the additive feel with
+    mix-blend-mode screen
+seen_in: [rolfjensen]
+related: [click-ripple-wobble, material-chrome-morph, one-shot-glitch-pass, drag-mix-point-cloud, pointer-steered-glb-hero]
+status: described

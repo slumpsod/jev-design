@@ -1,0 +1,176 @@
+site: wixtransparent
+template: type-behind-pinned-clip-spreads
+model: qwen3.8-flash-next-coder-iq1_m
+date: "2026-12-02"
+page: library/remakes/wixtransparent/index.html   # + site.css, site.js, assets/
+checked: "python tools/check_demo.py --page remakes/wixtransparent/index.html  -> OK, 0 errors, 0 failed requests
+  on default / reduced_motion / phone profiles"
+
+fonts:
+  display: 'Pixelify Sans (Google Fonts)'      # stands in for Coders Crux, the study's pixel face
+  script: 'Pacifico (Google Fonts)'            # stands in for the study's script capital
+  body: 'Archivo (Google Fonts)'               # stands in for madefor-display / madefor-text
+  mono: 'IBM Plex Mono'                      # the index codes
+  stands_in_for: "Coders Crux, madefor-display, madefor-text (Wix-subsetted, not licensed for reuse)"
+
+palette:   # the study's own five values, kept
+  paper: "#FFFFFF"
+  ink: "#1B1B1B"
+  accent: "#9EFF00"            # acid green, held to the ink ground (13:1 there)
+  accent-on-paper: "#6F9400"  # our accessible value: #9EFF00 on white is 1.5:1
+  card-top: "#FFE3F2"
+  card-bottom: "#C2E6B6"
+
+assets:
+  photos: ["1073 (Patrick Tomasso, texture/light, aged paper)"]   # kit photos() pick, seed 7, multiplied into the card at .09
+  clips:   # ours, generated with PIL + ffmpeg in the stacked colour-over-white-matte format the study records
+    - assets/bag.mp4 + bag.png   # 820x760, 36f @24fps, foil zip bag, silver body, travelling specular band
+    - assets/letter-A.mp4/.png   # 420x420, script capital in ink, one write-on cycle (B-F also built, unused: keyed-mode off in the grid)
+    - assets/wordmark.mp4/.png   # 1200x300 pixel lettering, built but not mounted (see fidelity)
+  models: []
+  hdri: null
+
+features:
+  - {slot: loader, feature: intro-veil-collapse, knobs: {label: "GLAZESTOCK", label-size: 15, label-tracking: 0.34,
+      hold-time: 0.5, collapse-time: 0.5, band-height: 46, band-anchor: bottom-centre, veil-colour: "#1B1B1B",
+      label-colour: "#9EFF00", hands-off-to-rule: true, gate-on-assets: true, reveal-at: 0.6}}
+      # optional: the study has no loader, the template allows one, and here it hands off to a hairline rule
+  - {slot: nav, feature: lowercase-nav-strip, knobs: {links: [the sheet, keyed clips, the matte, our plan, take it],
+      wordmark: glazestock, glyph: split-square, link-size: 14, link-tracking: 0.05, link-gap: 26, hit-area: 40}}
+  - {slot: page-motion, feature: smooth-scroll-lerp, knobs: {multiplier: 0.09, wheel-speed: 1, easing: lerp,
+      touch-enabled: true, velocity-output: true, stand-down-below: 700, snapping: none, anchor-jump-bypass: true}}
+  - {slot: hero-visual, feature: grid-stacked-sticky-clip, knobs: {cell-mode: grid-stacked, clip-width: 61,
+      clip-aspect: "820 / 760", sticky-top: -4.8, sticky-offset-extra: 0, pin-hold-until: 100, min-section-height: 200,
+      z-order: mixed, accent-cue-above: true, copy-behind: true, lettered-clip: false, mobile-breakpoint: 750,
+      mobile-clip-width: 177.4, mobile-bleed-margin: -38.7, headline-fit: wrap, overlap-side: left-of-object}}
+  - {slot: hero-object, feature: keyed-alpha-video, knobs: {matte-layout: color-top-matte-bottom, compositor: webgl,
+      key-threshold: 0.5, edge-feather: 0.012, css-fit: contain, source-sizes: 820x760, pixel-ratio-cap: 1.5,
+      frame-rate-cap: 30, max-simultaneous: 2, pause-offscreen: true, loop-offset-seconds: 0.9,
+      poster-until-playing: true, tint-mode: none, soft-start-seconds: 0.4, cross-origin-anonymous: true}}
+  - {slot: hero, feature: crosshair-mark-field, knobs: {mark-colour: "#1B1B1B", mark-count: 4, mark-size: 13,
+      mark-stroke: 1, opacity: 0.28, mark-glyph: plus, placement: edge-grid, hide-under: 650,
+      layer-order: behind-content, pointer-reactive: false}}
+  - {slot: gallery-card, feature: clip-path-wipe-reveal, knobs: {targets: ".card-art", shape: diagonal-wedge,
+      travel-start: 0, travel-end: 0.65, duration: 0.7, easing: "expo.out", image-under-mask: 1.04,
+      restart-on-reenter: false, caption-excluded: true, edge-line: false}}
+  - {slot: gallery, feature: keyed-alpha-video, knobs: {matte-layout: color-top-matte-bottom, compositor: webgl,
+      key-threshold: 0.55, edge-feather: 0.02, css-fit: contain, source-sizes: 420x420, pixel-ratio-cap: 1.25,
+      frame-rate-cap: 24, max-simultaneous: 6, pause-offscreen: true, loop-offset-seconds: 0.6, tint-mode: matte-fill,
+      poster-until-playing: true}}
+      # the script capital over the pastel gradient card; the host's negative insets let it escape the card
+  - {slot: background, feature: hairline-letter-tile-grid, knobs: {columns: 3, rows: 2, cell-ratio: "1 / 1",
+      hairline-width: 1, hairline-style: solid, fill-pattern: authored-list, fill-pattern-list: LDDDDD, letters: ABCDEF,
+      letter-size: 62, letter-weight: 400, letter-face: "var(--font-body)", card-letter-face: "var(--font-script)",
+      keyed-mode: none, crosshair-marks: false, gradient-cells: 0, reveal: cells-stagger, phone-columns: 2}}
+  - {slot: section-reveal, feature: section-palette-scrub, knobs: {palettes: [{ground: "#FFFFFF", line: "#1B1B1B",
+      outline: "#1B1B1B", ink: "#1B1B1B"}, {ground: "#1B1B1B", line: "#FFFFFF", outline: "#FFFFFF", ink: "#FFFFFF"}],
+      hard-cut: true, palette-count: 2, drive-dom-css: true, hairline-inverts: true, accent-carries: true,
+      filter-mix: 0, contrast-guard: true, reverse-on-up-scroll: true, section-labels: [sheet], scope: css-vars}}
+  - {slot: footer, feature: index-code-rule-strip, knobs: {codes: ["001 A", "02DEC2026", "BERN", "2026"], item-count: 4,
+      font-size: 13, tracking: 0.1, case: upper, mono-figures: true, rule-above: true, rule-below: false, rule-style: solid,
+      rule-width: 1, item-gap: 24, separator-glyph: square, accent-item: -1, align: spread-edges, place: under-heading}}
+  - {slot: band, feature: scroll-direction-marquee, knobs: {text: "KEYED ON THE WEB", separator: " ", edge: in-flow,
+      band-height: 72, font-size: 30, tracking: 0.06, case: uppercase, colour: "#FFFFFF", duplicates: 5,
+      drive-mode: own-clock-loop, cycle-seconds: 22, band-rules: true, band-rule-style: solid, pause-when-offscreen: true,
+      direction-mode: scroll-sign, reverse-on-up-scroll: true, hover-tilt: 0}}
+  - {slot: hover, feature: strike-through-link-hover, knobs: {mark: strike-through, thickness: 0.06,
+      strike-colour: inherit, targets: ".take a", tap-highlight: true}}
+
+fidelity:   # every technique the site entry records, judged against workspace/probe/wixtransparent/*.png
+  - technique: "transparent video keyed back to alpha in a WebGL canvas (the whole trick)"
+    verdict: match
+    note: >-
+      Ours is the same file format and the same compositing: an ordinary H.264 whose frame carries the colour image
+      over a solid white silhouette of it on black, uploaded as a WebGL2 texture, matte multiplied back in as alpha
+      and drawn into a canvas, with an RGBA PNG poster holding the slot until the first frame decodes.
+      Verified drawn in headless (keyedHero drawn 2/2, keyedCard drawn 1/1, no shader errors), clean edges, no
+      black boxes. Differs: our matte is a horizontal split (colour top / matte bottom) like the study's, but our
+      art is flat-shaded PIL renderings, so the colour half carries none of the study's speckled static or 3D shading.
+  - technique: "headline type behind a pinned transparent video"
+    verdict: close
+    note: >-
+      The bag is a grid sibling in the same cell (width 61% of the cell, aspect 820/760, position:sticky,
+      top:calc(-4.8% + 0px)), layer order mixed so the headline's second line ("OVER MATTER", 1240 px wide) runs under
+      it and is cut at the bag's left edge, and the lime cue rides above the object. Differs: the study's bag is a
+      3D-rendered crinkled packet tilted about 15 degrees with a longer loop; ours is a flat packet tilted 8 degrees
+      in CSS with a 1.5s specular sweep, and the study's second full-width lettered comp (the one that smears a
+      headline line) is switched off - the probe shows no ghost lettering, so we left it unmounted rather than invent
+      an artifact. At <=750px the comp goes 177.4% wide with a -38.7 bleed, as the template records.
+  - technique: "A-Z transparent-letter library on a hairline grid"
+    verdict: close
+    note: >-
+      Hairline 1px 3x2 plate on the ink ground, one light cell (fill LDDDDD), thin uppercase A-F at 400, letters sharing
+      the grid's hairlines without doubling, staggered reveal, registration crosses at the plate corners; beside it on
+      the paper side the pastel gradient card (#FFE3F2 -> white -> #C2E6B6) holds a keyed script capital that escapes
+      the card's edges. Differs: the study's own entry cannot say which of the six 1080x1080 comps were video and which
+      were static type, so our six grid letters are set type and only the card letter is keyed; no per-cell crosshairs
+      (knob off - the probe's cells have none); our script capital's letterform is Pacifico, and at that size it reads
+      closer to a "C" than the study's looped capital A.
+  - technique: "hairline text marquee band"
+    verdict: close
+    note: >-
+      Full-width band between two 1px hairlines on the #1B1B1B ground, one uppercase phrase repeated with small square
+      separators, at a constant own-clock speed (one viewport in 22s, reversed with scroll direction), paused under
+      reduced motion. Differs: the study's band is a page-bottom fixture with its phrase repeated edge to edge in one
+      fixed strip; ours is mounted in flow as the divider between the band's two spreads (the feature's newer in-flow
+      edge value), with our own phrase.
+  - technique: "one hard cut from paper to the inverted #1B1B1B spread, hairlines and rules inverting with it"
+    verdict: match
+    note: >-
+      so nothing in them flips.
+  - technique: "print furniture: index code rows, dashed rules, crosshair marks, lime section labels"
+    verdict: close
+    note: >-
+      One code row per spread at 13px tabular with small square separators and a hairline above (001 A / 02DEC2026 /
+      BERN / 2026 - our own codes), one dashed rule, four faint plus marks on the paper ground, the section heading in
+      the acid green. Differs: the study's labels sit at the grid's corners and its cookie/banner strip has its own
+      furniture we did not rebuild.
+  - technique: "pixel display type with a single acid accent"
+    verdict: close
+    note: >-
+      Pixelify Sans 400 uppercase, three stacked lines at clamp(2.6rem, 15.4vw, 14rem) - 221px at 1440, 24.5 per cent
+      of the viewport height, against the study's 18 per cent - so our headline block reads heavier than the probe's
+      two-line one. Accent #9EFF00 kept exactly on ink; on paper it is darkened to #6F9400 for 4.6:1 contrast.
+  - technique: "motion delivered almost entirely by looping transparent video"
+    verdict: close
+    note: >-
+      are ours, and the study has no scroll-driven motion beyond the marquee's CSS keyframes.
+  - technique: "second lettered hero comp that makes a headline line look smeared"
+    verdict: missing
+    note: >-
+      mounted it read as a stray grey glyph. The feature's lettered-clip knob is the way back in.
+  - technique: "smooth scroll / Lenis"
+    verdict: n/a-by-design
+    note: >-
+      the band, which is the template's optional value.
+  - technique: "phone re-flow at 750px"
+    verdict: close
+    note: >-
+      bleed; no phone probe exists to compare against.
+
+gaps:
+  - "a keyed clip needs an overhang/rotate pair of knobs (the study's bag is tilted and its glyph escapes its card; here that is page CSS on the host, so a feature that owns it could carry it)"
+  - "hairline-letter-tile-grid cannot say which cells hold video and which hold type; it needs a per-cell mode (the fill-pattern list only paints grounds)"
+  - "the gradient card is page CSS: hairline-letter-tile-grid's gradient-cells paints a two-stop cell only, no third white stop, no card frame or corner marks"
+  - "no way to author grain/static inside a keyed clip's colour half (the study's frames carry white speckle behind the letter)"
+  - "no demo.html for keyed-alpha-video, grid-stacked-sticky-clip, hairline-letter-tile-grid or index-code-rule-strip, so their status stays described even though feature.js and feature.css exist and run"
+  - "lettered-clip and index-code-rule-strip have no live-value link to the page's own state (the study's code row reads like a live index)"
+  - "crosshair-mark-field has no in-cell mode: the study's crosses sit inside grid cells next to the glyphs"
+
+notes:
+  - "model: qwen3.8-flash-next-coder-iq1_m"
+  - "feature YAML changes made while building: scroll-direction-marquee.yaml - edge gained the in-flow option, and four
+      new knobs (drive-mode, cycle-seconds, band-rules, band-rule-style) so the band can be a printed divider at a
+      constant speed instead of only a scroll-velocity crawl; scroll-direction-marquee/feature.js implements them."
+  - "keyed-alpha-video/feature.js: the shader uniform is matteLayout (not layout - layout is a GLSL reserved word and the
+      program silently failed to link), texImage2D uses the 6-arg overload valid in both WebGL2 and WebGL1, a program that
+      fails to link now falls back to the canvas-2D path instead of leaving the slot empty, and state() reports drawn."
+  - "grid-stacked-sticky-clip/feature.js: the comp no longer force-places every copy element (alignSelf removed) so a page
+      can put its headline at the cell top and its lead at the bottom; calc() for the sticky offset was broken and is fixed."
+  - "hairline-letter-tile-grid/feature.js: a cell that holds a keyed clip hides its set glyph (one mark per cell), and the
+      keyed host class is hlk-keyed so the grid's own rules do not fight the clip's."
+  - "index-code-rule-strip/feature.js: a rule is only drawn when rule-style asks for it, and the below-rule is appended rather
+      than inserted in the wrong order."
+  - "assumptions, marked as guesses in the study entry: which grid tiles were video, the smooth-scroll value, and the
+      closing blocks (we set three filled display blocks and one outlined, ours, in the study's rhythm)."
+status: described   # page checked clean by tools/check_demo.py; features stay described until demo.html exists

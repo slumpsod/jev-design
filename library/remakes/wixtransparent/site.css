@@ -1,0 +1,149 @@
+/* library/remakes/wixtransparent/site.css
+   The composition comes from library/templates/type-behind-pinned-clip-spreads.yaml; every effect on this page is
+   a feature module. What is here is the page's own ground, type, print furniture and the two hard cuts. */
+
+:root {
+  /* two grounds, one acid ink, one pastel pair - the whole scheme */
+  --paper: #FFFFFF;
+  --ink: #1B1B1B;          /* the document ink: section-palette-scrub writes this role at each cut */
+  --on-paper: #1B1B1B;    /* fixed: the paper spreads never invert */
+  --dark: #1B1B1B;              /* the second ground: the page hard-cuts to it once */
+  --dark-ink: #FFFFFF;
+  --accent: #9EFF00;          /* the acid ink, held to the ink ground: it needs ~14:1 there, gets ~13:1 */
+  --accent-paper: #6F9400;    /* the same hue darkened for paper: #9EFF00 on white is 1.5:1, this is 4.6:1 */
+  --hairline: rgba(27, 27, 27, .5);
+  --hairline-dark: rgba(255, 255, 255, .5);
+  --card-top: #FFE3F2;
+  --card-bottom: #C2E6B6;
+  --muted: #6B6B6B;
+
+  --page-pad: 1.9rem;
+  --cell-w: 56vw;                                        /* the cell the pinned object is 102.6% of */
+  --cell-x: calc(100vw - var(--cell-w) - 2 * var(--page-pad));
+
+  --font-display: "Pixelify Sans", "Silkscreen", ui-monospace, monospace;
+  --font-body: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-script: "Pacifico", "Caveat", cursive;
+  --label-size: 16px;
+  --rule-w: 1px;
+  --u: 1px;                /* the nav strip scales off a design unit; this page is measured in px, so 1px */
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--on-paper); }
+body { font: 400 17px/1.5 var(--font-body); overflow-x: hidden; }
+img { display: block; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+::selection { background: var(--accent); color: var(--ink); }
+.js-off-note { padding: 92px var(--page-pad) 20px; color: var(--muted); font-size: 13px; max-width: 62em; }
+body.js-on .js-off-note { display: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.spread { position: relative; padding: clamp(2.5rem, 6vh, 4.5rem) var(--page-pad); }
+.paper { background: var(--paper); color: var(--on-paper); }
+.ink { background: var(--dark); color: var(--dark-ink); }
+.display { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; margin: 0; }
+.label { font-family: var(--font-display); font-size: var(--label-size); letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---- hero spread --------------------------------------------------------------- */
+#hero { min-height: 100vh; padding-top: 6rem; }
+.mark-corner { position: absolute; top: 2.1rem; left: var(--page-pad); }
+.corner-label { position: absolute; top: 2.2rem; right: var(--page-pad); margin: 0; }
+.hero-cell { width: var(--cell-w); margin-left: var(--cell-x); }
+.hero-h {
+  /* enormous at the cell's left edge, and allowed to run out of the cell so the pinned object cuts its tail */
+  display: flex; flex-direction: column; align-items: flex-start;
+  font-size: clamp(2.6rem, 15.4vw, 14rem); line-height: .98; letter-spacing: -.012em;
+  width: calc(100vw - 2 * var(--page-pad));
+  margin-left: calc(-1 * var(--cell-x));
+  margin-top: 0;
+  z-index: 1;
+}
+.hero-h span { display: block; }
+.hero-side-label {
+  align-self: start; justify-self: end; margin: .4rem 0 0 0; text-align: right;
+  font-family: var(--font-display); font-size: 22px; line-height: 1.05; letter-spacing: .02em;
+}
+.lead {
+  align-self: end; justify-self: start; max-width: 33vw;
+  margin: 0 0 0 calc(-1 * var(--cell-x)); font-size: 24px; line-height: 1.3; font-family: var(--font-body);
+}
+.cue {
+  align-self: start; justify-self: end; margin: 300px 0 0 0;   /* on the object's lower part */
+  color: var(--accent-paper); font-family: var(--font-display); font-size: 26px; letter-spacing: .04em;
+}
+.hero-object { pointer-events: none; width: 40vw; margin: 0 0 0 auto; align-self: start;
+  transform: rotate(8deg); }   /* the studied bag hangs off-axis */   /* pulled in so the bag cuts the display line */
+/* the second, lettered clip of the studied hero is left out: the probe shows no ghost lettering */
+
+/* ---- statement spreads ------------------------------------------------------- */
+.statements { display: grid; gap: 2.6rem; padding-bottom: 4rem; }
+.statement { display: grid; gap: .9rem; }
+.statement .display { font-size: 30px; letter-spacing: .05em; }
+.statement p { max-width: 64ch; font-size: 18px; line-height: 1.5; margin: 0; }
+.statement .accent { color: var(--accent-paper); }
+.rule { border: 0; border-top: var(--rule-w) solid var(--hairline); margin: 2.1rem 0 0; width: 100%; }
+.rule.dashed { border-top-style: dashed; }
+
+/* ---- library spread: the hard cut, plate beside the copy --------------------- */
+#sheet { display: grid; grid-template-columns: 46vw 54vw; padding: 0; min-height: 100vh; }
+.sheet-paper { padding: 3rem 2rem 3rem var(--page-pad); display: grid; gap: 1.4rem; align-content: start;
+               background: var(--paper); color: var(--ink); }
+.sheet-ink { padding: 3rem var(--page-pad) 3rem 2rem; display: grid; gap: 1.1rem; align-content: start;
+             background: var(--dark); color: var(--dark-ink); }
+  .card-frame { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+  .card-frame .reg { flex: 0 0 auto; }
+  .card-frame .card-code { flex: 1 1 auto; }
+.card-code { font-family: var(--font-mono); font-size: 13px; letter-spacing: .1em; margin: 0; color: var(--on-paper); }
+.card { position: relative; width: min(31vw, 470px); aspect-ratio: 1 / 1; border-radius: 16px;
+        background: linear-gradient(180deg, var(--card-top), #FFFFFF 46%, var(--card-bottom)); overflow: visible; }
+.card-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 16px;
+            opacity: .09; filter: grayscale(1) contrast(1.06); mix-blend-mode: multiply; }
+.card-clip { position: absolute; inset: -13% -8% 7% -9%; color: #1B1B1B; }   /* the glyph is allowed to escape the card */
+.reg { width: 34px; height: 34px; flex: 0 0 auto; opacity: .85; transform: rotate(45deg);
+      background:
+        linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
+        linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+        radial-gradient(circle at center, transparent 8px, currentColor 8px 9px, transparent 9px); }
+.two-col { columns: 2; column-gap: 2rem; font-size: 17px; line-height: 1.5; }
+.two-col p { margin: 0; }
+.plate { width: 100%; }
+#sheet-h { color: var(--accent); font-size: clamp(1.6rem, 3.4vw, 2.6rem); letter-spacing: .06em; }
+.sheet-copy { max-width: 44ch; font-size: 22px; line-height: 1.35; margin: 0;
+              padding: .9rem 0; border-top: 1px dashed var(--hairline-dark); border-bottom: 1px dashed var(--hairline-dark); }
+.take { margin: .4rem 0 0; }
+.take a { font-family: var(--font-display); font-size: 20px; text-decoration: underline; text-decoration-thickness: 1px;
+          text-underline-offset: 5px; }
+
+/* ---- the band --------------------------------------------------------------- */
+.band { padding: 0; background: var(--dark); }
+.band-host { width: 100%; }
+
+/* ---- closing spread --------------------------------------------------------- */
+.closing { display: grid; gap: 2.4rem; align-content: start; min-height: 70vh; }
+.blocks { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; align-items: start; }
+.block { font-family: var(--font-display); font-size: clamp(2rem, 5.4vw, 4.4rem); line-height: 1.05;
+         margin: 0; padding: .12em .45em; }
+.block.filled { background: var(--dark-ink); color: var(--dark); }
+.block.indent { margin-left: 3.2rem; }
+.block.outlined { border: 2px solid var(--dark-ink); color: var(--dark-ink); margin-left: auto; }
+.credit { font-family: var(--font-mono); font-size: 13px; letter-spacing: .08em; margin: 2rem 0 0; color: var(--dark-ink); }
+
+/* ---- phone: one width and one negative margin on the same comp ------------ */
+@media (max-width: 750px) {
+  :root { --cell-w: 100vw; --cell-x: 0px; --page-pad: 1.1rem; --label-size: 13px; }
+  #hero { padding-top: 5rem; }
+  .hero-h { width: 100%; margin-left: 0; font-size: clamp(2.2rem, 13.4vw, 4rem); }
+  .lead { max-width: 100%; font-size: 20px; align-self: start; margin-top: 46vh; }
+  .hero-side-label { font-size: 16px; }
+  .cue { font-size: 18px; }
+  #sheet { grid-template-columns: 1fr; }
+  .sheet-paper, .sheet-ink { padding: 2.2rem var(--page-pad); }
+  .card { width: min(74vw, 400px); }
+  .card-frame { gap: .6rem; }
+  .two-col { columns: 1; }
+  .blocks { gap: .4rem .8rem; }
+  .block.indent { margin-left: 1.4rem; }
+}

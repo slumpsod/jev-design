@@ -1,0 +1,304 @@
+site: thibaut
+template: black-hardware-render-bands
+model: qwen3.8-flash-next-coder-iq1_m
+checked: "python tools/check_demo.py --page remakes/thibaut/index.html -> OK (ready in all three runs: default, reduced_motion, phone; 0 console errors, 0 failed requests)"
+page: scroll
+page_height: "5530 px at 1440x900 (the source page measured 5580 px)"
+
+fonts:
+  display: "EB Garamond (Google Fonts, roman + true italic)"
+  body: "Inter (Google Fonts)"
+  machine: "Silkscreen (Google Fonts) for keycap legends, the LED readout and the lamp line"
+  stands_in_for: "the source's oversized humanist serif (roman with one italic tail word), its small grey grotesque and its pixel/LED face"
+
+palette:
+  bg: "#000000"
+  ink: "#ffffff"
+  muted: "#8c8c8c"          # lifted from the source's #5c5c5c, which clears no contrast ratio on black
+  accent: "#0be369"
+  accent-warm: "#d17d00"
+  accent-cool: "#63e3ff"
+  plate: "#ffffff"
+  plate-ink: "#000000"
+
+features:
+  - slot: nav
+    feature: pinned-corner-chrome
+    knobs:
+      chrome-shape: pinned-panel
+      panel-corner: top-left
+      inset-above: 22
+      inset-side: 22
+      menu-label-size: 15
+      menu-label-case: sentence-case
+      active-marker: bullet-dot
+      active-marker-size: 7
+      active-marker-colour: "#0be369"
+      panel-outline: true
+      outline-colour: "rgba(255,255,255,0.30)"
+      outline-radius: 10
+      active-follows-scroll: true
+      active-label-tone: ink-step
+      label-links: in-page-anchors
+      panel-over-content: slide-under
+      phone-panel-mode: stay-pinned-shrunk
+      min-hit-area: 36
+      panel-labels: [
+        {label: Home, id: hero}, {label: Work, id: work-1},
+        {label: About, id: about}, {label: Contact, id: contact}]
+  - slot: scroll
+    feature: smooth-scroll-lerp
+    knobs:
+      multiplier: 0.1
+      wheel-speed: 1
+      easing: lerp
+      velocity-output: true
+      sync-observers: true
+      anchor-jump-bypass: true
+  - slot: background
+    feature: bloom-glow-backdrop
+    knobs:
+      discs: 1
+      disc-colour: "#0be369"
+      colour-roles: ["#0be369", "#d17d00", "#63e3ff"]
+      disc-size: 76
+      disc-offset-y: 0
+      peak-alpha: 0.5
+      mid-stop: 0.34
+      edge-stop: 1.3
+      shape: radial-gradient
+      blend: screen
+      grow-from: 0.2
+      grow-duration: 0.7
+      grow-easing: expo-out
+      grain: true
+      grain-strength: 0.02
+      grain-size: 180
+      parallax: 0.05
+      ride-fixed: per-band-absolute
+      text-guard: reserve-column
+      band-overrides: >-
+        host-element attributes per band - hero alpha .52 at 84vw offset +2vw; work bands .24/.26/.22 at 46-48vw
+        offset -2vw; about .34 at 70vw; contact .42 at 96vw with the clipped-edge-wash shape
+  - slot: section-reveal
+    feature: perspective-lift-appear
+    knobs:
+      preset: lift-up
+      perspective-distance: 1200
+      lift: 150
+      phone-lift: 60
+      scale-start: 0.2
+      start-opacity: 0.001
+      appear-duration: 0.55
+      appear-easing: expo-out
+      stagger: 80
+      band-delay-buckets: true
+      scope: whole-block
+      initial-state-in-markup: true
+      replay-on-scroll-back: false
+      will-change-count: 6
+      gate-media-with-it: true
+      root-margin: 120
+      targets: "[data-appear]"
+  - slot: headline
+    feature: italic-tail-headline
+    knobs:
+      face: "EB Garamond"
+      size-hero: "clamp(2.4rem, 8vw, 5.6rem)"
+      size-band: "clamp(1.9rem, 5vw, 3.4rem)"
+      line-height: 1.08
+      tracking: -0.018
+      italic-on: last-word
+      line-stagger: 80
+      alignment: centred
+      colour-role: ink
+      targets: ".hero [data-headline]"
+      second-mount: >-
+        the band headings are mounted with the same module and different knobs -
+        targets "section.work [data-headline], section.about [data-headline]",
+        italic-on tail-phrase, tail-words 2, line-height 1.12, tracking -0.015,
+        alignment left, line-stagger 0
+  - slot: hero-visual
+    feature: device-screen-loop
+    knobs:
+      request-mode: in-view-src
+      pause-offscreen: true
+      fit: cover
+      playback-rate: 1
+      aperture-inset: 7
+      corner-radius: 7
+      aperture: [[50, 14, 72, 22], [35, 44, 26, 40]]
+      aperture-mobile: [[50, 16, 66, 22], [38, 42, 38, 40]]
+      screen-tint: "#0be369"
+      tint-blend: screen
+      tint-alpha: 0.06
+      scanlines: crt-grid
+      scanline-size: 3
+      glow-spill: true
+      breakpoint-variants: true
+      click-to-play: false
+      clips: ["assets/matrix.(webm|mp4) - 760x150, 6 s, silent dot-matrix ticker",
+              "assets/lap.(webm|mp4) - 300x280, 7 s, silent screen scroll"]
+  - slot: hover
+    feature: render-hotspot-glow
+    knobs:
+      part-tilt: -2
+      glow-size: 1.5
+      glow-falloff: 0.5
+      ramp-in: 0.18
+      ramp-out: 0.4
+      ramp-easing: ease-out
+      glow-blend: screen
+      cursor-swap: true
+      cursor-mode: css-cursor-url
+      min-hit-area: 36
+      focus-ring: accent-ring
+      tap-mode: glow-then-navigate
+      glow-colours: ["#0be369", "#63e3ff", "#d17d00"]
+      part-rects: [[50, 15, 74, 24], [72, 66, 24, 20], [28, 88, 38, 16]]
+      parts: [the monitor, the dial, the keys]
+      links: ["#work-1", "#about", "#contact"]
+      second-mount: >-
+        the work band 2 render is mounted separately with part-tilt -4, glow-size 1.45, glow-falloff .55,
+        hint-part first-part-lit, glow-colours ["#d17d00", "#0be369", "#63e3ff"], parts [the left body, the lens
+        plate, the folding bellows], part-rects [[21, 60, 34, 50], [45, 42, 30, 44], [78, 46, 34, 60]],
+        links ["#work-1", "#work-3", "#about"]
+  - slot: footer
+    feature: keycap-link-bank
+    knobs:
+      key-grid: 3x3
+      key-size: 8
+      legend-size: 0.7
+      legend-face: Silkscreen
+      key-anchors: [[20, 46], [33, 46], [46, 46], [20, 62], [33, 62], [46, 62], [20, 78], [33, 78], [46, 78]]
+      key-anchors-phone: [[16, 42], [30, 42], [44, 42], [16, 56], [30, 56], [44, 56], [16, 70], [30, 70], [44, 70]]
+      legends: [home, work, cv, film, "@", "hire me", "call me", print, notes]
+      targets: ["#hero", "#work-1", "#about", "#work-2", "mailto:hello@motion-desk.test",
+                "mailto:hire@motion-desk.test", "mailto:call@motion-desk.test", "#work-3", "#about"]
+      key-colours: ["#ffffff", "#63e3ff", "#d17d00", "#e369a8", "#63a0e3"]
+      tinted-keys: [1, 5]
+      press-feedback: colour-step
+      min-hit-area: 42
+      focus-ring-colour: "#0be369"
+      status-line: "Available for work"
+      status-face: Silkscreen
+      status-at: [40, 10]
+      indicator-lamp: true
+      lamp-blink-period: 2
+      led-strip: ["assets/strip.(webm|mp4) at [40, 17, 22, 2.6]"]
+      strip-at: [40, 17, 22, 2.6]
+      bloom-below: false
+      per-breakpoint-keys: true
+      container-selector: "[data-keybank]"
+  - slot: media
+    feature: device-screen-loop
+    knobs:
+      note: >-
+        the contact band's moving media is its LED strip, mounted by keycap-link-bank (the strip knobs above);
+        the contact render itself stays printed, so no screen loop is mounted there
+
+assets:
+  photos:
+    - "60 (Vadim Sherbakov) - hero: dark desk flat-lay, the monitor carries the live screen"
+    - "0 (Alejandro Escamilla) - work band 1: open laptop on a wooden table, live screen"
+    - "355 (Mario Calvo) - work band 2: vintage film cameras, three hotspot parts"
+    - "491 (Todd Quackenbush) - work band 3: hand tools on old wood, printed"
+    - "250 (Nicola Perantoni) - about band: camera on piano keys, printed"
+    - "403 (Sergey Zolokin) - contact band: typewriter keys under the keycap bank"
+  picked_with: "kit photos() by tag and tone: monitor / laptop / vintage cameras / hand tools / piano keys / typewriter, tone dark, seed 1"
+  clips:
+    - "assets/matrix.webm + .mp4 - ours, 760x150 6 s silent dot-matrix ticker (ffmpeg from PIL frames)"
+    - "assets/lap.webm + .mp4 - ours, 300x280 7 s silent screen scroll"
+    - "assets/strip.webm + .mp4 - ours, 740x88 7 s LED strip ticker"
+  models: []
+  hdri: null
+  art_direction: "our photographs are graded (saturate 1.08, contrast 1.05, brightness .92) and masked with a radial gradient so their edges melt into the black ground like the source's rendered still lifes"
+
+fidelity:
+  - technique: "CRT screen as a looping video composited on a still render"
+    verdict: close
+    note: >-
+      device-screen-loop does the same job: a percent-measured aperture over the render, a webm+mp4 pair inside it,
+      request only once the band is in view (preload none), pause off screen, a tint, crt-grid scanlines and a spill
+      disc lighting the bezel. Our hero clip is 760x150 - authored to the aperture's own ratio so nothing crops - and
+      scrolls a dot-matrix ticker rather than the source's six-second 320x320 matrix. The source duplicates the picture,
+      clip and box per breakpoint; ours re-measures one picture (aperture-mobile set), so the aperture drifts a little
+      on a phone. Only two of our four renders carry a live screen (hero and work band 1) where the source's hero and
+      one work band do; about and work band 3 stay printed.
+  - technique: "Scroll-triggered appear animations with a perspective lift"
+    verdict: match
+    note: >-
+      Same cue and same numbers: parked in the served markup at opacity .001 with perspective(1200px) translateY(150px),
+      one IntersectionObserver per marked block, tween to opacity 1 / transform none over .55 s expo-out, 80 ms stagger
+      inside a band, unobserve after the first run so a long document reads as a document. 54 marked blocks in the source,
+      31 in ours (fewer bands).
+  - technique: "Invisible hover hotspots that ignite a coloured radial glow"
+    verdict: close
+    note: >-
+      render-hotspot-glow ships the same two-element shape per part (a transparent, tabindex-0 tracking region and its own
+      separate border-radius-100% gradient sibling), one part rotated -4 degrees, opacity ramp .18 s in / .4 s out, and
+      the source's three gradient roles reused (green, orange, cyan). Difference: the source swaps the cursor through its
+      own cursor library and no cursor element was ever detected in the probe; ours draws a css-cursor-url crosshair in the
+      part's colour, so the swap is confirmed here where it was inferred there.
+  - technique: "Links painted onto a 3D keyboard render (keycap hotspots)"
+    verdict: close
+    note: >-
+      keycap-link-bank puts the anchor's own text on the cap as its legend, 3x3 over our typewriter render, two caps tinted
+      cyan and orange, legends in Silkscreen at 70% of the cap, colour-step press feedback, a pixel-face status readout
+      with a blinking lamp, and a looping strip in the LED slot. Difference: our device is a photograph of a typewriter rather
+      than a 3D render of a keyboard unit, so the key geometry is authored from the photo (x 20/33/46, y 46/62/78) instead of
+      from a model, and there is no round readout with a monogram on the right.
+  - technique: "Per-breakpoint DOM variants instead of one fluid layout"
+    verdict: missing
+    note: >-
+      One fluid document with media-query changes (bands stack under 900px, headings to 9vw, art re-cropped 720x620,
+      keycap anchors swapped to a phone set, aperture-mobile boxes). The library has no feature that re-authors a whole
+      section per breakpoint the way the source ships ssr-variant blocks, so that part of the entry cannot be remade from
+      parts as it stands.
+  - technique: "Fixed hairline side menu with a dot marking the active section"
+    verdict: match
+    note: >-
+      pinned-corner-chrome in its pinned-panel shape: one hairline-outlined rounded box pinned 22 px from both edges, four
+      stacked labels at 15 px that are the document's own anchors, a 7 px accent dot before the current one, dimmed
+      non-active labels, content scrolling under it, and it stays pinned (shrunk) on a phone. Our labels are Home/Work/
+      About/Contact against the source's Home/Works/About me/Contact; the source's marker did not move in the probe
+      (the dot sat beside "About me" while the contact band was on screen), ours follows the scroll.
+  - technique: "(look) oversized serif headline, roman with one italic tail word"
+    verdict: match
+    note: >-
+      Two lines at clamp(2.4rem, 8vw, 5.6rem) over the hero, EB Garamond with a true italic cut; the hero's last word
+      italic, the band headings' last two words italic (tail-phrase, tail-words 2) as the source's "Web Design" is. Copy,
+      wording and lengths are ours.
+  - technique: "(look) soft green/amber radial blooms behind each band"
+    verdict: match
+    note: >-
+      One radial-gradient disc per band (no blur filter), three-stop falloff, inflated from scale .2 over .7 s with the band,
+      grain over it to stop banding, the source's three colour roles reused - green hero, orange and cyan mid-page, green
+      wash rising from the bottom edge of the closing band. Body-copy bands are held at .22-.26 alpha so the paragraphs clear
+      their ground, where a shared .5 would not.
+  - technique: "(look) tiny grey captions, white plate buttons with a trailing arrow"
+    verdict: match
+    note: >-
+      One micro-line per band (role middot years) at 13 px in the muted role, lifted to #8c8c8c for contrast; white plates
+      with black text, small radius, an arrow glyph that steps right on hover, and an outlined ghost variant for the pair
+      under the hero render.
+  - technique: "(look) smooth scroll and lazy media"
+    verdict: close
+    note: >-
+      One Lenis (multiplier .1, wheel 1) with ScrollTrigger sync on the same frame; media is requested only in view
+      (preload none) exactly as the source's lazy video is. The source's Lenis runtime never ran in the probe, so the
+      multiplier is our read of the feel, not a measurement.
+gaps:
+  - "a feature that re-authors a section per breakpoint (the source's ssr-variant blocks) - today a remake can only swap apertures, anchors and crops"
+  - "per-slot art direction knobs: no knob lets a page grade or vignette its own renders, so the page had to mask and filter the photographs itself"
+  - "per-band bloom values (size, offset, alpha) are host-element data attributes rather than first-class knobs; a knob-per-band table would be cleaner"
+  - "a rendered-device art asset: the library has no 3D-render or still-life asset family (models are Poly Haven objects, photos are reportage), so 'hardware render' slots fall back to photographs"
+  - "no feature reproduces a device readout with a monogram/logo screen (the source's round dial) - device-screen-loop covers a rectangular aperture only"
+  - "the source's duplicated video/clip per breakpoint and its Vimeo/YouTube players are unremade: media feature coverage is a DOM video, no player card for this template"
+notes:
+  - "wrote six feature modules that had none: perspective-lift-appear, bloom-glow-backdrop, device-screen-loop, italic-tail-headline, render-hotspot-glow, keycap-link-bank (feature.js plus feature.css where styles were needed). No demo.html was written for them, so their YAML status is still described, not demo."
+  - "extended pinned-corner-chrome with the third chrome-shape the template's chrome section needs - pinned-panel - honouring the panel knobs already in its YAML (panel-outline, outline-colour, outline-radius, menu-orientation, menu-label-size, menu-label-case, active-marker, active-marker-size, active-marker-colour, active-follows-scroll, active-section-ids, active-label-tone, label-links, panel-over-content, phone-panel-mode, menu-collapse-below); added four knobs to its YAML: panel-labels, panel-corner, inset-above, inset-side"
+  - "added one selector knob to each of the six new features (targets, or container-selector on keycap-link-bank whose YAML already uses 'targets' for hrefs) so a page can say which elements carry the cue; added tail-words to italic-tail-headline and band-overrides to bloom-glow-backdrop, and the tail-phrase option to its italic-on enum"
+  - "two library fixes found by running the remake: a bloom disc clipped by its own band box reads as a hard-edged panel rather than light, so the wrapper is overflow-visible and the module now owns its own position/inset; and a blanket page rule over .band > * was retargeting the wrapper - a feature module should not be exposed to that"
+  - "no demo.html: with 6 new modules the checker's per-feature sweep was skipped; the page run covers them instead. If a future job wants the sweep, write the knob panels for these six first."
+  - "assumed: the probe's pinned-panel marker state (it did not follow the scroll in the probe) is a probe artefact, so active-follows-scroll is true here; the source's smooth scroll is a guess the entry already marks as one"

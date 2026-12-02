@@ -1,0 +1,199 @@
+id: type-behind-pinned-clip-spreads
+name: Type behind a pinned clip, on paper and ink spreads
+kind: landing
+based_on: [wixtransparent]
+licence_note: our own composition after studying wixtransparent (study only - none of its code, copy, images, clips or fonts are used)
+summary: >-
+  One long page in two grounds. A paper spread sets its headline enormous at the left
+  while an oversized looping alpha object - pinned slightly above centre, wider than
+  its column - lies over the words it overlaps, with one small bracketed instruction
+  floating on top of the object. The page then hard-cuts to a near-black spread holding
+  a hairline plate of letter tiles with paper and ink cells alternating, one pastel
+  gradient card carrying a much larger script letter, registration marks at the card's
+  corners, rows of index codes, dashed rules, and a marquee band running between two
+  hairlines. All the type stays real type: the motion belongs to the keyed clips and
+  the band, not to the headline, and one acid lime accent is the only colour on either
+  ground. Suits a feature, product or brand page that wants to present a library of
+  moving parts as a printed sheet rather than as a slideshow.
+page: scroll
+structure:
+  - section: plate
+    layout: one flat plate of the page's own ground filling the viewport, no image, no
+      type block; the loader hands off to the hero spread underneath it. Our own fill -
+      the studied page has no loader at all, its keyed clips simply hold RGBA stills until
+      the first frame decodes, so this section is optional and can be dropped entirely
+    content: at most a monogram and one short line, in the inverse of the plate
+    slots: {loader: intro-veil-collapse}
+  - section: hero spread
+    layout: one grid cell shared by the headline and the object box, both placed in it
+      (row 1 to 2, column 1 to 2). The display line is left-aligned, three stacked lines,
+      at the cell's left edge; two micro labels (a place and year, and a bracketed
+      instruction in the accent) sit at the label size; a two-sentence lead paragraph at
+      about 22 to 26 px runs under them in the left column. The object box is about 102.6
+      percent of the cell wide with its own ratio near 1 to 0.58, pinned sticky at about
+      -4.8 percent of the section height so it holds above centre while the copy travels
+      under it. The instruction is drawn over the object; the display line's tail and the
+      paragraph sit behind it, deliberately
+    content: a monogram or two-letter mark top-left, a two or three word display line, one
+      place-and-year label, one bracketed instruction, one short lead paragraph, one
+      oversized looping keyed object that bleeds past its column and cuts letters
+    slots: {headline: grid-stacked-sticky-clip, hero-visual: keyed-alpha-video, nav: lowercase-nav-strip}
+  - section: statement spreads
+    layout: three short text sections on the same paper ground, each one heading plus
+      one paragraph on a 60 to 70 character measure, about 3 rem apart, separated by a
+      hairline rule and one row of index codes; no images, no cards, nothing wide
+    content: three short headings - one of them in the accent - one paragraph each, and one
+      row of codes per section (an index number and item, a run-together date stamp, a place,
+      a year)
+    slots: {section-reveal: clip-path-wipe-reveal, system: index-code-rule-strip}
+  - section: library spread
+    layout: the ground flips to near-black with a hard cut, exactly two palettes, and
+      every hairline inverts with them; the section opens with a heading in the accent, a
+      paragraph held under a dashed rule, and the plate beside it rather than under it
+    content: one accent heading, one paragraph of three or four sentences under a dashed
+      rule, and the plate's own copy beside it
+    slots: {background: section-palette-scrub}
+  - section: alphabet plate
+    layout: 2 to 3 columns of square cells ruled in 1 px hairlines, paper and ink cells
+      alternating, one glyph per cell at about 70 percent of the cell, keyed square clips
+      on alternate tiles so some letters move and some are set; one cell is a pastel
+      gradient card with a much larger script glyph and a crosshair mark at each of its
+      top corners. Beside the plate, a short block of copy and one plain underlined link
+    content: the letter set (a teaser A to F, or the full A to Z), one gradient card, a
+      heading in the accent, one paragraph, one underlined call-to-action link
+    slots: {gallery: hairline-letter-tile-grid, card: hairline-letter-tile-grid, media: keyed-alpha-video, background: crosshair-mark-field, hover: strike-through-link-hover}
+  - section: ticker band
+    layout: a full-width band framed by two 1 px hairlines, one short phrase repeated
+      three to four times with small square separators, running on its own clock at a
+      constant speed; it sits between two spreads as a divider, not at a page edge, so
+      it never competes with the copy above it
+    content: one repeated phrase - a tagline, a credit, or what the page is about - and
+      nothing else
+    slots: {background: scroll-direction-marquee}
+  - section: closing spread
+    layout: the ink ground to the foot of the page, two blocks of inverted display type
+      set inside filled rectangles at the left and right (or two keyed clips carrying
+      lettering, which is what the studied page seems to do here), one small credit line
+      at label size under a hairline, and one code row
+    content: a three-line statement in the display face, the wordmark block again at a
+      smaller size, one credit line, and one row of codes
+    slots: {headline: keyed-alpha-video, footer: index-code-rule-strip}
+type:
+  display:
+    style: a pixel or 8-bit display face, all caps, blocky monospaced letterforms with a
+      tight leading; the same face is used at the label size, so the page has one
+      display register and one small one rather than a second family
+    size: the source sets fluid units - 512, 330.7 and 222 for its three headline
+      scales, 26 and 16 for labels; if those units track a 1920-wide design they are
+      roughly 27, 17 and 11.5 vw and 1.4 and 0.8 vw, which is our reading rather than a
+      value we saw. Suggested clamp(2.4rem, 17vw, 13rem) for the hero line, clamp(1.4rem,
+      9vw, 5rem) for the second scale
+    free_fonts: [Pixelify Sans, Silkscreen, "Press Start 2P", VT323, DotGothic16]
+  body:
+    style: a plain neo-grotesque at 400 for the lead paragraph and the section copy, one
+      weight, no italic, no colour used for emphasis except the accent heading
+    size: 17 to 19 px for the body, 22 to 26 px for the lead paragraph, 14 px floor on
+      phones
+    free_fonts: [Archivo, "IBM Plex Sans", Inter, "Space Grotesk", "General Sans (Fontshare)", "Satoshi (Fontshare)"]
+  accent-glyph:
+    style: one script letter inside the gradient card, set far larger than the plate's
+      own glyphs, or keyed in from a clip instead of set
+    size: larger than the card's cell, cropped by it on purpose
+    free_fonts: [Pacifico, "Dancing Script", Satisfy, "Great Vibes"]
+  details:
+    label type is uppercase at 12 to 16 px with 0.06 to 0.12 em tracking; codes use tabular
+      figures; the bracketed instruction is the accent colour and the smallest thing
+      allowed to sit on top of the object; nothing on the page is set in sentence-case
+      display type
+palette:
+  bg: "#FFFFFF"
+  ink: "#1B1B1B"
+  dark-bg: "#1B1B1B"
+  dark-ink: "#FFFFFF"
+  accent: "#9EFF00"
+  hairline: "rgba(27,27,27,0.5)"
+  card-top: "#FFE3F2"
+  card-bottom: "#C2E6B6"
+  card-ink: "#1B1B1B"
+  muted: "#6B6B6B"
+grid: >-
+  No column grid is visible in the source's output, so treat the grid as ours: each
+  spread is its own grid with one shared cell for the headline and the object; the
+  plate is 2 to 3 columns of aspect-ratio 1 to 1 cells with 1 px hairline borders
+  (container top and left, cells right and bottom, so rules never double); the ticker
+  band is full-bleed between two rules; the page is measured in px, rem and vw rather
+  than in an artboard unit, so viewport-scale-frame is deliberately not used.
+motion:
+  scroll: none
+  page-transition: none
+  cursor: none
+  system: [index-code-rule-strip, scroll-visibility-render-gate, low-power-capability-gate]
+  easing: >-
+    Nothing authored was seen on the source page: the band is a linear CSS loop, the
+    objects are video autoplays, and the hero's pin is a plain sticky offset, so the
+    composition's motion is looping media plus one static pin. Suggested values, ours:
+    about 22 seconds per band cycle, 0.5 s power2.out on the one reveal this template
+    adds, no easing at all on the pinned object since its job is to not move, and if a
+    design wants a glide on the long page use smooth-scroll-lerp in the scroll slot.
+knobs:
+  - {name: palette, effect: the roles above; the whole scheme is two grounds and one accent, so swapping the accent is a one-value change and swapping the grounds is a two-value one}
+  - {name: grounds, options: [paper-then-ink, paper-only, ink-only, ink-then-paper, paper-ink-paper], effect: how many times the page cuts; paper-only turns it into a plain editorial page and the plate loses its ink cells}
+  - {name: accent-budget, options: [one-accent, accent-on-headings-only, accent-everywhere], effect: the studied page keeps the acid hue to section labels, the bracketed cue and a link; more than that reads as a different page}
+  - {name: plate-scope, options: [six-tiles, twelve-tiles, full-alphabet], effect: whether the plate is a teaser or the library itself, which is the page's whole argument}
+  - {name: moving-tiles, options: [none, alternating, one-per-row, all], effect: how many keyed clips decode at once, and therefore the page's cost ceiling}
+  - {name: hero-object, options: [one-keyed-clip, two-clips-plus-lettering, still-silhouette], effect: the studied hero carries a second full-width clip whose frames hold lettering, which is where a smeared headline line comes from}
+  - {name: object-overlap, options: [cover-letters, clear-band, beside-type], effect: whether the object is allowed to cut the display line; cover-letters is the studied choice}
+  - {name: codes, options: [every-section, dark-spread-only, footer-only], effect: how much print furniture the page carries}
+  - {name: band-drive, options: [own-clock-loop, scroll-velocity, still], effect: the divider band's whole personality; still turns it into a plain hairline rule pair}
+  - {name: cursor-layer, options: [none, glass-dom-magnifier, cursor-image-trail, spider-silk-weaver], effect: none is the studied page, which has no pointer interaction of any kind; the other three are fills if a design wants one}
+  - {name: scroll-mode, options: [native, smooth-scroll-lerp, inner-scroller-chapters], effect: native is what the source page does; chapters is the option if the page has to fit one screen}
+  - {name: reveal, options: [none, wipe-on-images, fade-up], effect: the studied page has no section reveals at all - its media arrives on load - so none is a legitimate setting}
+  - {name: density, options: [airy, normal, tight], effect: the spacing between spreads, and how close the codes may come to the object's reach}
+  - {name: loader, options: [veil-collapse, poster-still, none], effect: poster-still is the source's own behaviour - a keyed slot holds its RGBA still until it plays}
+responsive: >-
+  The source's own breakpoint reads 750 px, and below it the hero object box goes to
+  about 177 percent of its column with a left margin of about -39 percent, so the
+  object bleeds off both edges while the headline re-wraps and the lead paragraph
+  drops below it - one width and one negative margin on the same element, not a
+  second layout. Everything else here is our recommendation: the plate drops to 2
+  columns and the gradient card spans the full width; the registration marks go with
+  the crosshair feature's own hide-under value (650 px by default) since at phone
+  width they read as dust; the band's type drops one step and its cycle keeps the
+  same seconds so the crawl does not speed up on a narrow measure; the code row
+  drops to two items, the one that identifies the page and the year.
+variants: >-
+  A one-spread variant keeps only the hero spread and the plate: the object pinned
+  over the headline, one hard cut to the ink ground, the plate and the closing
+  credit - no statement spreads, no band. It is the same template with two sections
+  deleted and grounds set to paper-then-ink, which is how it reads as a poster
+  rather than as a document. A library-first variant opens on the plate instead of
+  the hero, with the object pinned in the second spread; nothing but section order
+  changes.
+notes: >-
+  Read from the source and not invented: the hero object is a grid sibling in the
+  same cell as the copy, wider than its column and sticky at a negative top offset,
+  so it stays pinned while the section scrolls under it; its keyed edges cut the
+  tail of the display line and the paragraph while one accent cue floats above it;
+  every alpha clip on the page is a video element paired with its own canvas, the
+  served files are ordinary single-track H.264 with the colour image stacked over a
+  solid white silhouette of itself in the same frame, and the still fallback is a
+  genuine RGBA PNG; the plate is a grid of hairline-bordered square cells with its
+  own crosshair marks; the band sits between two hairlines with square separators;
+  the page cuts from a white ground to a near-black one with one lime accent on
+  both sides; and there is no cursor interaction anywhere on it, which is why cursor
+  is none here rather than an unfilled slot.
+  The hairline colour's 50 percent alpha and the muted role are our reading of the
+  screenshots, not values from the source, which never dims copy - it inverts it. Ours
+  rather than the source's: the statement spreads (the studied page has short
+  text sections; their number and spacing are ours), the loader section, the reveal
+  on images, the hover treatment on the link, the grid's column count, the muted
+  role, and every easing suggestion. Two things stay genuinely unresolved in the
+  study and this template does not paper over them: which plate tiles are keyed
+  clips and which are set type (the six video comps are confirmed in the DOM, their
+  mapping to the visible tiles is not), and how a dark tile gets pale letters from a
+  full-colour clip - the tint-to-paper and separate-cut options in the plate feature
+  are our suggestions, not observations. gsap and ScrollTrigger appear in the
+  page's library list only as loose string hits with both globals false, so native
+  scroll is the honest reading here and the smooth-scroll option is a guess that
+  later designs may want.
+status: described

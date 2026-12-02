@@ -1,0 +1,195 @@
+site: heatbureau
+template: dark-studio-sticky-stage
+model: qwen3.8-flash-next-coder-iq1_m
+built: 2026-12-01
+fonts:
+  display: "Kaushan Script (Google Fonts)"
+  body: "Inter (Google Fonts, 400/500/600)"
+  details: "IBM Plex Mono (Google Fonts) for the uppercase micro-labels, the statement line and the credits"
+  stands_in_for: >-
+    the studied page's wordmark is an SVG path (its script face is not installable), Inter Display / Inter for
+    running type, and Suisse Int'l Mono for the micro-labels - none of which we may use. A free script face carries
+    the mark, a free grotesque the labels; the studied page's mono voice is kept as a mono.
+palette:
+  bg: "#202020"
+  ink: "#eeede4"
+  accent: "#f54304"
+  accent-alt: "#6ed4fb"
+  muted: "#535353"
+  muted-text: "#9a9a95"
+  note: >-
+    the studied roles kept as-is, with one deliberate accessibility change: #535353 is used only for hairlines,
+    dividers and decorative micro-marks; text that must be read (the "we are a" opening, footer labels, links,
+    credits) sits at #9a9a95 or brighter, because #535353 on #202020 is under 3:1.
+features:
+  - {slot: nav, feature: pinned-corner-chrome, knobs:
+      {chrome-shape: full-width-bar, bar-height: 64, bar-wordmark: "KILN STUDIO", bar-wordmark-face: micro,
+       trademark-mark: true, bar-links: [Projects, Editions, Studio], "corner-statement": "© 2026",
+       bar-link-tone: ink, invert-with-section: false, inset: 24, clear-band: 96, hit-area: 36,
+       measured-bar-height: true}}
+  - {slot: cursor, feature: cursor-image-trail, knobs:
+      {spacing: 26, tile-size: 150, pool-size: 32, image-count: 12, "visible-for": 620, "out-duration": 400,
+       "out-scale": 0.8, lag: 0.1, blur: 4, tilt: 7, grain: 4, hide-cursor: true, "trail-region": one-layer,
+       "park-when-offscreen": true, "hard-cap": 10, "z-climb": true, "tile-assets": baked-grain-images}}
+  - {slot: section-reveal, feature: blob-reveal, knobs:
+      {"blob-count": 6, "blob-spread": 0.42, "lobe-size": 0.5, "wobble-amplitude": 0.18, "noise-octaves": 2,
+       "noise-frequencies": [3, 7, 13], "soft-min-blend": 0.08, "grow-exponent": 2.5, "max-radius": half-diagonal,
+       edge: hard-step, seed: 0, "trigger-mode": appear-once, direction: open, duration: 2, delay: 0, replay: false,
+       easing: power2.out, "plane-segments": 128, fov: 35, "pixel-ratio-cap": 2, "idle-when-complete": true,
+       "poster-until-visible": true, "texture-fit": cover, "full-at-end": true}}
+  - {slot: gallery, feature: scroll-scrub-spring-scale, knobs:
+      {targets: ".band-reveal", "from-scale": 0.84, "to-scale": 1.0, "wrapper-scale": {from: 1, to: 1.06},
+       "composite-cap": 1.08, travel: full-traverse, "per-item-progress": true, "item-offset": 6,
+       "spring-stiffness": 215, "spring-damping": 100, overshoot: 0.06, "curve-samples": 40,
+       "fallback-ease": "cubic-bezier(.44,0,.56,1)", "reseed-on-reversal": true, "scroll-source": native-scrollY,
+       "write-as": inline-transform, "value-axis": scale, "offscreen-hold": true, "initial-state": computed-for-position,
+       "motion-blur": 0}}
+  - {slot: headline, feature: split-accent-caption, knobs:
+      {"line-a": "ink remembers / paper keeps / a studio holds", "line-b": "every press. / its teeth. / its hour.",
+       size: "clamp(2.2rem, 6vw, 4.5rem)", "colour-role": accent, case: lowercase, tracking: -0.02, weight: 600,
+       "middle-gap": 30, baseline: shared-baseline, "vertical-anchor": centre, "contrast-strategy": flatten-photo,
+       "photo-tone": greyscale, "scrim-opacity": 0.28, "scrim-shape": bottom-gradient, "blend-mode": normal,
+       arrival: per-half-fade-rise, "arrival-delay": 0.16, "arrival-duration": 0.6, "scrub-with-band": false,
+       "edge-inset": 24, "overlap-image": 0, "phone-stack": stack-centred, "section-marker": true,
+       "marker-size": 30, "marker-icon": folder, "marker-label": [pressroom, paper, hours]}}
+  - {slot: footer, feature: bracketed-label-columns, knobs:
+      {columns: 4, labels: [kiln, social, reach, place], "bracket-style": square, "links-per-column": 3,
+       "label-size": 13, "link-size": 13, "label-tone": muted, "link-case": uppercase, "label-tracking": -0.02,
+       "line-gap": 1.8, gutter: 28, "edge-inset": 24, "panel-top": tonal-band, "divider-height": 12, "legal-row": true,
+       "hover-treatment": underline-grow, "hover-rule-thickness": 1, "hit-area": 34, "status-dot": false,
+       "dot-size": 8, "phone-layout": two-by-two, "panel-colour": page-bg}}
+  - {slot: scroll, feature: smooth-scroll-lerp, knobs:
+      {multiplier: 0.1, easing: lerp, "wheel-speed": 1, "touch-enabled": false, offset: 0,
+       "anchor-jump-bypass": true, "velocity-output": true, "sync-observers": true}}
+  - {slot: system, feature: sticky-stage-slide-over, knobs:
+      {"band-count": 3, "stage-height": 100vh, "band-height": 100vh, "z-stage": 1, "z-bands": 2,
+       "appear-delay": 0.4, "appear-duration": 0.8, "appear-from": 0.001, "appear-ease": "cubic-bezier(.44,0,.56,1)",
+       "cropped-edges": true, "anchor-padding": true, "band-marker": false, "scroll-length": 4.6}}
+  - {slot: system, feature: scroll-visibility-render-gate, knobs: null,
+    note: "not mounted - blob-reveal carries its own IntersectionObserver gate and idle-when-complete; see gaps"}
+assets:
+  photos:
+    tiles: "12 picsum people/portrait, tone dark, 300x300 (seed 7): stamped along the pointer"
+    insets: "3 picsum architecture, tone dark, 1200x1000 (seed 4): ids 84, 679, 608 - the masked inset of each band"
+    backdrops: "3 picsum sky, tone light, 1800x1000 (seed 31): ids 833, 733, 580 - the plate framing each inset"
+    credits: "authors rendered in a .credits line in the footer panel (kit convention)"
+  models: []
+  hdri: null
+  copy: >-
+    our own, matched in length and rhythm to the studied page: a two-word bar mark with a raised mark, three
+    uppercase menu labels, a year statement, a one-line studio statement whose opening sits in the muted role,
+    three bands each carrying one lowercase sentence split across the frame (three-four words, then two-three),
+    one chip label per band, a four-column bracketed index and a colophon plus two legal links.
+fidelity:
+  - technique: "cursor:none image trail"
+    verdict: close
+    note: >-
+      One layer hides the pointer and stamps real <img> tiles every 26 px of travel from a 32-slot pool of 12
+      pictures, spring in (239/49 sampled), out over 0.4s on cubic-bezier(.84,0,.24,1) to scale 0.8 with 4 px blur,
+      expiring after 620 ms with a 10 s hard cap, z climbing, parked when the stage leaves the viewport - the
+      studied instance's numbers. Differs: the studied 12 tiles were pre-dithered greyscale PNGs (the halftone is
+      baked into the asset), ours are clean photos plus a CSS dot-lattice overlay (grain 4), so the screen is coarser
+      and uniform; a crosshair is drawn at the pointer (the studied page drew nothing but the tiles); and the trail
+      is scoped to the stage layer, so the bar and footer keep a real cursor.
+  - technique: "blob reveal on one WebGL quad"
+    verdict: close
+    note: >-
+      Three.js r181 from the kit: WebGLRenderer alpha, antialias false, pixel ratio capped at 2, PerspectiveCamera
+      fov 35 framed to the box, PlaneGeometry with a hand-written ShaderMaterial - cover UV fit, radius =
+      pow(progress, 2.5) x half-diagonal, a centre circle plus 6 offset lobes fused with a polynomial soft minimum,
+      the outline pushed by an atan'd angular sine sum, hard step edge, IntersectionObserver firing a GSAP tween on
+      the uniform with the rAF loop cancelled the moment it completes, and no canvas at all until the band is in
+      view (so a load screenshot is empty ground, as the probe's is). Differs: one sine-sum shapes the edge where the
+      studied shader summed sin/cos pairs per octave and merged with softMin on the radius rather than the distance;
+      and full-at-end paints the plate whole once the reveal lands, which is what makes stills show a clean
+      rectangular inset - the organic edge is only ever visible mid-transition.
+  - technique: "scroll-scrubbed spring scale on photo groups"
+    verdict: close
+    note: >-
+      Wrapper and image ramp together from the band's travel through the window, eased by a damped spring (215/100)
+      sampled into a 41-step lookup table - the library's version of the studied build sampling spring physics into
+      CSS linear() keyframes; per-item progress, offscreen values held, scroll direction reversal picked up by a
+      dt-proof follower. Differs: the ramps are shortened (0.84 -> 1.0 with the wrapper at 1 -> 1.06, product capped
+      at 1.08) instead of the studied .8 -> 1.3 / 1 -> 1.4, because at our inset geometry the studied ramps let the
+      photo grow past the band's frame and swallow the backdrop plate.
+  - technique: "Lenis-free exponential smooth scroll"
+    verdict: close
+    note: >-
+      The wheel is eased with damping maths at multiplier 0.1, which reads like the studied t = 1 - exp(-k*60*dt)
+      lerp, but through the kit's Lenis rather than a hand-written loop, so the page has one Lenis (as the brief
+      asks) and publishes window.jevScroll for the scrub. The studied build also measured its sticky header with
+      elementsFromPoint and wrote scroll-padding-top: the remake gets that from sticky-stage-slide-over's
+      anchor-padding, which measures [data-chrome] - and the smooth-scroll-lerp module does not implement the
+      chrome-probe / stand-down-below / library-free knobs its YAML lists (see gaps).
+  - technique: "sticky 100vh stage that later bands slide over"
+    verdict: match
+    note: >-
+      One rule pair, same as studied: the stage is position sticky, top 0, 100vh, z 1; each band sits absolutely
+      at the top of its own 100vh wrapper at z 2, 3, 4, so the bar and the mark stay pinned while bands arrive ON
+      TOP of them; bands appear on cubic-bezier(.44,0,.56,1) with delay 0.4 duration 0.8 from opacity 0.001 and
+      stay painted. Document height 4.6 viewports, footer after the last band, bar fixed above all.
+gaps:
+  - >-
+    library/assets has no baked-grain / pre-dithered photograph set, so cursor-image-trail's `baked-grain-images`
+    tile-assets option can only be imitated with a CSS overlay; the studied look needs halftone photographs as assets.
+  - >-
+    the template's `wordmark-treatment: inline-svg-path` has no feature behind it: the centred mark here is set in
+    a free script face. A mark-drawing feature (script path from a word, or a stroke-drawn mark) is missing.
+  - >-
+    smooth-scroll-lerp's YAML promises chrome-probe, stand-down-below, damping-constant, library-free and
+    escape-hatch knobs the module does not implement; the studied page's own Lenis-free variant is therefore
+    not buildable from the library as it stands.
+  - >-
+    one WebGL context per band (blob-reveal builds its own renderer), so a page with many bands has no shared
+    loop; scroll-visibility-render-gate's shared-loop is not connected to blob-reveal's canvases (no
+    [data-gl-scene] hook on the reveal stage).
+  - >-
+    no photo-pair convention in the kit: a band like the studied one needs an inset photo and a tonally
+    opposed backdrop plate chosen together; picking them separately can leave the frame invisible, which cost one
+    tuning round here.
+  - >-
+    superscript marks on display type (the studied wordmark's raised mark) are page CSS in the remake; the
+    trademark-mark knob exists only on the chrome bar.
+notes:
+  - >-
+    Feature YAML/code changes made while building this remake (recorded here as asked):
+    pinned-corner-chrome - corner-statement, trademark-mark and measured-bar-height were listed in its YAML but
+    not implemented, so they are now implemented in the bar branch, the bar carries [data-chrome] and publishes
+    --chrome-measured on the root, and the bar branch returns `wrap` like the corner-blocks branch; a new knob
+    `bar-wordmark-face` (display | micro) was added, and CSS centres the menu on the page axis when the bar carries
+    a statement.
+  - >-
+    split-accent-caption - new knobs marker-label, marker-size, marker-icon behind the section-marker chip
+    (the studied sky-blue folder glyph with its name under it).
+  - >-
+    bracketed-label-columns - new knob status-dot-column (which label carries the marker).
+  - >-
+    blob-reveal - new knob full-at-end (paint the plate whole once progress lands), and the texture-load
+    callback now repaints through paint() (it called a non-existent render() and silently lost the frame).
+  - >-
+    scroll-scrub-spring-scale - `composite-cap` now caps the PRODUCT of wrapper and item ramp (the item is capped
+    against the wrapper's live value); `initial-state: computed-for-position` is implemented, so an element
+    starts at the value its position implies instead of 0 (this is what let the reveal measure a shrunken box).
+  - >-
+    sticky-stage-slide-over - the band wrappers now reserve their own viewport of flow (they were height: 0,
+    which stacked every band in the same window), the module marks the wrapper, adds `is-visible` on entry via
+    IntersectionObserver, and writes scroll-padding-top from the measured chrome.
+  - >-
+    cursor-image-trail - it had a demo.html with the engine inline and no module; feature.js and feature.css are
+    now written, and demo.html was rewritten to import ./feature.js so a fix to the module reaches every page.
+  - >-
+    Assumptions (no one at the terminal): the studio identity, copy and photo selection are ours; three bands
+    (the template's studied 3-4) with scroll-length 4.6 viewports; the mask lands whole rather than keeping a
+    bitten edge in stills; the accessibility lift on muted text; the site is served over http on :8770.
+verification:
+  checker: "python tools/check_demo.py --page remakes/heatbureau/index.html -> OK (default, reduced_motion, phone: ready yes, 0 errors, 0 failed requests)"
+  feature-demos: "cursor-image-trail, blob-reveal, scroll-scrub-spring-scale, split-accent-caption, bracketed-label-columns all OK including knob max/min sweeps"
+  comparison: >-
+    workspace/demos/remakes__heatbureau__index/default_1_load.png next to workspace/probe/heatbureau/1_load.png:
+    same three-zone stage (mark dead centre at about a third of the width, statement at the bottom edge, bar with
+    mark left / menu on the page axis / one statement right). default_4_scroll.png next to probe 4_scroll.png:
+    measured the seam in pixels - inset photo box inset 88 px left/right and about 104 px from the top on a
+    1440x900 window, framed by a lighter plate; caption halves in accent at the gutters on one baseline; the
+    accent chip centred. Rounds: bar menu centring; stage statement/year to the edges; scrub initial-state and
+    product cap (the inset was scaling past its frame); full-at-end (the reveal left a bitten edge at progress 1);
+    photo pairing (a light plate behind a dark inset) so the frame reads.

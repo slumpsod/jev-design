@@ -160,7 +160,8 @@ export async function mount(root, knobs = {}) {
     if (k["trail-region"] === "whole-page") return true;
     const r = host.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
-    if (k["trail-region"] === "layer-minus-chrome" && target?.closest?.("[data-trail-chrome]")) return false;
+    if (target?.nodeType === 1 && !host.contains(target) && !target.contains(host) && !target.closest?.("[data-chrome], [data-trail-chrome]")) return false;   // something slid over the region
+    if (k["trail-region"] === "layer-minus-chrome" && target?.closest?.("[data-trail-chrome], [data-chrome]")) return false;
     return true;
   };
   let lastTarget = null;
@@ -240,6 +241,7 @@ export async function mount(root, knobs = {}) {
 
   return {
     layer, tiles, state: tr,
+    get stamps() { return tr.count; }, get live() { return tiles.filter(t => t.tl?.isActive()).length; }, get position() { return tr.pointer; },
     // drive the trail from code (an intro sweep, a test): place or move the pointer the trail follows
     setPointer(x, y) { if (!tr.pointer) reset(x, y); else { tr.pointer = { x, y }; tr.lastInput = performance.now(); } lastTarget = null; },
     reset(x, y) { reset(x, y); },

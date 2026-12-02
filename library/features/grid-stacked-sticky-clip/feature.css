@@ -1,0 +1,19 @@
+/* library/features/grid-stacked-sticky-clip/feature.css - one cell, several stacked layers. The page decides the
+   cell's width and where the section sits; this sheet only makes the layers share the cell and let the object be
+   sticky inside it. */
+.grid-stacked-sticky-clip { position: relative; }
+.grid-stacked-sticky-clip-grid { display: grid; grid-template-columns: 1fr; align-items: stretch; }
+.grid-stacked-sticky-clip-stacked { grid-area: 1 / 1 / 2 / 2; position: relative; min-width: 0; }
+.grid-stacked-sticky-clip-absolute { display: block; }
+.grid-stacked-sticky-clip-absolute > .grid-stacked-sticky-clip-stacked { position: absolute; inset: 0; }
+.grid-stacked-sticky-clip-flex { display: flex; flex-wrap: wrap; }
+.grid-stacked-sticky-clip-flex > .grid-stacked-sticky-clip-stacked { flex: 1 1 auto; }
+.grid-stacked-sticky-clip-flex > .grid-stacked-sticky-clip-stacked:not(:first-child) { margin-left: -100%; }
+.grid-stacked-sticky-clip-debug { outline: 1px solid #2f7bff; outline-offset: -1px; }
+.grid-stacked-sticky-clip-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* the object is allowed to be wider than the cell it shares - that is what cuts the display line */
+.grid-stacked-sticky-clip-grid > [data-gssc="clip"] { max-width: none; }
+@media (prefers-reduced-motion: reduce) {
+  /* a plain sticky pin is not motion; nothing to stand down. Keep the overlap, drop only the scroll handler. */
+  .grid-stacked-sticky-clip-grid > [data-gssc="clip"] { will-change: auto; }
+}

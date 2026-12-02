@@ -1,0 +1,199 @@
+id: bloom-glow-backdrop
+name: Bloom glow behind each band
+category: background
+slots: [background]
+trigger: scroll
+what: >-
+  The page ground is flat near-black carrying one soft disc of colour per band, brightest
+  at its centre and gone long before it reaches the window edge. It sits behind the
+  band's subject and its headline, and it inflates into place as the band arrives, so
+  the light looks like it is being switched on by the section rather than printed
+  under it.
+how: |
+  One absolutely-positioned element per band, above the page colour and below the
+  render and the type. Build it as a gradient, not as a blurred box: a radial gradient
+  with three stops - the colour near full at the centre, the colour at low alpha around
+  45 percent, fully transparent at the edge. A blur filter over a large dark field costs
+  a filter pass per frame and bleeds unpredictably, while the gradient is one paint and
+  its falloff can be tuned. Size the disc in viewport units rather than pixels, about
+  55 to 80 vw at desktop and 30 to 50 vw on a phone, so it stays a wash behind the
+  subject at every window width; pin its centre to the subject's centre and nudge it
+  up for a hero (one disc can serve both a headline and the object under it, as the
+  studied hero does) or below centre for a closing band, where the light reads as
+  rising from the bottom edge.
+  Colour comes from the page's accent roles, not from the artwork: the studied page
+  keeps green as its main bloom and uses its other two roles - an orange and a cyan -
+  for the gradients and hover discs in the same band, and one project render carries
+  a violet halo. Two discs per band is a legitimate variant (a wide weak one behind
+  the copy column, a tight strong one behind the object) as long as the peak alpha
+  of both stays low enough that body copy over the wash still clears its ground.
+  The disc shares the band's appear preset. The studied markup ships its glow and
+  gradient layers at scale(0), scale(0.2) and scale(0.6) with opacity held down,
+  animating to scale 1 and full alpha, which is the reason the light reads as arriving
+  with the section: pair this feature with perspective-lift-appear and set the scale
+  presets here. If the page scrubs instead of revealing, drive alpha or radius from
+  scroll position across the band instead (the neighbouring pattern is
+  section-palette-scrub; scrubbing the disc itself is our own extension and was not
+  seen on the source).
+  A large dark gradient will band on most LCDs, so put a grain over it - an SVG
+  turbulence tile or a repeating 1 to 2 percent noise background at 1 to 2 px
+  steps - and keep it fixed so the grain does not swim while the page scrolls. Keep
+  the disc out of the reading column: reserve the text column, or lower the alpha
+  where copy sits, since a bloom that lifts the ground under body type is the most
+  common way this treatment loses its contrast.
+  The same treatment at a whisper is a different job: not a light the section sits
+  in front of, but the page's own ground tint. The rohith study ships four such
+  discs at 4 to 5 percent opacity with a border-radius of about 1088 px rather than
+  a circle, in a pink, a green and an off-white, scattered along a near-black
+  document; the effect is measurable rather than visible, a page whose body colour
+  is rgb(5, 5, 5) rendering nearer to #070707 under them, plus one faint halo
+  readable around a section heading. Two things follow. At that alpha the discs
+  only need to be enough to break the flatness and to keep a long dark page from
+  reading as printed toner, so put them wherever the eye rests (behind a heading,
+  under a tall illustration) instead of centring them on a subject, and their size
+  can be a wide low box with a big corner radius rather than a disc. A near-black
+  ground at that alpha is exactly where banding appears, so this is the case where
+  the grain is not optional; on a document taller than two viewports, build that
+  grain as grain-seam-melt's segmented tile rather than one layer stretched down
+  the page, and let at most a couple of small prop layers sit above the wash with
+  mix-blend-mode multiply so they take up the ground colour instead of floating.
+knobs:
+  - name: discs
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: how many discs one band carries; 0 lets the band sit on the bare ground
+  - name: disc-colour
+    type: color
+    default: "#0be369"
+    effect: the wash colour, taken from an accent role rather than sampled from the render
+  - name: colour-roles
+    type: color
+    default: ["#0be369", "#d17d00", "#63e3ff"]
+    effect: the page's whole bloom palette; the studied page greens its hero and its closing
+      band and saves orange and cyan for smaller light in the middle of the page
+  - name: disc-size
+    type: number
+    default: 68
+    range: [20, 140]
+    unit: vw
+    effect: how wide the wash is, in viewport units so it survives a resize
+  - name: disc-offset-y
+    type: number
+    default: -6
+    range: [-60, 60]
+    unit: vw
+    effect: where the centre sits relative to the subject; negative lifts it behind a headline
+  - name: peak-alpha
+    type: number
+    default: 0.5
+    range: [0.02, 1]
+    effect: how bright the centre is; above about 0.6 the wash starts competing with the art, and 0.04 to 0.05 is the whisper setting that only tints a near-black ground
+  - name: mid-stop
+    type: number
+    default: 0.45
+    range: [0.05, 0.9]
+    effect: where the falloff starts; low is a lamp, high is a haze
+  - name: edge-stop
+    type: number
+    default: 1
+    range: [0.5, 1.4]
+    effect: where the gradient reaches full transparency, above 1 letting it die outside the
+      box rather than at its rim
+  - name: shape
+    type: enum
+    options: [radial-gradient, rounded-box-band, blurred-box, clipped-edge-wash]
+    default: radial-gradient
+    effect: how the disc is drawn; clipped-edge-wash is the closing band, a wash cut by the
+      viewport edge so it appears to rise from the bottom, rounded-box-band is the whisper
+      case, a very low-alpha wash in a box with a huge corner radius rather than an ellipse
+  - name: disc-corner-radius
+    type: number
+    default: 0
+    range: [0, 1400]
+    unit: px
+    effect: the corner radius that turns a wash into a soft band along a section edge, for shape rounded-box-band; the studied whisper discs use about 1088 px
+  - name: blur
+    type: number
+    default: 0
+    range: [0, 120]
+    unit: px
+    effect: optional filter blur on top of the gradient; 0 is the cheap default and any
+      amount is a deliberate cost
+  - name: blend
+    type: enum
+    options: [normal, screen, plus-lighter, overlay]
+    default: normal
+    effect: how the wash sits on a dark ground; screen and plus-lighter push it toward light
+  - name: grow-from
+    type: number
+    default: 0.2
+    range: [0, 1]
+    effect: the scale the disc starts at; the studied layers ship 0, 0.2 and 0.6
+  - name: grow-duration
+    type: number
+    default: 0.7
+    range: [0.15, 2]
+    unit: seconds
+    effect: how long the light inflates - our own value, the source's timings were not measured
+  - name: grow-easing
+    type: enum
+    options: [expo-out, ease-out, power2-inout, spring-180-24]
+    default: expo-out
+    effect: the settle of the inflate; a spring lets the wash overshoot and breathe
+  - name: grain
+    type: bool
+    default: true
+    effect: a noise tile over the disc to stop banding across a large dark field; on a document
+      taller than about two viewports hand the tiling to grain-seam-melt instead of stretching
+      one layer down the page
+  - name: grain-strength
+    type: number
+    default: 0.02
+    range: [0, 0.08]
+    effect: opacity of that noise; enough to break the bands, not enough to see
+  - name: grain-size
+    type: number
+    default: 180
+    range: [60, 600]
+    unit: px
+    effect: tile size of the noise, small tiles read as texture and large ones as clouds
+  - name: parallax
+    type: number
+    default: 0
+    range: [-0.3, 0.3]
+    effect: how far the disc drifts against the scroll; 0 keeps it pinned to its band
+  - name: ride-fixed
+    type: enum
+    options: [per-band-absolute, page-fixed]
+    default: per-band-absolute
+    effect: whether each band has its own disc or one disc rides the viewport for the whole
+      document; fixed is a mood, per-band is the studied structure
+  - name: text-guard
+    type: enum
+    options: [reserve-column, lower-alpha-under-copy, none]
+    default: reserve-column
+    effect: how body copy is protected from the wash, either by keeping it off the disc or by
+      dimming the disc where type sits
+  - name: targets
+    type: string
+    default: [which elements in the page carry the cue]
+    effect: which elements in the page carry the cue; each band marked data-bloom gets its own disc
+  - name: band-overrides
+    type: bool
+    default: true
+    effect: let a band set its own colour role and its own size, offset and peak alpha on the host element
+      (data-bloom, data-bloom-size, data-bloom-offset-y, data-bloom-alpha) so a hero can carry a loud disc
+      while a band with body copy keeps the wash low; false forces every band to the shared knob values
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: paint the disc at full scale and alpha from the start and drop the inflate; with
+    parallax at 0 there is no movement left
+  touch: unchanged, with disc-size reduced on narrow windows so a phone screen is not one saturated
+    wash; a tap-driven scroller has no hover to reveal it
+  no_webgl: unaffected - the disc is a CSS gradient, and this feature is precisely the background
+    treatment for a page that runs no canvas at all
+seen_in: [thibaut, rohith]
+related: [perspective-lift-appear, device-screen-loop, render-hotspot-glow, section-palette-scrub, shared-progress-colour-sync, keycap-link-bank, crosshair-mark-field, topographic-contour-field]
+status: described

@@ -1,0 +1,113 @@
+id: material-chrome-morph
+name: Damped material morph from painted object to chrome
+category: 3d
+slots: [hero-visual, card]
+trigger: click
+what: >-
+  A second tap changes what the object is made of. The painted model slides into polished
+  metal - the maps switch off, the surface goes mirror-smooth and reflective - and eases
+  there over a second rather than cutting to it, then eases back. The object keeps its
+  shape, so the change reads as a material state of one thing, not a swap of two models.
+how: |
+  Keep one boolean state and one number that chases it: each frame, eased += (target -
+  eased) * factor, with a slow factor going in (about 0.045 per frame) and a faster one
+  coming out (about 0.09), which is what makes metal arrive as a slow bloom and leave as
+  a quick wipe. Feed that single eased value into every material on the model at once -
+  colour, roughness down to about 0.05, metalness up to 1, envMapIntensity up to about
+  3, clearcoat to 1, reflectivity up - by lerping from the painted value to the chrome
+  target, so the transition is one curve for the whole object.
+  Texture maps are the trap: a painted colour map over metalness 1 turns the reflection
+  muddy. So the map, normal, roughness and ao slots are cleared (or their weights
+  driven to zero) as the value passes a threshold, and restored on the way back. If the
+  model was authored with a separate chrome cut, cross-fade the two instead, which
+  keeps the painted detail available at both ends.
+  Metal needs something to reflect: build an environment once (PMREM from a small HDRI
+  or from the scene's own backdrop) and hold it in a variable, because chrome with no
+  environment is a black silhouette and looks like a bug. Keep the environment at low
+  intensity in the painted state so the object does not visibly change when the state
+  does not.
+  Drive the state from the same click as the ripple, so one gesture gives the physical
+  reaction and the material reaction together, and make it reversible - the visitor
+  should be able to arrive at either state from either state.
+knobs:
+  - name: state-trigger
+    type: enum
+    options: [click, hover, scroll-progress, keyboard-key]
+    default: click
+    effect: which visitor action arms the morph
+  - name: in-speed
+    type: number
+    default: 0.045
+    range: [0.005, 0.3]
+    effect: damping factor travelling toward chrome
+  - name: out-speed
+    type: number
+    default: 0.09
+    range: [0.005, 0.4]
+    effect: damping factor travelling back to painted
+  - name: chrome-metalness
+    type: number
+    default: 1
+    range: [0.4, 1]
+    effect: how metallic the far state is
+  - name: chrome-roughness
+    type: number
+    default: 0.05
+    range: [0, 0.5]
+    effect: how sharp the reflections are; higher reads as brushed steel
+  - name: chrome-env-intensity
+    type: number
+    default: 3
+    range: [0.2, 8]
+    effect: how much environment the surface pulls in
+  - name: chrome-clearcoat
+    type: number
+    default: 1
+    range: [0, 1]
+    effect: the lacquer layer over the metal
+  - name: chrome-colour
+    type: color
+    default: "#DCDEDD"
+    effect: the tint the metal takes, so a warm or cold chrome
+  - name: env-source
+    type: enum
+    options: [scene-hdri, page-backdrop-cube, none]
+    default: scene-hdri
+    effect: what the metal reflects; none makes the object a silhouette
+  - name: clear-texture-maps
+    type: bool
+    default: true
+    effect: whether the painted maps are dropped in the chrome state
+  - name: keep-normal-map
+    type: bool
+    default: false
+    effect: whether surface relief survives the material change
+  - name: crossfade-second-model
+    type: string
+    default: ""
+    effect: a separately authored chrome cut to cross-fade with instead of lerping values
+  - name: reversible
+    type: bool
+    default: true
+    effect: whether tapping again returns to the painted state
+  - name: painted-env-intensity
+    type: number
+    default: 0.4
+    range: [0, 2]
+    effect: how much environment shows in the resting state, so the two states rhyme
+cost: medium
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: >-
+    set both states instantly with no chase; a state the visitor chose is still honest,
+    only the easing goes away
+  touch: >-
+    unchanged - a tap is enough; on a small window drop the environment to a flat gradient
+    cube so the metal still reads without the memory cost
+  no_webgl: >-
+    two still renders of the same object (painted and chrome) cross-faded or swapped by
+    css, which loses the reflection travel but keeps the idea
+seen_in: [rolfjensen]
+related: [click-ripple-wobble, spark-arc-burst, pointer-steered-glb-hero, device-screen-loop]
+status: described

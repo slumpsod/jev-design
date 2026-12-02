@@ -1,0 +1,180 @@
+id: index-code-rule-strip
+name: Index codes and hairline rules strip
+category: layout
+slots: [system, section-reveal, footer]
+trigger: load
+what: >-
+  The page's printed-sheet furniture: one short row of coded strings - an index number,
+  a run-together date stamp, a place, a year, sometimes a credit line - sitting on one
+  baseline between hairline rules, one of them dashed, in tracked small type. It says
+  nothing useful and does everything decorative: it makes a flat monochrome page read
+  as press output, and it redraws in paper when the page flips to an ink ground.
+how: |
+  One row of real text spans, laid out as a flex row with a fixed gap, or as a small
+  grid with one column per code so the same row can be repeated under two spreads and
+  the numbers line up in columns. Keep them as text, not as an image or a pseudo
+  element: the codes should be selectable, searchable and translatable, and a screen
+  reader should read them once.
+  Type the row small - 12 to 16 px, uppercase or small caps, tracking 0.06 to 0.12
+  em - with tabular figures so index numbers such as 001 and 012 hold the same width
+  and two spreads align. One item, at most one, may take the page accent; two is
+  decoration arguing with itself. Colour is the section's ink, sometimes at reduced
+  opacity, and it should come from the same ground and ink pair the section uses, so
+  a hard palette inversion redraws the whole row without a second element.
+  The rules are separate elements, not borders. Draw a solid rule as a 1 px background
+  layer and a dashed rule as a repeating linear gradient, where the dash length and
+  the gap are yours (about 2 px of dash with about 4 px of gap reads printed; a CSS
+  dashed border produces uneven dashes and stops short at corners, which is exactly
+  the wrong detail). A rule can sit above the row, below it, or on both sides, and
+  the dashed one usually belongs between a heading and its paragraph rather than
+  around the codes.
+  Placement is the whole call: at the top or bottom edge of a spread, under a display
+  line, beside a grid, or as the footer credit line. Never centred under a paragraph
+  where it reads as a caption. Keep the row's baseline clear of the object layer: on
+  a page with pinned clips, codes go in the columns the object cannot reach.
+  If any code is live (a visit counter, today's date folded into one run-together stamp),
+  format it once at load and hold the string, so the row never reflows.
+knobs:
+  - name: codes
+    type: string
+    default: an index number and item, a run-together date stamp, a place name and a
+      year; the studied row reads roughly 001 A, 13FEB2024, NYC, 2024
+    effect: what the row says; any four short strings work
+  - name: item-count
+    type: number
+    default: 4
+    range: [2, 6]
+    effect: how much furniture the row carries; past six it becomes a paragraph
+  - name: font-size
+    type: number
+    default: 13
+    range: [10, 20]
+    unit: px
+    effect: the row's register, which must stay well below the page's smallest body size
+  - name: tracking
+    type: number
+    default: 0.08
+    range: [0, 0.2]
+    unit: em
+    effect: letterspacing that moves the row from caption to printing
+  - name: case
+    type: enum
+    options: [uppercase, none, small-caps]
+    default: uppercase
+    effect: the register of the codes against the display type
+  - name: mono-figures
+    type: bool
+    default: true
+    effect: tabular figures, so codes in two spreads line up in the same columns
+  - name: mono-face
+    type: bool
+    default: false
+    effect: a monospace face for the codes themselves; a grotesque with tabular figures
+      usually reads better next to a pixel or condensed display face
+  - name: colour
+    type: color
+    default: follows the section ink
+    effect: what the row is drawn in, and what inverts with the ground
+  - name: opacity
+    type: number
+    default: 0.8
+    range: [0.3, 1]
+    effect: how quiet the furniture is against the copy
+  - name: accent-item
+    type: number
+    default: -1
+    range: [-1, 5]
+    effect: which item takes the accent (-1 means none); one accent in the row is the
+      studied page's own budget
+  - name: accent-colour
+    type: color
+    default: the page accent
+    effect: the single acid hue the row is allowed
+  - name: item-gap
+    type: number
+    default: 20
+    range: [8, 72]
+    unit: px
+    effect: space between codes
+  - name: separator-glyph
+    type: string
+    default: a small filled square with padding either side, or nothing at all
+    effect: what joins the codes; a square reads as a printed tick, a middot reads as
+      editorial
+  - name: rule-above
+    type: bool
+    default: true
+    effect: the hairline over the row
+  - name: rule-below
+    type: bool
+    default: false
+    effect: the hairline under it; both is a framed band, which is a louder choice
+  - name: rule-width
+    type: number
+    default: 1
+    range: [1, 3]
+    unit: px
+    effect: the rule weight, held hairline
+  - name: rule-style
+    type: enum
+    options: [solid, dashed, none]
+    default: solid
+    effect: the rule's own style, separate from the dashed rule that heads a paragraph
+  - name: dash-length
+    type: number
+    default: 2
+    range: [1, 12]
+    unit: px
+    effect: the dash of a dashed rule; short dashes read printed, long ones read drawn
+  - name: dash-gap
+    type: number
+    default: 4
+    range: [1, 24]
+    unit: px
+    effect: the gap between dashes
+  - name: rule-colour
+    type: color
+    default: the section ink at half opacity
+    effect: rules are lighter than type, always
+  - name: place
+    type: enum
+    options: [spread-top, spread-bottom, under-heading, beside-grid, footer-row]
+    default: under-heading
+    effect: where the row lives; footer-row is where a credit line goes
+  - name: align
+    type: enum
+    options: [left-edge, spread-edges, centred]
+    default: spread-edges
+    effect: spread-edges pushes the first code to the left margin and the last to the right,
+      which is what makes the row read as a printed rule rather than as a list
+  - name: invert-with-ground
+    type: bool
+    default: true
+    effect: when a section-palette inversion flips the ground, the row flips with it
+  - name: live-values
+    type: bool
+    default: false
+    effect: fold a real date or counter into a code, formatted once at load
+  - name: reveal
+    type: enum
+    options: [none, fade, letter-crawl]
+    default: none
+    effect: the row can simply be there; letter-crawl (a very short one-shot offset on
+      the first frame only) is our suggestion, not something the studied page was seen
+      doing
+  - name: clear-from-objects
+    type: bool
+    default: true
+    effect: keeps the row out of the columns a pinned clip can reach, which is the
+      difference between press furniture and a collision
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: nothing to do when reveal is none, which is the default; with reveal on,
+    set the row and skip the one-shot
+  touch: unchanged; the row is not a control, so give it no tap handler and keep it out of
+    the hit area of any link that sits near it
+  no_webgl: unaffected - text and two background layers
+seen_in: [wixtransparent]
+related: [crosshair-mark-field, bracketed-label-columns, keycap-hint-legend, lowercase-nav-strip, section-palette-scrub, hairline-letter-tile-grid]
+status: described

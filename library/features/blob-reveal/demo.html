@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blob reveal - demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  :root { --bg:#202020; --ink:#eeede4; --accent:#f54304; --muted:#535353; }
+  html, body { margin:0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body, "General Sans", system-ui, sans-serif); font-size:15px; }
+  .band { position: relative; height: 100svh; width: 100%; }
+  .band .backdrop { position:absolute; inset:0; background:#191919; }
+  .band .caption { position: absolute; z-index: 5; left: 4vw; right: 4vw; top: 46%;
+    font-size: clamp(2rem, 5.5vw, 4rem); color: var(--accent); text-transform: lowercase; margin:0; }
+  .band .cap2 { position:absolute; z-index:6; right:4vw; top:52%; color: var(--accent); font-size: clamp(2rem,5.5vw,4rem); margin:0;}
+  .pad { padding: 24vh 8vw; max-width: 44em; color: #bdbdbd; }
+</style>
+</head>
+<body>
+  <p class="pad">Scroll down: the second viewport is poured in by an organic mask. The canvas does not exist
+    until the band is in view, so a screenshot at load is empty ground - which is what the studied page did too.</p>
+  <section class="band" id="band">
+    <div class="backdrop"></div>
+    <p class="caption">fire walks</p>
+    <p class="cap2">with me.</p>
+  </section>
+  <p class="pad">Scroll back up: the mask does not replay (replay false), and the rAF loop is cancelled the moment
+    the tween completes, so the GPU idles.</p>
+<script type="module">
+import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
+import * as blob from "./feature.js";
+
+fonts("studio");
+const [pic] = await photos({ n: 1, category: "portrait", tone: "dark", w: 1400, h: 900, seed: 3 });
+
+const k = knobs("Blob reveal", {
+  "blob-count":        { value: 6, min: 0, max: 10, step: 1 },
+  "blob-spread":       { value: 0.42, min: 0, max: 0.95, step: 0.01 },
+  "lobe-size":         { value: 0.5, min: 0.1, max: 0.9, step: 0.01 },
+  "wobble-amplitude":  { value: 0.16, min: 0, max: 0.5, step: 0.01 },
+  "noise-octaves":     { value: 2, min: 1, max: 4, step: 1 },
+  "soft-min-blend":    { value: 0.08, min: 0, max: 0.4, step: 0.005 },
+  "grow-exponent":     { value: 2.5, min: 1, max: 4, step: 0.05 },
+  "max-radius":        { value: "half-diagonal", options: ["half-diagonal","half-width","custom"] },
+  edge:                { value: "hard-step", options: ["hard-step","single-pixel-smooth","soft-falloff"] },
+  seed:                { value: 0, min: 0, max: 999, step: 1 },
+  "trigger-mode":      { value: "appear-once", options: ["appear-once","scroll-scrub","scroll-loop"] },
+  direction:           { value: "open", options: ["open","close"] },
+  duration:            { value: 2, min: 0.4, max: 4, step: 0.05, unit: "s" },
+  delay:               { value: 0, min: 0, max: 1.5, step: 0.05, unit: "s" },
+  replay:              { value: false },
+  easing:              { value: "power2.out", options: ["power2.out","expo.out","cubic-bezier(.44,0,.56,1)","linear"] },
+  "plane-segments":    { value: 128, min: 1, max: 256, step: 1 },
+  fov:                 { value: 35, min: 10, max: 90, step: 1, unit: "deg" },
+  "pixel-ratio-cap":   { value: 2, min: 1, max: 3, step: 1 },
+  "idle-when-complete":{ value: true },
+  "poster-until-visible": { value: true },
+  "texture-fit":       { value: "cover", options: ["cover","contain","stretch"] },
+  "grain-overlay":     { value: false },
+}, (v) => handle.update(v));
+
+const handle = await blob.mount(document.getElementById("band"), { ...k.values, src: pic.src });
+ready();
+</script>
+</body>
+</html>

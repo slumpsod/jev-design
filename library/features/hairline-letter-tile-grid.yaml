@@ -1,0 +1,218 @@
+id: hairline-letter-tile-grid
+name: Hairline letter-tile grid
+category: layout
+slots: [gallery, card]
+trigger: load
+what: >-
+  An alphabet library drawn as a grid of equal squares ruled in hairlines: some cells
+  paper with ink letters, some ink with paper letters, one cell turned into a pastel
+  gradient card, and a small crosshair registration mark sharing a cell corner with
+  the letter. It reads as a printed plate of a set of letters rather than as a photo
+  gallery, and it is usually the page's payoff section: here is the library, take it.
+how: |
+  Build the plate as a grid of 2 to 3 columns of equal fraction cells, each forced
+  square by an aspect ratio of 1 to 1 (the studied clips are square, 1080 by 1080).
+  The rules have to read as one line where two cells meet, so give the container a
+  top and left border and give every cell only a right and bottom border; a border
+  on all four sides doubles the weight and a grid gap plus a background plate reads
+  as a mat rather than as a rule. Hairline weight stays at 1 px even on a high
+  density screen, which means drawing it with a border or a background gradient rather
+  than scaling a thicker line down.
+  Fill the cells from an authored pattern, not a random one: a checker of paper and
+  ink, a per-cell list a design can edit, or all paper with one accent cell. The
+  alternation is what gives the plate its rhythm and what lets a pale letter have
+  somewhere to sit. One glyph per cell, drawn either as display type at about 70
+  percent of the cell's span, or keyed in from a transparent clip placed in the
+  same cell as the fill (the clips loop, so a grid of letters breathes while the
+  type cells stay dead still - the mix is the point). A crosshair mark about 60
+  px across, same hairline weight as the rules, shares the cell's top corner on a
+  layer above the fill and below the glyph, so it reads as printing furniture
+  rather than as an icon.
+  One or two cells become cards: a two-stop linear gradient (the studied card reads
+  pale pink at the top to pale mint at the bottom, straight down), the same hairline
+  frame, and usually a much larger glyph than the grid's own type - a script letter
+  at or beyond the cell's edge. Keep the contrast rule mechanical so it can be
+  generated: a paper cell gets an ink glyph, an ink cell gets a paper glyph. A
+  keyed clip on an ink cell is the one case that needs a decision, because a
+  full-colour clip stays full-colour on dark ground: tint its keyed output to the
+  ground's ink or paper, or ship a pale cut of the same clip. The source page does
+  not say how its ink tiles get white letters, so both options here are our
+  suggestion rather than an observation.
+  Set the plate beside, not under, its own copy: a short heading in the page's
+  accent colour, a paragraph held under a dashed rule, and one plain underlined
+  link as the call to action. On phones the grid drops to 2 columns, the gradient
+  card spans the full width and the crosshair marks can go, since at that size they
+  read as dust.
+knobs:
+  - name: columns
+    type: number
+    default: 3
+    range: [2, 6]
+    effect: how many letters sit across the plate; 2 is the phone setting and also the
+      poster setting
+  - name: rows
+    type: number
+    default: 2
+    range: [1, 8]
+    effect: the plate's length; 6 by 4 or more is a real A to Z, 2 by 3 is a teaser
+  - name: cell-ratio
+    type: string
+    default: 1 / 1
+    effect: the cell's shape; square matches square clips, a wide ratio suits the hero
+      clip format instead
+  - name: hairline-width
+    type: number
+    default: 1
+    range: [1, 3]
+    unit: px
+    effect: the rule weight, and it should stay hairline at every size
+  - name: hairline-colour
+    type: color
+    default: the section's ink, so the rules invert with the ground automatically
+    effect: what the grid is drawn in
+  - name: hairline-style
+    type: enum
+    options: [solid, dashed, mixed, none]
+    default: solid
+    effect: mixed makes the outer frame solid and one interior divider dashed, which is
+      how the studied spread uses dashes without turning the plate into a doodle
+  - name: fill-pattern
+    type: enum
+    options: [checker, authored-list, all-paper, all-ink, one-accent]
+    default: checker
+    effect: how paper and ink alternate; authored-list reads a short map (L is a paper
+      cell, D an ink one) so a design can place the dark cells deliberately
+  - name: fill-pattern-list
+    type: string
+    default: LDDLDD for a 3 by 2 plate
+    effect: the authored map used when fill-pattern is authored-list
+  - name: paper-colour
+    type: color
+    default: "#FFFFFF"
+    effect: the light cell fill
+  - name: ink-colour
+    type: color
+    default: "#1B1B1B"
+    effect: the dark cell fill; near-black rather than pure black keeps the plate inside a
+      monochrome print scheme
+  - name: letters
+    type: string
+    default: A-F for a teaser, A-Z for the full library, or any short word split across
+      the cells
+    effect: what the plate spells
+  - name: letter-size
+    type: number
+    default: 70
+    range: [40, 95]
+    unit: percent of the cell
+    effect: the glyph's size inside its rule; above about 85 the letter starts to be
+      cropped by the cell, which is sometimes what you want
+  - name: letter-face
+    type: font
+    default: the page's display face; a plate of letters should be one face, not two
+    effect: the shape the grid is actually about
+  - name: letter-weight
+    type: number
+    default: 400
+    range: [100, 900]
+    effect: heavy enough that the cell reads as a letterform, light enough that the hairline
+      rules still read as rules
+  - name: keyed-clips
+    type: image-list
+    default: one square alpha clip per lettered tile, from the keyed alpha video feature
+    effect: which tiles move
+  - name: keyed-mode
+    type: enum
+    options: [none, all-tiles, alternating, one-per-row]
+    default: alternating
+    effect: the mix of moving and set letters; alternating is what keeps a grid of loops
+      from feeling like a video wall
+  - name: crosshair-marks
+    type: bool
+    default: true
+    effect: the registration mark that says this is a printed plate
+  - name: crosshair-size
+    type: number
+    default: 60
+    range: [12, 140]
+    unit: px
+    effect: the studied mark is about 60 px across a cell, far larger than a page-wide
+      mark field uses, which is why this is a separate dial
+  - name: crosshair-corner
+    type: enum
+    options: [top-left, top-right, both, all-corners, none]
+    default: both
+    effect: where the mark sits in the cell; both corners of the gradient card is what the
+      studied spread shows
+  - name: gradient-cells
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: how many cells become cards; two on one plate already competes with the grid
+  - name: gradient-top
+    type: color
+    default: "#FFE3F2"
+    effect: the card's first stop
+  - name: gradient-bottom
+    type: color
+    default: "#C2E6B6"
+    effect: the card's second stop; pink to mint on a monochrome page is the studied
+      combination, and it is the only saturation near the plate
+  - name: gradient-angle
+    type: number
+    default: 180
+    range: [0, 360]
+    unit: degrees
+    effect: the direction of the two stops; straight down is what the studied card does
+  - name: card-span
+    type: number
+    default: 1
+    range: [1, 2]
+    unit: cells
+    effect: how big the card is; 2 turns it into the section's hero and reflows the grid
+  - name: card-letter-face
+    type: font
+    default: a script face, set much larger than the grid's own letters
+    effect: the contrast inside the card is type against type, not an image
+  - name: tint-on-ink
+    type: enum
+    options: [none, tint-to-paper, tint-to-ink, separate-cut]
+    default: tint-to-paper
+    effect: what a keyed clip does on a dark cell; the source's own answer is not recorded,
+      so treat all four as our options
+  - name: reveal
+    type: enum
+    options: [none, rows, cells-stagger, wipe]
+    default: none
+    effect: the plate can simply be there; cells-stagger is a suggestion, not something the
+      studied page was seen doing
+  - name: hover-mode
+    type: enum
+    options: [none, invert-cell, swap-letters]
+    default: none
+    effect: the studied page has no hover behaviour at all, so the plate stays flat unless
+      a design asks for one
+  - name: gap
+    type: number
+    default: 0
+    range: [0, 24]
+    unit: px
+    effect: any gap at all turns the hairline grid into a mat of cards, so keep it at 0
+      unless that is the look
+  - name: phone-columns
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: the phone setting, with the card spanning the full width and the marks dropped
+needs: []
+cost: medium
+fallbacks:
+  reduced_motion: keyed-mode goes to none and every tile becomes set type in the page's
+    own display face - the plate is a typography grid first and a video grid second
+  touch: unchanged; there is no hover state by default, and if hover-mode is on the tap
+    target is the whole cell, which is already far above 44 px
+  no_webgl: keyed clips fall back to their RGBA posters, or to type, per the keyed alpha
+    video feature's own fallbacks; the grid, the rules and the card are pure CSS
+seen_in: [wixtransparent]
+related: [notched-corner-card-grid, inertia-drag-archive-grid, crosshair-mark-field, keyed-alpha-video, index-code-rule-strip, clip-path-wipe-reveal]
+status: described

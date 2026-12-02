@@ -30,6 +30,36 @@ how: |
   is recorded in the site entry notes as tilting plus or minus 30 degrees at scale 1.2;
   its probe screenshots never show the rows, so treat those numbers as the site's own
   settings rather than as an observed frame.
+  The band can also run on its own clock rather than the reader's, which is the mode
+  the wixtransparent study shows: a full-width strip sitting between two 1 px hairline
+  rules, one short phrase repeated three or four times with small square separator
+  glyphs between repeats, moving at a constant speed and restarting. That variant
+  needs none of the velocity maths: repeat the phrase until the row is wider than the
+  viewport, translate the row by exactly one repeat width, and the seam is invisible
+  because the two ends are the same glyphs. It pauses by flipping an animation-state
+  custom property under a reduced-motion query, which is one line fewer than the scroll
+  mode's floor-speed decay. Pick per band - the scroll mode agrees with the reader, the
+  clock mode behaves like printed furniture between two sections - and both share the
+  copy, separator and type knobs above.
+  A third setting of the same component is worth recording: a band that is the page's
+  voice rather than its furniture, sitting under the hero illustration of the rohith
+  study and repeating one confessional sentence - the studied copy pads the phrase with
+  several spaces and ends it with a colon, so the separator lives inside the string
+  instead of between repeats. Three facts that band adds to this feature. Its speed is
+  authored in pixels per second (about 90), which is the own-clock-loop mode above;
+  measured 121 px of offset between two captures taken a moment apart, with nothing else
+  on the page moving, confirms the band is on its own clock. It exposes a hover factor
+  that slows the crawl while the pointer is over the band - the component's own parameter
+  name for it is hoverFactor - which is a different idea from this feature's hover-tilt
+  row state: the row does not move, only its rate. And it exposes edge-fade parameters
+  (fadeContent, fadeAlpha) for dissolving the type into the page ground at both ends of
+  the band; the captures show the line simply cut where the band ends, so treat a visible
+  fade as available rather than as seen. The type is a 5 by 7 dot-matrix pixel face at
+  22 to 31 px in light grey, and the same face carries the page's nav and section
+  labels, so the crawl is not decoration: at that face, running type IS the visual.
+  One trap the studied page shows: its marquee still holds the builder's placeholder
+  sentence in the DOM, so check your copy reaches the band you are looking at before
+  tuning its speed.
 knobs:
   - name: text
     type: string
@@ -155,6 +185,60 @@ knobs:
     options: [hovered-on-top, markup-order, all-together]
     default: hovered-on-top
     effect: which row wins when an enlarged row overlaps its neighbours
+  - name: drive-mode
+    type: enum
+    options: [scroll-velocity, own-clock-loop, paused-until-visible]
+    default: scroll-velocity
+    effect: this feature's whole idea is the first value; own-clock-loop is the constant-
+      speed CSS band the wixtransparent study uses, and paused-until-visible holds the
+      crawl until its band is on screen
+  - name: cycle-seconds
+    type: number
+    default: 22
+    range: [4, 120]
+    unit: seconds
+    effect: how long one own-clock-loop cycle takes; long enough that no repeat arrives
+      as a beat you can tap along to
+  - name: band-rules
+    type: bool
+    default: false
+    effect: hairline rules above and below the band, which is what turns a crawl into a
+      printed band and lets it sit as a divider between two sections
+  - name: band-rule-style
+    type: enum
+    options: [solid, dashed, none]
+    default: solid
+    effect: the framing rules' own style; the studied band uses plain 1 px solid
+  - name: band-rule-colour
+    type: color
+    default: the section ink at half opacity
+    effect: rules lighter than the type in them, always
+  - name: band-ground
+    type: color
+    default: the section ground, so the band belongs to the spread it divides
+    effect: the band's own background; a band on an inverted ground has to invert with it
+  - name: hover-slow-factor
+    type: number
+    default: 1
+    range: [0, 1]
+    effect: multiply the crawl rate while the pointer is over the band; below 1 it slows as
+      the reader leans in, 0 parks it. This is the studied component's hoverFactor, and it
+      applies in both drive modes without any of the hover-tilt row state
+  - name: clock-speed
+    type: number
+    default: 90
+    range: [10, 400]
+    unit: px per second
+    effect: the own-clock-loop rate set directly instead of by cycle-seconds, which is how
+      the studied band is authored; use one of the two, not both
+  - name: edge-fade
+    type: number
+    default: 0
+    range: [0, 400]
+    unit: px
+    effect: a gradient mask at each end of the band that dissolves the running type into the
+      page ground; the studied component exposes this (fadeContent and fadeAlpha) but its
+      captures show the line cut hard at the band ends, so 0 is the observed state
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -162,6 +246,17 @@ fallbacks:
   reduced_motion: hold the line still at an authored position, no drift at all; the copy stays, the motion goes
   touch: use the wheel delta the smooth scroll library reports, or fall back to idle-speed so a phone visitor still sees a slow crawl
   no_webgl: unaffected - this is DOM and one transform per frame
-seen_in: [landonorris, newmix]
-related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax]
+notes:
+  - "the wixtransparent band is time-driven (a keyframe translate of minus one row width,
+    seen as a repeated CREATED-ON-... phrase between two hairlines in the screenshot, and
+    read as marquee classes and keyframes in the page's own CSS), so it is recorded here
+    as drive-mode equals own-clock-loop rather than as a second feature; nothing about
+    the copy, the separator or the type differs between the two modes"
+  - "the rohith band is the own-clock-loop mode at about 90 px per second with the
+    separator (a colon plus padded spaces) written into the repeated string rather than
+    configured as a separator; it also exposes a hoverFactor that scales the rate down
+    under the pointer and fadeContent/fadeAlpha for the band ends, neither of which
+    changes the recipe, so it is recorded on this feature rather than as a new one"
+seen_in: [landonorris, newmix, wixtransparent, rohith]
+related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax, hairline-letter-tile-grid, index-code-rule-strip]
 status: demo

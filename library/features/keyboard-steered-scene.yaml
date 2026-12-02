@@ -1,0 +1,132 @@
+id: keyboard-steered-scene
+name: Keyboard-driven WebGL excursion route
+category: 3d
+slots: [hero-visual, media]
+trigger: keyboard
+what: >-
+  One route of the site is a small playable scene instead of a page: the visitor drives a
+  camera rig with WASD or the arrow keys through a handful of 3D props, with a timer or
+  checkpoint readout over the picture and a short ambient track under it. It is entered
+  from the menu like any other page, loads behind its own preloader, and quietly declines
+  to run on phones and when reduced motion is asked for.
+how: |
+  Keep the scene in its own lazy chunk so the home page never pays for it: the route
+  mounts a second WebGL canvas with its own renderer, scene and camera, and its props arrive
+  as separate compressed GLB files (meshopt or Draco geometry, KTX2 textures) decoded
+  on demand.
+  Steering is a key-state set, not a stream of events: keydown adds to the set, keyup
+  removes, and one frame loop reads the set to build a velocity vector - forward from
+  W or ArrowUp, back from S or ArrowDown, lateral from A/D or Left/Right - then moves
+  the camera rig with addScaledVector on that vector scaled by a speed and frame time,
+  so holding a key glides and a missed keyup cannot leave the rig drifting forever.
+  Ignore the browser's key-repeat flag entirely: the set makes repeat harmless. Put the
+  same control on a small on-screen key legend so the hidden interaction is teachable, and
+  keep Escape and a visible "leave" control that returns to the site.
+  First frame is the usual trap: preload the background still and the spinner image
+  (as fetch/image preloads from the previous route), cross-fade the loading card into the
+  scene only once the first frame has actually rendered, and warm the audio element with
+  a canplaythrough check before it is allowed to start - an autoplayed audio track that
+  has not decoded is a silent page and a stalled one.
+  The gates are decided before any of that is loaded: portrait, coarse pointer and
+  prefers-reduced-motion media queries route a device to a still image of the scene with
+  the copy, rather than starting a game that cannot be played. Draw the readouts (a timer,
+  checkpoint or lap count) as DOM over the canvas rather than inside the scene, so they
+  stay crisp, selectable and screen-readable at any device pixel ratio.
+knobs:
+  - name: keys
+    type: enum
+    options: [wasd-and-arrows, arrows-only, on-screen-dpad]
+    default: wasd-and-arrows
+    effect: how the rig is steered on each device
+  - name: speed
+    type: number
+    default: 4
+    range: [0.5, 20]
+    unit: model-units/second
+    effect: how fast the rig travels
+  - name: turn-style
+    type: enum
+    options: [strafe, yaw-then-forward]
+    default: strafe
+    effect: whether the camera slides sideways or must be turned
+  - name: props
+    type: string
+    default: three to five GLB models placed by hand
+    effect: the objects the visitor drives past
+  - name: prop-count
+    type: number
+    default: 4
+    range: [1, 12]
+    effect: how busy the scene is
+  - name: bounds
+    type: string
+    default: "open, no collision"
+    effect: whether travel is clamped to an area or free
+  - name: camera-fov
+    type: number
+    default: 50
+    range: [25, 90]
+    unit: deg
+    effect: how enclosed the scene feels
+  - name: hud
+    type: enum
+    options: [timer, checkpoints, none]
+    default: timer
+    effect: what the DOM readout over the canvas shows
+  - name: goal
+    type: string
+    default: "reach a marked point before the timer runs out"
+    effect: what the excursion is for, so the scene is a game and not a screensaver
+  - name: ambience
+    type: string
+    default: one short looping mp3 or ogg
+    effect: the audio bed under the scene
+  - name: ambience-volume
+    type: number
+    default: 0.4
+    range: [0, 1]
+    effect: how loud the bed is against the page
+  - name: prewarm-audio
+    type: bool
+    default: true
+    effect: wait for canplaythrough before starting the track
+  - name: preloader
+    type: enum
+    options: [spinner-then-crossfade, still-then-crossfade, none]
+    default: spinner-then-crossfade
+    effect: what the visitor sees while the scene decodes
+  - name: gate-portrait
+    type: enum
+    options: [still-image, run-anyway, hidden]
+    default: still-image
+    effect: what the route does on a tall window
+  - name: gate-coarse-pointer
+    type: enum
+    options: [on-screen-dpad, still-image, hidden]
+    default: still-image
+    effect: what the route does with no keyboard
+  - name: gate-reduced-motion
+    type: enum
+    options: [still-image, run-anyway, hidden]
+    default: still-image
+    effect: what the route does when motion is asked for
+  - name: legend
+    type: bool
+    default: true
+    effect: whether the key legend is shown so the control is discoverable
+cost: heavy
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+fallbacks:
+  reduced_motion: >-
+    the still-image route is the default: a pre-rendered view of the scene with the same
+    copy and a link to the project; no camera travel, no audio
+  touch: >-
+    an on-screen dpad if the route has to work on phones, otherwise the still-image route
+    chosen by the coarse-pointer gate; never require a physical keyboard
+  no_webgl: >-
+    the still-image route with the timer as a plain countdown, or hide the route from the
+    menu entirely
+seen_in: [rolfjensen]
+related: [keycap-hint-legend, low-power-capability-gate, scroll-visibility-render-gate, intro-veil-collapse, keyed-alpha-video]
+status: described

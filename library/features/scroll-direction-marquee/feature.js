@@ -21,6 +21,15 @@ export const defaults = {
   case: "uppercase",
   colour: null,                       // null = follows --ink
   duplicates: 3,
+  "drive-mode": "scroll-velocity",    // | own-clock-loop (a constant crawl) | paused-until-visible (holds still until it is on screen, then the clock)
+  "cycle-seconds": 22,                // own clock: one window width is travelled in this many seconds
+  "clock-speed": 0,                   // px/s; above 0 it sets the own-clock rate directly instead of cycle-seconds
+  "hover-slow-factor": 1,             // the crawl's rate while the pointer is over the band (0 parks it)
+  "edge-fade": 0,                     // px the type dissolves over at each end
+  "band-rules": false,                // a hairline above and below
+  "band-rule-style": "solid",         // | dashed | none
+  "band-rule-colour": null,           // null = the ink at half strength
+  "band-ground": null,                // a CSS colour behind the band
   "pause-when-offscreen": true,
   "band-content": "text-row",         // | image-row | mixed-strip | video-row (not built: falls back to image-row)
   images: [],                         // [{src, alt}] or hrefs, for image-row and mixed-strip
@@ -58,6 +67,12 @@ export async function mount(root, knobs = {}) {
     band.style.letterSpacing = k.tracking + "em";
     band.style.textTransform = k.case === "uppercase" ? "uppercase" : k.case === "lowercase" ? "lowercase" : "none";
     band.style.color = k.colour || "";
+    const rule = k["band-rules"] && k["band-rule-style"] !== "none"
+      ? `1px ${k["band-rule-style"]} ${k["band-rule-colour"] || "color-mix(in srgb, currentColor 50%, transparent)"}` : "";
+    band.style.borderTop = band.style.borderBottom = rule;
+    band.style.background = /^(#|rgb|hsl|var|transparent|linear)/.test(String(k["band-ground"] || "")) ? k["band-ground"] : "";
+    const f = +k["edge-fade"] || 0;
+    band.style.maskImage = f ? `linear-gradient(${vertical() ? "to bottom" : "to right"}, transparent, #000 ${f}px, #000 calc(100% - ${f}px), transparent)` : "";
     const imgs = (k.images || []).map(x => typeof x === "string" ? { src: x, alt: "" } : x);
     const content = k["band-content"] === "video-row" ? "image-row" : k["band-content"];
     const pic = (i) => imgs.length ? `<img src="${imgs[i % imgs.length].src}" alt="" draggable="false">` : "";
@@ -86,6 +101,7 @@ export async function mount(root, knobs = {}) {
 
   // the velocity is read here, from the scrollbar itself (px/s); a page that already measures it smoothly
   // (smooth-scroll-lerp sets window.jevScrollVelocity, px per frame) is preferred, so both agree
+  let over = false, slow = 1;
   let lastY = scrollY, lastT = performance.now(), measured = 0, vel = 0, sign = 1, offset = 0, raf = 0, px = innerWidth / 2;
   const onPointer = (e) => { px = e.clientX; };
   addEventListener("pointermove", onPointer, { passive: true });
@@ -104,7 +120,12 @@ export async function mount(root, knobs = {}) {
     if (Math.abs(speed) > 4) sign = Math.sign(speed);
     // idle: the crawl never stops; it keeps drifting the way it last ran
     if (Math.abs(speed) < k["idle-speed"]) speed = sign * k["idle-speed"];
-    offset += speed * dt;
+    if (k["drive-mode"] !== "scroll-velocity") {            // the band's own clock: no scroll in it at all
+      const rate = k["clock-speed"] > 0 ? k["clock-speed"] : (vertical() ? innerHeight : innerWidth) / Math.max(1, k["cycle-seconds"]);
+      speed = k["drive-mode"] === "paused-until-visible" && !visible ? 0 : rate;
+    }
+    slow += ((over ? k["hover-slow-factor"] : 1) - slow) * Math.min(1, dt * 6);
+    offset += speed * slow * dt;
     offset = ((offset % unitLen) + unitLen) % unitLen;
     track.style.transform = vertical() ? `translate3d(0, ${(-offset).toFixed(2)}px, 0)` : `translate3d(${(-offset).toFixed(2)}px, 0, 0)`;
     band.style.setProperty("--speed", (speed / k["max-speed"]).toFixed(3));
@@ -115,6 +136,7 @@ export async function mount(root, knobs = {}) {
   const canHover = () => !k["hover-gate-hover-media"] || matchMedia("(hover: hover)").matches;
   const index = () => [...(band.parentElement?.querySelectorAll(":scope > .scroll-direction-marquee") || [])].indexOf(band);
   const enter = () => {
+    over = true;
     if (k.edge !== "in-flow" || !canHover() || reducedMotion) return;
     const sgn = k["hover-tilt-alternate"] && index() % 2 ? -1 : 1;
     if (k["hover-z-order"] === "hovered-on-top") band.style.zIndex = 5;
@@ -122,6 +144,7 @@ export async function mount(root, knobs = {}) {
     gsap.to(targets, { rotation: sgn * k["hover-tilt"], scale: k["hover-scale"], duration: k["hover-duration"], ease: k["hover-easing"], overwrite: true });
   };
   const leave = () => {
+    over = false;
     if (k.edge !== "in-flow") return;
     const targets = k["hover-z-order"] === "all-together" ? band.parentElement.querySelectorAll(":scope > .scroll-direction-marquee") : [band];
     gsap.to(targets, { rotation: 0, scale: 1, duration: k["hover-duration"] * 1.25, ease: "power2.inOut", overwrite: true,

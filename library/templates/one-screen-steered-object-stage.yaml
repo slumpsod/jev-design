@@ -1,0 +1,200 @@
+id: one-screen-steered-object-stage
+name: One-screen steered object stage
+kind: portfolio
+based_on: [rolfjensen]
+licence_note: our own composition after studying rolfjensen (study only - none of its code, copy, images, fonts or 3d assets are used)
+summary: >-
+  One screen, near-black, never scrolls: a single 3D object stands in for the person,
+  larger than the window and turned toward the pointer, with a moving wordmark keyed over
+  it and one wide-tracked line of type assembled underneath. A hairline of monospace
+  furniture carries the menu, the current page is marked by a dot, and tapping the object
+  makes it ripple, then turn to metal, then spark. Suits a person or a studio that wants
+  to be met once, face to face, rather than read through a feed.
+page: one-screen
+structure:
+  - section: nav
+    layout: >-
+      one strip fixed to the top edge, height carried by its own content, inset on three
+      sides by max(1.25rem, the matching safe-area inset), one flex row with the section
+      links grouped at the left, one short statement absolutely centred on the page axis
+      and hidden under the medium breakpoint, and one control at the right end; the strip
+      sits above every other layer (the source held the wrapper at 9999 and the bar at
+      10002)
+    content: three to five single-word section names, each followed by an 8 px dot marker,
+      the current page's dot one step brighter; a statement of two to four words about the
+      person or studio; a contact control paired with a 9 px arrow glyph
+    slots: {nav: mono-nav-dot-strip, hover: full-bleed-action-toast}
+  - section: object
+    layout: >-
+      one WebGL container allowed past the frame - the studied wrapper sat at left -40
+      percent with width 180 percent and height 215 percent, its canvas inside it - at
+      z-index 2, with one 900 ms opacity transition on the wrapper so the whole scene
+      shows and hides as a single thing; an invisible accessible button over the scene
+      stands in for the pointer on touch and can hide the object outright
+    content: >-
+      one model, lit by a rig that swings with the pointer; a handful of flat props placed
+      in front of it read as project cards without becoming DOM cards (the probe frames
+      caught a prop card's lettering crossing the model, not a html card); no floor, no
+      plinth, no shadow plane
+    slots: {hero-visual: pointer-steered-glb-hero}
+  - section: object-click-states
+    layout: >-
+      not a band of the page but the same object in a second state: one raycast writes
+      the tap point into uniforms every material shares, one particle system draws over
+      the model additively with depth testing off, and one eased value slides the
+      material from painted to chrome; all three mount on the object above, in the same
+      buffer
+    content: >-
+      the tap answer - a ring running across the surface and a single-hump wobble of the
+      skin - then a state change the tap can undo, the object as polished metal, and a
+      short storm of sparks and a few arcs that burn over it
+    slots: {card: click-ripple-wobble, section-reveal: spark-arc-burst}
+  - section: wordmark
+    layout: >-
+      the keyed clip shares its cell with the scene, centred over it (the study ties a
+      1409 by 743 canvas to this path), and is drawn on a canvas rather than played as
+      a plain video element so the transparency survives; it is armed from the
+      page's ready signals, not from a timer
+    content: one moving wordmark - the person's name or the studio's, three to six letters
+      or one short word - looping quietly, with a poster still and a spinner covering the
+      gap before its first frame
+    slots: {headline: keyed-alpha-video}
+  - section: caption
+    layout: >-
+      one absolutely positioned line across the page (inset-x 0), text-centred at a fixed
+      distance down the stage - the studied stage was exactly one viewport tall and the
+      line sat at 448 px, just under halfway - above the scene at z-index 10 and with
+      pointer-events none so it can never eat a click meant for the object
+    content: >-
+      three to five short words or phrases in the page's tracked small-caps register,
+      arriving piece by piece, plus one sentence-case line of what the site is under it;
+      the words were "what the person does", kept here as a shape, not a sentence to copy
+    slots: {headline: tracked-line-word-stagger}
+  - section: colophon
+    layout: >-
+      one or two lines of very small type at the far end of the stage. The source's text
+      carried a one-line self-description and a copyright mark; where they sat was not
+      readable in what I read, so bottom-edge placement is our guess
+    content: one plain-language line about the site and a copyright or year mark
+    slots: {}
+    slot-note: no library feature fills this - it is plain type in the palette's muted role,
+      and dressing it up would compete with the object above it
+  - section: excursion
+    layout: >-
+      a second route rather than a second band: one nav item opens a full-viewport
+      playable WebGL scene with its own preloader (a background still plus a spinner
+      cross-faded into the first rendered frame); it is gated before anything loads, on
+      portrait, coarse pointer and prefers-reduced-motion
+    content: >-
+      a small game-like scene of three to five props, steered with WASD or arrow keys,
+      with a timer or checkpoint readout as DOM over the canvas and a short ambient bed
+    slots: {hero-visual: keyboard-steered-scene}
+system:
+  - webfont-text-gate
+  - low-power-capability-gate
+type:
+  display:
+    style: >-
+      a bold neutral grotesque used almost never, and then at huge stretched scale: one
+      line of uppercase type spanning the whole window as feedback, and the wordmark as
+      a moving picture rather than as type; no display line competes with the object
+    size: >-
+      the stretched line is set in svg units (about 96 in a 1000-wide box) and forced to
+      100vw by textLength, so it scales with the window and not with the text; any real
+      display line wants clamp(2.5rem, 9vw, 8rem)
+    free_fonts: ["Archivo", "Space Grotesk", "Sora", "Bricolage Grotesque", "Manrope"]
+  mono:
+    style: >-
+      the page's working face: a monospace at light weight for nav, labels, caption and
+      the stretched line, which is what makes the whole stage read like a drawing sheet
+      rather than a magazine
+    size: "13px at phone, 14px at md, 15px at lg for nav labels; tracking 0.08em on labels, 0.1em on the caption line, 0.04em on the stretched line"
+    free_fonts: ["IBM Plex Mono", "JetBrains Mono", "Space Mono", "Roboto Mono", "PT Mono"]
+  body:
+    style: sentence case, one weight, no emphasis by colour; the monospace if the copy stays short, otherwise a neutral grotesque so the stage keeps its register
+    size: "15 to 16px with a 13px floor on phones"
+    free_fonts: ["IBM Plex Sans", "Public Sans", "Figtree", "Red Hat Display"]
+  serif-standby:
+    style: a text serif kept for deeper pages only - the source shipped one without ever showing it on the stage
+    size: "16 to 20px"
+    free_fonts: ["Newsreader", "Fraunces", "Source Serif 4", "PT Serif"]
+  details: >-
+    Two registers only: small tracked uppercase monospace as furniture, and sentence case
+    for anything that has to be read. Never a second colour for emphasis - the accent is
+    allowed on the object's sparks and nowhere else. Active nav state is a brighter dot,
+    not a bolder word. All type waits for its own faces behind the gate, so there is no
+    fallback flash anywhere on the stage.
+palette:
+  bg: "#0C0C0C"
+  panel: "#111111"
+  ink: "#DCDEDD"
+  ink-bright: "#F9F9F9"
+  ink-soft: "#C8C8C8"
+  marker: "#E8E8E8"
+  muted: "#8A8A8A"
+  accent: "#B91C1C"
+  scrim: "rgba(8, 8, 10, 0.78)"
+  note: one ink family in four strengths plus one accent, and the accent appears in the
+    3D burst only; the page's colour is spent on the object, not on the furniture
+grid: >-
+  No column grid. One stage box exactly the window (the source drove its height with a
+  --splash-vh custom property set to the viewport height, and body overflow hidden),
+  absolute layers ordered by z-index: scene 2, caption 10, nav wrapper 9999 and its bar
+  10002, action toast 1000000. Edge insets are max(1.25rem, the safe-area inset). The
+  object is allowed to break the frame rather than fit it.
+motion:
+  scroll: none
+  page-transition: none
+  easing: >-
+    one curve for the whole stage - cubic-bezier(0.16, 1, 0.3, 1) - at 320 ms for a plate
+    of feedback, 380 ms for the line inside it, 700 ms for the caption pieces, 850 ms
+    for the nav dim and 900 ms for the scene's opacity. The object is not eased at all:
+    its motion is damping (a lerp of about 0.08 normalised by 1 - 0.001^dt) plus
+    autonomous sine drift (0.04 radians a second after about 90 idle frames), so nothing
+    on the page "animates" in the css sense except the type.
+knobs:
+  - {name: palette, effect: the roles above; bg and ink carry the whole stage, accent is only ever the sparks}
+  - {name: object, effect: the GLB the stage turns into, with a lighter cut for weak devices; the object is the page, so this knob is the design}
+  - {name: object-mode, options: [live-3d, still-render, silent-loop], effect: whether the stage runs WebGL at all; the composition survives in all three}
+  - {name: hero-bleed, options: [fit, bleed, full-bleed], effect: how far past the window the object is allowed, which is what decides how much of it is cropped}
+  - {name: click-states, options: [off, ripple-only, ripple-plus-chrome, ripple-chrome-sparks], effect: how loudly the object answers a tap}
+  - {name: wordmark-video, options: [keyed-clip, static-wordmark, none], effect: whether the picture over the object is moving, drawn, or absent}
+  - {name: caption-words, effect: the pieces of the tracked line and how they stagger}
+  - {name: nav-dim, options: [off, on-hero-hidden, on-hero-shown, on-hover], effect: whether the header recedes as a page state, and what triggers it}
+  - {name: stage-height, effect: the custom property that locks the document to one viewport; raise it to let the stage scroll if the copy needs room}
+  - {name: excursion, options: [playable, still-scene, off], effect: whether the site carries the playable route at all}
+  - {name: type-register, options: [mono-everywhere, mono-furniture-grotesque-body], effect: how monospace the stage feels}
+responsive: >-
+  Phone: the centred nav statement drops out (it is hidden under the medium breakpoint
+  in the source), nav labels stay at 13px with their dots and gain 44 px tap targets, the
+  caption line keeps its tracking but drops to a 15px floor, and the stage keeps its
+  oversize object - the crop is what makes it read on a narrow window. Weak or small
+  devices take the lighter model cut, and the playable route stands itself down to a
+  still of the scene on portrait, coarse pointer or prefers-reduced-motion.
+variants:
+  - >-
+    Two objects facing each other (the same stage with a pair, one steered and one
+    drifting on its own), which is how the composition becomes a conversation instead
+    of a portrait; nothing else changes.
+  - >-
+    The no-WebGL build: a still render of the object in the same oversized container,
+    the keyed wordmark still, the caption line assembling as normal, click states off -
+    the whole stage intact on a device the capability gate turns down.
+  - >-
+    The stage as a project index: nav items become project names, and the props in
+    front of the object are the projects, so the cards live in the scene rather than in
+    a grid (this variant is ours - the source's project cards were routes, and we only
+    saw their lettering on the props in the probe frames).
+notes: >-
+    Only what the study and the live page showed is claimed. The headless probe saw the
+    object alone with no text (the source gates its type behind a fonts-ready class with
+    a 1500 ms cap, and the software-rendered WebGL gave half-loaded frames), so the nav,
+    caption and wordmark are described from the served html and the live DOM rather than
+    from the screenshots. The ripple, chrome morph and spark burst were read in the
+    source's own chunk (per the site entry) and never seen rendered, so their defaults
+    here are ours where the entry gives no number - the burst clock 2.6 s and the ripple
+    life in particular. The gap the library has not filled: the playable route's own
+    preloader (a decoded still plus a spinner image cross-faded into the first frame)
+    has no feature of its own yet - it is a knob on keyboard-steered-scene for now, and
+    intro-veil-collapse is a stand-in that is not the same thing.
+status: described

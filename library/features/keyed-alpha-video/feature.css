@@ -1,0 +1,32 @@
+/* library/features/keyed-alpha-video/feature.css - one pair per clip: a hidden frame source, a visible keyed
+   canvas, and the RGBA poster that holds the slot until the first frame decodes. The host's own CSS sizes and
+   places everything; these rules only pin the parts to it. */
+.keyed-alpha-video-box { position: relative; }
+[data-keyed-clip] { position: relative; }
+
+.keyed-alpha-video, .keyed-alpha-video-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  pointer-events: none;
+}
+.keyed-alpha-video { z-index: 1; background: transparent; }
+.keyed-alpha-video-poster { z-index: 2; }                 /* the still sits above until a frame is keyed */
+.keyed-alpha-video-native {                            /* compositor: native-alpha - the video is the picture */
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
+}
+.keyed-alpha-video-src {                                /* the frame source: never painted, always readable */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.keyed-alpha-video-debug { outline: 1px solid #ff3d3d; outline-offset: 0; }  /* while you tune a drifting matte */
+@media (prefers-reduced-motion: reduce) {
+  .keyed-alpha-video { opacity: 0; }                     /* the poster is the answer; the canvas stays empty */
+}

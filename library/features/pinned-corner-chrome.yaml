@@ -49,6 +49,22 @@ how: |
   typed in - a bar that has to fight the copy for contrast is a bar that was measured
   wrong. If the wordmark carries a superscript mark, set it in its own span with a
   smaller size and a raised baseline, and keep it out of the accessible name.
+  A third shape is a small pinned panel instead of a bar or four corners. On a dark
+  portfolio several viewports tall, one hairline-outlined rounded box sits at the
+  top-left inset - about 90 by 130 px in the studied page - holding the whole menu
+  as a stacked column of sentence-case labels at 15 to 16 px, and it is the only
+  fixed element in the document; content scrolls under it rather than starting
+  below it. Two details carry it. The outline is the container - 1 px at 25 to
+  40 percent of ink, radius 8 to 14 px, no fill - so it reads as a drawn box on
+  the page rather than as a floating panel. And one small accent bullet marks
+  which label is current: it moves as the visitor passes each section, driven
+  from scroll position or from the same IntersectionObserver the page's reveal
+  uses, and the active label itself sits a step brighter than the others (the
+  studied markup ships paired Active and Inactive item variants, plus separate
+  mobile ones). Because those labels are in-page anchors, an anchor jump has to
+  update the marker too, or the fixture lies about where the visitor is. On a
+  phone keep it pinned and shrink it, or move it to a top strip; dropping it
+  costs a reader their place in a very long document.
 knobs:
   - name: blocks
     type: string
@@ -177,7 +193,7 @@ knobs:
   - name: chrome-shape
     type: enum
     default: corner-blocks
-    options: [corner-blocks, full-width-bar]
+    options: [corner-blocks, full-width-bar, pinned-panel]
     effect: the bar variant - one opaque full-width bar (wordmark left, whole menu and locale row right) instead of four corner blocks; the studied brand chrome is a bar
   - name: bar-wordmark
     type: string
@@ -255,6 +271,107 @@ knobs:
     range: [360, 1024]
     unit: px
     effect: the width under which phone-hide applies
+  - name: bar-wordmark-face
+    type: enum
+    options: [display, micro]
+    default: display
+    effect: micro sets the bar mark in the labels' uppercase micro voice instead of the page's display face
+  - name: panel-outline
+    type: bool
+    default: true
+    effect: draw the pinned panel's hairline rounded box around the menu labels, the studied
+      portfolio's shape; off leaves the labels floating on the page ground
+  - name: outline-colour
+    type: color
+    default: "rgba(255,255,255,0.3)"
+    effect: the box rule, kept a step under ink so it reads as drawn rather than printed
+  - name: outline-radius
+    type: number
+    default: 10
+    range: [0, 24]
+    unit: px
+    effect: rounding of the panel box, small enough to look drawn by hand at that size
+  - name: menu-orientation
+    type: enum
+    options: [column, row]
+    default: column
+    effect: stacked labels in a panel, a single row in a bar
+  - name: menu-label-size
+    type: number
+    default: 15
+    range: [11, 20]
+    unit: px
+    effect: the panel's labels stay small, which is what makes the fixture quiet
+  - name: active-marker
+    type: enum
+    options: [bullet-dot, bracket, prefix-rule, none]
+    default: bullet-dot
+    effect: how the current section is marked; a small filled dot in the accent is the studied
+      choice
+  - name: active-marker-size
+    type: number
+    default: 7
+    range: [3, 14]
+    unit: px
+    effect: diameter of the marker dot, one step under the label size
+  - name: active-marker-colour
+    type: color
+    default: "#0be369"
+    effect: the marker's colour, which is usually the page's only accent in the chrome
+  - name: active-follows-scroll
+    type: bool
+    default: true
+    effect: move the marker with the section the visitor is in, from scroll position or the
+      page's own IntersectionObserver
+  - name: active-section-ids
+    type: string
+    default: the document's own section ids, in order
+    effect: what the marker walks between; it must match the anchors the labels point at
+  - name: active-label-tone
+    type: enum
+    options: [ink-step, colour-shift, same]
+    default: ink-step
+    effect: whether the active label itself brightens, takes the accent, or only the dot moves
+  - name: label-links
+    type: enum
+    options: [in-page-anchors, page-routes, mixed]
+    default: in-page-anchors
+    effect: a panel whose labels jump inside one document has to update its marker on an
+      anchor jump as well as on a scroll
+  - name: panel-over-content
+    type: enum
+    options: [slide-under, inset-below]
+    default: slide-under
+    effect: content passing behind a pinned panel, or starting below it; the studied panel is
+      the first, on a page with no other fixed element
+  - name: phone-panel-mode
+    type: enum
+    options: [stay-pinned-shrunk, top-strip, hide]
+    default: stay-pinned-shrunk
+    effect: what the panel does under the phone breakpoint; hiding it costs a reader their place
+      in a very long document
+  - name: panel-labels
+    type: string
+    default: one short label per section of the document, in reading order, each with the id of the section it
+      targets
+    effect: the anchors inside the pinned-panel shape; the label is the link's accessible name
+  - name: panel-corner
+    type: enum
+    default: top-left
+    options: [top-left, top-right]
+    effect: which corner the panel is pinned to
+  - name: inset-above
+    type: number
+    default: 24
+    range: [8, 80]
+    unit: px
+    effect: distance of the panel from the top edge, independent of the shared inset
+  - name: inset-side
+    type: number
+    default: 24
+    range: [8, 80]
+    unit: px
+    effect: distance of the panel from its side edge
 cost: light
 notes: >-
   The bar variant used to be named twice (bar-mode and chrome-shape) with two bar-height knobs; chrome-shape
@@ -266,6 +383,6 @@ fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
-seen_in: [landonorris, newmix, heatbureau]
-related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns]
+seen_in: [landonorris, newmix, heatbureau, thibaut]
+related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear]
 status: demo

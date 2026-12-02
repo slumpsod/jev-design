@@ -1,0 +1,172 @@
+id: grid-stacked-sticky-clip
+name: Headline type behind a pinned clip in one grid cell
+category: layout
+slots: [hero-visual, headline]
+trigger: scroll
+what: >-
+  A headline and an oversized loop share the same grid cell, so the object covers the
+  words it overlaps while one small accent cue sits on top of the object. The clip is
+  pinned with a plain sticky position and a negative top offset, so it parks slightly
+  above the middle of the section and holds still while the section's copy scrolls
+  under it. The "animated type" a page like this seems to have is the clip's own
+  frames, not a text animation.
+how: |
+  Make the section a single-cell grid and put every actor in that one cell - row
+  1 to 2, column 1 to 2 - with the text siblings position relative and the clip
+  box sticky. A sticky child inside a grid cell does what an absolutely positioned
+  overlay would do, with two advantages: the object stays inside the document, so
+  the section's height is set by the copy rather than hand-tuned, and the overlap
+  survives a reflow because both actors are laid out rather than placed.
+  Give the clip box a width a little over the cell (the studied hero uses about
+  102.6 percent of the cell) and its own aspect ratio (about 1 to 0.58), so it
+  overhangs the text column on the right and its keyed edges cut into the display
+  line. Then pin it: sticky, with a top offset slightly above the cell's top edge
+  (the source reads about -4.8 percent of the section height, plus one custom
+  property a design can dial), so it settles above centre and stops travelling
+  while the words move. Two conditions kill the pin, so keep both: the section has
+  to be taller than the clip, and no ancestor between the cell and the viewport
+  may hide overflow. Nothing else is needed - no scroll handler, no parallax
+  maths, no smoothing - so it works with a native scrollbar and at any scroll
+  speed.
+  Layer order in a stacked cell is DOM order, and that is the whole design of the
+  hero. Put the accent cue (a two-word instruction in the accent colour, often
+  bracketed) after the clip so it reads on top of the object, and the display line
+  and the lead paragraph before it so the object is allowed to cover their tails.
+  Choose which words get covered by hand: the effect depends on the silhouette
+  cutting letters, so an "always legible" mode is worth having as a knob but
+  should not be the default.
+  A second clip in the same cell, this one the full width of the cell and carrying
+  lettering in its frames, is what makes a headline line look smeared at one moment
+  and crisp at the next. It is the same placement maths; only the box is different
+  (full cell width, its own ratio), and it must come after the type it disturbs.
+  On a narrow window the same box becomes much wider than the viewport (the source
+  goes to about 177 percent with a left margin of about -39 percent at its own
+  750 px breakpoint) so the object bleeds off both edges while the headline re-wraps
+  and the paragraph drops below it. That bleed is one width and one negative margin
+  on the same element, not a second layout.
+knobs:
+  - name: cell-mode
+    type: enum
+    options: [grid-stacked, absolute-overlay, flex-stacked]
+    default: grid-stacked
+    effect: how the actors meet; grid-stacked is this feature, absolute-overlay is what
+      to use when the section's height is fixed rather than set by the copy
+  - name: clip-width
+    type: number
+    default: 102.6
+    range: [60, 200]
+    unit: percent of the cell
+    effect: how far the object overhangs the text column; under 100 it never cuts a word
+  - name: clip-aspect
+    type: string
+    default: 1 / 0.58 (the studied hero object; a square tile is 1 / 1)
+    effect: the box's ratio, which sets how much vertical copy it can cover
+  - name: sticky-top
+    type: number
+    default: -4.8
+    range: [-30, 30]
+    unit: percent of the section
+    effect: where the pin sits; negative parks the object above centre so copy passes under
+      it
+  - name: sticky-offset-extra
+    type: number
+    default: 0
+    range: [-300, 300]
+    unit: px
+    effect: the dial a design uses to nudge the pin per page without touching the section
+  - name: pin-hold-until
+    type: number
+    default: 100
+    range: [20, 160]
+    unit: percent scrolled
+    effect: when to release the pin so the object can scroll away at the end of the section
+  - name: min-section-height
+    type: number
+    default: 130
+    range: [100, 220]
+    unit: percent of the clip's height
+    effect: below this the pin has nowhere to travel and the object behaves like a static
+      overlay; raise copy density or drop the pin
+  - name: z-order
+    type: enum
+    options: [mixed, clip-on-top, copy-on-top]
+    default: mixed
+    effect: mixed is the studied hero (one accent cue above the object, headline and
+      paragraph below it); the other two flatten the stack one way or the other
+  - name: accent-cue-above
+    type: bool
+    default: true
+    effect: a short instruction (often bracketed, in the accent colour) drawn over the
+      object, which is what tells the reader the object is not a photograph of the page
+  - name: copy-behind
+    type: bool
+    default: true
+    effect: whether the display line and lead paragraph are allowed to be covered at all
+  - name: clear-band-height
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: percent of the cell
+    effect: a band in the cell the object must not enter, for copy that has to stay legible;
+      0 keeps the studied, deliberate overlap
+  - name: lettered-clip
+    type: bool
+    default: false
+    effect: a second, full-cell-width clip whose frames carry type; this is where a smeared
+      or warping headline line comes from rather than from any text animation
+  - name: lettered-clip-aspect
+    type: string
+    default: 1260 / 500 (the studied wide clip, about 2.5 to 1)
+    effect: the wide lettered strip's ratio, which decides how many words it can disturb
+  - name: mobile-breakpoint
+    type: number
+    default: 750
+    range: [380, 1024]
+    unit: px
+    effect: the width at which the object stops living in its column (the source's own
+      breakpoint reads 750)
+  - name: mobile-clip-width
+    type: number
+    default: 177.4
+    range: [100, 240]
+    unit: percent
+    effect: on phones the box goes far wider than the viewport so the object bleeds
+  - name: mobile-bleed-margin
+    type: number
+    default: -38.7
+    range: [-80, 0]
+    unit: percent
+    effect: how the bleed is centred; the pair with mobile-clip-width is the whole mobile
+      treatment
+  - name: headline-fit
+    type: enum
+    options: [wrap, shrink, bleed]
+    default: wrap
+    effect: what the display line does when the object takes more room than the column
+  - name: object-fallback
+    type: image-list
+    default: one RGBA still per pinned object, used when no clip is shipped or motion is
+      reduced
+    effect: the same silhouette, same box, same overlap, without the loop
+  - name: overlap-side
+    type: enum
+    options: [left-of-object, right-of-object, centred-over]
+    default: left-of-object
+    effect: which end of the copy the object eats, which is the reading-order decision
+  - name: debug-outline
+    type: bool
+    default: false
+    effect: hairline outlines on the cell, the clip box and the clear band while tuning
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: keep the stack and the pin, swap the loop for its RGBA still; a pinned
+    still object over live type is the same composition and needs no easing at all
+  touch: unchanged - the pin is a plain CSS sticky, so it holds under a flick and under
+    an inertial scroll; verify the mobile bleed pair rather than the desktop pair, since
+    a phone is where the object leaves the canvas
+  no_webgl: unaffected - this is layout; whatever fills the box (still, poster, keyed
+    clip) sits in the same cell
+seen_in: [wixtransparent]
+related: [keyed-alpha-video, sticky-stage-slide-over, pinned-corner-chrome, viewport-scale-frame, hairline-letter-tile-grid]
+status: described

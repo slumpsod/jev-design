@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glazestock — a sheet of keyed clips</title>
+<meta name="description" content="A remake of a studied Wix Studio template page from Jev Design library parts only:
+  a paper spread with a pinned keyed object cutting an enormous pixel headline, then a near-black print-shop sheet -
+  hairline letter tiles, one pastel card, index codes, a marquee band. Our own copy, clips, photographs and fonts.">
+
+<!-- free type standing in for the studied faces: one pixel display face (Coders Crux), one neo-grotesque
+     (Made For Display / Made For Text), one mono for the codes, one script for the card glyph -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Pacifico&display=swap">
+
+<!-- the kit, then every feature's own stylesheet, then the page's -->
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/intro-veil-collapse/feature.css">
+<link rel="stylesheet" href="../../features/keyed-alpha-video/feature.css">
+<link rel="stylesheet" href="../../features/grid-stacked-sticky-clip/feature.css">
+<link rel="stylesheet" href="../../features/hairline-letter-tile-grid/feature.css">
+<link rel="stylesheet" href="../../features/lowercase-nav-strip/feature.css">
+<link rel="stylesheet" href="../../features/index-code-rule-strip/feature.css">
+<link rel="stylesheet" href="../../features/crosshair-mark-field/feature.css">
+<link rel="stylesheet" href="../../features/scroll-direction-marquee/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <p class="js-off-note">The keyed clips, the pinned object, the plate and the band are ES modules and only run over
+    http: open this page through the library server to get them. What you see without them is the same layout,
+    type, copy and colour.</p>
+
+  <!-- 1. hero spread: headline and keyed object share one cell; the object is pinned a little above centre -->
+  <section class="spread paper hero" id="hero" aria-labelledby="hero-h">
+    <p class="mark-corner" aria-hidden="true">GZ</p>
+    <p class="corner-label">BERN, 2026</p>
+    <div class="hero-cell" data-gssc="cell">
+        <h1 class="display hero-h" data-gssc="copy"><span>MATTER</span><span>OVER MATTER</span><span>MATTER</span></h1>
+        <p class="lead" data-gssc="copy">How a keyed clip keeps its edge when it crosses the words it lands on. The matte
+          rides inside the frame, so the file survives every player that drops alpha.</p>
+      <div class="hero-side-label" data-gssc="copy" aria-hidden="true">keyed<br>motion</div>
+      <div class="hero-object" data-gssc="clip" data-keyed-clip
+           data-keyed-src="assets/bag.mp4" data-keyed-poster="assets/bag.png"
+           data-keyed-size="820x760" data-keyed-label="A foil clip pouch floating over the type, turning slowly"></div>
+      <p class="cue" data-gssc="cue">(scroll to the sheet)</p>
+    </div>
+  </section>
+
+  <!-- 2. three statement spreads on the same paper ground: heading, one paragraph, one row of codes -->
+  <section class="spread paper statements" id="statements">
+    <div class="statement">
+      <h2 class="display">THE EDGE</h2>
+      <p>A keyed clip is a printing problem: the object has to sit on top of live type with no box around it. The
+        answer is a matte that travels inside the same frame as the picture, so the cut is made once, in the shader.</p>
+      <p class="code-row" data-index-row><span>001 A</span><span>02DEC2026</span><span>BERN</span><span>2026</span></p>
+      <hr class="rule">
+    </div>
+    <div class="statement">
+      <h2 class="display accent">THE MATTE</h2>
+      <p>Every file in the sheet packs two images into one: the picture, then the same shape in flat white on black.
+        One multiply turns the second half into alpha, and a hairline of feather keeps a diagonal from stairing.</p>
+      <p class="code-row" data-index-row><span>013 F</span><span>KEYED</span><span>1 X 264</span><span>NO ALPHA</span></p>
+      <hr class="rule">
+    </div>
+    <div class="statement">
+      <h2 class="display">OUR SHEET</h2>
+      <p>We keep the set monochrome and let one acid ink mark the labels and the cue. Hairlines, crosshairs and index
+        codes do the rest of the framing; nothing here needs a frame of its own.</p>
+      <p class="code-row" data-index-row><span>038 C</span><span>PLATE 3X2</span><span>BERN</span><span>2026</span></p>
+    </div>
+  </section>
+
+  <!-- 3. library spread: the ground hard-cuts to near-black; the plate sits beside the copy, not under it -->
+  <section class="spread library" id="sheet" data-palette-boundary aria-labelledby="sheet-h">
+    <div class="sheet-paper">
+      <div class="card-frame">
+        <p class="card-code">001 A</p>
+        <span class="reg" aria-hidden="true"></span>
+        <div class="card" data-card>
+          <img class="card-art" alt="" aria-hidden="true">
+          <div class="card-clip" data-keyed-clip data-keyed-src="assets/letter-A.mp4"
+               data-keyed-poster="assets/letter-A.png" data-keyed-size="420x420"
+               data-keyed-label="A capital A set in a script face, written once"></div>
+        <span class="reg" aria-hidden="true"></span>
+        </div>
+      </div>
+      <p class="code-row second" data-index-row><span>02DEC2026</span><span>BERN</span><span>001 A</span></p>
+      <hr class="rule dashed">
+      <div class="two-col">
+        <p>A keyed glyph is set the way a plate is inked: the shape is cut first, then printed in one flat pass.
+          What reaches the cell is the letter, not the file, which is why one clip can read ink on paper and paper
+          on ink.</p>
+        <p>Tiles that hold a clip and tiles that hold type share the same hairline grid, the same crosshair in the
+          corner and the same label size, so the plate reads as one printed sheet rather than as a list of moving
+          parts.</p>
+      </div>
+    </div>
+    <div class="sheet-ink">
+      <div class="plate" id="plate"></div>
+      <h2 class="display accent" id="sheet-h">A-Z SHEET</h2>
+      <p class="sheet-copy">Take the set. Each glyph ships as one ordinary H.264 file carrying its own matte, so it can
+        be drawn over anything: a headline, a rule, a colour card.</p>
+      <p class="take"><a href="#sheet">take the set</a></p>
+    </div>
+  </section>
+
+  <!-- 4. the band: a repeated phrase between two hairlines, running at a constant speed -->
+  <section class="spread band" id="band" aria-label="Running band">
+    <div class="band-host" data-marquee-host></div>
+  </section>
+
+  <!-- 5. closing spread: two blocks of inverted display type, one credit line, one code row -->
+  <section class="spread ink closing" id="closing">
+    <div class="blocks">
+      <p class="block filled">SET</p>
+      <p class="block filled">ABOVE</p>
+      <p class="block filled indent">TYPE</p>
+      <p class="block outlined">GLAZE<br>STOCK</p>
+    </div>
+    <p class="credit">THE SHEET WAS SET BY GLAZESTOCK, A LIBRARY OF KEYED CLIPS FOR SCREEN AND PRINT.</p>
+    <p class="code-row footer" data-index-row><span>02DEC2026</span><span>BERN</span><span>2026</span></p>
+  </section>
+</body>
+<script type="module" src="site.js"></script>
+</html>

@@ -39,11 +39,29 @@ export const defaults = {
   "clear-band": 140,                  // px each top corner reserves at least; the measured band wins when larger
   "phone-hide": [],                   // block names dropped under the phone breakpoint (e.g. ["monogram"])
   "phone-breakpoint": 700,
-  "chrome-shape": "corner-blocks",    // | full-width-bar
+  "chrome-shape": "corner-blocks",    // | full-width-bar | pinned-panel (a small outlined box of section names)
+  "panel-labels": [],                 // [{label, id, href?}] - the panel's anchors, in reading order
+  "panel-corner": "top-left",         // | top-right
+  "panel-outline": true,
+  "outline-colour": "rgba(255,255,255,0.3)",
+  "outline-radius": 10,
+  "menu-orientation": "column",       // | row
+  "menu-label-size": 15,
+  "active-marker": "bullet-dot",      // | bracket | prefix-rule | none
+  "active-marker-size": 7,
+  "active-marker-colour": "#0be369",
+  "active-follows-scroll": true,
+  "active-section-ids": [],           // ids the marker walks, when the labels do not carry their own
+  "active-label-tone": "ink-step",    // | colour-shift | same
+  "label-links": "in-page-anchors",   // | page-routes | mixed
+  "panel-over-content": "slide-under",// | inset-below
+  "phone-panel-mode": "stay-pinned-shrunk", // | top-strip | hide
+  "inset-above": null, "inset-side": null,  // px; null = inset
   "bar-height": 72,                   // px; 80 at the desktop breakpoint
   "bar-wordmark": null,               // the mark at the bar's left edge (falls back to the wordmark's first line)
   "bar-links": [],                    // section labels: strings, or {label, href}
-  "bar-nav-align": "far-end",         // | centred | after-wordmark
+  "bar-wordmark-face": "display",     // | micro - the mark in the labels' uppercase micro voice
+  "bar-nav-align": null,              // far-end | centred | after-wordmark; null = centred when there is a corner statement, else far-end
   "menu-label-case": "sentence-case", // | uppercase | lowercase
   "menu-collapse-below": 700,         // px under which the menu row is dropped
   "corner-statement": "",             // a short statement at the far end (a year range, a status line)
@@ -73,27 +91,28 @@ export async function mount(root, knobs = {}) {
   const listen = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); off.push(() => t.removeEventListener(ev, fn, o)); };
   let ro = null;
 
-  return k["chrome-shape"] === "full-width-bar" ? bar() : corners();
+  return k["chrome-shape"] === "full-width-bar" ? bar() : k["chrome-shape"] === "pinned-panel" ? panelShape() : corners();
 
   // ------------------------------------------------------------------------------------------- the bar
   function bar() {
     const el = document.createElement("header");
     el.className = "pinned-corner-chrome-bar";
-    const h = { state: "full-width-bar", bar: el, mark: null, nav: null, locale: null };
+    el.dataset.chrome = "1";                                  // other features (a trail, a slide-over) measure the chrome by this hook
+    const h = { state: "full-width-bar", bar: el, wrap: el, mark: null, nav: null, locale: null };
     let mq = null;
 
     function build() {
       const word = k["bar-wordmark"] ?? lines(k.wordmark)[0] ?? "";
       const links = (k["bar-links"] || []).map(l => typeof l === "string" ? { label: l, href: "#" } : l);
       const codes = k["locale-codes"] || [];
-      el.dataset.align = k["bar-nav-align"];
+      el.dataset.align = k["bar-nav-align"] || (k["corner-statement"] ? "centred" : "far-end");
       el.dataset.fill = k["bar-fill"];
       el.dataset.case = k["menu-label-case"];
       el.dataset.tone = k["bar-link-tone"];
       el.dataset.localeMark = k["current-locale-mark"];
       el.dataset.invert = k["bar-invert"];
       el.innerHTML = `
-        <a class="pinned-corner-chrome-bar-mark" href="#top" aria-label="${esc(word)}">${esc(word)}${k["trademark-mark"] ? '<sup aria-hidden="true">&reg;</sup>' : ""}</a>
+        <a class="pinned-corner-chrome-bar-mark${k["bar-wordmark-face"] === "micro" ? " pinned-corner-chrome-bar-mark-micro" : ""}" href="#top" aria-label="${esc(word)}">${esc(word)}${k["trademark-mark"] ? '<sup aria-hidden="true">&trade;</sup>' : ""}</a>
         <nav class="pinned-corner-chrome-bar-nav" aria-label="Sections">${links.map(l =>
           `<a class="pinned-corner-chrome-bar-link" href="${esc(l.href || "#")}">${esc(l.label)}</a>`).join("")}</nav>
         <div class="pinned-corner-chrome-bar-end">
@@ -132,7 +151,7 @@ export async function mount(root, knobs = {}) {
     function onMq() { el.classList.toggle("is-collapsed", mq.matches); measure(); }
     function measure() {
       const hgt = Math.round(el.getBoundingClientRect().height);
-      if (k["measured-bar-height"]) { html.style.setProperty("--chrome-bar-height", hgt + "px"); html.style.scrollPaddingTop = hgt + "px"; }
+      if (k["measured-bar-height"]) { html.style.setProperty("--chrome-bar-height", hgt + "px"); html.style.setProperty("--chrome-measured", hgt + "px"); html.style.scrollPaddingTop = hgt + "px"; }
       document.body.style.paddingTop = k["bar-over-content"] === "inset-below" ? hgt + "px" : "";
       html.style.setProperty("--chrome-top-band", hgt + "px");
     }
@@ -146,17 +165,66 @@ export async function mount(root, knobs = {}) {
       setLocale(i) { k["locale-active"] = i; markLocale(); },
       destroy() {
         ro?.disconnect(); mq?.removeEventListener("change", onMq); el.remove();
-        html.style.removeProperty("--chrome-bar-height"); html.style.removeProperty("--chrome-top-band");
+        html.style.removeProperty("--chrome-bar-height"); html.style.removeProperty("--chrome-measured"); html.style.removeProperty("--chrome-top-band");
         html.style.scrollPaddingTop = ""; document.body.style.paddingTop = "";
         if (window.jevChrome === h) window.jevChrome = null;
       },
     });
   }
 
+  // ------------------------------------------------------------------------------- the pinned panel
+  // One small outlined box of the document's own section names; a marker shows where the reader is. Written from
+  // the fixed menu panel read in workspace/probe/thibaut/ (study only: none of its labels or markup).
+  function panelShape() {
+    const wrap = document.createElement("div");
+    wrap.className = "pinned-corner-chrome"; wrap.dataset.chrome = "1";
+    const panel = document.createElement("nav"); panel.setAttribute("aria-label", "Sections");
+    wrap.append(panel); document.body.append(wrap);
+    let items = [];
+    function build() {
+      panel.className = ["", k["panel-outline"] ? "" : "-bare", k["menu-orientation"] === "row" ? "-row" : "", "-" + k["phone-panel-mode"]]
+        .filter((x, i) => !i || x).map(x => "pinned-corner-chrome-panel" + x).join(" ");
+      Object.assign(panel.dataset, { corner: k["panel-corner"], case: k["menu-label-case"], marker: k["active-marker"], tone: k["active-label-tone"] });
+      const px = { "--label-size": k["menu-label-size"], "--marker-size": k["active-marker-size"], "--outline-radius": k["outline-radius"],
+        "--inset-above": k["inset-above"] ?? k.inset, "--inset-side": k["inset-side"] ?? k.inset, "--hit-area": k["hit-area"] };
+      for (const v in px) panel.style.setProperty(v, px[v] + "px");
+      panel.style.setProperty("--marker-colour", k["active-marker-colour"]);
+      panel.style.setProperty("--outline-colour", k["outline-colour"]);
+      panel.innerHTML = (k["panel-labels"] || []).map((l, i) => {
+        const id = l.id ?? (k["active-section-ids"] || [])[i] ?? "";
+        const href = k["label-links"] === "page-routes" ? (l.href ?? "/" + (l.id || l.label)) : (k["label-links"] === "mixed" && l.href) || "#" + id;
+        return `<a class="pinned-corner-chrome-panel-item" href="${esc(href)}" data-id="${esc(id)}">${esc(l.label)}</a>`;
+      }).join("");
+      items = [...panel.children];
+      document.body.style.paddingTop = k["panel-over-content"] === "inset-below" ? Math.round(panel.getBoundingClientRect().bottom + 12) + "px" : "";
+      mark();
+    }
+    function mark() {
+      let on = 0;
+      if (k["active-follows-scroll"]) {
+        items.forEach((a, i) => {
+          const t = a.dataset.id && document.getElementById(a.dataset.id);
+          if (t && t.getBoundingClientRect().top <= innerHeight * 0.34) on = i;
+        });
+        if (scrollY > 0 && innerHeight + scrollY >= html.scrollHeight - 2) on = items.length - 1;   // the last section may be short
+      }
+      items.forEach((a, i) => { a.dataset.active = String(i === on); i === on ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current"); });
+    }
+    listen(window, "scroll", mark, { passive: true });
+    listen(window, "resize", mark);
+    build();
+    return {
+      state: "pinned-panel", panel, wrap, get items() { return items; },
+      update(next) { Object.assign(k, next); build(); },
+      destroy() { off.forEach(f => f()); wrap.remove(); document.body.style.paddingTop = ""; },
+    };
+  }
+
   // ------------------------------------------------------------------------------------- the corners
   function corners() {
     const wrap = document.createElement("div");
     wrap.className = "pinned-corner-chrome";
+    wrap.dataset.chrome = "1";
     const els = {};
     let unpinTop = null;
 
@@ -173,7 +241,7 @@ export async function mount(root, knobs = {}) {
       for (const b of k.blocks || []) {
         if (b === "wordmark") {
           const ls = lines(k.wordmark).slice(0, Math.max(1, k["wordmark-lines"]));
-          const el = mk("wordmark", b, ls.map((l, i) => `<span class="l${i}">${esc(l)}${k["trademark-mark"] && i === ls.length - 1 ? '<sup aria-hidden="true">&reg;</sup>' : ""}</span>`).join(""));
+          const el = mk("wordmark", b, ls.map((l, i) => `<span class="l${i}">${esc(l)}${k["trademark-mark"] && i === ls.length - 1 ? '<sup aria-hidden="true">&trade;</sup>' : ""}</span>`).join(""));
           el.setAttribute("role", "img"); el.setAttribute("aria-label", ls.join(" "));
           el.dataset.tone = k["wordmark-tone"];
           els.wordmark = el;
