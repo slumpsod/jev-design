@@ -157,6 +157,15 @@ export async function cutouts({ ids = [], n = ids.length || 6, tags = [], seed =
   return pool.slice(0, n).map(c => ({ ...c, src: asset(c.file) }));
 }
 
+// Our own silent loops (library/assets/clips, made by tools/render_clips.py from the CC0 models): plain mp4s, stacked
+// colour-over-matte, a chroma field, a webm with real alpha. -> { id, mp4 | webm, poster, w, h, seconds, layout }
+let _clips;
+export async function clips({ ids = [], tags = [] } = {}) {
+  _clips ??= await (await fetch(new URL("../assets/clips/manifest.json", import.meta.url))).json().catch(() => []);
+  const url = c => ({ ...c, ...(c.mp4 && { mp4: asset(c.mp4) }), ...(c.webm && { webm: asset(c.webm) }), poster: asset(c.poster) });
+  return (ids.length ? ids.map(i => _clips.find(c => c.id === i)).filter(Boolean) : _clips.filter(c => !tags.length || c.tags.some(t => tags.includes(t)))).map(url);
+}
+
 // Type pairings that read as premium. Fontshare (free for commercial use, loaded from their CDN) and Google Fonts.
 // fonts("editorial") adds the <link> and returns { display, body } font-family strings.
 // one request per Fontshare family: a combined ?f[]=a&f[]=b answers with the first family only, or not, by its cache

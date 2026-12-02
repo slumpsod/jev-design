@@ -90,10 +90,9 @@ knobs:
     effect: how many keyed objects the page carries and which ones
   - name: matte-layout
     type: enum
-    options: [color-top-matte-bottom, color-left-matte-right, color-right-matte-left, alpha-track-native]
-    default: color-top-matte-bottom
-    effect: where each half of the frame sits; native is the escape hatch for a file that
-      really does carry an alpha track, and it skips the keying pass entirely
+    options: ["color-top-matte-bottom", "color-bottom-matte-top", "color-left-matte-right", "color-right-matte-left", "alpha-track-native"]
+    default: "color-top-matte-bottom"
+    effect: "where each half of the frame sits; a host can override with data-keyed-layout"
   - name: compositor
     type: enum
     options: [webgl, canvas-2d, native-alpha]
@@ -174,7 +173,7 @@ knobs:
   - name: autoplay
     type: bool
     default: true
-    effect: start on load; off turns the clip into a click or hover control
+    effect: "off plays a clip only while it is hovered or focused, resting on a keyed frame"
   - name: loop
     type: bool
     default: true
@@ -232,10 +231,6 @@ knobs:
     default: 0.5
     range: [0, 1]
     effect: how far the key's colour is desaturated off the object's own edges
-  - name: codec-cuts
-    type: string
-    default: "webm for the page, mp4 for iOS Safari"
-    effect: which file a browser that mishandles webm alpha is given
   - name: preload-strategy
     type: enum
     options: [fetch-high-priority, video-tag, none]
@@ -243,19 +238,25 @@ knobs:
     effect: whether the bytes are already in the cache when the component mounts
   - name: first-frame-bridge
     type: enum
-    options: [poster-and-spinner, poster-only, none]
-    default: poster-and-spinner
-    effect: what fills the slot while the first frame decodes
-  - name: ready-signal
-    type: enum
-    options: [custom-event-plus-flag, promise, none]
-    default: custom-event-plus-flag
-    effect: how the page learns the clip is live, so other reveals arm from it
-  - name: over-live-webgl
-    type: bool
-    default: false
-    effect: composite the keyed canvas in the same buffer as a live hero scene, so the
-      moving picture floats over a scene that is still painting
+    options: ["poster-and-spinner", "poster-only", "none"]
+    default: "poster-only"
+    effect: "what fills the slot while the first frame decodes"
+  - name: choke
+    type: number
+    default: 0
+    range: [-8, 8]
+    unit: px
+    effect: "pulls the silhouette in (positive) or out, to bury a fringe"
+  - name: playback-rate
+    type: number
+    default: 1
+    range: [0.25, 2]
+    unit: x
+    effect: "slower reads heavier"
+  - name: tint-light
+    type: color
+    default: "#ffffff"
+    effect: "the light end of the duotone"
 cost: heavy
 needs: []
 fallbacks:
@@ -284,4 +285,4 @@ notes:
     ours (guess); the stacked-matte format above was never seen on this site."
 seen_in: [wixtransparent, rolfjensen]
 related: [footer-loop-video, scroll-visibility-render-gate, low-power-capability-gate, grid-stacked-sticky-clip, hairline-letter-tile-grid, blob-reveal]
-status: described
+status: demo

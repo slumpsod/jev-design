@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>footer-loop-video: Cast Court, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --bone: #efe4d2; --dim: rgba(239,228,210,.66); --rust: #ff7442; --in: clamp(18px, 2.6vw, 48px); --bleed: #17110e; }
+html { background: var(--ground, #17110e); height: auto; }
+body { height: auto; background: var(--ground, #17110e); color: var(--bone); font: 400 clamp(16px, 1.15vw, 19px)/1.45 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; transition: background .6s; }
+a { color: inherit; text-decoration: none; }
+header { min-height: 100svh; padding: var(--in); display: grid; grid-template-rows: auto 1fr auto; }
+.bar { display: flex; justify-content: space-between; gap: 20px; } .bar span:last-child { color: var(--dim); }
+h1 { font: 400 clamp(60px, 12.4vw, 244px)/.86 var(--font-display); letter-spacing: -.035em; margin: 0; align-self: center; max-width: 9ch; }
+h1 em { color: var(--rust); }
+.lead { display: grid; grid-template-columns: repeat(12, 1fr); } .lead p { grid-column: 8 / 13; margin: 0; color: var(--dim); max-width: 44ch; }
+.index { padding: 12vh var(--in) 18vh; } .index h2 { font: 400 clamp(34px, 4.6vw, 88px)/1 var(--font-display); letter-spacing: -.025em; margin: 0 0 6vh; }
+.index a { display: grid; grid-template-columns: 2fr 1fr auto; gap: 24px; align-items: baseline; padding: 14px 0; border-top: 1px solid rgba(239,228,210,.2); transition: padding .4s cubic-bezier(.2,.8,.2,1), color .3s; }
+.index a b { font: 400 clamp(24px, 2.7vw, 50px)/1.1 var(--font-display); } .index a span { color: var(--dim); } .index a:hover { padding-left: 24px; color: var(--rust); }
+.close { position: relative; min-height: 100svh; display: grid; }
+.footer-loop-video-lockup { display: grid; grid-template-rows: 1fr auto; padding: var(--in); pointer-events: none; } .footer-loop-video-lockup > * { pointer-events: auto; }
+.mark { align-self: end; font: 400 clamp(70px, 19vw, 380px)/.74 var(--font-display); letter-spacing: -.045em; margin: 0 0 4vh -.04em; pointer-events: none; }
+.cols { display: flex; gap: clamp(24px, 5vw, 90px); flex-wrap: wrap; padding-right: 70px; align-items: end; } .cols nav { display: grid; gap: 4px; } .cols a { padding: 4px 0; transition: color .25s; } .cols a:hover { color: var(--rust); } .cols small { font-size: 13px; color: var(--dim); max-width: 34ch; }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 4px; }
+@media (max-width: 700px) { .lead p { grid-column: 1 / -1; } .index a { grid-template-columns: 1fr auto; } .index a span:nth-child(2) { display: none; } .cols small { margin: 0; text-align: left; } .mark { font-size: 25vw; } h1 { font-size: 19vw; } }
+</style>
+</head>
+<body>
+<header><div class="bar"><span>Cast Court</span><span>Plaster, from life and from marble</span></div>
+  <h1>Everything here is a <em>copy.</em></h1>
+  <div class="lead"><p>The court keeps moulds of nine hundred sculptures, so that anyone can stand next to one at four in the afternoon on a weekday. Scroll to the end to meet the oldest.</p></div></header>
+<section class="index"><h2>On the floor</h2>
+  <a href="#end"><b>Head of a young man</b><span>Marble, recast in plaster</span><span>Bay 1</span></a><a href="#end"><b>Horse, left half</b><span>Bronze, two pieces</span><span>Bay 2</span></a><a href="#end"><b>The sleeping cat</b><span>Concrete</span><span>Bay 4</span></a><a href="#end"><b>Forearm, lifting</b><span>Plaster from life</span><span>Bay 7</span></a><a href="#end"><b>Unknown drapery</b><span>Fragment</span><span>Store</span></a></section>
+<section class="close" id="end"><div class="footer-loop-video-lockup"><p class="mark">Court</p>
+  <div class="cols"><nav aria-label="Visit"><a href="#end">Visit</a><a href="#end">Opening hours</a></nav><nav aria-label="Work"><a href="#end">Draw here</a><a href="#end">Order a cast</a></nav><small>Film rendered from the CC0 marble bust by Poly Haven. The ground under it is sampled from the film's own edge.</small></div></div></section>
+<script type="module">
+import { knobs, fonts, ready, asset } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const CUTS = { "source-desktop": asset("clips/bust_turn.mp4"), "source-mobile": asset("clips/bust_turn_portrait.mp4"), poster: { desktop: asset("clips/bust_turn_poster.webp"), mobile: asset("clips/bust_turn_portrait_poster.webp") } };
+const K = knobs("Footer loop video", {
+  "placement": { value: "full-bleed-last-section", options: ["full-bleed-last-section", "band-above-footer-rules", "inset-card"] },
+  "height": { value: 100, min: 30, max: 100, step: 1, unit: "%" }, "fit": { value: "cover", options: ["cover", "contain", "none"] }, "position": { value: "60% 50%" },
+  "loop-mode": { value: "infinite", options: ["infinite", "once-then-hold", "hover-only", "click-plays", "poster-only"] },
+  "autoplay": { value: true }, "playback-rate": { value: 1, min: 0.25, max: 2, step: 0.05, unit: "x" },
+  "in-point": { value: 0, min: 0, max: 7, step: 0.1, unit: "s" }, "out-point": { value: 0, min: 0, max: 8, step: 0.1, unit: "s" }, "end-fade": { value: 0, min: 0, max: 1, step: 0.05, unit: "s" },
+  "bleed-colour": { value: "auto" }, "bleed-edge": { value: 22, min: 0, max: 60, step: 1, unit: "%" }, "dim": { value: 0, min: 0, max: 0.9, step: 0.01 },
+  "overlay-lockup": { value: "real-text", options: ["real-text", "none"] },
+  "duotone-filter": { value: false }, "duotone-dark": { value: "#14110f", type: "color" }, "duotone-light": { value: "#ff7442", type: "color" },
+  "pause-offscreen": { value: true }, "preload": { value: "metadata", options: ["none", "metadata", "auto"] }, "play-once-per-visit": { value: false }, "control": { value: true },
+  "poster-breathe": { value: false }, "poster-breathe-seconds": { value: 18, min: 6, max: 60, step: 1, unit: "s" },
+}, (v) => loop.update(v));
+const end = document.getElementById("end");
+end.addEventListener("bleed-colour", e => document.documentElement.style.setProperty("--ground", e.detail.colour));
+const loop = await mount(end, { ...CUTS, ...K.values, captions: "A marble bust turning slowly in warm light" });
+window.demo = loop;
+ready();
+</script>
+</body>
+</html>
