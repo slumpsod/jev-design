@@ -1,0 +1,60 @@
+/* library/features/mono-nav-dot-strip/feature.css */
+.jevn-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10002;
+  display: flex; align-items: center; gap: 1.25rem;
+  padding: max(1.25rem, var(--safe-top, 0px)) max(1.25rem, var(--safe-right, 0px)) 0.6rem max(1.25rem, var(--safe-left, 0px));
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--jevn-size, 13px); font-weight: 300;
+  letter-spacing: var(--jevn-tracking, .08em);
+  text-transform: uppercase;
+  color: var(--jevn-ink, #DCDEDD);
+  opacity: var(--nav-dim, 1);
+  transition: opacity var(--jevn-dim-dur, .85s) cubic-bezier(.16,1,.3,1);
+  pointer-events: auto;
+}
+.jevn-item {
+  display: inline-flex; align-items: center; gap: var(--jevn-dot-gap, 8px);
+  min-height: 44px; text-decoration: none; color: inherit;
+  opacity: var(--nav-dim, 1);
+  transform: translateY(0);
+  transition: opacity var(--jevn-dim-dur, .85s) cubic-bezier(.16,1,.3,1),
+              transform var(--jevn-dim-dur, .85s) cubic-bezier(.16,1,.3,1);
+}
+.jevn-word { display: inline-block; }
+.jevn-dot {
+  width: var(--jevn-dot, 8px); height: var(--jevn-dot, 8px); flex: 0 0 auto;
+  border-radius: 50%; background: var(--jevn-dot-ink, #E8E8E8);
+  opacity: var(--jevn-dot-rest, .95);
+  transition: opacity var(--jevn-dim-dur, .85s) cubic-bezier(.16,1,.3,1);
+}
+/* the current page is a brighter dot, never a bolder word */
+.jevn-dot-active { opacity: 1; }
+.jevn-bar.jevn-dot-filled .jevn-dot-active { box-shadow: 0 0 0 1px var(--jevn-dot-ink, #E8E8E8); }
+.jevn-bar.jevn-underline .jevn-word { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.jevn-bar.jevn-weight .jevn-word { font-weight: 500; }
+.jevn-bar.jevn-lower { text-transform: none; }
+.jevn-bar.jevn-nocase { text-transform: none; }
+.jevn-statement {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  margin: 0; white-space: nowrap; pointer-events: none;
+  opacity: var(--nav-dim, 1);
+  transition: opacity var(--jevn-dim-dur, .85s) cubic-bezier(.16,1,.3,1);
+}
+.jevn-end { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; color: inherit; text-decoration: none; }
+.jevn-arrow {
+  /* the arrow is drawn, not typed: no font on the page has to carry the glyph */
+  width: 0; height: 0; display: inline-block;
+  border: 4.5px solid transparent; border-left: 5px solid currentColor;
+  transform: translateX(0);
+  transition: transform var(--jevn-arrow-dur, .45s) cubic-bezier(.16,1,.3,1), opacity var(--jevn-arrow-dur, .45s) linear;
+  opacity: .8;
+}
+.jevn-end:focus-visible .jevn-arrow { transform: translateX(4px); opacity: 1; }
+.jevn-item:focus-visible, .jevn-end:focus-visible { outline: 1px solid var(--jevn-ink, #DCDEDD); outline-offset: 3px; }
+@media (max-width: 63.99em) { .jevn-statement:not(.jevn-st-always) { display: none; } }
+@media (max-width: 47.99em) { .jevn-statement.jevn-st-mid { display: none; } }
+@media (min-width: 48em) { .jevn-item, .jevn-end { font-size: var(--jevn-size-md, 14px); } }
+@media (min-width: 64em) { .jevn-item, .jevn-end { font-size: var(--jevn-size-lg, 15px); } }
+@media (prefers-reduced-motion: reduce) {
+  .jevn-instant .jevn-item, .jevn-instant .jevn-statement, .jevn-instant .jevn-dot { transition-duration: 1ms; transform: none; }
+}

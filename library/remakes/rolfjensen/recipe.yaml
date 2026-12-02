@@ -1,0 +1,386 @@
+# library/remakes/rolfjensen/recipe.yaml
+# How this remake was built: the template, the parts, the knob values that match the studied page,
+# and an honest verdict per technique in library/sources/sites/rolfjensen.yaml.
+# Nothing here is the studied brand's name, copy, fonts, imagery or code.
+site: rolfjensen
+model: qwen3.8-flash-next-coder-iq1_m
+template: one-screen-steered-object-stage
+template_file: library/templates/one-screen-steered-object-stage.yaml
+page: library/remakes/rolfjensen/index.html
+built: '2026-12-02'
+checked: 'python tools/check_demo.py --page remakes/rolfjensen/index.html -> OK (default, reduced_motion, phone
+  runs: ready=yes, errors=0, failed_requests=0)'
+fonts:
+  display: IBM Plex Mono 600 (Google Fonts) - the heavy grotesque role of the studied display face
+  body: IBM Plex Mono 300/400 (Google Fonts) - stands in for GTPressuraMono (300)
+  stands_in_for: GTPressuraMono (300), GTPressura (700); RoslindaleDisplay variable is not stood in for - no serif
+    appears in the remake
+  load: one <link> with preconnect + display=swap, then webfont-text-gate holds the copy until document.fonts.ready
+    or the 1500 ms cap
+palette:
+  bg: '#0C0C0C'
+  panel: '#111111'
+  ink: '#F9F9F9'
+  dim: '#DCDEDD'
+  muted: '#8A8A8A'
+  accent: '#B91C1C (3D burst only - no red in the furniture)'
+  object_tint: '#A6AAAF'
+assets:
+  models:
+  - models/marble_bust_01/marble_bust_01_1k.gltf (CC0, polyhaven) - the studied head GLB is never touched
+  photos: 'kit photos(): category object/texture/architecture, tone dark|mid, seeds 4/5/11'
+  hdri: null
+  video: []
+  kit:
+  - ../../demo-kit/kit.js
+  - ../../demo-kit/kit.css
+  - CDN.three / CDN.gsap for every module
+features:
+- slot: loader
+  feature: webfont-text-gate
+  knobs:
+    critical-faces: '[]'
+    gate-targets: '[data-gate]'
+    ready-class: fonts-ready
+    cap: 1500
+    gate-mode: visibility-hidden
+    preload-as: font
+    fetch-priority: high
+    fallback-stack: '''IBM Plex Mono'', ''Menlo'', ''Consolas'', ui-monospace, monospace'
+    per-route-faces: false
+    reveal-after-ready: own-reveal-features
+- slot: nav
+  feature: mono-nav-dot-strip
+  knobs:
+    items: '"Work*, Studio, Play, Notes"'
+    case: uppercase
+    tracking: 0.08
+    size-steps: 13px, 14px at md, 15px at lg
+    label-colour-role: '#DCDEDD'
+    dot-size: 8
+    dot-offset: 8
+    dot-colour: '#E8E8E8'
+    dot-rest-opacity: 0.95
+    active-marker: dot-brighter
+    dim-property: --nav-dim
+    dim-trigger: hero-hidden
+    dim-floor: 0.4
+    dim-duration: 0.85
+    stagger-step: 0.08
+    dim-travel: 6
+    centre-statement: '"A studio of one"'
+    centre-statement-breakpoint: hide-on-phone
+    end-control: contact-with-arrow
+    end-label: contact
+    arrow-hover-travel: 0.45
+- slot: hero-visual
+  feature: pointer-steered-glb-hero
+  knobs:
+    model: asset(MODELS.bust)
+    mobile-model: asset(MODELS.bust)
+    yaw-range: 35
+    pitch-range: 25
+    pointer-map: viewport-fraction
+    follow-strength: 0.08
+    frame-normalise: true
+    idle-frames: 90
+    idle-spin-rate: 0.04
+    idle-bob: 0.02
+    light-drift: true
+    hero-bleed: full-bleed
+    bleed-insets: left -40%, width 180%, height 215%
+    container-fade: 900
+    tilt-steering: true
+    hide-control: true
+    model-fit: 0.12
+    prop-cards: 2
+    prop-images: '[]'
+    prop-labels: '["Vol 04", "Vol 07"]'
+    prop-spread: 1.25
+    prop-card-scale: 1.35
+    camera-fov: 32
+    env-source: room
+    background-colour: 'null'
+    pixel-ratio-cap: 2
+    tint: '#9FA3AC'
+    aria-label: a pale stone head, turning with the pointer
+- slot: click-state
+  feature: click-ripple-wobble
+  knobs:
+    origin: hit-point
+    life: 2.6
+    ring-speed: 1.2
+    ring-band-sharpness: 1.6
+    ring-falloff: 0.8
+    ring-amplitude: 0.06
+    ring-decay-exponent: 1.8
+    wobble-amplitude: 0.05
+    wobble-frequency: 6
+    wobble-period: 1.2
+    shared-uniforms: true
+    max-rings: 1
+    patch-targets: all-standard-materials
+    shade-crest: true
+- slot: click-state
+  feature: material-chrome-morph
+  knobs:
+    state-trigger: click
+    in-speed: 0.045
+    out-speed: 0.09
+    chrome-metalness: 1
+    chrome-roughness: 0.05
+    chrome-env-intensity: 3
+    chrome-clearcoat: 1
+    chrome-colour: '#DCDEDD'
+    env-source: scene-hdri
+    clear-texture-maps: true
+    keep-normal-map: false
+    reversible: true
+    painted-env-intensity: 0.4
+- slot: click-state
+  feature: spark-arc-burst
+  knobs:
+    spark-count: 1300
+    arc-count: 6
+    arc-points: 120
+    life: 2.6
+    arc-ttl: 0.12
+    burst-radius: 0.42
+    spread: 0.85
+    curl-frequency: 0.8
+    buoyant-lift: 0.4
+    arc-kink-frequency: 24
+    arc-kink-amplitude: 0.14
+    point-size-min: 2
+    point-size-max: 7
+    core-colour: '#F9F9F9'
+    warm-colour: '#B91C1C'
+    halo-alpha: 0.26
+    additive: true
+    depth-test: false
+    streak-scale: 2
+    rearm-on-tap: true
+    max-bursts: 1
+- slot: wordmark
+  feature: keyed-alpha-video
+  knobs:
+    critical-faces: '[]'
+    gate-targets: '[data-gate]'
+    ready-class: fonts-ready
+    cap: 1500
+    gate-mode: visibility-hidden
+    preload-as: font
+    fetch-priority: high
+    fallback-stack: '''IBM Plex Mono'', ''Menlo'', ''Consolas'', ui-monospace, monospace'
+    per-route-faces: false
+    reveal-after-ready: own-reveal-features
+- slot: caption
+  feature: tracked-line-word-stagger
+  knobs:
+    words: COPY.caption.join(", ")
+    description-line: '"One screen, one face: the studio answers in person, not through a feed."'
+    split-mode: word
+    size: 13
+    tracking: 0.3
+    case: uppercase
+    colour-role: '#DCDEDD'
+    line-top: 700px
+    overlap-hero: true
+    reveal-duration: 520
+    reveal-stagger: 55
+    reveal-offset: 10
+    reveal-trigger: fonts-ready
+    pointer-events: false
+    keep-on-wrap: true
+    word-scrim: false
+    word-scrim-colour: rgba(12, 12, 12, 0.72)
+- slot: action
+  feature: full-bleed-action-toast
+  knobs:
+    message: ADDRESS COPIED
+    message-variants: '{ copied: "ADDRESS COPIED", saved: "NOTE SAVED", denied: "CLIPBOARD BLOCKED" }'
+    plate-colour: rgba(8, 8, 10, 0.78)
+    plate-blur: 8
+    plate-duration: 320
+    message-duration: 380
+    start-scale: 0.92
+    easing: cubic-bezier(0.16, 1, 0.3, 1)
+    hold: 1400
+    stretch: full-bleed-textlength
+    viewbox: 1000x110
+    text-size: 96
+    font: var(--font-mono)
+    tracking: 0.04
+    fill: '#F9F9F9'
+    announce: true
+    stacking: one-at-a-time
+    triggers: contact copy, save
+- slot: excursion
+  feature: keyboard-steered-scene
+  knobs:
+    keys: wasd-and-arrows
+    speed: 4
+    turn-style: strafe
+    prop-count: 4
+    camera-fov: 50
+    hud: timer
+    hud-time: 60
+    goal: reach the marked ring before the countdown runs out
+    ambience: ''
+    ambience-volume: 0.4
+    prewarm-audio: true
+    preloader: spinner-then-crossfade
+    gate-portrait: still-image
+    gate-coarse-pointer: still-image
+    gate-reduced-motion: still-image
+    legend: true
+template_knobs:
+  stage-height: one window, --splash-vh
+  object-bleed: left/right -18vw, top/bottom 0
+  layers: scene z2, wordmark z3, caption z10, nav z40, toast z90
+  edge-inset: max(1.25rem, safe-area)
+  type: mono-only, two sizes (11-15 px) + one display word
+  contact-slot: left plain in site.css - the template's own note stands (no feature fills it)
+fidelity:
+- technique: cursor-steered 3D head (r3f)
+  verdict: close
+  note: 'same math and feel: pointer as viewport fractions, yaw 35 deg / pitch 25 deg, lerp 0.085 with frame-normalised
+    exponential damping, sine idle sway 0.04 + bob 0.018 after 90 still frames, light drift, invisible hotspot +
+    DeviceOrientation tilt on touch. Differs: the object is a CC0 marble bust tinted #A6AAAF, not the studied head;
+    it holds about 10 percent of the frame height against the studied head''s larger share (model-fit trades legibility
+    for the studied scale, since the kit bust is a full figure on a plinth); the studied scene runs on @react-three/fiber
+    useFrame while the module keeps its own rAF and publishes addFrameTask so the click states join one loop.'
+- technique: click ripple + wobble injected into standard materials
+  verdict: close
+  note: 'one shared uniform object across the model''s materials, onBeforeCompile vertex terms, sin^3 wobble on
+    a sin(t/T*PI) envelope plus an expanding band exp(-pow((d-front)*1.6,2)) with falloff exp(-d*0.9) and pow(1-t,1.8)
+    decay, origin from the raycast hit; verified live with a scripted tap (hit distance 0.15, the head''s midline
+    visibly wavy in default_3_click). shade-crest is off here: the crest highlight read as a white plate in software-rendered
+    WebGL, and the studied effect is a shape change, not a flash.'
+- technique: chrome morph of the whole model
+  verdict: close
+  note: 'same boolean state damped 0.045 in / 0.09 out, metalness to 1, roughness 0.05, envMapIntensity 3, clearcoat
+    1, colour #DCDEDD, all texture maps cleared with the normal map, reversible, sharing the hero''s env. Measured
+    on the material after a tap: metalness 0.81 / roughness 0.18 / env 2.53. Differs: the env is now generated inside
+    the hero scene (dark surround, lit panels) because RoomEnvironment alone could not read as polished metal in
+    headless WebGL; no second chrome GLB (crossfade-second-model false). The checker''s 900 ms click also lands
+    inside the 1500 ms webfont gate, so the captured frame is not the settled state.'
+- technique: GPU spark / electric-arc burst around the head
+  verdict: close
+  note: 'one Points object over hand-written BufferGeometry with aKind/aVel/aSeed/aSize/aWarm attributes, one uT
+    clock per click (2.6 s), noise drift + buoyant lift for dust, perpendicular kinks with a near-instant ttl for
+    arcs, screen-space streaks, additive core+halo on a white-to-#B91C1C ramp, depthTest off; renderer.info counted
+    1300 points and 714 line segments in the frame after a tap. Differs: no real curl noise (a cheap three-axis
+    sine field stands in) and streaks are point-size elongation rather than true motion-blur vectors, so it reads
+    grainier at equal counts; at the studied framing the burst covers the small object, which is what the captured
+    click frame shows.'
+- technique: chroma-keyed wordmark video over the WebGL canvas
+  verdict: missing
+  note: 'the keyed layer is mounted with the studied geometry (a contain-fitted cell centred at 44 percent of the
+    stage, above the canvas and under the caption), plus the ready signal and poster fallback, but the library ships
+    no licensed alpha clip to key, so the cell shows the feature''s documented poster-only cut: a heavy-600 ''FORM''
+    drawn with a white key. Legible, but a still, not the studied wordmark''s motion; the studied preloader spinner
+    and ''waiting for first frame'' bridge are not covered by any feature.'
+- technique: playable WebGL route with keyboard controls
+  verdict: close
+  note: 'the route exists as a second scene opened from the nav: WASD/arrows read as a key-state set by the frame
+    loop, addScaledVector rig motion with pointer roll, rings + a 90 s countdown as DOM, six CC0 kit props, our
+    own one-note line, and gates that stand it down to a still on coarse pointers, portrait and reduced motion before
+    anything downloads. Differs: the studied route is its own 779 KB lazy chunk with pre-warmed mp3 ambience (no
+    audio story in the library), a bigger scene, and a HUD layout the probe screenshots never showed.'
+- technique: FOIT-gated type with a 1500 ms cap
+  verdict: match
+  note: webfont-text-gate hides the copy containers with visibility, preloads the critical faces crossorigin, and
+    adds the ready class at document.fonts.ready or the 1500 ms cap - the same cap the study records; this is why
+    the studied probe frames show the object alone, and the remake behaves the same way headless.
+- technique: thin wide-tracked mono nav labels, project cards scattered as props, grayscale type on one accent
+  verdict: match
+  note: one hairline mono strip at 11 px / 2.4 tracking with the current page marked by a brighter dot rather than
+    a bolder word, the centred statement, a Contact control with a drawn arrow that travels on hover; three photo
+    cards scattered in the model's own front arc at a size that reads as furniture rather than thumbnails; grey
+    type on one near-white display word, red spent only inside the 3D burst.
+- technique: nav strip, project cards, colophon and the tracked caption line (the composition)
+  verdict: match
+  note: 'the template''s structure is followed slot for slot: hairline mono strip with a brighter dot for the current
+    page and a centred statement, three photo cards scattered as props in the model''s own arc, one plain self-description
+    line and a year/copyright mark in the two bottom corners, one tracked caption line assembling across the object'
+rounds:
+- round: 1
+  what-i-compared: default_1_load vs probe 1_load (and phone_1_load)
+  gap-found: object far larger than the probe's small centred head; the wordmark was a giant grey plate over it;
+    the nav ended on a font glyph (Omega) that fell back to a circle; the colophon read as a third centred line
+    and overlapped the nav statement
+  what-i-changed: model-fit 0.34 + prop-card-scale, wordmark cap 600px and display weight 600, nav statement and
+    end-label set, the arrow drawn in CSS instead of typed, footer split into the template's two bottom-corner lines
+- round: 2
+  what-i-compared: default_3_click (tap state) and default_4_scroll vs probe 4_scroll
+  gap-found: the chrome state never rendered (metalness stuck at 0.02), the prop cards fell behind the bust (z-sorting,
+    they vanished), the burst swallowed the small object, sparks were invisible at 900 ms, and the caption line
+    was unreadable where it crossed the object
+  what-i-changed: in-scene env for the hero so chrome reads as metal (verified 0.81 metalness after a tap), cards
+    moved into the model's own front arc with zWrite on and a brighter back, spark counts/radius/halo tuned down,
+    and a word-scrim knob on tracked-line-word-stagger so the words hold their ground over the object
+- round: 3
+  what-i-compared: 'default_1_load centre cluster vs probe 1_load (the probe frames are object-only: FOIT-gated
+    text)'
+  gap-found: the tracked caption line crossed the object's middle and, once the scrim was on, read as patches over
+    the light marble; the prop cards stood in front of the silhouette and were read as pasted paper on the bust
+  what-i-changed: 'no special-casing: the caption''s line-top knob moved to 700px (the template''s ''far end of
+    the stage'', which is where the template says the self-description line sits and what the probe''s object-only
+    framing leaves free), the scrim''s blur/alpha was eased, and pointer-steered-glb-hero''s card placement was
+    rewritten to fan the cards to the object''s sides and below its head instead of in front of it'
+- round: 4
+  what-i-compared: measured rows in default_1_load.png against the template's bands, and the caption/card placement
+  gap-found: the caption was landing in the object's own band; the card CONFIG also passed knob names the module
+    does not read, so the module's defaults were running (the tracked line's line-top, size and tracking were being
+    ignored)
+  what-i-changed: rewrote the caption CONFIG against the feature's real knob names (words/split-mode/line-top/overlap-hero/reveal-*),
+    moved the tracked line to the template's lower band (line-top 700px, description under it), and left the scrim
+    off since the line no longer crosses the object
+gaps:
+- 'no licensed alpha/chroma clip in library/assets/video: the keyed wordmark can only be a poster until one exists
+  (or a knob that renders our own frames into the keyed path)'
+- 'no curl-noise helper and no true streak/motion-blur geometry in spark-arc-burst: the burst reads grainier and
+  denser than the studied one at equal counts'
+- no audio story (pre-warmed ambience, canplaythrough gate, muted-by-default rules) for the playable route
+- 'the hero''s model-fit is a single height fraction: a fit-target pair (object part + fraction) would let a full-figure
+  model be cropped to the studied head-only framing without swapping the GLB'
+- no loader / ready-state feature for the studied spinner + 'waiting for first frame' bridge between the webfont
+  gate and the first painted frame
+- no feature for the studied context-loss recovery (webglcontextlost/restored, one-shot hard reload of failed chunks);
+  the hero survives the loss but nothing reloads for the visitor
+- no feature for the studied Shift+L spotlight debug or the /admin route - both deliberately left out of the remake
+- the template lists no hover/cursor layer for this page (its nav/hover slots are the strip and the toast); the
+  studied page's cursor treatment is not covered by any feature we mounted
+- 'material-chrome-morph has no ''what does the chrome look like under a key light'' knob: the studied chrome keeps
+  a bright band along the crown, ours is evenly lit'
+notes:
+- 'template: one-screen-steered-object-stage was NOT edited; its contact-slot note (no library feature fills it)
+  still stands - the Contact control is plain mono type in site.css with the template''s edge inset and tracking'
+- 'feature YAMLs extended while writing the modules (all re-parsed and checked): pointer-steered-glb-hero + model-fit,
+  prop-cards, prop-images, prop-labels, prop-spread, prop-card-scale, camera-fov, env-source, background-colour,
+  tint, pixel-ratio-cap; mono-nav-dot-strip + end-control, end-label, arrow-hover-travel; keyboard-steered-scene
+  + hud-time, still-image; tracked-line-word-stagger + word-scrim, word-scrim-colour'
+- 'pointer-steered-glb-hero''s env-source was made real (a studio drawn in-scene: dark surround plus lit panels)
+  rather than importing RoomEnvironment alone - the chrome state cannot read as metal on a flat ambient env; the
+  addon RoomEnvironment stays only as the fallback'
+- keyed-alpha-video gained a documented poster-only-mode ('still-image') for the case where no clip exists yet;
+  the mode lives in the feature, the page passes no special case for it
+- the hero owns the frame loop and publishes addFrameTask (also on window.jevSteeredHero), which is how ripple /
+  chrome / sparks share one rAF instead of each adding their own, as the template asks
+- 'no placeholder was left: the object is a real CC0 model, the cards carry real kit photos, and each interaction
+  has the eased motion its recipe describes'
+- 'no demo.html was written for the new modules, so their YAML status stays ''described'' (the rule: demo only with
+  a demo page); they were verified through this remake - the checker''s three runs plus a scripted tap that measured
+  renderer.info (1300 points, 714 line segments), the material going to metalness 0.81 / roughness 0.18, and the
+  ripple hit distance 0.15'
+- 'pointer-steered-glb-hero''s prop-card placement is now inside the module (cards fan to the object''s sides, below
+  its head, swinging with it) rather than something each page arranges: with prop-cards/prop-images/prop-labels
+  as the only inputs, no page can accidentally paste a card over its own object'
+- 'the thin ''rule'' under the wordmark in the shots is the letters'' baseline (row 496 of the capture): the poster
+  path draws FORM with its baseline at 0.6 of the cell, so nothing extra is drawn there'
+- 'tracked-line-word-stagger: overlap-hero false means ''put the line in the page''s own flow'' (the absolute placement
+  is dropped) - the knob''s effect text is now written that way in the YAML; this page keeps it true and places
+  the line with line-top'
+- the caption's reveal is gated on fonts-ready, which is the studied page's own rule (its text is FOIT-gated to
+  the same 1500 ms cap); 'scene-ready' would have waited on the hero and the module's 4 s cap

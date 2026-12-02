@@ -73,7 +73,7 @@ async def probe(browser, name, url):
     info = {"name": name, "url": url}
     try:
         await page.goto(url, wait_until="domcontentloaded", timeout=45000)
-        await page.wait_for_timeout(6000)
+        await page.wait_for_timeout(int(__import__("os").environ.get("PROBE_SETTLE", "30")) * 1000)  # loaders run 5-20 s: shoot the page, not its loader
         await page.screenshot(path=str(d / "1_load.png"), timeout=90000)
         # mouse sweep
         for i, (x, y) in enumerate([(200, 200), (720, 450), (1200, 300), (900, 700), (720, 450)]):
@@ -110,12 +110,12 @@ async def probe(browser, name, url):
 
 async def main():
     async with async_playwright() as p:
-        browser = await p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
-        sem = asyncio.Semaphore(int(__import__("os").environ.get("PROBE_PAR", "4")))
+        browser = await p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
+        sem = asyncio.Semaphore(int(__import__("os").environ.get("PROBE_PAR", "2")))
         async def run(n, u):
             async with sem:
                 try:
-                    await asyncio.wait_for(probe(browser, n, u.strip()), int(__import__("os").environ.get("PROBE_TIMEOUT", "120")))
+                    await asyncio.wait_for(probe(browser, n, u.strip()), int(__import__("os").environ.get("PROBE_TIMEOUT", "240")))
                 except Exception as e:
                     print(n, "FAILED", repr(e)[:150], flush=True)
         await asyncio.gather(*(run(n, u) for n, u in SITES if not ONLY or n in ONLY))

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ferrous Studio - one screen, one face</title>
+<meta name="description" content="A remake of a studied one-screen portfolio stage from Jev Design library parts only:
+  a pointer-steered 3D object with idle drift, a keyed wordmark over it, one tracked caption line assembling,
+  and a tap that ripples, turns to metal, then sparks. Our own copy, our own object, our own photographs, free fonts.">
+
+<!-- three comes from one place: the importmap is what lets the kit's pinned build and the addons agree. -->
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
+            "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}
+</script>
+
+<!-- the two faces the first screen paints in, plus the one weight of the working mono (see notes) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Public+Sans:wght@400;500&family=Archivo:wght@600;700&display=swap">
+
+<!-- the kit, then every feature's own stylesheet, then the page's -->
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/webfont-text-gate/feature.css">
+<link rel="stylesheet" href="../../features/mono-nav-dot-strip/feature.css">
+<link rel="stylesheet" href="../../features/pointer-steered-glb-hero/feature.css">
+<link rel="stylesheet" href="../../features/keyed-alpha-video/feature.css">
+<link rel="stylesheet" href="../../features/tracked-line-word-stagger/feature.css">
+<link rel="stylesheet" href="../../features/full-bleed-action-toast/feature.css">
+<link rel="stylesheet" href="../../features/keyboard-steered-scene/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <!-- nav: one strip fixed to the top edge; the module builds the labels, dots, statement and control -->
+  <nav class="jevn-strip" data-gate aria-label="Section links"></nav>
+
+  <!-- the stage: one window tall, never scrolls, every layer ordered by z-index -->
+  <section class="stage" id="stage">
+    <!-- the object, the keyed wordmark cell, the caption line and the colophon live here -->
+
+    <div class="wordmark" data-keyed-clip></div>
+
+    <p class="jevtc-line" data-gate><span>Designing</span><span>Writing</span><span>Teaching</span></p>
+    <p class="colophon" data-gate>
+      A one-screen stage: the object is the page.
+      <span class="copy">&copy; 2026 Ferrous Studio</span>
+    </p>
+
+    <!-- the accessible control that can hide the object outright, and the touch hotspot -->
+    <button class="hero-hide" data-hero-hide type="button" aria-label="Hide the object">Hide</button>
+    <div class="hero-hotspot" data-hero-hotspot aria-hidden="true"></div>
+  </section>
+
+  <p class="js-off-note">The interactive layer needs JavaScript; this line is the whole page without it.</p>
+
+  <script type="module" src="site.js"></script>
+</body>
+</html>
