@@ -1,0 +1,188 @@
+id: framed-scene-ticker-works-list
+name: Framed scene, ticker line, works list
+kind: portfolio
+based_on: [rohith]
+licence_note: >-
+  our own composition after studying rohith (study only, all rights reserved); none of its code, copy,
+  images, fonts or brand marks are used - the scene, the ticker line, the card art and every word here are ours
+summary: >-
+  A near-black single-page portfolio that opens with no headline at all: the first screen is a hand-drawn
+  scene seen through a wall-and-window frame that never moves while the drawing inside it slides past at
+  per-layer speeds. Below it one dot-matrix line ticks by on its own clock like a film credit; then a small
+  label and a column of project cards that pop into a bigger authored state under the pointer; and the page
+  ends on one drawn prop whose painted-in lamps are the social links. Colour is rationed - one red letter
+  per project title and a few 4 to 5 percent washes - and section edges are melted into the ground with
+  gradient bands over a tiled grain, so the document reads as one dark wall with objects stuck to it. It
+  suits an illustrator, zine maker, artist or small studio with a handful of projects and a taste for drawn
+  props, print and physical clutter rather than a grid of thumbnails.
+page: scroll
+structure:
+  - section: hero
+    layout: >-
+      one band about a viewport tall with the type absent: a static surround - brick, plaster, a
+      window or aperture frame - sits in normal flow and is never transformed, while the scene layers
+      inside the aperture are clipped to it and travel on their own per-layer offsets; the art is
+      authored on an oversized canvas (the studied scene is 4614 by 2133 for a 1440-wide window) and
+      cropped by the frame rather than fitted to it; the surround keeps a border of about 10 vw on the
+      sides and bottom (the studied brick strip runs 0 to 160 px at a 1440-wide window) so the aperture
+      reads as a window in a wall, and there is no headline, no
+      wordmark and no button in this band, which is the whole point of the composition
+    content: >-
+      one drawn or photographed scene cut into 8 to 14 transparent layers stacked back to front - far wall
+      and props, mid clutter, furniture, figures and their held objects, a nearest sticker layer - plus the
+      frame as a separate static image; any identity the page needs is carried by the ticker line below
+      rather than by a headline here
+    slots: {background: grain-seam-melt, hero-visual: framed-parallax-layer-stack, section-reveal: perspective-lift-appear}
+  - section: ticker
+    layout: >-
+      one full-width band exactly one line tall, sitting on the bare ground with no rules and no box
+      around it, type at 22 to 31 px, the line tiled so copies run off both edges and both ends dissolve
+      under a gradient fade into the page colour; the band sits right under the hero with a clear gap
+      rather than a divider, and the same band can be re-used at the foot of a long document
+    content: >-
+      one short standing line - a statement, an invitation, a credit - repeated on a loop; the separator
+      is written into the string as padded spaces and one glyph rather than configured separately, and
+      the line is the page's only headline-like object until the project label appears
+    slots: {headline: scroll-direction-marquee, background: grain-seam-melt}
+  - section: works
+    layout: >-
+      a micro-label heading in the same dot-matrix face as the ticker (the studied heading is the single
+      word for "works" at 22 to 31 px), then 3 to 6 card blocks each about 769 px by 299 px, stacked one
+      per row centred on the page with a band of empty ground between them - no probe capture shows two
+      of them on screen at once, so a wider document may sit them two across; cards are not boxed or
+      hairlined - their edges are dissolved by melt bands so the dark card stock disappears into the page
+      and the enlarged state deliberately overhangs its box on the top and right; one muted grey micro-link
+      sits after the list as the way to the rest
+    content: >-
+      each project is one card holding two complete authored states (a quiet small state and a loud big
+      state, both with their own art) plus its own title: 26 to 30 px bold grotesque at -0.04em with exactly
+      one letter painted in the accent red, and a link to the project's own page; art is cut-out objects
+      or scenes, never screenshots in a browser frame
+    slots: {gallery: hover-variant-swap-card, card: hover-variant-swap-card, hover: hover-variant-swap-card, section-reveal: perspective-lift-appear}
+  - section: prop
+    layout: >-
+      one illustration about half a viewport tall centred on the page and bleeding into the ground
+      through melt bands rather than sitting on a plinth, its pole or base fading to pure black; 2 to 4
+      invisible hit areas over the parts the drawing already reads as controls (lenses, buttons, dials,
+      lamps), each of which is a real link; optionally one short sentence of copy beside it, and a small
+      way-back-up caret near it
+    content: >-
+      the links out of the page - profiles, a shop, a contact - painted into a single drawn object instead
+      of an icon row, so the icons are art in the illustration's own line colour and only the hit areas
+      and their hover glow are code; this band is the page's footer
+    slots: {footer: render-hotspot-glow, hover: render-hotspot-glow, background: bloom-glow-backdrop}
+  - section: chrome
+    layout: >-
+      a single line of in-page links in the dot-micro face, either pinned to a corner or inline at the
+      top of the document; the studied page has exactly one such affordance and it appears in no probe
+      capture, so keep this section as small as one link and never turn it into a full menu bar
+    content: an "about / contact" pair of links to the page's own sub-pages plus the project links that
+      already live on the cards; no wordmark, no social row, no status readout
+    slots: {nav: lowercase-nav-strip}
+type:
+  display:
+    style: >-
+      the page has no display headline: its type personality is a small dot-matrix / 5x7 face used
+      at 22 to 31 px for the ticker, the section labels and the nav links, letter-spaced slightly and
+      left in near-white; if a headline is wanted the composition keeps its voice by setting it in that
+      same micro face at display size rather than by introducing a serif or a fat grotesque
+    size: "micro 22 to 31 px, line-height 1.4, tracking 0 to 0.04em; optional added headline clamp(2rem, 7vw, 4.5rem)"
+    free_fonts: ["Silkscreen (Google Fonts)", "DotGothic16 (Google Fonts)", "Pixelify Sans (Google Fonts)", "VT323 (Google Fonts)"]
+  body:
+    style: >-
+      a plain neutral-to-geometric grotesque for project titles and body copy in sentence case, one family
+      taken through three weights (bold for titles, semi-bold and regular for copy); nothing expressive,
+      and the only typographic colour in the document is one letter of a title
+    size: "copy 17 px at 1.55; project titles 26 to 30 px bold at -0.04em; micro-labels 12 to 14 px if the micro face is not used"
+    free_fonts: ["Montserrat (Google Fonts; the closest free match to the source's geometric grotesque)", "Figtree (Google Fonts)", "Manrope (Google Fonts)", "Sora (Google Fonts)", "Clash Grotesk (Fontshare)"]
+  details: >-
+    dot-matrix face for the ticker, the label heading and the nav; bold grotesque for card titles with a
+    single accent-coloured letter; muted grey micro-links (whether they are underlined was not read from
+    the source, so treat that as a knob); no all-caps, no tracking
+    tricks, no italics anywhere
+palette:
+  bg: "#050505"
+  ink: "#E3E3E3"
+  muted: "#ABABAB"
+  accent: "#D62222"
+  frame: "#D5CEBC"
+  art-line: "#3FA394"
+  wash: ["#E04C5B", "#32AD38", "#FFFFFF"]
+grid: >-
+  one content column about 760 to 780 px wide centred on the page (the studied card block is 769 by 299),
+  side gutters about 5 vw - our default, since the source's column is measured and its gutter is not, vertical rhythm in bands of 900 to 1200 px on desktop with no rules between
+  them; the hero scene runs on its own oversized authoring canvas about 3.2 times the viewport width and
+  is cropped by the frame, not by the grid
+motion:
+  scroll: none
+  easing: >-
+    springs for anything that changes state - mass 1, stiffness 500, damping 60 for a card's pop, stiffness
+    400 damping 30 for a 1.02 nudge on a companion part; appears on ease [0.44, 0, 0.56, 1] over 0.6 to
+    0.8 s with a scale start between 1.015 and 1.08 and a delay bucket of 0 or 0.1 s; parallax offsets are
+    strictly linear at 30 to 95 px per scroll unit from the back of the scene to the front; the ticker runs
+    on the clock at about 90 px/s, slowed while the pointer is over it. The source ships no scroll library
+    at all - the false "lenis" in its probe report appears in none of its scripts - so the raw wheel is the
+    default here and any smoothing is an addition
+  page-transition: none
+system:
+  - >-
+    the whole document is DOM and CSS: transparent images, transforms, gradients and blend modes, no
+    canvas, no WebGL, no video and no audio, so it survives a headless render and a low-power device
+    unchanged; keep the per-layer transforms on the compositor (translate only, pixel-snapped on line art)
+    and cap how many layers hold will-change
+  - >-
+    section edges are never drawn. A tiled 256 px grain tile repeats in stacked segments down the whole
+    document, and each place where art or a card would end is covered by a full-width gradient band in the
+    page colour plus two or three radial colour washes at 4 to 5 percent; that is what makes a long dark
+    page read as one surface
+knobs:
+  - {name: palette, effect: swap the roles above; the composition needs a near-black ground; off-white ink; one red or equally shouty accent; one light frame colour for the surround; and 2 to 3 wash colours kept at 4 to 5 percent}
+  - {name: headline, options: [none, micro-face, grotesque], effect: the source has no hero headline at all; micro-face adds the added-headline variant above the frame; grotesque is the safe option for a client who insists on a big title}
+  - {name: frame-subject, options: [window-in-wall, shop-window, shelf, record-sleeve-in-crate, device-bezel, van-rear-doors], effect: what the static surround is; only the surround and the aperture change; the layer maths is the same}
+  - {name: layer-count, options: [5, 8, 13, 18], effect: how deep the scene reads and how heavy the first screen is; the studied page uses about 13 plus one very tall sticker layer and that is already heavy for a portfolio}
+  - {name: speed-ramp, options: [30-95, 20-60, 45-120], effect: the px-per-scroll spread from back layer to front; a 3-to-1 spread reads as depth; past 6-to-1 front layers read as objects being dragged}
+  - {name: ticker-text, effect: one short line of standing copy that the ticker repeats; the separator is written inside the string; keep it under about 70 characters so one copy still fits on a phone}
+  - {name: card-count, options: [3, 4, 6, 9], effect: how many projects are on the page and how long the document reads}
+  - {name: states-per-card, options: [two, three], effect: two is resting and excited; three adds a mid state that can be the current-section state}
+  - {name: accent-letter, options: [one-letter, none, whole-word], effect: the source shouts colour once per title in exactly one letter; whole-word is the legibility-first fallback}
+  - {name: cursor, options: [none, cursor-image-trail, glass-dom-magnifier, spider-silk-weaver], effect: the source has no cursor effect at all - its probe caught zero response to pointer movement - so none is faithful; the others are for a build that wants pointer play}
+  - {name: loader, options: [none, intro-veil-collapse], effect: none is what the source does; a veil that collapses into the ticker band is the natural added intro}
+  - {name: scroll, options: [none, smooth-scroll-lerp], effect: the raw wheel keeps parallax crisp on line art; lerp is for users who find a hard wheel jarring and want a slower reveal}
+  - {name: media, options: [none, keyed-alpha-video, footer-loop-video], effect: none is faithful - the source has no video anywhere; a keyed-alpha loop inside the prop is the one place motion could be added}
+  - {name: grain, options: [fine, normal, off], effect: grain at 0.52 scale over the whole document is what makes the ground look printed rather than screen-black; off is the low-bandwidth option}
+  - {name: wash-count, options: [0, 2, 4], effect: how much colour is smuggled into the dark; the source uses four discs at 4 to 5 percent and no other colour}
+  - {name: footer-prop, options: [traffic-light, vending-machine, tool-painted-on-a-post, bookshelf-edge, market-trolley], effect: the closing illustration that carries the links; one object per page}
+  - {name: density, options: [airy, normal, tight], effect: the empty ground between bands; airy is the studied rhythm (900 to 1200 px per band); tight pulls bands to about 600 px and shortens the melt bands}
+responsive: >-
+  Phone (under about 700 px): drop the scene to 5 or 6 layers with narrower art and scale the per-layer
+  speeds down so the parallax stays readable at 375 px; shrink the aperture inset so the frame still reads
+  as a wall; set the ticker at 18 to 20 px and slow it; cards go full-bleed one at a time with the big state
+  triggered by first tap and held until the link is followed; hit areas on the prop go to 44 px minimum;
+  grain segments are recomputed for the narrower document and melt bands shorten. Tablet: two-column
+  works list is allowed but the scene keeps its single centred aperture. Nothing in the composition depends
+  on hover, and there is no WebGL to fall back on.
+variants: >-
+  Two variants that need no second template. One-screen: lock the document to the hero band, put the ticker
+  at its foot and hide the works list behind the prop's hit areas - same sections and features, page becomes
+  one-screen with drive-by-wheel parallax. Headline-added: a micro-face line above the frame; every other
+  value is unchanged. A light-ground variant is possible but risky - the melt bands and the grain are built
+  for a dark ground, so the bands must be re-tuned rather than inverted.
+notes: >-
+  Measured live in the probe: after twelve ArrowDown presses the brick strip at the page edge is pixel-identical
+  while the window interior moves by tens of px - which is what proves the frame is static and the layers
+  move - and the ticker line is offset by about 121 px between two captures taken without scrolling - which
+  is what proves it runs on the clock; the three social hit areas were read as live link targets. Read from
+  the source's own CSS and page tree rather than seen rendered: the per-layer speeds and sizes, the two
+  card states and their hover geometry, the spring values, the grain tile and its six segments, the gradient
+  stops and the wash colours and opacities - with one reading that is ours rather than a seen fact: the pair
+  of thumbnails cut off at the top of the second capture are taken here to be the two images inside one
+  card rather than two cards side by side. One technique is the source's own guess: appear and exit state
+  objects and their observers are in the DOM but no capture caught an element mid-animation, so the appear
+  preset here is our reading of those values. Not carried into the library because they are the CMS's own
+  furniture: the built-in maker badge pinned bottom-right in every capture, the caret that is the platform's
+  scroll control, a hidden header node, and the placeholder text still left in the ticker's DOM. Two warnings
+  for anyone reusing this: the studied first screen ships about thirteen PNGs at 4614 by 2133 plus one at
+  4614 by 5589 across 55 requests, so use WebP or AVIF, fewer layers and a smaller authoring canvas; and the
+  probe's own library report named a scroll library that does not appear in any of the site's scripts, so do
+  not read a smoothing feature into this composition.
+status: described
