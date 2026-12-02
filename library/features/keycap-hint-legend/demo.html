@@ -199,9 +199,9 @@ footer .colophon { max-width: 52ch; }
 
   <div class="hero-foot">
     <div class="keepsakes">
-      <figure data-web-anchor><img alt="a chipped ceramic mug, photographed on concrete" loading="eager"><figcaption>01 — mug, found under a radiator</figcaption></figure>
-      <figure data-web-anchor><img alt="a brass key on a scraped workbench"><figcaption>02 — key, no lock since 1993</figcaption></figure>
-      <figure data-web-anchor><img alt="a folded paper crane, kept in a coat pocket"><figcaption>03 — crane, one crease gone</figcaption></figure>
+      <figure data-web-anchor data-tags="mug"><img alt="" loading="eager"><figcaption>01 — mug, found under a radiator</figcaption></figure>
+      <figure data-web-anchor data-tags="typewriter keys"><img alt=""><figcaption>02 — keys, no machine since 1993</figcaption></figure>
+      <figure data-web-anchor data-tags="alarm clock"><img alt=""><figcaption>03 — clock, stopped at ten past</figcaption></figure>
     </div>
     <p class="statusline" id="status" aria-live="polite">silk · waiting for the pointer</p>
     </div>
@@ -220,9 +220,9 @@ footer .colophon { max-width: 52ch; }
       <div class="row"><span class="id">006</span><span class="what" data-web-anchor>Brass rule, edges used to a shine</span><span class="when">1979</span></div>
     </div>
     <div class="drawer-plates">
-      <figure data-web-anchor><img alt="a stack of index cards on a steel shelf"><figcaption>plates 05 - catalogued the same afternoon</figcaption></figure>
-      <figure data-web-anchor><img alt="a window frame leaning against a brick wall"><figcaption>06 - the sill this drawer sits on</figcaption></figure>
-      <figure data-web-anchor><img alt="a worn leather notebook with a pencil tucked in"><figcaption>07 - notebook, three pages used</figcaption></figure>
+      <figure data-web-anchor data-tags="book pages"><img alt=""><figcaption>plates 05 - catalogued the same afternoon</figcaption></figure>
+      <figure data-web-anchor data-tags="window foliage"><img alt=""><figcaption>06 - the sill this drawer sits on</figcaption></figure>
+      <figure data-web-anchor data-tags="notebook writing"><img alt=""><figcaption>07 - notebook, three pages used</figcaption></figure>
     </div>
   </section>
 
@@ -264,17 +264,19 @@ const F = fonts("grotesk");            // Satoshi 400/500/700/900 - the body gro
 document.documentElement.style.setProperty("--font-mono", "'JetBrains Mono', ui-monospace, monospace");
 
 /* ------------------------------------------------------- photographs (Unsplash via picsum.photos) */
-const SHOTS = await photos({ n: 6, category: "object", tone: "mid", w: 760, h: 620, seed: 11 });
+// each figure names what it holds (data-tags); its photograph is picked from catalog.json by those tags,
+// never twice, and its alt text is the catalogue's own subject line, so the words always match the picture
 const heroImgs = [...document.querySelectorAll(".keepsakes img")];
 const plateImgs = [...document.querySelectorAll(".drawer-plates img")];
-const creditBits = [];
-[...heroImgs, ...plateImgs].forEach((img, i) => {
-  const p = SHOTS[i % SHOTS.length];
-  if (!p) return;
-  img.src = p.src;
-  img.dataset.id = p.id;
+const creditBits = [], used = new Set();
+for (const img of [...heroImgs, ...plateImgs]) {
+  const tags = (img.closest("figure").dataset.tags || "object").split(/\s+/);
+  const p = (await photos({ n: 8, tags, w: 760, h: 620, seed: 11 })).find(x => !used.has(x.id));
+  if (!p) continue;
+  used.add(p.id);
+  img.src = p.src; img.alt = String(p.subject || "").toLowerCase(); img.dataset.id = p.id;
   creditBits.push(`${p.id} - ${p.author}`);
-});
+}
 document.getElementById("creditlist").textContent = creditBits.join(", ");
 await Promise.all([...heroImgs, ...plateImgs].map(im => im.decode().catch(() => null)));
 
