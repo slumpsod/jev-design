@@ -20,21 +20,19 @@ const CONFIG = {
     "locale-codes": ["KOR", "ENG", "JPN", "CHN", "TWN"], "locale-active": 1,
     "bar-invert": "fixed-dark", "bar-link-tone": "muted", inset: 24, "clear-band": 96 },
   // ---- the hero cloud
-  cloud: { "point-count": 11000, "point-count-phone": 2200, "point-size": 2.3, "force-radius": 150,
-    "pointer-force": 1.15, "grid-cell-size": 84, "pressure-decay": 0.9, "friction": 0.86,
-    "return-rate": 2.1, modes: "combined", "mode-weights": "drift 0.3, breath 0.22, wind 0.14",
-    "soft-edge": "round-falloff", "depth-write": false, "size-attenuation": false,
+  cloud: { "point-count": 11000, "point-count-phone": 2200, "point-size": 3.2, "force-radius": 150,
+    "pointer-force": 1.15, "grid-cell-size": 36, "pressure-decay": 0.975, "friction": 0.7,
+    "return-rate": 2.1, modes: "combined", "mode-weights": "drift 0.4, breath 0.3",
+    "soft-edge": "round-falloff", 
     "per-point-alpha": true, "colour-mix-pair": ["#ffffff", "#1a1a1a"], "point-colour": "#ffffff",
     "drag-affordance": "label-plus-icon", "affordance-text": "pull to blend", "affordance-tone": "#8f8f8f",
     "entrance": "fade-in", "background-colour": "#000000", "frame-rate-cap": 60,
-    "park-when-hidden": true, "scatter-jitter": 2, "trail-alpha": 0.05 },
+    "park-when-hidden": true, "scatter-jitter": 2, "trail-alpha": 0 },
   // ---- the morph at the handoff
-  morph: { "word-text": "objects", "word-lines": 1, "word-width": 58, "sample-step": 4,
-    "fill-density": 0.3, "sample-mode": "outline-plus-fill", "per-particle-lag": 0.08,
-    "letter-jitter-px": 7, "travel-arc": "sine", "travel-stagger-order": "left-to-right",
-    "point-count-share": 0.86, "reverse-on-scroll-up": true, "settled-then-physics": true,
-    "at-chapter": 1, "alt-text": "the word brew drawn in a cloud of points, becoming the word objects as you scroll",
-    "phone-sampling": "coarser" },
+  morph: { "word-text": "objects", "word-width": 58, "sample-step": 3, "fill-density": 0.6, "sample-mode": "outline-plus-fill",
+    "progress-source": "chapter-tween", "per-particle-lag": 0.3, "travel-arc": "bow", "travel-spread": 60,
+    "travel-stagger-order": "left-to-right", "point-count-share": 0.86, "at-chapter": 1,
+    "alt-text": "the word brew drawn in a cloud of points, becoming the word objects as you scroll" },
   // ---- chapters
   chapters: { "chapter-count": 5, "scroller-inset-top": 72, "handoff-duration": 0.9,
     "handoff-easing": "power3.out", "panel-enter": "slide-up", "hero-wipe": "wipe-from-left",
@@ -121,7 +119,7 @@ const main = async () => {
     const s = scaleTo / Math.max(1, max - min);
     for (let i = 0; i < arrival.positions.length; i += 2) {
       arrival.positions[i] = (arrival.positions[i] - (min + max) / 2) * s;
-      arrival.positions[i + 1] *= -s;                 // the sampler's canvas y runs down, the cloud's runs up
+      arrival.positions[i + 1] *= s;
     }
   }
   cloud.setLayout("A", arrival.positions);

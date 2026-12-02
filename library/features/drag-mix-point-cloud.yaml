@@ -38,24 +38,20 @@ how: |
 knobs:
   - name: point-count
     type: number
-    default: 4000
-    range: [400, 30000]
-    effect: how dense the cloud reads; the whole simulation is CPU-side, so cost scales with this number, not with the shader
+    default: 9000
+    range: [1000, 40000]
+    effect: "how many points hold the shape"
   - name: point-count-phone
     type: number
-    default: 1200
-    range: [200, 4000]
-    effect: the budget used under the phone breakpoint, where a full desktop cloud eats the main thread
+    default: 2600
+    range: [500, 14000]
+    effect: "the same on a phone"
   - name: point-size
     type: number
-    default: 0.7
-    range: [0.3, 2.0]
-    unit: multiplier-on-devicePixelRatio
-    effect: dot size, multiplied by the device pixel ratio clamped at 2 so dots stay the same visual size on retina screens
-  - name: size-attenuation
-    type: bool
-    default: false
-    effect: off keeps every dot the same size regardless of depth, which is what makes the cloud read as print rather than as 3D
+    default: 2
+    range: [0.5, 12]
+    unit: "px"
+    effect: "size of the largest point"
   - name: point-colour
     type: color
     default: "#ffffff"
@@ -77,10 +73,6 @@ knobs:
     options: [round-falloff, hard-square, ring]
     default: round-falloff
     effect: how each point sprite is drawn; a soft round dot reads as dust, a hard square dot reads as a printed halftone
-  - name: depth-write
-    type: bool
-    default: false
-    effect: off, so overlapping dots simply add up instead of hiding one another
   - name: force-radius
     type: number
     default: 120
@@ -94,15 +86,15 @@ knobs:
     effect: how hard a drag pushes; above about 2 the cloud tears into ribbons
   - name: grid-cell-size
     type: number
-    default: 90
-    range: [20, 300]
-    unit: px
-    effect: the neighbour grid the pressure is accumulated in; small cells give crisp local eddies, large cells give one broad swell
+    default: 36
+    range: [14, 90]
+    unit: "px"
+    effect: "cell of the fluid grid; smaller cells make finer swirls"
   - name: pressure-decay
     type: number
-    default: 0.86
-    range: [0.5, 0.99]
-    effect: how long a drag keeps pushing after the pointer stops, which is the difference between paint and smoke
+    default: 0.97
+    range: [0.5, 0.999]
+    effect: "how long a swirl lives"
   - name: friction
     type: number
     default: 0.82
@@ -111,13 +103,13 @@ knobs:
   - name: return-rate
     type: number
     default: 2.2
-    range: [0.2, 8]
-    effect: the exponential-lerp rate back to home shape; slow reads as a recovering liquid, fast snaps back like an elastic
+    range: [0, 8]
+    effect: "how fast points come home; 0 leaves them where they were stirred"
   - name: modes
     type: enum
-    options: [combined, drift, wind, spiral, wave, wind-gather, wave-reveal, breath, layered-wind]
-    default: combined
-    effect: which force field drives the ambient motion when the pointer is idle - a named mode per feel, summed by weight
+    options: ["combined", "drift", "breath", "wind", "wave", "spiral"]
+    default: "combined"
+    effect: "the idle motion"
   - name: mode-weights
     type: string
     default: "drift 0.35, breath 0.2, wind 0.15"
@@ -126,10 +118,6 @@ knobs:
     type: bool
     default: true
     effect: whether the cloud lives at all when nobody is dragging; off leaves it perfectly still until touched
-  - name: shape-source
-    type: string
-    default: sampled glyph or mark target positions (see glyph-cloud-morph-scrub) or a random blob
-    effect: what the cloud is holding - a wordmark, a word, a silhouette, or plain noise
   - name: scatter-jitter
     type: number
     default: 0
@@ -138,9 +126,9 @@ knobs:
     effect: how far whole letters or whole clumps sit off their true positions, which keeps a type-shaped cloud from looking typeset
   - name: drag-affordance
     type: enum
-    options: [label-plus-icon, icon-only, none]
-    default: label-plus-icon
-    effect: a small chip near the cloud that says the drag is interactive (a two-word hint plus a handle icon); the studied page ships one and it is the only thing that tells visitors to drag
+    options: ["label-plus-icon", "icon-only", "cursor-ring", "none"]
+    default: "label-plus-icon"
+    effect: "the cue that the cloud can be dragged"
   - name: affordance-text
     type: string
     default: two short words, verb plus object, e.g. "drag to mix"
@@ -151,9 +139,9 @@ knobs:
     effect: the hint should be visible enough to find and quiet enough to leave the composition alone
   - name: touch-drag
     type: enum
-    options: [drag-anywhere, drag-on-hero-only, off]
-    default: drag-on-hero-only
-    effect: on touch the same force has to come from a finger drag rather than a hover, so restrict it to the hero area and leave the rest of the screen to scroll
+    options: ["drag-on-hero-only", "pan-y"]
+    default: "drag-on-hero-only"
+    effect: "whether a vertical swipe on the cloud scrolls the page"
   - name: park-when-hidden
     type: bool
     default: true
@@ -171,12 +159,46 @@ knobs:
   - name: background-colour
     type: color
     default: "#000000"
-    effect: the ground the cloud sits on; keep it the page ground so the cloud has no visible box
+    effect: "the ground, or transparent"
   - name: trail-alpha
     type: number
     default: 0
-    range: [0, 0.5]
-    effect: draw the previous frame at a low alpha instead of clearing, so fast drags leave a smear for free
+    range: [0, 0.95]
+    effect: "how much of the last frame stays"
+  - name: size-spread
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "how unequal the points are; 0 = all alike"
+  - name: palette
+    type: string
+    default: []
+    effect: "two or more colours run through the points"
+  - name: palette-by
+    type: enum
+    options: ["x", "y", "radius", "random"]
+    default: "x"
+    effect: "which way the palette runs"
+  - name: speed-colour
+    type: color
+    default: ""
+    effect: "the colour moving points lean to"
+  - name: speed-tint
+    type: number
+    default: 0
+    range: [0, 2]
+    effect: "how strongly they lean"
+  - name: hover-force
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: "how much of the drag a passing pointer has"
+  - name: entrance-seconds
+    type: number
+    default: 1.8
+    range: [0.2, 5]
+    unit: "s"
+    effect: "length of the entrance"
 cost: medium
 needs:
   - {lib: three.js, licence: "free (MIT)", use: install}
@@ -186,4 +208,4 @@ fallbacks:
   no_webgl: draw the same point set to a 2D canvas (thousands of 1-to-2 px rects with globalAlpha is the honest cheap version) or show the mark as a still image with the drag affordance hidden
 seen_in: [newmix]
 related: [glyph-cloud-morph-scrub, shared-progress-colour-sync, pointer-fluid-wake-reveal, scroll-visibility-render-gate, cursor-image-trail]
-status: described
+status: demo

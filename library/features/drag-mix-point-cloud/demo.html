@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>drag-mix-point-cloud: Stir, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); }
+html, body { background: #12060b; color: #ffe9d8; }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; height: 100svh; min-height: 520px; overflow: clip; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.bar, .foot { position: absolute; left: var(--in); right: var(--in); display: flex; justify-content: space-between; gap: 24px; z-index: 1; pointer-events: none; } .bar { top: var(--in); } .foot { bottom: var(--in); align-items: end; }
+.bar a, .foot a { color: inherit; pointer-events: auto; text-underline-offset: .2em; } .foot p { margin: 0; max-width: 22em; }
+h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 700px) { .bar span:nth-child(2) { display: none; } }
+</style>
+</head>
+<body>
+<main id="top"><h1>Stir</h1>
+  <div class="bar"><span>Stir, a bar with one long table</span><span>18:00 to whenever</span><a href="#top">Book two stools</a></div>
+  <div class="foot"><p>Drag through the word. It goes back to being a word when you leave it alone, which is also how we run the place.</p><span>14 Cope Street</span></div>
+</main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount, sampleText, fitLayout } from "./feature.js";
+fonts("grotesk");
+const P = { c1: "#ff4d3a", c2: "#ffb14a", c3: "#ffe6c2", c4: "#ff5d8f" };
+const K = knobs("Drag-mix point cloud", {
+  "colour-one": { value: P.c1, type: "color" }, "colour-two": { value: P.c2, type: "color" }, "colour-three": { value: P.c3, type: "color" }, "colour-four": { value: P.c4, type: "color" }, "palette-by": { value: "x", options: ["x", "y", "radius", "random"] }, "background-colour": { value: "#12060b", type: "color" },
+  "point-count": { value: 26000, min: 1000, max: 40000, step: 500 }, "point-count-phone": { value: 9000, min: 500, max: 14000, step: 500 }, "point-size": { value: 7, min: 0.5, max: 12, step: 0.1, unit: "px" }, "size-spread": { value: 0.7, min: 0, max: 1, step: 0.05 }, "soft-edge": { value: "round-falloff", options: ["round-falloff", "hard-square", "ring"] }, "per-point-alpha": { value: false },
+  "force-radius": { value: 95, min: 20, max: 400, step: 5, unit: "px" }, "pointer-force": { value: 1, min: 0, max: 3, step: 0.05 }, "hover-force": { value: 0.35, min: 0, max: 1, step: 0.05 }, "grid-cell-size": { value: 26, min: 14, max: 90, step: 2, unit: "px" }, "pressure-decay": { value: 0.985, min: 0.5, max: 0.999, step: 0.001 }, "friction": { value: 0.6, min: 0, max: 0.98, step: 0.02 }, "return-rate": { value: 0.9, min: 0, max: 8, step: 0.05 },
+  "speed-colour": { value: "#ffffff", type: "color" }, "speed-tint": { value: 0.5, min: 0, max: 2, step: 0.05 }, "trail-alpha": { value: 0, min: 0, max: 0.95, step: 0.01 },
+  "idle-motion": { value: true }, "modes": { value: "combined", options: ["combined", "drift", "breath", "wind", "wave", "spiral"] }, "scatter-jitter": { value: 0, min: 0, max: 60, step: 1, unit: "px" }, "entrance": { value: "gather-from-noise", options: ["gather-from-noise", "rise-from-baseline", "fade-in", "none"] }, "entrance-seconds": { value: 2, min: 0.2, max: 5, step: 0.1, unit: "s" },
+  "drag-affordance": { value: "cursor-ring", options: ["label-plus-icon", "icon-only", "cursor-ring", "none"] }, "affordance-text": { value: "Stir it" }, "touch-drag": { value: "drag-on-hero-only", options: ["drag-on-hero-only", "pan-y"] }, "frame-rate-cap": { value: 120, min: 20, max: 240, step: 10 }, "park-when-hidden": { value: true },
+}, v => cloud.update(val(v)));
+const val = v => ({ ...v, palette: [v["colour-one"], v["colour-two"], v["colour-three"], v["colour-four"]], "mode-weights": "drift 0.35, breath 0.2" });
+const main = document.querySelector("main"), cloud = await mount(main, { ...val(K.values), "affordance-tone": "#ffe9d8" });
+const s = await sampleText({ text: "stir", size: 620, step: 3, fill: 1, weight: 800, tracking: -0.05 });
+const place = () => cloud.setLayout("A", fitLayout({ positions: s.positions.slice() }, { w: cloud.width * (innerWidth < 700 ? .9 : .86), h: cloud.height * .66 }).positions);
+place(); addEventListener("resize", place);
+window.demo = cloud;
+ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>glyph-cloud-morph-scrub: Attic Sale, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../drag-mix-point-cloud/feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); }
+html, body { background: #e9e4da; color: #1d1a16; }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+.stage { position: fixed; inset: 0; z-index: 0; }
+.bar { position: fixed; inset: var(--in) var(--in) auto; display: flex; justify-content: space-between; z-index: 2; }
+main { position: relative; z-index: 1; }
+section { min-height: 200svh; display: grid; align-items: center; padding: 0 var(--in); grid-template-columns: repeat(12, 1fr); }
+section:last-child, section:first-child { min-height: 100svh; }
+section > div { grid-column: 9 / -1; } section:nth-child(even) > div { grid-column: 1 / 5; }
+h2 { margin: 0 0 .3em; font: 600 clamp(38px, 4.6vw, 92px)/.92 var(--font-display); letter-spacing: -.04em; text-wrap: balance; }
+p { margin: 0; max-width: 21em; } p b { display: block; margin-top: 1em; font-weight: 500; font-variant-numeric: tabular-nums; }
+section.word > div { grid-column: 1 / -1; align-self: end; padding-bottom: var(--in); display: flex; justify-content: space-between; align-items: end; }
+@media (max-width: 700px) { section > div, section:nth-child(even) > div { grid-column: 1 / -1; align-self: end; padding-bottom: 8vh; } section { min-height: 160svh; } section > div { position: sticky; bottom: 0; } .bar span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<div class="bar"><span>Attic Sale</span><span>Sunday 10:00, the house with the blue gate</span></div>
+<main></main>
+<script type="module">
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount as cloudMount } from "../drag-mix-point-cloud/feature.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const D = [["vintage_pocket_watch", "A watch that stopped once", "It stopped in 1961 and somebody dropped it in 1974, which started it again. Sold as seen.", "40"], ["alarm_clock_01", "Alarm clock, still angry", "Two bells, one volume. Comes with a drawer to keep it in.", "25"], ["vintage_video_camera", "Camera, tape still inside", "We have watched the tape. It is forty minutes of a hedge, and then a birthday.", "60"], ["boombox", "Radio for a beach", "One speaker is louder than the other, so sit on the left. Sand included.", "30"]];
+const cuts = await cutouts({ ids: D.map(d => d[0]) }), main = document.querySelector("main");
+main.innerHTML = `<section class="word" data-cloud-shape><div><p>Everything in the attic, one last time, one thing after another.</p></div></section>` + D.map(([, t, c, p]) => `<section data-cloud-shape><div><h2>${t}</h2><p>${c}<b>${p} or an offer</b></p></div></section>`).join("") + `<section class="word" data-cloud-shape><div><p>Bring a car with an empty boot.</p></div></section>`;
+const K = knobs("Glyph cloud morph scrub", {
+  "hold": { value: 0.4, min: 0, max: 0.9, step: 0.05 }, "scrub-lag": { value: 0.18, min: 0, max: 1, step: 0.02, unit: "s" }, "morph-easing": { value: "power2.in-out", options: ["power2.in-out", "power3.out", "sine.in-out", "none"] },
+  "per-particle-lag": { value: 0.5, min: 0, max: 0.95, step: 0.05 }, "travel-stagger-order": { value: "left-to-right", options: ["random", "left-to-right", "top-down", "centre-out"] }, "travel-arc": { value: "bow", options: ["bow", "straight", "swirl", "scatter"] }, "travel-spread": { value: 140, min: 0, max: 500, step: 5, unit: "px" }, "travel-map": { value: "ordered", options: ["ordered", "random"] },
+  "sample-step": { value: 3, min: 2, max: 10, step: 1 }, "sample-mode": { value: "fill", options: ["fill", "outline-plus-fill", "outline"] }, "fill-density": { value: 0.35, min: 0.05, max: 1, step: 0.05 }, "word-tracking": { value: -0.04, min: -0.1, max: 0.2, step: 0.01 }, "point-count-share": { value: 1, min: 0.1, max: 1, step: 0.05 }, "progress-source": { value: "sections", options: ["sections", "manual"] },
+  "point-size": { value: 5.4, min: 1, max: 12, step: 0.1, unit: "px" },
+}, (v, c) => { morph.update(v); cloud.update({ "point-size": v["point-size"] * (innerWidth < 700 ? .7 : 1) }); });
+const phone = innerWidth < 700, side = i => phone ? 0 : i % 2 ? 15 : -15, dark = "#1d1a16";
+const cloud = await cloudMount(document.querySelector(".stage"), { "point-count": 26000, "point-count-phone": 9000, "point-size": phone ? 3.8 : 5.4, "size-spread": .6, "per-point-alpha": false, "background-colour": "#e9e4da", "colour-mix-uniform": false, "point-colour": dark, "mode-weights": "drift .25", "return-rate": 5, "force-radius": 80, "hover-force": .5, "grid-cell-size": 28, "drag-affordance": "none", "touch-drag": "pan-y", entrance: "gather-from-noise" });
+const shapes = [{ text: "attic\nsale", width: phone ? 88 : 62, height: 68, colour: "#c4361f", weight: 800 }, ...D.map((d, i) => ({ src: cuts[i].src, width: phone ? 84 : 52, height: phone ? 46 : 78, x: side(i + 1) , y: phone ? -12 : 0 })), { text: "sold", width: phone ? 88 : 74, height: 66, colour: "#c4361f", weight: 800 }];
+const morph = await mount(document.querySelector(".stage"), { ...K.values, cloud, shapes, "alt-text": "A cloud of points that becomes each thing in the sale as you scroll." });
+window.demo = morph;
+ready();
+</script>
+</body>
+</html>

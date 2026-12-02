@@ -1,441 +1,182 @@
 // library/features/drag-mix-point-cloud/feature.js
-//
-// The hero you can mix with your hand: a few thousand points standing on the page ground that the
-// pointer shears into a stretched wedge, easing back afterwards into whatever shape they were holding.
-//
-// Build recipe (the YAML `how`): a dumb render - three.js Points with the BUILT-IN material patched
-// in place by onBeforeCompile (one extra attribute + varying, one colour-mix uniform and two colour
-// uniforms) - and the physics entirely on the CPU behind a coarse neighbour grid that accumulates a
-// pressure per cell, integrated with an exponential lerp so 30 fps and 144 fps feel identical.
-// Adapted from three.js examples webgl_points_sprites + webgl_points_wavy (MIT, (c) three.js authors) -
-//   the patched-material-for-an-extra-attribute pattern and the per-particle CPU update loop.
-// Adapted from three.js src/renderers/shaders/ShaderLib/points.glsl.js (MIT, (c) three.js authors) -
-//   the exact chunk names this patch keys on: <color_pars_vertex>, <color_vertex>, <color_pars_fragment>,
-//   <color_fragment>.
-// Our own build of the technique described in library/sources/sites/newmix.yaml (study only - none of
-//   that site's code, copy, marks, images or fonts are used). No GSAP here: this loop owns its own clock.
-//
-// Shared with glyph-cloud-morph-scrub: sampleText() / samplePath() / lerpExp(), and the live arrays
-// published on window.jevCloud ({fields, api, morph, colourMix, hooks}) so a scroll feature can write
-// the cloud's targets and colour mix from one number.
-import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// Thousands of points hold a shape (a word, a mark or a picture, sampled by us) and the hand stirs them: the pointer
+// pushes a small stable-fluids grid (inject, diffuse, advect, project) and every point rides it, then eases home. Each
+// point carries its own colour, so a picture can be mixed like paint. Other features move the homes through onFrame().
+// Our own build of the technique read in library/sources/sites/newmix.yaml (study only). The fluid step follows the
+// published stable-fluids method (J. Stam, 1999), written here from the paper's description. three.js (MIT) draws it.
+import { CDN, reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "point-count": 4000,
-  "point-count-phone": 1200,
-  "point-size": 0.7,                    // multiplier on min(devicePixelRatio, 2)
-  "size-attenuation": false,
+  "point-count": 9000, "point-count-phone": 2600,
+  "point-size": 2,                      // CSS px
+  "size-spread": 0.5,                   // 0 = every point the same size
   "point-colour": "#ffffff",
-  "colour-mix-uniform": true,
-  "colour-mix-pair": ["#ffffff", "#000000"],
-  "per-point-alpha": true,
+  "palette": [],                        // two or more colours run through the points
+  "palette-by": "x",                    // | y | radius | random
+  "colour-mix-uniform": true, "colour-mix-pair": ["#ffffff", "#000000"], // without a palette the cloud crosses this pair
+  "speed-colour": "", "speed-tint": 0,  // moving points lean to this colour
   "soft-edge": "round-falloff",         // | hard-square | ring
-  "depth-write": false,
-  "force-radius": 120,
-  "pointer-force": 1.0,
-  "grid-cell-size": 90,
-  "pressure-decay": 0.86,
-  "friction": 0.82,
-  "return-rate": 2.2,
-  "modes": "combined",
-  "mode-weights": "drift 0.35, breath 0.2, wind 0.15",
+  "per-point-alpha": true,
+  "force-radius": 120, "pointer-force": 1, "hover-force": 0.6, // px; a dragged pointer, and a passing one as a share of it
+  "grid-cell-size": 36, "pressure-decay": 0.97, // the fluid's cells in px; how long a swirl lives
+  "friction": 0.82, "return-rate": 2.2, // how heavy a point is; how fast it comes home, 0 = it stays where you left it
+  "modes": "combined", "mode-weights": "drift 0.6, breath 0.3, wind 0", // idle motion: drift, breath, wind, wave, spiral
   "idle-motion": true,
-  "shape-source": "sampled glyph or mark target positions (see glyph-cloud-morph-scrub) or a random blob",
   "scatter-jitter": 0,
-  "drag-affordance": "label-plus-icon",  // | icon-only | none
-  "affordance-text": "drag to mix",
-  "affordance-tone": "#a4a4a4",
-  "touch-drag": "drag-on-hero-only",
-  "park-when-hidden": true,
-  "frame-rate-cap": 60,
+  "drag-affordance": "label-plus-icon", // | icon-only | cursor-ring | none
+  "affordance-text": "drag to mix", "affordance-tone": "#a4a4a4",
+  "touch-drag": "drag-on-hero-only",    // | pan-y (a vertical swipe still scrolls the page)
+  "park-when-hidden": true, "frame-rate-cap": 120,
   "entrance": "gather-from-noise",      // | rise-from-baseline | fade-in | none
-  "background-colour": "#000000",
-  "trail-alpha": 0,
+  "entrance-seconds": 1.8,
+  "background-colour": "#000000",       // or "transparent"
+  "trail-alpha": 0,                     // 0..1 how much of the last frame stays (needs a background colour)
 };
-
-const norm = (base, over) => {           // knobs may be written "point-count" or pointCount; both work
-  const out = {};
-  for (const key in over) {
-    const dashed = key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
-    if (dashed in base) out[dashed] = over[key]; else out[key] = over[key];
-  }
-  return { ...base, ...out };
-};
-
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerpExp = (rate, dt) => 1 - Math.exp(-clamp(rate, 0, 40) * clamp(dt, 0, 0.1));
-const easeOut3 = (p) => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+const ease3 = p => 1 - (1 - clamp(p, 0, 1)) ** 3, rgb = h => { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const norm = (base, over) => { const o = {}; for (const key in over) { const d = key.replace(/[A-Z]/g, c => "-" + c.toLowerCase()); o[d in base ? d : key] = over[key]; } return { ...base, ...o }; };
 
-// ---------------------------------------------------------------- sampling: type or mark -> targets
-export async function sampleText({ text = "", font = "", tracking = -0.02, step = 4, fill = 0.35,
-  size = 200, lines = 1, weight = 700 } = {}) {
-  const rows = (Array.isArray(text) ? text : String(text).split("\n")).slice(0, Math.max(1, lines));
-  const fam = (font || getComputedStyle(document.documentElement).getPropertyValue("--font-display")
-    || "system-ui").trim();
-  if (document.fonts) { try { await document.fonts.ready; } catch (e) {} }
-  const px = Math.max(10, Math.round(size / rows.length));
-  const probe = document.createElement("canvas").getContext("2d");
-  probe.font = `${weight} ${px}px ${fam}`;
-  let wMax = 0;
-  rows.forEach((ln) => { wMax = Math.max(wMax, probe.measureText(ln).width * (1 + tracking)); });
-  const pad = px * 0.4;
-  const cw = Math.ceil(wMax + pad * 2), ch = Math.ceil(px * rows.length * 1.18 + pad * 2);
-  const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
-  const g = cv.getContext("2d");
-  g.font = probe.font; g.fillStyle = "#fff"; g.textBaseline = "middle";
-  rows.forEach((ln, li) => {
-    let x = (cw - probe.measureText(ln).width * (1 + tracking)) / 2;
-    const y = pad + px * (li + 0.5) * 1.18;
-    for (const chr of ln) { g.fillText(chr, x, y); x += probe.measureText(chr).width * (1 + tracking); }
-  });
-  return harvest(g.getImageData(0, 0, cw, ch).data, cw, ch, step, fill, cw / 2, ch / 2, 1);
-}
-
-export function samplePath({ d = "", step = 4, fill = 0.35, size = 200, viewBox = [0, 0, 34, 34] } = {}) {
-  const [vx, vy, vw, vh] = viewBox;
-  const sc = size / Math.max(vw, vh);
-  const cw = Math.ceil(vw * sc) + 8, ch = Math.ceil(vh * sc) + 8;
-  const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
-  const g = cv.getContext("2d");
-  g.translate(4 - vx * sc, 4 - vy * sc); g.scale(sc, sc);
-  g.fillStyle = "#fff"; g.fill(new Path2D(d), "nonzero");
-  return harvest(g.getImageData(0, 0, cw, ch).data, cw, ch, step, fill, cw / 2, ch / 2, 1 / sc);
-}
-
-function harvest(px, cw, ch, step, fill, ox, oy, scale) {
-  const solid = (x, y) => x >= 0 && y >= 0 && x < cw && y < ch && px[(y * cw + x) * 4 + 3] > 127;
-  const out = [];
+// ---- sampling. Every sampler answers { positions: [x, y, ...] around the centre, y down, colours?: [r, g, b, ...] 0..1 }
+function harvest(data, cw, ch, step, fill, scale, colour) {
+  const on = (x, y) => x >= 0 && y >= 0 && x < cw && y < ch && data[(y * cw + x) * 4 + 3] > 127, pos = [], col = [];
   for (let y = 0; y < ch; y += step) for (let x = 0; x < cw; x += step) {
-    if (!solid(x, y)) continue;
-    const edge = !solid(x + step, y) || !solid(x - step, y) || !solid(x, y + step) || !solid(x, y - step);
-    if (edge || Math.random() < fill) out.push((x - ox) * scale, (y - oy) * scale);
+    if (!on(x, y)) continue; const edge = !on(x + step, y) || !on(x - step, y) || !on(x, y + step) || !on(x, y - step);
+    if (!edge && Math.random() >= fill) continue; pos.push((x - cw / 2) * scale, (y - ch / 2) * scale); if (colour) { const i = (y * cw + x) * 4; col.push(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255); }
   }
-  return { positions: new Float32Array(out), width: cw, height: ch };
+  return { positions: new Float32Array(pos), colours: colour ? new Float32Array(col) : null, width: cw * scale, height: ch * scale };
+}
+const board = (w, h) => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return c.getContext("2d", { willReadFrequently: true }); };
+export async function sampleText({ text = "", font = "", tracking = -0.02, step = 4, fill = 0.35, size = 200, lines = 0, weight = 700, leading = 0.8 } = {}) {
+  let rows = Array.isArray(text) ? text : String(text).split("\n"); if (lines > 0) rows = rows.slice(0, lines);
+  const fam = (font || getComputedStyle(document.documentElement).getPropertyValue("--font-display") || "system-ui").trim(), px = Math.max(10, Math.round(size / rows.length)), face = `${weight} ${px}px ${fam}`;
+  try { await document.fonts.load(face, rows.join("")); await document.fonts.ready; } catch {}
+  const m = board(1, 1); m.font = face; m.letterSpacing = tracking * px + "px"; const W = Math.max(...rows.map(r => m.measureText(r).width)) + px * .4, H = px * (leading * (rows.length - 1) + 1.5), g = board(W, H);
+  g.font = face; g.letterSpacing = tracking * px + "px"; g.textAlign = "center"; g.textBaseline = "middle"; rows.forEach((r, i) => g.fillText(r, W / 2, H / 2 + (i - (rows.length - 1) / 2) * px * leading));
+  return harvest(g.getImageData(0, 0, g.canvas.width, g.canvas.height).data, g.canvas.width, g.canvas.height, step, fill, 1);
+}
+export function samplePath({ d = "", step = 4, fill = 0.35, size = 200, viewBox = [0, 0, 34, 34] } = {}) {
+  const [vx, vy, vw, vh] = viewBox, s = size / Math.max(vw, vh), g = board(vw * s + 8, vh * s + 8); g.translate(4 - vx * s, 4 - vy * s); g.scale(s, s); g.fill(new Path2D(d));
+  return harvest(g.getImageData(0, 0, g.canvas.width, g.canvas.height).data, g.canvas.width, g.canvas.height, step, fill, 1);
+}
+export async function sampleImage({ src, step = 3, fill = 1, size = 420 } = {}) { // an alpha cut-out keeps its own colours
+  const im = new Image(); im.crossOrigin = "anonymous"; im.src = src; await im.decode(); const s = size / Math.max(im.naturalWidth, im.naturalHeight), g = board(im.naturalWidth * s, im.naturalHeight * s); g.drawImage(im, 0, 0, g.canvas.width, g.canvas.height);
+  return harvest(g.getImageData(0, 0, g.canvas.width, g.canvas.height).data, g.canvas.width, g.canvas.height, step, fill, 1, true);
+}
+export function fitLayout(s, { w = Infinity, h = Infinity, x = 0, y = 0 } = {}) { // centres the points in a w x h box, in place
+  const p = s.positions; let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); c = Math.min(c, p[i + 1]); d = Math.max(d, p[i + 1]); }
+  const k = Math.min(w / Math.max(1, b - a), h / Math.max(1, d - c)); for (let i = 0; i < p.length; i += 2) { p[i] = (p[i] - (a + b) / 2) * k + x; p[i + 1] = (p[i + 1] - (c + d) / 2) * k + y; } return s;
 }
 
-// ---------------------------------------------------------------- the ambient mode table
-const MODES = {
-  drift: (n, t, x, y) => [Math.sin(t * 0.35 + n * 6.283) * 7, Math.cos(t * 0.27 + n * 5.1) * 7],
-  wind: (n, t, x, y) => [14 + Math.sin(t * 0.6 + n * 6.283) * 5, Math.sin(t * 0.5 + x * 0.004) * 9],
-  breath: (n, t, x, y) => { const r = Math.hypot(x, y) || 1, s = Math.sin(t * 0.9) * 9; return [x / r * s, y / r * s]; },
-  spiral: (n, t, x, y) => { const r = Math.hypot(x, y) || 1; return [-y / r * 4, x / r * 4]; },
-  wave: (n, t, x, y) => [0, Math.sin(x * 0.012 + t * 1.4) * 10],
-  "wind-gather": (n, t, x, y) => { const r = Math.hypot(x, y) || 1; return [x / r * -4 + 10, y / r * -4]; },
-  "wave-reveal": (n, t, x, y) => [Math.sin(t * 2 + n * 3) * 3, Math.cos(x * 0.02 + t) * 4],
-  "layered-wind": (n, t, x, y) => [10 + Math.sin(t + n * 6.283) * 6 + Math.sin(t * 3.1 + y * 0.01) * 4,
-    Math.sin(t * 1.2 + x * 0.006) * 8],
-};
-const parseWeights = (s) => {
-  const w = {};
-  String(s).replace(/\s+/g, " ").split(",").forEach((pair) => {
-    const m = pair.trim().match(/^([a-z][a-z-]*)\s+(-?[0-9.]+)$/i);
-    if (m && MODES[m[1]]) w[m[1]] = parseFloat(m[2]);
-  });
-  return w;
-};
+const MODES = { drift: (n, t) => [Math.sin(t * .7 + n * 63) * 6, Math.cos(t * .57 + n * 51) * 6], wind: (n, t, x, y) => [Math.sin(t * .8 + y * .012) * 14, Math.sin(t * .5 + x * .004 + n) * 6], breath: (n, t, x, y) => { const r = Math.hypot(x, y) || 1, s = Math.sin(t * .9) * 10; return [x / r * s, y / r * s]; }, spiral: (n, t, x, y) => { const s = Math.sin(t * .5) * .06; return [-y * s, x * s]; }, wave: (n, t, x) => [0, Math.sin(x * .012 + t * 1.4) * 14] };
+const weightsOf = s => { const w = {}; for (const part of String(s).split(",")) { const m = part.trim().match(/^([a-z-]+)\s+(-?[\d.]+)$/i); if (m && MODES[m[1]]) w[m[1]] = +m[2]; } return w; };
+const VERT = `attribute vec3 aColor; attribute float aAlpha, aSize, aSpeed; uniform float uSize; varying vec3 vC; varying float vA, vS;
+void main(){ vC = aColor; vA = aAlpha; vS = aSpeed; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uSize * aSize; }`;
+const FRAG = `precision highp float; uniform vec3 uA, uB, uSpeedC; uniform float uMix, uOwn, uEdge, uTint; varying vec3 vC; varying float vA, vS;
+void main(){ float d = length(gl_PointCoord - 0.5), a = 1.0; if (uEdge < 0.5) a = smoothstep(0.5, 0.3, d); else if (uEdge > 1.5) a = smoothstep(0.5, 0.42, d) * smoothstep(0.22, 0.3, d); if (a < 0.01) discard;
+vec3 c = mix(mix(uA, uB, uMix), vC, uOwn); c = mix(c, uSpeedC, clamp(vS * uTint, 0.0, 1.0)); gl_FragColor = vec4(c, a * vA); }`;
 
-// ---------------------------------------------------------------- mount
 export async function mount(root, knobs = {}) {
-  const k = norm(defaults, knobs);
-  const host = root && root.nodeType === 1 ? root : document.body;
-  const canvas = document.createElement("canvas");
-  canvas.className = "drag-mix-point-cloud-stage";
-  host.appendChild(canvas);
+  const k = norm(defaults, knobs), host = root?.nodeType === 1 ? root : document.body;
+  const canvas = document.createElement("canvas"); canvas.className = "drag-mix-point-cloud-stage"; canvas.setAttribute("aria-hidden", "true"); host.append(canvas);
+  if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  let THREE, renderer; try { THREE = await import(CDN.three); renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; } catch { renderer = null; }
+  if (!renderer) { canvas.remove(); const plate = document.createElement("div"); plate.className = "drag-mix-point-cloud-plate"; plate.textContent = k["affordance-text"]; host.append(plate); window.jevCloud = { webgl: false, state: "no-webgl" }; return { state: "no-webgl", update() {}, setLayout() {}, setColourMix() {}, onFrame: () => () => {}, park() {}, resume() {}, destroy: () => plate.remove() }; }
+  const dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.autoClear = false;
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, -1, 1, -10, 10), veil = new THREE.Scene();
+  const U = { uSize: { value: 2 }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uSpeedC: { value: new THREE.Vector3(1, 1, 1) }, uMix: { value: 0 }, uOwn: { value: 0 }, uEdge: { value: 0 }, uTint: { value: 0 } };
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  const veilMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, side: THREE.DoubleSide }); veil.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), veilMat)); const veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+  let w = 1, h = 1, f = null, geo = null, pts = null, gw = 0, gh = 0, cell = 36, u, v, u0, v0, pr, dv, weights = weightsOf(k["mode-weights"]), layout = null, mixV = 0, parked = false, raf = 0, last = performance.now(), t0 = last, dead = false; const hooks = [];
+  const ptr = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, down: false, over: false, seen: false };
 
-  let THREE = null;
-  try { THREE = await import(CDN.three); } catch (e) { THREE = null; }
-  let renderer = null;
-  if (THREE) { try { renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: false }); }
-    catch (e) { renderer = null; } }
-  if (!renderer) {                                        // no_webgl: a plate, not a fake 3D
-    canvas.remove();
-    const plate = document.createElement("div");
-    plate.className = "drag-mix-point-cloud-plate"; plate.dataset.state = "no-webgl";
-    plate.textContent = k["affordance-text"];
-    host.appendChild(plate);
-    window.jevCloud = { webgl: false, state: "no-webgl" };
-    return { state: "no-webgl", update: () => {}, destroy: () => plate.remove() };
+  function size() {
+    w = Math.max(1, host.clientWidth || innerWidth); h = Math.max(1, host.clientHeight || innerHeight); renderer.setSize(w, h, false); Object.assign(cam, { left: -w / 2, right: w / 2, top: -h / 2, bottom: h / 2 }); cam.updateProjectionMatrix();
+    cell = Math.max(12, k["grid-cell-size"]); gw = Math.ceil(w / cell) + 2; gh = Math.ceil(h / cell) + 2; [u, v, u0, v0, pr, dv] = Array.from({ length: 6 }, () => new Float32Array(gw * gh));
   }
-
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  renderer.setPixelRatio(dpr);
-  renderer.setClearColor(new THREE.Color(k["background-colour"]), 1);
-  renderer.autoClear = true;
-  const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
-
-  let w = 0, h = 0;
-  let fields = null, geometry = null, material = null, points = null, unis = null;
-  let cell = 90, gw = 0, gh = 0;
-  let press = null, fxs = null, fys = null, dens = null;
-  const hooks = [];
-
-  const ptr = { x: 0, y: 0, ex: 0, ey: 0, vx: 0, vy: 0, evx: 0, evy: 0, down: false, over: false, amp: 0 };
-
-  const build = () => {
-    w = Math.max(1, canvas.clientWidth || window.innerWidth);
-    h = Math.max(1, canvas.clientHeight || window.innerHeight);
-    const phone = window.innerWidth < 700;
-    const count = Math.round(clamp(k[phone ? "point-count-phone" : "point-count"], 50, 60000));
-    renderer.setSize(w, h, false);
-    camera.left = -w / 2; camera.right = w / 2; camera.top = h / 2; camera.bottom = -h / 2;
-    camera.updateProjectionMatrix();
-    cell = Math.max(10, k["grid-cell-size"]);
-    gw = Math.ceil(w / cell) + 2; gh = Math.ceil(h / cell) + 2;
-    press = new Float32Array(gw * gh); fxs = new Float32Array(gw * gh);
-    fys = new Float32Array(gw * gh); dens = new Float32Array(gw * gh);
-
-    if (points) { scene.remove(points); geometry.dispose(); }
-    const hx = new Float32Array(count), hy = new Float32Array(count);
-    const px = new Float32Array(count), py = new Float32Array(count);
-    const vx = new Float32Array(count), vy = new Float32Array(count);
-    const ax = new Float32Array(count), ay = new Float32Array(count);   // arrangement A (the arrival shape)
-    const bx = new Float32Array(count), by = new Float32Array(count);   // arrangement B (the morph target)
-    const base = new Float32Array(count), n = new Float32Array(count), stagger = new Float32Array(count);
-    const buf = new Float32Array(count * 3), alphaBuf = new Float32Array(count);
-    const blobR = Math.min(w, h) * 0.36;
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * blobR * (w > h ? 1.4 : 1);
-      ax[i] = hx[i] = Math.cos(a) * r; ay[i] = hy[i] = Math.sin(a) * r;
-      if (k["entrance"] === "gather-from-noise") { px[i] = (Math.random() - 0.5) * w; py[i] = (Math.random() - 0.5) * h; }
-      else { px[i] = hx[i]; py[i] = hy[i]; }
-      base[i] = 0.5 + Math.random() * 0.5; n[i] = Math.random();
-      stagger[i] = k["entrance"] === "gather-from-noise" ? Math.random() * 0.6 : 0;
-    }
-    const geo = new THREE.BufferGeometry();
-    const posAttr = new THREE.BufferAttribute(buf, 3);
-    const alphaAttr = new THREE.BufferAttribute(alphaBuf, 1);
-    geo.setAttribute("position", posAttr);
-    geo.setAttribute("aAlpha", alphaAttr);
-    const mat = new THREE.PointsMaterial({
-      color: new THREE.Color(k["point-colour"]),
-      size: clamp(k["point-size"], 0.05, 8) * dpr,
-      sizeAttenuation: !!k["size-attenuation"],
-      transparent: true, depthWrite: !!k["depth-write"], depthTest: false,
-    });
-    const u = { uColorA: { value: new THREE.Color(k["colour-mix-pair"][0]) },
-                uColorB: { value: new THREE.Color(k["colour-mix-pair"][1]) },
-                uColorMix: { value: 0 } };
-    mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader
-        .replace("#include <color_pars_vertex>",
-          "#include <color_pars_vertex>\nattribute float aAlpha;\nvarying float vAlpha;")
-        .replace("#include <color_vertex>", "#include <color_vertex>\nvAlpha = aAlpha;");
-      let edgeChunk = "";                        // how each point sprite is drawn: soft dot, ring or hard square
-      if (k["soft-edge"] === "round-falloff")
-        edgeChunk = "\n{ float d = length( gl_PointCoord - vec2( 0.5 ) ); if ( d > 0.5 ) discard;"
-          + " diffuseColor.a *= smoothstep( 0.5, 0.22, d ); }";
-      else if (k["soft-edge"] === "ring")
-        edgeChunk = "\n{ float d = length( gl_PointCoord - vec2( 0.5 ) );"
-          + " diffuseColor.a *= smoothstep( 0.5, 0.44, d ) * smoothstep( 0.26, 0.36, d ); }";
-      sh.fragmentShader = sh.fragmentShader
-        .replace("#include <color_pars_fragment>",
-          "#include <color_pars_fragment>\nuniform vec3 uColorA;\nuniform vec3 uColorB;\nuniform float uColorMix;\nvarying float vAlpha;")
-        .replace("#include <color_fragment>",
-          "diffuseColor.rgb = mix(uColorA, uColorB, uColorMix);\ndiffuseColor.a *= vAlpha;" + edgeChunk);
-      Object.assign(sh.uniforms, u);
-      mat.userData.unis = u;
-    };
-    const pts = new THREE.Points(geo, mat);
-    scene.add(pts);
-    geometry = geo; material = mat; points = pts; unis = u;
-    fields = { count, hx, hy, px, py, vx, vy, ax, ay, bx, by, base, n, stagger, posAttr, alphaAttr, buf, alphaBuf };
-    const stats = () => renderer ? { frames: framesSeen, parked: parked, points: renderer.info.render.points,
-                                 calls: renderer.info.render.calls, size: mat.size, dpr: dpr,
-                                 w: renderer.domElement.width, h: renderer.domElement.height } : null;
-  window.jevCloud = Object.assign(window.jevCloud || {}, { fields, api: null, morph: 0, colourMix: 0, hooks, webgl: true, stats });
-  };
-  build();
-
-  const onMove = (e) => {
-    const r = canvas.getBoundingClientRect();
-    const cx = e.clientX - r.left - r.width / 2, cy = -(e.clientY - r.top - r.height / 2);
-    ptr.vx += cx - ptr.x; ptr.vy += cy - ptr.y;
-    ptr.x = cx; ptr.y = cy; ptr.over = true;
-  };
-  const onDown = (e) => { if (coarsePointer && k["touch-drag"] === "drag-on-hero-only") {
-      const r = canvas.getBoundingClientRect();
-      if (e.clientY < r.top || e.clientY > r.bottom) return;
-    }
-    ptr.down = true; onMove(e); };
-  const onUp = () => { ptr.down = false; };
-  const onLeave = () => { ptr.over = false; ptr.down = false; };
-  const evs = [["pointermove", onMove], ["pointerdown", onDown], ["pointerup", onUp],
-    ["pointerleave", onLeave], ["blur", onUp]];
-  for (const [t, o] of evs) window.addEventListener(t, o, { passive: true });
-
-  let aff = null;
-  if (k["drag-affordance"] !== "none") {
-    aff = document.createElement("div");
-    aff.className = "drag-mix-point-cloud-affordance";
-    aff.innerHTML = `<svg viewBox="0 0 40 16" aria-hidden="true"><path d="M3 8h34M10 3.2 4 8l6 4.8M30 3.2 36 8l-6 4.8" `
-      + `fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`
-      + (k["drag-affordance"] === "label-plus-icon" ? `<span>${k["affordance-text"]}</span>` : "");
-    aff.style.setProperty("--affordance-tone", k["affordance-tone"]);
-    host.appendChild(aff);
+  function build() {
+    size(); const N = Math.round(clamp(k[innerWidth < 700 ? "point-count-phone" : "point-count"], 50, 80000)), F = () => new Float32Array(N);
+    if (pts) { scene.remove(pts); geo.dispose(); }
+    f = { count: N, hx: F(), hy: F(), ax: F(), ay: F(), px: F(), py: F(), vx: F(), vy: F(), n: F(), base: F(), stagger: F(), buf: new Float32Array(N * 3), alpha: F(), size: F(), speed: F(), col: new Float32Array(N * 3) };
+    const R = Math.min(w, h) * .36;
+    for (let i = 0; i < N; i++) { const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * R; f.ax[i] = Math.cos(a) * r; f.ay[i] = Math.sin(a) * r; f.n[i] = Math.random(); f.base[i] = k["per-point-alpha"] ? .45 + Math.random() * .55 : 1; f.size[i] = 1 - k["size-spread"] * Math.random() * .8; f.stagger[i] = Math.random(); }
+    geo = new THREE.BufferGeometry(); for (const [n, arr, s] of [["position", f.buf, 3], ["aColor", f.col, 3], ["aAlpha", f.alpha, 1], ["aSize", f.size, 1], ["aSpeed", f.speed, 1]]) geo.setAttribute(n, new THREE.BufferAttribute(arr, s).setUsage(THREE.DynamicDrawUsage));
+    pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+    if (layout) lay(layout.positions, layout.colours); else { f.hx.set(f.ax); f.hy.set(f.ay); paint(); }
+    for (let i = 0; i < N; i++) { const noise = !reducedMotion && k.entrance === "gather-from-noise"; f.px[i] = noise ? (Math.random() - .5) * w * 1.1 : f.hx[i]; f.py[i] = noise ? (Math.random() - .5) * h * 1.1 : !reducedMotion && k.entrance === "rise-from-baseline" ? h / 2 + Math.random() * 60 : f.hy[i]; }
+    t0 = performance.now();
+    window.jevCloud = Object.assign(window.jevCloud || {}, { fields: f, hooks, webgl: true });
   }
-
-  let raf = 0, parked = false, last = performance.now(), t0 = performance.now();
-  let weights = parseWeights(k["mode-weights"]);
-
-  let framesSeen = 0;
-  const frame = (now) => {
-    raf = requestAnimationFrame(frame);
-    const minStep = 1000 / clamp(k["frame-rate-cap"], 20, 120);
-    if (now - last < minStep - 1.5) return;
-    const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-    if (parked || !fields) return;
-    framesSeen++;
-    const t = (now - t0) / 1000;
-
-    // 1) the pointer, damped twice: position fast, strength slow
-    const pe = lerpExp(24, dt), ae = lerpExp(4.5, dt);
-    ptr.ex += (ptr.x - ptr.ex) * pe; ptr.ey += (ptr.y - ptr.ey) * pe;
-    ptr.evx += (ptr.vx - ptr.evx) * pe; ptr.evy += (ptr.vy - ptr.evy) * pe;
-    const want = (ptr.down ? 1 : ptr.over ? 0.45 : 0) * (coarsePointer ? 1 : 1);
-    ptr.amp += (want - ptr.amp) * ae;
-    ptr.vx *= 0.55; ptr.vy *= 0.55;
-
-    // 2) the neighbour grid: decay, then inject the pointer's own velocity around where it is
-    const decay = Math.pow(clamp(k["pressure-decay"], 0.3, 0.995), dt * 60);
-    for (let i = 0; i < press.length; i++) { press[i] *= decay; fxs[i] *= decay; fys[i] *= decay; dens[i] = 0; }
-    if (ptr.amp > 0.01) {
-      const rad = clamp(k["force-radius"], 20, 900) / cell;
-      const cx = (ptr.ex + w / 2) / cell, cy = (h / 2 - ptr.ey) / cell;
-      const ri = Math.ceil(rad);
-      for (let gy = Math.floor(cy - ri); gy <= cy + ri; gy++) for (let gx = Math.floor(cx - ri); gx <= cx + ri; gx++) {
-        if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue;
-        const d = Math.hypot(gx - cx, gy - cy) / rad; if (d > 1) continue;
-        const fall = 1 - d * d, id = gy * gw + gx;
-        press[id] += ptr.amp * fall * (0.5 + Math.hypot(ptr.evx, ptr.evy) * 0.05);
-        fxs[id] += ptr.evx * fall * 0.07; fys[id] += -ptr.evy * fall * 0.07;
-      }
-    }
-
-    // 3) the homes: a second arrangement (if one was published) is mixed in with a per-particle lag,
-    //    unless a hook (glyph-cloud-morph-scrub) writes the homes itself
-    const f = fields;
-    const jc = window.jevCloud;
-    const morphP = clamp(jc?.morph ?? 0, 0, 1);
-    const hookRan = hooks.some((fn) => { fn(t, dt, f); return true; });
-    if (f.bx.some((v) => v !== 0) && !hookRan) {
-      for (let i = 0; i < f.count; i++) {
-        const lag = easeOut3(clamp(morphP * 1.3 - f.n[i] * 0.3, 0, 1));
-        f.hx[i] = f.ax[i] + (f.bx[i] - f.ax[i]) * lag;
-        f.hy[i] = f.ay[i] + (f.by[i] - f.ay[i]) * lag;
-      }
-    }
+  function lay(pos, colours) {
+    const m = pos.length / 2; if (!m) return; layout = { positions: pos, colours }; // an even, shuffled share of the sample for every point
+    const off = Math.floor(Math.random() * m), g = m > 1 ? (() => { let s = Math.floor(m * .6180339); const gcd = (a, b) => b ? gcd(b, a % b) : a; while (gcd(s, m) !== 1) s++; return s; })() : 1;
+    for (let i = 0; i < f.count; i++) { const j = (off + i * g) % m, jit = i >= m ? 1.6 : 0; f.ax[i] = f.hx[i] = pos[j * 2] + (f.n[i] - .5) * jit; f.ay[i] = f.hy[i] = pos[j * 2 + 1] + (Math.random() - .5) * jit; if (colours) f.col.set([colours[j * 3], colours[j * 3 + 1], colours[j * 3 + 2]], i * 3); }
+    paint();
+  }
+  function paint() { // what each point is made of
+    const P = (k.palette || []).map(rgb); if (P.length > 1) { let X = 1, Y = 1; for (let i = 0; i < f.count; i++) { X = Math.max(X, Math.abs(f.ax[i])); Y = Math.max(Y, Math.abs(f.ay[i])); } const by = k["palette-by"];
+      for (let i = 0; i < f.count; i++) { const t = clamp(by === "x" ? f.ax[i] / X / 2 + .5 : by === "y" ? f.ay[i] / Y / 2 + .5 : by === "radius" ? Math.hypot(f.ax[i] / X, f.ay[i] / Y) : f.n[i], 0, .9999) * (P.length - (by === "random" ? 0 : 1)), j = Math.floor(t), a = P[j], b = P[Math.min(P.length - 1, j + 1)], q = by === "random" ? 0 : t - j; for (let c = 0; c < 3; c++) f.col[i * 3 + c] = a[c] + (b[c] - a[c]) * q; } }
+    U.uOwn.value = P.length > 1 || layout?.colours ? 1 : 0; geo.attributes.aColor.needsUpdate = true;
+  }
+  function dress() {
+    U.uSize.value = clamp(k["point-size"], .3, 40) * dpr; const pair = k["colour-mix-uniform"] ? k["colour-mix-pair"] : [k["point-colour"], k["point-colour"]]; U.uA.value.set(...rgb(pair[0])); U.uB.value.set(...rgb(pair[1]));
+    if (k["speed-colour"]) U.uSpeedC.value.set(...rgb(k["speed-colour"])); U.uTint.value = k["speed-colour"] ? k["speed-tint"] : 0; U.uEdge.value = { "hard-square": 1, ring: 2 }[k["soft-edge"]] || 0;
+    const bg = k["background-colour"]; if (bg === "transparent") renderer.setClearColor(0, 0); else { const c = rgb(bg); renderer.setClearColor(new THREE.Color().setRGB(...c, THREE.LinearSRGBColorSpace), 1); veilMat.color.setRGB(...c, THREE.LinearSRGBColorSpace); }
+    weights = weightsOf(k["mode-weights"]); host.style.touchAction = k["touch-drag"] === "pan-y" ? "pan-y" : "pinch-zoom"; affordance();
+  }
+  let aff = null, ring = null;
+  function affordance() {
+    aff?.remove(); ring?.remove(); aff = ring = null; const m = k["drag-affordance"]; if (m === "none") return;
+    if (m === "cursor-ring") { ring = document.createElement("i"); ring.className = "drag-mix-point-cloud-ring"; ring.style.cssText = `--d:${k["force-radius"] * 2}px;--affordance-tone:${k["affordance-tone"]}`; ring.setAttribute("aria-hidden", "true"); host.append(ring); return; }
+    aff = document.createElement("div"); aff.className = "drag-mix-point-cloud-affordance"; aff.style.setProperty("--affordance-tone", k["affordance-tone"]); aff.innerHTML = `<svg viewBox="0 0 40 16" aria-hidden="true"><path d="M3 8h34M10 3.2 4 8l6 4.8M30 3.2 36 8l-6 4.8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>${m === "label-plus-icon" ? "<span></span>" : ""}`; if (m === "label-plus-icon") aff.lastChild.textContent = k["affordance-text"]; host.append(aff);
+  }
+  // ---- the fluid: diffuse, advect, project, on cells of grid-cell-size
+  const at = (a, x, y) => { x = clamp(x, 0, gw - 1.001); y = clamp(y, 0, gh - 1.001); const i = x | 0, j = y | 0, fx = x - i, fy = y - j, o = j * gw + i; return (a[o] * (1 - fx) + a[o + 1] * fx) * (1 - fy) + (a[o + gw] * (1 - fx) + a[o + gw + 1] * fx) * fy; };
+  function fluid(dt) {
+    const decay = Math.pow(clamp(k["pressure-decay"], .3, .999), dt * 60);
+    if (ptr.seen) { const sp = Math.hypot(ptr.vx, ptr.vy), amt = (ptr.down ? 1 : ptr.over ? k["hover-force"] : 0) * k["pointer-force"]; if (amt > 0 && sp > 1) { const R = clamp(k["force-radius"], 10, 900) / cell, steps = Math.min(12, Math.ceil(Math.hypot(ptr.x - ptr.px, ptr.y - ptr.py) / (cell * R * .5)) || 1);
+      for (let s = 1; s <= steps; s++) { const cx = (ptr.px + (ptr.x - ptr.px) * s / steps + w / 2) / cell, cy = (ptr.py + (ptr.y - ptr.py) * s / steps + h / 2) / cell; for (let j = Math.max(1, Math.floor(cy - R)); j <= Math.min(gh - 2, cy + R); j++) for (let i = Math.max(1, Math.floor(cx - R)); i <= Math.min(gw - 2, cx + R); i++) { const d = Math.hypot(i - cx, j - cy) / R; if (d >= 1) continue; const q = (1 - d * d) ** 2 * .6, o = j * gw + i; u[o] += (ptr.vx * amt - u[o]) * q; v[o] += (ptr.vy * amt - v[o]) * q; } } } }
+    u0.set(u); v0.set(v);
+    for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) { const o = j * gw + i, bx = i - u0[o] * dt / cell, by = j - v0[o] * dt / cell; u[o] = at(u0, bx, by) * decay; v[o] = at(v0, bx, by) * decay; }
+    for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) { const o = j * gw + i; dv[o] = (u[o + 1] - u[o - 1] + v[o + gw] - v[o - gw]) * .5; pr[o] *= .8; }
+    for (let n = 0; n < 12; n++) for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) { const o = j * gw + i; pr[o] = (pr[o - 1] + pr[o + 1] + pr[o - gw] + pr[o + gw] - dv[o]) * .25; }
+    for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) { const o = j * gw + i; u[o] -= (pr[o + 1] - pr[o - 1]) * .5; v[o] -= (pr[o + gw] - pr[o - gw]) * .5; }
+  }
+  function frame(now) {
+    if (dead) return; raf = requestAnimationFrame(frame); if (now - last < 1000 / clamp(k["frame-rate-cap"], 10, 240) - 2) return; const dt = clamp((now - last) / 1000, .001, .04); last = now; if (parked || !f) return;
+    const t = (now - t0) / 1000, q = lerpExp(18, dt); ptr.vx += (clamp((ptr.x - ptr.px) / dt, -3000, 3000) - ptr.vx) * q; ptr.vy += (clamp((ptr.y - ptr.py) / dt, -3000, 3000) - ptr.vy) * q; fluid(dt); ptr.px = ptr.x; ptr.py = ptr.y;
+    for (const fn of hooks) fn(t, dt, f);
+    const E = k.entrance, ES = Math.max(.1, k["entrance-seconds"]), heavy = lerpExp(60 * (1 - clamp(k.friction, 0, .98)), dt), home = k["return-rate"], idle = !reducedMotion && k["idle-motion"], list = MODES[k.modes] ? [[k.modes, weights[k.modes] ?? 1]] : Object.entries(weights).filter(x => x[1]), jit = k["scatter-jitter"] * 2;
     for (let i = 0; i < f.count; i++) {
-      const gx = ((f.px[i] + w / 2) / cell) | 0, gy = ((h / 2 - f.py[i]) / cell) | 0;
-      if (gx >= 0 && gy >= 0 && gx < gw && gy < gh) dens[gy * gw + gx]++;
+      const en = reducedMotion || E === "none" ? 1 : ease3((t - f.stagger[i] * ES * .5) / ES), n = f.n[i]; let tx = f.hx[i] + jit * (n - .5), ty = f.hy[i] + jit * ((n * 7919) % 1 - .5);
+      if (idle) for (const [m, a] of list) { const o = MODES[m](n, t, tx, ty); tx += o[0] * a; ty += o[1] * a; }
+      const gx = (f.px[i] + w / 2) / cell, gy = (f.py[i] + h / 2) / cell, fu = at(u, gx, gy), fv = at(v, gx, gy), sp = Math.hypot(fu, fv);
+      f.vx[i] += (fu - f.vx[i]) * heavy; f.vy[i] += (fv - f.vy[i]) * heavy;
+      const r = lerpExp(home * (E === "gather-from-noise" ? .4 + .6 * en : 1) / (1 + sp * .02), dt) * (E === "rise-from-baseline" ? en * en : 1);
+      f.px[i] += (tx - f.px[i]) * r + f.vx[i] * dt; f.py[i] += (ty - f.py[i]) * r + f.vy[i] * dt; f.buf[i * 3] = f.px[i]; f.buf[i * 3 + 1] = f.py[i]; f.alpha[i] = f.base[i] * en; f.speed[i] = Math.min(1, Math.hypot(f.vx[i], f.vy[i]) / 600);
     }
-
-    // 4) integrate
-    const fr = Math.pow(clamp(k["friction"], 0.2, 0.995), dt * 60);
-    const retBase = lerpExp(clamp(k["return-rate"], 0.05, 20), dt);
-    const idle = reducedMotion ? 0 : (k["idle-motion"] ? 1 : 0);
-    const named = MODES[k["modes"]] ? MODES[k["modes"]] : null;
-    const singleW = named ? (weights[k["modes"]] ?? 1) : 0;
-    for (let i = 0; i < f.count; i++) {
-      const ent = k["entrance"] === "none" ? 1 : easeOut3((t - f.stagger[i]) / 1.25);
-      const gx = ((f.px[i] + w / 2) / cell) | 0, gy = ((h / 2 - f.py[i]) / cell) | 0;
-      let fx = 0, fy = 0;
-      if (gx >= 0 && gy >= 0 && gx < gw && gy < gh) {
-        const id = gy * gw + gx;
-        const pf = press[id] * (1 + dens[id] * 0.05) * clamp(k["pointer-force"], 0, 8);
-        fx += fxs[id] * pf; fy += fys[id] * pf;
-      }
-      if (idle) {
-        if (named) { const a = named(f.n[i], t, f.px[i], f.py[i]); fx += a[0] * singleW; fy += a[1] * singleW; }
-        else for (const [nm, wt] of Object.entries(weights)) {
-          const mfn = MODES[nm]; if (!mfn) continue;
-          const a = mfn(f.n[i], t, f.px[i], f.py[i]); fx += a[0] * wt; fy += a[1] * wt;
-        }
-      }
-      let tgtX = f.hx[i] + k["scatter-jitter"] * (f.n[i] - 0.5) * 2;
-      let tgtY = f.hy[i];
-      if (k["entrance"] === "rise-from-baseline") {
-        tgtY += -(h / 2) * (1 - clamp((t - f.stagger[i]) / 1.3, 0, 1));
-      }
-      const ret = retBase * (k["entrance"] === "gather-from-noise" ? 1 + 2.2 * (1 - ent) : 1);
-      f.vx[i] = f.vx[i] * fr + fx * dt; f.vy[i] = f.vy[i] * fr + fy * dt;
-      f.px[i] += (tgtX - f.px[i]) * ret + f.vx[i] * dt;
-      f.py[i] += (tgtY - f.py[i]) * ret + f.vy[i] * dt;
-      f.buf[i * 3] = f.px[i]; f.buf[i * 3 + 1] = f.py[i];
-      f.alphaBuf[i] = f.base[i] * (k["entrance"] === "none" ? 1 : clamp(ent * (reducedMotion ? 3 : 1), 0, 1));
-    }
-    f.posAttr.needsUpdate = true; f.alphaAttr.needsUpdate = true;
-
-    if (unis) {
-      const cm = jc?.colourMix ?? morphP;
-      unis.uColorMix.value = clamp(k["colour-mix-uniform"] ? cm : 0, 0, 1);
-      unis.uColorA.value.set(k["colour-mix-pair"][0]);
-      unis.uColorB.value.set(k["colour-mix-pair"][1]);
-    }
-    if (k["trail-alpha"] > 0) { renderer.autoClear = false; }
-    renderer.render(scene, camera);
-  };
-  const start = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-  start();
-
-  const ro = new ResizeObserver(() => {
-    if (canvas.clientWidth !== w || canvas.clientHeight !== h) build();
-  });
-  ro.observe(canvas);
-  const io = new IntersectionObserver((es) => {
-    parked = k["park-when-hidden"] && !es.some((e) => e.isIntersecting && e.intersectionRatio > 0.02);
-  });
-  io.observe(canvas);
-
+    if (f.colDirty) { f.colDirty = false; U.uOwn.value = 1; geo.attributes.aColor.needsUpdate = true; }
+    for (const a of ["position", "aAlpha", "aSpeed"]) geo.attributes[a].needsUpdate = true; U.uMix.value = k["colour-mix-uniform"] ? mixV : 0;
+    const tr = k["background-colour"] === "transparent" ? 0 : clamp(k["trail-alpha"], 0, .97); if (tr > 0) { veilMat.opacity = 1 - tr; renderer.render(veil, veilCam); } else renderer.clear(); renderer.render(scene, cam);
+    if (ring) { ring.style.translate = `${ptr.x + w / 2}px ${ptr.y + h / 2}px`; ring.classList.toggle("on", ptr.over); ring.classList.toggle("down", ptr.down); }
+  }
+  const ac = new AbortController(), on = (t, fn) => addEventListener(t, fn, { passive: true, signal: ac.signal });
+  const move = e => { const r = canvas.getBoundingClientRect(); ptr.over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; ptr.x = (e.clientX - r.left - r.width / 2) * w / Math.max(1, r.width); ptr.y = (e.clientY - r.top - r.height / 2) * h / Math.max(1, r.height); if (!ptr.seen) { ptr.px = ptr.x; ptr.py = ptr.y; ptr.seen = true; } };
+  on("pointermove", move); on("pointerdown", e => { if (e.target.closest?.("a, button, input, select")) return; move(e); if (e.pointerType === "touch") { ptr.px = ptr.x; ptr.py = ptr.y; } ptr.down = ptr.over; aff?.classList.add("is-used"); });
+  for (const t of ["pointerup", "pointercancel", "blur"]) on(t, () => { ptr.down = false; }); document.documentElement.addEventListener("pointerleave", () => { ptr.over = false; ptr.seen = false; }, { signal: ac.signal });
+  build(); dress(); raf = requestAnimationFrame(frame);
+  const ro = new ResizeObserver(() => { if (host.clientWidth !== w || host.clientHeight !== h) size(); }); ro.observe(host);
+  const io = new IntersectionObserver(es => { parked = k["park-when-hidden"] && !es[0].isIntersecting; }); io.observe(canvas);
   const api = {
-    state: "ready",
-    update(next) {
-      const prev = { ...k };
-      Object.assign(k, norm(k, next));
-      if (k["point-count"] !== prev["point-count"] || k["point-count-phone"] !== prev["point-count-phone"]
-        || k["grid-cell-size"] !== prev["grid-cell-size"] || k["entrance"] !== prev["entrance"]) { build(); }
-      if (material) {
-        material.size = clamp(k["point-size"], 0.05, 8) * dpr;
-        material.color.set(k["point-colour"]);
-        if (material.userData.unis) {
-          material.userData.unis.uColorA.value.set(k["colour-mix-pair"][0]);
-          material.userData.unis.uColorB.value.set(k["colour-mix-pair"][1]);
-        }
-      }
-      weights = parseWeights(k["mode-weights"]);
-      if (aff) {
-        aff.style.setProperty("--affordance-tone", k["affordance-tone"]);
-        const sp = aff.querySelector("span"); if (sp) sp.textContent = k["affordance-text"];
-      }
-    },
-    setLayout(which, arr) {                       // arr: flat x,y pairs in CSS px around the canvas centre
-      const f = fields; if (!f) return;
-      const src = arr.length >= 2 ? arr : [];
-      const tgt = which === "A" ? [f.ax, f.ay] : [f.bx, f.by];
-      for (let i = 0; i < f.count; i++) {
-        tgt[0][i] = src[(i % (src.length / 2)) * 2] ?? 0;
-        tgt[1][i] = src[(i % (src.length / 2)) * 2 + 1] ?? 0;
-      }
-      if (which === "A") for (let i = 0; i < f.count; i++) { f.hx[i] = f.ax[i]; f.hy[i] = f.ay[i]; }
-    },
-    setMorph(p) { if (window.jevCloud) window.jevCloud.morph = clamp(p, 0, 1); },
-    setColourMix(v) { if (window.jevCloud) window.jevCloud.colourMix = clamp(v, 0, 1); },
+    state: "ready", get fields() { return f; }, get width() { return w; }, get height() { return h; },
+    setLayout(which, arr, colours = null) { if (which === "A") lay(arr, colours); },
+    setColourMix(x) { mixV = clamp(x, 0, 1); }, setMorph() {},
+    stir(x, y, vx, vy, r = k["force-radius"]) { const R = r / cell, cx = (x + w / 2) / cell, cy = (y + h / 2) / cell; for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) { const d = Math.hypot(i - cx, j - cy) / R; if (d < 1) { u[j * gw + i] += vx * (1 - d * d); v[j * gw + i] += vy * (1 - d * d); } } },
     onFrame(fn) { hooks.push(fn); return () => { const i = hooks.indexOf(fn); if (i >= 0) hooks.splice(i, 1); }; },
-    park() { parked = true; },
-    resume() { parked = false; start(); },
-    stats: () => renderer ? { points: renderer.info.render.points, calls: renderer.info.render.calls,
-                             dpr: dpr, size: k["point-size"] * Math.min(dpr || 1, 2),
-                             prog: renderer.info.programs && renderer.info.programs.length } : null,
-    fields: () => fields,
-    update2: null,
-    destroy() {
-      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
-      for (const [t, o] of evs) window.removeEventListener(t, o);
-      canvas.remove(); aff && aff.remove();
-      if (geometry) geometry.dispose(); if (material) material.dispose();
-      if (window.jevCloud && window.jevCloud.fields === fields) window.jevCloud = null;
-    },
+    park() { parked = true; }, resume() { parked = false; },
+    stats: () => ({ points: f.count, parked, w, h, cells: gw * gh }),
+    update(next = {}) { const was = { ...k }; Object.assign(k, norm(k, next)); if (["point-count", "point-count-phone", "entrance", "entrance-seconds", "size-spread", "per-point-alpha"].some(n => String(k[n]) !== String(was[n]))) build(); else if (k["grid-cell-size"] !== was["grid-cell-size"]) size(); if (String(k.palette) !== String(was.palette) || k["palette-by"] !== was["palette-by"]) paint(); dress(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); ac.abort(); ro.disconnect(); io.disconnect(); geo.dispose(); mat.dispose(); renderer.dispose(); canvas.remove(); aff?.remove(); ring?.remove(); host.style.touchAction = ""; if (window.jevCloud?.api === api) window.jevCloud = null; },
   };
-  if (window.jevCloud) window.jevCloud.api = api;
-  return api;
+  window.jevCloud.api = api; return api;
 }

@@ -40,11 +40,6 @@ knobs:
     type: string
     default: one short word or two, the thing the mark becomes
     effect: the second arrangement, set in the page's display face
-  - name: word-lines
-    type: number
-    default: 1
-    range: [1, 3]
-    effect: whether the word is one line or a stacked pair; stacked lines make the morph read as an unlock
   - name: word-tracking
     type: number
     default: -0.02
@@ -53,10 +48,9 @@ knobs:
     effect: letterspacing of the second arrangement, which changes how many points each letter needs
   - name: sample-step
     type: number
-    default: 4
-    range: [1, 12]
-    unit: px
-    effect: distance between sampled points along each outline; smaller is denser and costs more particles
+    default: 3
+    range: [2, 10]
+    effect: "pixels between samples"
   - name: sample-mode
     type: enum
     options: [outline, outline-plus-fill, fill]
@@ -67,45 +61,31 @@ knobs:
     default: 0.35
     range: [0, 1]
     effect: share of particles allotted to interiors rather than contours
-  - name: fonts-ready-gate
-    type: bool
-    default: true
-    effect: wait for the display face to finish loading before sampling, or the second arrangement samples the fallback and lands wrong
   - name: progress-source
     type: enum
-    options: [chapter-tween, scroll-block-scrub, timeline-once, hover]
-    default: chapter-tween
-    effect: what carries the value from 0 to 1; a chapter tween keeps the morph locked to a real layout move
-  - name: scrub-range
-    type: string
-    default: {start: 0, end: 1}
-    effect: which part of the handoff carries the morph, so the cloud can finish spelling before the panel does
+    options: ["sections", "chapter-tween", "manual"]
+    default: "sections"
+    effect: "what drives the morph"
   - name: morph-easing
     type: enum
-    options: [linear, power2.out, power3.out, power1.inOut]
-    default: power3.out
-    effect: how the points rush and settle; linear feels mechanical, back/elastic makes it wobble and break the sync
+    options: ["power2.in-out", "power3.out", "sine.in-out", "none"]
+    default: "power2.in-out"
+    effect: "easing of each point's journey"
   - name: per-particle-lag
     type: number
-    default: 0.06
-    range: [0, 0.4]
-    effect: random delay per point so the cloud does not move as one rigid sheet
-  - name: letter-jitter-px
-    type: number
-    default: 6
-    range: [0, 40]
-    unit: px
-    effect: how far whole letters are offset from true position in the second arrangement
+    default: 0.45
+    range: [0, 0.95]
+    effect: "share of the journey a point may start late by"
   - name: travel-arc
     type: enum
-    options: [straight, arc-out, swirl]
-    default: straight
-    effect: straight interpolation is cheapest and cleanest; a slight arc or swirl hides the fact that points are being interpolated
+    options: ["bow", "straight", "swirl", "scatter"]
+    default: "bow"
+    effect: "the road taken"
   - name: travel-stagger-order
     type: enum
-    options: [random, left-to-right, by-letter, bottom-to-top]
-    default: random
-    effect: the order points reach their targets, which is the difference between a dissolve and a wipe
+    options: ["random", "left-to-right", "top-down", "centre-out"]
+    default: "random"
+    effect: "which points leave first"
   - name: colour-mix-linked
     type: bool
     default: true
@@ -115,14 +95,6 @@ knobs:
     default: 0.5
     range: [0, 1]
     effect: if the two grounds are black and off-white, cut the ground colour at this progress instead of letting ink cross ground
-  - name: reverse-on-scroll-up
-    type: bool
-    default: true
-    effect: scrolling back unmorphs the cloud along the same path
-  - name: settled-then-physics
-    type: bool
-    default: true
-    effect: after the morph finishes, hand the target positions to the drag physics so the settled word can still be mixed
   - name: poster-frame
     type: string
     default: a still of the finished arrangement (webp)
@@ -138,14 +110,9 @@ knobs:
     effect: fraction of the cloud's particle budget used by the type arrangement, leaving the rest as ambient haze
   - name: phone-sampling
     type: enum
-    options: [same, coarser, still-image]
-    default: coarser
-    effect: phones sample at a larger step (fewer, fatter points) or fall back to the poster
-  - name: resize-remap
-    type: enum
-    options: [resample, scale-cached, ignore]
-    default: resample
-    effect: whether a real resize re-samples the outlines (correct) or just scales the cached arrays (cheap)
+    options: ["coarser", "same"]
+    default: "coarser"
+    effect: "sampling on a phone"
   - name: word-width
     type: number
     default: 60
@@ -156,6 +123,45 @@ knobs:
     type: string
     default: [0, 0, 34, 34]
     effect: the viewBox the authored mark's path data is read in, so the sampler scales it like the SVG would
+  - name: shapes
+    type: string
+    default: "[]"
+    effect: "the arrangements in order: text, svg path or alpha cut-out, with size and offset in percent of the stage"
+  - name: sections
+    type: selector
+    default: "[data-cloud-shape]"
+    effect: "one element per shape when sections drive the scrub"
+  - name: hold
+    type: number
+    default: 0.35
+    range: [0, 0.9]
+    effect: "share of the way between two sections a finished shape is held"
+  - name: scrub-lag
+    type: number
+    default: 0.18
+    range: [0, 1]
+    unit: "s"
+    effect: "how long the cloud trails the scrollbar"
+  - name: travel-spread
+    type: number
+    default: 90
+    range: [0, 500]
+    unit: "px"
+    effect: "how far the road bows"
+  - name: travel-map
+    type: enum
+    options: ["ordered", "random"]
+    default: "ordered"
+    effect: "ordered keeps neighbours together; random crosses everything"
+  - name: word-leading
+    type: number
+    default: 0.9
+    range: [0.7, 1.4]
+    effect: "line height of a sampled word"
+  - name: at-chapter
+    type: number
+    default: 1
+    effect: "which chapter the second shape belongs to, for chapter-tween"
 cost: medium
 needs:
   - {lib: three.js, licence: "free (MIT)", use: install}
@@ -166,4 +172,4 @@ fallbacks:
   no_webgl: the poster frame with a CSS-only cross-fade between a mark image and a text line; the morph is the feature being lost, so say so in the light build rather than faking it
 seen_in: [newmix]
 related: [drag-mix-point-cloud, shared-progress-colour-sync, inner-scroller-chapters, scroll-scrub-model-morph, section-palette-scrub]
-status: described
+status: demo
