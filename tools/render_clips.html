@@ -34,7 +34,7 @@ async function turntable(s) {
       o.globalCompositeOperation = "source-over"; o.fillStyle = "#000"; o.fillRect(0, 0, s.w, s.h * 2);
       o.save(); o.beginPath(); o.rect(0, 0, s.w, s.h); o.clip(); o.filter = "blur(6px)"; o.drawImage(gl, 0, 0); o.drawImage(gl, 0, 0); o.filter = "none"; o.drawImage(gl, 0, 0); o.restore();
       const m = matte(gl, s); o.drawImage(m, 0, s.h);
-    } else { o.clearRect(0, 0, s.w, s.h); o.drawImage(gl, 0, 0); }
+    } else { o.clearRect(0, 0, s.w, s.h); o.drawImage(gl, 0, 0); if (s.patch) { o.fillStyle = "#101214"; o.beginPath(); s.patch.forEach(([x, y], i) => i ? o.lineTo(x, y) : o.moveTo(x, y)); o.fill(); } }
   };
 }
 let mc = null;

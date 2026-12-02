@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>keycap-link-bank: Clerk, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); }
+html, body { background: #ff6a3d; color: #17120e; }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { min-height: 100svh; padding: var(--in); display: grid; grid-template-rows: auto 1fr auto; gap: 3vh; }
+.bar { display: flex; justify-content: space-between; gap: 20px; }
+h1 { align-self: end; margin: 0; font: 600 clamp(54px, 10.4vw, 210px)/.84 var(--font-display); letter-spacing: -.05em; }
+.machine { background: linear-gradient(#f3ecdd, #d9cfb9); padding: clamp(14px, 1.8vw, 32px); border-radius: 28px; box-shadow: 0 30px 60px rgba(60,16,0,.35), inset 0 2px 0 #fff, inset 0 -10px 20px rgba(120,90,50,.25); }
+.machine .klb-read { background: #10150f; color: #b6ff9c; border-radius: 12px; padding: .75em 1em; margin-bottom: clamp(14px, 1.6vw, 28px); font: 500 clamp(18px, 2vw, 34px)/1.2 var(--font-mono, ui-monospace, monospace); box-shadow: inset 0 3px 12px #000; text-shadow: 0 0 14px rgba(120,255,90,.4); white-space: nowrap; overflow: clip; }
+@media (max-width: 700px) { h1 { font-size: 17vw; } .bar span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main id="top"><div class="bar"><span>Clerk, a small accounts office</span><span>Or press the letter on your own keyboard</span></div><h1>Press for<br>an adult</h1><div class="machine" data-keybank></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const D = [["Book a call", "Fifteen minutes. We bring the biscuits.", 2], ["Prices", "All of them, on one page, in pounds."], ["People", "Four. One is a dog on Thursdays."], ["Tax dates", "The next one is 31 January. Sorry."], ["Write", "hello@clerk.test, read by a human before ten."], ["Upload", "Receipts, shoeboxes, guilt."], ["Jobs", "None today. Ask in spring."], ["Panic", "Do not touch. All right, touch it.", 2]];
+const K = knobs("Keycap link bank", {
+  "columns": { value: 5, min: 2, max: 8, step: 1 }, "key-height": { value: 108, min: 56, max: 180, step: 2, unit: "px" }, "gap": { value: 12, min: 2, max: 40, step: 1, unit: "px" },
+  "cap-shape": { value: "sculpted", options: ["sculpted", "flat", "round", "ghost"] }, "cap-colour": { value: "#f1e9d8", type: "color" }, "cap-ink": { value: "#1b1a17", type: "color" }, "bed-colour": { value: "#1b1917", type: "color" }, "cap-taper": { value: 11, min: 0, max: 24, step: 1, unit: "px" },
+  "travel": { value: 11, min: 0, max: 24, step: 1, unit: "px" }, "hover-travel": { value: 0.35, min: 0, max: 1, step: 0.05 }, "press-feedback": { value: "cap-down", options: ["cap-down", "colour-step", "glow", "none"] }, "press-ms": { value: 70, min: 20, max: 300, step: 5, unit: "ms" }, "release-spring": { value: 0.7, min: 0, max: 1, step: 0.05 },
+  "legend-size": { value: 0.17, min: 0.1, max: 0.4, step: 0.01 }, "legend-align": { value: "top-left", options: ["top-left", "centre"] }, "legend-case": { value: "none", options: ["none", "uppercase", "lowercase"] }, "show-codes": { value: true }, "type-speed": { value: 20, min: 0, max: 80, step: 1, unit: "ms" },
+  "indicator-lamp": { value: true }, "lamp-colour": { value: "#ff4b2e", type: "color" }, "lamp-blink-period": { value: 2, min: 0.4, max: 8, step: 0.1, unit: "s" }, "keyboard-drives": { value: true }, "navigate-delay": { value: 160, min: 0, max: 800, step: 10, unit: "ms" }, "min-hit-area": { value: 42, min: 28, max: 72, step: 1, unit: "px" }, "sound": { value: false },
+}, (v) => bank.update(v));
+const bank = await mount(document.body, { ...K.values, legends: D.map(d => d[0]), hints: D.map(d => d[1]), spans: D.map(d => d[2] || 1), targets: D.map((d, i) => i === 4 ? "mailto:hello@clerk.test" : "#top"), "tinted-keys": [0, 7], "key-colours": ["#ffc53d", "#e5322d"], "status-line": "Nobody is waiting. Go ahead.", "focus-ring-colour": "#ffc53d" });
+window.demo = bank;
+ready();
+</script>
+</body>
+</html>

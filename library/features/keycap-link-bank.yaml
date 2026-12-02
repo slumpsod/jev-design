@@ -44,19 +44,11 @@ how: |
   hover feedback on the keys too, pair this with render-hotspot-glow rather than
   inventing a third layer - the same anchor can carry a glow sibling.
 knobs:
-  - name: render
-    type: image-list
-    default: one wide device render, desktop and phone crops
-    effect: the machine the links sit on; it should read as hardware, not as an icon set
   - name: legends
     type: string
     default: "six to twelve short uppercase legends, one per key, each two words at most"
     effect: what the keys say; the studied set mixes destinations (email, profiles, a project)
       with offers (hire, call)
-  - name: key-grid
-    type: string
-    default: "columns and rows of the drawn keycap bank, e.g. 3x3"
-    effect: the grid the anchors are laid on
   - name: key-anchors
     type: string
     default: "x, y of each key centre in percent of the render, per breakpoint"
@@ -72,9 +64,9 @@ knobs:
     effect: the keycap type; it must look printed on the cap, not set next to it
   - name: legend-size
     type: number
-    default: 0.65
-    range: [0.4, 0.9]
-    effect: legend width as a fraction of the key it sits on, so long legends cannot spill
+    default: 0.2
+    range: [0.1, 0.4]
+    effect: "legend against key height"
   - name: key-colours
     type: color
     default: ["#ffffff", "#63e3ff", "#d17d00", "#e369a8", "#63a0e3"]
@@ -84,17 +76,13 @@ knobs:
       coming from the source's own palette
   - name: press-feedback
     type: enum
-    options: [none, colour-step, inset-shadow, cap-down, glow]
-    default: colour-step
-    effect: what a click or hover does to a key; glow defers to render-hotspot-glow
+    options: ["cap-down", "colour-step", "glow", "none"]
+    default: "cap-down"
+    effect: "what a press looks like"
   - name: status-line
     type: string
     default: "one short availability or intent sentence in the readout's own voice"
     effect: the readout copy - the only live sentence on the block
-  - name: status-face
-    type: font
-    default: "same pixel face as the legends, one step smaller"
-    effect: readout type; matching the caps makes the line look emitted by the machine
   - name: indicator-lamp
     type: bool
     default: true
@@ -105,14 +93,6 @@ knobs:
     range: [0.4, 8]
     unit: seconds
     effect: blink interval, or 8 and over for a steady lamp that only breathes
-  - name: led-strip
-    type: image-list
-    default: one wide short loop authored for the device's LED slot, about 740x88
-    effect: the thin strip of movement along the machine
-  - name: strip-poster
-    type: image-list
-    default: the strip's first frame
-    effect: what the slot shows before and while the strip loads
   - name: min-hit-area
     type: number
     default: 42
@@ -123,22 +103,130 @@ knobs:
     type: color
     default: "#0be369"
     effect: the keyboard focus state on every key
-  - name: closing-copy
-    type: string
-    default: "one or two short sentences beside the render, at its right"
-    effect: the block's own text; the studied band carries two lines, the lower one dimmer
-  - name: bloom-below
-    type: bool
-    default: true
-    effect: a colour disc rising from the bottom edge behind the machine, brighter at centre
-  - name: per-breakpoint-keys
-    type: bool
-    default: true
-    effect: re-list anchors and legends for each device crop instead of scaling one set
   - name: container-selector
     type: string
     default: [selector for the contact band the keycap bank is painted onto; the page marks it data-keybank]
     effect: selector for the contact band the keycap bank is painted onto; the page marks it data-keybank
+  - name: layout
+    type: enum
+    options: ["bank", "anchors"]
+    default: "bank"
+    effect: "a drawn bank of keys, or caps painted over the container's own picture at given anchors"
+  - name: hints
+    type: string
+    default: "one short line per key"
+    effect: "what the readout types while a key is hovered or held"
+  - name: key-codes
+    type: string
+    default: "one letter per key"
+    effect: "the reader's own keyboard key; empty takes the legend's first free letter"
+  - name: spans
+    type: string
+    default: "columns per key"
+    effect: "which keys are wide"
+  - name: columns
+    type: number
+    default: 4
+    range: [2, 8]
+    effect: "columns of the drawn bank"
+  - name: key-height
+    type: number
+    default: 92
+    range: [56, 180]
+    unit: "px"
+    effect: "height of a key"
+  - name: gap
+    type: number
+    default: 10
+    range: [2, 40]
+    unit: "px"
+    effect: "space between keys"
+  - name: cap-shape
+    type: enum
+    options: ["sculpted", "flat", "round", "ghost"]
+    default: "sculpted"
+    effect: "how the cap is drawn; ghost leaves only the legend"
+  - name: cap-colour
+    type: color
+    default: "#e9e4d6"
+    effect: "the plain cap"
+  - name: cap-ink
+    type: color
+    default: "#1b1a17"
+    effect: "its legend"
+  - name: bed-colour
+    type: color
+    default: "#141414"
+    effect: "the well the keys sit in"
+  - name: lamp-colour
+    type: color
+    default: "#0be369"
+    effect: "the indicator"
+  - name: cap-taper
+    type: number
+    default: 10
+    range: [0, 24]
+    unit: "px"
+    effect: "how far the top face is inset"
+  - name: travel
+    type: number
+    default: 10
+    range: [0, 24]
+    unit: "px"
+    effect: "how far a key moves"
+  - name: hover-travel
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "share of the travel a hovered key sinks"
+  - name: press-ms
+    type: number
+    default: 90
+    range: [20, 300]
+    unit: "ms"
+    effect: "time down"
+  - name: release-spring
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: "how lively the return is"
+  - name: wave-in
+    type: bool
+    default: true
+    effect: "the bank ripples once as it arrives"
+  - name: legend-align
+    type: enum
+    options: ["top-left", "centre"]
+    default: "top-left"
+    effect: "where the legend sits"
+  - name: show-codes
+    type: bool
+    default: true
+    effect: "print the reader's own key on the cap"
+  - name: type-speed
+    type: number
+    default: 22
+    range: [0, 80]
+    unit: "ms"
+    effect: "readout speed, 0 sets at once"
+  - name: keyboard-drives
+    type: bool
+    default: true
+    effect: "the reader's own keyboard presses the keys while the bank is in view"
+  - name: navigate-delay
+    type: number
+    default: 160
+    range: [0, 800]
+    unit: "ms"
+    effect: "how long the press is seen before the link is followed"
+  - name: sound
+    type: bool
+    default: false
+    effect: "a short generated click"
+  - name: tinted-keys
+    type: string
+    default: "indices"
+    effect: "which keys take an accent cap"
 cost: light
 needs: []
 fallbacks:
@@ -149,4 +237,4 @@ fallbacks:
   no_webgl: unaffected - anchors over an image, one small DOM strip
 seen_in: [thibaut]
 related: [render-hotspot-glow, device-screen-loop, bloom-glow-backdrop, footer-loop-video, keycap-hint-legend, pinned-corner-chrome, lowercase-nav-strip, italic-tail-headline]
-status: described
+status: demo

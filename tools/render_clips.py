@@ -48,7 +48,8 @@ STILLS = {
     "tv_box": (dict(D, model=M + "television_02/television_02_1k.gltf", hdri=STUDIO, ground="#b9ad97", ground2="#ded5c4", env=.9, key=1.6, keyColour="#fff2dc", rim=1, yaw=.34, dist=4.2, camY=.35), ["television", "crt"]),
     "laptop_beige": (dict(D, model=M + "classic_laptop/classic_laptop_1k.gltf", hdri=WARM, ground="#3b1710", ground2="#7d2d1b", env=.7, key=2, keyColour="#ffe3c2", rim=2, rimColour="#ff9a5a", yaw=.3, dist=4.3, camY=1.1), ["laptop", "computer"]),
 }
-
+for _n in list(STILLS):                         # the same view cut out, for a page with its own ground
+    STILLS[_n + "_cut"] = (dict(STILLS[_n][0], mode="alpha"), STILLS[_n][1] + ["cutout"])
 SCREENS = {"tv_wood": [[23.25, 31.5], [53.0, 32.33], [52.94, 66.33], [23.62, 63.33]],
            "tv_box": [[36.75, 22.33], [75.38, 22.67], [75.19, 62.67], [36.75, 64.17]],
            "laptop_beige": [[30.31, 24.42], [60.62, 22.58], [60.38, 54.92], [30.94, 58.17]]}
@@ -120,7 +121,7 @@ async def still(browser, sid):
         ff("-i", f, "-quality", 88, out / f"{sid}.webp")
     await page.close()
     print("still", sid)
-    return dict(id=sid, file=f"stills/{sid}.webp", w=spec["w"], h=spec["h"], tags=tags, licence="CC0 (our render)", screen=SCREENS[sid], source=spec["model"].replace("/library/", ""))
+    return dict(id=sid, file=f"stills/{sid}.webp", w=spec["w"], h=spec["h"], tags=tags, licence="CC0 (our render)", screen=SCREENS[sid.removesuffix("_cut")], source=spec["model"].replace("/library/", ""))
 
 
 async def main():
