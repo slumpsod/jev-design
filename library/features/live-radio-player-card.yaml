@@ -112,6 +112,17 @@ knobs:
     type: bool
     default: true
     effect: announce station changes to assistive tech (aria-live) since the text changes by itself
+  - name: station-picker
+    type: enum
+    options: [none, chips, select]
+    default: none
+    effect: the radio-style station control inside the card; chips become a select on touch
+  - name: volume
+    type: number
+    default: 0.9
+    range: [0, 1]
+    unit: gain
+    effect: the Audio element's volume
   - name: autoplay
     type: bool
     default: false
@@ -120,6 +131,17 @@ knobs:
     type: string
     default: "x 7vw, y 45.2%, 291 x 172 units"
     effect: where the card sits and how big it is, in the composition's own units
+  - name: placement-mode
+    type: enum
+    options: [absolute, in-flow]
+    default: absolute
+    effect: absolute parks it at x / y in the stage; in-flow appends it to the block passed to mount and takes that block's width
+notes: >-
+  A station is a stream URL or a generated channel. stations-synth.js beside the feature makes three
+  endless Web Audio pieces (no samples, nothing fetched) for pages with no stream of their own; the demo
+  uses them, and its stream-url knob adds a real stream to try. The play mark turns to pause while live,
+  repeat means keep reconnecting if the stream drops, the heart is kept per station in localStorage, and
+  the left time label counts how long you have been tuned in.
 needs: []
 cost: light
 fallbacks:
@@ -128,4 +150,4 @@ fallbacks:
   no_webgl: unaffected
 seen_in: [found]
 related: [object-card-modal, keycap-hint-legend]
-status: described
+status: demo

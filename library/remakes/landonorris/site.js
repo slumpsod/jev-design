@@ -16,6 +16,7 @@ import * as vectorBoard from "../../features/scroll-scrubbed-vector-artboard/fea
 import * as modelMorph from "../../features/scroll-scrub-model-morph/feature.js";
 import * as veil from "../../features/intro-veil-collapse/feature.js";
 import * as radioCard from "../../features/live-radio-player-card/feature.js";
+import { synthStations } from "../../features/live-radio-player-card/stations-synth.js";
 
 const CONFIG = {
   // template knobs
@@ -139,7 +140,8 @@ async function main() {
   const hover = await hoverBridge.mount(document.body, {
     ...CONFIG.hover, targets: "[data-hover-uniform]", "fill-mode": "contour-area", "mask-channel": 1,
   });
-  const radio = await radioCard.mount(document.body, { ...CONFIG.radio, "art-images": [log[3].src] });
+  const radio = await radioCard.mount(document.body, { ...CONFIG.radio, "art-images": [log[3].src],
+    stations: synthStations(["Pit wall feed"]).slice(0, 1) });   // a generated channel: nothing to stream from
   const rc = $(".radio-card");                       // re-seat the player card in its own section
   if (rc) { rc.style.left = "0"; rc.style.top = "0"; rc.style.position = "relative"; $(".radio-slot").appendChild(rc); }
 
