@@ -663,10 +663,10 @@ function frame() {
       for (const pair of Object.entries(next)) { K[pair[0]] = pair[1]; onKnob(pair[0]); }
     },
     destroy() {
-      running = false; clearTimeout(rafId); clearTimeout(rzT); clearInterval(bookie);
+      running = false; cancelAnimationFrame(rafId); clearTimeout(rzT); clearInterval(bookie);
       cleanup.forEach(f => f());
       canvas.remove();
-      if (s3d) s3d.dispose();
+      if (s3d) { s3d.dispose(); s3d = null; }
     },
     state, values: K,
   };

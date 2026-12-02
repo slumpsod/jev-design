@@ -54,8 +54,9 @@
     font-family: var(--font-body); }
   .hero { position: relative; z-index: 3; margin: calc(var(--u)*3) 0 0; font-family: var(--font-display), var(--font-body);
     font-weight: 800; text-transform: lowercase; font-size: var(--s-hero); line-height: .84; letter-spacing: -.055em;
-    display: flex; flex-wrap: wrap; gap: 0 .1em; }
-  .hero .w { display: inline-block; overflow: hidden; padding: 0 .01em; }
+    display: flex; flex-wrap: wrap; gap: 0 .24em; }
+  .hero .word { display: inline-flex; white-space: nowrap; }
+  .hero .w { display: inline-block; overflow: hidden; padding: 0 .01em .08em; margin-bottom: -.08em; }
   .hero .w > span { display: inline-block; }
   .lede { position: relative; z-index: 3; max-width: 46ch; color: rgba(255,255,255,.86); margin: calc(var(--u)*2) 0 0; }
   .lede b { color: #fff; font-weight: 600; }
@@ -105,7 +106,7 @@
   .credit { max-width: 60ch; }
   @media (max-width: 900px) {
     .row { grid-template-columns: 1fr; }
-    .hero { font-size: clamp(46px, 17vw, 120px); }
+    .hero { font-size: clamp(46px, 15vw, 120px); }
     nav { display: none; }
     figure { width: calc(var(--u)*18); }
   }
@@ -217,13 +218,18 @@ const stage = document.querySelector(".stage");
 // hero word, letter by letter, so the intro can rise it out of a mask
 const hero = document.querySelector(".hero");
 const word = "the loupe";
-for (const ch of word) {
-  const w = document.createElement("span");
-  w.className = "w";
-  const s = document.createElement("span");
-  s.textContent = ch === " " ? "\u00a0" : ch;
-  w.appendChild(s);
-  hero.appendChild(w);
+for (const part of word.split(" ")) {            // words are the flex items (the gap sits between words);
+  const wd = document.createElement("span");      // letters sit tight inside them, each in its own mask
+  wd.className = "word";
+  for (const ch of part) {
+    const w = document.createElement("span");
+    w.className = "w";
+    const s = document.createElement("span");
+    s.textContent = ch;
+    w.appendChild(s);
+    wd.appendChild(w);
+  }
+  hero.appendChild(wd);
 }
 
 const k = knobs("Glass DOM magnifier", {

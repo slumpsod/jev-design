@@ -64,6 +64,12 @@ const CONFIG = {
         phone: { x: 66, y: 77, w: 150, rot: 10 } },
     ],
   },
+  lens: {                        // features/glass-dom-magnifier, the pill's second mode
+    "lens-radius": 120, magnification: 1.55, ior: 1.22, thickness: 1.1, "chromatic-aberration": 0.01,
+    "temporal-distortion": true, samples: 6, "camera-fov": 15, environment: new URLSearchParams(location.search).get("env") || "pmrem-studio",
+    "glass-tint": "#eef1ff", "follow-lag": 0.12, "snapshot-scope": "page", "redraw-on-top": "",
+    "lazy-decode": true, "show-hint-pill": false,   // the keycap legend names the keys instead
+  },
   grid: {                        // features/inertia-drag-archive-grid, on the gallery slot
     columns: "333fr 338fr 333fr 330fr 333fr 333fr 333fr 333fr", rows: 5,
     oversize: [1.34, 1.67], "hairline-colour": "#5e6eeb", "cell-fill": "#1129e2",
@@ -89,7 +95,7 @@ const CONFIG = {
     links: ["home", "collection", "objects", "field notes", "the shelf", "stories", "colophon"],
     "link-size": 22, "link-tracking": -0.08, "link-gap": 32,
     "current-section-mark": "strike-through", "strike-thickness": 0.06, "dim-unbuilt": false,
-    "mode-radio": "two-options", "mode-labels": ["web", "hang"], "menu-icon": "full-screen-panel",
+    "mode-radio": "two-options", "mode-labels": ["silk", "lens"], "menu-icon": "full-screen-panel",
     "hide-links-under": 1100, "icon-size": 24, "hit-area": 40, "anchor-marks": true,
     hover: { mark: "strike-through", thickness: 0.06, "strike-colour": "inherit",
       "button-time": 0.15, "also-on-current": true, "tap-highlight": true, "hover-persist": false },
@@ -163,15 +169,30 @@ mods.modal = await M_object_card_modal.mount(stage, CONFIG.modal);
 // ---------------------------------------------------------------- the cursor: silk between the page's own words
 mods.spider = await M_spider_silk_weaver.mount(stage, CONFIG.cursor);
 
-// the pill in the header switches two real states of that same module (never a mode we have not built)
+// the pill in the header switches the cursor between the studied page's two modes: silk (the spider) and
+// lens (glass-dom-magnifier: the page photographs itself and a three.js loupe refracts it). The lens and its
+// libraries (three, html2canvas) are fetched only when it is picked, as on the studied build.
+let lens = null, switching = Promise.resolve();
+const legendFor = (mode) => mode === "lens"
+  ? [{ keys: ["+", "−"], text: "a bigger or smaller lens" }, { keys: ["drag"], text: "the glass follows" },
+     { keys: ["the shelf"], text: "opens the drawer" }]
+  : CONFIG.legend.lines;
 mods.nav.setMode(0);
 mods.nav.el.addEventListener("mode-change", (e) => {
-  const hang = e.detail.mode === "hang";
-  mods.spider.update({ "show-web": !hang });
-  mods.legend.update({ lines: hang
-    ? [{ keys: ["Del", "Backspace"], text: "clear the silk" }, { keys: ["drag"], text: "the grid drifts" }]
-    : CONFIG.legend.lines });
+  const mode = e.detail.mode;
+  switching = switching.then(async () => {
+    if (mode === "lens" && !lens) {
+      mods.spider.destroy(); mods.spider = null;
+      const M = await import("../../features/glass-dom-magnifier/feature.js");
+      lens = await M.mount(stage, CONFIG.lens);
+    } else if (mode !== "lens" && lens) {
+      lens.destroy(); lens = null;
+      mods.spider = await M_spider_silk_weaver.mount(stage, CONFIG.cursor);
+    }
+    mods.legend.update({ lines: legendFor(mode) });
+  }).catch((err) => console.warn("cursor mode", err));
 });
+window.__mode = (m) => mods.nav.setMode(m);           // for the checker and the bench
 
 // "the shelf" opens the archive drawer over the field (Esc, or "home", closes it)
 const FRONT = ".keepsake-cluster, .radio-card, .pitch, .wcv-frame, .wcv-over-wrap, .scroll-nudge";

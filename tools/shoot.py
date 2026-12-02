@@ -20,7 +20,7 @@ OUT = cd.ROOT / "workspace/shots"
 
 
 async def run(a):
-    name = a.page.replace("/", "__").replace(".html", "") + ("_phone" if a.phone else "") + ("_rm" if a.reduced else "")
+    name = a.page.replace("/", "__").replace(".html", "").replace("?", "_").replace("=", "-").replace("&", "_") + ("_phone" if a.phone else "") + ("_rm" if a.reduced else "")
     d = OUT / name
     d.mkdir(parents=True, exist_ok=True)
     for f in d.glob("*.png"):

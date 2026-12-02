@@ -185,5 +185,16 @@ export async function createSpider3D({ size = 256, dpr = 1, palette = {} } = {})
     renderer.render(scene, cam);
     return canvas;
   }
-  return { canvas, render, dispose() { renderer.dispose(); scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); } }); } };
+  let gone = false;
+  function dispose() {                    // free the GPU side and the context itself: a page that toggles modes
+    if (gone) return; gone = true;        // would otherwise run into the browser's cap on live WebGL contexts
+    scene.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry.dispose();
+      for (const m of [].concat(o.material)) { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); }
+    });
+    if (scene.environment) scene.environment.dispose();
+    renderer.dispose(); renderer.forceContextLoss();
+  }
+  return { canvas, render: (o) => (gone ? canvas : render(o)), dispose };
 }
