@@ -1,23 +1,127 @@
-/* keycap-hint-legend: quiet de-emphasised lines with keycap plates; pointer-events stay off so
-   the legend never eats a click meant for the canvas underneath. */
+/* keycap-hint-legend: the quiet corner block that teaches the page's pointer tricks.
+   Every number here comes from a custom property the module sets from the YAML knobs, so a
+   remake or a new site styles the block by calling update() - not by overriding these rules. */
+
 .keycap-legend {
-  display: flex; flex-direction: column; gap: 0; z-index: 72;
-  font-size: max(11px, calc(var(--legend-size) * var(--u)));
-  line-height: var(--legend-lh);
-  color: var(--legend-colour);
+  position: absolute;                                    /* knob "position" flips this to fixed */
+  z-index: 72;                                           /* above the pointer canvas, below the knob panel */
+  display: grid;
+  justify-items: end;
+  align-items: baseline;
+  gap: 0;
+  width: var(--legend-width, min(38ch, 44vw));
+  margin: 0;
+  color: var(--legend-ink, rgba(255,255,255,.7));
+  font-family: var(--legend-body, inherit);
+  font-weight: 500;
+  font-size: max(var(--legend-floor, 11px), var(--legend-size, 15px));  /* knob in design units, 11px floor */
+  line-height: var(--legend-lh, 1.7);
+  letter-spacing: var(--legend-tracking, -0.01em);
   text-align: var(--legend-align, right);
-  align-items: var(--legend-align, flex-end);
-  bottom: var(--legend-pad-bottom, 16px);
-  transition: opacity .4s ease;
+  justify-content: var(--legend-justify, flex-end);
+  pointer-events: none;                                  /* never eat a click meant for the canvas */
+  /* studied insets: right max(16px, 7vw) / bottom max(16px, 24px + safe area) */
+  right: var(--legend-right, max(16px, 7vw));
+  bottom: var(--legend-bottom, max(16px, calc(24px + env(safe-area-inset-bottom))));
 }
-.keycap-legend.legend-bottom-right { right: var(--u-edge, max(16px, 7vw)); }
-.keycap-legend.legend-bottom-left { left: var(--u-edge, max(16px, 7vw)); }
-.keycap-legend.legend-top-right { top: calc(var(--u-edge, max(16px, 7vw)) + calc(64 * var(--u))); right: var(--u-edge, max(16px, 7vw)); }
-.legend-line { display: flex; flex-wrap: wrap; justify-content: var(--legend-align, flex-end); align-items: center;
-  gap: calc(4 * var(--u)); margin-bottom: calc(3 * var(--u)); }
-.keycap { font: inherit; background: var(--legend-cap); box-shadow: inset 0 0 0 1px var(--legend-ring);
-  border-radius: var(--legend-radius, .4em); padding: .05em .45em; font-weight: 500; }
-.legend-text { letter-spacing: -.02em; }
-.legend-readout { display: flex; gap: calc(8 * var(--u)); justify-content: flex-end; width: 100%; font-family: var(--legend-mono, ui-monospace, monospace);
-  font-size: max(10px, calc((var(--legend-size) - 1) * var(--u))); opacity: .8; }
-.legend-hidden { opacity: 0; }
+
+/* --- corners (knob "corner"). The block hugs the edge it is told to hug. --- */
+.keycap-legend.legend-bottom-right { right: var(--legend-right, max(16px, 7vw)); bottom: var(--legend-bottom); }
+.keycap-legend.legend-bottom-left  { right: auto; left: var(--legend-side, max(16px, 7vw));
+  bottom: var(--legend-bottom); }
+.keycap-legend.legend-top-right    { right: var(--legend-right); bottom: auto;
+  top: var(--legend-top, max(16px, calc(20px + env(safe-area-inset-top)))); }
+.keycap-legend.legend-under-nav    { right: auto; left: var(--legend-side); bottom: auto;
+  top: var(--legend-top, clamp(56px, 9vh, 104px)); }
+
+/* --- the two column grids: caps | dash | result, and label | leader | value.
+   Rows are `display: contents`, so the grid columns are shared down the whole block and the
+   block reads as one tidy table of instructions instead of a stack of floating chips. --- */
+.keycap-legend .legend-lines {
+  display: grid;
+  grid-template-columns: max-content max-content max-content;
+  column-gap: .34em;
+  justify-content: var(--legend-justify, flex-end);
+  align-items: center;
+}
+.keycap-legend .legend-line { display: contents; }
+.keycap-legend .legend-readouts {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  column-gap: .5em;
+  align-items: center;
+  padding-bottom: .34em;
+  border-bottom: 1px solid var(--legend-ring, rgba(255,255,255,.25));   /* the rule that separates numbers from keys */
+  margin-bottom: .18em;
+}
+.keycap-legend .readout-row { display: contents; }
+
+/* the keycaps: one inline group per line, separated by a dim slash */
+.keycap-legend .caps-group { display: inline-flex; align-items: center; gap: .3em; }
+.keycap-legend .legend-sep { opacity: .45; font-size: .9em; }
+.keycap-legend .legend-dash { opacity: .5; }
+.keycap-legend .legend-text { text-align: left; }
+
+/* the keycap plate: 12% white, a hairline inset ring and a 1-row skirt so it reads as a physical key */
+.keycap-legend kbd, .keycap-legend .keycap {
+  display: inline-block;
+  margin: 0;
+  padding: .05em .45em;
+  border: 0;
+  border-radius: var(--legend-radius, .4em);
+  background: linear-gradient(rgba(255,255,255,.09), rgba(0,0,0,.06)), var(--legend-cap, rgba(255,255,255,.12));
+  box-shadow: inset 0 0 0 1px var(--legend-ring, rgba(255,255,255,.25)),
+              0 .08em 0 rgba(0,0,0,.28),
+              0 .16em .3em rgba(0,0,0,.20);
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1.45;
+  letter-spacing: .004em;
+  white-space: nowrap;
+  transition: box-shadow .28s cubic-bezier(.2,.7,.2,1), background-color .28s ease;
+}
+
+/* --- live readouts: label, hairline leader, zero-padded monospace value (no reflow as it counts) --- */
+.keycap-legend .readout-label { opacity: .8; }
+.keycap-legend .readout-leader { min-width: 1em; height: 0; border-bottom: 1px solid currentColor;
+  opacity: .25; transform: translateY(-.28em); }
+.keycap-legend .readout-value {
+  min-width: var(--legend-pad, 6ch);
+  text-align: right;
+  font-family: var(--legend-readout-font, ui-monospace, "JetBrains Mono", monospace);
+  font-size: calc(1em - 1px);                     /* a touch smaller than the keycaps, so digits never nudge them */
+  font-weight: 500;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  opacity: .92;
+}
+
+/* --- reveal: every cell eases up on its row's delay, so the block arrives rather than popping --- */
+.keycap-legend .caps-group, .keycap-legend .legend-dash, .keycap-legend .legend-text,
+.keycap-legend .readout-label, .keycap-legend .readout-leader, .keycap-legend .readout-value {
+  transition: opacity .6s cubic-bezier(.16,1,.3,1), transform .6s cubic-bezier(.16,1,.3,1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.keycap-legend.legend-hidden .caps-group, .keycap-legend.legend-hidden .legend-dash,
+.keycap-legend.legend-hidden .legend-text, .keycap-legend.legend-hidden .readout-label,
+.keycap-legend.legend-hidden .readout-leader, .keycap-legend.legend-hidden .readout-value {
+  opacity: 0; transform: translateY(.5em);
+}
+.keycap-legend { transition: opacity .4s ease; }
+
+/* --- fallbacks from the YAML --- */
+@media (prefers-reduced-motion: reduce) {           /* keep the legend, drop only the movement */
+  .keycap-legend .caps-group, .keycap-legend .legend-dash, .keycap-legend .legend-text,
+  .keycap-legend .readout-label, .keycap-legend .readout-leader, .keycap-legend .readout-value,
+  .keycap-legend kbd, .keycap-legend .keycap {
+    transition: none;
+    transform: none;
+  }
+  .keycap-legend.legend-hidden .caps-group, .keycap-legend.legend-hidden .legend-text,
+  .keycap-legend.legend-hidden .legend-dash, .keycap-legend.legend-hidden .readout-label,
+  .keycap-legend.legend-hidden .readout-value, .keycap-legend.legend-hidden .readout-leader { opacity: 1; }
+}
+@media (hover: none) and (pointer: coarse) {        /* touch: the gesture variant, 12px floor */
+  .keycap-legend { --legend-floor: 12px; }
+  .keycap-legend .legend-keyboard { display: none; }
+}

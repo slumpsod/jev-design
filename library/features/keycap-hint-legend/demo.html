@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>keycap-hint-legend — the pointer legend, demo</title>
+<meta name="description" content="A keepsake drawer portfolio whose corner legend teaches the pointer tricks: keycap pills, live counters, and a gesture legend on touch.">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<link rel="stylesheet" href="../spider-silk-weaver/feature.css">
+<style>
+/* ---------------------------------------------------------------- one page, one palette, one unit
+   ultramarine field, paper ink, one red status dot. Satoshi (kit "grotesk"), JetBrains Mono for the
+   counters - a grotesque at 500 is what the studied legend is set in, and negative tracking throughout. */
+:root {
+  --field: #1b2bd4;
+  --field-deep: #16238f;
+  --ink: #f4f2ea;
+  --ink-70: rgba(244, 242, 234, .7);
+  --ink-45: rgba(244, 242, 234, .45);
+  --rule: rgba(244, 242, 234, .22);
+  --hot: #ff5a45;
+  --u: clamp(10px, 1.05vw, 20px);
+  --measure: 38ch;
+  --hero-size: min(17vw, 250px);
+  --legend-floor: 11px;
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--font-body, "General Sans", sans-serif);
+  font-size: 15px;
+  line-height: 1.55;
+  letter-spacing: -.01em;
+  cursor: crosshair;
+}
+body.reduced { cursor: auto; }
+
+/* depth: a soft top light, a bottom weight, and a hairline grid the silk can hang in */
+.field {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 18% -10%, rgba(255,255,255,.14), transparent 55%),
+    radial-gradient(140% 110% at 85% 118%, rgba(6,10,50,.62), transparent 60%),
+    linear-gradient(178deg, var(--field) 20%, var(--field-deep) 100%);
+}
+.grid-layer {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .5;
+  background-image:
+    linear-gradient(to right, rgba(244,242,234,.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244,242,234,.07) 1px, transparent 1px);
+  background-size: calc(100% / 6) calc(100% / 4);
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,.25) 60%, transparent);
+}
+.grain {
+  position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------- stage */
+.stage { position: relative; z-index: 4; padding: 0 max(16px, 7vw) calc(var(--u) * 4); }
+.hero {
+  position: relative;                     /* the legend anchors to the first screen, not the document */
+  height: 100svh;                         /* exactly one screen, so the block bottom-right is on it */
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: calc(var(--u) * 2) 0 calc(var(--u) * 4);
+}
+header { grid-row: 1; }
+.hero-left { grid-row: 2; max-width: 58ch; }
+.hero-foot { grid-row: 3; align-self: end; display: grid; gap: calc(var(--u) * 1.5);
+  padding-bottom: calc(var(--u) * 1); }      /* the strip that shares the bottom band with the legend */
+.keepsakes { grid-row: 1; }
+
+header { display: flex; align-items: center; gap: calc(var(--u) * 1.6); flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: .5em; font-weight: 700; text-transform: lowercase;
+  letter-spacing: -.02em; }
+.brand svg { width: 22px; height: 22px; color: var(--ink); }
+nav { display: flex; gap: calc(var(--u) * 1.5); flex: 1 1 auto; }
+nav a { color: var(--ink-70); text-decoration: none; font-size: 13px; text-transform: lowercase; letter-spacing: .01em;
+  padding: .35em .1em; border-radius: 3px; transition: color .3s cubic-bezier(.2,.7,.2,1), background-color .3s ease; }
+nav a:hover, nav a:focus-visible { color: var(--ink); background: rgba(244,242,234,.1); }
+nav a:focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
+.stamp { margin-left: auto; display: inline-flex; align-items: center; gap: .5em; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .12em; color: var(--ink-45); }
+.stamp .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 0 4px rgba(255,90,69,.22); }
+
+.kicker { margin: 0 0 calc(var(--u) * 1.1); font-size: 12px; text-transform: uppercase; letter-spacing: .16em; color: var(--ink-70); }
+.word {
+  margin: calc(var(--u) * .6) 0 0;
+  font-family: var(--font-display, "Satoshi", sans-serif);
+  font-weight: 900; text-transform: lowercase; line-height: .84; letter-spacing: -.055em;
+  font-size: var(--hero-size);
+  max-width: none;
+  text-shadow: 0 .04em 0 rgba(0,0,0,.14);
+}
+.word .ch { display: inline-block; }
+.word { white-space: nowrap; }
+.word .sup { font-size: .28em; vertical-align: super; letter-spacing: 0; color: var(--hot); }
+.pitch { margin: calc(var(--u) * 1.5) 0 0; max-width: 44ch; font-size: clamp(14px, 1.06vw + 8px, 19px);
+  line-height: 1.5; color: var(--ink); }
+.pitch b { font-weight: 600; }
+.statusline { margin: 0; max-width: 46ch; border-top: 1px solid var(--rule); padding-top: .8em; font: 500 12px/1.6 var(--font-mono, "JetBrains Mono"), ui-monospace, monospace;
+  color: var(--ink-45); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+
+/* the keepsakes: real photographs, tilted like things dropped in a drawer, and grabbable by the silk */
+.keepsakes { margin: 0; display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1.6); align-items: start; max-width: 950px; } display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1.4); align-items: start; }
+figure { margin: 0; flex: 0 0 auto; width: min(292px, 21vw); background: rgba(255,255,255,.06); padding: 8px 8px 6px;
+  border: 1px solid rgba(244,242,234,.18); box-shadow: 0 22px 40px rgba(4,8,44,.42);
+  transition: transform .55s cubic-bezier(.16,1,.3,1), box-shadow .55s ease; }
+figure img { display: block; width: 100%; height: calc(var(--u) * 10.4); object-fit: cover; filter: saturate(.92) contrast(1.03); }
+figcaption { padding: .5em .2em .35em; font-size: 11px; color: var(--ink-70); }
+figure:nth-child(1) { transform: rotate(-2.2deg) translateY(6px); }
+figure:nth-child(2) { transform: rotate(1.4deg) translateY(22px); }
+figure:nth-child(3) { transform: rotate(-1deg) translateY(-4px); }
+figure:nth-child(4) { transform: rotate(2.6deg) translateY(16px); }
+figure:hover { transform: rotate(0deg) translateY(-2px) scale(1.015); box-shadow: 0 30px 54px rgba(4,8,44,.5); }
+
+/* ---------------------------------------------------------------- the drawer (second section) */
+.drawer { display: grid; gap: calc(var(--u) * 2); padding: calc(var(--u) * 3) max(16px, 7vw) calc(var(--u) * 4);
+  border-top: 1px solid var(--rule); }
+.drawer h2 { margin: 0; font-family: var(--font-display, "Satoshi", sans-serif); font-weight: 600; text-transform: lowercase;
+  font-size: clamp(26px, 4.4vw, 54px); letter-spacing: -.035em; }
+.drawer .lead { margin: calc(var(--u) * .8) 0 0; max-width: 46ch; color: var(--ink-70); }
+.rows { margin: calc(var(--u) * 2) 0 0; display: grid; }
+.row { display: grid; grid-template-columns: 4.6em 1fr 7.5em; gap: calc(var(--u) * .8); padding: .7em 0;
+  border-top: 1px solid var(--rule); align-items: baseline; transition: background-color .4s ease; }
+.row:hover { background: rgba(244,242,234,.05); }
+.row .id { font: 500 12px/1.5 var(--font-mono, "JetBrains Mono"), ui-monospace, monospace; color: var(--ink-45); letter-spacing: .04em; }
+.row .what { font-size: 15px; }
+.row .when { font: 500 12px/1.5 var(--font-mono, "JetBrains Mono"), ui-monospace, monospace; color: var(--hot); letter-spacing: .04em; }
+.drawer-plates { display: flex; gap: calc(var(--u) * 1.4); flex-wrap: wrap; margin-top: calc(var(--u) * 1.6); }
+.drawer-plates figure { width: min(232px, 30vw); }
+.drawer-plates figure img { height: calc(var(--u) * 9); }
+
+footer { display: flex; justify-content: space-between; gap: calc(var(--u) * 2); flex-wrap: wrap; align-items: baseline;
+  padding: calc(var(--u) * 2) max(16px, 7vw) calc(var(--u) * 5); border-top: 1px solid var(--rule);
+  font-size: 12px; color: var(--ink-45); }
+footer a { color: var(--ink-70); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+footer a:hover { color: var(--ink); text-decoration-color: var(--hot); }
+footer .colophon { max-width: 52ch; }
+
+/* the kit's knob panel: nudged off the edge, narrower widgets, so it reads as a control surface
+   bolted to the page rather than a debug dump sitting on top of it */
+.lil-gui { --width: 300px; --widget-width: 196px; --title-height: 20px; --row-height: 20px; --spacing: 5px;
+  top: 12px !important; right: 12px !important; max-height: 96vh; }
+.lil-gui .lil-gui__footer { font-size: 10px; }
+@media (max-width: 900px) {
+  :root { --hero-size: 22vw; }
+  .hero { height: auto; min-height: 100svh; grid-template-rows: auto auto auto; row-gap: calc(var(--u) * 2.4); padding-bottom: calc(var(--u) * 6); }
+  .hero-left, .keepsakes { grid-column: 1; }
+  .keepsakes { gap: calc(var(--u) * 1.2); }
+  figure { width: min(170px, 42vw); }
+  figure img { height: calc(var(--u) * 9); }
+  .row { grid-template-columns: 4.2em 1fr; }
+  .row .when { grid-column: 2; color: var(--ink-45); }
+}
+@media (max-width: 560px) {
+  .keepsakes figure:nth-child(4) { display: none; }
+  nav { gap: calc(var(--u) * 1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="field" aria-hidden="true"></div>
+<div class="grid-layer" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="stage">
+  <section class="hero" id="hero">
+    <header>
+      <span class="brand" data-web-anchor>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M3 10.5h18"/><path d="M10.4 13.6h3.2"/>
+        </svg>
+        keepsake drawer
+      </span>
+      <nav>
+        <a href="#drawer" data-web-anchor>index</a>
+        <a href="#colophon" data-web-anchor>keepsakes</a>
+        <a href="#notes" data-web-anchor>field notes</a>
+        <a href="#colophon" data-web-anchor>colophon</a>
+      </nav>
+      <span class="stamp"><i class="dot" aria-hidden="true"></i>open · 40 items</span>
+    </header>
+
+    <div class="hero-left">
+    <p class="kicker">vol. 04 — picked up, kept, written down</p>
+    <h1 class="word" data-web-anchor>drawer<span class="sup">04</span></h1>
+    <p class="pitch">Forty objects plucked off a floor somewhere, <b>catalogued the day they arrived</b>. The pointer is not decoration: it walks a spider over the page and the silk <b>ties to whatever it reaches</b>. The corner block is the whole manual.</p>
+  </div>
+
+  <div class="hero-foot">
+    <div class="keepsakes">
+      <figure data-web-anchor><img alt="a chipped ceramic mug, photographed on concrete" loading="eager"><figcaption>01 — mug, found under a radiator</figcaption></figure>
+      <figure data-web-anchor><img alt="a brass key on a scraped workbench"><figcaption>02 — key, no lock since 1993</figcaption></figure>
+      <figure data-web-anchor><img alt="a folded paper crane, kept in a coat pocket"><figcaption>03 — crane, one crease gone</figcaption></figure>
+    </div>
+    <p class="statusline" id="status" aria-live="polite">silk · waiting for the pointer</p>
+    </div>
+  </section>
+
+  <section class="drawer" id="drawer">
+    <h2 data-web-anchor>the drawer</h2>
+    <p class="lead">The archive is flat text on purpose: the objects are photographed badly, then written down
+      precisely. Nothing in this list moves until you move the pointer above it.</p>
+    <div class="rows">
+      <div class="row"><span class="id">001</span><span class="what" data-web-anchor>Mug, one chip, glazed twice</span><span class="when">1993</span></div>
+      <div class="row"><span class="id">002</span><span class="what" data-web-anchor>Door handle, deadbolt removed</span><span class="when">1998</span></div>
+      <div class="row"><span class="id">003</span><span class="what" data-web-anchor>Ticket stub, still smelling of rain</span><span class="when">2004</span></div>
+      <div class="row"><span class="id">004</span><span class="what" data-web-anchor>Ceramic cat, ear repaired in plaster</span><span class="when">2011</span></div>
+      <div class="row"><span class="id">005</span><span class="what" data-web-anchor>Map of a line that was never built</span><span class="when">1967</span></div>
+      <div class="row"><span class="id">006</span><span class="what" data-web-anchor>Brass rule, edges used to a shine</span><span class="when">1979</span></div>
+    </div>
+    <div class="drawer-plates">
+      <figure data-web-anchor><img alt="a stack of index cards on a steel shelf"><figcaption>plates 05 - catalogued the same afternoon</figcaption></figure>
+      <figure data-web-anchor><img alt="a window frame leaning against a brick wall"><figcaption>06 - the sill this drawer sits on</figcaption></figure>
+      <figure data-web-anchor><img alt="a worn leather notebook with a pencil tucked in"><figcaption>07 - notebook, three pages used</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="drawer notes" id="notes">
+    <h2 data-web-anchor>field notes</h2>
+    <p class="lead">Written the week each object arrived, before it was photographed. They are anchored too,
+      so the silk reads them as furniture on the page.</p>
+    <div class="rows">
+      <div class="row"><span class="id">n.01</span><span class="what">Silk collides with letter boxes and photo alpha, never element rectangles</span><span class="when">rule</span></div>
+      <div class="row"><span class="id">n.02</span><span class="what">The legend is generated last, from the modes the page actually enabled</span><span class="when">rule</span></div>
+      <div class="row"><span class="id">n.03</span><span class="what">Under reduced motion the lines that promise movement are deleted, the rest stays</span><span class="when">rule</span></div>
+    </div>
+  </section>
+</div>
+
+<footer id="colophon">
+  <p class="colophon">
+    <strong>keycap-hint-legend</strong> - the block bottom-right is the feature module, mounted into the hero and wired
+    to the panel on the right: every knob in the YAML changes it live, including the touch legend, the corner, and the
+    zero-padded live counters that climb while you draw.
+  </p>
+  <p class="credits" id="credits">photography: Unsplash, served by picsum.photos — <span id="creditlist">…</span></p>
+</footer>
+<script type="module">
+import { knobs, photos, fonts, CDN, ready, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+import { mount as mountLegend } from "./feature.js";
+import { mount as weave } from "../spider-silk-weaver/feature.js";   // the interaction the legend describes
+
+// GSAP 3.15 - free, plugins included ((c) GreenSock / Webflow); Lenis 1.3.30 - MIT ((c) darkroomengineering)
+const G = await import(CDN.gsap);                    const gsap = G.gsap || G.default;
+const STm = await import(CDN.gsapPlugin("ScrollTrigger")); const ScrollTrigger = STm.ScrollTrigger || STm.default;
+const LM = await import(CDN.lenis);                  const Lenis = LM.default || LM;
+gsap.registerPlugin(ScrollTrigger);
+
+// mono for the counters: the legend's readout value must not reflow as it climbs
+const MONO = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap";
+document.head.appendChild(Object.assign(document.createElement("link"), { rel: "stylesheet", href: MONO }));
+const F = fonts("grotesk");            // Satoshi 400/500/700/900 - the body grotesque the legend shares
+document.documentElement.style.setProperty("--font-mono", "'JetBrains Mono', ui-monospace, monospace");
+
+/* ------------------------------------------------------- photographs (Unsplash via picsum.photos) */
+const SHOTS = await photos({ n: 6, category: "object", tone: "mid", w: 760, h: 620, seed: 11 });
+const heroImgs = [...document.querySelectorAll(".keepsakes img")];
+const plateImgs = [...document.querySelectorAll(".drawer-plates img")];
+const creditBits = [];
+[...heroImgs, ...plateImgs].forEach((img, i) => {
+  const p = SHOTS[i % SHOTS.length];
+  if (!p) return;
+  img.src = p.src;
+  img.dataset.id = p.id;
+  creditBits.push(`${p.id} - ${p.author}`);
+});
+document.getElementById("creditlist").textContent = creditBits.join(", ");
+await Promise.all([...heroImgs, ...plateImgs].map(im => im.decode().catch(() => null)));
+
+/* ---------------------------------------------------------------- the interaction */
+const hero = document.querySelector(".hero");
+const web = await weave(hero, {
+  "anchor-every": 58, "snap-distance": 138, "max-threads": 240, "thread-life": 150, "sleep-after": 14,
+  "silk-colour": "#f4f2ea", "silk-alpha": .62, "silk-thickness": 1.1, "spider-speed": 820, "spider-size": 1.45,
+  "collision": "glyph-and-photo-masks", "show-web": true, "jump-on-click": true,
+  "clear-on-delete": true, "nudge-images": true, "intro-tie": "farthest",
+});
+
+/* ------------------------------------------------------- live counters the legend can quote */
+let fps = 0, frames = 0, acc = 0;            // the fps a laxspace-style readout shows; GSAP's own ticker
+gsap.ticker.add((time, delta) => { frames++; acc += delta; if (acc >= 500) { fps = Math.round(frames * 1000 / acc); frames = 0; acc = 0; } });
+const GETTERS = {
+  points: () => Math.max(0, Math.round(web.state.travel)),
+  silk:   () => web.state.threads,
+  fps:    () => fps,
+};
+
+/* ------------------------------------------------------- the knob panel = every YAML knob */
+let legend = null;
+const K = knobs("Keycap hint legend", {
+  "lines":            { value: "Del / Backspace - clear the web | Click - the spider pounces | Move - the silk ties on" },
+  "corner":           { value: "bottom-right", options: ["bottom-right", "bottom-left", "top-right", "under-nav"] },
+  "font-size":        { value: 15, min: 10, max: 20, step: 1, unit: "design-units-with-11px-floor" },
+  "line-height":      { value: 1.7, min: 1.2, max: 2.2, step: 0.05, unit: "" },
+  "colour":           { value: "rgba(255,255,255,0.7)" },
+  "keycap-background":{ value: "rgba(255,255,255,0.12)" },
+  "keycap-ring":      { value: "rgba(255,255,255,0.25)" },
+  "keycap-radius":    { value: 0.4, min: 0.2, max: 0.6, step: 0.01, unit: "em" },
+  "alignment":        { value: "right", options: ["right", "left", "centred"] },
+  "touch-variant":    { value: "Swipe - the silk follows | Tap - tie a thread" },
+  "pointer-events":   { value: false },
+  "safe-area":        { value: true },
+  "position":         { value: "absolute-in-page", options: ["absolute-in-page", "fixed"] },
+  "show-after":       { value: 0, min: 0, max: 10, step: 0.1, unit: "seconds" },
+  "live-readouts":    { value: true },
+  "readout-font":     { value: "'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace" },
+  "pad-width":        { value: 6, min: 2, max: 8, step: 1, unit: "digits" },
+  "hide-under":       { value: 0, min: 0, max: 900, step: 1, unit: "px" },
+  "readouts":         { value: "points | silk | fps" },
+}, (values, changed) => {
+  if (!legend) return;
+  if (changed === "*") { pushAll(values); return; }
+  if (changed === "readouts") { legend.update({ readouts: readoutsFor(values.readouts) }); return; }
+  legend.update({ [changed]: values[changed] });
+});
+function readoutsFor(spec) {
+  return String(spec || "").split("|").map(s => s.trim()).filter(Boolean)
+    .map(label => ({ label, get: GETTERS[label] || GETTERS.points }));
+}
+function pushAll(values) { legend.update({ ...values, readouts: readoutsFor(values.readouts) }); }
+
+legend = await mountLegend(hero, {
+  ...K.values,
+  readouts: readoutsFor(K.values.readouts),
+});
+
+/* ------------------------------------------------------- status line (page copy, live) */
+const status = document.getElementById("status");
+setInterval(() => {
+  if (!web) return;
+  const asleep = web.state.asleep ? "asleep" : "awake";
+  status.textContent = `the spider is ${asleep} · it is tied to ${String(web.state.threads).padStart(2, "0")} anchors · del clears them`;
+}, 450);
+
+/* ------------------------------------------------------- smooth scroll + reveals */
+const lenis = new Lenis({ duration: 1.05, wheelMultiplier: 1, touchMultiplier: 1.6, anchors: false });
+lenis.on("scroll", ScrollTrigger.update);
+gsap.ticker.add((time) => lenis.raf(time * 1000));
+gsap.ticker.lagSmoothing(0);
+window.lenis = lenis;                                       // features that need scroll position read this
+
+gsap.utils.toArray("#drawer, #notes").forEach((sec) => {
+  gsap.from(sec.querySelector("h2"), { y: 18, opacity: 0, duration: .9, ease: "expo.out",
+    scrollTrigger: { trigger: sec, start: "top 88%", once: true } });
+  gsap.from(sec.querySelectorAll(".row"), { y: 12, opacity: 0, duration: .7, ease: "power3.out", stagger: .07,
+    scrollTrigger: { trigger: sec, start: "top 82%", once: true } });
+  gsap.from(sec.querySelectorAll("figure"), { y: 22, opacity: 0, duration: .9, ease: "power3.out", stagger: .12,
+    scrollTrigger: { trigger: sec, start: "top 76%", once: true } });
+});
+
+/* ------------------------------------------------------- intro, then a scripted pointer pass
+   so the silk is already drawn when the page is looked at - and the legend reads as live. */
+function chars(el) {
+  const frag = document.createDocumentFragment();
+  [...el.childNodes].forEach(c => {
+    if (c.nodeType === 3) c.textContent.split("").forEach(ch => {
+      const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; frag.appendChild(s); });
+    else frag.appendChild(c);                        // the little 04 badge stays a single node
+  });
+  el.replaceChildren(frag);
+}
+chars(document.querySelector(".word"));
+
+if (reducedMotion) {
+  document.body.classList.add("reduced");
+  status.textContent = "silk · reduced motion: the legend stays, the movement lines do not";
+  ready();
+} else {
+  const tl = gsap.timeline({ delay: .12, onComplete: () => { ready(); sweep(); } });
+  tl.from("header .brand", { y: 14, opacity: 0, duration: .8, ease: "power3.out" }, 0)
+    .from("header .stamp", { opacity: 0, y: 10, duration: .7, ease: "power2.out" }, .18)
+    .from("nav a", { y: 12, opacity: 0, duration: .7, ease: "power3.out", stagger: .06 }, .10)
+    .from(".kicker", { opacity: 0, y: 8, duration: .7, ease: "power3.out" }, .22)
+    .from(".word .ch", { yPercent: 58, opacity: 0, duration: 1.1, ease: "expo.out", stagger: .035 }, .26)
+    .from(".word .sup", { scale: 0, opacity: 0, duration: .7, ease: "back.out(2.2)" }, .95)
+    .from(".pitch", { y: 16, opacity: 0, duration: .9, ease: "power3.out" }, .62)
+    .from(".statusline", { opacity: 0, duration: .6, ease: "power1.out" }, .80)
+    .from(".keepsakes figure", { y: 26, opacity: 0, duration: 1.0, ease: "power3.out", stagger: .1 }, .55)
+    .from("footer .colophon, footer .credits", { y: 14, opacity: 0, duration: .8, ease: "power3.out", stagger: .08 }, .8);
+
+  function sweep() {                       // one scripted pointer pass: the silk is already drawn when
+    const w = innerWidth, h = Math.min(innerHeight, document.querySelector(".hero").offsetHeight);
+    const o = { p: 0 };
+    gsap.timeline({ defaults: { ease: "sine.inOut" } })
+      .to(o, { p: 1, duration: 1.5, onUpdate: () => window.dispatchEvent(new PointerEvent("pointermove", {
+        clientX: w * (.12 + .52 * o.p), clientY: h * (.26 + .04 * Math.sin(o.p * Math.PI * 2)), bubbles: true, pointerType: "mouse" })) })
+      .to(o, { p: 2, duration: 1.4, onUpdate: () => window.dispatchEvent(new PointerEvent("pointermove", {
+        clientX: w * (.64 - .46 * (o.p - 1)), clientY: h * (.30 + .42 * (o.p - 1)), bubbles: true, pointerType: "mouse" })) });
+  }
+}
+</script>
+</body>
+</html>
