@@ -65,11 +65,9 @@ how: |
 knobs:
   - name: preset
     type: enum
-    options: [lift-up, scale-up-tiny, scale-up-soft, scale-up-half, scale-nudge, fade-only, slide-only]
-    default: lift-up
-    effect: which initial transform a tagged block carries; lift-up is the studied one, the
-      scale family is what the glow and gradient layers use, scale-nudge the near-flat
-      swell used under artwork that is already travelling with the scroll
+    options: ["lift-up", "tip-forward", "swing-left", "swing-right", "scale-up-tiny", "scale-up-soft", "scale-up-half", "scale-nudge", "fade-only", "slide-only"]
+    default: "lift-up"
+    effect: "which parked state a block carries; a block can name its own in data-appear"
   - name: perspective-distance
     type: number
     default: 1200
@@ -101,17 +99,15 @@ knobs:
     effect: how visible the parked state is; staying just above zero keeps the layer live
   - name: appear-duration
     type: number
-    default: 0.55
-    range: [0.15, 1.5]
-    unit: seconds
-    effect: the tween length - not measured on the source, our own default
+    default: 0.9
+    range: [0.15, 3]
+    unit: "s"
+    effect: "length of the arrival"
   - name: appear-easing
     type: enum
-    options: [expo-out, quint-out, ease-out, ease-in-out-soft, spring-200-28, linear]
-    default: expo-out
-    effect: the settle; expo-out gives the studied arriving-and-stopping feel, a spring lets
-      a big block overshoot by a few px, ease-in-out-soft (roughly 0.44, 0, 0.56, 1) is
-      the curve the near-flat nudge uses
+    options: ["expo-out", "quint-out", "ease-out", "ease-in-out-soft", "spring", "linear"]
+    default: "expo-out"
+    effect: "the settle"
   - name: stagger
     type: number
     default: 80
@@ -130,9 +126,8 @@ knobs:
     effect: what one tagged unit is; per-line is worth having only for a two-line headline
   - name: initial-state-in-markup
     type: bool
-    default: true
-    effect: ship the parked state as inline style in the HTML so nothing flashes; false means
-      script writes it and a paint may slip through
+    default: false
+    effect: "the page ships the parked style itself so nothing flashes"
   - name: replay-on-scroll-back
     type: bool
     default: false
@@ -176,6 +171,36 @@ knobs:
     type: string
     default: [selector for the blocks that arrive; the page marks them data-appear]
     effect: selector for the blocks that arrive; the page marks them data-appear
+  - name: tilt
+    type: number
+    default: 0
+    range: [-85, 85]
+    unit: "deg"
+    effect: "how far the parked block is tipped back or swung"
+  - name: depth
+    type: number
+    default: 0
+    range: [0, 1200]
+    unit: "px"
+    effect: "how far behind the page it starts"
+  - name: origin
+    type: string
+    default: "50% 100%"
+    effect: "the edge it stands up from"
+  - name: stagger-order
+    type: enum
+    options: ["document", "from-centre", "from-edges", "random"]
+    default: "document"
+    effect: "which block of a band goes first"
+  - name: scrub
+    type: bool
+    default: false
+    effect: "the block's own scroll position drives it instead of the clock"
+  - name: landing-shadow
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: "a shadow that lands with the block"
 cost: light
 needs: []
 fallbacks:
@@ -188,4 +213,4 @@ fallbacks:
     page with no canvas at all
 seen_in: [thibaut, rohith]
 related: [device-screen-loop, bloom-glow-backdrop, pinned-corner-chrome, clip-path-wipe-reveal, sticky-stage-slide-over, scroll-visibility-render-gate, smooth-scroll-lerp, italic-tail-headline]
-status: described
+status: demo
