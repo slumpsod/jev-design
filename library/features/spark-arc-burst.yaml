@@ -35,111 +35,132 @@ how: |
 knobs:
   - name: spark-count
     type: number
-    default: 1200
-    range: [100, 8000]
-    effect: size of the dust cloud
+    default: 260
+    range: [0.0, 1200.0]
+    effect: "size of the dust cloud"
   - name: arc-count
     type: number
-    default: 6
-    range: [0, 24]
-    effect: how many lightning arcs crack per burst
-  - name: arc-points
-    type: number
-    default: 120
-    range: [24, 600]
-    effect: resolution of each arc; low gives a polygonal zigzag, high a fine filament
+    default: 5
+    range: [0.0, 12.0]
+    effect: "how many lightning arcs crack per burst"
   - name: life
     type: number
-    default: 2.6
-    range: [0.4, 8]
-    unit: seconds
-    effect: the clock uT runs over (the studied burst used 2.6 s)
-  - name: arc-ttl
-    type: number
-    default: 0.12
-    range: [0.02, 1]
-    unit: seconds
-    effect: how long one arc is visible inside the burst
-  - name: burst-radius
-    type: number
-    default: 1.5
-    range: [0.2, 10]
-    unit: model-units
-    effect: how far from the object the sparks start
+    default: 1.8
+    range: [0.3, 6.0]
+    unit: "s"
+    effect: "the clock uT runs over (the studied burst used 2.6 s)"
   - name: spread
     type: number
-    default: 2.5
-    range: [0.2, 10]
-    unit: model-units
-    effect: how wide the cloud reaches at the end of the burst
-  - name: curl-frequency
-    type: number
     default: 0.8
-    range: [0.05, 4]
-    effect: scale of the noise field the dust swims in
-  - name: buoyant-lift
-    type: number
-    default: 0.4
-    range: [0, 3]
-    effect: how much the cloud rises
-  - name: arc-kink-frequency
-    type: number
-    default: 24
-    range: [2, 120]
-    effect: number of zigzags along an arc
-  - name: arc-kink-amplitude
-    type: number
-    default: 0.18
-    range: [0, 1]
-    unit: model-units
-    effect: how far an arc wanders from its line
-  - name: point-size-min
-    type: number
-    default: 1
-    range: [0.5, 8]
-    unit: px
-    effect: smallest spark
-  - name: point-size-max
-    type: number
-    default: 5
-    range: [1, 24]
-    unit: px
-    effect: largest spark
+    range: [0.05, 3.0]
+    effect: "how wide the cloud reaches at the end of the burst"
   - name: core-colour
     type: color
-    default: "#F9F9F9"
-    effect: the hot centre of each spark
-  - name: warm-colour
-    type: color
-    default: "#B91C1C"
-    effect: the ramp end; on a monochrome page this is where the accent colour is allowed
-  - name: halo-alpha
+    default: "#ffffff"
+    effect: "the hot centre of each spark"
+  - name: hero
+    type: string
+    default: ""
+    effect: "hero"
+  - name: target
+    type: string
+    default: ""
+    effect: "target"
+  - name: trigger
+    type: enum
+    options: ["press", "manual"]
+    default: "press"
+    effect: "press | manual"
+  - name: spark-speed
+    type: number
+    default: 3.2
+    range: [0.2, 12.0]
+    effect: "spark speed"
+  - name: gravity
+    type: number
+    default: 4.6
+    range: [-4.0, 20.0]
+    effect: "gravity"
+  - name: bounce
     type: number
     default: 0.35
-    range: [0, 1]
-    effect: softness of the glow around each core
-  - name: additive
-    type: bool
-    default: true
-    effect: whether sparks burn over what is behind them
-  - name: depth-test
-    type: bool
-    default: false
-    effect: whether sparks can be hidden by the model
-  - name: streak-scale
+    range: [0.0, 0.95]
+    effect: "bounce"
+  - name: floor
+    type: number
+    default: -0.46
+    range: [-0.6, 0.4]
+    effect: "floor in box heights"
+  - name: spark-size
+    type: number
+    default: 3.2
+    range: [0.5, 14.0]
+    unit: "px"
+    effect: "spark size"
+  - name: streak
+    type: number
+    default: 0.035
+    range: [0.0, 0.2]
+    effect: "streak"
+  - name: drag
+    type: number
+    default: 0.9
+    range: [0.0, 6.0]
+    effect: "drag"
+  - name: arc-rate
+    type: number
+    default: 22
+    range: [2.0, 60.0]
+    effect: "arc rate"
+  - name: arc-kink
+    type: number
+    default: 0.045
+    range: [0.0, 0.4]
+    effect: "arc kink"
+  - name: arc-width
+    type: number
+    default: 2.2
+    range: [0.5, 12.0]
+    unit: "px"
+    effect: "arc width"
+  - name: arc-reach
+    type: number
+    default: 0.7
+    range: [0.1, 2.0]
+    effect: "arc reach"
+  - name: arc-branches
     type: number
     default: 2
-    range: [0, 8]
-    effect: length of the screen-space motion smear
-  - name: rearm-on-tap
-    type: bool
-    default: true
-    effect: a new click restarts the same pool instead of starting another
-  - name: max-bursts
+    range: [0.0, 5.0]
+    effect: "arc branches"
+  - name: spark-colour
+    type: color
+    default: "#ffb347"
+    effect: "spark colour"
+  - name: ember-colour
+    type: color
+    default: "#ff2a00"
+    effect: "ember colour"
+  - name: arc-colour
+    type: color
+    default: "#8fd0ff"
+    effect: "arc colour"
+  - name: light
     type: number
-    default: 1
-    range: [1, 4]
-    effect: how many bursts may be in flight at once
+    default: 6
+    range: [0.0, 30.0]
+    effect: "light"
+  - name: flicker
+    type: number
+    default: 0.7
+    range: [0.0, 1.0]
+    effect: "flicker"
+  - name: ambient-arcs
+    type: number
+    default: 0
+    range: [0.0, 20.0]
+    unit: "/s"
+    effect: "arcs a second with nobody touching"
 cost: medium
 needs:
   - {lib: three.js, licence: MIT, use: install}
@@ -156,4 +177,4 @@ fallbacks:
     mix-blend-mode screen
 seen_in: [rolfjensen]
 related: [click-ripple-wobble, material-chrome-morph, one-shot-glitch-pass, drag-mix-point-cloud, pointer-steered-glb-hero]
-status: described
+status: demo

@@ -35,79 +35,84 @@ how: |
   shader rather than rewriting the material, so lights, shadows and tone mapping stay
   the stock ones.
 knobs:
-  - name: origin
-    type: enum
-    options: [hit-point, model-centre, pointer-projection]
-    default: hit-point
-    effect: where the wave starts, and so how literal the tap feels
   - name: life
     type: number
-    default: 2.6
-    range: [0.4, 8]
-    unit: seconds
-    effect: how long one ripple lives
+    default: 2.2
+    range: [0.3, 8.0]
+    unit: "s"
+    effect: "how long one ripple lives"
   - name: ring-speed
     type: number
-    default: 1.2
-    range: [0.2, 6]
-    unit: model-units/second
-    effect: how fast the crest travels
-  - name: ring-band-sharpness
-    type: number
-    default: 1.6
-    range: [0.4, 6]
-    effect: width of the crest; low is a broad swell, high is a tight ring
-  - name: ring-falloff
-    type: number
-    default: 0.8
-    range: [0, 4]
-    effect: how quickly the wave dies with distance from the tap
+    default: 1.4
+    range: [0.1, 5.0]
+    effect: "s; object heights a second"
   - name: ring-amplitude
     type: number
-    default: 0.06
-    range: [0, 0.5]
-    unit: model-units
-    effect: height of the crest
-  - name: ring-decay-exponent
-    type: number
-    default: 1.8
-    range: [0.5, 4]
-    effect: how the amplitude falls off over the life
+    default: 0.05
+    range: [0.0, 0.2]
+    effect: "height of the crest"
   - name: wobble-amplitude
     type: number
-    default: 0.05
-    range: [0, 0.4]
-    unit: model-units
-    effect: how far the whole skin gives
+    default: 0.03
+    range: [0.0, 0.2]
+    effect: "how far the whole skin gives"
   - name: wobble-frequency
     type: number
-    default: 6
-    range: [1, 30]
-    effect: number of kinks along the surface; high reads as a shiver, low as a shove
-  - name: wobble-period
-    type: number
-    default: 1.2
-    range: [0.2, 6]
-    unit: seconds
-    effect: length of the single-hump envelope
-  - name: shared-uniforms
-    type: bool
-    default: true
-    effect: one origin and clock for every part, so the model ripples as one body
+    default: 7
+    range: [0.0, 40.0]
+    effect: "number of kinks along the surface; high reads as a shiver, low as a shove"
   - name: max-rings
     type: number
-    default: 1
-    range: [1, 4]
-    effect: how many taps run at once; each extra ring is more work in the vertex stage
-  - name: patch-targets
-    type: enum
-    options: [all-standard-materials, named-parts]
-    default: all-standard-materials
-    effect: which materials get the injection
+    default: 4
+    range: [1.0, 4.0]
+    effect: "how many taps run at once; each extra ring is more work in the vertex stage"
   - name: shade-crest
-    type: bool
-    default: true
-    effect: whether the ring displaces normals so it catches the light
+    type: number
+    default: 0.5
+    range: [0.0, 2.0]
+    effect: "whether the ring displaces normals so it catches the light"
+  - name: hero
+    type: string
+    default: ""
+    effect: "hero"
+  - name: target
+    type: string
+    default: ""
+    effect: "the hero's api; the element that listens (its box)"
+  - name: trigger
+    type: enum
+    options: ["press", "hover"]
+    default: "press"
+    effect: "press | hover (ripples as you cross it) | manual"
+  - name: ring-width
+    type: number
+    default: 0.07
+    range: [0.01, 0.4]
+    effect: "ring width"
+  - name: ring-count
+    type: number
+    default: 3
+    range: [1.0, 10.0]
+    effect: "ring count"
+  - name: ring-decay
+    type: number
+    default: 1.8
+    range: [0.2, 5.0]
+    effect: "ring decay"
+  - name: wobble-speed
+    type: number
+    default: 9
+    range: [0.0, 40.0]
+    effect: "wobble speed"
+  - name: push
+    type: number
+    default: 0.12
+    range: [0.0, 0.5]
+    effect: "dent under the finger"
+  - name: crest-colour
+    type: color
+    default: "#ffffff"
+    effect: "crest colour"
 cost: medium
 needs:
   - {lib: three.js, licence: MIT, use: install}
@@ -123,4 +128,4 @@ fallbacks:
     one-shot css scale wobble of the image
 seen_in: [rolfjensen]
 related: [material-chrome-morph, spark-arc-burst, pointer-steered-glb-hero, dom-hover-uniform-bridge, one-shot-glitch-pass]
-status: described
+status: demo

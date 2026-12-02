@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>webfont-text-gate: Slow Post, demo</title>
+
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+html, body { background: #ffdd57; color: #221500; overflow-x: clip; } main { min-height: 100svh; padding: 26px clamp(16px, 2.4vw, 40px) 40px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; } .row { display: flex; justify-content: space-between; gap: 20px; align-items: center; } main button { border: 0; border-radius: 99px; background: #221500; color: #ffdd57; font: 600 17px/1 var(--font-body); padding: 16px 26px; cursor: pointer; } h1 { margin: 0; font: 800 clamp(90px, 21vw, 470px)/.78 var(--font-display), sans-serif; letter-spacing: -.06em; } .b { max-width: 22em; font: 500 clamp(22px, 2.3vw, 38px)/1.2 var(--font-body); margin: 0; } output { font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><div class="row"><output aria-live="polite">Waiting for the type</output><button type="button">Send it again</button></div><h1 data-gate>Slowly,<br>Postman</h1><p class="b" data-gate>Letters that arrive when they are ready, in the hand they were written in, and never later than you can bear.</p></main>
+<script type="module">
+import { knobs, fonts, photos, cutouts, clips, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Webfont text gate", {
+  "hold": { value: 0.9, min: 0, max: 5, step: 0.1, unit: "s" }, "cap": { value: 1500, min: 100, max: 6000, step: 50, unit: "ms" }, "reveal": { value: "light", options: ["light", "rise", "fade", "none"] }, "reveal-time": { value: 1, min: 0.05, max: 4, step: 0.05, unit: "s" }, "reveal-stagger": { value: 0.18, min: 0, max: 1, step: 0.02, unit: "s" }, "rise": { value: 60, min: 0, max: 200, step: 2, unit: "px" }, "match-fallback": { value: true }, "late": { value: "swap", options: ["swap", "keep"] }
+}, v => { api.update(v); clearTimeout(t); t = setTimeout(() => api.play(), 300); });
+let t = 0; const out = document.querySelector("output"); addEventListener("type-gate", e => { out.textContent = { ready: "Type arrived after ", fallback: "Gave up waiting after ", swapped: "Late type came at " }[e.detail.state] + e.detail.ms + " ms"; });
+const api = await mount(document.body, { ...K.values, faces: ["800 1em 'Cabinet Grotesk'", "500 1em 'Satoshi'"] }); document.querySelector("main button").onclick = () => { out.textContent = "Waiting for the type"; api.play(); };
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

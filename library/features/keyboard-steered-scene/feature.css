@@ -1,26 +1,2 @@
 /* library/features/keyboard-steered-scene/feature.css */
-.jevks-stage { position: fixed; inset: 0; z-index: 5; background: #0c0c0c; }
-.jevks-stage canvas { width: 100%; height: 100%; display: block; }
-.jevks-still {
-  position: fixed; inset: 0; z-index: 5;
-  background: var(--jevks-poster, #111111) center / cover no-repeat;
-}
-/* the preloader: a spinner image cross-faded into the first rendered frame */
-.jevks-stage::before {
-  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: var(--jevks-poster, #111111) center / cover no-repeat,
-    conic-gradient(from 0deg, rgba(220,221,221,.9), rgba(220,221,221,0)) center / 3rem 3rem no-repeat,
-    #0c0c0c;
-  animation: jevks-spin 1.1s linear infinite;
-  transition: opacity 700ms cubic-bezier(.16,1,.3,1);
-}
-.jevks-stage.jevks-live::before { opacity: 0; animation: none; }
-@keyframes jevks-spin { to { transform: rotate(360deg); } }
-.jevks-hud {
-  position: absolute; right: max(1.25rem, var(--safe-right, 0px)); top: max(1.25rem, var(--safe-top, 0px));
-  margin: 0; z-index: 3; color: #f9f9f9; font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 15px; letter-spacing: .1em; font-variant-numeric: tabular-nums;
-}
-.jevks-legend { position: absolute; left: max(1.25rem, var(--safe-left, 0px)); bottom: max(1.25rem, var(--safe-bottom, 0px)); margin: 0; color: #8a8a8a; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; letter-spacing: .14em; }
-.jevks-cap { position: absolute; left: max(1.25rem, var(--safe-left, 0px)); bottom: max(3rem, var(--safe-bottom, 0px)); margin: 0; color: #dcdded; font-family: var(--font-body, ui-sans-serif, system-ui, sans-serif); font-size: 15px; }
-@media (prefers-reduced-motion: reduce) { .jevks-stage::before { animation: none; } }
+.key-scene { position: absolute; inset: 0; outline: none; touch-action: none; user-select: none; } .key-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .key-scene:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }

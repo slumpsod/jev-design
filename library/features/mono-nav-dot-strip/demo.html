@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mono-nav-dot-strip: Understudy, demo</title>
+
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #5b1fd6; color: #ffe9c9; } h1 { left: clamp(10px, 1.6vw, 28px); bottom: 4vh; font: 700 clamp(60px, 14.6vw, 290px)/.8 var(--font-display); letter-spacing: -.04em; } main > img { position: absolute; left: 50%; top: 45%; height: 58vh; translate: -50% -50%; filter: drop-shadow(0 26px 22px rgba(20, 0, 70, .5)); transition: opacity .3s; } @media (max-width: 700px) { main > img { height: auto; width: 150vw; max-width: none; rotate: -62deg; } }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><img alt=""><h1>Understudy</h1></main>
+<script type="module">
+import { knobs, fonts, photos, cutouts, clips, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const ids = ["ukulele_01", "vintage_video_camera", "round_spectacles", "pocket_watch"], cuts = await cutouts({ ids }), img = document.querySelector("main > img"); cuts.forEach(c => { new Image().src = c.src; }); const show = i => { img.style.opacity = 0; setTimeout(() => { img.src = cuts[i].src; img.alt = cuts[i].name; img.style.opacity = 1; }, 200); }; img.src = cuts[0].src;
+const NAMES = ["Understudy", "The Parts", "Reviews", "Call Time"];
+const K = knobs("Mono nav dot strip", {
+  "size": { value: 17, min: 14, max: 34, step: 1, unit: "px" }, "gap": { value: 26, min: 4, max: 90, step: 1, unit: "px" }, "case": { value: "uppercase", options: ["uppercase", "lowercase", "none"] }, "tracking": { value: 0.03, min: -0.04, max: 0.4, step: 0.01, unit: "em" }, "rest-fade": { value: 0.62, min: 0.2, max: 1, step: 0.02 }, "dot-shape": { value: "round", options: ["round", "square", "dash", "ring"] }, "dot-size": { value: 11, min: 3, max: 36, step: 1, unit: "px" }, "dot-gap": { value: 9, min: 2, max: 30, step: 1, unit: "px" }, "dot-colour": { value: "#ffc53d", type: "color" }, "colour": { value: "#ffe9c9", type: "color" }, "dot-stiffness": { value: 240, min: 30, max: 800, step: 10 }, "dot-damping": { value: 17, min: 3, max: 60, step: 1 }, "dot-stretch": { value: 0.7, min: 0, max: 3, step: 0.05 }, "dim": { value: "manual", options: ["manual", "on-idle", "on-scroll-down"] }, "dim-to": { value: 0.2, min: 0, max: 1, step: 0.05 }, "dim-time": { value: 0.6, min: 0.05, max: 3, step: 0.05, unit: "s" }, "dim-step": { value: 0.07, min: 0, max: 0.4, step: 0.01, unit: "s" }, "dim-rise": { value: 6, min: 0, max: 40, step: 1, unit: "px" }, "idle-after": { value: 3, min: 0.5, max: 12, step: 0.5, unit: "s" }, "arrow": { value: "up-right", options: ["up-right", "right", "none"] }, "inset": { value: 22, min: 0, max: 80, step: 1, unit: "px" }, "phone": { value: "auto", options: ["auto", "keep", "menu"] }
+}, v => api.update(v));
+const api = await mount(document.querySelector("main"), { ...K.values, font: "var(--font-body)", items: [{ text: "Home" }, { text: "Parts" }, { text: "Notices" }, { text: "Calls" }], statement: "Ready since 2009", "end-label": "Stage door" });
+document.addEventListener("nav:pick", e => { e.preventDefault(); show(e.detail.index); document.querySelector("h1").textContent = NAMES[e.detail.index]; });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

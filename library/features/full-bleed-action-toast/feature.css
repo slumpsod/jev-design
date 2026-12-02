@@ -1,21 +1,7 @@
 /* library/features/full-bleed-action-toast/feature.css */
-.jevt-layer {
-  position: fixed; inset: 0; z-index: 1000000;
-  display: grid; place-items: center;
-  background: var(--jevt-plate, rgba(8, 8, 10, .78));
-  backdrop-filter: blur(var(--jevt-blur, 8px)); -webkit-backdrop-filter: blur(var(--jevt-blur, 8px));
-  opacity: 0; pointer-events: none;
-  transition: opacity var(--jevt-plate-dur, 320ms) var(--jevt-ease, cubic-bezier(.16,1,.3,1));
-}
-.jevt-block {
-  width: 100vw; height: 14vh; min-height: 4rem;
-  display: grid; place-items: center;
-  opacity: 0; transform: scale(var(--jevt-scale, .92));
-  transition: opacity var(--jevt-msg-dur, 380ms) var(--jevt-ease, cubic-bezier(.16,1,.3,1)),
-              transform var(--jevt-msg-dur, 380ms) var(--jevt-ease, cubic-bezier(.16,1,.3,1));
-}
-.jevt-block svg { width: 100%; height: 100%; display: block; }
-@media (prefers-reduced-motion: reduce) {
-  .jevt-layer, .jevt-block { transition-duration: 1ms; }
-  .jevt-block { transform: none; }
-}
+.bleed-toast { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; overflow: clip; cursor: pointer; } .bleed-toast[hidden] { display: none; }
+.bleed-plate { position: absolute; inset: 0; background: var(--bt-p); opacity: var(--bt-o); } .bleed-toast { backdrop-filter: blur(var(--bt-b)); }
+.bleed-line { position: relative; color: var(--bt-i); font-family: var(--bt-f); font-weight: var(--bt-w); letter-spacing: var(--bt-t); line-height: .9; white-space: nowrap; padding-right: calc(var(--bt-t) * -1); } .bleed-line span { display: inline-block; white-space: pre; transform-origin: 50% 100%; }
+.bleed-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: var(--bt-i); transform-origin: 0 0; } .bleed-bar[hidden], .bleed-undo[hidden] { display: none; }
+.bleed-undo { position: absolute; left: 50%; bottom: 8vh; translate: -50% 0; border: 2px solid var(--bt-i); border-radius: 99px; background: none; color: var(--bt-i); font: 600 18px/1 var(--bt-f); padding: 16px 30px; cursor: pointer; } .bleed-undo:hover, .bleed-undo:focus-visible { background: var(--bt-i); color: var(--bt-p); }
+.bleed-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

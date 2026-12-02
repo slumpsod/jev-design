@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>click-ripple-wobble: Squeak, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../pointer-steered-glb-hero/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #ff5c8a; color: #fff6d8; } h1 { left: 50%; top: 50%; translate: -50% -50%; font: 800 clamp(96px, 27.5vw, 560px)/.72 var(--font-display); letter-spacing: -.07em; } main { cursor: pointer; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><p class="top"><span>Squeak, a duck under pressure</span><span>Poke it</span></p><h1>Squeak</h1></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as hero } from "../pointer-steered-glb-hero/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main"), duck = await hero(main, { model: asset(MODELS.duck), fit: 0.74, "offset-y": -0.02, face: -25, "yaw-range": 30, "idle-sway": 0.2, shadow: 0.3, "env-intensity": 1.1, "aria-label": "A rubber duck. Poking it sends a ripple over its skin." });
+const K = knobs("Click ripple wobble", {
+  "trigger": { value: "press", options: ["press", "hover"] }, "life": { value: 2.4, min: 0.3, max: 8, step: 0.1, unit: "s" }, "ring-speed": { value: 0.9, min: 0.1, max: 5, step: 0.05 }, "ring-amplitude": { value: 0.035, min: 0, max: 0.2, step: 0.005 }, "ring-width": { value: 0.06, min: 0.01, max: 0.4, step: 0.005 }, "ring-count": { value: 3, min: 1, max: 10, step: 1 }, "ring-decay": { value: 1.8, min: 0.2, max: 5, step: 0.1 }, "wobble-amplitude": { value: 0.02, min: 0, max: 0.2, step: 0.005 }, "wobble-frequency": { value: 7, min: 0, max: 40, step: 0.5 }, "wobble-speed": { value: 11, min: 0, max: 40, step: 0.5 }, "push": { value: 0.12, min: 0, max: 0.5, step: 0.01 }, "shade-crest": { value: 0.15, min: 0, max: 2, step: 0.05 }, "crest-colour": { value: "#ffffff", type: "color" }, "max-rings": { value: 4, min: 1, max: 4, step: 1 }
+}, v => { api.update(v); api.hitAt(innerWidth * 0.5, innerHeight * 0.55); });
+const api = await mount(main, { ...K.values, hero: duck }); setTimeout(() => api.hitAt(innerWidth * 0.52, innerHeight * 0.6), 1900);
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

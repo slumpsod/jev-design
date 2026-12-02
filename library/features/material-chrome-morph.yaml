@@ -30,71 +30,92 @@ how: |
   reaction and the material reaction together, and make it reversible - the visitor
   should be able to arrive at either state from either state.
 knobs:
-  - name: state-trigger
-    type: enum
-    options: [click, hover, scroll-progress, keyboard-key]
-    default: click
-    effect: which visitor action arms the morph
-  - name: in-speed
-    type: number
-    default: 0.045
-    range: [0.005, 0.3]
-    effect: damping factor travelling toward chrome
-  - name: out-speed
-    type: number
-    default: 0.09
-    range: [0.005, 0.4]
-    effect: damping factor travelling back to painted
-  - name: chrome-metalness
-    type: number
-    default: 1
-    range: [0.4, 1]
-    effect: how metallic the far state is
-  - name: chrome-roughness
-    type: number
-    default: 0.05
-    range: [0, 0.5]
-    effect: how sharp the reflections are; higher reads as brushed steel
-  - name: chrome-env-intensity
-    type: number
-    default: 3
-    range: [0.2, 8]
-    effect: how much environment the surface pulls in
-  - name: chrome-clearcoat
-    type: number
-    default: 1
-    range: [0, 1]
-    effect: the lacquer layer over the metal
-  - name: chrome-colour
-    type: color
-    default: "#DCDEDD"
-    effect: the tint the metal takes, so a warm or cold chrome
-  - name: env-source
-    type: enum
-    options: [scene-hdri, page-backdrop-cube, none]
-    default: scene-hdri
-    effect: what the metal reflects; none makes the object a silhouette
-  - name: clear-texture-maps
-    type: bool
-    default: true
-    effect: whether the painted maps are dropped in the chrome state
-  - name: keep-normal-map
-    type: bool
-    default: false
-    effect: whether surface relief survives the material change
-  - name: crossfade-second-model
-    type: string
-    default: ""
-    effect: a separately authored chrome cut to cross-fade with instead of lerping values
   - name: reversible
     type: bool
     default: true
-    effect: whether tapping again returns to the painted state
-  - name: painted-env-intensity
+    effect: "whether tapping again returns to the painted state"
+  - name: hero
+    type: string
+    default: ""
+    effect: "hero"
+  - name: target
+    type: string
+    default: ""
+    effect: "target"
+  - name: trigger
+    type: enum
+    options: ["press", "hover-hold"]
+    default: "press"
+    effect: "press | hover-hold (while the pointer is on it) | manual"
+  - name: start
+    type: enum
+    options: ["as-is", "changed"]
+    default: "as-is"
+    effect: "as-is | changed"
+  - name: colour
+    type: color
+    default: "#e6e8ee"
+    effect: "colour"
+  - name: colour-list
+    type: string
+    default: "[]"
+    effect: "a list steps through on every press"
+  - name: roughness
     type: number
-    default: 0.4
-    range: [0, 2]
-    effect: how much environment shows in the resting state, so the two states rhyme
+    default: 0.06
+    range: [0.02, 1.0]
+    effect: "roughness"
+  - name: metalness
+    type: number
+    default: 1
+    range: [0.0, 1.0]
+    effect: "metalness"
+  - name: in-time
+    type: number
+    default: 1.6
+    range: [0.1, 8.0]
+    unit: "s"
+    effect: "in time"
+  - name: out-time
+    type: number
+    default: 1.1
+    range: [0.1, 8.0]
+    unit: "s"
+    effect: "out time"
+  - name: front
+    type: enum
+    options: ["from-point", "sweep-up", "all-over"]
+    default: "from-point"
+    effect: "from-point | sweep-up | all-over"
+  - name: edge
+    type: number
+    default: 0.06
+    range: [0.005, 0.5]
+    effect: "edge"
+  - name: edge-noise
+    type: number
+    default: 0.14
+    range: [0.0, 1.0]
+    effect: "edge noise"
+  - name: edge-glow
+    type: number
+    default: 1.6
+    range: [0.0, 8.0]
+    effect: "edge glow"
+  - name: edge-colour
+    type: color
+    default: "#ffffff"
+    effect: "edge colour"
+  - name: keep-texture
+    type: number
+    default: 0
+    range: [0.0, 1.0]
+    effect: "how much of the old colour stays in the metal"
+  - name: flip-turn
+    type: number
+    default: 0
+    range: [-14.0, 14.0]
+    effect: "throws the object round as it changes"
 cost: medium
 needs:
   - {lib: three.js, licence: MIT, use: install}
@@ -110,4 +131,4 @@ fallbacks:
     css, which loses the reflection travel but keeps the idea
 seen_in: [rolfjensen]
 related: [click-ripple-wobble, spark-arc-burst, pointer-steered-glb-hero, device-screen-loop]
-status: described
+status: demo

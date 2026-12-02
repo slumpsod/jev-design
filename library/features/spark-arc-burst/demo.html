@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>spark-arc-burst: Do Not Adjust, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../pointer-steered-glb-hero/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #0a1030; color: #ffe15a; } h1 { left: 50%; top: 27%; translate: -50% -50%; font: 800 clamp(66px, 16.6vw, 340px)/.8 var(--font-display); letter-spacing: -.06em; } main { cursor: pointer; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><p class="top"><span>Do Not Adjust, a set with a fault</span><span>Touch the set</span></p><h1>Do Not Adjust</h1></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as hero } from "../pointer-steered-glb-hero/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main"), tv = await hero(main, { model: asset("models/television_02/television_02_1k.gltf"), fit: innerWidth < 700 ? 0.36 : 0.56, "offset-x": innerWidth < 700 ? 0 : 0.14, "offset-y": innerWidth < 700 ? -0.08 : -0.19, face: -18, "yaw-range": 30, "idle-sway": 0.15, "env-intensity": 0.7, "key-light": 1, "rim-light": 5, "rim-colour": "#5f7dff", "aria-label": "An old television that arcs and throws sparks when touched" });
+const K = knobs("Spark arc burst", {
+  "life": { value: 2, min: 0.3, max: 6, step: 0.1, unit: "s" }, "spark-count": { value: 280, min: 0, max: 1200, step: 10 }, "spark-speed": { value: 3.4, min: 0.2, max: 12, step: 0.1 }, "spread": { value: 0.8, min: 0.05, max: 3, step: 0.05 }, "gravity": { value: 5, min: -4, max: 20, step: 0.2 }, "bounce": { value: 0.4, min: 0, max: 0.95, step: 0.05 }, "floor": { value: -0.46, min: -0.6, max: 0.4, step: 0.01 }, "spark-size": { value: 3.6, min: 0.5, max: 14, step: 0.1, unit: "px" }, "streak": { value: 0.035, min: 0, max: 0.2, step: 0.005 }, "drag": { value: 0.9, min: 0, max: 6, step: 0.1 }, "arc-count": { value: 5, min: 0, max: 12, step: 1 }, "arc-rate": { value: 22, min: 2, max: 60, step: 1 }, "arc-kink": { value: 0.045, min: 0, max: 0.4, step: 0.01 }, "arc-width": { value: 2.4, min: 0.5, max: 12, step: 0.1, unit: "px" }, "arc-reach": { value: 0.7, min: 0.1, max: 2, step: 0.05 }, "arc-branches": { value: 2, min: 0, max: 5, step: 1 }, "ambient-arcs": { value: 1.5, min: 0, max: 20, step: 0.5, unit: "/s" }, "core-colour": { value: "#ffffff", type: "color" }, "spark-colour": { value: "#ffb347", type: "color" }, "ember-colour": { value: "#ff2a00", type: "color" }, "arc-colour": { value: "#9fd8ff", type: "color" }, "light": { value: 8, min: 0, max: 30, step: 0.5 }, "flicker": { value: 0.7, min: 0, max: 1, step: 0.05 }
+}, v => { api.update(v); api.burstAt(innerWidth * 0.5, innerHeight * 0.5); });
+const api = await mount(main, { ...K.values, hero: tv }); setTimeout(() => api.burstAt(innerWidth * 0.62, innerHeight * 0.68), 1900);
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

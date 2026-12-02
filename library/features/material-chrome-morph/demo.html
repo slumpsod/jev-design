@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>material-chrome-morph: Midas, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../pointer-steered-glb-hero/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #123c2f; color: #f6e7c1; } h1 { left: 50%; top: 50%; translate: -50% -50%; font: 400 clamp(130px, 37vw, 720px)/.7 var(--font-display); letter-spacing: -.05em; } main { cursor: pointer; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><p class="top"><span>Midas, careful what you touch</span><span>Touch the horse. Then again.</span></p><h1>Midas</h1></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as hero } from "../pointer-steered-glb-hero/feature.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const main = document.querySelector("main"), horse = await hero(main, { model: asset(MODELS.horse), fit: 0.86, "offset-y": -0.02, face: -35, "yaw-range": 40, "idle-sway": 0.25, environment: "studioWarm", "env-intensity": 1.4, "rim-light": 3, "rim-colour": "#ffd9a0", shadow: 0.5, "aria-label": "A horse statue that turns to gold from where it is touched" });
+const K = knobs("Material chrome morph", {
+  "colour": { value: "#ffc45a", type: "color" }, "roughness": { value: 0.12, min: 0.02, max: 1, step: 0.02 }, "metalness": { value: 1, min: 0, max: 1, step: 0.05 }, "front": { value: "from-point", options: ["from-point", "sweep-up", "all-over"] }, "in-time": { value: 2.2, min: 0.1, max: 8, step: 0.1, unit: "s" }, "out-time": { value: 1.4, min: 0.1, max: 8, step: 0.1, unit: "s" }, "edge": { value: 0.05, min: 0.005, max: 0.5, step: 0.005 }, "edge-noise": { value: 0.22, min: 0, max: 1, step: 0.02 }, "edge-glow": { value: 2.2, min: 0, max: 8, step: 0.1 }, "edge-colour": { value: "#ffe08a", type: "color" }, "keep-texture": { value: 0.1, min: 0, max: 1, step: 0.05 }, "reversible": { value: true }, "trigger": { value: "press", options: ["press", "hover-hold"] }, "flip-turn": { value: 0, min: -14, max: 14, step: 0.5 }
+}, v => api.update(v));
+const api = await mount(main, { ...K.values, hero: horse }); setTimeout(() => { if (!api.on) api.toggle(horse.hit(innerWidth * 0.5, innerHeight * 0.5)?.point); }, 2000);
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

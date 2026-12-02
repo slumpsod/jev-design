@@ -37,140 +37,221 @@ how: |
 knobs:
   - name: model
     type: string
-    default: one GLB (compressed geometry, KTX2 or webp textures)
-    effect: the object the page turns into
-  - name: mobile-model
-    type: string
-    default: a lighter cut of the same GLB
-    effect: what small or weak devices load instead
+    default: ""
+    effect: "glTF url, e.g. asset(MODELS.bust)"
   - name: yaw-range
     type: number
     default: 35
-    range: [5, 90]
-    unit: deg
-    effect: how far the object turns left and right
+    range: [0.0, 120.0]
+    unit: "deg"
+    effect: "how far the object turns left and right"
   - name: pitch-range
     type: number
-    default: 25
-    range: [5, 60]
-    unit: deg
-    effect: how far it tips up and down
-  - name: pointer-map
-    type: enum
-    options: [viewport-fraction, container-fraction, hotspot-plus-tilt]
-    default: viewport-fraction
-    effect: which geometry of the pointer drives the two angles
-  - name: follow-strength
-    type: number
-    default: 0.08
-    range: [0.01, 0.4]
-    effect: the damping factor, so how heavily the object lags the pointer
-  - name: frame-normalise
-    type: bool
-    default: true
-    effect: scale damping by 1 - 0.001^dt so the feel is the same at any frame rate
-  - name: idle-frames
-    type: number
-    default: 90
-    range: [10, 600]
-    unit: frames
-    effect: how long the pointer may rest before autonomous drift takes over
-  - name: idle-spin-rate
-    type: number
-    default: 0.04
-    range: [0.005, 0.3]
-    unit: radians/second
-    effect: speed of the self-driven turn
+    default: 18
+    range: [0.0, 60.0]
+    unit: "deg"
+    effect: "degrees at the window's edges"
   - name: idle-bob
     type: number
-    default: 0.02
-    range: [0, 0.25]
-    effect: amplitude of the vertical breathing
+    default: 0.012
+    range: [0.0, 0.08]
+    effect: "amplitude of the vertical breathing"
   - name: light-drift
-    type: bool
-    default: true
-    effect: whether the key light swings with the same idle curve as the model
-  - name: hero-bleed
-    type: enum
-    options: [fit, bleed, full-bleed]
-    default: full-bleed
-    effect: whether the model container is clipped to the window or allowed past its edges
-  - name: bleed-insets
-    type: string
-    default: "left -40%, width 180%, height 215%"
-    effect: the exact insets the container gets in bleed mode
-  - name: container-fade
     type: number
-    default: 900
-    range: [0, 2500]
-    unit: ms
-    effect: the fade on the container when the scene is shown or hidden
+    default: 0.15
+    range: [0.0, 1.0]
+    effect: "whether the key light swings with the same idle curve as the model"
   - name: tilt-steering
     type: bool
     default: true
-    effect: on touch, whether device orientation is mapped into the pointer ref
-  - name: hide-control
-    type: bool
-    default: true
-    effect: whether the page carries an accessible control that hides the object outright
-  - name: model-fit
-    type: number
-    default: 0.3
-    range: [0.05, 1.5]
-    effect: the object's height as a fraction of the stage's height, which is what decides how big the object reads
-  - name: prop-cards
-    type: number
-    default: 0
-    range: [0, 6]
-    unit: cards
-    effect: flat cards standing in front of the object, reading as projects without becoming DOM cards
-  - name: prop-images
-    type: image-list
-    default: the page's own photographs (kit photos())
-    effect: the picture each card carries
-  - name: prop-labels
-    type: string
-    default: one short label per card, set in the page's monospace
-    effect: the lettering printed along the card's lower edge
-  - name: prop-spread
-    type: number
-    default: 1.1
-    range: [0.2, 4]
-    unit: model-units
-    effect: how wide the cards stand in front of the object
-  - name: prop-card-scale
-    type: number
-    default: 1
-    range: [0.3, 3]
-    effect: the size of the prop cards against the object's own height
+    effect: "a phone's own tilt, where the browser gives it without asking"
   - name: camera-fov
     type: number
-    default: 32
-    range: [15, 90]
-    unit: deg
-    effect: the lens; low fov flattens the object, high fov bends it
-  - name: env-source
-    type: enum
-    options: [room, hdri, none]
-    default: room
-    effect: the reflections a later chrome state can borrow; room needs no download
+    default: 26
+    range: [8.0, 70.0]
+    unit: "deg"
+    effect: "the lens; low fov flattens the object, high fov bends it"
   - name: background-colour
-    type: color
-    default: null
-    effect: null leaves the canvas transparent so the page's own ground shows through
+    type: string
+    default: ""
+    effect: "null leaves the canvas transparent so the page's own ground shows through"
   - name: tint
     type: color
-    default: null
-    effect: a colour multiplied into the painted material, so the object can sit in the page's grey register
+    default: "#ffffff"
+    effect: "a colour multiplied into the painted material, so the object can join the page's grey register without re-texturing it"
   - name: pixel-ratio-cap
     type: number
     default: 2
-    range: [1, 3]
-    effect: the device-pixel-ratio the renderer is capped to
+    effect: "the device-pixel-ratio the renderer is capped to"
   - name: tint
     type: color
     default: null
     effect: a colour multiplied into the painted material, so the object can join the page's grey register without re-texturing it
+  - name: fit
+    type: number
+    default: 0.6
+    range: [0.1, 1.6]
+    effect: "share of the box's height the object takes"
+  - name: offset-x
+    type: number
+    default: 0
+    range: [-0.8, 0.8]
+    effect: "offset x"
+  - name: offset-y
+    type: number
+    default: 0
+    range: [-0.6, 0.6]
+    effect: "in box heights"
+  - name: face
+    type: number
+    default: 0
+    range: [-180.0, 180.0]
+    unit: "deg"
+    effect: "degrees it is turned at rest"
+  - name: cut-below
+    type: number
+    default: 0
+    range: [0.0, 0.9]
+    effect: "0..0.9 of the object's height cut away from the bottom (a bust becomes a head)"
+  - name: stiffness
+    type: number
+    default: 60
+    range: [5.0, 300.0]
+    effect: "stiffness"
+  - name: damping
+    type: number
+    default: 11
+    range: [1.0, 40.0]
+    effect: "the spring it follows on"
+  - name: idle-after
+    type: number
+    default: 1.6
+    range: [0.0, 8.0]
+    unit: "s"
+    effect: "idle after"
+  - name: idle-sway
+    type: number
+    default: 0.16
+    range: [0.0, 1.5]
+    effect: "idle sway"
+  - name: idle-spin
+    type: number
+    default: 0
+    range: [-3.0, 3.0]
+    effect: "idle spin"
+  - name: drag-to-turn
+    type: bool
+    default: true
+    effect: "drag to turn"
+  - name: drag-return
+    type: bool
+    default: true
+    effect: "drag return"
+  - name: environment
+    type: enum
+    options: ["studio", "studioWarm", "sky", "night", "sunset"]
+    default: "studio"
+    effect: "studio | studioWarm | sky | night | sunset"
+  - name: env-intensity
+    type: number
+    default: 1
+    range: [0.0, 4.0]
+    effect: "env intensity"
+  - name: env-turn
+    type: number
+    default: 0
+    range: [-180.0, 180.0]
+    unit: "deg"
+    effect: "env turn"
+  - name: key-light
+    type: number
+    default: 1.4
+    range: [0.0, 8.0]
+    effect: "key light"
+  - name: key-colour
+    type: color
+    default: "#ffffff"
+    effect: "key colour"
+  - name: rim-light
+    type: number
+    default: 0
+    range: [0.0, 10.0]
+    effect: "rim light"
+  - name: rim-colour
+    type: color
+    default: "#ffffff"
+    effect: "rim colour"
+  - name: surface
+    type: enum
+    options: ["chrome", "as-is", "tinted"]
+    default: "as-is"
+    effect: "as-is | chrome | tinted"
+  - name: roughness
+    type: string
+    default: ""
+    effect: "roughness"
+  - name: metalness
+    type: string
+    default: ""
+    effect: "metalness"
+  - name: exposure
+    type: number
+    default: 1
+    range: [0.2, 3.0]
+    effect: "exposure"
+  - name: shadow
+    type: number
+    default: 0
+    range: [0.0, 1.0]
+    effect: "soft blob under it"
+  - name: props
+    type: string
+    default: "[]"
+    effect: "[{ model, label, href, size }] floating past"
+  - name: prop-band
+    type: number
+    default: 0.8
+    range: [0.1, 0.95]
+    effect: "height of their path, share of the box"
+  - name: prop-size
+    type: number
+    default: 0.16
+    range: [0.04, 0.4]
+    effect: "prop size"
+  - name: prop-speed
+    type: number
+    default: 0.035
+    range: [-0.2, 0.2]
+    effect: "prop speed"
+  - name: prop-wave
+    type: number
+    default: 0.06
+    range: [0.0, 0.2]
+    effect: "prop wave"
+  - name: prop-spin
+    type: number
+    default: 0.35
+    range: [-3.0, 3.0]
+    effect: "prop spin"
+  - name: prop-gap
+    type: number
+    default: 0.42
+    effect: "prop gap"
+  - name: enter
+    type: enum
+    options: ["rise", "grow", "spin", "none"]
+    default: "rise"
+    effect: "rise | grow | spin | none"
+  - name: enter-time
+    type: number
+    default: 1.4
+    range: [0.1, 5.0]
+    unit: "s"
+    effect: "enter time"
+  - name: aria-label
+    type: string
+    default: ""
+    effect: "aria label"
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: "@react-three/fiber", licence: MIT, use: optional}
@@ -203,4 +284,4 @@ fallbacks:
     container with the same fade, so the composition survives without the steering
 seen_in: [rolfjensen]
 related: [keyed-alpha-video, click-ripple-wobble, material-chrome-morph, spark-arc-burst, low-power-capability-gate, scroll-visibility-render-gate, drag-mix-point-cloud]
-status: described
+status: demo

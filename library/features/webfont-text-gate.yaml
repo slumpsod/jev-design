@@ -31,57 +31,62 @@ how: |
   set font-display to a value consistent with the gate rather than to a swap that
   contradicts it.
 knobs:
-  - name: critical-faces
-    type: string
-    default: the two faces the first screen paints in
-    effect: which files are preloaded and waited on
-  - name: gate-targets
-    type: string
-    default: the copy containers only
-    effect: which elements wait; never the canvas, loader or controls
-  - name: ready-class
-    type: string
-    default: fonts-ready
-    effect: the class the root gets when the faces land
   - name: cap
     type: number
     default: 1500
-    range: [400, 4000]
-    unit: ms
-    effect: the guarantee that text appears even if the faces never do
-  - name: gate-mode
-    type: enum
-    options: [visibility-hidden, opacity-0, plain-swap]
-    default: visibility-hidden
-    effect: how hidden text keeps its layout
-  - name: preload-as
-    type: enum
-    options: [font, fetch, none]
-    default: font
-    effect: how the bytes are requested
-  - name: fetch-priority
-    type: enum
-    options: [high, auto]
-    default: high
-    effect: how eagerly the faces are asked for
-  - name: fallback-stack
+    range: [100.0, 6000.0]
+    unit: "ms"
+    effect: "ms, never later than this"
+  - name: faces
     type: string
-    default: face, named face fallback, two system faces of the same class, generic keyword
-    effect: what the cap-time reveal shows
-  - name: per-route-faces
+    default: "[]"
+    effect: "[\"800 1em 'Cabinet Grotesk'\", ...] the faces the first screen paints in"
+  - name: targets
+    type: selector
+    default: "[data-gate]"
+    effect: "targets"
+  - name: match-fallback
     type: bool
     default: true
-    effect: whether faces only used deeper in the site wait on the home page
-  - name: reveal-after-ready
+    effect: "sizes the fallback to the real face's width and line height (once it is known)"
+  - name: fallback
+    type: string
+    default: "Arial"
+    effect: "fallback"
+  - name: reveal
     type: enum
-    options: [own-reveal-features, instant, fade]
-    default: own-reveal-features
-    effect: what happens the moment the gate opens
-  - name: measure-adjust
-    type: bool
-    default: false
-    effect: size-adjust and letter-spacing overrides to match the fallback to the real face
-      (our suggestion; not seen on the source)
+    options: ["light", "rise", "fade", "none"]
+    default: "fade"
+    effect: "none | fade | rise | light"
+  - name: reveal-time
+    type: number
+    default: 0.6
+    range: [0.05, 4.0]
+    unit: "s"
+    effect: "reveal time"
+  - name: reveal-stagger
+    type: number
+    default: 0.06
+    range: [0.0, 1.0]
+    unit: "s"
+    effect: "reveal stagger"
+  - name: rise
+    type: number
+    default: 16
+    range: [0.0, 200.0]
+    unit: "px"
+    effect: "rise"
+  - name: late
+    type: enum
+    options: ["swap", "keep"]
+    default: "swap"
+    effect: "swap (the real face comes in when it lands) | keep (stays in fallback this visit)"
+  - name: hold
+    type: number
+    default: 0
+    range: [0.0, 5.0]
+    unit: "s"
+    effect: "s, for showing it: pretends the faces are this slow"
 cost: light
 needs: []
 fallbacks:
@@ -92,4 +97,4 @@ fallbacks:
   no_webgl: unaffected
 seen_in: [rolfjensen]
 related: [tracked-line-word-stagger, mono-nav-dot-strip, intro-veil-collapse, low-power-capability-gate]
-status: described
+status: demo

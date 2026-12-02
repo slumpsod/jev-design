@@ -1,387 +1,65 @@
 // library/features/pointer-steered-glb-hero/feature.js
 //
-// The hero is one 3D object that turns toward the pointer and keeps breathing when the pointer stops.
-//
-// Recipe (the YAML `how`): the pointer handler writes nothing but two viewport fractions into one mutable
-// ref - no tween is started in the handler, so a fast mouse cannot queue work. One frame loop reads that
-// ref and damps yaw/pitch toward (px-0.5)*2*yaw-range and (py-0.5)*2*pitch-range, with the per-frame
-// factor normalised by frame time so 30 fps and 144 fps travel the same distance per second. Frames in
-// which the pointer has not moved are counted; past `idle-frames` the object blends (progress
-// min(idle/threshold,1)) into autonomous sine drift, plus a bob, with the key light on the same curve.
-// Adapted from three.js examples webgl_animation_keyframes + three.js src/renderers/shaders/ShaderLib/meshphysical
-// (MIT, (c) three.js authors) for the stock-material pipeline, and from @react-three/fiber's useFrame loop shape
-// (MIT, (c) the r3f authors) for the one-loop-with-a-ref pattern. Written from our own reading of
-// library/sources/sites/rolfjensen.yaml (study only: none of its code, model, copy or mark is used).
-import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// One real object, lit well, that turns to look at you. It leans after the pointer on a spring, drifts by itself when
+// nobody moves, can be thrown round by hand and comes back, and other objects can float past in the same light. Other
+// modules (click-ripple-wobble, material-chrome-morph, spark-arc-burst) attach to the object through its api.
+// three.js (MIT) from the kit's pinned CDN; models and HDRIs from library/assets (CC0). The idea is described in
+// library/sources/sites/rolfjensen.yaml (study only); this code is ours.
+import { CDN, asset, HDRI, reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  model: "",                              // url or data URI of one GLB; the page normally passes kit MODELS.*
-  "mobile-model": "",                       // a lighter cut, picked on coarse pointer / low power
-  "yaw-range": 35,                          // deg
-  "pitch-range": 25,
-  "pointer-map": "viewport-fraction",       // | container-fraction | hotspot-plus-tilt
-  "follow-strength": 0.08,                  // the damping factor, so how heavily the object lags the pointer
-  "frame-normalise": true,
-  "idle-frames": 90,
-  "idle-spin-rate": 0.04,                   // radians/second of the self-driven turn
-  "idle-bob": 0.02,                         // amplitude of the vertical breathing
-  "light-drift": true,
-  "hero-bleed": "full-bleed",               // | fit | bleed  - how far past the window the container may sit
-  "bleed-insets": "left -40%, width 180%, height 215%",   // rides on the --pshg-* custom properties in feature.css
-  "container-fade": 900,                    // ms opacity transition on the wrapper
-  "tilt-steering": true,
-  "hide-control": true,
-  "model-fit": 0.3,                         // fraction of the STAGE height the object occupies (see notes)
-  "prop-cards": 0,                          // flat cards standing in front of the object, reading as projects
-  "prop-images": [],                        // image-list: textures for those cards, from the kit's photos()
-  "prop-labels": [],                          // one short label per card, drawn on the card in the page's mono
-  "prop-spread": 1.1,                       // how wide the cards stand in front of the object
-  "prop-card-scale": 1,                     // the size of those cards against the object's own height
-  "camera-fov": 32,
-  "background-colour": null,                // null = transparent canvas, so the page's own bg shows through
-  "env-source": "room",                       // | hdri | none  - reflections for a chrome state
-  "pixel-ratio-cap": 2,
-  "frame-rate-cap": 60,
-  tint: null,                             // a colour multiplied into the painted material, so the object can be
-                                          // brought into the page's grey register without re-texturing it
+  "model": null,                   // glTF url, e.g. asset(MODELS.bust)
+  "fit": 0.6,                      // share of the box's height the object takes
+  "offset-x": 0, "offset-y": 0,    // in box heights
+  "face": 0,                       // degrees it is turned at rest
+  "cut-below": 0,                  // 0..0.9 of the object's height cut away from the bottom (a bust becomes a head)
+  "yaw-range": 35, "pitch-range": 18,          // degrees at the window's edges
+  "stiffness": 60, "damping": 11,  // the spring it follows on
+  "idle-after": 1.6, "idle-sway": 0.16, "idle-spin": 0, "idle-bob": 0.012,
+  "drag-to-turn": true, "drag-return": true,
+  "tilt-steering": true,           // a phone's own tilt, where the browser gives it without asking
+  "environment": "studio",         // studio | studioWarm | sky | night | sunset
+  "env-intensity": 1, "env-turn": 0, "light-drift": 0.15,
+  "key-light": 1.4, "key-colour": "#ffffff", "rim-light": 0, "rim-colour": "#ffffff",
+  "surface": "as-is",              // as-is | chrome | tinted
+  "tint": "#ffffff", "roughness": null, "metalness": null,
+  "exposure": 1, "camera-fov": 26, "background-colour": null, "pixel-ratio-cap": 2,
+  "shadow": 0,                     // soft blob under it
+  "props": [],                     // [{ model, label, href, size }] floating past
+  "prop-band": 0.8,                // height of their path, share of the box
+  "prop-size": 0.16, "prop-speed": 0.035, "prop-wave": 0.06, "prop-spin": 0.35, "prop-gap": 0.42,
+  "enter": "rise",                 // rise | grow | spin | none
+  "enter-time": 1.4,
   "aria-label": "",
 };
 
-const norm = (base, over) => {              // knobs may be written "yaw-range" or yawRange; both work
-  const out = {};
-  for (const key in over) {
-    const dashed = key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
-    if (dashed in base) out[dashed] = over[key]; else out[key] = over[key];
-  }
-  return { ...base, ...out };
-};
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-// frame-rate-normalised lerp: a per-frame factor f becomes this over dt seconds.
-export const dampFactor = (f, dt) => 1 - Math.pow(clamp(1 - clamp(f, 0, 1), 1e-4, 1), clamp(dt, 0, 0.1) * 60);
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const CSS = "pshg";
-  root.classList.add(CSS);
-
-  // ---- the pointer ref: the only thing the handlers touch
-  const pointer = { x: 0.5, y: 0.5, moved: false };
-  let idleFrames = 0;
-  let handlers = [];
-  const on = (t, n, f, o) => { t.addEventListener(n, f, o); handlers.push([t, n, f, o]); };
-
-  // ---- the container the template's layout owns (oversized, faded as one thing)
-  let wrap = root.querySelector("." + CSS + "-stage");
-  if (!wrap) {
-    wrap = document.createElement("div");
-    wrap.className = CSS + "-stage";
-    root.insertBefore(wrap, root.firstChild);
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, box = document.createElement("div"), cv = document.createElement("canvas"); box.className = "pointer-steered-glb-hero"; if (k["aria-label"]) { box.setAttribute("role", "img"); box.setAttribute("aria-label", k["aria-label"]); } else box.setAttribute("aria-hidden", "true"); box.append(cv); if (getComputedStyle(host).position === "static") host.style.position = "relative"; host.append(box);
+  const T = await import(CDN.three); let R; try { R = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "high-performance" }); } catch { box.classList.add("no-webgl"); host.dispatchEvent(new CustomEvent("hero:no-webgl", { bubbles: true })); return { update() {}, destroy() { box.remove(); }, ok: false, onFrame: () => () => {}, patch() {}, hit: () => null }; }
+  R.toneMapping = T.ACESFilmicToneMapping; const scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .1, 60), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), [{ GLTFLoader }, { HDRLoader }] = await Promise.all([import(CDN.threeAddons("loaders/GLTFLoader.js")), import(CDN.threeAddons("loaders/HDRLoader.js"))]), gl = new GLTFLoader(), pm = new T.PMREMGenerator(R);
+  const key = new T.DirectionalLight(0xffffff, 1), rim = new T.DirectionalLight(0xffffff, 0); key.position.set(-3, 4, 5); rim.position.set(3, 2, -5); scene.add(key, rim); let envName = "", env = null; async function light() { if (envName !== k.environment) { const want = envName = k.environment; try { const h = await new HDRLoader().loadAsync(asset(HDRI[want] || HDRI.studio)); if (envName === want) { env?.dispose(); h.mapping = T.EquirectangularReflectionMapping; env = pm.fromEquirectangular(h).texture; scene.environment = env; } h.dispose(); } catch { /* the key light alone */ } } }
+  const ac = new AbortController(), on = (t, n, f, o) => t.addEventListener(n, f, { signal: ac.signal, passive: true, ...o }), frames = new Set(), patches = [], pivot = new T.Group(), inner = new T.Group(); pivot.add(inner); scene.add(pivot); let model = null, mats = [], meshes = [], height = 1, dead = false, raf = 0, last = 0, t = 0, W = 1, H = 1, seen = true, entered = reducedMotion ? 1 : 0;
+  const cut = { value: -1e9 }, patchOne = m => { m.onBeforeCompile = s => { s.uniforms.uCut = cut; s.vertexShader = "varying vec3 vObj;varying vec3 vHeroW;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj=(modelMatrix*vec4(position,1.)).xyz;").replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n/*normal*/").replace("#include <project_vertex>", "/*displace*/\n#include <project_vertex>\nvHeroW=(modelMatrix*vec4(transformed,1.)).xyz;"); s.fragmentShader = "varying vec3 vObj;varying vec3 vHeroW;uniform float uCut;\n" + s.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\n/*cut*/"); for (const p of patches) { Object.assign(s.uniforms, p.uniforms || {}); s.vertexShader = (p.vertexHead || "") + "\n" + s.vertexShader; s.fragmentShader = (p.fragmentHead || "") + "\n" + s.fragmentShader; if (p.normal) s.vertexShader = s.vertexShader.replace("/*normal*/", p.normal + "\n/*normal*/"); if (p.displace) s.vertexShader = s.vertexShader.replace("/*displace*/", p.displace + "\n/*displace*/"); for (const [a, b] of p.fragment || []) s.fragmentShader = s.fragmentShader.replace(a, a + "\n" + b); } }; m.customProgramCacheKey = () => "hero" + patches.map(p => p.id).join(); m.needsUpdate = true; };
+  function dress() { for (const m of mats) { const o = m.userData.was; m.color.copy(o.color); m.metalness = o.metalness; m.roughness = o.roughness; if (m.normalScale) m.normalScale.setScalar(1); m.map = o.map; m.normalMap = o.normalMap; m.roughnessMap = o.roughnessMap; m.metalnessMap = o.metalnessMap; if (k.surface === "chrome") { m.map = m.roughnessMap = m.metalnessMap = null; m.color.set(k.tint); m.metalness = 1; m.roughness = .06; if (m.normalScale) m.normalScale.setScalar(.22); } else if (k.surface === "tinted") { m.map = null; m.color.set(k.tint); } else m.color.multiply(new T.Color(k.tint)); if (k.roughness !== null) { m.roughness = k.roughness; m.roughnessMap = null; } if (k.metalness !== null) { m.metalness = k.metalness; m.metalnessMap = null; } m.side = k["cut-below"] > 0 ? T.DoubleSide : o.side; m.needsUpdate = true; } }
+  // a cut takes the triangles away and closes the hole with a cap the same shape, so a head is a head from every side
+  function carve(root) { const c = Math.min(.9, Math.max(0, k["cut-below"])); root.updateMatrixWorld(true); const b = new T.Box3().setFromObject(root), y0 = b.min.y + (b.max.y - b.min.y) * c; if (c <= 0) return b; const edge = []; root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), p = g.attributes.position, keep = [], v = V(); for (let i = 0; i < p.count; i += 3) { let up = 0; const ys = []; for (let j = 0; j < 3; j++) { v.fromBufferAttribute(p, i + j).applyMatrix4(o.matrixWorld); ys.push(v.y); if (v.y >= y0) up++; } if (!up) continue; if (up < 3) { const inv = o.matrixWorld.clone().invert(), C = [0, 1, 2].map(j => v.clone().fromBufferAttribute(p, i + j).applyMatrix4(o.matrixWorld)); for (let j = 0; j < 3; j++) if (ys[j] < y0) { const q = C.filter((_, n) => ys[n] >= y0)[0], s = (y0 - ys[j]) / (q.y - ys[j] || 1), w = C[j].clone().lerp(q, s); edge.push(w.clone()); w.applyMatrix4(inv); p.setXYZ(i + j, w.x, w.y, w.z); } } keep.push(i, i + 1, i + 2); } g.setIndex(keep); o.geometry = g; }); if (edge.length > 8) { const cx = edge.reduce((s, e) => s + e.x, 0) / edge.length, cz = edge.reduce((s, e) => s + e.z, 0) / edge.length, N = 72, rad = new Float32Array(N); edge.forEach(e => { const a = Math.round((Math.atan2(e.z - cz, e.x - cx) / (2 * Math.PI) + 1) * N) % N; rad[a] = Math.max(rad[a], Math.hypot(e.x - cx, e.z - cz)); }); for (let i = 0; i < N; i++) if (!rad[i]) rad[i] = rad[(i + N - 1) % N] || .1; const pos = [], idx = [], rings = 10, depth = Math.max(...rad) * .42; for (let r = 0; r <= rings; r++) { const s = r / rings; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, q = rad[i] * Math.cos(s * Math.PI / 2) * (1 + .0); pos.push(cx + Math.cos(a) * q, y0 - depth * Math.sin(s * Math.PI / 2), cz + Math.sin(a) * q); if (r < rings) { const a0 = r * N + i, a1 = r * N + (i + 1) % N, b0 = a0 + N, b1 = a1 + N; idx.push(a0, a1, b0, a1, b1, b0); } } } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2).fill(.5), 2)); g.setIndex(idx); g.computeVertexNormals(); let m0; root.traverse(o => { if (o.isMesh && !m0) m0 = o; }); const mat = m0.material.clone(); mat.normalMap = null; const cap = new T.Mesh(g, mat); const holder = new T.Group(); root.updateMatrixWorld(true); cap.applyMatrix4(root.matrixWorld.clone().invert()); holder.add(cap); root.add(holder); return new T.Box3(V(b.min.x, y0 - depth, b.min.z), b.max.clone()); } return new T.Box3(V(b.min.x, y0, b.min.z), b.max.clone()); }
+  let src = "", cutWas = -1; async function load() { if (src === k.model && cutWas === k["cut-below"]) return; src = k.model; cutWas = k["cut-below"]; const want = src + cutWas; let g; try { g = (await gl.loadAsync(k.model)).scene; } catch { g = new T.Group(); g.add(new T.Mesh(new T.IcosahedronGeometry(1, 24), new T.MeshStandardMaterial())); } if (dead || want !== src + cutWas) return; if (model) inner.remove(model); carve(g); const bb = new T.Box3(), v = V(); g.updateMatrixWorld(true); g.traverse(o => { if (o.isMesh) { const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count; for (let i = 0; i < n; i += 3) bb.expandByPoint(v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld)); } }); const mid = bb.getCenter(V()); height = bb.max.y - bb.min.y || 1; const w = new T.Group(); g.position.sub(mid); w.add(g); model = w; mats = []; meshes = []; g.traverse(o => { if (!o.isMesh) return; meshes.push(o); o.material = (Array.isArray(o.material) ? o.material[0] : o.material).clone(); const m = o.material; m.userData.was = { color: m.color.clone(), metalness: m.metalness, roughness: m.roughness, map: m.map, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, side: m.side }; mats.push(m); patchOne(m); }); inner.add(model); dress(); place(); host.dispatchEvent(new CustomEvent("hero:ready", { bubbles: true })); }
+  let P = [], psig = ""; async function loadProps() { const s = JSON.stringify(k.props); if (s === psig) return; psig = s; P.forEach(p => scene.remove(p.g)); P = []; const list = await Promise.all((k.props || []).map(async (p, i) => { try { const g = (await gl.loadAsync(p.model)).scene, b = new T.Box3().setFromObject(g), c = b.getCenter(V()), sz = b.getSize(V()), w = new T.Group(), q = new T.Group(); g.position.sub(c); q.add(g); w.add(q); return { g: w, q, s: 1 / Math.max(sz.x, sz.y, sz.z), p, i, hover: 0, vh: 0, spin: i * 1.3 }; } catch { return null; } })); if (dead || s !== psig) return; P = list.filter(Boolean); P.forEach(p => scene.add(p.g)); }
+  let vh = 1, vw = 1; function place() { cam.fov = k["camera-fov"]; cam.position.set(0, 0, 10); cam.aspect = W / H; cam.updateProjectionMatrix(); vh = 2 * 10 * Math.tan(cam.fov * Math.PI / 360); vw = vh * cam.aspect; }
+  function size() { W = Math.max(1, box.clientWidth); H = Math.max(1, box.clientHeight); R.setPixelRatio(Math.min(k["pixel-ratio-cap"], devicePixelRatio || 1)); R.setSize(W, H, false); place(); kick(); }
+  let yaw = 0, pitch = 0, vy = 0, vp = 0, px = 0, py = 0, at = -1e9, dragging = null, dy = 0, dvy = 0, over = null; const spr = (x, v, to, dt) => { v += (k.stiffness * (to - x) - k.damping * v) * dt; return [x + v * dt, v]; };
+  function step(now) {
+    raf = 0; if (dead) return; const dt = Math.min(.033, (now - last) / 1000 || .016); last = now; t += dt; const idle = Math.min(1, Math.max(0, (now - at) / 1000 - k["idle-after"]) / 1.5), sw = reducedMotion ? 0 : k["idle-sway"] * idle, ty = (px * k["yaw-range"] * Math.PI / 180) * (1 - idle * .8) + Math.sin(t * .6) * sw, tp = (py * k["pitch-range"] * Math.PI / 180) * (1 - idle * .8) + Math.sin(t * .43 + 1) * sw * .3; for (let n = 0; n < 2; n++) { [yaw, vy] = spr(yaw, vy, ty, dt / 2); [pitch, vp] = spr(pitch, vp, tp, dt / 2); } if (!dragging) { dy += dvy * dt; dvy *= Math.exp(-dt * 1.6); if (k["drag-return"] && Math.abs(dvy) < 1.2) { const r = dy - Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; dy -= r * (1 - Math.exp(-dt * 2.2)); } } if (k["idle-spin"] && !reducedMotion) dy += k["idle-spin"] * dt;
+    entered = Math.min(1, entered + (model ? dt / Math.max(.05, k["enter-time"]) : 0)); const e = k.enter === "none" ? 1 : 1 - Math.pow(1 - entered, 4), s = vh * k.fit / height * (k.enter === "grow" ? .6 + .4 * e : 1); pivot.scale.setScalar(s); pivot.position.set(k["offset-x"] * vh, k["offset-y"] * vh + (reducedMotion ? 0 : Math.sin(t * .9) * k["idle-bob"] * vh) - (k.enter === "rise" ? (1 - e) * vh * .5 : 0), 0); pivot.rotation.set(pitch, yaw + dy + k.face * Math.PI / 180 + (k.enter === "spin" ? (1 - e) * 5 : 0), 0); box.style.opacity = k.enter === "none" ? 1 : Math.min(1, entered * 3);
+    R.toneMappingExposure = k.exposure; scene.environmentIntensity = k["env-intensity"]; scene.environmentRotation.y = k["env-turn"] * Math.PI / 180 + (reducedMotion ? 0 : Math.sin(t * .35) * k["light-drift"] * 2); key.intensity = k["key-light"]; key.color.set(k["key-colour"]); rim.intensity = k["rim-light"]; rim.color.set(k["rim-colour"]); R.setClearColor(k["background-colour"] || "#000", k["background-colour"] ? 1 : 0); shadow.style.opacity = k.shadow; shadow.style.left = 50 + k["offset-x"] * 100 * H / W + "%"; shadow.style.top = (50 - (k["offset-y"] - k.fit / 2) * 100) + "%"; shadow.style.width = k.fit * H * 1.1 + "px";
+    if (P.length) { const span = Math.max(vw + vh * k["prop-size"] * 2.4, P.length * k["prop-gap"] * vh), x0 = -span / 2; let hit = null; for (const p of P) { const x = x0 + (((p.i / P.length) + t * (reducedMotion ? 0 : k["prop-speed"])) % 1 + 1) % 1 * span, y = (0.5 - k["prop-band"]) * vh + Math.sin(p.i * 2.1 + (reducedMotion ? 0 : t * .5)) * k["prop-wave"] * vh; p.vh += (120 * ((over === p ? 1 : 0) - p.hover) - 12 * p.vh) * dt; p.hover += p.vh * dt; p.spin += dt * (reducedMotion ? 0 : k["prop-spin"]) * (1 + p.hover * 3); p.g.position.set(x, y, 0); p.q.rotation.set(.18, p.spin, 0); p.g.scale.setScalar(p.s * vh * k["prop-size"] * (p.p.size || 1) * (1 + p.hover * .28)); const sx = (x / vw + .5) * W, sy = (.5 - y / vh) * H, r = vh * k["prop-size"] * .55 / vh * H; if (mx > -1e4 && Math.hypot(sx - mx, sy - my) < r) hit = p; } if (hit !== over) { over = hit; tag.textContent = over?.p.label || ""; tag.classList.toggle("on", !!over?.p.label); box.style.cursor = over?.p.href ? "pointer" : ""; } if (over) { const w = over.g.position; tag.style.left = (w.x / vw + .5) * 100 + "%"; tag.style.top = (.5 - w.y / vh) * 100 + "%"; } }
+    frames.forEach(f => f(dt, t)); R.render(scene, cam); if (seen && !document.hidden) kick();
   }
-  wrap.style.setProperty("--pshg-fade", (k["container-fade"] || 0) + "ms");
-  const insets = /left\s*([^,]+),\s*width\s*([^,]+),\s*height\s*([^,]+)/.exec(k["bleed-insets"] || "");
-  if (k["hero-bleed"] === "fit") {
-    wrap.style.setProperty("--pshg-left", "0%"); wrap.style.setProperty("--pshg-width", "100%");
-    wrap.style.setProperty("--pshg-height", "100%"); wrap.style.setProperty("--pshg-top", "0%");
-  } else if (insets) {
-    wrap.style.setProperty("--pshg-left", insets[1].trim());
-    wrap.style.setProperty("--pshg-width", insets[2].trim());
-    wrap.style.setProperty("--pshg-height", insets[3].trim());
-    wrap.style.setProperty("--pshg-top", "calc(50% - " + insets[3].trim() + " / 2)");
-  }
-
-  let THREE = null, renderer = null, scene = null, camera = null, key = null, fill = null, rig = null;
-  let model = null, cards = [], env = null, materials = [], cv = null;
-  let disposed = false, raf = 0, hidden = false;
-
-  // ---- read the pointer
-  const mapPointer = (e) => {
-    const b = k["pointer-map"] === "container-fraction" ? wrap.getBoundingClientRect() : null;
-    if (b) {
-      pointer.x = clamp((e.clientX - b.left) / b.width, 0, 1);
-      pointer.y = clamp((e.clientY - b.top) / b.height, 0, 1);
-    } else {
-      pointer.x = clamp(e.clientX / window.innerWidth, 0, 1);
-      pointer.y = clamp(e.clientY / window.innerHeight, 0, 1);
-    }
-    pointer.moved = true;
-  };
-  if (!coarsePointer && k["pointer-map"] !== "hotspot-plus-tilt") on(window, "pointermove", mapPointer, false);
-
-  // touch path: an invisible hotspot over the scene plus device tilt, mapped into the same ref
-  const hotspot = root.querySelector("[data-hero-hotspot]");
-  if (k["pointer-map"] === "hotspot-plus-tilt" || coarsePointer) {
-    if (hotspot) on(hotspot, "pointermove", (e) => {
-      const b = hotspot.getBoundingClientRect();
-      pointer.x = clamp((e.clientX - b.left) / b.width, 0, 1);
-      pointer.y = clamp((e.clientY - b.top) / b.height, 0, 1);
-      pointer.moved = true;
-    }, false);
-    if (k["tilt-steering"]) on(window, "deviceorientation", (e) => {
-      const g = e.gamma == null ? 0 : clamp(e.gamma / 45, -1, 1);
-      const b = clamp(e.beta == null ? 0 : (e.beta - 45) / 45, -1, 1);
-      pointer.x = clamp(0.5 + g * 0.5, 0, 1); pointer.y = clamp(0.5 + b * 0.5, 0, 1);
-      pointer.moved = true;
-    }, false);
-  }
-
-  const api = {
-    pointer, addFrameTask: null, hide: null, show: null, three: null,
-    get scene() { return scene; }, get camera() { return camera; },
-    get model() { return model; }, get materials() { return materials; },
-    get env() { return env; }, get renderer() { return renderer; }, get canvas() { return cv || renderer?.domElement || null; },
-  };
-
-  const fallback = (why) => {                 // the no_webgl fallback: the composition survives, the steering does not
-    wrap.classList.add(CSS + "-still");
-    root.dispatchEvent(new CustomEvent("hero:no-webgl", { detail: { why }, bubbles: true }));
-    window.jevSteeredHero = { ...api, still: true, reason: why, ready: true };
-    return api;
-  };
-
-  try {
-    THREE = await import("three");           // host page supplies the importmap...
-  } catch {
-    try { THREE = await import(CDN.three); } catch { THREE = null; }   // ...or the kit's pinned build
-  }
-  if (!THREE) return fallback("three import failed");
-  try {
-    const probe = document.createElement("canvas");
-    if (!probe.getContext("webgl2")) return fallback("no webgl2");
-    cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); wrap.appendChild(cv);
-  } catch { return fallback("context creation refused"); }
-
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true,
-      powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, k["pixel-ratio-cap"]));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-
-    scene = new THREE.Scene();
-    if (k["background-colour"]) scene.background = new THREE.Color(k["background-colour"]);
-    camera = new THREE.PerspectiveCamera(k["camera-fov"], 1, 0.05, 40);
-
-    // a rig that swings with the pointer, so the specular travel keeps moving even when the object is still
-    rig = new THREE.Group();
-    key = new THREE.DirectionalLight(0xffffff, 2.5);
-    fill = new THREE.DirectionalLight(0xc8c8c8, 0.7);
-    const amb = new THREE.HemisphereLight(0xdcdded, 0x111111, 0.55);
-    key.position.set(1.6, 1.9, 2.4); fill.position.set(-2.2, 0.4, 1.4);
-    rig.add(key, fill, amb); scene.add(rig);
-
-    if (k["env-source"] !== "none") {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      try {
-        // a studio of our own making, drawn rather than downloaded: a dark surround and three lit panels,
-        // which is what lets a later chrome state read as polished metal (dark body, bright band) instead of
-        // plaster. RoomEnvironment is used only if the drawn studio somehow fails to build.
-        const g = new THREE.Scene();
-        g.add(new THREE.Mesh(new THREE.SphereGeometry(9, 16, 12),
-          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, side: THREE.BackSide })));
-        const panel = (w, h, x, y, z, ry, c) => {
-          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c }));
-          m.position.set(x, y, z); m.rotation.y = ry; g.add(m);
-        };
-        panel(2.4, 6.2, -4.2, 1.2, 2.4, 0.95, 0xffffff);       // key strip, the bright band
-        panel(5.0, 1.2, 0.4, 5.4, -1.2, 0.0, 0xf2f2f2);        // soft box overhead
-        panel(1.2, 3.4, 4.4, 0.4, 1.6, -0.85, 0x9a9a9a);       // rim, cooler and weaker
-        env = pmrem.fromScene(g, 0.02).texture;
-      } catch {
-        const { RoomEnvironment } = await import(CDN.threeAddons("environments/RoomEnvironment.js"));
-        env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      }
-      pmrem.dispose();
-      scene.environment = env;
-    }
-    // ---- the object
-    const url = (coarsePointer && k["mobile-model"]) ? k["mobile-model"] : (k.model || k["mobile-model"]);
-    if (url) {
-      const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
-      const gltf = await new Promise((res, rej) => new GLTFLoader().load(url, res, undefined, rej));
-      model = gltf.scene;
-      { // recentre and normalise to unit height, so every other knob is in the object's own units
-        const box = new THREE.Box3().setFromObject(model), size = new THREE.Vector3(), cbox = new THREE.Vector3();
-        box.getSize(size); box.getCenter(cbox);
-        const s = 1 / Math.max(1e-4, size.y);
-        model.scale.setScalar(s); model.position.copy(cbox).multiplyScalar(-s).add(new THREE.Vector3(0, 0, 0));
-      }
-      model.traverse((o) => {
-        if (!o.isMesh) return;
-        const m = o.material;
-        if (m && "metalness" in m) {
-          m.envMap = env || null; m.envMapIntensity = 0.55;
-          m.metalness = 0.02; m.roughness = 0.72;
-          if (k.tint) m.color.set(k.tint);          // the tint multiplies the maps: the object joins the page's greys
-          materials.push(m);
-        }
-      });
-    } else {                                                  // a stand-in object so the slot is never empty
-      model = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 3),
-        new THREE.MeshStandardMaterial({ color: 0xdcdded, roughness: 0.7, metalness: 0.02, envMap: env }));
-      materials.push(model.material);
-    }
-    model.name = "steered-object";
-    const pivot = new THREE.Group(); pivot.add(model); scene.add(pivot);
-
-    // ---- the props in front of it: flat cards that read as projects, not as DOM cards
-    if (k["prop-cards"] > 0) {
-      const n = Math.round(k["prop-cards"]);
-      for (let i = 0; i < n; i++) {
-        const im = k["prop-images"][i % (k["prop-images"].length || 1)] || "";
-        const lab = k["prop-labels"][i % (k["prop-labels"].length || 1)] || "";
-        const cv = document.createElement("canvas"); cv.width = 512; cv.height = 640;
-        const g2 = cv.getContext("2d");
-        g2.fillStyle = "#1a1a1a"; g2.fillRect(0, 0, 512, 640);   // a card the ground can never swallow
-        const tex = new THREE.CanvasTexture(cv);
-        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0, transparent: true });
-        const w2 = 0.3 * (k["prop-card-scale"] ?? 1), h2 = 0.38 * (k["prop-card-scale"] ?? 1);
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w2, h2), mat);
-        // furniture, not a slide deck: the cards stand to the object's sides and below its head -
-        // close enough to be caught by the same light and to swing with the object, far enough that
-        // none of them sits in front of the silhouette. prop-spread opens the fan.
-        const side = i % 2 ? 1 : -1;
-        const rank = Math.floor(i / 2);
-        const off = (0.5 + 0.34 * rank) * (0.6 + 0.4 * k["prop-spread"]);
-        mesh.position.set(side * off, 0.04 - 0.2 * rank, 0.5 + 0.1 * i);
-        mesh.rotation.set(0.04, -side * (0.14 + 0.1 * rank), 0.015 + 0.02 * rank);
-        const card = { mesh, tex, g2, im, lab, done: false };
-        cards.push(card);
-        const put = async (c) => {                          // the photo goes on the card; the label is set in the page's mono
-          if (c.done) return;
-          try {
-            if (c.im) {
-              const img = new Image(); img.crossOrigin = "anonymous";
-              await new Promise((r2, j2) => { img.onload = r2; img.onerror = j2; img.src = c.im; });
-              // cover the card with the photograph, keeping its own aspect
-              const sc = Math.max(512 / img.naturalWidth, 640 / img.naturalHeight);
-              const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
-              g2.drawImage(img, (512 - w) / 2, (640 - h) / 2, w, h);
-              // then the wash: the card joins the page's greys instead of printing a colour snapshot
-              g2.globalCompositeOperation = "saturation";
-              g2.fillStyle = "hsl(0, 0%, 50%)"; g2.fillRect(0, 0, 512, 640);
-              g2.globalCompositeOperation = "source-over";
-              g2.fillStyle = "rgba(12, 12, 12, 0.42)"; g2.fillRect(0, 0, 512, 640);
-            }
-          } catch {}
-          g2.fillStyle = "#dcdded";
-          g2.font = "400 30px " + (getComputedStyle(root).getPropertyValue("--font-mono") || "monospace");
-          g2.strokeStyle = "rgba(220, 221, 221, 0.5)"; g2.lineWidth = 2;   // a hairline frame: the card reads as an
-          g2.strokeRect(1, 1, 510, 638);                                        // object in the scene, not a dead pixel
-          if (c.lab) g2.fillText(String(c.lab).toUpperCase().slice(0, 18), 22, 606);
-          c.tex.needsUpdate = true; c.done = true;
-        };
-        card.put = put;
-        pivot.add(mesh);
-      }
-    }
-
-    // ---- fit the object to a fraction of the STAGE, whatever the container's own size is
-    // fit: the object's height becomes `model-fit` of the STAGE height, whatever the container's own size is.
-    // The container is taller than the stage (hero-bleed), so the canvas sees 2*d*tan(fov/2) world units across
-    // its own height, and the stage shows only stageH/wrapH of that.
-    const fit = () => {
-      const stageH = root.getBoundingClientRect().height || window.innerHeight;
-      const wrapH = wrap.getBoundingClientRect().height || stageH;
-      const f = clamp(k["model-fit"], 0.03, 3);
-      const d = 1 / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) * (wrapH / stageH) / f;
-      camera.position.set(0, 0, d);
-      camera.near = Math.max(0.02, d * 0.02); camera.far = d * 4;
-      camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
-      return { d };
-    };
-    let fitInfo = fit();
-
-    const resize = () => {
-      const w = wrap.clientWidth || 1, h = wrap.clientHeight || 1;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
-      fitInfo = fit();
-    };
-    on(window, "resize", resize, false);
-    resize();
-
-    // ---- one loop for the whole stage
-    const clock = { t: 0, last: performance.now(), idleQ: 0, idleBase: 0, yaw: 0, pitch: 0, bob: 0 };
-    let extraTasks = [];
-    api.addFrameTask = (f) => { extraTasks.push(f); return () => { extraTasks = extraTasks.filter((x) => x !== f); }; };
-    const loop = (now) => {
-      raf = requestAnimationFrame(loop);
-      const dt = clamp((now - clock.last) / 1000, 0, 0.1); clock.last = now; clock.t += dt;
-      if (disposed) return;
-      if (pointer.moved) idleFrames = 0; else idleFrames++;
-      pointer.moved = false;
-      const q = reducedMotion ? 0 : clamp(idleFrames / Math.max(1, k["idle-frames"]), 0, 1);
-      clock.idleQ = q;
-      const yawRange = THREE.MathUtils.degToRad(k["yaw-range"]), pitchRange = THREE.MathUtils.degToRad(k["pitch-range"]);
-      // reduced motion holds one authored angle and breathes once in twenty seconds; nobody steers.
-      const breathe = 0.02 * Math.sin(clock.t * (2 * Math.PI / 20));
-      const targetYaw = reducedMotion ? 0.35 + breathe
-        : (pointer.x - 0.5) * 2 * yawRange * (1 - q) + (clock.idleBase + clock.t * k["idle-spin-rate"]) * q;
-      const targetPitch = reducedMotion ? -0.05
-        : (pointer.y - 0.5) * 2 * pitchRange * (1 - q) + breathe * 0.5 * q;
-      const a = dampFactor(k["follow-strength"], dt);
-      clock.yaw += (targetYaw - clock.yaw) * a;
-      clock.pitch += (targetPitch - clock.pitch) * a;
-      pivot.rotation.set(clock.pitch, clock.yaw, 0);
-      const bobA = k["idle-bob"] * Math.sin(clock.t * 0.9);
-      pivot.position.y = (reducedMotion ? 0.012 * Math.sin(clock.t * (2 * Math.PI / 20)) : bobA * q);
-      if (k["light-drift"]) {
-        const s = clock.t * 0.22;
-        key.position.set(Math.cos(s) * 2.2, 1.9, Math.sin(s) * 2.2);
-        rig.rotation.y = clock.yaw * 0.4;
-      }
-      for (const tk of extraTasks) tk(clock.t, dt, q);
-      renderer.render(scene, camera);
-    };
-    raf = requestAnimationFrame(loop);
-
-    // ---- the hide control: the page's own button, wired here (no content authored in the module)
-    const hideBtn = root.querySelector("[data-hero-hide]");
-    const setShown = (v) => {
-      hidden = !v;
-      wrap.style.opacity = hidden ? "0" : "1";
-      wrap.style.pointerEvents = hidden ? "none" : "";
-      root.dispatchEvent(new CustomEvent(hidden ? "hero:hidden" : "hero:shown", { bubbles: true }));
-    };
-    api.hide = () => setShown(false); api.show = () => setShown(true);
-    if (hideBtn && k["hide-control"]) on(hideBtn, "click", () => setShown(wrap.style.opacity !== "0"), false);
-
-    on(renderer.domElement, "webglcontextlost", (e) => { e.preventDefault(); wrap.classList.add(CSS + "-still"); }, false);
-    on(renderer.domElement, "webglcontextrestored", () => { wrap.classList.remove(CSS + "-still"); resize(); }, false);
-
-    // the click-state features hang their clocks on this loop: addFrameTask is published both flat and as api
-    window.jevSteeredHero = { ...api, api, three: THREE, ready: true, stage: root, wrap };
-    for (const c of cards) c.put(c);
-    root.dispatchEvent(new CustomEvent("hero:ready", { bubbles: true }));
-    window.__splashHeroReady = true;
-    return {
-      update(next) {
-        const kk = norm(defaults, next);
-        const before = JSON.stringify([k["model-fit"], k["prop-cards"], k["prop-images"], k["prop-labels"],
-          k["camera-fov"], k["pixel-ratio-cap"], k["container-fade"], k["hero-bleed"], k["bleed-insets"]]);
-        Object.assign(k, kk);
-        if (k["container-fade"] != null) wrap.style.setProperty("--pshg-fade", k["container-fade"] + "ms");
-        if (k["pixel-ratio-cap"]) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, k["pixel-ratio-cap"]));
-        if (before.indexOf(String(k["model-fit"])) !== 0) {}                       // no-op guard, kept for readability
-        for (const key2 of ["model-fit", "camera-fov", "prop-cards", "prop-images", "prop-labels"]) {
-          if (kk[key2] !== undefined) { resize(); if (key2.startsWith("prop-")) for (const c of cards) c.put(c); }
-        }
-      },
-      destroy() {
-        disposed = true; cancelAnimationFrame(raf);
-        for (const [t, n, f, o] of handlers) t.removeEventListener(n, f, o);
-        handlers.length = 0;
-        for (const c of cards) { c.tex.dispose?.(); c.mesh.geometry.dispose?.(); }
-        materials.forEach((m) => { if (m?.dispose) m.userData = null; });
-        env?.dispose?.();
-        renderer?.dispose();
-        renderer?.forceContextRestore?.();
-        renderer?.domElement?.remove?.();
-        if (window.jevSteeredHero?.stage === root) delete window.jevSteeredHero;
-      },
-    };
-  } catch (e) {
-    return fallback("three build failed: " + (e && e.message || e));
-  }
+  const kick = () => { if (!raf && !dead) raf = requestAnimationFrame(step); }, shadow = document.createElement("i"), tag = document.createElement("span"); shadow.className = "psgh-shadow"; tag.className = "psgh-tag"; box.prepend(shadow); box.append(tag); let mx = -1e5, my = -1e5, moved = 0, pending = null;
+  on(window, "pointermove", e => { const r = box.getBoundingClientRect(); px = (e.clientX / innerWidth - .5) * 2; py = (e.clientY / innerHeight - .5) * 2; mx = e.clientX - r.left; my = e.clientY - r.top; at = performance.now(); if (dragging) { const d = e.clientX - dragging.x; moved += Math.abs(d); dy += d * .008; dvy = d * .008 / Math.max(.008, (at - dragging.t) / 1000); dragging = { x: e.clientX, t: at }; } else if (pending && Math.abs(e.clientX - pending) > 8) { dragging = { x: e.clientX, t: at }; moved = 8; box.classList.add("is-dragging"); } });
+  on(box, "pointerdown", e => { moved = 0; if (!k["drag-to-turn"] || e.target.closest("a,button") || over) return; pending = e.clientX; dvy = 0; }); const end = () => { pending = null; if (dragging) { if (performance.now() - dragging.t > 120) dvy = 0; dvy = Math.max(-14, Math.min(14, dvy)); } dragging = null; box.classList.remove("is-dragging"); }; on(window, "pointerup", end); on(window, "pointercancel", end); on(box, "click", () => { if (over && moved < 8) { const go = host.dispatchEvent(new CustomEvent("hero:prop", { bubbles: true, cancelable: true, detail: over.p })); if (go && over.p.href) location.href = over.p.href; } });
+  on(window, "deviceorientation", e => { if (!k["tilt-steering"] || e.gamma === null) return; px = Math.max(-1, Math.min(1, e.gamma / 30)); py = Math.max(-1, Math.min(1, (e.beta - 45) / 40)); at = performance.now(); });
+  const ray = new T.Raycaster(); function hit(x, y) { const r = box.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), cam); return model ? ray.intersectObject(model, true)[0] || null : null; }
+  const io = new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) kick(); }); io.observe(box); const ro = new ResizeObserver(size); ro.observe(box); on(document, "visibilitychange", kick); size(); await light(); await load(); loadProps(); kick();
+  return { ok: true, T, three: T, scene, camera: cam, renderer: R, pivot, box, get model() { return model; }, get materials() { return mats; }, get meshes() { return meshes; }, get viewHeight() { return vh; }, get moved() { return moved; }, onFrame(f) { frames.add(f); kick(); return () => frames.delete(f); }, patch(p) { patches.push(p); mats.forEach(patchOne); kick(); return () => { patches.splice(patches.indexOf(p), 1); mats.forEach(patchOne); }; }, hit, throwBy(v) { dvy += v; }, replay() { entered = 0; kick(); }, update(n) { Object.assign(k, n); light(); load(); loadProps(); dress(); size(); }, destroy() { dead = true; cancelAnimationFrame(raf); ac.abort(); io.disconnect(); ro.disconnect(); scene.traverse(o => { o.geometry?.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); env?.dispose(); pm.dispose(); R.dispose(); R.forceContextLoss(); box.remove(); } };
 }

@@ -1,193 +1,52 @@
 // library/features/keyboard-steered-scene/feature.js
 //
-// A second route that can be played: a small scene of props the visitor travels through with W A S D or the
-// arrow keys, a countdown as DOM over the canvas, and gates that stand the whole route down to a still before
-// anything is downloaded on a phone, in portrait, or under reduced motion.
-//
-// Recipe (the YAML `how`): steering is a key-STATE set, not a stream of events - keydown adds to the set, keyup
-// removes, and one frame loop reads the set to build a velocity vector, then moves the rig with addScaledVector on
-// that vector scaled by `speed` and the frame time. Props arrive as separate GLB files decoded on demand. The
-// preloader is a decoded still plus a spinner cross-faded into the first rendered frame.
-// Adapted from three.js examples webgl_geometry_spline_editor + misc_camera_flythrough (MIT, (c) three.js
-// authors) for the rig-moved-per-frame pattern. Written from the study notes in library/sources/sites/rolfjensen.yaml
-// (study only: none of its code, props, copy or audio is used).
-import { CDN, asset, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// A small place you can drive about in. Keys (or a thumb anywhere on a phone) steer one object over a floor; it leans
+// into turns, slides, bumps into things and knocks them away, and there is something to collect before the clock runs
+// out. Real models, one light, real shadows. It pauses when it is off screen, and it can be played with a keyboard alone.
+// three.js (MIT) from the kit's CDN; models are CC0. Described in library/sources/sites/rolfjensen.yaml (study only);
+// this code is ours.
+import { CDN, asset, MODELS, HDRI, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  keys: "wasd-and-arrows",                  // | arrows-only
-  speed: 4,                                 // model-units/second
-  "turn-style": "strafe",                   // | orbit | yaw
-  props: [],                                // [{url, at:[x,y,z], scale}]
-  "prop-count": 4,
-  bounds: "open, no collision",
-  "camera-fov": 50,
-  hud: "timer",                             // | checkpoints | none
-  goal: "reach the marked point before the timer runs out",
-  ambience: "",                             // one short looping file; empty stays silent
-  "ambience-volume": 0.4,
-  "prewarm-audio": true,
-  preloader: "spinner-then-crossfade",      // | none
-  "gate-portrait": "still-image",           // | allow
-  "gate-coarse-pointer": "still-image",     // | allow
-  "gate-reduced-motion": "still-image",     // | allow
-  legend: true,
-  "hud-time": 60,
-  "still-image": "",                        // the poster the gated route shows
+  "player": null, "player-size": 1, "player-turn": 0,     // glTF url; metres; degrees so it faces along its travel
+  "pickup": null, "pickup-size": 0.55, "pickup-count": 8,
+  "obstacles": [],                    // [{ model, size, n }]
+  "area": 11,                         // half the side of the floor
+  "speed": 7, "accel": 16, "turn-speed": 3, "grip": 5, "lean": 0.35, "hop": 0.06,
+  "steer": "car",                     // car (up goes, left turns) | screen (goes where the key points)
+  "bump": 1, "seed": 4,
+  "camera-height": 5.5, "camera-back": 8.5, "camera-ease": 4, "camera-fov": 42, "camera": "follow", // follow | overhead
+  "floor-colour": "#ff8a5c", "floor-lines": 0.14, "line-colour": "#000000", "sky-colour": "#ff8a5c", "fog": 0.55,
+  "sun": 2.6, "sun-angle": 40, "shadow": 0.5, "env-intensity": 0.8,
+  "time": 45,                         // s; 0 = no clock
+  "start": "on-first-move",           // on-first-move | at-once
 };
-
-const stillRoute = (root, k, why) => {
-  const CL = "jevks";
-  const box = document.createElement("div");
-  box.className = CL + "-still";
-  box.style.setProperty("--jevks-poster", k["still-image"] ? `url("${k["still-image"]}")` : "none");
-  const cap = document.createElement("p");
-  cap.className = CL + "-cap";
-  cap.textContent = k.goal;
-  box.appendChild(cap);
-  root.appendChild(box);
-  let left = k["hud-time"], timer = 0, hudEl = null;
-  if (k.hud === "timer") {
-    hudEl = document.createElement("p");
-    hudEl.className = CL + "-hud";
-    hudEl.setAttribute("aria-live", "off");
-    box.appendChild(hudEl);
-    const tick = () => { hudEl.textContent = String(Math.max(0, Math.floor(left))).padStart(2, "0") + "s"; left -= 1; timer = setTimeout(tick, 1000); };
-    tick();
-  }
-  root.dispatchEvent(new CustomEvent("scene:still", { detail: { why }, bubbles: true }));
-  return {
-    update(n) { Object.assign(k, { ...defaults, ...n }); box.style.setProperty("--jevks-poster", k["still-image"] ? `url("${k["still-image"]}")` : "none"); cap.textContent = k.goal; },
-    destroy() { clearTimeout(timer); box.remove(); },
-  };
-};
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const portrait = window.innerHeight > window.innerWidth * 1.05;
-  if (portrait && k["gate-portrait"] === "still-image") return stillRoute(root, k, "portrait");
-  if (coarsePointer && k["gate-coarse-pointer"] === "still-image") return stillRoute(root, k, "coarse-pointer");
-  if (reducedMotion && k["gate-reduced-motion"] === "still-image") return stillRoute(root, k, "reduced-motion");
-
-  let THREE = null;
-  try { THREE = await import("three"); } catch { try { THREE = await import(CDN.three); } catch { THREE = null; } }
-  if (!THREE) return stillRoute(root, k, "no-webgl");
-
-  const CL = "jevks";
-  const stage = document.createElement("div"); stage.className = CL + "-stage";
-  const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true");
-  stage.appendChild(cv);
-  if (!cv.getContext("webgl2")) { root.appendChild(stage); return stillRoute(root, k, "no-webgl2"); }
-  root.appendChild(stage);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(k["camera-fov"], 1, 0.05, 200);
-  const rig = new THREE.Group();
-  rig.add(camera); scene.add(rig);
-  scene.add(new THREE.HemisphereLight(0xdcdded, 0x111111, 0.7));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 6, 3); scene.add(key);
-
-  const list = k.props.length ? k.props : Array.from({ length: Math.max(1, Math.round(k["prop-count"])) }, (_, i) => ({
-    url: [ // the kit's own CC0 cuts; a page passes its own props through the same knob
-      "models/marble_bust_01/marble_bust_01_1k.gltf", "models/horse_statue_01/horse_statue_01_1k.gltf",
-      "models/concrete_cat_statue/concrete_cat_statue_1k.gltf", "models/Camera_01/Camera_01_1k.gltf",
-      "models/rubber_duck_toy/rubber_duck_toy_1k.gltf",
-    ][i % 5], at: [Math.sin(i * 2.1) * 9, 0, -6 - i * 5], scale: 1.6,
-  }));
-  const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
-  const props = [];
-  for (const p of list) {
-    let cut = null;
-    try {
-      const url0 = /^https?:|^\//.test(p.url) ? p.url : asset(p.url);   // kit paths resolve through the kit, not the page
-      const gltf = await new Promise((res, rej) => new GLTFLoader().load(url0, res, undefined, rej));
-      cut = gltf.scene;
-    } catch { cut = null; }
-    if (!cut) {                                   // an unreadable cut still stands in the course as a plain volume
-      cut = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 1),
-        new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.9 }));
-    }
-    cut.position.set(p.at[0], p.at[1], p.at[2]);
-    cut.scale.setScalar(p.scale || 1);
-    scene.add(cut); props.push(cut);
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, box = document.createElement("div"), cv = document.createElement("canvas"); box.className = "key-scene"; box.tabIndex = 0; box.setAttribute("role", "application"); box.setAttribute("aria-label", "A small driving scene. Steer with the arrow keys or W A S D."); box.append(cv); if (getComputedStyle(host).position === "static") host.style.position = "relative"; host.append(box);
+  const T = await import(CDN.three); let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" }); } catch { box.remove(); return { ok: false, update() {}, reset() {}, state: () => ({}), destroy() {} }; }
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .1, 200), sun = new T.DirectionalLight(0xffffff, 2), hemi = new T.HemisphereLight(0xffffff, 0x888888, .6), ac = new AbortController(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; scene.add(sun, sun.target, hemi);
+  const FM = new T.ShaderMaterial({ uniforms: { c: { value: new T.Color() }, l: { value: new T.Color() }, o: { value: 0 }, a: { value: 1 }, sky: { value: new T.Color() }, fog: { value: 0 }, eye: { value: new T.Vector3() } }, vertexShader: "varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}", fragmentShader: "varying vec3 w;uniform vec3 c,l,sky,eye;uniform float o,a,fog;void main(){vec2 p=w.xz;vec2 g=abs(fract(p/2.-.5)-.5)/fwidth(p/2.);float q=1.-min(1.,min(g.x,g.y));vec2 e=abs(abs(p)-a);float edge=(abs(p.x)<a+.1&&abs(p.y)<a+.1)?1.-smoothstep(.06,.09,min(e.x,e.y)):0.;float inside=step(max(abs(p.x),abs(p.y)),a);vec3 k=mix(c,l,max(q*o*inside,edge*.9));float f=smoothstep(8.,60.*(1.1-fog),distance(w,eye));gl_FragColor=vec4(mix(k,sky,f*step(.01,fog)),1.);}" }), floor = new T.Mesh(new T.PlaneGeometry(300, 300), FM), catcher = new T.Mesh(new T.PlaneGeometry(120, 120), new T.ShadowMaterial({ opacity: .4 })); floor.rotation.x = catcher.rotation.x = -Math.PI / 2; catcher.position.y = .004; catcher.receiveShadow = true; scene.add(floor, catcher);
+  const [{ GLTFLoader }, { HDRLoader }] = await Promise.all([import(CDN.threeAddons("loaders/GLTFLoader.js")), import(CDN.threeAddons("loaders/HDRLoader.js"))]), gl = new GLTFLoader(), cache = {}; let env = null; new HDRLoader().loadAsync(asset(HDRI.studio)).then(h => { const p = new T.PMREMGenerator(R); h.mapping = T.EquirectangularReflectionMapping; env = p.fromEquirectangular(h).texture; scene.environment = env; h.dispose(); p.dispose(); }).catch(() => {});
+  async function model(url, size) { const src = await (cache[url] ||= gl.loadAsync(url).then(g => g.scene)), g = src.clone(true), b = new T.Box3().setFromObject(g), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), w = new T.Group(); g.position.set(-c.x, -b.min.y, -c.z); w.add(g); w.scale.setScalar(size / Math.max(s.x, s.y, s.z)); w.userData.r = size * .42 * Math.max(s.x, s.z) / Math.max(s.x, s.y, s.z) + .05; g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); return w; }
+  let P = null, lean = new T.Group(), px = 0, pz = 0, vx = 0, vz = 0, yaw = 0, roll = 0, bob = 0, O = [], C = [], got = 0, left = 0, running = false, over = false, raf = 0, last = 0, dead = false, seen = true, W = 1, H = 1, gen = 0, bits = []; const keys = new Set(), cp = new T.Vector3(0, 6, 9), look = new T.Vector3(), rnd = s => { let h = s * 9301 + 7; return () => (h = (h * 9301 + 49297) % 233280) / 233280; };
+  const spots = (n, r, min) => { const out = []; for (let t = 0; out.length < n && t < n * 60; t++) { const p = [(r() - .5) * 1.8 * k.area, (r() - .5) * 1.8 * k.area]; if (Math.hypot(...p) > 2.4 && [...out, ...taken].every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > min)) out.push(p); } taken.push(...out); return out; }; let taken = [];
+  async function reset() { const id = ++gen, r = rnd(k.seed); taken = []; running = k.start === "at-once"; over = false; got = 0; left = k.time; px = pz = vx = vz = 0; yaw = Math.PI; const pm = await model(k.player || asset(MODELS.duck), k["player-size"]); const ob = []; for (const o of k.obstacles) for (const s of spots(o.n || 1, r, 2.4)) { const m = await model(o.model, o.size || 1.4); ob.push({ m, x: s[0], z: s[1], vx: 0, vz: 0, yaw: r() * 6.3, va: 0, r: m.userData.r, mass: (o.size || 1.4) ** 2 }); } const pk = []; for (const s of spots(k["pickup-count"], r, 1.6)) { const m = await model(k.pickup || asset(MODELS.apple), k["pickup-size"]); pk.push({ m, x: s[0], z: s[1], t: r() * 6, on: true, pop: 0 }); } if (dead || id !== gen) return; [...O, ...C].forEach(x => scene.remove(x.m)); lean.clear(); scene.remove(lean); P = pm; lean = new T.Group(); pm.rotation.y = k["player-turn"] * Math.PI / 180; lean.add(pm); scene.add(lean); O = ob; C = pk; [...O, ...C].forEach(x => scene.add(x.m)); tell("reset"); kick(); }
+  const tell = t => host.dispatchEvent(new CustomEvent("scene:" + t, { bubbles: true, detail: state() })), state = () => ({ got, total: C.length, left: Math.max(0, left), running, over });
+  let joy = null; function input() { let x = 0, y = 0; if (keys.has("ArrowLeft") || keys.has("KeyA")) x--; if (keys.has("ArrowRight") || keys.has("KeyD")) x++; if (keys.has("ArrowUp") || keys.has("KeyW")) y++; if (keys.has("ArrowDown") || keys.has("KeyS")) y--; if (joy) { x = Math.max(-1, Math.min(1, joy.dx / 60)); y = Math.max(-1, Math.min(1, -joy.dy / 60)); } return [x, y]; }
+  function step(now) {
+    raf = 0; if (dead) return; const dt = Math.min(.033, (now - last) / 1000 || .016); last = now; const [ix, iy] = over ? [0, 0] : input(); if ((ix || iy) && !running && !over) { running = true; tell("start"); } let ax = 0, az = 0;
+    if (P) { if (k.steer === "car" && !joy) { const sp = Math.hypot(vx, vz), fw = vx * Math.sin(yaw) + vz * Math.cos(yaw); yaw -= ix * k["turn-speed"] * dt * Math.min(1, sp / 1.5 + .25) * (fw < -.2 ? -1 : 1); ax = Math.sin(yaw) * iy; az = Math.cos(yaw) * iy; } else { const m = Math.hypot(ix, iy); if (m > .05) { ax = ix / Math.max(1, m); az = -iy / Math.max(1, m); const want = Math.atan2(ax, az); let d = want - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * (1 - Math.exp(-dt * k["turn-speed"] * 3)); } }
+      vx += ax * k.accel * dt; vz += az * k.accel * dt; const s = Math.sin(yaw), c = Math.cos(yaw), f = vx * s + vz * c, sd = vx * c - vz * s, sd2 = sd * Math.exp(-dt * k.grip); let f2 = f * Math.exp(-dt * (iy || ix ? .5 : 1.8)); f2 = Math.max(-k.speed * .5, Math.min(k.speed, f2)); vx = f2 * s + sd2 * c; vz = f2 * c - sd2 * s; px += vx * dt; pz += vz * dt; const A = k.area - .5; if (Math.abs(px) > A) { px = Math.sign(px) * A; vx *= -.5 * k.bump; } if (Math.abs(pz) > A) { pz = Math.sign(pz) * A; vz *= -.5 * k.bump; }
+      const pr = P.userData.r; for (const o of O) { const dx = o.x - px, dz = o.z - pz, d = Math.hypot(dx, dz) || 1, m = o.r + pr; if (d < m) { const nx = dx / d, nz = dz / d, rel = (vx - o.vx) * nx + (vz - o.vz) * nz; px -= nx * (m - d); pz -= nz * (m - d); if (rel > 0) { const j = rel * (1 + .5 * k.bump), w = 1 / (1 + o.mass); vx -= nx * j * (1 - w) * .8; vz -= nz * j * (1 - w) * .8; o.vx += nx * j * w * 1.6 * k.bump; o.vz += nz * j * w * 1.6 * k.bump; o.va += (nx * vz - nz * vx) * .4; if (rel > 1.5) tell("bump"); } } }
+      for (const o of O) { o.vx *= Math.exp(-dt * 2.2); o.vz *= Math.exp(-dt * 2.2); o.va *= Math.exp(-dt * 2.4); o.x = Math.max(-k.area, Math.min(k.area, o.x + o.vx * dt)); o.z = Math.max(-k.area, Math.min(k.area, o.z + o.vz * dt)); o.yaw += o.va * dt; for (const q of O) if (q !== o) { const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz) || 1, m = q.r + o.r; if (d < m) { const e = (m - d) / 2; o.x -= dx / d * e; o.z -= dz / d * e; q.x += dx / d * e; q.z += dz / d * e; q.vx += dx / d * e * 6; q.vz += dz / d * e * 6; } } o.m.position.set(o.x, 0, o.z); o.m.rotation.y = o.yaw; }
+      const sp = Math.hypot(vx, vz); roll += ((Math.max(-1, Math.min(1, sd / 3 - ix * sp / k.speed * (k.steer === "car" ? 1 : 0))) * k.lean) - roll) * (1 - Math.exp(-dt * 8)); bob += dt * sp * 2.4; lean.position.set(px, reducedMotion ? 0 : Math.abs(Math.sin(bob)) * k.hop * Math.min(1, sp / 3), pz); lean.rotation.set(0, yaw, 0); lean.rotateX((iy > 0 ? -1 : iy < 0 ? 1 : 0) * .06 * Math.min(1, sp / k.speed)); lean.rotateZ(-roll);
+      for (const c of C) { c.t += dt; if (c.on && running && Math.hypot(c.x - px, c.z - pz) < pr + .5) { c.on = false; got++; tell("pickup"); if (got === C.length) { over = true; tell("win"); } } if (!c.on) c.pop += dt; const z = c.on ? 1 : Math.max(0, 1 - c.pop * 3); c.m.visible = z > 0; c.m.position.set(c.x, .18 + (reducedMotion ? 0 : Math.sin(c.t * 2.4) * .1) + c.pop * 4, c.z); c.m.rotation.y = c.t * 1.4 + c.pop * 14; if (c.m.visible) c.m.scale.setScalar((c.s ||= c.m.scale.x) * z); }
+      if (running && !over && k.time > 0) { left -= dt; if (left <= 0) { over = true; tell("lose"); } }
+      const back = k.camera === "overhead" ? 4 : k["camera-back"], hgt = k.camera === "overhead" ? 20 : k["camera-height"], tc = k.steer === "car" && k.camera === "follow" && !joy ? new T.Vector3(px - Math.sin(yaw) * back, hgt, pz - Math.cos(yaw) * back) : new T.Vector3(px, hgt, pz + back), e = 1 - Math.exp(-dt * k["camera-ease"] * .6); cp.lerp(tc, e); look.lerp(new T.Vector3(px + vx * .25, .6, pz + vz * .25), 1 - Math.exp(-dt * k["camera-ease"] * 1.4)); cam.position.copy(cp); cam.lookAt(look); cam.fov = k["camera-fov"] * (W < H ? 1.35 : 1); cam.updateProjectionMatrix(); }
+    const a = k["sun-angle"] * Math.PI / 180; sun.position.set(px + Math.cos(a) * 12, 16, pz + Math.sin(a) * 12); sun.target.position.set(px, 0, pz); sun.intensity = k.sun; scene.environmentIntensity = k["env-intensity"]; catcher.position.x = px; catcher.position.z = pz; catcher.material.opacity = k.shadow; const u = FM.uniforms; u.c.value.set(k["floor-colour"]); u.l.value.set(k["line-colour"]); u.o.value = k["floor-lines"]; u.a.value = k.area; u.sky.value.set(k["sky-colour"]); u.fog.value = k.fog; u.eye.value.copy(cam.position); scene.background = (scene.background || new T.Color()).set(k["sky-colour"]); for (const c of [u.c, u.l, u.sky]) c.value.convertLinearToSRGB(); R.setClearColor(k["sky-colour"]); R.render(scene, cam); if (seen && !document.hidden) kick();
   }
-  const goalMark = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.7, 48),
-    new THREE.MeshBasicMaterial({ color: 0xb91c1c, side: THREE.DoubleSide }));
-  goalMark.rotation.x = -Math.PI / 2;
-  goalMark.position.set(0, 0.02, -34);
-  scene.add(goalMark);
-
-  const hud = document.createElement("p");
-  hud.className = CL + "-hud";
-  if (k.hud === "timer") stage.appendChild(hud);
-  const legend = k.legend ? (() => {
-    const l = document.createElement("p"); l.className = CL + "-legend"; l.textContent = "W A S D  /  \u2126 \u2127 \u2128"; l.setAttribute("aria-hidden", "true");
-    stage.appendChild(l); return l;
-  })() : null;
-
-  let audio = null;
-  if (k.ambience) {
-    audio = new Audio(k.ambience);
-    audio.loop = true; audio.volume = k["ambience-volume"]; audio.preload = "auto";
-    if (k["prewarm-audio"]) audio.load();
-  }
-
-  const held = new Set();
-  const KEYMAP = k.keys === "arrows-only"
-    ? { ArrowUp: "f", ArrowDown: "b", ArrowLeft: "l", ArrowRight: "r" }
-    : { ArrowUp: "f", w: "f", W: "f", ArrowDown: "b", s: "b", S: "b", ArrowLeft: "l", a: "l", A: "l", ArrowRight: "r", d: "r", D: "r" };
-  const down = (e) => { const m = KEYMAP[e.key]; if (!m) return; held.add(m); e.preventDefault(); };
-  const up = (e) => { const m = KEYMAP[e.key]; if (!m) return; held.delete(m); };
-  window.addEventListener("keydown", down, false);
-  window.addEventListener("keyup", up, false);
-
-  const vel = new THREE.Vector3();
-  let elapsed = 0, raf = 0, first = true, disposed = false;
-  const clockLast = { t: performance.now() };
-  const loop = (now) => {
-    raf = requestAnimationFrame(loop);
-    const dt = Math.min(0.1, (now - clockLast.t) / 1000); clockLast.t = now;
-    if (disposed) return;
-    vel.set(0, 0, 0);
-    if (held.has("f")) vel.z -= 1;
-    if (held.has("b")) vel.z += 1;
-    if (held.has("l")) vel.x -= 1;
-    if (held.has("r")) vel.x += 1;
-    if (k["turn-style"] === "yaw") rig.rotation.y += (held.has("l") ? 1 : 0) * 0.9 * dt - (held.has("r") ? 1 : 0) * 0.9 * dt;
-    rig.position.addScaledVector(vel, k.speed * dt);
-    elapsed += dt;
-    if (k.hud === "timer") hud.textContent = String(Math.max(0, Math.ceil(k["hud-time"] - elapsed))).padStart(2, "0") + "s";
-    renderer.render(scene, camera);
-    if (first) {                                        // the preloader's crossfade into the first rendered frame
-      first = false;
-      stage.classList.add(CL + "-live");
-    }
-  };
-  raf = requestAnimationFrame(loop);
-
-  const resize = () => {
-    const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
-  };
-  window.addEventListener("resize", resize, false);
-  resize();
-
-  return {
-    update(n) {
-      Object.assign(k, { ...defaults, ...n });
-      camera.fov = k["camera-fov"]; camera.updateProjectionMatrix();
-      if (!k.legend && legend) legend.remove();
-    },
-    destroy() {
-      disposed = true; cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up);
-      window.removeEventListener("resize", resize);
-      audio?.pause?.();
-      scene.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
-      renderer.dispose(); stage.remove();
-    },
-  };
+  const kick = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(step); } }, on = (t, n, f, o) => t.addEventListener(n, f, { signal: ac.signal, ...o }), size = () => { W = Math.max(1, box.clientWidth); H = Math.max(1, box.clientHeight); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(W, H, false); cam.aspect = W / H; kick(); };
+  on(window, "keydown", e => { if (!/^(Arrow|Key[WASD])/.test(e.code) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !seen || e.metaKey || e.ctrlKey) return; keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); }); on(window, "keyup", e => keys.delete(e.code)); on(window, "blur", () => keys.clear()); on(box, "pointerdown", e => { if (e.target !== cv) return; box.focus({ preventScroll: true }); joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; box.setPointerCapture(e.pointerId); }); on(box, "pointermove", e => { if (joy && e.pointerId === joy.id) { joy.dx = e.clientX - joy.x; joy.dy = e.clientY - joy.y; } }); on(box, "pointerup", () => { joy = null; }); on(box, "pointercancel", () => { joy = null; }); on(document, "visibilitychange", kick);
+  const io = new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) kick(); else keys.clear(); }); io.observe(box); const ro = new ResizeObserver(size); ro.observe(box); size(); await reset(); let sig = JSON.stringify([k.area, k.seed, k["pickup-count"], k["player-size"], k["pickup-size"]]);
+  return { ok: true, box, state, reset, update(n) { Object.assign(k, n); const s = JSON.stringify([k.area, k.seed, k["pickup-count"], k["player-size"], k["pickup-size"]]); if (s !== sig) { sig = s; reset(); } kick(); }, destroy() { dead = true; cancelAnimationFrame(raf); ac.abort(); io.disconnect(); ro.disconnect(); scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); env?.dispose(); R.dispose(); R.forceContextLoss(); box.remove(); } };
 }

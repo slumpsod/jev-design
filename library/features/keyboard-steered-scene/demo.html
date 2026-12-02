@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>keyboard-steered-scene: Apple Run, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #ff7a4d; color: #2a0800; } h1 { left: clamp(12px, 1.8vw, 32px); top: 56px; font: 800 clamp(52px, 9vw, 180px)/.8 var(--font-display); letter-spacing: -.06em; z-index: 2; } .hud { position: absolute; right: clamp(16px, 2.4vw, 40px); top: 60px; text-align: right; z-index: 2; font: 800 clamp(40px, 6vw, 110px)/.86 var(--font-display); letter-spacing: -.05em; pointer-events: none; font-variant-numeric: tabular-nums; } .end { position: absolute; left: 50%; bottom: 8vh; translate: -50% 0; z-index: 3; border: 0; border-radius: 99px; background: #2a0800; color: #ffd9b0; font: 700 22px/1 var(--font-display); padding: 22px 36px; cursor: pointer; } .end[hidden] { display: none; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><p class="top"><span>Apple Run. Arrow keys or W A S D, or drag anywhere.</span></p><h1>Apple Run</h1><div class="hud" aria-live="off"></div><button class="end" type="button" hidden></button></main>
+<script type="module">
+import { knobs, fonts, photos, cutouts, clips, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main"), hud = document.querySelector(".hud"), end = document.querySelector(".end");
+const K = knobs("Keyboard-steered scene", {
+  "steer": { value: "car", options: ["car", "screen"] }, "speed": { value: 8, min: 1, max: 24, step: 0.5 }, "accel": { value: 18, min: 2, max: 60, step: 1 }, "turn-speed": { value: 2.8, min: 0.5, max: 8, step: 0.1 }, "grip": { value: 4, min: 0.2, max: 20, step: 0.2 }, "lean": { value: 0.35, min: 0, max: 1.2, step: 0.05 }, "hop": { value: 0.08, min: 0, max: 0.6, step: 0.01 }, "bump": { value: 1, min: 0, max: 3, step: 0.1 }, "area": { value: 11, min: 5, max: 24, step: 0.5 }, "pickup-count": { value: 9, min: 1, max: 30, step: 1 }, "pickup-size": { value: 0.7, min: 0.2, max: 2, step: 0.05 }, "player-size": { value: 1.5, min: 0.5, max: 4, step: 0.1 }, "seed": { value: 4, min: 1, max: 40, step: 1 }, "time": { value: 45, min: 0, max: 180, step: 5, unit: "s" }, "camera": { value: "follow", options: ["follow", "overhead"] }, "camera-height": { value: 5, min: 1.5, max: 20, step: 0.25 }, "camera-back": { value: 8.5, min: 2, max: 24, step: 0.25 }, "camera-ease": { value: 4, min: 0.5, max: 15, step: 0.5 }, "camera-fov": { value: 42, min: 15, max: 90, step: 1, unit: "deg" }, "floor-colour": { value: "#ff7a4d", type: "color" }, "sky-colour": { value: "#ff7a4d", type: "color" }, "line-colour": { value: "#7a1a00", type: "color" }, "floor-lines": { value: 0.16, min: 0, max: 1, step: 0.02 }, "fog": { value: 0.4, min: 0, max: 1, step: 0.05 }, "sun": { value: 2.6, min: 0, max: 8, step: 0.1 }, "sun-angle": { value: 40, min: 0, max: 360, step: 5, unit: "deg" }, "shadow": { value: 0.45, min: 0, max: 1, step: 0.05 }, "env-intensity": { value: 0.8, min: 0, max: 3, step: 0.05 }
+}, v => api.update(v));
+const M = n => asset(MODELS[n]), api = await mount(main, { ...K.values, player: M("duck"), "player-turn": 0, pickup: M("apple"), obstacles: [{ model: M("cat"), size: 2.4, n: 3 }, { model: M("horse"), size: 2.6, n: 2 }, { model: M("camera"), size: 1.3, n: 3 }, { model: M("bust"), size: 2.4, n: 2 }] });
+const draw = () => { const s = api.state?.(); if (!s) return; const h = `${s.got} of ${s.total}<br>${s.running || s.over ? Math.ceil(s.left) : K.values.time}`; if (hud.innerHTML !== h) hud.innerHTML = h; requestAnimationFrame(draw); }; draw();
+document.addEventListener("scene:win", () => { end.textContent = "All of them. Again?"; end.hidden = false; end.focus(); }); document.addEventListener("scene:lose", () => { end.textContent = "Out of time. Again?"; end.hidden = false; end.focus(); }); end.onclick = () => { end.hidden = true; api.reset(); };
+window.demo = api;
+ready();
+</script>
+</body>
+</html>
