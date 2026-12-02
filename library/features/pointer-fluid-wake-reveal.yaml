@@ -34,7 +34,23 @@ knobs:
     type: enum
     options: [glb-model, photo-plane, msdf-text, dom-capture]
     default: glb-model
-    effect: what the wake reveals; a photo plane is the cheapest, a model is the most expressive
+    effect: "what the wake reveals; a photo plane is the cheapest, a model is the most expressive. photo-plane takes subject-image; msdf-text takes subject-text (canvas-drawn, not true MSDF yet); dom-capture is not built and falls back to a stand-in sphere"
+  - name: subject-image
+    type: string
+    default: none
+    effect: "photo-plane: the picture the wake uncovers, on a plane fitted like a model (it sways a little instead of spinning)"
+  - name: subject-text
+    type: string
+    default: Undercoat
+    effect: "msdf-text: the word the wake uncovers. It is drawn to a canvas texture, not true MSDF yet, so it softens past about twice its drawn size"
+  - name: subject-font
+    type: string
+    default: "700 220px Inter, system-ui, sans-serif"
+    effect: "msdf-text: the canvas font the word is drawn in (the page should load that face first)"
+  - name: subject-colour
+    type: color
+    default: "#141414"
+    effect: "msdf-text: the word's ink"
   - name: model-file
     type: string
     default: one GLB with draco compression, plus its texture sets
@@ -161,4 +177,4 @@ fallbacks:
   no_webgl: the classic goo trick - paint blurred blobs on a 2d canvas (or move divs under a container carrying a blur-then-contrast CSS filter) as the mask, and paste the subject image through it with mix-blend-mode; the wake is smeared by hand with alpha decay instead of advection
 seen_in: [landonorris]
 related: [cursor-image-trail, scroll-visibility-render-gate, topographic-contour-field, dom-hover-uniform-bridge, scroll-scrub-model-morph]
-status: described
+status: demo

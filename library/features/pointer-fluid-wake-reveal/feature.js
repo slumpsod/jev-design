@@ -6,7 +6,12 @@
 import { CDN, asset, HDRI, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "subject-source": "glb-model",      // | photo-plane | msdf-text | dom-capture
+  "subject-source": "glb-model",      // | photo-plane (subject-image on a plane) | msdf-text (subject-text, drawn
+                                      //   to a canvas texture: not true MSDF yet) | dom-capture (not built: falls back)
+  "subject-image": null,              // photo-plane: the picture the wake uncovers
+  "subject-text": "Undercoat",        // msdf-text: the word the wake uncovers
+  "subject-font": "700 220px Inter, system-ui, sans-serif",   // msdf-text: canvas font for the word
+  "subject-colour": "#141414",        // msdf-text: the word's ink
   "model-file": null,                 // glb href (a page passes kit.asset(kit.MODELS.bust))
   environment: "studio-hdri",         // | hdri (the kit's CC0 studio HDRI) | matcap | flat-light
   "sim-resolution": 0.1,              // fraction of the viewport the two field targets run at
@@ -189,6 +194,28 @@ export async function mount(root, knobs = {}) {
       try { subject = (await new GLTFLoader().loadAsync(k["model-file"])).scene; }
       catch (e) { subject = null; }                     // a dead href must not take the page down
     }
+    const plane = (tex, aspect) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * aspect, 2),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+      m.userData.flat = true; return m;
+    };
+    if (k["subject-source"] === "photo-plane" && k["subject-image"]) {
+      try {
+        const tex = await new THREE.TextureLoader().loadAsync(k["subject-image"]);
+        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+        subject = plane(tex, tex.image.width / tex.image.height);
+      } catch (e) { subject = null; }
+    }
+    if (k["subject-source"] === "msdf-text") {             // the word, drawn once at a large size
+      const c = document.createElement("canvas"), g = c.getContext("2d");
+      g.font = k["subject-font"];
+      const w = Math.ceil(g.measureText(k["subject-text"]).width) + 40, h = Math.ceil(parseFloat(/(\d+)px/.exec(k["subject-font"])?.[1] || 200) * 1.25);
+      c.width = w; c.height = h;
+      g.font = k["subject-font"]; g.textBaseline = "middle"; g.fillStyle = k["subject-colour"];
+      g.fillText(k["subject-text"], 20, h / 2);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      subject = plane(tex, w / h);
+    }
     if (!subject) {                                     // a stand-in subject so the reveal path is testable
       subject = new THREE.Mesh(new THREE.SphereGeometry(1.1, 64, 48),
         new THREE.MeshStandardMaterial({ color: 0xe2e0d6, roughness: 0.55, metalness: 0.12 }));
@@ -196,7 +223,8 @@ export async function mount(root, knobs = {}) {
     const cap = k.environment === "matcap" ? matcapFor() : null;
     subject.traverse?.((m) => {
       if (!m.isMesh || !m.material) return;
-      if (cap) m.material = new THREE.MeshMatcapMaterial({ matcap: cap });
+      if (m.userData.flat) m.material = gate(m.material);              // a picture or a word keeps its own paint
+      else if (cap) m.material = gate(new THREE.MeshMatcapMaterial({ matcap: cap }));
       else m.material = gate(Array.isArray(m.material) ? m.material[0] : m.material);
     });
     const box = new THREE.Box3().setFromObject(subject);
@@ -221,9 +249,9 @@ export async function mount(root, knobs = {}) {
   await buildSubject();
 
   // ---- eased pointer: position and pace both reach the sim ----
-  const pt = { x: 0.5, y: 0.5, tx: -2, ty: -2, pvx: 0, pvy: 0, has: false };
+  const pt = { x: 0.5, y: 0.5, tx: -2, ty: -2, pvx: 0, pvy: 0, has: false, at: 0, splat: -1e9 };
   const move = (e) => { const t = e.touches ? e.touches[0] : e;
-    pt.tx = t.clientX / innerWidth; pt.ty = 1 - t.clientY / innerHeight; pt.has = true; };
+    pt.tx = t.clientX / innerWidth; pt.ty = 1 - t.clientY / innerHeight; pt.has = true; pt.at = performance.now(); };
   const leave = () => { pt.has = false; };
   if (!coarsePointer) { addEventListener("pointermove", move); addEventListener("pointerdown", move); }
   else { host.addEventListener("touchmove", move); host.addEventListener("touchstart", move); }
@@ -234,11 +262,17 @@ export async function mount(root, knobs = {}) {
     const id = host.dataset?.glScene || "head";
     if (window.jevGL && window.jevGL.visible[id] === false) return;         // the render gate holds
     const dt = Math.max(0.001, Math.min(0.05, (t - last) / 1000)); last = t;
-    if (k["idle-motion"] !== "none") {
+    const idle = k["idle-motion"] !== "none" && (!pt.has || t - pt.at > 2600);
+    if (idle && k["idle-motion"] === "slow-drift") {
       const s = t * 0.0012;
       pt.tx = 0.5 + Math.cos(s) * 0.3; pt.ty = 0.5 + Math.sin(s * 1.4) * 0.24;
+    } else if (idle && t - pt.splat > 1300) {               // auto-splat: a new point every 1.3 s, over the subject
+      const r = host.getBoundingClientRect();
+      pt.splat = t;
+      pt.tx = (r.left + r.width * (0.25 + Math.random() * 0.5)) / innerWidth;
+      pt.ty = 1 - (r.top + r.height * (0.25 + Math.random() * 0.5)) / innerHeight;
     }
-    if (pt.has || k["idle-motion"] !== "none") {
+    if (pt.has || idle) {
       const ease = Math.min(1, k["pointer-ease"] * dt * 60 * 4);
       const px = pt.x, py = pt.y;
       pt.x += (pt.tx - pt.x) * ease; pt.y += (pt.ty - pt.y) * ease;
@@ -269,7 +303,8 @@ export async function mount(root, knobs = {}) {
       const e = 1 - Math.exp(-dt * 2.2);
       turn.yaw += (ty - turn.yaw) * e; turn.pitch += (tp - turn.pitch) * e;
       pivot.rotation.set(turn.pitch + Math.sin(t * 0.0004) * 0.03, turn.yaw, 0);
-    } else { pivot.rotation.y += 0.16 * dt; pivot.rotation.x = Math.sin(t * 0.0004) * 0.06; }
+    } else if (subject?.userData.flat) { pivot.rotation.set(Math.sin(t * 0.0004) * 0.05, Math.sin(t * 0.00031) * 0.12, 0); }
+    else { pivot.rotation.y += 0.16 * dt; pivot.rotation.x = Math.sin(t * 0.0004) * 0.06; }
     renderer.render(scene, camera);
   };
 
@@ -288,7 +323,7 @@ export async function mount(root, knobs = {}) {
 
   return {
     canvas,
-    setPointer(x, y) { pt.tx = x / innerWidth; pt.ty = 1 - y / innerHeight; pt.has = true; },
+    setPointer(x, y) { pt.tx = x / innerWidth; pt.ty = 1 - y / innerHeight; pt.has = true; pt.at = performance.now(); },
     update(next) {
       Object.assign(k, next);
       simMat.uniforms.uForce.value = k.force;
