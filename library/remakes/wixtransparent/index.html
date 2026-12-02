@@ -32,18 +32,18 @@
     type, copy and colour.</p>
 
   <!-- 1. hero spread: headline and keyed object share one cell; the object is pinned a little above centre -->
-  <section class="spread paper hero" id="hero" aria-labelledby="hero-h">
-    <p class="mark-corner" aria-hidden="true">GZ</p>
-    <p class="corner-label">BERN, 2026</p>
-    <div class="hero-cell" data-gssc="cell">
-        <h1 class="display hero-h" data-gssc="copy"><span>MATTER</span><span>OVER MATTER</span><span>MATTER</span></h1>
-        <p class="lead" data-gssc="copy">How a keyed clip keeps its edge when it crosses the words it lands on. The matte
+  <section class="paper hero" id="hero" aria-labelledby="hero-h">
+    <div class="hero-cell">
+      <div class="hero-flow">
+        <h1 class="display hero-h" id="hero-h"><span data-gssc="copy" data-z="under">MATTER</span><span data-gssc="copy" data-z="over" class="end">OVER</span><span data-gssc="copy" data-z="under">MATTER</span></h1>
+        <p class="lead" data-gssc="copy" data-z="over">How a keyed clip keeps its edge when it crosses the words it lands on. The matte
           rides inside the frame, so the file survives every player that drops alpha.</p>
-      <div class="hero-side-label" data-gssc="copy" aria-hidden="true">keyed<br>motion</div>
-      <div class="hero-object" data-gssc="clip" data-keyed-clip
+      </div>
+      <div data-gssc="clip"><div class="hero-object" data-keyed-clip
            data-keyed-src="assets/bag.mp4" data-keyed-poster="assets/bag.png"
-           data-keyed-size="820x760" data-keyed-label="A foil clip pouch floating over the type, turning slowly"></div>
+           data-keyed-size="820x760" data-keyed-label="A foil clip pouch floating over the type, turning slowly"></div></div>
       <p class="cue" data-gssc="cue">(scroll to the sheet)</p>
+      <p class="hero-side-label" data-gssc="cue">keyed motion<br>Bern, 2026</p>
     </div>
   </section>
 
@@ -53,21 +53,21 @@
       <h2 class="display">THE EDGE</h2>
       <p>A keyed clip is a printing problem: the object has to sit on top of live type with no box around it. The
         answer is a matte that travels inside the same frame as the picture, so the cut is made once, in the shader.</p>
-      <p class="code-row" data-index-row><span>001 A</span><span>02DEC2026</span><span>BERN</span><span>2026</span></p>
+      <div class="code-row" data-index-row data-codes="001 A | {date} | BERN | {year}"></div>
       <hr class="rule">
     </div>
     <div class="statement">
       <h2 class="display accent">THE MATTE</h2>
       <p>Every file in the sheet packs two images into one: the picture, then the same shape in flat white on black.
         One multiply turns the second half into alpha, and a hairline of feather keeps a diagonal from stairing.</p>
-      <p class="code-row" data-index-row><span>013 F</span><span>KEYED</span><span>1 X 264</span><span>NO ALPHA</span></p>
+      <div class="code-row" data-index-row data-codes="013 F | KEYED | 1 X 264 | NO ALPHA"></div>
       <hr class="rule">
     </div>
     <div class="statement">
       <h2 class="display">OUR SHEET</h2>
       <p>We keep the set monochrome and let one acid ink mark the labels and the cue. Hairlines, crosshairs and index
         codes do the rest of the framing; nothing here needs a frame of its own.</p>
-      <p class="code-row" data-index-row><span>038 C</span><span>PLATE 3X2</span><span>BERN</span><span>2026</span></p>
+      <div class="code-row" data-index-row data-codes="038 C | PLATE 3X2 | BERN | {scroll}%"></div>
     </div>
   </section>
 
@@ -85,7 +85,7 @@
         <span class="reg" aria-hidden="true"></span>
         </div>
       </div>
-      <p class="code-row second" data-index-row><span>02DEC2026</span><span>BERN</span><span>001 A</span></p>
+      <div class="code-row second" data-index-row data-codes="{date} | BERN | 001 A"></div>
       <hr class="rule dashed">
       <div class="two-col">
         <p>A keyed glyph is set the way a plate is inked: the shape is cut first, then printed in one flat pass.
@@ -119,7 +119,7 @@
       <p class="block outlined">GLAZE<br>STOCK</p>
     </div>
     <p class="credit">THE SHEET WAS SET BY GLAZESTOCK, A LIBRARY OF KEYED CLIPS FOR SCREEN AND PRINT.</p>
-    <p class="code-row footer" data-index-row><span>02DEC2026</span><span>BERN</span><span>2026</span></p>
+    <div class="code-row footer" data-index-row data-codes="{date} | BERN | {time} | {year}"></div>
   </section>
 </body>
 <script type="module" src="site.js"></script>

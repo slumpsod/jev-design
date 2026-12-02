@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>hairline-letter-tile-grid: An Alphabet, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); --ink: #10243e; --paper: #f7f3e8; }
+html, body { background: var(--paper); color: var(--ink); overflow-x: clip; }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+.top { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; padding: var(--in) var(--in) clamp(24px, 4vh, 60px); }
+h1 { margin: 0; font: 400 clamp(54px, 9.4vw, 190px)/.84 var(--font-display); letter-spacing: -.03em; }
+.top p { margin: 0; width: 17em; }
+.plate { margin: 0 var(--in); color: var(--ink); }
+.end { display: flex; justify-content: space-between; gap: 30px; padding: 14vh var(--in) var(--in); align-items: end; } .end b { font: 400 clamp(36px, 5.4vw, 110px)/.9 var(--font-display); letter-spacing: -.03em; min-height: 1.8em; display: grid; align-items: end; }
+@media (max-width: 700px) { .top { grid-template-columns: 1fr; } .end { flex-direction: column; align-items: start; } }
+</style>
+</head>
+<body>
+<header class="top"><h1>An alphabet<br>of the attic</h1><p>Twenty six letters, and the thing each one stands for if you grew up in our house. Letters with a thing in them open.</p></header>
+<div class="plate"></div>
+<footer class="end"><b aria-live="polite">A is for something.</b><span>Printed on one sheet, 70 by 100. Folded, it fits a coat pocket.</span></footer>
+<script type="module">
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const D = { A: ["alarm_clock_01", "Alarm"], B: ["boombox", "Boombox"], C: ["croissant", "Croissant"], D: ["digital_wrist_watch", "Digital"], E: ["carved_wooden_elephant", "Elephant"], F: ["vintage_flashlight", "Flashlight"], G: ["gamepad", "Gamepad"], H: ["horse", ""], J: [], L: ["lemon", "Lemon"], M: ["magnifying_glass_01", "Magnify"], P: ["pocket_watch", "Pocket watch"], R: ["rubber_duck_toy", "Rubber duck"], S: ["vintage_stapler", "Stapler"], T: ["cassette_player", "Tape"], U: ["ukulele_01", "Ukulele"], V: ["vintage_video_camera", "Video"], W: ["seadogs_compass", "West"] };
+const ids = Object.values(D).filter(d => d[1]).map(d => d[0]), cuts = await cutouts({ ids }), src = Object.fromEntries(ids.map((id, i) => [id, cuts[i].src]));
+const tiles = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((letter, i) => { const d = D[letter] || []; return { letter: letter + letter.toLowerCase(), label: d[1] || "", image: d[1] ? src[d[0]] : "" }; }); tiles.push({ letter: "&", fill: "A" }, { letter: "?", fill: "D" });
+const K = knobs("Hairline letter tile grid", {
+  "columns": { value: 7, min: 2, max: 10, step: 1 }, "phone-columns": { value: 3, min: 2, max: 5, step: 1 }, "rows": { value: 0, min: 0, max: 6, step: 1 }, "gap": { value: 0, min: 0, max: 40, step: 1, unit: "px" },
+  "letter-size": { value: 56, min: 20, max: 120, step: 1, unit: "%" }, "letter-weight": { value: 400, min: 300, max: 800, step: 100 }, "letter-y": { value: -4, min: -30, max: 30, step: 1, unit: "%" }, "letter-case": { value: "as-set", options: ["as-set", "upper", "lower"] }, "label-size": { value: 15, min: 10, max: 24, step: 1, unit: "px" },
+  "hairline-width": { value: 1, min: 0.5, max: 6, step: 0.5, unit: "px" }, "hairline-style": { value: "solid", options: ["solid", "dashed", "none"] }, "fill-pattern": { value: "all-paper", options: ["all-paper", "checker", "all-ink", "one-accent"] }, "paper-colour": { value: "#f7f3e8", type: "color" }, "ink-colour": { value: "#10243e", type: "color" }, "accent-colour": { value: "#ff7a45", type: "color" },
+  "object-mode": { value: "on-hover", options: ["on-hover", "always", "with-letter", "none"] }, "object-size": { value: 128, min: 40, max: 200, step: 2, unit: "%" }, "object-tilt": { value: 9, min: 0, max: 40, step: 1, unit: "deg" }, "hover-mode": { value: "accent-cell", options: ["accent-cell", "invert-cell", "metrics", "none"] },
+  "crosshair-marks": { value: true }, "crosshair-size": { value: 11, min: 4, max: 40, step: 1, unit: "px" }, "crosshair-corner": { value: "joints", options: ["joints", "none"] }, "reveal": { value: "rules-then-glyphs", options: ["rules-then-glyphs", "cells-stagger", "wipe", "none"] }, "reveal-seconds": { value: 1.2, min: 0.2, max: 4, step: 0.1, unit: "s" }, "auto-cycle": { value: 1.6, min: 0, max: 6, step: 0.2, unit: "s" },
+}, v => grid.update(v));
+const say = document.querySelector(".end b"); document.addEventListener("tile:open", e => { const t = e.detail.tile; if (t?.label) say.textContent = `${t.letter[0]} is for ${t.label.toLowerCase()}.`; });
+const grid = await mount(document.querySelector(".plate"), { ...K.values, tiles, "hairline-colour": "#10243e" });
+window.demo = grid;
+ready();
+</script>
+</body>
+</html>

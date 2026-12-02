@@ -47,77 +47,24 @@ how: |
 knobs:
   - name: cell-mode
     type: enum
-    options: [grid-stacked, absolute-overlay, flex-stacked]
-    default: grid-stacked
-    effect: how the actors meet; grid-stacked is this feature, absolute-overlay is what
-      to use when the section's height is fixed rather than set by the copy
+    options: ["grid-stacked", "absolute-overlay"]
+    default: "grid-stacked"
+    effect: "whether the object shares the copy's grid cell or floats over it"
   - name: clip-width
     type: number
-    default: 102.6
-    range: [60, 200]
-    unit: percent of the cell
-    effect: how far the object overhangs the text column; under 100 it never cuts a word
+    default: 46
+    range: [20, 110]
+    unit: "%"
+    effect: "width of the object in the cell"
   - name: clip-aspect
     type: string
-    default: 1 / 0.58 (the studied hero object; a square tile is 1 / 1)
-    effect: the box's ratio, which sets how much vertical copy it can cover
-  - name: sticky-top
-    type: number
-    default: -4.8
-    range: [-30, 30]
-    unit: percent of the section
-    effect: where the pin sits; negative parks the object above centre so copy passes under
-      it
-  - name: sticky-offset-extra
-    type: number
-    default: 0
-    range: [-300, 300]
-    unit: px
-    effect: the dial a design uses to nudge the pin per page without touching the section
-  - name: pin-hold-until
-    type: number
-    default: 100
-    range: [20, 160]
-    unit: percent scrolled
-    effect: when to release the pin so the object can scroll away at the end of the section
-  - name: min-section-height
-    type: number
-    default: 130
-    range: [100, 220]
-    unit: percent of the clip's height
-    effect: below this the pin has nowhere to travel and the object behaves like a static
-      overlay; raise copy density or drop the pin
+    default: "1 / 1"
+    effect: "the object's shape"
   - name: z-order
     type: enum
-    options: [mixed, clip-on-top, copy-on-top]
-    default: mixed
-    effect: mixed is the studied hero (one accent cue above the object, headline and
-      paragraph below it); the other two flatten the stack one way or the other
-  - name: accent-cue-above
-    type: bool
-    default: true
-    effect: a short instruction (often bracketed, in the accent colour) drawn over the
-      object, which is what tells the reader the object is not a photograph of the page
-  - name: copy-behind
-    type: bool
-    default: true
-    effect: whether the display line and lead paragraph are allowed to be covered at all
-  - name: clear-band-height
-    type: number
-    default: 0
-    range: [0, 60]
-    unit: percent of the cell
-    effect: a band in the cell the object must not enter, for copy that has to stay legible;
-      0 keeps the studied, deliberate overlap
-  - name: lettered-clip
-    type: bool
-    default: false
-    effect: a second, full-cell-width clip whose frames carry type; this is where a smeared
-      or warping headline line comes from rather than from any text animation
-  - name: lettered-clip-aspect
-    type: string
-    default: 1260 / 500 (the studied wide clip, about 2.5 to 1)
-    effect: the wide lettered strip's ratio, which decides how many words it can disturb
+    options: ["mixed", "clip-on-top", "copy-on-top"]
+    default: "mixed"
+    effect: "which lines pass behind the object"
   - name: mobile-breakpoint
     type: number
     default: 750
@@ -127,36 +74,112 @@ knobs:
       breakpoint reads 750)
   - name: mobile-clip-width
     type: number
-    default: 177.4
-    range: [100, 240]
-    unit: percent
-    effect: on phones the box goes far wider than the viewport so the object bleeds
-  - name: mobile-bleed-margin
-    type: number
-    default: -38.7
-    range: [-80, 0]
-    unit: percent
-    effect: how the bleed is centred; the pair with mobile-clip-width is the whole mobile
-      treatment
+    default: 112
+    range: [60, 180]
+    unit: "%"
+    effect: "width on a phone"
   - name: headline-fit
     type: enum
-    options: [wrap, shrink, bleed]
-    default: wrap
-    effect: what the display line does when the object takes more room than the column
-  - name: object-fallback
-    type: image-list
-    default: one RGBA still per pinned object, used when no clip is shipped or motion is
-      reduced
-    effect: the same silhouette, same box, same overlap, without the loop
-  - name: overlap-side
-    type: enum
-    options: [left-of-object, right-of-object, centred-over]
-    default: left-of-object
-    effect: which end of the copy the object eats, which is the reading-order decision
+    options: ["wrap", "bleed", "shrink"]
+    default: "wrap"
+    effect: "how long lines behave"
   - name: debug-outline
     type: bool
     default: false
     effect: hairline outlines on the cell, the clip box and the clear band while tuning
+  - name: clip-x
+    type: number
+    default: 50
+    range: [0, 100]
+    unit: "%"
+    effect: "where in the cell the object is centred"
+  - name: clip-max-height
+    type: number
+    default: 82
+    range: [30, 120]
+    unit: "svh"
+    effect: "the object never outgrows this share of the window"
+  - name: sticky-at
+    type: number
+    default: 50
+    range: [20, 80]
+    unit: "%"
+    effect: "where in the window its middle is held"
+  - name: section-height
+    type: number
+    default: 0
+    range: [0, 600]
+    unit: "svh"
+    effect: "0 lets the copy decide"
+  - name: mixed-start
+    type: enum
+    options: ["under", "over"]
+    default: "under"
+    effect: "the first unlabelled line's side; the rest alternate"
+  - name: cue-above
+    type: bool
+    default: true
+    effect: "the cue always rides on top"
+  - name: release
+    type: enum
+    options: ["end", "drift-out"]
+    default: "end"
+    effect: "how the object leaves"
+  - name: turn-from
+    type: number
+    default: -8
+    range: [-60, 60]
+    unit: "deg"
+    effect: "tilt at the start"
+  - name: turn-to
+    type: number
+    default: 10
+    range: [-60, 60]
+    unit: "deg"
+    effect: "tilt at the end"
+  - name: scale-from
+    type: number
+    default: 1
+    range: [0.4, 1.6]
+    effect: "size at the start"
+  - name: scale-to
+    type: number
+    default: 1
+    range: [0.4, 1.6]
+    effect: "size at the end"
+  - name: drift-x
+    type: number
+    default: 0
+    range: [-30, 30]
+    unit: "%"
+    effect: "how far it wanders sideways"
+  - name: drift-y
+    type: number
+    default: 4
+    range: [0, 20]
+    unit: "svh"
+    effect: "how far it bobs"
+  - name: scrub-lag
+    type: number
+    default: 0.2
+    range: [0, 1]
+    unit: "s"
+    effect: "how long it trails the scrollbar"
+  - name: shadow
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "cast under the object"
+  - name: shadow-colour
+    type: color
+    default: "#000000"
+    effect: "the cast's colour"
+  - name: mobile-clip-x
+    type: number
+    default: 50
+    range: [0, 100]
+    unit: "%"
+    effect: "centre on a phone"
 needs: []
 cost: light
 fallbacks:
@@ -169,4 +192,4 @@ fallbacks:
     clip) sits in the same cell
 seen_in: [wixtransparent]
 related: [keyed-alpha-video, sticky-stage-slide-over, pinned-corner-chrome, viewport-scale-frame, hairline-letter-tile-grid]
-status: described
+status: demo

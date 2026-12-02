@@ -1,19 +1,13 @@
-/* library/features/grid-stacked-sticky-clip/feature.css - one cell, several stacked layers. The page decides the
-   cell's width and where the section sits; this sheet only makes the layers share the cell and let the object be
-   sticky inside it. */
-.grid-stacked-sticky-clip { position: relative; }
-.grid-stacked-sticky-clip-grid { display: grid; grid-template-columns: 1fr; align-items: stretch; }
-.grid-stacked-sticky-clip-stacked { grid-area: 1 / 1 / 2 / 2; position: relative; min-width: 0; }
-.grid-stacked-sticky-clip-absolute { display: block; }
-.grid-stacked-sticky-clip-absolute > .grid-stacked-sticky-clip-stacked { position: absolute; inset: 0; }
-.grid-stacked-sticky-clip-flex { display: flex; flex-wrap: wrap; }
-.grid-stacked-sticky-clip-flex > .grid-stacked-sticky-clip-stacked { flex: 1 1 auto; }
-.grid-stacked-sticky-clip-flex > .grid-stacked-sticky-clip-stacked:not(:first-child) { margin-left: -100%; }
-.grid-stacked-sticky-clip-debug { outline: 1px solid #2f7bff; outline-offset: -1px; }
-.grid-stacked-sticky-clip-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-/* the object is allowed to be wider than the cell it shares - that is what cuts the display line */
-.grid-stacked-sticky-clip-grid > [data-gssc="clip"] { max-width: none; }
-@media (prefers-reduced-motion: reduce) {
-  /* a plain sticky pin is not motion; nothing to stand down. Keep the overlap, drop only the scroll handler. */
-  .grid-stacked-sticky-clip-grid > [data-gssc="clip"] { will-change: auto; }
-}
+/* library/features/grid-stacked-sticky-clip/feature.css - every child of the section shares one cell; the object's box
+   is as tall as the section and the object sticks inside it. Nothing between here and the page may clip (no overflow
+   hidden), or the pin dies: use overflow: clip on an ancestor when the object bleeds. */
+.grid-stacked-sticky-clip { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; isolation: isolate; }
+.grid-stacked-sticky-clip > * { grid-area: 1 / 1; min-width: 0; }
+.grid-stacked-sticky-clip-hold { position: relative; z-index: 2; align-self: stretch; pointer-events: none; }
+.grid-stacked-sticky-clip[data-cell="absolute-overlay"] > .grid-stacked-sticky-clip-hold { position: absolute; inset: 0; }
+.grid-stacked-sticky-clip-hold > [data-gssc="clip"] { position: sticky; width: var(--gw); margin-left: calc(var(--gx) - var(--gw) / 2); top: calc(var(--gy) * 1svh - var(--gh) / 2); height: var(--gh); display: grid; place-items: center; will-change: transform; }
+.grid-stacked-sticky-clip-hold > [data-gssc="clip"] > * { width: min(100%, calc(var(--gh) * (var(--ga)))); aspect-ratio: var(--ga); }
+.grid-stacked-sticky-clip-hold > [data-gssc="clip"] { filter: drop-shadow(0 3.5vh 3vh color-mix(in srgb, var(--gc) calc(var(--gs) * 100%), transparent)); }
+.grid-stacked-sticky-clip-copy { position: relative; }
+.grid-stacked-sticky-clip[data-fit="bleed"] .grid-stacked-sticky-clip-copy { white-space: nowrap; }
+.grid-stacked-sticky-clip[data-outline] > * { outline: 1px solid #2f7bff; }
