@@ -1,0 +1,153 @@
+id: pointer-proximity-surface-glow
+name: Pointer-proximity light on a 3D surface
+category: 3d
+slots: [cursor, hero-visual]
+trigger: mouse
+what: >-
+  The pointer is a light source inside the scene rather than a dot on top of it: the
+  part of the model nearest the cursor warms to a blue-white band and the far side stays
+  in the page's own ground colour, so sweeping the pointer paints the object.
+how: |
+  One raycast per frame from the pointer through the scene to a named mesh (or to an
+  invisible proxy sphere around the object, which is cheaper and more forgiving when
+  the silhouette is busy) gives a world-space point. Write that point - plus a height
+  term, so the light only works at the right level - into the material as uniforms
+  (`uMousePos`, and a small `uMouseStrength` so a click or a tap can make it stronger).
+  In the shader, the glow is one distance falloff, not a mask:
+  `glow = 1 - clamp(distance(uMousePos, vWorldPosition) / radius, 0, 1)`, multiplied by
+  the glow colour and by a height fade that kills the light below the object, then
+  attenuated by how far the vertex is from the model centre so the ends of a wide
+  subject never light up for a pointer in the middle. Add it after the base shading
+  (additive, or as a soft multiply on an already-bright material) and it reads as light
+  rather than as paint. The studied build computed this in the vertex stage - which is
+  the cheap way and shows banding on a coarse mesh - so make the interpolation stage a
+  knob: vertex for instanced or very high-piece geometry, fragment for anything smooth.
+  A radius of roughly a fifth of the subject's height, and a glow colour just above
+  the page ground (the studied one was a cool blue-white, about rgb(.5,.7,1) added) is
+  the quiet setting; two or three times that strength burns and starts to look like a
+  torch. Bind the pointer on the canvas, not on the wrapper: `pointerdown/move/up/out`
+  with `touch-action: none`, and on `pointerout` ease the strength to zero rather than
+  snapping it, so a pointer that leaves the window does not blink off.
+  A second, separate effect is worth keeping on its own switch: highlight the single
+  nearest piece. With instanced geometry the same distance test can be evaluated per
+  instance and written to one instance attribute, so one brick or block brightens
+  while its neighbours stay dim - the studied frames showed exactly that: a brighter
+  halo on one block near the pointer, with the wide scene unchanged. Keep it distinct
+  from the surface glow, because the piece version is what hints that the object is
+  made of parts a click can act on.
+  On a page whose hero is a breakable or assembled object, tie the glow's strength to
+  the tour: strongest while an exhibit is being dwelled on, weakest during a camera
+  handoff when the geometry is already moving. If there is no WebGL at all, the same
+  idea survives as a DOM cheap version - a radial-gradient disc following the eased
+  pointer, clipped to the object's silhouette with a mask image, set `mix-blend-mode:
+  screen` at low opacity. It will not wrap around geometry, but it keeps the
+  cause-and-effect.
+knobs:
+  - name: target-meshes
+    type: string
+    default: the named meshes or instances the pointer may light; a proxy sphere is
+      acceptable for a busy silhouette
+    effect: what the raycast is allowed to hit, and therefore where the light lands
+  - name: glow-radius
+    type: number
+    default: 5
+    range: [0.5, 20]
+    unit: world-units
+    effect: how far the falloff reaches across the surface (studied value 5)
+  - name: glow-colour
+    type: color
+    default: "#80B3FF"
+    effect: the added light colour; the studied shader added roughly vec3(.5,.7,1)
+  - name: glow-strength
+    type: number
+    default: 0.6
+    range: [0, 2]
+    effect: multiplier on the falloff; above 1.2 the object stops reading as unlit
+  - name: centre-attenuation
+    type: number
+    default: 1
+    range: [0, 3]
+    unit: world-units
+    effect: how quickly the light dies toward the ends of the subject, measured from its centre
+  - name: height-fade
+    type: string
+    default: fade between -0.5 and 2 world-units of pointer height
+    effect: kills the glow below the object so a pointer under it does not uplight the ground
+  - name: interpolate-in
+    type: enum
+    default: vertex
+    options: [vertex, fragment]
+    effect: vertex is cheap and can band; fragment is smooth and costs more on big geometry
+  - name: pointer-ease
+    type: number
+    default: 0.12
+    range: [0.02, 0.5]
+    effect: chase factor on the raycast point, so the light drags slightly behind the cursor
+  - name: strength-on-press
+    type: number
+    default: 1.35
+    range: [1, 3]
+    effect: while the pointer is held down, how much stronger the light gets
+  - name: off-pointer-fade
+    type: number
+    default: 0.4
+    range: [0, 2]
+    unit: seconds
+    effect: how long the light takes to fade out when the pointer leaves the canvas
+  - name: nearest-piece-highlight
+    type: bool
+    default: true
+    effect: brighten the single closest instance as well as the surface band
+  - name: piece-highlight-colour
+    type: color
+    default: "#FFFFFF"
+    effect: the colour the highlighted piece warms to (a seen frame showed one bright block)
+  - name: idle-strength
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: residual glow when the pointer has not entered the scene, so the object is not dead
+  - name: native-cursor
+    type: bool
+    default: true
+    effect: keep the OS arrow over the canvas; this effect does not need to replace it
+  - name: strength-by-tour
+    type: bool
+    default: true
+    effect: read the scroll rig's progress and dim the light during camera handoffs
+  - name: idle-breathe
+    type: bool
+    default: false
+    effect: a slow sine on the radius when the pointer is idle, for touch devices
+  - name: cost-guard
+    type: enum
+    default: single-pass
+    options: [single-pass, extra-pass, off]
+    effect: whether the glow rides the existing material or gets its own additive pass
+  - name: dom-fallback
+    type: bool
+    default: false
+    effect: with no WebGL, a masked radial-gradient disc on the hero image instead
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+cost: medium
+fallbacks:
+  reduced_motion: the light follows the pointer without easing and without the idle breathe; or park
+    it once at the exhibit's centre as a static accent and never move it
+  touch: no hover, so the light is written on tap and held for the tap's duration, or driven by
+    the idle-breathe sine so the object still looks responsive
+  no_webgl: the dom-fallback gradient, or nothing at all; never a fake cursor image, which would
+    fight the object the pointer is supposed to be touching
+seen_in: [igloo]
+related: [render-hotspot-glow, click-ripple-wobble, pointer-steered-glb-hero, geometry-readout-callouts, ice-transmission-material, full-bleed-action-toast]
+status: described
+notes: >-
+  Read in the igloo bundle (App3D): a raycast over named meshes wrote a world position into
+  a raw shader as uMousePos, and the vertex stage set vMouseGlow = (1 - clamp(distance(uMousePos,
+  vWorldPos) / 5, 0, 1)) * vec3(.5,.7,1) * smoothstep(-.5, 2, uMousePos.y), attenuated by
+  distance from the model centre, over the plexus overlay; pointer events were bound on the
+  canvas with touch-action and user-select none. The site entry itself warns the visible glow
+  is a guess: 1_load and 2_mouse differ in scene state, and the glow is subtle. What the
+  probe frames do show is one block near the pointer brighter than the rest (2_mouse), which
+  is why nearest-piece-highlight is a separate knob. All the DOM-fallback and cost-guard
+  settings are ours.

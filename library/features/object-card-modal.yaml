@@ -25,6 +25,25 @@ how: |
   outline-offset) so they cannot be clipped. Responsive: at 600-1180px with aspect-ratio
   guards the card turns into a fold - folder photo on the left, description on the right,
   one hairline down the fold; under 600px it stacks full-width and the art keeps its ratio.
+  The card can be an object in the scene rather than a panel over it. On a single-scene
+  tour there is no scrim and no inset-0 layer: the exhibit is a shell, and opening it
+  means the tour moves so that the shell's interior panel faces the visitor. That panel
+  is the card - drawn by the scene text layer, with haze and depth-of-field still acting
+  on it, which is why the studied frames show its copy going optically soft at the edges
+  rather than dimmed by an overlay. The prompt to open it belongs to the object: a short
+  invitation under its own hairline rule, next to a date-like stamp, pinned near the
+  exhibit; it stops showing once that exhibit has been opened, because a repeated
+  invitation turns the tour into a hunt. Inside the panel the register matches the
+  identity block: a section marker (a run of slash glyphs, then one word) heads the
+  summary copy, another heads the outbound links, and one row carries the destination
+  itself. Long copy is the one place a card is allowed to scroll - the exhibit's own
+  inner virtual scroll slides it inside the frame (see scene-timeline-scroll-rig)
+  instead of opening a second modal over the first. And the close control cannot be a
+  drawn circle the visitor is expected to hit while the pointer is tuned for objects:
+  leaving the exhibit's band closes it, and a real Escape handler sits on the mirrored
+  link layer. Everything else - the head line, the filed-under row, the focus rings,
+  the fold on phones - carries over unchanged. Two knobs decide the whole difference:
+  whether the card is in the scene, and whether scrubbing out of the exhibit closes it.
 knobs:
   - name: scrim
     type: color
@@ -110,6 +129,54 @@ knobs:
     type: color
     default: #1129e2
     effect: its type colour
+  - name: in-scene
+    type: bool
+    default: false
+    effect: the card is geometry and scene-drawn text inside the exhibit, not a DOM layer; needs
+      msdf-scene-type and a scene with something to open
+  - name: open-prompt-text
+    type: string
+    default: two or three words inviting the visitor to open the exhibit
+    effect: the affordance drawn beside the object; it is the only hint that the thing is interactive
+  - name: open-prompt-rule
+    type: bool
+    default: true
+    effect: a hairline under the invitation, which is what puts it in the page's label register
+  - name: prompt-date-stamp
+    type: bool
+    default: false
+    effect: an instrument-style date above the invitation, in the exhibit's own format
+  - name: prompt-hides-after-open
+    type: bool
+    default: true
+    effect: the invitation stops showing once this exhibit has been opened
+  - name: section-marker
+    type: string
+    default: a short run of slash glyphs, then one word, heading each group inside the panel
+    effect: the section idiom the studied panels used for their summary and link groups
+  - name: link-group-count
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: how many marked groups the panel holds (summary, social links, destination)
+  - name: destination-row
+    type: bool
+    default: true
+    effect: one row carrying the outbound link for the exhibit, kept as the panel's last line
+  - name: panel-copy-scroll
+    type: bool
+    default: false
+    effect: long copy scrolls inside the panel via the tour rig's inner scroll instead of a second modal
+  - name: close-by-scrub
+    type: bool
+    default: false
+    effect: leaving the exhibit's tour band closes the card - the honest close control when the card
+      is an object
+  - name: keep-scene-depth
+    type: bool
+    default: true
+    effect: with in-scene, fog and depth-of-field still act on the panel; turning this off is what
+      makes a 3D card legible enough to be read rather than glimpsed
   - name: auto-open-events
     type: bool
     default: true
@@ -119,7 +186,17 @@ cost: light
 fallbacks:
   reduced_motion: the studied build sets animation none on the modal, card and art - they simply appear; keep the scrim and the close button
   touch: tap the card's outside area to close as well as the button; hit area at least 44px
-  no_webgl: unaffected
-seen_in: [found]
-related: [inertia-drag-archive-grid, scattered-keepsake-cluster]
+  no_webgl: unaffected while the card is DOM; with in-scene set, the panel has to come back as a
+    plain DOM card over the still render, keeping its head line, filed-under row and close button
+seen_in: [found, igloo]
+related: [inertia-drag-archive-grid, scattered-keepsake-cluster, scene-timeline-scroll-rig, geometry-readout-callouts, msdf-scene-type, keycap-link-bank]
+notes: >-
+  The igloo side of this comes from its bundle config rather than from html: each exhibit is an
+  ice cube with an inner logo mesh, a slashed-marker summary panel inside it, a slashed-marker
+  group of social links and a visit link, opened by a "click to explore" prompt, and each
+  exhibit is addressable by a readable hash. One probe frame shows that prompt with a date
+  stamp (D 01.02.2026) under a hairline rule, and shows copy panels behind the subject already
+  out of focus. What was never observed is the interior panel itself rendered legibly, so the
+  panel's internal layout is inferred from those config strings; the in-scene, close-by-scrub,
+  panel-copy-scroll and keep-scene-depth knobs are our build advice, not seen behaviour.
 status: described

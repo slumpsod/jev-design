@@ -1,0 +1,28 @@
+/* library/features/hover-variant-swap-card/feature.css
+   feature.js writes two numbers per card -- --hvs-p (the swap, 0..1 with a bounded overshoot) and --hvs-q (the
+   nudge) -- and the geometry is calc()'d here, so the enlarged state is re-PLACED rather than scaled: exactly
+   the studied page's technique (its compiled hover rules change an image's width, height, top and right). */
+.hvs-card { position: relative; width: var(--hvs-w); min-width: var(--hvs-h); max-width: 100%;
+  min-height: var(--hvs-h); cursor: pointer; }
+@media (max-width: 860px) { .hvs-card { width: 100%; --hvs-ox: 40px; --hvs-oy: 60px; } }
+
+.hvs-inner { position: absolute; inset: 0; }                  /* the reveal transform lives here, never on a state */
+.hvs-state { position: absolute; }
+.hvs-rest { left: 0; top: 0; width: var(--hvs-w); height: var(--hvs-h); z-index: 2;
+  opacity: calc(1 - var(--hvs-p) * 1.9);
+  transform: scale(calc(1 - var(--hvs-p) * 0.06));
+  transform-origin: 0 100%; }
+.hvs-loud { left: 0; bottom: 0;                       /* the box the art is allowed to break: right and top only */
+  width: calc(var(--hvs-w) + var(--hvs-ox) * var(--hvs-p));
+  height: calc(var(--hvs-h) + var(--hvs-oy) * var(--hvs-p));
+  top: calc(-1 * var(--hvs-oy) * var(--hvs-p));
+  z-index: 3; opacity: calc(var(--hvs-p) * 1.35 - 0.15); }
+.hvs-art { position: absolute; inset: 0; background-size: cover; background-position: 50% 50%;
+  background-repeat: no-repeat; }
+
+.hvs-title { position: absolute; left: 0; bottom: 8%; z-index: 4; margin: 0;
+  font: 700 calc(var(--hvs-ta) + (var(--hvs-tb) - var(--hvs-ta)) * var(--hvs-p))/1.05 var(--font-body, sans-serif);
+  letter-spacing: -0.04em; color: inherit; transform-origin: 0 100%;
+  transform: scale(calc(1 + var(--hvs-ns) * var(--hvs-q))); }
+.hvs-accent { color: var(--accent, #d62222); }
+.hvs-card:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }

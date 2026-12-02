@@ -1,0 +1,157 @@
+/* library/remakes/rohith/site.css
+   The page's own layout, palette and drawings; every effect lives in its feature module. The sizes are the values
+   measured off workspace/probe/rohith/ at a 1440-wide window (see recipe.yaml for the same table): reveal x 118 ->
+   1316, y ~4 -> ~672, brick course about 20 px along the edges, grey wall panel to the reveal, card block 769 x 299.
+   Keep --ap* in step with the module's aperture-inset knob or the reveal and the clip drift apart. */
+
+:root {
+  --bg: #050505;
+  --ink: #e3e3e3;
+  --muted: #ababab;
+  --accent: #d62222;
+  --frame: #d5cebc;
+  --art-line: #3fa394;
+  --wall: #43424a;            /* the surround panel: lighter than the ground, as the studied wall is */
+  --brick-a: #383641;
+  --brick-m: #1e1d22;
+  --wash-pink: #e04c5b;
+  --wash-green: #32ad38;
+  --font-micro: "Pixelify Sans", "Silkscreen", ui-monospace, monospace;   /* for the dot-matrix face */
+  --font-body: "Montserrat", system-ui, sans-serif;                        /* for Metropolis */
+  /* the reveal geometry the module reports on the hero (.pls-* host): the wall paint reads
+     these, so the surround and the module cut cannot drift on a resize */
+  --apex: var(--pls-apex, 10px); --aplw: var(--pls-aplw, 118px);
+  --apew: var(--pls-apew, 118px); --apeb: var(--pls-apeb, 214px);
+  --col: 769px;
+  --brick-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='66'%3E%3Crect width='132' height='66' fill='%231e1d22'/%3E%3Cg fill='%23383641' stroke='%232a2930' stroke-width='2'%3E%3Crect x='2' y='2' width='62' height='29' rx='3'/%3E%3Crect x='68' y='2' width='62' height='29' rx='3'/%3E%3Crect x='-31' y='35' width='62' height='29' rx='3'/%3E%3Crect x='35' y='35' width='62' height='29' rx='3'/%3E%3Crect x='101' y='35' width='62' height='29' rx='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html, body { height: auto; min-height: 100%; }      /* the kit's stage base, overridden: this page scrolls */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: hidden;
+  font: 17px/1.55 var(--font-body);
+}
+*, *::before, *::after { box-sizing: border-box; }
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+::selection { background: var(--accent); color: #fff; }
+.js-off-note { padding: 14px max(20px, 5vw); color: var(--muted); font: 14px/1.6 var(--font-micro); }
+/* the off-disk notice: written by the classic script in the page, so it is reachable and high contrast */
+.file-banner {
+  margin: 0; padding: 16px max(20px, 5vw);
+  background: var(--accent); color: #0b0b0d;
+  font: 600 15px/1.55 var(--font-body);
+}
+.file-banner code { font-family: ui-monospace, monospace; }
+html.js-on .js-off-note { display: none; }
+
+/* ---------- hero: a room in a wall; no headline, no wordmark, no button in this band ---------- */
+.hero { position: relative; height: 100vh; min-height: 640px; }
+.wall {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background-color: var(--wall);
+  background-image: var(--brick-tile);
+  background-size: 132px 66px;
+  background-repeat: repeat;
+}
+.wall-t, .wall-l, .wall-r, .wall-b, .reveal { position: absolute; display: block; }
+/* the panels sit 22 px inside the section so the .wall background keeps a brick course along every edge */
+.wall-l { top: 0; bottom: 0; left: 22px; width: calc(var(--aplw) - 22px); background: var(--wall); }
+.wall-r { top: 0; bottom: 0; right: 22px; width: calc(var(--apew) - 22px); background: var(--wall); }
+.wall-b { left: 0; right: 0; bottom: 22px; height: calc(var(--apeb) - 22px); background: var(--wall); }
+.wall-t { left: 0; right: 0; top: 0; height: var(--apex); }      /* the brick course is the top band */
+.reveal {
+  /* straddles the hole the module cuts: the border-box sits 7 px outside the aperture so the cream
+     reveal lands exactly on the cut and the mask never eats the art */
+  left: calc(var(--aplw) - 7px); right: calc(var(--apew) - 7px);
+  top: calc(var(--apex) - 7px); bottom: calc(var(--apeb) - 7px);
+  border: 7px solid var(--frame);
+  box-shadow: inset 0 0 0 3px #101014, 0 0 0 3px #101014;
+}
+/* the courses along the surround edges: brick where the wall meets the page ground */
+/* ---------- ticker: one band, one line tall, tiled off both edges, no rules and no box ---------- */
+.ticker { padding: clamp(30px, 6vh, 72px) 0 clamp(34px, 7vh, 86px); }
+.ticker-band { width: 100%; }
+.ticker-band .scroll-direction-marquee {
+  font-family: var(--font-micro);
+  color: var(--ink);
+  opacity: .88;
+}
+
+/* ---------- works: a micro label, then one card per row with a band of ground between ---------- */
+.works {
+  padding: clamp(40px, 9vh, 120px) max(20px, 5vw) clamp(60px, 12vh, 160px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(110px, 16vh, 210px);
+}
+.label {
+  margin: 0 0 clamp(40px, 8vh, 90px);
+  align-self: flex-start;
+  font: 400 clamp(22px, 2.3vw, 31px)/1.4 var(--font-micro);
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.card { position: relative; width: var(--col); max-width: 100%; min-height: 299px; }
+.card-link { position: absolute; inset: 0; z-index: 6; }
+.after-list { margin: clamp(60px, 9vh, 120px) 0 0; align-self: flex-start; }
+.micro { font: 400 14px/1.6 var(--font-micro); color: var(--muted); text-decoration: none; }
+.micro:hover, .micro:focus-visible { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* ---------- prop: one painted signal whose pole melts into the ground colour ---------- */
+.prop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 40px;
+  padding: clamp(80px, 14vh, 200px) max(20px, 5vw) clamp(60px, 10vh, 140px);
+}
+.signal { position: relative; width: min(520px, 74vw); }
+.signal-art {
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to bottom, #000 56%, transparent 94%);
+}
+.prop-note { max-width: 34ch; margin: 24px 0 0; color: var(--muted); font-size: 17px; }
+.back-up { margin: 28px 0 0; }
+.back-up a { font: 400 14px/1.6 var(--font-micro); color: var(--muted); text-decoration: none; }
+.back-up a:hover, .back-up a:focus-visible { color: var(--ink); }
+.colophon {
+  margin: clamp(40px, 8vh, 110px) max(20px, 5vw) clamp(30px, 6vh, 70px);
+  font: 400 13px/1.6 var(--font-micro);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- the chrome line: two links in the micro face, never a menu bar ---------- */
+.nav-strip {
+  /* pinned into the wall band under the window, not over the art: the studied page keeps its single
+     link affordance out of the illustration entirely */
+  position: absolute;
+  top: 716px;
+  z-index: 40;
+  font-family: var(--font-micro);
+  text-transform: none;
+  --u: 1px;
+  --nav-size: 22;
+  --nav-gap: 40;
+  --nav-hit: 44px;
+  --nav-track: 0.02em;
+  --nav-icon: 22;
+}
+
+/* focus is always visible: this page is a document of links */
+a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+@media (max-width: 899px) {
+  .hero { height: 84vh; }
+  .card { width: 100%; min-height: 58vw; }
+  .works { gap: clamp(70px, 12vh, 130px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-art { mask-image: none; }
+}

@@ -44,6 +44,19 @@ how: |
   `overflow: hidden` or `clip`, if the viewport is under a set width, or if the user
   agent is a phone, it removes itself before attaching anything, and it honours an
   author-level escape-hatch attribute so one unusual page can scroll natively.
+  A third target is no document at all. On a page that is one WebGL scene and never
+  scrolls - body fixed at 900 px tall with `overflow: hidden`, so there is no document
+  height to chase - the same loop wraps a wheel listener bound to the canvas and eases
+  a normalised 0-to-1 progress number instead of a scroll position; the studied rig
+  wrote `this.scrollY = lerpFPS(scrollY, scrollTargetY, .1)`, i.e. a damping-constant
+  near 0.1 with no library in the way. Two consequences a page with a document never
+  has to think about. The stand-down guards have to be exempt: `overflow: hidden`
+  there is the design, not an author's own competing smoothing, so the same signal
+  means the opposite thing. And the output has to be published in the page's own
+  units - the exhibit tour, the audio ramps and the label fades all read 0-to-1
+  progress, never pixels - so `velocity-output` and `sync-observers` matter more
+  than the easing itself. That branch is what scene-timeline-scroll-rig builds on:
+  keep the easing here, put the camera there.
 knobs:
   - name: multiplier
     type: number
@@ -105,9 +118,11 @@ knobs:
     effect: skip smoothing for in-page anchor links and route changes, which should be immediate
   - name: smoothed-target
     type: enum
-    options: [document, inner-scrollport, single-element]
+    options: [document, inner-scrollport, single-element, virtual-progress]
     default: document
-    effect: what the smoothing chases - the document, a scrollport box, or one oversized element - which is the difference between a tall page and a chaptered one
+    effect: what the smoothing chases - the document, a scrollport box, one oversized element, or a
+      normalised 0-to-1 scene progress with no document behind it at all (the igloo case) - which is
+      the difference between a tall page, a chaptered one and a single-scene tour
   - name: input-emitter
     type: enum
     options: [native-wheel, wheel-plus-touch-emitter, programmatic]
@@ -158,7 +173,9 @@ knobs:
   - name: stand-down-when-clipped
     type: bool
     default: true
-    effect: disable when html or body carries overflow hidden or clip, since those pages drive their own scroll
+    effect: disable when html or body carries overflow hidden or clip, since those pages drive their
+      own scroll; a single-scene page sets this false, because there overflow hidden IS the layout
+      and the page still wants this loop - see the virtual-progress branch
   - name: escape-hatch
     type: string
     default: "a data attribute on the host element that turns smoothing off for that page"
@@ -170,6 +187,6 @@ fallbacks:
   reduced_motion: pass the raw scroll position through with no easing (multiplier 1) and keep every scrub working, since other features read the position, not the smoothing
   touch: touch-enabled true keeps flings gentle; if it fights native inertia, set it false and the page still smooths wheel and keyboard scrolling
   no_webgl: unaffected - this is a rAF loop over a scroll value
-seen_in: [landonorris, newmix, heatbureau]
-related: [scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph, inner-scroller-chapters, photo-column-lateral-parallax, sticky-stage-slide-over, blob-reveal]
+seen_in: [landonorris, newmix, heatbureau, igloo]
+related: [scene-timeline-scroll-rig, scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph, inner-scroller-chapters, photo-column-lateral-parallax, sticky-stage-slide-over, blob-reveal]
 status: described

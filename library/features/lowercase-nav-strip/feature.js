@@ -14,7 +14,8 @@ export const defaults = {
   "mode-radio": "two-options",                  // two-options | three-options | none
   "mode-labels": ["silk", "lens"],
   "pill-style": "fill 10% white, blur 8px, 1px ring at 30%, radius 999px",
-  "menu-icon": "full-screen-panel",
+  "menu-icon": "full-screen-panel",        // full-screen-panel | none
+  "search-icon": "magnifier",            // magnifier | none
   "hide-links-under": 1100,
   "icon-size": 24,
   "focus-ring": "2px solid ink, offset 4px, radius 4px",
@@ -100,15 +101,18 @@ export async function mount(root, knobs = {}) {
     return b;
   }
 
-  const menuBtn = icon("menu"), searchBtn = icon("search");
-  menuBtn.addEventListener("click", () => {
+  const menuBtn = k["menu-icon"] === "none" ? null : icon("menu");
+  const searchBtn = k["search-icon"] === "none" ? null : icon("search");
+  if (menuBtn) menuBtn.addEventListener("click", () => {
     state.menuOpen = !state.menuOpen;
     strip.dispatchEvent(new CustomEvent("menu-toggle", { bubbles: true, detail: { open: state.menuOpen } }));
   });
-  searchBtn.addEventListener("click", () => {
+  if (searchBtn) searchBtn.addEventListener("click", () => {
     strip.dispatchEvent(new CustomEvent("search-open", { bubbles: true }));
   });
-  strip.append(glyph(), linksRow(), radio() || document.createElement("span"), searchBtn, menuBtn);
+  // menu-icon / search-icon = none is the quiet chrome the framed-scene composition needs: a link pair only
+  strip.append(glyph(), linksRow(), radio() || document.createElement("span"),
+    ...[searchBtn, menuBtn].filter(Boolean));
   stage.appendChild(strip);
 
   function setMode(i) {

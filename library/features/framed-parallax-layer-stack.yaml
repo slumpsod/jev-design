@@ -99,11 +99,19 @@ knobs:
     default: vertical
     effect: vertical is the studied scene; lateral turns it into a diorama panning past a window
   - name: aperture-inset
-    type: number
-    default: 140
-    range: [0, 500]
-    unit: px
+    type: string
+    default: 140                              # one px, or [top,right,bottom,left] px of surround
     effect: the thickness of the static surround, i.e. how big the window into the scene is
+  - name: aperture-inset-phone
+    type: string
+    default: null                             # same shape; null = reuse aperture-inset
+    effect: the inset set used under phone-breakpoint, so the wall thins instead of eating the screen
+  - name: phone-breakpoint
+    type: number
+    default: 760
+    range: [320, 1200]
+    unit: px
+    effect: window width under which the phone inset set (and the phone layer drop) applies
   - name: aperture-style
     type: enum
     options: [mask-cutout, border-frame, border-image, clip-path]

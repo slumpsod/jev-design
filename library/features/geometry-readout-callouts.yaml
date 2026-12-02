@@ -1,0 +1,212 @@
+id: geometry-readout-callouts
+name: Spec-sheet callouts whose numbers are computed from the geometry
+category: 3d
+slots: [hero-visual, section-reveal]
+trigger: time
+what: >-
+  Hairline leader lines run from points on the model out to small crosshairs and two-
+  or three-digit readouts, and the numbers are calculated from the geometry rather than
+  typed in - they change as the object moves, scrolls or is re-scanned, so the page
+  carries the look of an instrument panel honestly.
+how: |
+  Two layers, one of them live. The live layer is a wireframe overlay rebuilt every
+  frame: pick a set of anchor points on the subject (per-piece centroids if the model is
+  instanced or batched; otherwise a sampled point cloud), then run a nearest-neighbour
+  pass to link each anchor to its one or two closest neighbours, skipping any pair already
+  linked so the graph stays a sparse web instead of a hairball. Draw the links as one
+  line mesh, the anchor points as one instanced set of small plus or dot marks, and the
+  readouts as one instanced set of digit quads sampling a two-channel distance-field
+  (MSDF) digit atlas - two digits per anchor, so one draw call carries the whole
+  instrument panel. Each label's screen position is the 3D anchor pushed a short
+  distance along its centroid normal and projected to screen space, which is why the
+  lines keep their footings on the object while the camera dollies.
+  The numbers must be computed, not authored. The studied formula is the pattern:
+  take a distance the visitor could not guess - centroid to surface, distance to the
+  pointer, dot with the light direction, the vertex index modulo something - scale it,
+  floor it, and take the last two digits, zero-padded. Write them into a per-instance
+  `nums` attribute each time the geometry changes, which is every frame while the tour
+  runs; digits come from the atlas by index, so no text is laid out at runtime and the
+  readouts cost nothing. Two more touches sell it: a per-point animation value that
+  drives a progress attribute fading each line and label in on its own timing (so
+  the panel assembles rather than appears), and an occasional decimal point plus a
+  signed second value, because a panel of pure integers reads as a decoration while
+  `TEMP 33.37 +80.76` reads as a measurement.
+  The static layer is the exhibit's identity, and it is authored rather than computed: a
+  short uppercase code line, one or two uppercase name lines under it, a hairline rule
+  beneath the block, and a leader line from the block into the object. Repeat the
+  pattern lower down for the affordance - a date-like stamp and a short invitation
+  ("click to explore" - the studied copy, in our own words here), again under its own
+  hairline rule. Keep every string in the same small monospace register as the
+  computed digits, and let the block stay pinned to the object rather than to the
+  viewport: it inherits the tour's camera, so it moves with its exhibit and disappears
+  with it (the studied closing exhibit had no readouts at all, which is the correct
+  behaviour for a final, wordless object).
+  Draw order and clipping matter: keep the overlay above the subject with a fixed
+  render order and no frustum culling, one pixel width independent of pixel ratio, and
+  fade the whole overlay out beyond a screen-space band so labels never float over
+  empty ground. Never let the readouts overlap the copy panels or the pinned corner
+  chrome - reserve those bands and drop the labels that fall inside them.
+knobs:
+  - name: readout-count
+    type: number
+    default: 5
+    range: [2, 24]
+    effect: how many anchor-plus-readout pairs the panel holds per exhibit
+  - name: anchor-source
+    type: enum
+    default: piece-centroids
+    options: [piece-centroids, sampled-point-cloud, named-anchors]
+    effect: where the leader lines' footings come from; centroids need instanced geometry
+  - name: link-rule
+    type: enum
+    default: nearest-neighbour
+    options: [nearest-neighbour, k-nearest, none]
+    effect: how anchors get joined; k-nearest turns the web denser and noisier
+  - name: links-per-anchor
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: how many lines leave each crosshair
+  - name: readout-formula
+    type: string
+    default: floor(centroid-to-surface distance * 50) modulo 100, zero padded to two digits
+    effect: the maths that generates each number; change it per exhibit to change what is
+      supposedly being measured
+  - name: digits-per-readout
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: width of each stamped number; 3 starts to look like an index rather than a measure
+  - name: decimal-readouts
+    type: bool
+    default: false
+    effect: allows one decimal point and a fractional tail, which is what makes a panel look
+      instrumented rather than decorative
+  - name: signed-pair
+    type: bool
+    default: false
+    effect: prints a second, signed value next to one readout (a seen frame showed +80.76)
+  - name: unit-label
+    type: string
+    default: one short uppercase word, e.g. TEMP
+    effect: the caption that says what is being measured; only for static-pose readouts
+  - name: label-currency
+    type: enum
+    default: every-frame
+    options: [every-frame, on-exhibit-change, on-demand]
+    effect: how often the digit attributes are rewritten; every-frame is the studied rig
+  - name: mark-size
+    type: number
+    default: 12
+    range: [6, 28]
+    unit: px
+    effect: size of the crosshair or dot at the label's outer end
+  - name: mark-shape
+    type: enum
+    default: plus
+    options: [plus, dot, ring, bracket]
+    effect: the registration glyph at each anchor
+  - name: line-width
+    type: number
+    default: 1
+    range: [0.5, 2]
+    unit: px
+    effect: hairline width, kept constant across pixel ratios
+  - name: line-push-out
+    type: number
+    default: 0.2
+    range: [0, 1]
+    unit: world-units
+    effect: how far the label's 3D anchor is pushed along its normal before projecting, so
+      lines clear the surface
+  - name: label-offset
+    type: string
+    default: 40 to 90 px outward along the leader, alternating sides
+    effect: where the digits sit relative to their crosshair
+  - name: label-case
+    type: enum
+    default: uppercase
+    options: [uppercase, none]
+    effect: identity blocks are uppercase monospace; the computed digits are already bare
+  - name: label-size
+    type: number
+    default: 12
+    range: [9, 20]
+    unit: px
+    effect: the small type the whole register is built on; below 10 it is texture, not text
+  - name: identity-block-lines
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: code line plus one or two name lines, pinned near the exhibit
+  - name: identity-prefix
+    type: string
+    default: a short run of slash glyphs before a heading word
+    effect: the section-marker idiom the studied panels used (a seen panel read as six slashes
+      then a word, links as three slashes then a word)
+  - name: identity-rule
+    type: bool
+    default: true
+    effect: the hairline under the identity block, which is what makes it read as a heading
+  - name: date-stamp
+    type: string
+    default: the exhibit's own date in DD.MM.YYYY, prefixed with one letter
+    effect: the instrument-y stamp above the invitation (a seen frame read D 01.02.2026)
+  - name: invitation-text
+    type: string
+    default: two or three words telling the visitor the exhibit can be opened
+    effect: the affordance label; keep it under its own hairline rule
+  - name: assemble-per-label
+    type: bool
+    default: true
+    effect: each line and readout fades in on its own timing instead of the panel appearing whole
+  - name: assemble-time
+    type: number
+    default: 0.9
+    range: [0.2, 3]
+    unit: seconds
+    effect: the length of that per-label fade (the studied rig drove it from a progress attribute)
+  - name: visible-band
+    type: string
+    default: about 40 percent of each exhibit's tour band
+    effect: where in the tour the overlay is up; the closing exhibit had none
+  - name: avoid-bands
+    type: string
+    default: the copy panels and the pinned corner chrome
+    effect: screen regions that suppress any label falling inside them
+  - name: overlay-colour
+    type: color
+    default: "#FFFFFF"
+    effect: lines, marks and digits share the page ink; do not give the HUD a second hue
+  - name: overlay-opacity
+    type: number
+    default: 0.85
+    range: [0.2, 1]
+    effect: the HUD sits slightly under the copy so it never wins against the subject
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+cost: medium
+fallbacks:
+  reduced_motion: the panel assembles once at the pose and stops recomputing; the numbers are computed
+    once, frozen, so the instrument look survives without the live scan
+  touch: readouts stay, but the pointer-driven formula is replaced by the tour-progress formula,
+    so the numbers still change as the visitor moves through the exhibit
+  no_webgl: draw the same panel over a still render in SVG or DOM - one line mesh becomes
+    polylines, crosshairs become plus glyphs, digits become text - and mark the numbers as
+    illustrative, since there is no geometry left to measure
+seen_in: [igloo]
+related: [index-code-rule-strip, crosshair-mark-field, svg-line-draw-arrow-labels, msdf-scene-type, pointer-proximity-surface-glow, scene-timeline-scroll-rig]
+status: described
+notes: >-
+  The igloo entry names this technique precisely: a plexus overlay - one line mesh plus
+  InstancedMeshes named "plexus points" and "plexus numbers" - rebuilt every frame from a
+  nearest-neighbour pass over per-block centroid attributes (_pieceIndex, closest, no link
+  between already-linked pieces); labels at __UIPos (the 3D point pushed 0.2 along the
+  centroid normal, projected); digits generated with
+  `${Math.floor(centroid.distanceTo(position) * 50)}.slice(-2)` into a `nums` attribute on an
+  MSDF digit atlas; __plexusAnimation.value driving a progress attribute. Seen in the probe
+  frames as 31/27/29/27/21 at load and 42/14 after the pointer moved, plus TEMP 33.37 and a
+  second signed value (the entry read +66.76, the frame shows +80.76 - the readout changes
+  with the model, so both are right at different frames), and D 01.02.2026 with CLICK TO
+  EXPLORE under a rule. The closing emblem frame carries no overlay at all. The unit labels
+  and avoid-bands knobs are ours.

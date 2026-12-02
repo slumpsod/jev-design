@@ -1,0 +1,198 @@
+id: ice-transmission-material
+name: Transmissive ice blocks with glowing seams
+category: 3d
+slots: [hero-visual, card]
+trigger: load
+what: >-
+  The subject is built from chunky blocks under a transmissive, refractive skin lit by
+  an environment map, with white light leaking out of the seams between them, so the
+  object reads as frozen and assembled at once; the same shell can be handed a stone
+  or concrete skin for the exhibit that ends the tour.
+how: |
+  Model the subject as pieces, not as one surface: a batched or instanced set of
+  blocks, each carrying its own transform jitter and a centroid attribute, so the
+  seams between them are real gaps the light can come through and so the same
+  attributes can drive a callout overlay or a scroll displacement. Put a physical
+  material on the shell - transmission for the glass-like pass, plus roughness,
+  thickness and index of refraction to make the refraction visible rather than
+  glassy-perfect - and light it from an environment map run through the engine's
+  prefiltered-mipmap step, since transmission with no environment is a flat grey
+  blob. Transmission is the expensive part: the stock renderer re-renders the
+  scene to sample what is behind the surface. Patch the transmission stage of the
+  generated shader (replace its pars and fragment includes) so the shell samples
+  one small dedicated render target instead - the studied page used a 2x2 target
+  here, i.e. the pass is a suggestion of refraction, not a correct one - and give
+  that pass its own low resolution, since the surface is rough and the blur hides
+  the corner-cutting. Keep the patch behind a switch: on a weak device the
+  material drops to an opaque frostier look with the same maps and the scene survives.
+  The seams are the other half of the illusion, and they are emissive rather than
+  lit: write a small emissive value into the geometry's inner faces and edges
+  (per-vertex or a seam mask in the shader keyed on distance to the block edges),
+  tuned just above what the bloom pass will clip, so the light appears in the
+  gaps and nowhere else. Bloom amplifies it later in the chain (see
+  bloom-dof-post-chain) - do not try to reach the final brightness with the
+  emissive value alone, or the seams will burn when the bloom threshold moves.
+  Inside each transmissive shell, place a second mesh - a flat mark, a word, a
+  logo-like shape - at reduced scale, deliberately unreadable from the outside.
+  The refraction of that inner mesh is what sells the shell as thick: a hollow
+  cube shows nothing, an opaque one shows everything. Fog does the rest of the
+  mood: an exponential fog the same colour as the page ground, dense enough that
+  the horizon shapes dissolve into it, which is what makes the object sit in
+  weather rather than in a studio. One key light and one fill are enough;
+  directional shadows on this kind of geometry cost more than they add, and the
+  studied frames read as lit by the environment plus the seams, not by a lamp.
+  Finally, treat the skin as a per-exhibit variable. The same block geometry can
+  be handed a low-transmission stone or concrete skin - roughness up, transmission
+  near zero, seams dark and the inner glow moved to a rim - and the tour ends on
+  that variant, which is the difference between a page with one gimmick and a page
+  with a material story.
+knobs:
+  - name: block-count
+    type: number
+    default: 40
+    range: [6, 400]
+    effect: how many pieces the subject is assembled from; the seams multiply with it
+  - name: block-jitter
+    type: number
+    default: 0.06
+    range: [0, 0.4]
+    unit: world-units
+    effect: per-block offset and rotation noise, which is what stops it reading as a kit
+  - name: block-roundness
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: how chamfered each block is; the studied blocks are soft, not cut glass
+  - name: transmission
+    type: number
+    default: 0.85
+    range: [0, 1]
+    effect: how much the shell lets its environment through
+  - name: roughness
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: frosted rather than clear; the studied ice is frosted enough to hide the inner mesh
+  - name: thickness
+    type: number
+    default: 1.2
+    range: [0, 5]
+    unit: world-units
+    effect: how deep the refraction runs, which darkens the far interior
+  - name: index-of-refraction
+    type: number
+    default: 1.4
+    range: [1, 2.332]
+    effect: how much the shell bends what is behind it
+  - name: attenuation-colour
+    type: color
+    default: "#C9D2DD"
+    effect: the tint light takes on passing through the mass; nearly the page ground
+  - name: environment
+    type: string
+    default: one HDRI or EXR id from library/assets, run through the prefilter step
+    effect: without an environment the transmission pass has nothing to refract
+  - name: environment-intensity
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: brightness of the reflected world on the shell
+  - name: transmission-pass-resolution
+    type: number
+    default: 2
+    range: [1, 8]
+    unit: divisor of the main render target
+    effect: the small target the shell samples (the studied rig used 2x2); smaller is cheaper
+      and blurrier, which the frost hides
+  - name: patched-transmission-pass
+    type: bool
+    default: true
+    effect: replaces the renderer's own transmission pass; false is the stock, costly path
+  - name: seam-emissive-colour
+    type: color
+    default: "#FFFFFF"
+    effect: the light leaking between blocks
+  - name: seam-width
+    type: number
+    default: 0.02
+    range: [0.002, 0.1]
+    unit: world-units
+    effect: how wide the glowing gap is
+  - name: seam-strength
+    type: number
+    default: 1.4
+    range: [0, 4]
+    effect: emissive brightness; it is only final after the bloom threshold clips it
+  - name: inner-mesh
+    type: bool
+    default: true
+    effect: a shape placed inside each shell, meant to be unreadable through the frost
+  - name: inner-mesh-scale
+    type: number
+    default: 0.55
+    range: [0.1, 0.95]
+    effect: how much of the shell the inner shape fills
+  - name: material-variant-per-exhibit
+    type: string
+    default: one skin per exhibit - frosted ice for the gallery, stone for the closing object
+    effect: the tour's material story; the same blocks carry either
+  - name: stone-roughness
+    type: number
+    default: 0.85
+    range: [0.4, 1]
+    effect: the closing variant; transmission drops to near zero here
+  - name: ground-plane
+    type: bool
+    default: true
+    effect: the snow-like dune the subject rests on; false leaves it floating (one exhibit did
+      float in the studied tour)
+  - name: fog-colour
+    type: color
+    default: "#A0A5B1"
+    effect: exponential fog matched to the page ground so the horizon dissolves
+  - name: fog-density
+    type: number
+    default: 0.02
+    range: [0, 0.1]
+    effect: how far the subject can be seen before it dissolves
+  - name: key-light-intensity
+    type: number
+    default: 1.1
+    range: [0, 4]
+    effect: one key light is enough when the environment and seams do the rest
+  - name: cast-shadows
+    type: bool
+    default: false
+    effect: shadows on this geometry cost more than they add; the studied frames read
+      environment-lit
+  - name: cheap-skin-on-weak-devices
+    type: bool
+    default: true
+    effect: swaps to an opaque frosted skin with the same maps; pairs with low-power-capability-gate
+  - name: scratch-map
+    type: bool
+    default: true
+    effect: a faint surface map on roughness and normal so the frost is uneven, not uniform
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: KTX2Loader, licence: MIT (three.js), use: install}
+cost: heavy
+fallbacks:
+  reduced_motion: nothing here is time-based; the material can still hold a slow seam pulse if the
+    design wants life, otherwise it stays perfectly still
+  touch: unchanged; the transmission pass is the cost to watch on a phone, so
+    cheap-skin-on-weak-devices is the branch that matters, not a touch variant
+  no_webgl: no skin at all - hand the slot a still render of the subject in the same palette
+seen_in: [igloo]
+related: [bloom-dof-post-chain, material-chrome-morph, scroll-visibility-render-gate, low-power-capability-gate, scene-timeline-scroll-rig, geometry-readout-callouts]
+status: described
+notes: >-
+  From the igloo entry: cube shells used a physical material with transmission, patched by
+  replacing the transmission pars and fragment includes so they sample a dedicated 2x2
+  transmission render target, with a cubes_env.exr environment run through PMREM; the scene
+  carried FogExp2 haze, point and directional lights, and BatchedMesh/InstancedMesh blocks
+  with glowing emissive seams; each exhibit cube held an inner logo mesh. Seen in the probe
+  frames as a block-built dome with white light in the seams (1_load), a faceted refractive
+  chunk (4_scroll) and a stone-like ring and emblem at the end (5_scroll2). The exact
+  roughness, thickness, ior, seam width and attenuation values are ours - the entry gives
+  the method, not the numbers - and the block counts are our reading of the frames.

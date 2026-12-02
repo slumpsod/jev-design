@@ -29,6 +29,22 @@ how: |
   the wake stays cheap. Two extra switches are worth keeping: a permanent-reveal
   flag (the sim stops being the mask) and a material-swap event that changes only
   the subject's material for a special mode.
+  The same buffer can drive no picture at all. On the igloo-style single-scene page
+  the wake is invisible: one float buffer ping-pongs (`tBuffer`), it is advected
+  against a tiled flow-noise image (`advect.png`) rather than against its own
+  velocity, damping and a curl term keep it moving after the pointer leaves, and
+  what reads on screen is a cloud of ambient particles whose motion the buffer
+  samples - the visitor stirs weather, not a reveal. Two build differences from
+  the reveal form. Write the splat along the pointer's path instead of at it:
+  the distance in the splat shader is a line segment from last frame's
+  coordinates to this frame's (`line(vUv, prev, cur)`) under a cubic-in falloff,
+  so a fast stroke leaves an even ribbon instead of a chain of discs. And since
+  there is no subject pass, the sim can run smaller still and the cost moves
+  to the particle system. Keep `wake-output` as the switch that chooses between
+  the two faces of the same rig: a reveal mask that exposes a second image,
+  a velocity field that steers particles, or an additive veil you can see
+  directly. Pair it with pointer-proximity-surface-glow when the page has a
+  3D subject: the wake answers the pointer's path, the glow answers its position.
 knobs:
   - name: subject-source
     type: enum
@@ -125,8 +141,61 @@ knobs:
   - name: native-cursor
     type: bool
     default: false
-    effect: hide the OS cursor over the hero, since the wake is the cursor
-cost: heavy
+    effect: hide the OS cursor over the hero, since the wake is the wake's own trace
+  - name: wake-output
+    type: enum
+    default: reveal-mask
+    options: [reveal-mask, particle-velocity, additive-veil]
+    effect: what the buffer drives - a second image, a particle cloud, or the wake itself
+      as a visible smear (the studied single-scene page used the particle face)
+  - name: advection-noise
+    type: string
+    default: one tiled flow-noise image, tiled across the sim and sampled per advection step
+    effect: driving advection from an image instead of the buffer's own velocity gives longer,
+      looping currents the pointer can join
+  - name: splat-shape
+    type: enum
+    default: disc
+    options: [disc, stroke-segment]
+    effect: stamp at the pointer, or stamp along the segment travelled since last frame so a
+      fast stroke leaves one even ribbon
+  - name: splat-falloff
+    type: enum
+    default: cubic-in
+    options: [linear, cubic-in, smoothstep]
+    effect: the hardness of the stroke's edge as it thins toward its own trail
+  - name: buffer-channels
+    type: enum
+    default: pressure-plus-velocity
+    options: [pressure-plus-velocity, single-float]
+    effect: the reveal face wants two fields; the particle face runs on one and is cheaper
+  - name: curl-strength
+    type: number
+    default: 0.4
+    range: [0, 2]
+    effect: swirl added after advection, so the wake keeps turning after the pointer leaves
+  - name: particle-count
+    type: number
+    default: 1200
+    range: [100, 20000]
+    effect: how much ambient material the wake can push (wake-output particle-velocity)
+  - name: particle-size
+    type: number
+    default: 2
+    range: [0.5, 8]
+    unit: px
+    effect: the specks should stay under conscious notice; they are weather, not dots
+  - name: particle-opacity
+    type: number
+    default: 0.18
+    range: [0, 1]
+    effect: ambient dust is visible mostly against the ground colour and the fog
+  - name: idle-current
+    type: number
+    default: 0.15
+    range: [0, 1]
+    effect: how much the field moves with no pointer at all, which is what tells a phone
+      visitor the air is alive
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: postprocessing, licence: MIT, use: install}
@@ -134,6 +203,21 @@ fallbacks:
   reduced_motion: show the subject at a fixed, authored reveal (one painted region kept in the buffer, or always-on at low opacity) and never run the per-frame sim; the hero becomes a still duotone composition
   touch: touchmove splats at the finger, with a larger cursor-size and a lower sim resolution, and the hero starts from idle-motion so a phone visitor sees the subject without drawing
   no_webgl: the classic goo trick - paint blurred blobs on a 2d canvas (or move divs under a container carrying a blur-then-contrast CSS filter) as the mask, and paste the subject image through it with mix-blend-mode; the wake is smeared by hand with alpha decay instead of advection
-seen_in: [landonorris]
-related: [cursor-image-trail, scroll-visibility-render-gate, topographic-contour-field, dom-hover-uniform-bridge, scroll-scrub-model-morph]
+seen_in: [landonorris, igloo]
+related: [cursor-image-trail, pointer-proximity-surface-glow, scene-timeline-scroll-rig, scroll-visibility-render-gate, topographic-contour-field, dom-hover-uniform-bridge, scroll-scrub-model-morph]
+notes: >-
+  The landonorris form is a reveal: two ping-ponged targets (pressure and velocity),
+  a separately rendered subject, and a composite that mixes base and subject by the
+  wake's red channel. The igloo study used the same rig for the other face - a
+  single float buffer ping-ponged as tBuffer, advected with a tiled cubes/advect.png
+  noise plus damping and FLUID_SPLAT/FLUID_ADVECTION/CURL defines, splatted along
+  the pointer segment with a cubicIn falloff over a line distance - and there is no
+  reveal mask in that build: the faint drifting specks visible in the 1_load and
+  2_mouse probe frames are the plausible output, and the entry itself marks the
+  technique as seen in the bundle only, so treat the particles as a guess. The
+  wake-output, advection-noise, splat-shape, splat-falloff, buffer-channels,
+  curl-strength and the three particle knobs were added when igloo was split into
+  parts and are not exercised by the existing demo.
+seen_in: [landonorris, igloo]
+related: [cursor-image-trail, pointer-proximity-surface-glow, scene-timeline-scroll-rig, scroll-visibility-render-gate, topographic-contour-field, dom-hover-uniform-bridge, scroll-scrub-model-morph]
 status: described

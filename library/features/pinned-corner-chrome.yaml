@@ -65,6 +65,31 @@ how: |
   update the marker too, or the fixture lies about where the visitor is. On a
   phone keep it pinned and shrink it, or move it to a top strip; dropping it
   costs a reader their place in a very long document.
+  A page with no html text at all takes a fourth shape. Nothing is pinned in
+  CSS: the corner blocks are drawn by the scene's own text layer, held in
+  screen space rather than parented to the camera, so they keep their pixel
+  size while the camera dollies and they arrive with the type (see
+  msdf-scene-type). Four corners carry, and none of them is a menu. Top-left:
+  a wordmark over two or three small legal lines - a copyright line naming a
+  year, a company line, an all-rights-reserved line. Top-right: one right-
+  aligned statement block of five to eight short rows, each row starting at a
+  different width so the rag falls on the window edge, headed by the same
+  run-of-glyphs section marker the interior panels use. Bottom-left: a two-
+  line instruction ("scroll down to discover" in shape) above an audio
+  control - a small glyph plus its own state word - and the instruction's
+  arrows belong to the scroll rig, which is what lets them come and go per
+  exhibit while the words stay. Bottom-right is left empty on purpose: the
+  subject needs air. The chrome never un-pins, because there is no document
+  to un-pin it from. Two consequences worth designing for. The blocks sit
+  inside the render, so the post chain acts on them too - a depth-of-field
+  pass may legitimately leave a corner block soft, which the studied frames
+  show happening to copy behind the subject - so the blocks' ink must be
+  set a step above the fog colour or they vanish into the haze. And they
+  have no DOM hit areas: anything clickable drawn there needs a real
+  element in the mirror layer, with a focus ring, while the drawn version
+  is `aria-hidden`. On a phone the block count drops rather than the size:
+  fold the statement rows, keep only the first legal line, keep the audio
+  control.
 knobs:
   - name: blocks
     type: string
@@ -381,12 +406,84 @@ knobs:
     range: [8, 80]
     unit: px
     effect: distance of the panel from its side edge
+  - name: drawn-in-scene
+    type: bool
+    default: false
+    effect: the blocks are glyphs from the scene text layer instead of html overlays; needs
+      msdf-scene-type, and the whole fixture then inherits fog, bloom and focus
+  - name: legal-lines
+    type: number
+    default: 0
+    range: [0, 4]
+    effect: small lines under the wordmark - a copyright line with a year, a company line,
+      an all-rights-reserved line; the single-scene shape uses three
+  - name: statement-block
+    type: bool
+    default: false
+    effect: a short right-aligned mission or statement block in its own corner, headed by the
+      same run-of-slash section marker the interior panels use
+  - name: statement-lines
+    type: number
+    default: 7
+    range: [3, 12]
+    effect: rows in that block, each starting at a different width so the rag falls on the
+      window edge rather than the page axis
+  - name: statement-alignment
+    type: enum
+    default: start
+    options: [start, end, center]
+    effect: end-aligned is what makes a top-right block read as one fixture with the edge
+  - name: instruction-lines
+    type: number
+    default: 0
+    range: [0, 4]
+    effect: the bottom-left hint telling the visitor what the wheel or drag does; its arrows
+      belong to the scroll rig, so they can come and go per exhibit while the words stay
+  - name: audio-control
+    type: bool
+    default: false
+    effect: a small glyph plus its own state word, wired to muted-ambient-scroll-audio
+  - name: corner-roles
+    type: string
+    default: wordmark top-left, controls top-right, nothing bottom-left, nothing bottom-right
+    effect: which corner carries what; the single-scene page puts identity top-left, statement
+      top-right, instruction and switch bottom-left, and leaves bottom-right clear for the subject
+  - name: never-unpin
+    type: bool
+    default: false
+    effect: on a page with no document there is nothing to release from, so the chrome holds to the end
+  - name: scene-hit-mirrors
+    type: bool
+    default: true
+    effect: with drawn-in-scene, real buttons and links live in the hidden mirror layer with focus
+      rings, and the drawn glyphs are aria-hidden
+  - name: ink-above-fog
+    type: bool
+    default: true
+    effect: with drawn-in-scene, the blocks' colour is set a step above the fog or the haze eats
+      the chrome; this knob keeps them legible instead of letting them fade
+  - name: phone-blocks-dropped
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: how many corner blocks fold under the phone breakpoint (fold statement rows, drop
+      the second legal line, keep the audio control)
 cost: light
 needs: []
 fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
-  no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
-seen_in: [landonorris, newmix, heatbureau, thibaut]
-related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear]
+  no_webgl: unaffected while the chrome is DOM; with drawn-in-scene the blocks must be rebuilt as html
+    text in the page's small uppercase register, at the same corners, or the fixture disappears with the scene
+seen_in: [landonorris, newmix, heatbureau, thibaut, igloo]
+related: [msdf-scene-type, muted-ambient-scroll-audio, scene-timeline-scroll-rig, section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear]
+notes: >-
+  The igloo study is the drawn-in-scene shape, seen in three of the probe frames: a wordmark over
+  three legal lines top-left (a copyright year, the company, an all-rights-reserved line), a
+  right-aligned seven-row statement block with a run-of-slash header top-right, and a bottom-left
+  pair of hint lines above a speaker glyph with its own state word; bottom-right stays empty, and
+  the blocks survive every frame of the tour, so there is no unpin point. Nothing there is html -
+  the site's whole text layer is scene-drawn, which is why scene-hit-mirrors and ink-above-fog
+  exist. The corner-roles and phone-blocks-dropped knobs are our naming of what we saw; the
+  statement row count is the frame's count for one block only, not a rule.
 status: described

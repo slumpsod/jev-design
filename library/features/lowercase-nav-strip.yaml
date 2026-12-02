@@ -79,7 +79,13 @@ knobs:
     type: enum
     options: [full-screen-panel, dropdown, none]
     default: full-screen-panel
-    effect: how the menu opens; panel alpha 0.86 of the page colour with a blur
+    effect: how the menu opens; panel alpha 0.86 of the page colour with a blur. "none" drops the button entirely,
+      which is what a composition with no menu (a drawn-prop page, a one-page portfolio) needs
+  - name: search-icon
+    type: enum
+    options: [magnifier, none]
+    default: magnifier
+    effect: the search button at the right of the row; "none" drops it, so the row can be a pair of links only
   - name: hide-links-under
     type: number
     default: 1100

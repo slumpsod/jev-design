@@ -36,6 +36,19 @@ how: |
   current can park their loops. Deep-link each chapter (a hash or a query per chapter)
   and set keyboard paths - arrow keys and PageDown mapped to the same step function as
   the chevron - because a box with a hidden scrollbar is otherwise unreachable.
+  The same idea has a scene-side form, seen on the igloo study, where this feature's
+  DOM machinery is not used at all. There is no box and no chevron: each exhibit of a
+  single-scene tour gives its own detail panel an inner virtual scroll - the panel
+  knows its own maximum travel and a margin, and the part of the tour's progress spent
+  inside the panel slides the panel's content along its own axis - so long copy
+  scrolls inside one 3D plane while the camera holds still, and the chapter step is
+  the camera moving to the next exhibit rather than a clip-path handoff. What carries
+  over is the discipline, not the code: one eased number drives everything, the
+  travel is bounded and has dead zones at both ends so content never jams against a
+  frame, and deep links jump to a chapter without playing the trip. If a design needs
+  that scene-side version, build it as scene-timeline-scroll-rig with
+  inner-panel-scroll on; this file stays the DOM answer, and the two share only
+  the progress number.
 knobs:
   - name: chapter-count
     type: number
@@ -169,6 +182,6 @@ fallbacks:
   reduced_motion: keep the chapter structure and the step controls, swap chapters instantly (or with a 120ms opacity change); a hidden-scrollbar box still needs its keyboard and chevron routes
   touch: a vertical drag plus the chevron button carry the page; the wheel emitter is replaced by touch deltas, and hit areas widen to 56px
   no_webgl: unchanged - this is DOM layout and one clip-path; the hero under the wipe becomes a still image or a text panel
-seen_in: [newmix]
-related: [smooth-scroll-lerp, clip-path-wipe-reveal, shared-progress-colour-sync, scroll-visibility-render-gate, pinned-corner-chrome, low-power-capability-gate]
+seen_in: [newmix, igloo]
+related: [scene-timeline-scroll-rig, smooth-scroll-lerp, clip-path-wipe-reveal, shared-progress-colour-sync, scroll-visibility-render-gate, pinned-corner-chrome, low-power-capability-gate]
 status: described

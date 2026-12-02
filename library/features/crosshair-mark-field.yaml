@@ -28,6 +28,18 @@ how: |
   the page: it inherits the cell's ink (paper strokes on an ink ground), scales with
   the cell when the grid reflows, and drops out on phones the same way the page field
   does. Same draw either way - only the anchor and the size differ.
+  A third placement is a lattice rather than a scatter: the marks on a fixed spacing
+  covering the whole ground, regular enough to read as a sheet of graph paper and faded
+  out toward the window edges so the composition keeps its air. Seen in one igloo
+  scroll frame as an even field of tiny plus marks behind the exhibit, dimmer at the
+  corners. Note what is and is not known about it: the marks are clearly there in the
+  frame, but the site entry never lists a mark field, so whether they are a page layer
+  or painted inside the scene - and whether they move with the camera - is a guess.
+  Treat the lattice as the safe option it always is: fixed spacing, one ink at partial
+  alpha, `pointer-events: none`, below the subject, and dropped under the phone
+  breakpoint like the rest of the furniture. Two extra knobs carry it - the spacing
+  (which is what makes it a lattice instead of a scatter) and an edge fade, since a
+  lattice with hard edges reads as a texture and one that dissolves reads as ground.
 knobs:
   - name: field-colour
     type: color
@@ -58,7 +70,7 @@ knobs:
     effect: hairline weight, held at 1 px even on high-dpi screens
   - name: placement
     type: enum
-    options: [hand-placed, edge-grid, seeded-random, cell-corners]
+    options: [hand-placed, edge-grid, seeded-random, cell-corners, lattice]
     default: hand-placed
     effect: hand placement is what makes the marks sit in the empty space instead of on top of the hero;
       cell-corners anchors one mark to a layout cell's corner (the wixtransparent plate of
@@ -119,6 +131,18 @@ knobs:
     default: both
     effect: our addition; which corners of the cell carry a mark - the studied gradient card
       carries its top pair, and a tile grid usually wants one
+  - name: lattice-spacing
+    type: number
+    default: 72
+    range: [24, 240]
+    unit: px
+    effect: the fixed step of the lattice placement; regular spacing is what makes it read as
+      ground rather than as scatter
+  - name: lattice-edge-fade
+    type: number
+    default: 0.35
+    range: [0, 0.8]
+    effect: how far in from each window edge the lattice dissolves; 0 leaves hard cut edges
   - name: invert-with-ground
     type: bool
     default: true
@@ -170,7 +194,13 @@ notes:
     knobs were added when wixtransparent was split into parts, after this feature's demo was
     verified; the demo does not exercise them yet, so status stays at demo and they should be
     re-checked with check_demo.py before the feature is called verified again."
+  - "the lattice placement plus the lattice-spacing and lattice-edge-fade knobs were added when
+    igloo was split into parts, and the demo does not exercise them. The lattice itself is a
+    hedge: an evenly spaced field of tiny marks is visible behind the exhibit in the 4_scroll
+    probe frame and fades toward the window edges, but the site entry lists no mark field, so
+    whether it is a DOM layer or drawn inside the scene - and whether it parallaxes with the
+    camera - is unverified."
 
-seen_in: [laxspace, wixtransparent]
+seen_in: [laxspace, wixtransparent, igloo]
 related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip]
 status: demo

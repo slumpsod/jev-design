@@ -1,0 +1,215 @@
+id: single-canvas-exhibit-corridor
+name: Single-canvas exhibit corridor
+kind: portfolio
+based_on: [igloo]
+licence_note: our own composition after studying igloo (study only - none of its code, copy, images,
+  fonts, 3d assets or brand marks are used here)
+summary: >-
+  One WebGL scene, one flat cold-grey ground and a camera you move by scrolling
+  without ever scrolling a document: an assembled object at the entrance, a corridor
+  of exhibits you dolly through, each carrying its own spec-sheet callouts and an
+  interior panel you can open, closing on one wordless object. All type is tiny
+  uppercase monospace drawn in the scene, pinned to geometry or nailed to the
+  corners, so the page reads as an instrumented archive rather than a portfolio
+  of pictures. Suits a company or studio that wants to present two to five
+  partner projects as objects on a bench - and it suits them only if the type
+  contrast is fixed, which this template calls out as its one hard requirement.
+page: one-screen
+# one screen tall in html terms: body stays at a fixed height with overflow hidden,
+# no document scroll exists. The tour is virtual (see motion.scroll); "one-screen"
+# here describes the document, not the visitor's experience, which is a long drive.
+structure:
+  - section: canvas-shell
+    layout: >-
+      one canvas at 100vw by 100dvh, the only element in the document; html keeps a fixed
+      body height (the studied page measured 900 px) with overflow hidden so there is no
+      scrollbar, no in-page anchors and no ScrollTrigger to hook into; the canvas carries
+      touch-action none and user-select none and is where every pointer and wheel listener
+      lives
+    content: >-
+      nothing but the scene; the page's first visible state is subject-without-labels,
+      since type arrives after the glyph atlas does, which the source showed as HUD panels
+      fading in over the first second - plan the copy's contrast for that half-lit state
+    slots: {loader: msdf-scene-type, system: bloom-dof-post-chain}
+  - section: corner-chrome
+    layout: >-
+      four corner blocks drawn by the scene text layer in screen space, so they keep
+      their size while the camera dollies; one shared inset on all four sides
+      (clamp(16px, 3vw, 40px)); top-left identity over two or three legal lines, top-right
+      one right-aligned statement block, bottom-left an instruction line above an audio
+      switch, bottom-right deliberately empty; nothing un-pins, because there is no document
+    content: >-
+      a wordmark, a copyright line naming a year plus a company line plus an
+      all-rights-reserved line, a five to eight row statement of what the company does
+      headed by a run-of-slash section marker, one two-line instruction naming what the
+      wheel does, and one audio control whose label states its own state
+    slots: {nav: pinned-corner-chrome, media: muted-ambient-scroll-audio}
+  - section: entrance-exhibit
+    layout: >-
+      the subject centred, resting on a low ground dune with its horizon dissolving into
+      exponential fog matched to the page ground; roughly 45 to 65 percent of the window
+      height, with a clear band kept through the middle of the frame so no chrome crosses
+      it; callout overlay lives above the subject at a fixed render order
+    content: >-
+      one assembled object made of chunky blocks with light leaking from the seams,
+      its five to seven leader-line readouts computed from the geometry, and the
+      identity block for that exhibit (a code line, one or two name lines, a hairline
+      rule) tied to it by one leader line
+    slots: {hero-visual: ice-transmission-material, background: crosshair-mark-field,
+      cursor: pointer-proximity-surface-glow, section-reveal: geometry-readout-callouts}
+  - section: exhibit-corridor
+    layout: >-
+      the camera walks a waypoint list rather than the page scrolling: two to four
+      exhibits, each owning a band of one normalised progress number with its own
+      poses, autocentre bounds and inner-panel scroll; between bands the camera hands
+      off and the previous pose holds; one exhibit is centred in the frame at a time,
+      and the chrome never moves
+    content: >-
+      one transmissive shell per exhibit with an unreadable shape inside it, the
+      exhibit's own computed readouts and identity block, a short invitation with
+      its own hairline rule and date-like stamp saying the thing can be opened, and
+      a hash per exhibit so a link can land inside one without playing the tour
+    slots: {scroll: scene-timeline-scroll-rig, card: object-card-modal}
+  - section: exhibit-panel
+    layout: >-
+      the panel is the inside face of the shell, brought to face the camera by the
+      tour; it is one column of copy at 11 to 13 px in the body tone inside the
+      panel's own frame, with its own bounded vertical travel so long copy scrolls
+      inside the plane while the camera holds still
+    content: >-
+      a marked summary group, a marked group of outbound links, one destination row,
+      and a close route that is the tour itself (scrub out of the band to close)
+      plus a real Escape handler on the mirrored link layer
+    slots: {card: object-card-modal, headline: msdf-scene-type}
+  - section: closing-exhibit
+    layout: >-
+      one object filling most of the frame, no callouts, no identity block, chrome
+      unchanged; the outer rim and the background sit outside the focus range so the
+      centre carries all the sharpness
+    content: >-
+      a stone or concrete variant of the same block geometry - the tour ends on a
+      material change rather than on a summary, which is what makes the whole page
+      read as one process instead of a list
+    slots: {hero-visual: ice-transmission-material}
+  - section: legal-foot
+    layout: >-
+      there is no footer section in html; the chrome's top-left legal lines and its
+      bottom-left instruction and switch are the page's end, present in the last frame
+      as they were in the first
+    content: three legal lines, the audio state, and one copyright year
+    slots: {footer: pinned-corner-chrome}
+system:
+  - msdf-scene-type        # every word is drawn in the scene, so this is a page-wide system, not one element
+  - bloom-dof-post-chain   # the per-scene bloom and focus numbers are the tour's lighting moods
+  - scene-timeline-scroll-rig  # one progress number consumed by camera, callouts, displacement and audio
+  - low-power-capability-gate  # our addition, not seen on the source: one scene at 101 requests and ~1.4 MiB of JS needs it
+unfilled-slots:
+  gallery: the exhibits are objects on a bench, not a grid; nothing in the library fits that
+    honestly - if a design needs a gallery, it should add a real html index section rather than
+    pretend the scene is one
+  hover: there is no html element to hover; the pointer's answer is pointer-proximity-surface-glow
+    in the cursor slot, which is already filled
+  page-transition: none - the whole site is one page; exhibits are addressed by hash, which is a
+    knob on the scroll rig rather than a transition
+type:
+  display:
+    style: >-
+      there is no display face: the loudest thing on the page is a wordmark of about 30
+      to 44 px, and every other word is small monospace. If the design wants a headline,
+      keep it in the same mono and let size and tracking do the work - a second face
+      breaks the instrument register the whole page depends on
+    size: "wordmark clamp(28px, 3.6vw, 44px); exhibit titles 12 to 14px; statement block 11 to 13px"
+    free_fonts: ["JetBrains Mono (Google Fonts)", "Space Mono (Google Fonts)", "Roboto Mono (Google Fonts)", "PT Mono (Google Fonts)", "Source Code Pro (Google Fonts)", "Inconsolata (Google Fonts)"]
+  body:
+    style: >-
+      the same monospace, one step dimmer than the labels, set as ragged blocks of two
+      to four words per line so copy inside a 3D panel reads as typeset rather than as
+      wrapped; only add a proportional body face if the design's copy is long enough to
+      need it, and then keep the mono for every label and number
+    size: "panel and manifesto copy 11 to 13px, line-height 1.45, one block never wider than 26ch"
+    free_fonts: ["JetBrains Mono (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Source Sans 3 (Google Fonts)", "Space Grotesk (Google Fonts)"]
+  details: >-
+    everything uppercase except none of the numbers; 10 to 14px throughout, tracking
+    0.02 to 0.06em on the uppercase blocks and 0 on the digits; digits set tabular so
+    a readout that changes does not reflow; a hairline rule under every heading block
+    and under every invitation; section markers are a run of two to six slash glyphs
+    before a word, and the same idiom belongs in the chrome and in the panels; leader
+    lines are 1px at any pixel ratio, and crosshair marks are 10 to 14px
+palette:
+  bg: "#A0A5B1"          # the page ground and the fog colour at once; the scene dissolves into it
+  ink: "#FFFFFF"         # wordmark, labels, leader lines, readouts
+  panel-ink: "#A1AAB7"   # body copy inside exhibit panels, one step under the labels
+  title-ink: "#67707E"   # exhibit titles and secondary chrome
+  dark-ink: "#3C3C54"    # the only dark ink; on this ground it is the accessible choice
+  accent: none            # deliberately no accent; if one is needed, use it for state only (the current exhibit) and never for decoration
+  contrast-note: >-
+    measured (WCAG contrast, sRGB gamma 2.2): #FFFFFF on #A0A5B1 is 2.42 to 1, #A1AAB7
+    on #A0A5B1 is 1.05 to 1 and #67707E on #A0A5B1 is 2.05 to 1 - all under 4.5, so at
+    the 10 to 14px sizes this page uses they fail WCAG; #3C3C54 on #A0A5B1 is 4.57 to 1
+    (the only pairing in the source palette that clears 4.5), and #FFFFFF on #3C3C54 is
+    11.08 to 1. Rebuild the roles with those two pairings (or darken the ground) before
+    shipping; the studied page's own register is beautiful and unreadable, and that is
+    not a look to copy.
+grid: >-
+  no html grid - the document is one canvas. What is measured instead: one shared
+  chrome inset clamp(16px, 3vw, 40px) on all four sides; reserved corner bands of
+  roughly 20vw (identity, top-left), 26vw (statement, top-right) and 18vw (instruction
+  and switch, bottom-left); a clear horizontal band of about 30vw through the frame's
+  middle that no callout or chrome may cross; callout leader lines kept outside a
+  12vw box around the subject's centre so readouts never stack on the object
+motion:
+  scroll: scene-timeline-scroll-rig
+  easing: >-
+    one chase factor on the tour value - about 0.1 per frame, a hand-written frame-rate
+    proof lerp - and nothing else racing it; handoffs and label fades on power2.out
+    and power1.inOut curves (the eases the source's own tween library shipped),
+    readouts assembling over about 0.9s per label, gain changes on the audio at
+    about 0.35s; no springs anywhere, since a spring on the tour reads as a thrown camera
+  page-transition: none
+  deep-links: one readable hash per exhibit, arriving with progress set and no tween
+knobs:
+  - {name: exhibit-count, range: [1, 5], effect: how many shells the corridor holds; the entrance and closing objects are separate}
+  - {name: subject-kind, options: [assembled-blocks, faceted-shell, ring-and-emblem], effect: which object family the exhibits use; all three were seen in the source's frames}
+  - {name: material-story, options: [single-skin, ice-then-stone, weathered-through], effect: whether the tour ends on a material change; ice-then-stone is the studied arc}
+  - {name: tour-length, range: [400, 2400], unit: wheel-px-per-exhibit, effect: how much effort each exhibit costs to reach - the quiet setting is about 900}
+  - {name: callout-density, options: [none, sparse, studied], effect: how many computed readouts and leader lines are up at once; sparse keeps the frame readable}
+  - {name: callouts-on-closing, options: [off, on], effect: the studied page drops the whole overlay on its last object; on makes the ending an exhibit instead of a monument}
+  - {name: chrome-shape, options: [four-corners, identity-only, none], effect: how much furniture is pinned; four-corners is the studied page}
+  - {name: type-register, options: [studied-small, legible], effect: legible raises the same mono to 13 to 16px and moves the dark-ink roles, which is the accessibility fix}
+  - {name: wake, options: [off, particle-wake, fluid-reveal], effect: whether the pointer's stroke also stirs the air (pointer-fluid-wake-reveal on its particle face)}
+  - {name: audio, options: [off-by-default, none], effect: the ambient bed with its visible state switch, or a silent page}
+  - {name: dof-strength, options: [off, gentle, studied], effect: how far the far copy and the closing rim sit out of focus}
+  - {name: tour-reverse, options: [scrub, step], effect: whether the visitor can scrub backwards through the corridor or only step exhibit to exhibit}
+  - {name: section-order, effect: exhibits may reorder; chrome stays pinned and the closing object stays last}
+  - {name: density, options: [airy, normal, dense], effect: chrome inset, callout count, clear-band width and the width of panel copy}
+responsive: >-
+  the canvas is 100dvh at every size, so the tour is the same on a phone and the
+  problem is the type and the wheel. Under about 700px: chrome drops to identity,
+  one instruction line and the audio switch (statement block folds, second legal line
+  drops), callout density goes to sparse and the smallest readouts stop being
+  stamped, the tour's wheel listener becomes a one-finger vertical drag with its
+  own sensitivity, and the invitation to open an exhibit grows a real hit area.
+  Type moves up one step to the legible register rather than scaling down, and
+  internal resolution falls with an adaptive device-pixel-ratio so AA - not the
+  pixel count - holds the hairlines; below that the transmission pass drops to its
+  cheap skin and the post chain sheds bloom, then depth-of-field, then AA.
+status: described
+notes: >-
+  Written from the igloo study entry and its five probe frames; no code, copy, fonts or
+  assets were copied. What is directly evidenced: one WebGL canvas with an empty
+  text-less DOM (the probe read zero characters and 900 px height with no headings),
+  the grey ground #A0A5B1 with matching fog, the four pinned corner blocks and their
+  exact contents (wordmark with three legal lines, seven-row statement block, two
+  instruction lines over a speaker glyph and its state word), geometry-computed readouts
+  with leader lines and crosshairs (31/27/29/27/21 at load, 42/14 after the pointer
+  moved, TEMP 33.37 with a second signed value, D 01.02.2026 above a click-to-explore
+  invitation), three different objects across the tour with a material change at the
+  end, out-of-focus copy behind the subject, and two exhibits held in the bundle
+  config as addressable hashes. What is inferred: the waypoint values beyond the two
+  the entry names (.495 and the .2-to-.76 band), the panel's internal layout (read
+  from config strings, never seen rendered), the ambient mix's ramp values, and the
+  lattice of marks behind the exhibit in one frame - that field is visible but the
+  entry does not list it, so its mechanism is a guess. The pointer glow is marked
+  a guess by the entry itself; the probe frames do show one block brighter near the
+  cursor, which is why nearest-piece-highlight is a separate knob. Everything about
+  capability gating, the cheap-skin branch and the contrast fixes is ours.
