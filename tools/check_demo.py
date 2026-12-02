@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "library"
 OUT = ROOT / "workspace/demos"
 PORT = 8770
-GPU_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+GPU_ARGS = ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist",
             "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"]
 
 
