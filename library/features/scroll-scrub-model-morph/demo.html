@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scroll-scrub-model-morph - demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  /* "Hall of Casts": a sculpture gallery's scroll catalogue. Each hall is one scroll block; the cut that crosses
+     the object is driven by the scrollbar, and it scrubs back on the way up. */
+  :root {
+    --stone: #e9e4da; --stone-2: #ddd6c9; --ink: #1d1b17; --dim: rgba(29,27,23,.58); --line: rgba(29,27,23,.16);
+    --rust: #a5492c;
+    --u: clamp(8px, 1.05vw, 18px);
+  }
+  html, body { min-height: 100%; }
+  body { margin: 0; background: var(--stone); color: var(--ink); font: 400 15px/1.55 Inter, system-ui, sans-serif;
+         -webkit-font-smoothing: antialiased; }
+  .mono { font: 500 11px/1.3 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .dim { color: var(--dim); }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 0 calc(var(--u) * 3); }
+  a { color: inherit; text-decoration: none; }
+
+  header { position: fixed; inset: 0 0 auto; z-index: 20; mix-blend-mode: difference; color: #e9e4da; }
+  header .wrap { display: flex; justify-content: space-between; align-items: center; padding-block: calc(var(--u) * 1.4); }
+  .brand { font: 500 20px/1 Fraunces, Georgia, serif; letter-spacing: -.02em; }
+  header nav { display: flex; gap: calc(var(--u) * 2); }
+
+  .intro { min-height: 92vh; display: grid; align-content: end; padding-bottom: calc(var(--u) * 5); }
+  h1 { margin: 0; font: 300 clamp(56px, 10vw, 188px)/.86 Fraunces, Georgia, serif; letter-spacing: -.045em; }
+  h1 em { font-style: italic; color: var(--rust); }
+  .intro .row { display: flex; justify-content: space-between; gap: 24px; margin-top: calc(var(--u) * 2.4);
+                border-top: 1px solid var(--line); padding-top: 12px; }
+  .intro p { max-width: 38ch; margin: 0; color: var(--dim); }
+
+  /* a hall: a caption column beside the scene block; the block is what scroll measures */
+  .hall { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: calc(var(--u) * 3);
+          border-top: 1px solid var(--line); }
+  .hall .cap { height: 100vh; box-sizing: border-box; display: grid; align-content: space-between;
+               padding: calc(var(--u) * 7) 0 calc(var(--u) * 3); }
+  .hall h2 { margin: 10px 0 0; font: 300 clamp(36px, 4.2vw, 72px)/.95 Fraunces, Georgia, serif; letter-spacing: -.035em; }
+  .hall h2 em { font-style: italic; }
+  .hall .body { max-width: 34ch; color: var(--dim); margin: 18px 0 0; }
+  .meter { display: grid; gap: 10px; }
+  .meter .bar { height: 1px; background: var(--line); position: relative; }
+  .meter .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--rust); height: 2px; top: -.5px; }
+  .meter .row { display: flex; justify-content: space-between; }
+  .scene { position: relative; height: 100vh; overflow: hidden;
+           background: radial-gradient(60% 50% at 50% 45%, #f3efe7 0%, var(--stone) 62%, var(--stone-2) 100%); }
+  .scene .plinth { position: absolute; left: 50%; bottom: 12%; width: 34%; height: 1px; transform: translateX(-50%);
+                   background: var(--line); z-index: 1; }
+  .scene .label { position: absolute; z-index: 2; left: 18px; top: 18px; }
+  .scene .label-r { left: auto; right: 18px; }
+  .hall.dark { background: #16150f; color: var(--stone); --dim: rgba(233,228,218,.58); --line: rgba(233,228,218,.16); }
+  .hall.dark .scene { background: radial-gradient(60% 50% at 50% 45%, #2a2820 0%, #16150f 70%); }
+
+  footer { padding: calc(var(--u) * 6) 0 calc(var(--u) * 3); }
+  footer .big { font: 300 clamp(40px, 6vw, 110px)/.9 Fraunces, Georgia, serif; letter-spacing: -.04em; }
+  footer .row { display: flex; justify-content: space-between; margin-top: calc(var(--u) * 3); }
+
+  @media (max-width: 860px) {
+    header nav { display: none; }
+    .wrap { padding: 0 18px; }
+    .hall { grid-template-columns: 1fr; gap: 0; }
+    .hall .cap { position: relative; height: auto; padding: 56px 18px 24px; }
+    .scene { height: 78vh; }
+    .intro .row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="#">Hall of Casts</a>
+  <nav class="mono"><a href="#h1">I. Plaster</a><a href="#h2">II. Visor</a><a href="#">Visit</a></nav></div></header>
+
+<section class="wrap intro">
+  <p class="mono dim">Collection catalogue · two halls</p>
+  <h1>Every cast<br>is <em>another</em> cast<br>underneath.</h1>
+  <div class="row"><p>Scroll slowly. A cut crosses each object as you go, and what it leaves behind is the next piece in the hall. Scroll back and it closes again.</p>
+    <span class="mono dim">Scroll ↓</span></div>
+</section>
+
+<section class="hall" id="h1">
+  <div class="wrap cap">
+    <div><p class="mono dim">Hall I · Plaster room</p>
+      <h2>A head,<br>then a <em>horse</em>.</h2>
+      <p class="body">Two scanned statues share one plinth. The line that crosses them is the scroll position: above it the bust, below it the horse it becomes. Half way, the room is centred.</p></div>
+    <div class="meter"><div class="row mono"><span>Cut</span><span id="m1">0%</span></div><div class="bar"><i id="b1"></i></div>
+      <div class="row mono dim"><span>Marble bust</span><span>Horse statue</span></div></div>
+  </div>
+  <div class="scene" data-gl-scene="hall-1">    <span class="label mono dim">Obj. 014 / 022</span><span class="label label-r mono dim">CC0 scans</span></div>
+</section>
+
+<section class="hall dark" id="h2">
+  <div class="wrap cap">
+    <div><p class="mono">Hall II · Machine room</p>
+      <h2>A visor,<br><em>drawn</em> in.</h2>
+      <p class="body">One object, revealed along a curved line that rises with the scroll and turns with the piece.</p></div>
+    <div class="meter"><div class="row mono"><span>Reveal</span><span id="m2">0%</span></div><div class="bar"><i id="b2"></i></div></div>
+  </div>
+  <div class="scene" data-gl-scene="hall-2"><span class="label mono dim">Obj. 031</span></div>
+</section>
+
+<footer class="wrap"><div class="big">Open daily.<br><span class="dim">Halls close at six.</span></div>
+  <div class="row mono dim"><span>Hall of Casts</span><span>Models: Poly Haven, Khronos (CC0)</span></div></footer>
+
+<script type="module">
+import { knobs, ready, asset, MODELS, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+
+// [a, b]: the cut turns b into a, so a pair is listed as "from > to" and passed to the feature as [to, from]
+const PAIRS = { "bust > horse": [MODELS.horse, MODELS.bust], "horse > cat": [MODELS.cat, MODELS.horse],
+  "camera > helmet": [MODELS.helmet, MODELS.camera], "bust": [MODELS.bust] };
+const LIVE = new Set(["exposure", "env-intensity", "key-light", "fixed-angle", "autorotate-speed", "reveal-min", "reveal-max", "progress-map"]);
+let m1 = null, m2 = null;
+
+// the panel drives Hall I; Hall II is the same feature at fixed settings (curved cut, one model)
+const k = knobs("Scroll-scrub model morph · Hall I", {
+  "model-file": { value: "bust > horse", options: Object.keys(PAIRS) },
+  "model-source": { value: "separate-glbs", options: ["separate-glbs", "one-glb-named-parts"] },
+  "progress-map": { value: "linear", options: ["linear", "eased-out", "ping-pong"] },
+  "reveal-edge": { value: "planar-cut", options: ["planar-cut", "curved-cut", "radial-wipe", "mask-texture"] },
+  "mask-image": { value: "" },
+  "reveal-min": { value: 0, min: 0, max: 1, step: 0.01, unit: "fraction" },
+  "reveal-max": { value: 1, min: 0, max: 1, step: 0.01, unit: "fraction" },
+  "morph-duration": { value: 2, min: 0.2, max: 6, step: 0.1, unit: "s" },
+  "morph-easing": { value: "power2.inOut", options: ["power2.inOut", "power1.out", "expo.out", "linear"] },
+  "autorotate-speed": { value: 0.2, min: 0, max: 2, step: 0.01, unit: "rad/s" },
+  "fixed-angle": { value: 0, min: -90, max: 90, step: 1, unit: "deg" },
+  "clone-own-uniforms": { value: true },
+  "scale-override": { value: "" },
+  "scrub-back": { value: true },
+  "poster-frame": { value: "none", options: ["none", "still-image", "flat-silhouette"] },
+  environment: { value: "studio-hdri", options: ["studio-hdri", "matcap", "flat-light"] },
+  exposure: { value: 1.25, min: 0.3, max: 3, step: 0.01, unit: "stops" },
+  "env-intensity": { value: 1.6, min: 0, max: 4, step: 0.01, unit: "factor" },
+  "key-light": { value: 1, min: 0, max: 2, step: 0.01, unit: "factor" },
+}, async (values, changed) => {
+  if (!m1) return;
+  if (LIVE.has(changed)) { m1.update({ [changed]: values[changed] }); return; }
+  await build1(values);
+});
+
+const toKnobs = (v) => ({ ...v,
+  "model-file": (PAIRS[v["model-file"]] || PAIRS["bust > horse"]).map(asset),
+  "mask-image": v["mask-image"] || null, "scale-override": v["scale-override"] || null });
+const hall1 = document.querySelector('[data-gl-scene="hall-1"]');
+async function build1(v) {
+  if (m1) m1.destroy();
+  m1 = await mount(hall1, toKnobs(v));
+  window.ScrollTrigger?.refresh?.();
+}
+await build1(k.values);
+m2 = await mount(document.querySelector('[data-gl-scene="hall-2"]'), {
+  "model-file": asset(MODELS.helmet), "reveal-edge": "curved-cut", "progress-map": "eased-out",
+  "autorotate-speed": 0.35, exposure: 1.35, "fixed-angle": -8,
+});
+
+// the meters read the cut straight from each scene's uniform
+const meters = [["m1", "b1", () => m1], ["m2", "b2", () => m2]].map(([t, b, g]) => [document.getElementById(t), document.getElementById(b), g]);
+const tick = () => {
+  for (const [t, b, g] of meters) {
+    const v = g()?.uniforms?.uReveal?.value ?? 0, pct = Math.round(Math.max(0, Math.min(1, v)) * 100);
+    t.textContent = pct + "%"; b.style.width = pct + "%";
+  }
+  requestAnimationFrame(tick);
+};
+tick();
+
+if (!reducedMotion) {
+  const G = await import(CDN.gsap); const gsap = G.gsap || G.default;
+  gsap.from("h1", { yPercent: 14, opacity: 0, duration: 1.4, ease: "expo.out" });
+  gsap.from(".intro .row, .intro > .mono, header .wrap > *", { y: 16, opacity: 0, duration: 1, ease: "power3.out", stagger: .06, delay: .15 });
+}
+await document.fonts.ready;
+ready();
+</script>
+</body>
+</html>

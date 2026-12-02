@@ -7,7 +7,8 @@ import { CDN, asset, HDRI, reducedMotion, coarsePointer } from "../../demo-kit/k
 
 export const defaults = {
   "block-selector": "[data-gl-scene]",     // the DOM block this scene belongs to
-  "model-file": null,                   // an authored glb href, or kit: kit.asset(kit.MODELS.bust)
+  "model-file": null,                   // an authored glb href, or kit: kit.asset(kit.MODELS.bust); with model-source
+                                        //   separate-glbs, two hrefs ([a, b] or "a|b"): the cut turns b into a
   "progress-map": "linear",               // | eased-out | ping-pong
   "reveal-edge": "planar-cut",          // | curved-cut | radial-wipe | mask-texture
   "mask-image": null,                   // a greyscale href for mask-texture
@@ -16,7 +17,7 @@ export const defaults = {
   "morph-easing": "power2.inOut",
   "autorotate-speed": 0.2,              // radians/s of turn while the block is on screen
   "fixed-angle": 0,                     // degrees, used by reduced motion and poster states
-  "part-names": null,                   // two named parts to morph between inside one glb
+  "part-names": null,                   // [a, b]: two named parts inside one glb; the cut turns b into a
   "model-source": "one-glb-named-parts",  // | separate-glbs | sprite-frames
   "clone-own-uniforms": true,           // this scene's material copy, so the hero object is unaffected
   "scale-override": null,               // "6.9,6.9,7.1" style non-uniform scale for a reveal clone
@@ -87,40 +88,57 @@ export async function mount(root, knobs = {}) {
   const U = { uReveal: { value: 0 }, uEdge: { value: k["reveal-edge"] }, uMask: { value: null },
     uAngle: { value: (k["fixed-angle"] * Math.PI) / 180 },
     uFit: { value: new THREE.Matrix4() } };          // world -> the pivot's frame (the fitted model, before its turn)
-  const inject = (mat) => {
-    if (!k["clone-own-uniforms"]) return mat;            // share the material only when the page asks for it
+  // invert: the second object of a morph keeps what the first discards, so the cut hands one over to the other
+  const inject = (mat, invert = false) => {
+    if (!k["clone-own-uniforms"] && !invert) return mat;  // share the material only when the page asks for it
+    if (invert || k["clone-own-uniforms"]) mat = mat.clone();
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uReveal = U.uReveal; sh.uniforms.uAngle = U.uAngle; sh.uniforms.uMask = U.uMask;
       sh.vertexShader = "varying vec3 vLocal;\n" + sh.vertexShader.replace("#include <begin_vertex>",
         "#include <begin_vertex>\n vLocal = (uFit * modelMatrix * vec4(position, 1.0)).xyz;");
       sh.uniforms.uFit = U.uFit;
       sh.vertexShader = "uniform mat4 uFit;\n" + sh.vertexShader;
+      sh.defines = sh.defines || {};
       const curveEdge = k["reveal-edge"] === "curved-cut" ? "edge += sin((vLocal.x + 1.4) * 2.2) * 0.16;"
-        : k["reveal-edge"] === "radial-wipe" ? "edge = length(vLocal.xy) / 1.6;" : "";
+        : k["reveal-edge"] === "radial-wipe" ? "edge = length(vLocal.xy) / 1.6;"
+        : k["reveal-edge"] === "mask-texture" ? "edge = 0.04 + 0.92 * texture2D(uMask, vLocal.xy / 2.4 + 0.5).r;" : "";
       const head = "varying vec3 vLocal; uniform float uReveal; uniform float uAngle; uniform sampler2D uMask;\n";
       const body = [
         "#include <clipping_planes_fragment>",
-        "float edge = (vLocal.y + 1.4) / 2.8;",
+        "float edge = (vLocal.y + 1.05) / 2.1;",
         "if (uAngle > -100.0) {",
         "  float r = uAngle;",
         "  vec2 p = vec2(vLocal.x * cos(r) - vLocal.y * sin(r), vLocal.x * sin(r) + vLocal.y * cos(r));",
-        "  edge = (p.y + 1.4) / 2.8;",
+        "  float hs = abs(cos(r)) + abs(sin(r)) + 0.05;   // the fitted 2-unit box's half-height along the cut",
+        "  edge = (p.y + hs) / (2.0 * hs);",
         "  " + curveEdge,
         "}",
-        "if (uReveal < 1.5) { if (edge > uReveal) discard; }",
+        invert ? "if (edge <= uReveal) discard;" : "if (uReveal < 1.5) { if (edge > uReveal) discard; }",
         "float band = smoothstep(uReveal - 0.05, uReveal, edge) * (1.0 - smoothstep(uReveal, uReveal + 0.02, edge));",
         "diffuseColor.rgb += band * 0.18;",
       ].join("\n");
       sh.fragmentShader = head + sh.fragmentShader.replace("#include <clipping_planes_fragment>", body);
     };
+    mat.side = THREE.DoubleSide;
     mat.needsUpdate = true;
     return mat;
   };
 
-  let obj = null, parts = [];
+  let obj = null;
   const pivot = new THREE.Group();                 // turns; the fitted, centred model sits inside it
-  const finish = (loaded) => {
+  const fitInto = (o) => {                         // a 2-unit box, centred, for each object on its own
+    const box = new THREE.Box3().setFromObject(o);
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    const fit = 2.0 / Math.max(size.x, size.y, size.z);
+    o.scale.multiplyScalar(fit); o.position.sub(centre.multiplyScalar(fit));
+  };
+  const finish = (loaded, second = null) => {
     obj = loaded;
+    if (second) {                                   // separate-glbs: b sits where a sits and keeps what a gives up
+      fitInto(second);
+      second.traverse((m) => { if (m.isMesh) m.material = inject(Array.isArray(m.material) ? m.material[0] : m.material, true); });
+      pivot.add(second);
+    }
     const box = new THREE.Box3().setFromObject(obj);
     const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const fit = 2.0 / Math.max(size.x, size.y, size.z);
@@ -138,15 +156,23 @@ export async function mount(root, knobs = {}) {
         g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
         m.material = new THREE.MeshMatcapMaterial({ matcap: new THREE.CanvasTexture(c) });
       }
-      if (k["part-names"]) { const found = obj.getObjectByName(k["part-names"][0]); if (found) parts.push(found); }
     });
+    // one glb with named parts: part b takes the inverted material, so the cut turns b into a
+    const names = k["part-names"];
+    if (Array.isArray(names) && names.length === 2 && k["model-source"] === "one-glb-named-parts") {
+      const b = obj.getObjectByName(names[1]);
+      b?.traverse((m) => { if (m.isMesh) m.material = inject(m.material.clone(), true); });
+    }
     pivot.add(obj); scene.add(pivot);
   };
-  if (k["model-file"]) {
+  const files = Array.isArray(k["model-file"]) ? k["model-file"]
+    : typeof k["model-file"] === "string" ? k["model-file"].split("|").map(x => x.trim()).filter(Boolean) : [];
+  if (files.length) {
     const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
     try {
-      const gltf = await new GLTFLoader().loadAsync(k["model-file"]);
-      finish(gltf.scene);
+      const two = k["model-source"] === "separate-glbs" && files.length > 1;
+      const [a, b] = await Promise.all((two ? files.slice(0, 2) : files.slice(0, 1)).map(f => new GLTFLoader().loadAsync(f)));
+      finish(a.scene, b ? b.scene : null);
     } catch (e) { block.classList.add("jev-poster"); }      // a dead href must not take the page down
   } else {                                                    // a stand-in object so the knob path is testable
     finish(new THREE.Mesh(new THREE.TorusKnotGeometry(0.9, 0.32, 160, 24),
@@ -158,11 +184,11 @@ export async function mount(root, knobs = {}) {
     const from = k["reveal-min"], to = k["reveal-max"];
     let prog = Math.max(0, Math.min(1, p));
     if (k["progress-map"] === "eased-out") prog = 1 - Math.pow(1 - prog, 2.2);
+    else if (k["progress-map"] === "ping-pong") prog = 1 - Math.abs(2 * prog - 1);   // in, then back out
     U.uReveal.value = from + (to - from) * prog;
     block.classList.toggle("is-revealed", prog > 0.02);
   };
-  const preset = (k["per-scene-preset"] || {})[id] || {};
-  const speed = preset.speed ?? k["autorotate-speed"];
+  const preset = () => (k["per-scene-preset"] || {})[id] || {};
 
   let raf = 0, last = 0, triggers = [];
   const visible = () => !window.jevGL || window.jevGL.visible[id] !== false;
@@ -170,7 +196,7 @@ export async function mount(root, knobs = {}) {
     raf = requestAnimationFrame(loop);
     if (!visible()) return;                          // the gate's isRendering flag
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    if (obj) { pivot.rotation.y += speed * dt * (k["autorotate-speed"] ? 1 : 0); }
+    if (obj) pivot.rotation.y += (preset().speed ?? k["autorotate-speed"]) * dt;
     render();
   };
   const render = () => {
@@ -208,9 +234,22 @@ export async function mount(root, knobs = {}) {
     triggers.push(tw.scrollTrigger);
     raf = requestAnimationFrame(loop);
   }
-  if (k["mask-image"]) {
-    const t = new THREE.TextureLoader().load(k["mask-image"]); t.colorSpace = THREE.NoColorSpace;
-    U.uMask.value = t;
+  // the reveal order for mask-texture: the page's greyscale image, or a generated soft cloud when it gives none
+  if (k["reveal-edge"] === "mask-texture") {
+    if (k["mask-image"]) {
+      const t = new THREE.TextureLoader().load(k["mask-image"]); t.colorSpace = THREE.NoColorSpace; U.uMask.value = t;
+    } else {
+      const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+      g.fillStyle = "#000"; g.fillRect(0, 0, 256, 256);
+      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 90; i++) {                      // overlapping soft blobs, brighter toward the top
+        const x = rnd() * 256, y = rnd() * 256, r = 20 + rnd() * 60, v = Math.round(255 * (0.25 + 0.75 * (1 - y / 256)));
+        const rg = g.createRadialGradient(x, y, 0, x, y, r);
+        rg.addColorStop(0, `rgba(${v},${v},${v},.55)`); rg.addColorStop(1, `rgba(${v},${v},${v},0)`);
+        g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; U.uMask.value = t;
+    }
   }
   const onResize = () => { render(); };
   addEventListener("resize", onResize);
