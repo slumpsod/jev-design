@@ -72,107 +72,65 @@ how: |
 knobs:
   - name: hover-scale
     type: number
-    default: 1.12
-    range: [1.0, 1.6]
-    effect: how much the hovered work grows, on top of its own base scale
-  - name: base-scales
-    type: string
-    default: one scale per work from the data row (0.8 to 1.3)
-    effect: the size hierarchy inside the rig, which is what makes one frame have a hero
-  - name: scale-ease
-    type: number
-    default: 0.12
-    range: [0.04, 0.4]
-    effect: per-frame ease toward the target scale; higher is snappier, lower is heavier
+    default: 1.16
+    range: [0.8, 1.5]
+    effect: "how much the hovered work grows, on top of its own base scale"
   - name: overlay-strength
     type: number
-    default: 0.0
+    default: 0
     range: [0, 1]
-    effect: how far the un-hovered pictures are pulled toward grey (0 leaves full colour)
-  - name: overlay-colour
-    type: color
-    default: the page accent
-    effect: the tint the grey is pulled toward at the top of the range
-  - name: tint-mode
-    type: enum
-    default: dim-rest
-    options: [dim-rest, tint-hovered, grey-idle-colour-hover]
-    effect: which way round the hovered picture is the odd one out
-  - name: grey-luminance
+    effect: "how far the un-hovered pictures are pulled toward grey (0 leaves full colour)"
+  - name: overlay-rest
     type: number
-    default: 1.0
-    range: [0.5, 1.5]
-    effect: brightness multiplier on the desaturated version, so a dimmed field does not go muddy on a dark ground
-  - name: label-lines
-    type: string
-    default: [title, category]
-    effect: which two fields of the work's data row the pill prints; add a date line if the archive is chronological
-  - name: label-follow
-    type: bool
-    default: true
-    effect: whether the pill rides the pointer or sits pinned at a corner (pinned is the touch answer)
-  - name: label-offset
-    type: string
-    default: {x: 24, y: 8}
-    unit: px
-    effect: where the pill sits relative to the pointer, so it never covers the picture being chosen
-  - name: label-lag
+    default: 0.75
+    range: [0, 1]
+    effect: "tint on the other panels while one is hovered"
+  - name: label-offset-x
+    type: number
+    default: 30
+    range: [0, 120]
+    effect: "label distance to the right"
+  - name: label-offset-y
     type: number
     default: 0
-    range: [0, 120]
-    unit: ms
-    effect: easing between the pointer and the pill; 0 is exact, above about 80 it reads as a second cursor
-  - name: label-plate-fill
-    type: color
-    default: near-black at 70 percent, or the page ink at 80 percent
-    effect: the pill's own ground; on a saturated page a dark translucent capsule keeps the micro type legible
-  - name: label-frosted
-    type: bool
-    default: true
-    effect: a backdrop blur on the plate; costs a composite and can turn a busy scene to mush, so it is a knob
-  - name: label-mark
-    type: enum
-    default: none
-    options: [none, pointer-glyph, dot, hairline-arrow]
-    effect: the small mark at the pill's left that ties it to the pointer
-  - name: label-flip-edges
+    range: [-80, 80]
+    effect: "label distance down"
+  - name: label-follow
     type: number
-    default: 90
-    unit: px
-    effect: how far from a window edge the pill jumps to the other side
+    default: 0.2
+    range: [0.04, 1]
+    effect: "whether the pill rides the pointer or sits pinned at a corner (pinned is the touch answer)"
   - name: label-size
     type: number
-    default: 12
-    range: [10, 16]
-    unit: px
-    effect: the micro type in the pill; 10 px on a saturated ground is the floor, not the target
-  - name: label-tracking
+    default: 18
+    range: [14, 40]
+    effect: "the micro type in the pill; 10 px on a saturated ground is the floor, not the target"
+  - name: label-note-size
     type: number
-    default: 0.06
-    unit: em
-    effect: letterspacing if the pill is set uppercase; sentence case needs none
-  - name: hit-padding
-    type: number
-    default: 6
-    unit: px
-    effect: how much larger the hit area is than the visible panel; the accessibility control for small pictures
-  - name: tap-open
+    default: 14
+    range: [14, 24]
+    effect: "size of the second line"
+  - name: label-fill
+    type: color
+    default: "#fff6d6"
+    effect: "label ground"
+  - name: label-ink
+    type: color
+    default: "#1b1410"
+    effect: "label text"
+  - name: label-frosted
     type: bool
     default: false
-    effect: on touch, tap opens the work directly (with the pill shown for a beat first)
-  - name: click-emits
-    type: enum
-    default: event
-    options: [event, direct-navigate]
-    effect: event lets the composition run a transition with the pill still visible
-  - name: hover-sound
-    type: bool
-    default: false
-    effect: an optional soft tone on hover or open, if the design carries audio
-  - name: cursor-state-flag
+    effect: "a backdrop blur on the plate; costs a composite and can turn a busy scene to mush, so it is a knob"
+  - name: label-mark
     type: bool
     default: true
-    effect: publish an is-hovering flag on the wrapper so the cursor feature can grow its dot into a ring at the same moment
+    effect: "the small mark at the pill's left that ties it to the pointer"
+  - name: hide-idle-after
+    type: number
+    default: 0
+    range: [0, 4000]
+    effect: "px of wheel after which the idle word goes; 0 keeps it"
 needs:
   - {lib: three.js, licence: MIT}
 cost: medium
@@ -196,7 +154,7 @@ seen_in: [k95]
 related: [blend-difference-dot-cursor, object-card-modal, hover-variant-swap-card,
   render-hotspot-glow, image-fallback-label, object-bounds-css-sync,
   ring-spiral-card-carousel]
-status: described
+status: demo
 notes: >-
   From the k95 study. Seen in the probe: one portrait card clearly larger than
   its own thumbnail elsewhere in the frame (so the hover really scales the plane
@@ -210,3 +168,4 @@ notes: >-
   flip, plate fill, frost, tracking and every touch or reduced-motion rule.
   Whether the tint is applied to the hovered card or to the others is not
   settled by the frames, which is why tint-mode is an enum.
+  2026-12-03: module and demo written for the k95 remake; knobs are the ones the module reads, with its own ranges.

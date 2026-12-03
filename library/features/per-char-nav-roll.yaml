@@ -60,104 +60,69 @@ how: |
   whole effect sits behind one flag, so a build can turn it into an
   ordinary colour change instead of shipping a half-working version.
 knobs:
-  - name: targets
-    type: string
-    default: the nav labels, and any footer link
-    effect: which links roll; a page usually rolls its menu and leaves body links alone
   - name: split
     type: enum
     default: char
-    options: [char, word, line]
-    effect: what unit rolls; word is the fast answer for long labels, line for a two-word item
+    options: [char, word]
+    effect: "what unit rolls; word is the fast answer for long labels, line for a two-word item"
   - name: stagger
     type: number
-    default: 40
-    range: [10, 80]
-    unit: ms
-    effect: the per-unit delay (the studied 40 ms); the number that turns the effect from a flash into a roll
+    default: 32
+    range: [0, 120]
+    effect: "the per-unit delay (the studied 40 ms); the number that turns the effect from a flash into a roll"
+  - name: max-delay
+    type: number
+    default: 320
+    range: [0, 900]
+    effect: "the longest any letter waits"
   - name: roll-time
     type: number
-    default: 360
-    range: [150, 700]
-    unit: ms
-    effect: how long one letter travels
-  - name: roll-ease
-    type: enum
-    default: in-out
-    options: [in-out, out, linear]
-    effect: linear letters inside an eased stagger look mechanical, which is sometimes the point
+    default: 420
+    range: [80, 1400]
+    effect: "how long one letter travels"
   - name: direction
     type: enum
-    default: up
+    default: alternate
     options: [up, down, alternate]
-    effect: up reads as pulled through a slot, down as dropped in; alternate makes a two-word label rock
+    effect: "up reads as pulled through a slot, down as dropped in; alternate makes a two-word label rock"
   - name: travel
     type: number
     default: 100
-    range: [60, 140]
-    unit: percent
-    effect: how far the copies move; under 100 the letter stops mid-roll, over 100 it arrives with a gap
+    range: [60, 200]
+    effect: "how far the copies move; under 100 the letter stops mid-roll, over 100 it arrives with a gap"
   - name: window-height
     type: number
-    default: 1.0
-    range: [0.85, 1.25]
-    unit: em
-    effect: the clipping window; 1.0 with line-height 1 is the clean setting, more leaves descenders whole
-  - name: label-size
-    type: number
-    default: 14
-    range: [11, 18]
-    unit: px
-    effect: the menu register; the studied page ran 14 to 35 px steps of one variable sans
-  - name: label-case
-    type: enum
-    default: uppercase
-    options: [uppercase, sentence]
-    effect: uppercase has no descenders and rolls cleanly; sentence case needs the window-height knob watched
-  - name: label-tracking
-    type: number
-    default: -0.02
-    unit: em
-    effect: tight tracking keeps a rolled word the same width as its resting self
+    default: 1.1
+    range: [1, 1.6]
+    effect: "the clipping window; 1.0 with line-height 1 is the clean setting, more leaves descenders whole"
   - name: weight-swap
     type: number
-    default: 0
-    range: [0, 400]
-    effect: for a variable font, the weight the letters roll INTO (500 becomes 900, say) - a roll that also thickens replaces a colour change entirely
+    default: 800
+    range: [0, 900]
+    effect: "for a variable font, the weight the letters roll INTO (500 becomes 900, say) - a roll that also thickens replaces a colour change entirely"
+  - name: swap-colour
+    type: color
+    default: "#e1261c"
+    effect: "colour of the arriving copy"
   - name: active-dot
     type: enum
-    default: on-hover
-    options: [on-hover, on-current, none]
-    effect: the small accent dot beside the label
+    default: on-current
+    options: [on-hover-and-current, on-current, none]
+    effect: "the small accent dot beside the label"
   - name: dot-size
     type: number
-    default: 12
-    range: [6, 20]
-    unit: px
-    effect: the dot's resting diameter (the studied 12 px), reached from scale 0 rather than from a hidden element
-  - name: dot-colour
-    type: color
-    default: the page accent
-    effect: its fill; never the blended cursor colour, which changes with what is under it
+    default: 14
+    range: [4, 40]
+    effect: "the dot's resting diameter (the studied 12 px), reached from scale 0 rather than from a hidden element"
   - name: dot-place
     type: enum
-    default: baseline-right
-    options: [baseline-right, below-centre, left-of-label]
-    effect: where the dot sits, and the reason menu widths stay put
-  - name: long-label-switch
-    type: number
-    default: 10
-    range: [4, 24]
-    effect: past this many characters the label rolls by word instead of by letter, so the effect never takes more than about 0.4 s
-  - name: hover-only
+    default: left
+    options: [left, right, below]
+    effect: "where the dot sits, and the reason menu widths stay put"
+  - name: dim-others
     type: bool
-    default: false
-    effect: if false, focus-visible runs the same roll - the a11y answer, and the studied page's CSS supports it
-  - name: rest-state
-    type: enum
-    default: rest-only
-    options: [rest-only, dim-others, tint-current]
-    effect: whether the rest of the menu steps down while one label rolls, which is what makes a one-line header readable at a glance
+    default: true
+    effect: "fades the other links"
 needs: []
 cost: light
 fallbacks:
@@ -177,7 +142,7 @@ fallbacks:
 seen_in: [k95]
 related: [tracked-line-word-stagger, mono-nav-dot-strip, lowercase-nav-strip,
   blend-difference-row-wipe, strike-through-link-hover, pinned-corner-chrome]
-status: described
+status: demo
 notes: >-
   From the k95 study, read in the live entry CSS; the animation itself was
   not captured in any probe frame. The entry records each nav character wrapped
@@ -189,3 +154,4 @@ notes: >-
   top of the page, and three micro labels in the footer. Our numbers, not the
   site's: roll-time, easing, the long-label switch, the weight-swap idea, and
   every fallback rule.
+  2026-12-03: module and demo written for the k95 remake; knobs are the ones the module reads, with its own ranges.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>velocity-bend-planes: Sheets on a line, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #1d3b2a; color: #eaf3d9; } #f { position: fixed; inset: 0; cursor: grab; } p { position: fixed; left: 32px; top: 30px; margin: 0; z-index: 2; max-width: 28ch; font: 500 18px/1.4 var(--font-body); pointer-events: none; } h1 { position: fixed; right: 30px; bottom: 22px; margin: 0; z-index: 2; text-align: right; font: 600 clamp(40px, 7vw, 116px)/.9 var(--font-display); letter-spacing: -.04em; pointer-events: none; } @media (max-width: 700px) { p { top: 60px; left: 18px; } h1 { right: 18px; } }
+</style>
+</head>
+<body>
+<div id="f"></div><p>Throw the line. The prints belly out with the speed and fall flat again.</p><h1>Drying<br>prints</h1>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount as rigMount } from "../scene-timeline-scroll-rig/feature.js";
+import { mount as drum } from "../ring-spiral-card-carousel/feature.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const K = knobs("Speed bend", {"depth-strength": {"value": 0.45, "min": 0, "max": 0.9, "step": 0.02}, "bend-h": {"value": 1, "min": 0, "max": 2, "step": 0.05}, "bend-v": {"value": 1, "min": 0, "max": 2, "step": 0.05}, "arch-mode": {"value": "single-sine", "options": ["single-sine", "linear-ramp", "two-lobe", "twist"]}, "speed-full": {"value": 0.04, "min": 0.01, "max": 0.15, "step": 0.005}, "velocity-decay": {"value": 0.92, "min": 0.7, "max": 0.98, "step": 0.01}, "idle-amplitude": {"value": 0.05, "min": 0, "max": 0.3, "step": 0.01}, "idle-frequency": {"value": 2.2, "min": 0, "max": 8, "step": 0.1}, "idle-speed": {"value": 0.35, "min": 0, "max": 2, "step": 0.05}}, (v) => api.update(v));
+const ph = await photos({ n: 10, category: "nature", w: 600, h: 780, seed: 9 }), rig = await rigMount(document.getElementById("f"), { stations: [{ name: "a", pos: [0, .25, 11.5], look: [0, .1, 0], fov: 36 }], background: "#1d3b2a", environment: "studio", shadows: false, "look-x": .2, "look-y": .1, breathe: 0, "portrait-pull": 1.2 });
+const api = await mount(null, K.values), g = await drum(null, { rig, bend: api, "panel-images": ph.map((p) => p.src || p), "panel-count": 10, rows: 1, "panel-width": 2.5, "panel-height": 3.2, "ring-radius": 5.2, "ring-tilt": 4, "climb-rate": 0, "idle-drift": .05, "spin-rate": .0016 }); g.push(1200, 0);
+window.demo = api; await new Promise((r) => setTimeout(r, 900)); ready();
+</script>
+</body>
+</html>

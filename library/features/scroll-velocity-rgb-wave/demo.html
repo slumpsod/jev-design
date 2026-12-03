@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>scroll-velocity-rgb-wave: Wet street, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #0f0d14; color: #f4e9f0; } header { padding: 18vh 34px 10vh; } h1 { margin: 0; font: 800 clamp(64px, 13vw, 220px)/.82 var(--font-display); letter-spacing: -.05em; } .g { display: grid; grid-template-columns: repeat(12, 1fr); gap: 9vh 22px; padding: 0 34px 20vh; } .g figure { margin: 0; grid-column: span 5; } .g figure:nth-child(3n+2) { grid-column: 7 / span 6; margin-top: 16vh; } .g figure:nth-child(3n) { grid-column: 2 / span 7; } img { width: 100%; display: block; aspect-ratio: 4 / 5; object-fit: cover; } .g figure:nth-child(3n) img { aspect-ratio: 16 / 10; } figcaption { font: 500 17px var(--font-body); padding-top: 12px; } @media (max-width: 700px) { header { padding: 16vh 18px 6vh; } .g { padding: 0 18px 12vh; gap: 5vh 12px; } .g figure, .g figure:nth-child(n) { grid-column: 1 / -1; margin: 0; } }
+</style>
+</head>
+<body>
+<header><h1>Rain,<br>then neon</h1></header><div class="g"></div>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Scroll wave", {"wave-amplitude": {"value": 34, "min": 0, "max": 120, "step": 2}, "wave-frequency": {"value": 2.2, "min": 0, "max": 8, "step": 0.1}, "wave-frequency-fine": {"value": 6.5, "min": 0, "max": 20, "step": 0.5}, "wave-speed": {"value": 1.6, "min": 0, "max": 6, "step": 0.1}, "rgb-shift": {"value": 16, "min": 0, "max": 60, "step": 1}, "shift-direction": {"value": "along-motion", "options": ["along-motion", "horizontal"]}, "tint-colour": {"value": "#ff3d7f", "type": "color"}, "tint-strength": {"value": 0.2, "min": 0, "max": 1, "step": 0.02}, "parallax-shift": {"value": 8, "min": 0, "max": 40, "step": 1}, "velocity-gain": {"value": 1, "min": 0, "max": 3, "step": 0.05}, "full-speed": {"value": 2200, "min": 400, "max": 6000, "step": 100}, "settle": {"value": 6, "min": 1, "max": 14, "step": 0.5}, "enable-mode": {"value": "while-moving", "options": ["while-moving", "always"]}, "pixel-ratio-cap": {"value": 2, "min": 0.5, "max": 2, "step": 0.25}}, (v) => api.update(v));
+const ph = await photos({ n: 9, category: "city", w: 1000, h: 1250, seed: 6 }), N = ["Ring road, 02.10", "Laundry, 02.25", "Stairs to the line", "Tram 4, last car", "Noodle window", "Underpass", "Bank, shut", "The long wall", "Home"]; document.querySelector(".g").innerHTML = ph.map((p, i) => `<figure><img crossorigin="anonymous" src="${p.src || p}" alt=""><figcaption>${N[i]}</figcaption></figure>`).join("");
+await Promise.all([...document.images].slice(0, 3).map((i) => i.decode().catch(() => {}))); const api = await mount(document.body, { ...K.values, images: ".g img" }); window.demo = api; ready();
+</script>
+</body>
+</html>

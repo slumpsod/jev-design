@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ring-spiral-card-carousel: The night-market wheel, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #f3e7cf; color: #3a0f14; } #f { position: fixed; inset: 0; cursor: grab; } h1 { position: fixed; left: 0; right: 0; bottom: 0; padding: 2vh 0 3.4vh; background: #f3e7cf; text-align: center; z-index: 2; margin: 0; font: 400 clamp(44px, 8.4vw, 136px)/.9 var(--font-display); letter-spacing: -.02em; pointer-events: none; } #sw { position: fixed; left: 30px; top: 28px; z-index: 3; background: #f3e7cf; border-radius: 99px; padding: 5px; display: flex; gap: 4px; } #sw button { font: 500 17px var(--font-body); color: inherit; background: none; border: 1.5px solid transparent; border-radius: 99px; padding: 10px 18px; cursor: pointer; } #sw button[aria-pressed=true] { border-color: currentColor; } @media (max-width: 700px) { #sw { left: 12px; top: 58px; } h1 { padding: 18px 0 34px; } }
+</style>
+</head>
+<body>
+<div id="f"></div><div id="sw" role="group" aria-label="Arrangement"><button data-state="ring">In rings</button><button data-state="spiral">In a spiral</button></div><h1>Forty-two suppers</h1>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount as rigMount } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const K = knobs("Ring and spiral", {"state": {"value": "ring", "options": ["ring", "spiral"]}, "panel-count": {"value": 14, "min": 6, "max": 30, "step": 1}, "rows": {"value": 3, "min": 1, "max": 5, "step": 1}, "panel-width": {"value": 1.5, "min": 0.6, "max": 2.6, "step": 0.1}, "panel-height": {"value": 1.9, "min": 0.6, "max": 3, "step": 0.1}, "ring-radius": {"value": 6, "min": 3, "max": 10, "step": 0.2}, "row-gap": {"value": 3.1, "min": 1.5, "max": 6, "step": 0.1}, "row-stagger": {"value": 0.5, "min": 0, "max": 1, "step": 0.05}, "corner-radius": {"value": 0, "min": 0, "max": 0.3, "step": 0.01}, "spiral-radius": {"value": 0.86, "min": 0.5, "max": 1.3, "step": 0.02}, "spiral-rise": {"value": 3.1, "min": 0.5, "max": 8, "step": 0.1}, "ring-tilt": {"value": -8, "min": -30, "max": 30, "step": 1}, "morph-time": {"value": 1.6, "min": 0.3, "max": 4, "step": 0.1}, "morph-stagger": {"value": 0.4, "min": 0, "max": 0.8, "step": 0.05}, "morph-ease": {"value": "in-out", "options": ["in-out", "linear", "spring"]}, "spin-rate": {"value": 0.0011, "min": 0.0002, "max": 0.004, "step": 0.0001}, "spin-damping": {"value": 0.94, "min": 0.8, "max": 0.985, "step": 0.005}, "climb-rate": {"value": 0, "min": 0, "max": 0.003, "step": 0.0001}, "idle-drift": {"value": 0.06, "min": -0.4, "max": 0.4, "step": 0.01}, "orientation": {"value": "tangent", "options": ["tangent", "billboard"]}, "orientation-yaw": {"value": 0, "min": -90, "max": 90, "step": 1}, "back-panels": {"value": "visible", "options": ["visible", "hidden", "ghosted"]}, "panel-scale": {"value": 1, "min": 0.4, "max": 1.6, "step": 0.05}}, (v) => api.update(v));
+const ph = await photos({ n: 14, category: "food", w: 500, h: 640, seed: 4 }), rig = await rigMount(document.getElementById("f"), { stations: [{ name: "a", pos: [0, .6, 14], look: [0, .2, 0], fov: 38 }], background: "#f3e7cf", environment: "studio", shadows: false, "look-x": .3, "look-y": .2, breathe: 0, "portrait-pull": 1.25 });
+const api = await mount(null, { ...K.values, rig, "panel-images": ph.map((p) => p.src || p) }); api.control?.(document.getElementById("sw")); window.demo = api; await new Promise((r) => setTimeout(r, 900)); ready();
+</script>
+</body>
+</html>

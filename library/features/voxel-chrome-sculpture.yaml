@@ -1,0 +1,77 @@
+id: voxel-chrome-sculpture
+name: Squared-paper drawing cast in chrome
+category: 3d
+slots: [hero-visual]
+trigger: load
+what: >-
+  A small drawing in square cells, read as a sculpture. Neighbouring cells become one bar, each bar stands forward or
+  back by its ring, and the whole is cast in one polished metal.
+how: |
+  The drawing is rows of text: a digit or letter is how far forward that cell stands, a dot is empty. Runs of the same
+  character in a row become one rounded box. Box normals are bent outward (pillow) so a flat face reflects a whole
+  sweep of the environment rather than one colour of it. Use it with shared-chrome-env-material for the skin and turn
+  it a little with the scroll of whatever stands round it.
+knobs:
+  - name: drawing
+    type: enum
+    default: key
+    options: [umbrella, snail, key, cup]
+    effect: "which built-in drawing, when rows is empty"
+  - name: height
+    type: number
+    default: 4.4
+    range: [1.5, 7]
+    effect: "height of the whole"
+  - name: depth
+    type: number
+    default: 1.8
+    range: [0.4, 5]
+    effect: "bar depth, in cells"
+  - name: layer
+    type: number
+    default: 0.5
+    range: [0, 2]
+    effect: "how far apart the rings stand, in cells"
+  - name: bevel
+    type: number
+    default: 0.14
+    range: [0, 0.45]
+    effect: "rounded edge, in cells"
+  - name: pillow
+    type: number
+    default: 0.6
+    range: [0, 1.5]
+    effect: "how rounded the faces shade, so flat bars reflect like swollen ones"
+  - name: gap
+    type: number
+    default: 0
+    range: [0, 0.5]
+    effect: "space between bars, in cells"
+  - name: spin
+    type: number
+    default: 0.2
+    range: [0, 2]
+    effect: "turn speed"
+  - name: sway
+    type: number
+    default: 0.5
+    range: [0, 1.5]
+    effect: "half-width of the swing in radians; 0 turns round"
+  - name: material
+    type: enum
+    default: chrome
+    options: [chrome, clay, iridescent]
+    effect: "which shared skin"
+cost: light
+needs: [three]
+fallbacks:
+  reduced_motion: "leave spin at 0 and it stands still; the page drives it"
+  touch: "unchanged"
+  no_webgl: "nothing is drawn; put a heading in its place"
+seen_in: [k95]
+related: [shared-chrome-env-material, ring-spiral-card-carousel, loose-prop-set]
+licence: "ours; three.js MIT"
+status: demo
+notes: >-
+  Written 2026-12-03 for the k95 remake, whose centre is a chrome pixel drawing. The drawings here (umbrella, snail, key,
+  cup) are ours.

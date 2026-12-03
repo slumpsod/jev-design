@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>raycast-card-hover-label: Record wall, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #e98fb0; color: #1b1410; } #f { position: fixed; inset: 0; cursor: grab; } h1 { position: fixed; left: 0; top: 0; padding: 14px 34px 20px 30px; background: #e98fb0; z-index: 2; margin: 0; font: 400 clamp(38px, 5vw, 84px)/.95 var(--font-display); pointer-events: none; } output { position: fixed; left: 0; bottom: 0; padding: 16px 26px 24px 32px; background: #e98fb0; z-index: 2; font: 500 18px var(--font-body); } @media (max-width: 700px) { h1 { top: 44px; padding-left: 18px; } output { padding-left: 18px !important; } }
+</style>
+</head>
+<body>
+<div id="f"></div><h1>The lending crate</h1><output id="o">Point at a sleeve, press to borrow it</output>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount as rigMount } from "../scene-timeline-scroll-rig/feature.js";
+import { mount as drum } from "../ring-spiral-card-carousel/feature.js";
+import { mount } from "./feature.js";
+fonts("luxe");
+const K = knobs("Hover label", {"hover-scale": {"value": 1.16, "min": 0.8, "max": 1.5, "step": 0.02}, "overlay-strength": {"value": 0, "min": 0, "max": 1, "step": 0.05}, "overlay-rest": {"value": 0.75, "min": 0, "max": 1, "step": 0.05}, "label-offset-x": {"value": 30, "min": 0, "max": 120, "step": 2}, "label-offset-y": {"value": 0, "min": -80, "max": 80, "step": 2}, "label-follow": {"value": 0.2, "min": 0.04, "max": 1, "step": 0.02}, "label-size": {"value": 18, "min": 14, "max": 40, "step": 1}, "label-note-size": {"value": 14, "min": 14, "max": 24, "step": 1}, "label-fill": {"value": "#fff6d6", "type": "color"}, "label-ink": {"value": "#1b1410", "type": "color"}, "label-frosted": {"value": false, "type": "boolean"}, "label-mark": {"value": true, "type": "boolean"}, "hide-idle-after": {"value": 0, "min": 0, "max": 4000, "step": 100}}, (v) => api.update(v));
+const T = [["Low Tide Choir", "1971, choral"], ["Nine Bells", "1984, synth"], ["Paper Saints", "1968, folk"], ["Hotel Arcade", "1979, disco"], ["Dust Parade", "1992, dub"], ["Milk Teeth", "2003, indie"], ["Sunday Motor", "1975, kraut"], ["Pale Horses", "1988, ambient"], ["Ossa", "1966, jazz"], ["Velvet Index", "1999, house"], ["Kite Weather", "1973, soul"], ["Second Cousin", "2011, noise"]];
+const ph = await photos({ n: 12, w: 600, h: 600, seed: 12 }), rig = await rigMount(document.getElementById("f"), { stations: [{ name: "a", pos: [0, 0, 12.5], look: [0, 0, 0], fov: 40 }], background: "#e98fb0", environment: "studio", shadows: false, "look-x": .2, "look-y": .15, breathe: 0, "portrait-pull": 1.15 });
+const g = await drum(null, { rig, "panel-images": ph.map((p) => p.src || p), "panel-count": 12, rows: 3, "panel-width": 2.1, "panel-height": 2.1, "ring-radius": 5.4, "row-gap": 2.7, "climb-rate": 0, "idle-drift": .04, "back-panels": "hidden" }); g.tintColour.value.set("#e98fb0");
+const api = await mount(null, { ...K.values, rig, panels: () => g.panels, moved: () => g.moved, "idle-text": "Drag", label: (p) => ({ title: T[p.work % 12][0], note: T[p.work % 12][1] }) }); api.on((e) => { if (e.type === "pick") document.getElementById("o").textContent = T[e.panel.work % 12][0] + " is yours until Friday"; });
+window.demo = api; await new Promise((r) => setTimeout(r, 900)); ready();
+</script>
+</body>
+</html>

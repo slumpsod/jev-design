@@ -1,0 +1,9 @@
+.char-roll { position: relative; display: inline-flex; white-space: nowrap; transition: opacity .25s; }
+.char-roll .cr-line { display: inline-flex; } .char-roll .cr-win { position: relative; display: inline-block; height: var(--cr-h); line-height: var(--cr-h); overflow: clip; overflow-clip-margin: 0; }
+.char-roll .cr-win > span { display: block; transition: transform var(--cr-time) var(--cr-ease) var(--i); } .char-roll .cr-b { position: absolute; inset: 0; transform: translateY(calc(var(--d) * -1)); font-weight: var(--cr-wght); color: var(--cr-swap); }
+.char-roll:is(:hover, :focus-visible, .is-rolled) .cr-a { transform: translateY(var(--d)); } .char-roll:is(:hover, :focus-visible, .is-rolled) .cr-b { transform: none; }
+.char-roll .cr-dot { position: absolute; width: var(--cr-dot); height: var(--cr-dot); border-radius: 50%; background: var(--cr-dotc); scale: 0; transition: scale .3s cubic-bezier(.3,1.5,.5,1); right: calc(100% + .45em); top: calc(50% - var(--cr-dot) / 2); }
+[data-cr-place="right"] .cr-dot { right: auto; left: calc(100% + .45em); } [data-cr-place="below"] .cr-dot { right: auto; left: calc(50% - var(--cr-dot) / 2); top: calc(100% + .3em); }
+[data-cr-dot="on-hover-and-current"] .char-roll:is(:hover, :focus-visible, [aria-current]) .cr-dot, [data-cr-dot="on-current"] .char-roll[aria-current] .cr-dot { scale: 1; }
+.cr-dims:has(.char-roll:hover) .char-roll:not(:hover) { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .char-roll .cr-win > span, .char-roll .cr-dot { transition: none; } }

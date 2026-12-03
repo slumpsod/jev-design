@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>perspective-wire-grid: Ground plan, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #f1efe9; color: #11131a; } #f { position: fixed; inset: 0; } h1 { position: fixed; left: 32px; top: 12vh; z-index: 2; margin: 0; font: 800 clamp(54px, 11.5vw, 190px)/.82 var(--font-display); letter-spacing: -.06em; pointer-events: none; } p { position: fixed; left: 36px; bottom: 30px; z-index: 2; margin: 0; max-width: 34ch; font: 500 18px/1.4 var(--font-body); background: #f1efe9; padding: 8px 12px; margin-left: -12px; pointer-events: none; } @media (max-width: 700px) { h1 { left: 18px; } p { left: 24px; } }
+</style>
+</head>
+<body>
+<div id="f"></div><h1>Site,<br>before us</h1><p>Plot 14. Level, drained, and marked out every two metres.</p>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount as rigMount } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Wire grid", {"shape": {"value": "floor", "options": ["floor", "drum"]}, "line-colour": {"value": "#ff5a1f", "type": "color"}, "line-weight": {"value": 1.2, "min": 0.5, "max": 5, "step": 0.1}, "max-opacity": {"value": 1, "min": 0, "max": 1, "step": 0.05}, "cell-size": {"value": 2, "min": 0.5, "max": 6, "step": 0.1}, "cell-ratio": {"value": 1, "min": 0.3, "max": 3, "step": 0.1}, "grid-style": {"value": "crossed-two-scales", "options": ["crossed", "verticals", "horizontals", "crossed-two-scales"]}, "fine-grid-opacity": {"value": 0.3, "min": 0, "max": 1, "step": 0.05}, "tilt": {"value": 90, "min": 60, "max": 120, "step": 1}, "plane-height": {"value": -2.2, "min": -6, "max": -0.5, "step": 0.1}, "drum-radius": {"value": 12.5, "min": 8, "max": 24, "step": 0.5}, "horizon-fade": {"value": 0.6, "min": 0, "max": 1, "step": 0.05}, "edge-fade-radius": {"value": 1.3, "min": 0.4, "max": 2.5, "step": 0.05}, "intersection-marks": {"value": "plus", "options": ["none", "plus", "dot"]}, "mark-size": {"value": 7, "min": 2, "max": 24, "step": 1}, "mark-colour": {"value": "#11131a", "type": "color"}, "bend": {"value": 0, "min": -1, "max": 1, "step": 0.05}, "bend-strength": {"value": 1.4, "min": 0, "max": 4, "step": 0.1}, "phase-drift": {"value": 0.5, "min": -3, "max": 3, "step": 0.1}}, (v) => api.update(v));
+const rig = await rigMount(document.getElementById("f"), { stations: [{ name: "a", pos: [0, .4, 12], look: [0, -.2, 0], fov: 46 }], background: "#f1efe9", environment: "studio", shadows: false, "look-x": 1.2, "look-y": .4, breathe: .03 });
+const api = await mount(null, { ...K.values, rig }); window.demo = api; await new Promise((r) => setTimeout(r, 400)); ready();
+</script>
+</body>
+</html>

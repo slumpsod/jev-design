@@ -91,165 +91,121 @@ how: |
   (or visibly shown) list of every work - title, category, link - under the
   canvas, so the carousel is never the only way to a page.
 knobs:
-  - name: panel-count
-    type: number
-    default: 20
-    range: [6, 30]
-    effect: how many works live on the rig; the studied page showed 12 of about 20 selected works and kept a counter in the footer saying so
-  - name: panel-images
-    type: image-list
-    default: one thumbnail per work, 400 to 800 px on the long edge
-    effect: the pictures themselves, in the same data row as the labels
-  - name: panel-width
-    type: number
-    default: 300
-    unit: px
-    effect: panel width in scene units; the ring radius follows it, not the other way round
-  - name: panel-height
-    type: number
-    default: 390
-    unit: px
-    effect: panel height; 4:5 and 3:4 both read as work, 16:9 reads as video
-  - name: image-fit
-    type: enum
-    default: cover
-    options: [cover, contain, stretch]
-    effect: how the thumbnail fills the panel; contain plus a page-coloured mat is the gallery answer
-  - name: ring-radius
-    type: number
-    default: 620
-    unit: px
-    effect: radius of the cylinder; camera distance is set from this number, so changing one without the other either crops the rig or shrinks it
-  - name: arc-share
-    type: number
-    default: 0.8
-    range: [0.5, 1.0]
-    effect: how much of the arc to the next panel the panel fills - the crowding control
-  - name: steps-per-turn
-    type: number
-    default: 1.35
-    range: [0.6, 3.0]
-    effect: how far the angle travels per turn in the spiral state; above 1 the set overlaps in depth
-  - name: spiral-rise
-    type: number
-    default: 0.55
-    range: [0.0, 1.5]
-    effect: total climb of the highest panel, as a fraction of the ring diameter; 0 leaves a spiral that is really a ring
-  - name: ring-tilt
-    type: number
-    default: -8
-    unit: deg
-    effect: tilt of the whole rig, which is what makes the ring read as a disc in perspective
   - name: state
     type: enum
     default: ring
     options: [ring, spiral]
-    effect: which placement the factor is parked at; the studied frames show both
+    effect: "which placement the factor is parked at; the studied frames show both"
+  - name: panel-count
+    type: number
+    default: 14
+    range: [6, 30]
+    effect: "how many works live on the rig; the studied page showed 12 of about 20 selected works and kept a counter in the footer saying so"
+  - name: rows
+    type: number
+    default: 3
+    range: [1, 5]
+    effect: "how many rings are stacked"
+  - name: panel-width
+    type: number
+    default: 1.5
+    range: [0.6, 2.6]
+    effect: "panel width in scene units; the ring radius follows it, not the other way round"
+  - name: panel-height
+    type: number
+    default: 1.9
+    range: [0.6, 3]
+    effect: "panel height; 4:5 and 3:4 both read as work, 16:9 reads as video"
+  - name: ring-radius
+    type: number
+    default: 6
+    range: [3, 10]
+    effect: "radius of the cylinder; camera distance is set from this number, so changing one without the other either crops the rig or shrinks it"
+  - name: row-gap
+    type: number
+    default: 3.1
+    range: [1.5, 6]
+    effect: "distance between rings"
+  - name: row-stagger
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "how far each second ring is turned, in panels"
+  - name: corner-radius
+    type: number
+    default: 0
+    range: [0, 0.3]
+    effect: "rounded corner, share of the width"
+  - name: spiral-radius
+    type: number
+    default: 0.86
+    range: [0.5, 1.3]
+    effect: "spiral radius as a share of the ring"
+  - name: spiral-rise
+    type: number
+    default: 3.1
+    range: [0.5, 8]
+    effect: "total climb of the highest panel, as a fraction of the ring diameter; 0 leaves a spiral that is really a ring"
+  - name: ring-tilt
+    type: number
+    default: -8
+    range: [-30, 30]
+    effect: "tilt of the whole rig, which is what makes the ring read as a disc in perspective"
   - name: morph-time
     type: number
-    default: 1.1
-    range: [0.4, 2.5]
-    unit: s
-    effect: how long the rig takes to re-form; below about 0.6 the panels cross each other too fast to read
+    default: 1.6
+    range: [0.3, 4]
+    effect: "how long the rig takes to re-form; below about 0.6 the panels cross each other too fast to read"
+  - name: morph-stagger
+    type: number
+    default: 0.4
+    range: [0, 0.8]
+    effect: "share of the morph spread over the set"
   - name: morph-ease
     type: enum
     default: in-out
-    options: [in-out, spring, linear]
-    effect: spring overshoot is playful but re-orders depth; in-out is the studied-looking choice
-  - name: state-control
-    type: enum
-    default: header-pill
-    options: [header-pill, corner-toggle, none]
-    effect: the visible switch; none means the state is fixed and the design must say which one it is
-  - name: state-labels
-    type: string
-    default: two short uppercase words (the studied page used a ring word and a spiral word)
-    effect: what the two states are called; keep them single words so the pill stays one line
+    options: [in-out, linear, spring]
+    effect: "spring overshoot is playful but re-orders depth; in-out is the studied-looking choice"
   - name: spin-rate
     type: number
-    default: 0.005
-    range: [0.001, 0.02]
-    unit: rad/px
-    effect: how much one pixel of wheel travel turns the rig
+    default: 0.0011
+    range: [0.0002, 0.004]
+    effect: "how much one pixel of wheel travel turns the rig"
   - name: spin-damping
     type: number
-    default: 0.96
-    range: [0.85, 0.995]
-    effect: how long the rig coasts after the wheel stops
+    default: 0.94
+    range: [0.8, 0.985]
+    effect: "how long the rig coasts after the wheel stops"
+  - name: climb-rate
+    type: number
+    default: 0
+    range: [0, 0.003]
+    effect: "how much the wheel also lifts the stack; 0 only turns it"
   - name: idle-drift
     type: number
-    default: 0.04
-    unit: deg/s
-    effect: the constant slow turn that keeps a still frame alive; 0 for reduced motion
+    default: 0.06
+    range: [-0.4, 0.4]
+    effect: "the constant slow turn that keeps a still frame alive; 0 for reduced motion"
   - name: orientation
     type: enum
     default: tangent
-    options: [tangent, tangent-yaw, billboard]
-    effect: how a panel faces; tangent is the carousel, tangent-yaw (see next knob) rescues the side panels
+    options: [tangent, billboard]
+    effect: "how a panel faces; tangent is the carousel, tangent-yaw (see next knob) rescues the side panels"
   - name: orientation-yaw
     type: number
-    default: 30
-    range: [0, 60]
-    unit: deg
-    effect: how far a panel is turned toward the camera from tangent
+    default: 0
+    range: [-90, 90]
+    effect: "how far a panel is turned toward the camera from tangent"
   - name: back-panels
     type: enum
     default: visible
     options: [visible, hidden, ghosted]
-    effect: what the far half of the ring does; visible is the studied see-through carousel
-  - name: camera-distance
+    effect: "what the far half of the ring does; visible is the studied see-through carousel"
+  - name: panel-scale
     type: number
-    default: 1450
-    unit: px
-    effect: how far the camera stands off the axis; set it from ring-radius
-  - name: camera-height
-    type: number
-    default: 130
-    unit: px
-    effect: eye height above the axis; more height reads the ring from above and shortens the spiral
-  - name: camera-fov
-    type: number
-    default: 35
-    range: [20, 60]
-    unit: deg
-    effect: narrow keeps the panels rectangular, wide makes them lean
-  - name: entrance
-    type: enum
-    default: stagger
-    options: [stagger, fade, none]
-    effect: how the set arrives
-  - name: entrance-delay
-    type: number
-    default: 40
-    range: [0, 120]
-    unit: ms
-    effect: per-index delay of the entrance stagger
-  - name: entrance-from-scale
-    type: number
-    default: 0.8
-    effect: scale each panel starts from; below 0.5 the set looks like it is being dealt out
-  - name: core-model
-    type: image-list
-    default: one glTF at the origin (the studied one was a 548 KB chrome letter), or the wordmark extruded in the same material
-    effect: the solid object the ring goes around; empty means the ring stands alone
-  - name: core-material
-    type: enum
-    default: chrome
-    options: [chrome, matte, page-colour]
-    effect: what the centrepiece is made of; see shared-chrome-env-material
-  - name: core-spin
-    type: bool
-    default: false
-    effect: whether the centrepiece turns with the ring or stands still while it turns
-  - name: panel-material
-    type: enum
-    default: unlit
-    options: [unlit, lit]
-    effect: unlit keeps the picture's own contrast; lit lets the page light grade it
-  - name: works-list-dom
-    type: bool
-    default: true
-    effect: a parallel accessible list of every work with its link, so the canvas is never the only route
+    default: 1
+    range: [0.4, 1.6]
+    effect: "size of every panel"
 needs:
   - {lib: three.js, licence: MIT}
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)"}
@@ -275,7 +231,7 @@ seen_in: [k95]
 related: [velocity-bend-planes, raycast-card-hover-label, gesture-orbit-camera,
   perspective-wire-grid, scroll-scrub-model-morph, hover-variant-swap-card,
   notched-corner-card-grid, scroll-scrub-spring-scale]
-status: described
+status: demo
 notes: >-
   From the k95 study. Seen in the probe: a ring form (1_load, 5_scroll2 and the
   live 1440x900 canvas render) and a spiral form around the same centrepiece
@@ -288,3 +244,4 @@ notes: >-
   factor idea come from the entry. The entry itself guesses that the pill it
   read as a scroll word in 1_load is really one of these state labels, so the
   label text is a knob rather than a spec.
+  2026-12-03: module and demo written for the k95 remake; knobs are the ones the module reads, with its own ranges.
