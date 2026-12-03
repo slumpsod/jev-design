@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>synth-oscillator-sfx: Five small noises, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #f6f1e7; color: #221a2b; overflow: clip; --skin-ink: #221a2b; --skin-mute: #221a2b; --accent: #ef5b3c; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); height: 100svh; min-height: 500px; display: grid; grid-template-rows: auto 1fr; }
+header { display: flex; align-items: end; gap: clamp(20px, 4vw, 70px); padding: clamp(18px, 2.6vw, 40px) clamp(18px, 2.6vw, 40px) 3vh; } h1 { font: 700 clamp(44px, 6.6vw, 122px)/.86 var(--font-display); letter-spacing: -.045em; margin: 0; } header p { margin: 0; max-width: 30ch; }
+.desk { display: grid; grid-template-columns: repeat(5, 1fr); } .pad { position: relative; border: 0; padding: 0; overflow: clip; font: inherit; color: inherit; text-align: left; cursor: pointer; touch-action: none; background: var(--c); isolation: isolate; } .pad:focus-visible { outline: 4px solid #221a2b; outline-offset: -8px; } .pad span { position: absolute; left: 1.2em; bottom: 1.1em; font: 600 clamp(20px, 2vw, 34px)/1 var(--font-display); letter-spacing: -.02em; } .pad small { position: absolute; left: 1.4em; top: 1.2em; font-size: max(14px, .85em); max-width: 16ch; }
+.pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .vol { position: fixed; z-index: 9; right: clamp(40px, 5vw, 84px); bottom: clamp(52px, 7vh, 76px); --skin-ink-soft: #f6f1e7; } .vol .synth-oscillator-sfx-knob { border-width: 2px; } .vol .synth-oscillator-sfx-knob::before { height: 3px; } .vol .synth-oscillator-sfx-state { text-transform: none; letter-spacing: 0; background: #f6f1e7; padding: 1px 8px; border-radius: 9px; bottom: -2.1em; }
+@media (max-width: 760px) { body { overflow: auto; height: auto; } html { overflow: auto; } header { display: block; } header p { margin-top: 1em; } .desk { grid-template-columns: 1fr; grid-auto-rows: 24svh; } }
+</style>
+</head>
+<body>
+<header><h1>Five small noises</h1><p>Drop it, rub it, tick it, shut it, press it. No recordings: each is one oscillator and how hard you were.</p></header>
+<div class="desk"></div><div class="vol"></div>
+<script type="module">
+import { knobs, fonts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const PADS = [["impact", "jev:impact", "Drop", "Higher falls land lower", "#ef5b3c"], ["rub", "jev:drag-rub", "Rub", "Drag across it", "#f4b942"], ["tick", "jev:clock-tick", "Tick", "Click to hurry it", "#8ecae6"], ["lock", "jev:clock-minute", "Shut", "Click to close it", "#b8d8a8"], ["ui-click", "jev:ui-click", "Press", "High or low, left or right", "#cdb4f0"]];
+const desk = document.querySelector(".desk"), INK = "#221a2b";
+const fire = (n, strength) => document.body.dispatchEvent(new CustomEvent(n, { detail: { strength } }));
+const pads = PADS.map(([id, ev, name, how, c]) => { const b = document.createElement("button"); b.className = "pad"; b.style.setProperty("--c", c); b.innerHTML = `<canvas></canvas><small>${how}</small><span>${name}</span>`; desk.append(b); return { id, ev, b, cv: b.firstChild, g: b.firstChild.getContext("2d"), s: {}, hits: [] }; });
+const [drop, rub, tick, shut, press] = pads;
+drop.s = { y: .2, v: 0, sq: 0 }; rub.s = { marks: [], x: 0, y: 0 }; tick.s = { a: 0, last: 0, next: 0 }; shut.s = { open: 1, v: 0, want: 1 }; press.s = { down: 0 };
+const at = (p, e) => { const r = p.b.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+const hit = (p, strength, x = .5, y = .5) => { fire(p.ev, strength); p.hits.push({ t: 0, x, y, s: strength }); };
+drop.b.onpointerdown = (e) => { drop.s.y = Math.min(.7, at(drop, e)[1]); drop.s.v = 0; };
+drop.b.onclick = (e) => { if (!e.detail) { drop.s.y = .1; drop.s.v = 0; } };
+let last = null; rub.b.onpointermove = (e) => { const [x, y] = at(rub, e); if (last && Math.hypot(x - last[0], y - last[1]) > .03) { const s = Math.min(1, Math.hypot(x - last[0], y - last[1]) * 5); rub.s.marks.push({ x0: last[0], y0: last[1], x, y, s, t: 0 }); fire(rub.ev, s); last = [x, y]; } last ??= [x, y]; }; rub.b.onpointerleave = () => { last = null; };
+rub.b.onclick = (e) => { if (!e.detail) { fire(rub.ev, .6); rub.s.marks.push({ x0: .2, y0: .4, x: .8, y: .55, s: .7, t: 0 }); } };
+tick.b.onclick = () => { tick.s.next = 0; }; shut.b.onclick = () => { shut.s.want = shut.s.want ? 0 : 1; };
+press.b.onclick = (e) => { const [x, y] = e.detail ? at(press, e) : [.5, .5]; press.s.down = 1; hit(press, 1 - y * .9, x, y); };
+let seen = performance.now();
+function frame(now) {
+  const dt = Math.min(.04, (now - seen) / 1000); seen = now;
+  for (const p of pads) {
+    const w = p.b.clientWidth, h = p.b.clientHeight, d = Math.min(2, devicePixelRatio); if (p.cv.width !== Math.round(w * d)) { p.cv.width = w * d; p.cv.height = h * d; }
+    const g = p.g, s = p.s; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = g.strokeStyle = INK; g.lineCap = "round"; const m = Math.min(w, h), cx = w / 2, cy = h * .47;
+    for (const k of p.hits) { k.t += dt; g.globalAlpha = Math.max(0, 1 - k.t / .7); g.lineWidth = 2 + k.s * 5; g.beginPath(); g.arc(k.x * w, k.y * h, m * (.08 + k.t * (.4 + k.s)), 0, 7); g.stroke(); } g.globalAlpha = 1; p.hits = p.hits.filter((k) => k.t < .7);
+    if (p === drop) { const r = m * .17, floor = .8 - r / h; s.v += 2.6 * dt; s.y += s.v * dt; if (s.y > floor) { const hard = s.v; s.y = floor; s.v *= -.62; s.sq = Math.min(.45, hard * .3); if (hard > .16) hit(drop, Math.max(.08, 1 - hard * .5), .5, .8); else s.v = 0; } s.sq *= Math.exp(-9 * dt); g.beginPath(); g.ellipse(cx, s.y * h + r * s.sq, r * (1 + s.sq), r * (1 - s.sq), 0, 0, 7); g.fill(); g.fillRect(0, h * .8, w, 3); }
+    if (p === rub) { for (const k of s.marks) { k.t += dt; g.globalAlpha = Math.max(0, 1 - k.t / 6); g.lineWidth = 4 + k.s * 22; g.beginPath(); g.moveTo(k.x0 * w, k.y0 * h); g.lineTo(k.x * w, k.y * h); g.stroke(); } g.globalAlpha = 1; s.marks = s.marks.filter((k) => k.t < 6); if (!s.marks.length) { g.lineWidth = 16; g.beginPath(); for (let i = 0; i < 9; i++) g.lineTo(w * (.2 + .6 * (i % 2)), h * (.3 + i * .045)); g.lineWidth = Math.min(16, h * .022); g.stroke(); } }
+    if (p === tick) { if (!reducedMotion || !s.next) { if (now > s.next) { s.next = now + 1000; s.a++; hit(tick, .7, .5, .47); } } s.show = (s.show ?? 0) + (s.a - (s.show ?? 0)) * Math.min(1, dt * 22); g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, m * .3, 0, 7); g.stroke(); g.lineWidth = 9; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(s.show * Math.PI / 6) * m * .24, cy - Math.cos(s.show * Math.PI / 6) * m * .24); g.stroke(); }
+    if (p === shut) { const was = s.open; s.v += ((s.want - s.open) * 90 - s.v * 13) * dt; s.open += s.v * dt; if (!s.want && was > .02 && s.open <= .02) hit(shut, .9, .5, .6); const bw = m * .62, bh = m * .4, o = Math.max(0, s.open) * .58; g.lineWidth = 5; g.strokeRect(cx - bw / 2, cy, bw, bh); g.beginPath(); g.moveTo(cx - bw / 2, cy); g.lineTo(cx - bw / 2 + Math.cos(o * 1.9) * bw, cy - Math.sin(o * 1.9) * bw * .9); g.lineWidth = 11; g.stroke(); }
+    if (p === press) { s.down *= Math.exp(-7 * dt); const r = m * .27, l = m * .13 * (1 - s.down); g.fillRect(cx - r * 1.25, cy + m * .13, r * 2.5, m * .09); g.beginPath(); g.ellipse(cx, cy + m * .13, r, r * .34, 0, 0, 7); g.fillRect(cx - r, cy + m * .13 - l, r * 2, l); g.fill(); g.beginPath(); g.ellipse(cx, cy + m * .13 - l, r, r * .34, 0, 0, 7); g.fillStyle = "#f6f1e7"; g.fill(); g.lineWidth = 5; g.stroke(); }
+  }
+  requestAnimationFrame(frame);
+}
+let sfx, run = 0;
+const make = async () => { const my = ++run; sfx?.destroy(); sfx = null; const m = await mount(document.body, { ...K.values }); if (my !== run) return m.destroy(); sfx = m; const chip = document.body.querySelector(":scope > .synth-oscillator-sfx-knob"); if (chip) document.querySelector(".vol").append(chip); };
+const K = knobs("Synth oscillator SFX", {
+  "voices": { value: "tick, impact, rub, lock, ui-click", options: ["tick, impact, rub, lock, ui-click", "impact, rub", "ui-click"] }, "oscillator-type": { value: "sine", options: ["sine", "triangle", "square", "sawtooth"] }, "pitch-min": { value: 120, min: 40, max: 600, step: 5, unit: "Hz" }, "pitch-max": { value: 900, min: 200, max: 3000, step: 10, unit: "Hz" }, "attack": { value: 0.004, min: 0.001, max: 0.2, step: 0.001, unit: "s" }, "decay": { value: 0.16, min: 0.03, max: 1.5, step: 0.01, unit: "s" }, "max-voices": { value: 6, min: 1, max: 16, step: 1 }, "voice-cooldown": { value: 0.05, min: 0, max: 0.5, step: 0.01, unit: "s" }, "velocity-to-sound": { value: true }, "random-detune": { value: 6, min: 0, max: 40, step: 1, unit: "%" }, "pan-from-position": { value: true }, "volume-knob": { value: true }, "knob-size": { value: 56, min: 28, max: 96, step: 2, unit: "px" }, "state-label": { value: true }, "keyboard-slider": { value: true }, "start-on-gesture-only": { value: true }, "idle-seconds": { value: 5, min: 1, max: 30, step: 1, unit: "s" }, "suspend-when-hidden": { value: true }, "default-muted": { value: true },
+}, make);
+await make(); requestAnimationFrame(frame); ready();
+</script>
+</body>
+</html>

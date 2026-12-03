@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>justified-display-serif: Three title pages, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { background: #efe8da; color: #2a1c14; overflow-x: clip; }
+section { position: relative; height: 100svh; min-height: 520px; overflow: clip; }
+section .art { position: absolute; left: 50%; bottom: 0; translate: -50%; height: 42%; max-width: 70%; object-fit: contain; mix-blend-mode: multiply; } section:nth-of-type(1) .jds-block { top: 13vh; }
+.imprint { position: absolute; left: clamp(18px, 2.6vw, 44px); bottom: clamp(18px, 3vh, 36px); margin: 0; font: 400 clamp(16px, 1.3vw, 20px)/1.4 var(--font-body); max-width: 22ch; }
+section:nth-of-type(2) { background: #7a1f2b; color: #f4ddc2; } section:nth-of-type(2) .art { left: auto; right: 4%; translate: none; height: 72%; filter: invert(1) brightness(1.1); mix-blend-mode: screen; opacity: .9; }
+section:nth-of-type(3) { background: #1f3a37; color: #f0e6cc; } section:nth-of-type(3) .art { filter: invert(1); mix-blend-mode: screen; height: 40%; } section:nth-of-type(3) .jds-block { top: 16vh; }
+@media (max-width: 700px) { section:nth-of-type(2) .art { height: 34%; } section:nth-of-type(2) .jds-block { top: 16vh; transform: none; } .imprint { max-width: 16ch; } section .jds-block { max-width: 90vw; font-size: clamp(2rem, 10vw, 3rem) !important; } }
+</style>
+</head>
+<body>
+<section id="a"><p class="imprint">Printed at Low Row by the author, 1887</p></section><section id="b"><p class="imprint">A second edition, with the arguments taken out</p></section><section id="c"><p class="imprint">For the use of beginners and the bereaved</p></section>
+<script type="module">
+import { knobs, inked, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=Playfair+Display:ital@1&display=swap" }));
+const R = document.documentElement.style; R.setProperty("--font-display", "Newsreader, serif"); R.setProperty("--font-body", "Newsreader, serif");
+const $ = (s) => document.querySelector(s), art = await inked({ ids: ["armchair", "horse", "plant"] });
+["#a", "#b", "#c"].forEach((s, i) => { if (!art[i]) return; const im = new Image(); im.className = "art"; im.alt = ""; im.src = art[i].src; $(s).prepend(im); });
+await Promise.all(['300 60px Newsreader', 'italic 60px "Playfair Display"'].map((f) => document.fonts.load(f).catch(() => {})));
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy(); inst = null; const m = await mount($("#a"), { ...K.values, "second-family": '"Playfair Display", serif' }); if (my === run) inst = m; else m.destroy(); };
+const K = knobs("Justified display serif", {
+  "lines": { value: "The Gentle Art|of Sitting Quite Still|in Other People's Rooms" }, "size-mode": { value: "hero", options: ["hero", "lockup"] }, "size-hero": { value: "clamp(2rem, 5vw, 7rem)" }, "size-lockup": { value: "clamp(1.6rem, 4vw, 3.4rem)" }, "measure": { value: 25, min: 8, max: 40, step: 1, unit: "ch" }, "tracking": { value: -0.025, min: -0.08, max: 0.1, step: 0.005, unit: "em" }, "line-height": { value: 1, min: 0.8, max: 1.8, step: 0.02 }, "weight": { value: 300, min: 300, max: 600, step: 100 }, "alignment": { value: "justify", options: ["justify", "flush-edge", "centred"] }, "last-line": { value: "justify", options: ["justify", "natural"] }, "block-alignment": { value: "centred-axis", options: ["centred-axis", "flush-left", "flush-right"] }, "placement": { value: "top-band", options: ["top-band", "side", "above-object", "below-object"] }, "alternate-word": { value: "of,in" }, "alternate-mode": { value: "italic-cut", options: ["italic-cut", "second-family", "stylistic-set", "discretionary-ligature", "none"] }, "rule-under": { value: true }, "rule-colour": { value: "#2a1c14", type: "color" }, "reveal": { value: "per-line", options: ["per-line", "fade", "none"] }, "hyphens": { value: false }, "wait-for-fonts": { value: true },
+}, make);
+await make();
+await mount($("#b"), { lines: "Against|Horses", "size-mode": "hero", "size-hero": "clamp(4rem, 15.5vw, 18rem)", measure: 9, "line-height": .86, tracking: -.045, weight: 400, alignment: "flush-edge", "block-alignment": "flush-left", placement: "side" });
+await mount($("#c"), { lines: "Plants, and|How to Apologise|to Them", "size-mode": "hero", "size-hero": "clamp(2.4rem, 6.4vw, 7rem)", measure: 16, "line-height": 1, weight: 300, alignment: "centred", "last-line": "natural", "alternate-word": "How,to", "alternate-mode": "second-family", "second-family": '"Playfair Display", serif', placement: "top-band" });
+ready();
+</script>
+</body>
+</html>

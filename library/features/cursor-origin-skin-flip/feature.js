@@ -20,8 +20,8 @@ import { reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 const R = (shape, r, x, y) => {                       // the clip in the shape the design asked for
   if (shape === "ellipse") return `ellipse(${r} calc(${r} * .7) at ${x}px ${y}px)`;
-  if (shape === "inset-iris") return `inset(${Math.max(0, 50 - r * 0.5)}%)`;
-  if (shape === "polygon-diamond") return `polygon(${x}px ${y - r}px, ${x + r}px ${y}px, ${x}px ${y + r}px, ${x - r}px ${y}px)`;
+  if (shape === "inset-iris") return r === "0px" ? `inset(${y}px ${Math.max(0, innerWidth - x)}px ${Math.max(0, innerHeight - y)}px ${x}px)` : "inset(0px 0px 0px 0px)";
+  if (shape === "polygon-diamond") return `polygon(${x}px calc(${y}px - ${r} * 1.5), calc(${x}px + ${r} * 1.5) ${y}px, ${x}px calc(${y}px + ${r} * 1.5), calc(${x}px - ${r} * 1.5) ${y}px)`;
   return `circle(${r} at ${x}px ${y}px)`;
 };
 
@@ -50,11 +50,18 @@ export const defaults = {
   "inject-skins": true,
 };
 
+// The soft edge: a blur filter on a flat plate is cut off by its own clip-path, so a circle opens as a radial mask with a
+// feathered rim instead, its radius a registered property the transition can ease. Other shapes keep a hard clip.
+const RADIUS = "--jev-skin-r";
+let soft = false;
+try { CSS.registerProperty({ name: RADIUS, syntax: "<length>", inherits: false, initialValue: "0px" }); soft = true; }
+catch (e) { soft = e.name === "InvalidModificationError"; }
+
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
   const host = (root && root.nodeType === 1) ? root : document.body;
   const off = [];
-  let flipped = false, guarded = 0, live = null, altern = 0;
+  let booted = false, applied = false, flipped = false, guarded = 0, live = null, altern = 0;
   let last = { x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2) };
 
   let skinA = null, skinB = null;
@@ -83,37 +90,39 @@ export async function mount(root, knobs = {}) {
     host.dataset.skin = flipped ? "b" : "a";
     // top-opens: the dark skin is the one that opens over the red; top-closes: the red skin closes off the dark
     const upperFirst = k["swap-which-skin"] === "top-closes";
-    skinA.style.zIndex = (flipped === upperFirst) ? "2" : "1";
-    skinB.style.zIndex = (flipped !== upperFirst) ? "2" : "1";
-    if (k["swap-which-skin"] === "alternate-each-time") {
-      const up = (altern % 2) ? skinA : skinB;
-      up.style.zIndex = "2"; (up === skinA ? skinB : skinA).style.zIndex = "1";
-    }
+    const up = k["swap-which-skin"] === "alternate-each-time" ? (flipped ? skinB : skinA) : upperFirst ? skinA : skinB;
+    up.style.zIndex = "2"; (up === skinA ? skinB : skinA).style.zIndex = "1";
   }
 
+  const setClip = (el, shape, r, x, y) => {
+    const feather = +k["open-blur"] * 2;
+    if (shape !== "circle" || !soft || !feather) { el.style.maskImage = ""; el.style.clipPath = R(shape, r, x, y); return; }
+    el.style.clipPath = "none"; el.style.setProperty(RADIUS, r);
+    el.style.maskImage = `radial-gradient(circle at ${x}px ${y}px, #000 calc(var(${RADIUS}) - ${feather}px), transparent var(${RADIUS}))`;
+  };
   function apply() {
     const dur = (reducedMotion ? 0.02 : Math.max(0.05, +k["duration"])) + "s";
     const shape = k["clip-shape"];
     const open = `calc(${+k["open-radius"]} * 1vmax)`, close = `${+k["close-radius"]}px`;
     const { x, y } = last;
-    const clipped = (k["swap-which-skin"] === "top-closes") ? skinA : skinB;
-    const openState = flipped !== (k["swap-which-skin"] === "top-closes");
+    const alt = k["swap-which-skin"] === "alternate-each-time";          // whichever skin is arriving opens over the other
+    const clipped = alt ? (flipped ? skinB : skinA) : (k["swap-which-skin"] === "top-closes") ? skinA : skinB;
+    const openState = alt || flipped !== (k["swap-which-skin"] === "top-closes");
     skinA.style.background = k["skin-a-ground"];
     skinB.style.background = k["skin-b-ground"];
     [skinA, skinB].forEach((s) => {
-      s.style.transition = `clip-path ${dur} ${k["easing"]}, filter ${dur} ${k["easing"]}`;
+      s.style.transition = `clip-path ${dur} ${k["easing"]}, ${RADIUS} ${dur} ${k["easing"]}`;
     });
     skinA.style.zIndex = skinB.style.zIndex = "";
     writeVars();
     const base = (clipped === skinB) ? skinA : skinB;
-    base.style.clipPath = "none"; base.style.filter = "none";
-    clipped.style.clipPath = R(shape, openState ? open : close, x, y);
-    clipped.style.filter = openState ? "none" : `blur(${+k["open-blur"]}px)`;
-    // the layer NOT clipped on this pass keeps the opposite state, so the next pass animates from it
-    const other = (clipped === skinA) ? skinB : skinA;
-    if (k["swap-which-skin"] === "alternate-each-time") {
-      other.style.clipPath = R(shape, openState ? close : open, x, y);
+    base.style.clipPath = "none"; base.style.maskImage = "";
+    if (openState && booted && flipped !== applied) {   // start the opening from the pointer, not from where the last one closed
+      clipped.style.transition = "none"; setClip(clipped, shape, close, x, y); clipped.getBoundingClientRect();
+      clipped.style.transition = `clip-path ${dur} ${k["easing"]}, ${RADIUS} ${dur} ${k["easing"]}`;
     }
+    setClip(clipped, shape, openState ? open : close, x, y);
+    booted = true; applied = flipped;
   }
 
   function origin(e, t) {
@@ -147,7 +156,7 @@ export async function mount(root, knobs = {}) {
     if (e && e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(sel)) return;
     if (k["flip-persists"] === "until-pointer-leaves" || k["flip-persists"] === "until-next-hover") unflip(); };
   const focus = (e) => { const t = near(e); if (!t) return; if (!flipped) flip(e, t); };
-  const tap = (e) => { const t = near(e); if (!t) return; toggle(e, t); };
+  const tap = (e) => { const t = near(e); if (!t) return; if (e.pointerType === "mouse") flip(e, t); else toggle(e, t); };   // a mouse has already flipped it by hovering
 
   const bind = (type, fn) => { host.addEventListener(type, fn, true); off.push(() => host.removeEventListener(type, fn, true)); };
   if (sel) {

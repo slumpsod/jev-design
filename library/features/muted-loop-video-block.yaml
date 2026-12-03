@@ -1,136 +1,191 @@
 id: muted-loop-video-block
 name: Muted looping video block that keeps itself playing
 category: media
-slots: [media, gallery, card]
+slots:
+- media
+- gallery
+- card
 trigger: scroll
-what: >-
-  A case chapter carries real moving footage inline with its copy: silent, looping,
-  poster-backed clips in two codecs, loaded lazily and sized by the page's own unit. The
-  block is written to survive the thing that kills most web video - a browser that never
-  grants autoplay - by trying again at the right moments instead of every frame.
-how: |
-  One video element per clip, always muted, always playsinline, never with audio: inline
+what: 'A case chapter carries real moving footage inline with its copy: silent, looping, poster-backed clips in two codecs, loaded lazily and sized by the page''s
+  own unit. The block is written to survive the thing that kills most web video - a browser that never grants autoplay - by trying again at the right moments instead
+  of every frame.'
+how: 'One video element per clip, always muted, always playsinline, never with audio: inline
+
   autoplay is only granted to silent video, and a clip that needs a sound is a different
+
   component with a visible play control. Give it two sources (a webm and an mp4 of the
+
   same shot, webm first) and a poster in webp, which does two jobs - it paints the first
+
   frame before the clip decodes, and it is the still a reduced-motion or light build can
-  ship with instead of the clip. Size the element from the page's unit token and an
+
+  ship with instead of the clip. Size the element from the page''s unit token and an
+
   authored aspect so the block never reflows when metadata arrives, and lazy-load it
+
   (the native lazy attribute on the poster image, and a load on intersection for the
+
   sources) so a page with a dozen clips does not download a dozen clips at once.
+
   Now the part that decides whether the motion ever happens. Start a clip only when it
-  is worth starting: an IntersectionObserver, or the chapter's own progress number when
+
+  is worth starting: an IntersectionObserver, or the chapter''s own progress number when
+
   the page is built as fixed-stage chapters, with a small threshold - the studied page
+
   turned chapter footage on once that chapter had travelled past roughly 4 percent, which
+
   is early enough that the clip is alive by the time the eye reaches it and late enough
+
   that a chapter merely glimpsed never decodes. Then keep it alive: a pointer or touch
+
   event is a legitimate gesture, so after each one try play() again; and run a slow
+
   periodic retry (the studied pulse was about 900 ms, described by its own author as a
+
   low-power mode) rather than a per-frame retry, because a failed autoplay promise wants
+
   a nudge, not a hammer. Pause when the block leaves the viewport and resume when it
+
   returns. Every play() is a promise: catch it, and if it rejects, leave the poster
+
   showing - a silent poster is an honest fallback, an infinite retry loop is not.
+
   Budget the media: cap the number of clips on screen at once (the studied page ran
+
   fourteen across a whole case study and parked them per chapter), drop to a lower
+
   resolution or a lower frame-rate cut for phones, and prefer one long clip per chapter
+
   over three short ones when the copy is doing the talking. Text belongs to the page,
-  not to the clip: caption the block in the page's own small mono register, and keep
+
+  not to the clip: caption the block in the page''s own small mono register, and keep
+
   the clip aria-hidden when it is decoration or give it a real label when it carries
+
   information.
+
+  '
 knobs:
-  - name: sources
-    type: string
-    default: "one webm and one mp4 per clip, webm first"
-    effect: two codecs is the whole cross-browser story for silent inline video
-  - name: poster
-    type: string
-    default: "webp poster at the clip's first frame"
-    effect: the first paint and the fallback image, both at once
-  - name: play-threshold
-    type: number
-    default: 4
-    range: [0, 40]
-    unit: percent of the block's chapter progress
-    effect: how far a chapter must arrive before its footage starts; with plain scroll this becomes an intersection ratio
-  - name: observe
-    type: enum
-    options: [intersection-observer, chapter-progress, always-on, click-to-play]
-    default: chapter-progress
-    effect: which progress source decides that a clip is worth decoding
-  - name: nudge-interval
-    type: number
-    default: 900
-    range: [200, 5000]
-    unit: ms
-    effect: the slow retry pulse that recovers a denied autoplay without a per-frame loop
-  - name: nudge-on-pointer
-    type: bool
-    default: true
-    effect: after any pointer or touch event try play() again, since that event is the gesture browsers require
-  - name: pause-offscreen
-    type: bool
-    default: true
-    effect: pause clips outside the viewport and resume them on return
-  - name: max-on-screen
-    type: number
-    default: 4
-    range: [1, 12]
-    effect: how many clips may decode at once; the rest hold their posters
-  - name: loop
-    type: bool
-    default: true
-    effect: looping is what makes a short clip furniture rather than a player
-  - name: aspect
-    type: string
-    default: "authored per block, sized from the page unit token"
-    effect: reserving the box is what stops layout shift when the clip arrives
-  - name: fit
-    type: enum
-    options: [cover, contain, crop-authored]
-    default: cover
-    effect: cover fills a block in a chapter grid; contain keeps the shot intact
-  - name: lazy
-    type: bool
-    default: true
-    effect: defer source loading until the block is near the viewport
-  - name: phone-cut
-    type: string
-    default: "a separate lower-resolution cut under the phone breakpoint"
-    effect: phones pay for the pixels they asked for
-  - name: caption-register
-    type: string
-    default: "one short mono label line under the block, in the page's small caps"
-    effect: the block is furniture in a printed layout, so it gets the same register as the rest of the furniture
-  - name: aria-mode
-    type: enum
-    options: [decorative-hidden, labelled, described-by-caption]
-    default: described-by-caption
-    effect: whether a clip is decoration or content, which decides what a screen reader is told
-  - name: reduced-motion-playback
-    type: enum
-    options: [poster-only, one-pass-once, slow-loop]
-    default: poster-only
-    effect: with motion off, the honest answer is the still frame, or one single pass if the clip is the information
-  - name: playback-rate
-    type: number
-    default: 1
-    range: [0.25, 2]
-    effect: slow motion is a legitimate way to keep a fast shot readable without changing the cut
-  - name: poster-colour
-    type: color
-    default: the block's own ground
-    effect: set the block's background from the poster's dominant colour so a paused clip never shows a hard rectangle
+- name: sources
+  type: string
+  default: one webm and one mp4 per clip, webm first
+  effect: two codecs is the whole cross-browser story for silent inline video
+- name: poster
+  type: string
+  default: webp poster at the clip's first frame
+  effect: the first paint and the fallback image, both at once
+- name: play-threshold
+  type: number
+  default: 4
+  range:
+  - 0
+  - 40
+  unit: percent of the block's chapter progress
+  effect: how far a chapter must arrive before its footage starts; with plain scroll this becomes an intersection ratio
+- name: observe
+  type: enum
+  options:
+  - intersection-observer
+  - chapter-progress
+  - always-on
+  - click-to-play
+  default: chapter-progress
+  effect: which progress source decides that a clip is worth decoding
+- name: nudge-interval
+  type: number
+  default: 900
+  range:
+  - 200
+  - 5000
+  unit: ms
+  effect: the slow retry pulse that recovers a denied autoplay without a per-frame loop
+- name: nudge-on-pointer
+  type: bool
+  default: true
+  effect: after any pointer or touch event try play() again, since that event is the gesture browsers require
+- name: pause-offscreen
+  type: bool
+  default: true
+  effect: pause clips outside the viewport and resume them on return
+- name: max-on-screen
+  type: number
+  default: 4
+  range:
+  - 1
+  - 12
+  effect: how many clips may decode at once; the rest hold their posters
+- name: loop
+  type: bool
+  default: true
+  effect: looping is what makes a short clip furniture rather than a player
+- name: aspect
+  type: string
+  default: authored per block, sized from the page unit token
+  effect: reserving the box is what stops layout shift when the clip arrives
+- name: fit
+  type: enum
+  options:
+  - cover
+  - contain
+  - crop-authored
+  default: cover
+  effect: cover fills a block in a chapter grid; contain keeps the shot intact
+- name: lazy
+  type: bool
+  default: true
+  effect: defer source loading until the block is near the viewport
+- name: phone-cut
+  type: string
+  default: a separate lower-resolution cut under the phone breakpoint
+  effect: phones pay for the pixels they asked for
+- name: caption-register
+  type: string
+  default: one short mono label line under the block, in the page's small caps
+  effect: the block is furniture in a printed layout, so it gets the same register as the rest of the furniture
+- name: aria-mode
+  type: enum
+  options:
+  - decorative-hidden
+  - labelled
+  - described-by-caption
+  default: described-by-caption
+  effect: whether a clip is decoration or content, which decides what a screen reader is told
+- name: reduced-motion-playback
+  type: enum
+  options:
+  - poster-only
+  - one-pass-once
+  - slow-loop
+  default: poster-only
+  effect: with motion off, the honest answer is the still frame, or one single pass if the clip is the information
+- name: playback-rate
+  type: number
+  default: 1
+  range:
+  - 0.25
+  - 2
+  effect: slow motion is a legitimate way to keep a fast shot readable without changing the cut
+- name: poster-colour
+  type: color
+  default: the block's own ground
+  effect: set the block's background from the poster's dominant colour so a paused clip never shows a hard rectangle
 cost: medium
 needs: []
 fallbacks:
-  reduced_motion: >-
-    show the webp poster and stop; where the motion is the information, allow one single
-    pass on entry and then hold the last frame. Never a loop.
-  touch: >-
-    this branch is where autoplay usually fails, and the pointer-driven retry is built for
-    it. Fewer simultaneous clips, the phone cut, and tap-to-play instead of autoplay where a
-    design wants the visitor in charge.
+  reduced_motion: show the webp poster and stop; where the motion is the information, allow one single pass on entry and then hold the last frame. Never a loop.
+  touch: this branch is where autoplay usually fails, and the pointer-driven retry is built for it. Fewer simultaneous clips, the phone cut, and tap-to-play instead
+    of autoplay where a design wants the visitor in charge.
   no_webgl: unaffected - video decode is not a WebGL concern, though a weak device still gets the poster via the capability gate.
-seen_in: [petrillo]
-related: [device-screen-loop, keyed-alpha-video, footer-loop-video, scroll-visibility-render-gate, low-power-capability-gate, inner-scroller-chapters, crosshair-mark-field]
-status: described
+seen_in:
+- petrillo
+related:
+- device-screen-loop
+- keyed-alpha-video
+- footer-loop-video
+- scroll-visibility-render-gate
+- low-power-capability-gate
+- inner-scroller-chapters
+- crosshair-mark-field
+status: demo
+notes: '2026-12-02: drawn clips take the block''s aspect, and the poster cover-fit is right.'

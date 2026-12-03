@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>layered-print-parallax: Four posters for small towns, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { background: #d9d3c7; color: #1d1a17; overflow: clip; }
+body { height: 100svh; min-height: 520px; position: relative; font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); } #stage { position: absolute; inset: 0; } #stage canvas { position: absolute; inset: 0; } .cap { position: absolute; left: clamp(18px, 2.6vw, 44px); bottom: clamp(16px, 3vh, 34px); margin: 0; z-index: 2; max-width: 44ch; } h1 { position: absolute; z-index: 2; left: clamp(18px, 2.6vw, 44px); top: clamp(16px, 3.2vh, 36px); margin: 0; font: 600 clamp(26px, 3vw, 52px)/1 var(--font-display); letter-spacing: -.03em; }
+</style>
+</head>
+<body>
+<div id="stage"></div><h1>Four posters for small towns</h1><p class="cap">Paper on a wall. Every sheet is one flat rectangle; the depth is in the ink.</p>
+<script type="module">
+import * as THREE from "three";
+import { knobs, fonts, cutouts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio"); for (let i = 0; i < 40 && !(await document.fonts.load("600 80px 'Clash Display'").catch(() => [])).length; i++) await new Promise((r) => setTimeout(r, 80)); await document.fonts.load("500 40px 'General Sans'").catch(() => {});
+const SETS = [["Sallow", "duck race, last Sunday in May", "rubber_duck_toy", "#1f6f8b", "#f6c445", "#e9f3ee"], ["Pell", "a night market under the bridge", "vintage_flashlight", "#23204a", "#ef6a4c", "#ffe9b8"], ["Corrie", "the citrus growers' dance", "lemon", "#3f6b3a", "#f4d35e", "#fff7dd"], ["Hask", "brass on the green, weather allowing", "boombox", "#b23a2e", "#f3b7a0", "#fff1e2"]];
+const S = 768, stage = document.querySelector("#stage"), imgs = []; for (const s of SETS) { const [c] = await cutouts({ ids: [s[2]] }), im = new Image(); im.src = c.src; await im.decode().catch(() => {}); imgs.push(im); }
+const plate = (f) => { const c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"); g.scale(1, 5 / 7); f(g, S, S * 1.4); return c; };
+function plates([town, line, , deep, hot, pale], im, n) { return [
+  plate((g, w, h) => { g.fillStyle = hot; g.beginPath(); g.arc(w * (.35 + n * .1), h * .38, w * .34, 0, 7); g.fill(); }),
+  plate((g, w, h) => { g.fillStyle = pale; g.globalAlpha = .85; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; g.save(); g.translate(w * (.35 + n * .1), h * .38); g.rotate(a); g.fillRect(w * .38, -4, w * .16, 8); g.restore(); } }),
+  plate((g, w, h) => { for (let r = 0; r < 4; r++) { g.fillStyle = [deep, pale, hot, deep][r]; g.globalAlpha = [.0, .25, .85, 1][r]; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * (.62 + r * .07) + Math.sin(x / w * 7 + r * 2 + n) * h * .018); g.lineTo(w, h); g.fill(); } }),
+  plate((g, w, h) => { const s = Math.min(w * .62 / im.width, h * .4 / im.height); g.save(); g.translate(w / 2, h * .5); g.rotate([-.1, .25, -.12, .05][n]); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 24; g.shadowOffsetY = 14; g.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); g.restore(); }),
+  plate((g, w, h) => { g.fillStyle = pale; g.textAlign = "center"; g.font = `600 ${Math.min(230, 1080 / town.length)}px 'Clash Display', sans-serif`; g.fillText(town, w / 2, h * .9); g.font = "500 37px 'General Sans', sans-serif"; g.fillText(line, w / 2, h * .955); }),
+]; }
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; stage.append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, .1, 80), key = new THREE.DirectionalLight("#fff6e8", 2.1); key.position.set(-3, 5, 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; Object.assign(key.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4 }); scene.add(key, new THREE.AmbientLight("#fff", 1.6)); const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.ShadowMaterial({ opacity: .22 })); wall.position.z = -.03; wall.receiveShadow = true; scene.add(wall);
+const white = document.createElement("canvas"); white.width = white.height = 4; const wg = white.getContext("2d"); wg.fillStyle = "#fff"; wg.fillRect(0, 0, 4, 4); const blank = new THREE.CanvasTexture(white);
+const sheets = SETS.map((s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.1, 1, 1), new THREE.MeshStandardMaterial({ color: s[3], map: blank, roughness: .85 })); m.castShadow = true; scene.add(m); return m; });
+const size = () => { const w = innerWidth, h = Math.max(520, innerHeight), narrow = w / h < 1.1; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h); camera.aspect = w / h; camera.position.set(0, 0, narrow ? Math.max(12.8, 8.4 / camera.aspect) : Math.max(6.4, 17.6 / camera.aspect)); camera.updateProjectionMatrix(); sheets.forEach((m, i) => { narrow ? m.position.set((i % 2 - .5) * 1.72, (i < 2 ? 1 : -1) * 1.18, 0) : m.position.set((i - 1.5) * 1.72, [.05, -.08, .07, -.03][i], 0); m.rotation.z = [-.012, .009, -.006, .014][i]; }); }; size(); addEventListener("resize", size);
+const P = { x: 0, y: 0 }, T = { x: 0, y: 0 }; addEventListener("pointermove", (e) => { T.x = e.clientX / innerWidth * 2 - 1; T.y = e.clientY / innerHeight * 2 - 1; });
+const tick = (t) => { if (!reducedMotion) { P.x += (T.x - P.x) * .06; P.y += (T.y - P.y) * .06; } renderer.render(scene, camera); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+let insts = [], run = 0;
+const make = async () => { const my = ++run; insts.forEach((i) => i.destroy()); insts = []; const made = []; for (const [i, s] of SETS.entries()) { const all = plates(s, imgs[i], i), v = K.values; made.push(await mount(stage, { ...v, "layer-images": all.slice(0, v.layers), materials: [sheets[i].material], from: { pointer: P } })); if (my !== run) { made.forEach((m) => m.destroy()); return; } } insts = made; };
+const K = knobs("Layered print parallax", {
+  "layers": { value: 5, min: 2, max: 5, step: 1 }, "move-factors": { value: "-.6,-.5 .4,.3 -.25,.15 1.6,1.2 .7,.5" }, "plate-size": { value: 768, min: 256, max: 1024, step: 128, unit: "px" }, "amplitude": { value: 0.03, min: 0, max: 0.12, step: 0.002 }, "pointer-source": { value: "shared-eased-value", options: ["shared-eased-value", "own-tracker"] }, "edge-dead-zone": { value: 0.1, min: 0, max: 0.4, step: 0.02 }, "ambient-drift": { value: true }, "ambient-drift-speed": { value: 40, min: 0, max: 200, step: 2 }, "blend-mode": { value: "alpha-mix", options: ["alpha-mix", "multiply", "screen", "normal-over"] }, "layer-order": { value: "back-to-front", options: ["back-to-front", "front-to-back"] }, "parallax-axes": { value: "both", options: ["both", "x-only", "y-only"] }, "texture-wrap": { value: "clamp", options: ["clamp", "repeat"] }, "keep-material-maps": { value: true }, "premultiplied-alpha": { value: false }, "reduced-motion-offset": { value: true }, "rotation-credit": { value: 0, min: 0, max: 1, step: 0.05 },
+}, make);
+await make(); ready();
+</script>
+</body>
+</html>

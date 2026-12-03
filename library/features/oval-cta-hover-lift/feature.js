@@ -87,7 +87,7 @@ export async function mount(root, knobs = {}) {
     const c = document.createElement("canvas");
     c.width = k["icon-size"] * N * 2; c.height = k["icon-size"] * 2;
     const g = c.getContext("2d");
-    g.strokeStyle = "#fff"; g.lineWidth = Math.max(1.4, k["icon-size"] * 0.1); g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = getComputedStyle(btn).color; g.lineWidth = Math.max(1.4, k["icon-size"] * 0.1); g.lineCap = "round"; g.lineJoin = "round";
     for (let i = 0; i < N; i++) {
       const cx = (i + 0.5) * (c.width / N), cy = c.height * 0.5, s = c.height * 0.34;
       // an open book whose leaves lift: frame i of N, drawn square and symmetric so it reads at 21px
@@ -122,7 +122,7 @@ export async function mount(root, knobs = {}) {
 .cta-oval:hover { background: ${k["hover-fill"]}; }
 .cta-oval:focus-visible { outline: ${k["focus-ring"]} solid var(--jds-colour, #fff); outline-offset: 3px; }
 .cta-icon { display: inline-block; background-repeat: no-repeat; background-position: 0 0; }
-@keyframes ctaCycle { from { background-position: 0 0; } to { background-position: ${-(N - 1) / N * 100}% 0; } }
+@keyframes ctaCycle { from { background-position: 0 0; } to { background-position: ${N / (N - 1) * 100}% 0; } }
 .cta-oval:hover .cta-icon, .cta-oval:focus-visible .cta-icon {
   animation: ctaCycle ${k["icon-cycle"]}ms ${k["icon-timing"] === "steps" ? `steps(${N})` : "linear"} infinite; }
 .cta-oval[data-loops="once-then-last"] { }

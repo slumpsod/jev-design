@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>object-bounds-css-sync: Plate 12, the horse, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #1d4fd8; color: #fff; overflow: clip; }
+body { height: 100svh; min-height: 520px; position: relative; font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); } #stage { position: absolute; inset: 0; overflow: clip; background: linear-gradient(#fff1 1px, #0000 1px) 0 0 / 100% 40px, linear-gradient(90deg, #fff1 1px, #0000 1px) 0 0 / 40px 100%, #1d4fd8; } #stage canvas { position: absolute; inset: 0; z-index: 1; }
+h1 { pointer-events: none; position: absolute; z-index: 0; left: clamp(18px, 2.6vw, 44px); top: 4vh; margin: 0; font: 800 clamp(58px, 11vw, 200px)/.82 var(--font-display); letter-spacing: -.05em; } .say { position: absolute; left: clamp(18px, 2.6vw, 44px); bottom: clamp(18px, 3.4vh, 40px); margin: 0; max-width: 30ch; z-index: 3; }
+.dim { position: absolute; z-index: 2; pointer-events: none; color: #ffe35a; font-variant-numeric: tabular-nums; } .dim b { font: 600 clamp(17px, 1.4vw, 24px)/1 var(--font-display); background: #1d4fd8; padding: 3px 9px; white-space: nowrap; }
+.dim.w { left: var(--object-centre-x); top: calc(var(--object-bottom) + 18px); width: var(--object-width); height: 22px; translate: -50%; border: solid #ffe35a; border-width: 0 2px; background: linear-gradient(#ffe35a, #ffe35a) 0 50% / 100% 2px no-repeat; display: grid; place-items: center; }
+.dim.h { left: calc(var(--object-centre-x) + var(--object-width) / 2 + 22px); top: var(--object-top); height: var(--object-height); width: 22px; border: solid #ffe35a; border-width: 2px 0; background: linear-gradient(#ffe35a, #ffe35a) 50% 0 / 2px 100% no-repeat; display: grid; place-items: center; } .dim.h b { rotate: 90deg; }
+.corner { position: absolute; z-index: 2; width: 26px; height: 26px; border: solid #fff; pointer-events: none; } .c1 { left: calc(var(--object-centre-x) - var(--object-width) / 2 - 10px); top: calc(var(--object-top) - 10px); border-width: 2px 0 0 2px; } .c2 { left: calc(var(--object-centre-x) + var(--object-width) / 2 - 16px); top: calc(var(--object-top) - 10px); border-width: 2px 2px 0 0; } .c3 { left: calc(var(--object-centre-x) - var(--object-width) / 2 - 10px); top: calc(var(--object-bottom) - 16px); border-width: 0 0 2px 2px; } .c4 { left: calc(var(--object-centre-x) + var(--object-width) / 2 - 16px); top: calc(var(--object-bottom) - 16px); border-width: 0 2px 2px 0; }
+.label { position: absolute; z-index: 2; left: calc(var(--object-centre-x) - var(--object-width) / 2 - 10px); top: calc(var(--object-top) - 48px); margin: 0; white-space: nowrap; font-size: clamp(16px, calc(var(--object-width) * .034), 26px); pointer-events: none; }
+@media (max-width: 760px) { h1 { font-size: 22vw; } }
+</style>
+</head>
+<body>
+<div id="stage"><h1>Plate twelve</h1><p class="label">The horse, turned by hand</p><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><div class="dim w"><b></b></div><div class="dim h"><b></b></div><p class="say">Drag to turn it, wheel to bring it closer. The frame is plain CSS: it reads four numbers the model writes about itself.</p></div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { knobs, fonts, asset, MODELS, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const stage = document.querySelector("#stage"), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.toneMapping = THREE.ACESFilmicToneMapping; stage.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, .1, 50), assembly = new THREE.Group(); scene.add(assembly, new THREE.HemisphereLight("#e6eeff", "#3a66e8", 2.6)); const sun = new THREE.DirectionalLight("#fff7e0", 4); sun.position.set(3, 4, 5); scene.add(sun); const rim = new THREE.DirectionalLight("#9fc0ff", 3); rim.position.set(-4, 2, -3); scene.add(rim);
+const gltf = await new GLTFLoader().loadAsync(asset(MODELS.horse)), horse = gltf.scene, b = new THREE.Box3().setFromObject(horse), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); horse.position.sub(c); const unit = new THREE.Group(); unit.add(horse); unit.scale.setScalar(2 / Math.max(s.x, s.y, s.z)); assembly.add(unit);
+let yaw = .7, vyaw = 0, zoom = 1, drag = null, turn = { value: 0 };
+const size = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }; size(); addEventListener("resize", size);
+stage.addEventListener("pointerdown", (e) => { drag = e.clientX; stage.setPointerCapture(e.pointerId); }); stage.addEventListener("pointermove", (e) => { if (drag === null) return; vyaw = (e.clientX - drag) * .007; yaw += vyaw; drag = e.clientX; }); for (const t of ["pointerup", "pointercancel"]) stage.addEventListener(t, () => { drag = null; }); stage.style.touchAction = "pan-y"; stage.addEventListener("wheel", (e) => { e.preventDefault(); zoom = Math.max(.6, Math.min(1.5, zoom * Math.exp(-e.deltaY * .0006))); }, { passive: false });
+const tick = () => { if (drag === null) { vyaw = vyaw * .95; yaw += vyaw + (reducedMotion ? 0 : .0022); } assembly.rotation.y = yaw; const far = 6.9 * Math.max(1, 1.2 / camera.aspect) / zoom; camera.position.set(0, .7, far); camera.lookAt(0, .12, 0); turn.value = yaw + zoom * 10; renderer.render(scene, camera); requestAnimationFrame(tick); }; tick();
+const W = document.querySelector(".dim.w b"), H = document.querySelector(".dim.h b"); setInterval(() => { const o = window.__obsBox; if (o) { W.textContent = `${Math.round(o.w)} px`; H.textContent = `${Math.round(o.h)} px`; } }, 80);
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy?.(); inst = null; const m = await mount(stage, { ...K.values, props: "", from: { assembly, camera, renderer, progress: turn } }); if (my === run) inst = m; else m.destroy?.(); };
+const K = knobs("Object bounds CSS sync", {
+  "measure-mode": { value: "sampled-surface", options: ["bbox-corners", "sampled-surface", "authored"] }, "include-children": { value: true }, "pad": { value: 0, min: -60, max: 160, step: 2, unit: "px" }, "write-target": { value: "root", options: ["root", "stage-element"] }, "debounce": { value: 0, min: 0, max: 600, step: 10, unit: "ms" }, "re-measure-on": { value: "resize-load-font-turn", options: ["resize-load-font-turn", "resize-and-load", "resize-only"] }, "stage-height-prop": { value: true }, "min-object-width": { value: 120, min: 0, max: 600, step: 10, unit: "px" }, "type-floor": { value: 16, min: 14, max: 28, step: 1, unit: "px" }, "ratio-height-over-width": { value: 0.57143, min: 0.2, max: 2, step: 0.01 }, "static-fallback": { value: "34vw" }, "transition-props": { value: false }, "debug-outline": { value: false },
+}, make);
+await make(); ready();
+</script>
+</body>
+</html>

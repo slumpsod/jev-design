@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>serif-chapter-index: Winter in the orchard, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { background: #14201b; color: #efe6d2; overflow-x: clip; }
+body { font: 400 clamp(18px, 1.5vw, 24px)/1.5 var(--font-body); } #rail { position: fixed; inset: 0; z-index: 5; pointer-events: none; } #rail button { pointer-events: auto; } #rail .sc-list { text-align: left; } .sc-row { display: flex; align-items: flex-start; }
+article { margin-left: 44vw; padding: 0 clamp(20px, 6vw, 110px) 0 0; } article section { min-height: 100svh; padding: 18vh 0 10vh; } article img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin-bottom: 1.6em; } article p { max-width: 34em; margin: 0 0 1em; } article p:first-of-type { font-size: 1.35em; line-height: 1.3; }
+.head { position: fixed; left: clamp(18px, 2.6vw, 44px); top: clamp(18px, 3vh, 36px); margin: 0; z-index: 6; }
+@media (max-width: 700px) { article { margin: 0; padding: 0 20px; } #rail { background: linear-gradient(transparent 62%, #14201b 82%); } .sc-index { bottom: 18px !important; } .head { display: none; } article section { padding-bottom: 34vh; } }
+</style>
+</head>
+<body>
+<p class="head">Winter in the orchard, a long read</p><div id="rail"></div><article></article>
+<script type="module">
+import { knobs, fonts, photos, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" }));
+document.documentElement.style.setProperty("--font-display", "Newsreader, serif"); document.documentElement.style.setProperty("--font-body", "Newsreader, serif");
+const T = [["Frost", "snow", "The first hard night comes in without wind, and the grass goes off like a struck match, in silence.", "You hear the difference before you see it. Boots that were soft yesterday have a voice. The ladder sticks to the glove."], ["Pruning", "tree", "Take out the dead, then the crossing, then the thing you were fond of.", "A tree that is never cut will fruit at the top, for the birds, and shade its own good wood to death. The saw goes in under the branch first so the bark does not tear."], ["The old row", "forest", "Nobody knows what they are. They were here before the map.", "Seven trees, four kinds, one of them bitter enough to be useful. Every few years someone comes with a knife and a tin and takes a leaf away to be named."], ["Wassail", "fire", "In January you go out and shout at them, which is agriculture.", "Toast in the branches, cider on the roots, a gun if there is one. It is cold, it is embarrassing, and it is the only night all year that everyone is in the orchard at once."], ["Bud", "flower", "Then a grey week, and at the end of it a thing like a wet thumb at the tip of every spur.", "It is not spring. It is the tree reading the light and making a guess. You put the saw away and hope it knows."]];
+const art = document.querySelector("article"), secs = [];
+for (const [i, [name, tag, lead, rest]] of T.entries()) { const [p] = await photos({ n: 1, tags: [tag], w: 1400, h: 934, seed: i + 2 }), s = document.createElement("section"); s.innerHTML = `<img alt="" src="${p?.src || ""}"><p>${lead}</p><p>${rest}</p>`; s.querySelector("img").alt = p?.subject || ""; s.setAttribute("aria-label", name); art.append(s); secs.push(s); }
+const now = () => { let n = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .5) n = i; }); return n; };
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy(); inst = null; const m = await mount(document.querySelector("#rail"), { ...K.values, chapters: T.map((t) => t[0]).join("|"), "page-read": now, "on-jump": (i) => secs[i].scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" }) }); if (my === run) inst = m; else m.destroy(); };
+const K = knobs("Serif chapter index", {
+  "numbers": { value: "superscript", options: ["superscript", "prefix", "none"] }, "number-style": { value: "two digits, tabular", options: ["two digits, tabular", "one digit"] }, "size": { value: "clamp(34px, 5.6vw, 104px)" }, "tracking": { value: -0.03, min: -0.08, max: 0.08, step: 0.005, unit: "em" }, "line-height": { value: 1, min: 0.8, max: 1.8, step: 0.02 }, "alignment": { value: "flush-edge", options: ["flush-edge", "centred", "justify"] }, "last-line": { value: "natural", options: ["natural", "justify"] }, "italic-active": { value: true }, "italic-source": { value: "own-italic-cut", options: ["own-italic-cut", "second-family", "synthetic"] }, "inactive-dim": { value: 0.42, min: 0.1, max: 1, step: 0.02 }, "active-marker": { value: "italic-and-number", options: ["italic-and-number", "italic-only", "dot", "bracket"] }, "rule": { value: false }, "rule-thickness": { value: 1, min: 1, max: 6, step: 1, unit: "px" }, "rule-colour": { value: "#8f8f8f", type: "color" }, "rule-blend": { value: "normal", options: ["normal", "darken", "lighten", "multiply"] }, "placement": { value: "left-edge", options: ["left-edge", "right-edge", "below-object", "over-object"] }, "column-width": { value: 38, min: 12, max: 60, step: 1, unit: "%" }, "inset": { value: 40, min: 0, max: 120, step: 2, unit: "px" }, "hover-state": { value: "dim-up", options: ["dim-up", "none", "underline"] }, "min-hit-area": { value: 44, min: 32, max: 80, step: 2, unit: "px" }, "reveal": { value: "fade-in", options: ["fade-in", "staggered", "none"] }, "mobile-mode": { value: "horizontal-strip", options: ["horizontal-strip", "stack-under-object", "hide"] }, "link-to-page": { value: true }, "current-announce": { value: true },
+}, make);
+await make(); ready();
+</script>
+</body>
+</html>

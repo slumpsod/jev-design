@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>live-clock-dial: Tide House, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --ground: #f3d9a4; --ink: #123c34; --accent: #123c34; --clock-face: #e2512f; }
+html, body { background: var(--ground); color: var(--ink); overflow-x: clip; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.45 var(--font-body); }
+.hero { position: relative; height: 100svh; min-height: 520px; overflow: clip; --u: 1vmin; }
+.hero .live-clock-dial-corner { font-family: var(--font-display); }
+.hero .live-clock-dial-hand { background: #fff6e2; } .hero .live-clock-dial-marks { fill: var(--ink); }
+.name { position: absolute; z-index: 3; left: 50%; bottom: clamp(18px, 3vh, 34px); translate: -50%; margin: 0; text-align: center; width: max-content; max-width: 46vw; }
+.rest { display: grid; grid-template-columns: 1.1fr 2fr; gap: 6vw; padding: 14vh clamp(18px, 5vw, 90px) 16vh; background: var(--ink); color: var(--ground); align-items: start; }
+h1 { font: 700 clamp(40px, 5.4vw, 92px)/.92 var(--font-display); letter-spacing: -.035em; margin: 0 0 .5em; } .rest p { max-width: 34ch; margin: 0; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 3vw, 56px); }
+.small { position: relative; aspect-ratio: 1; border-radius: 50%; background: #0c2c26; --accent: #f3d9a4; --clock-face: #0c2c26; } .three figure { margin: 0; } figcaption { margin-top: 1.1em; } figcaption b { display: block; font: 700 clamp(22px, 2.2vw, 36px)/1 var(--font-display); font-variant-numeric: tabular-nums; margin-bottom: .3em; letter-spacing: -.02em; }
+@media (max-width: 760px) { .hero { --u: 1.15vw; } .name { bottom: 24svh; max-width: 80vw; } .rest { grid-template-columns: 1fr; } .three { grid-template-columns: 1fr 1fr; } .three figure:first-child { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<section class="hero" id="hero"><p class="name">Tide House ferry office. Swing a hand; it goes back to the truth.</p></section>
+<section class="rest"><div><h1>The 06.40 waits for no one, least of all you.</h1><p>Four clocks, one reading each. The big one is your own time. These three keep the harbour's: the universal hour the tide tables are printed in, how long you have been stood here, and what is left of today.</p></div>
+<div class="three"><figure><div class="small" data-src="utc"></div><figcaption><b></b>Tide tables, universal time</figcaption></figure><figure><div class="small" data-src="count-up-from-load"></div><figcaption><b></b>Stood here waiting</figcaption></figure><figure><div class="small" data-src="countdown-to-moment"></div><figcaption><b></b>Left of today</figcaption></figure></div></section>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const hero = document.querySelector("#hero"), midnight = new Date(); midnight.setHours(24, 0, 0, 0);
+let clock, run = 0;
+const opts = (v) => ({ ...v, unit: null, target: v["clock-source"] === "countdown-to-moment" ? midnight : "1999-12-31T23:59:00", "numeral-set": v["numeral-set"].split(" "), "hand-lengths": [v["hour-hand"], v["minute-hand"], v["second-hand"]], "hand-colour": v["hand-colour"] });
+const make = async () => { const my = ++run; clock?.destroy(); clock = null; const c = await mount(hero, opts(K.values)); if (my === run) clock = c; else c.destroy(); };
+const K = knobs("Live clock dial", {
+  "clock-source": { value: "local-time", options: ["local-time", "utc", "fixed-moment", "count-up-from-load", "countdown-to-moment"] }, "second-sweep": { value: "smooth", options: ["smooth", "once-per-second", "half-tick"] }, "hour-format": { value: "24h", options: ["24h", "12h", "no-hour-hand"] },
+  "numeral-set": { value: "hour minute month day", options: ["hour minute month day", "weekday year hour minute", "week day hour am-pm", "blank blank hour minute"] }, "numeral-size": { value: 24, min: 6, max: 40, step: 0.5, unit: "vmin" }, "numeral-pad": { value: true }, "tabular-figures": { value: true }, "numeral-crop": { value: "hug-edge", options: ["let-crop", "always-inside", "hug-edge"] },
+  "dial-radius": { value: 26, min: 8, max: 44, step: 0.5, unit: "vmin" }, "dial-hours": { value: 12, options: [12, 24] }, "marker-count": { value: 12, min: 0, max: 60, step: 1 }, "marker-size": { value: 2, min: 0.2, max: 6, step: 0.1, unit: "vmin" }, "face-disc": { value: "soft-disc", options: ["soft-disc", "hard-disc", "none"] }, "face-blur": { value: 26, min: 0, max: 80, step: 1, unit: "px" },
+  "hand-count": { value: 3, min: 1, max: 4, step: 1 }, "hour-hand": { value: 0.52, min: 0.1, max: 1.2, step: 0.01 }, "minute-hand": { value: 0.8, min: 0.1, max: 1.2, step: 0.01 }, "second-hand": { value: 0.94, min: 0.1, max: 1.2, step: 0.01 }, "hand-stroke": { value: 1.1, min: 0.2, max: 3, step: 0.1, unit: "vmin" }, "hand-colour": { value: "#fff6e2", type: "color" }, "drag-hands": { value: true },
+  "sweep-in": { value: true }, "sweep-duration": { value: 1.5, min: 0.2, max: 5, step: 0.1, unit: "s" }, "sweep-delay": { value: 0.45, min: 0, max: 3, step: 0.05, unit: "s" }, "tick-sound": { value: false }, "idle-freeze": { value: false }, "pause-offscreen": { value: true }, "aria-reading": { value: "dial", options: ["dial", "live", "none"] },
+}, make);
+await document.fonts.ready; await make();
+for (const box of document.querySelectorAll(".small")) {
+  const c = await mount(box, { "clock-source": box.dataset.src, target: midnight, "numeral-set": [], unit: box.clientWidth / 100, "dial-radius": 41, "marker-size": 2.4, "hand-stroke": 2, "face-disc": "none", "hand-colour": "#f3d9a4", "aria-reading": "none" });
+  new ResizeObserver(() => c.update({ unit: box.clientWidth / 100 })).observe(box);
+  const b = box.parentElement.querySelector("b"), p = (n) => String(n).padStart(2, "0");
+  setInterval(() => { const s = c.state(); b.textContent = `${p(s.h)}.${p(s.m)}.${p(s.s)}`; }, 250);
+}
+ready();
+</script>
+</body>
+</html>

@@ -62,43 +62,28 @@ export async function mount(root, knobs = {}) {
     const V3 = obj.position.constructor;                       // the host scene's own vector class, no extra import
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     const pts = [];
-    obj.updateWorldMatrix(true, true);
+    obj.updateWorldMatrix(true, true); cam.updateMatrixWorld?.();
     if (typeof obj.userData === "object" && obj.userData.__bbox) { /* reserved for a hand-authored box */ }
     // eight corners of the object's world bounding box (children included when asked)
-    const g = new V3(), ext = new V3(), ctr = new V3();
-    let acc = { min: new V3(Infinity, Infinity, Infinity), max: new V3(-Infinity, -Infinity, -Infinity) };
-    const bump = (vx, vy, vz) => {
-      acc.min.set(Math.min(acc.min.x, vx), Math.min(acc.min.y, vy), Math.min(acc.min.z, vz));
-      acc.max.set(Math.max(acc.max.x, vx), Math.max(acc.max.y, vy), Math.max(acc.max.z, vz));
-    };
+    const g = new V3(), surface = k["measure-mode"] === "sampled-surface";
+    const put = (o) => { g.applyMatrix4(o.matrixWorld).project(cam); pts.push({ x: g.x, y: g.y }); };
     obj.traverse((o) => {
-      if (!o.geometry || o.userData.excludeMeasure) return;
+      if (!o.geometry || o.userData.excludeMeasure || !o.visible) return;
       if (!k["include-children"] && o !== obj) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const b = o.geometry.boundingBox;
-      b.getCenter(ctr); b.getSize(ext);
       o.updateWorldMatrix(false, false);
-      for (let i = 0; i < 8; i++) {
-        g.set(ctr.x + ((i & 1) ? ext.x / 2 : -ext.x / 2),
-              ctr.y + ((i & 2) ? ext.y / 2 : -ext.y / 2),
-              ctr.z + ((i & 4) ? ext.z / 2 : -ext.z / 2));
-        g.applyMatrix4(o.matrixWorld);
-        bump(g.x, g.y, g.z);
+      const at = o.geometry.attributes.position;
+      if (surface && at) {                                  // a few hundred of the surface's own points: the tight outline
+        for (let i = 0, step = Math.max(1, Math.floor(at.count / 400)); i < at.count; i += step) { g.fromBufferAttribute(at, i); put(o); }
+        return;
       }
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox;                     // the part's own eight corners, turned with it
+      for (let i = 0; i < 8; i++) { g.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z); put(o); }
     });
-    if (!isFinite(acc.min.x)) return false;
-    for (let i = 0; i < 8; i++) {
-      const v = new V3(acc.min.x + ((i & 1) ? acc.max.x - acc.min.x : 0),
-                       acc.min.y + ((i & 2) ? acc.max.y - acc.min.y : 0),
-                       acc.min.z + ((i & 4) ? acc.max.z - acc.min.z : 0));
-      v.project(cam);
-      pts.push(v);
-    }
-    if (cam.updateMatrixWorld) cam.updateMatrixWorld(true);
+    if (!pts.length) return false;
     const r = canvas.getBoundingClientRect();
-    const only = k["measure-mode"] === "sampled-surface" ? pts.slice(4) : pts;   // the top face only
-    const xs = only.map(v => r.left + (v.x * 0.5 + 0.5) * r.width);
-    const ys = only.map(v => r.top + (-v.y * 0.5 + 0.5) * r.height);
+    const xs = pts.map(v => r.left + (v.x * 0.5 + 0.5) * r.width);
+    const ys = pts.map(v => r.top + (-v.y * 0.5 + 0.5) * r.height);
     box.x0 = Math.min(...xs) - k["pad"]; box.x1 = Math.max(...xs) + k["pad"];
     box.y0 = Math.min(...ys) - k["pad"]; box.y1 = Math.max(...ys) + k["pad"];
     box.w = Math.max(k["min-object-width"], box.x1 - box.x0);
@@ -123,7 +108,9 @@ export async function mount(root, knobs = {}) {
     const chosen = names.length ? Object.fromEntries(Object.entries(st).filter(([key]) => names.includes(key))) : st;
     Object.entries(chosen).forEach(([a, v]) => target.style.setProperty(a, v));
     window.__obsBox = { ...box };
+    if (!k["debug-outline"]) stage.querySelectorAll(".obs-outline").forEach(n => n.remove());
     if (k["debug-outline"]) {
+      if (!stage.querySelector(".obs-outline")) { const n = document.createElement("div"); n.className = "obs-outline"; n.style.cssText = "position:fixed;border:1px dashed currentColor;pointer-events:none;z-index:9"; stage.append(n); }
       target.style.setProperty("--dspt-debug", "1");
       stage.querySelectorAll(".obs-outline").forEach(n => {
         n.style.left = box.x0 + "px"; n.style.top = box.y0 + "px";

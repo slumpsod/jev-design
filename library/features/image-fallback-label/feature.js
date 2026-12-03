@@ -12,7 +12,7 @@ import { reducedMotion } from "../../demo-kit/kit.js";
 export const defaults = {
   "label-text": "alt-plus-code",                // | file-name | asset-id | alt-text | short-code
   "label-register": "mono",                    // the page's small monospace, uppercase, lightly tracked
-  "label-size": 12,                            // px
+  "label-size": 14,                            // px
   "box-fill": "tonal-flat",                    // | none-hairline | hatched | dashed-outline
   "reserve-aspect": true,
   "scope": "img, video[poster]",
@@ -32,10 +32,10 @@ export async function mount(root, knobs = {}) {
   const tried = new WeakMap();
 
   function code(el) {
-    const name = (el.currentSrc || el.src || "").split("/").pop().replace(/\.[a-z0-9]+$/i, "");
+    const url = el.currentSrc || el.src || "", name = el.dataset.id || /^(data|blob):/.test(url) ? el.dataset.id || "" : url.split("/").pop().replace(/\.[a-z0-9]+$/i, "");
     const alt = el.getAttribute("alt") || "";
     const kind = { "file-name": name, "asset-id": el.dataset.id || name, "alt-text": alt, "short-code": (el.dataset.code || name.slice(0, 3)) }[k["label-text"]]
-      ?? (alt ? `${alt} - ${name}` : name);
+      ?? (alt && name ? `${alt} - ${name}` : alt || name);
     return String(kind || name || "image").toUpperCase();
   }
 
@@ -49,7 +49,8 @@ export async function mount(root, knobs = {}) {
     const box = Math.max(r.width, k["min-hit-box"]);
     const node = document.createElement("span");
     node.className = "image-fallback-label";
-    node.dataset.fill = k["box-fill"];
+    node.dataset.fill = k["box-fill"]; node.dataset.register = k["label-register"];
+    node.style.setProperty("--label-size", `${k["label-size"]}px`);
     node.textContent = code(el);
     node.setAttribute("role", "img");
     node.setAttribute("aria-label", (k["alt-kept"] && el.getAttribute("alt")) || code(el));

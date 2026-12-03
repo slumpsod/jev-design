@@ -1,159 +1,223 @@
 id: cursor-origin-skin-flip
 name: Whole-page colour flip growing out of the cursor
 category: background
-slots: [hover, background]
+slots:
+- hover
+- background
 trigger: hover
-what: >-
-  Hovering a work link does not recolour the link: the entire page changes skin, and the
-  change grows out of the pointer as one circle until it has eaten the window. Ink and
-  field swap places, the accent stays the accent, and clicking somewhere else flips it
-  back from wherever the pointer is now. The page becomes one object that can be
-  switched on and off.
-how: |
-  Two full-viewport skins, one on top of the other, and a clip-path on the top one. Each
-  skin carries the page's ground and its own marks, and each sits in its own stacking
+what: 'Hovering a work link does not recolour the link: the entire page changes skin, and the change grows out of the pointer as one circle until it has eaten the
+  window. Ink and field swap places, the accent stays the accent, and clicking somewhere else flips it back from wherever the pointer is now. The page becomes one
+  object that can be switched on and off.'
+how: 'Two full-viewport skins, one on top of the other, and a clip-path on the top one. Each
+
+  skin carries the page''s ground and its own marks, and each sits in its own stacking
+
   context (isolation: isolate) so nothing below can blend through it. The top skin starts
+
   closed - a clip-path circle of radius 0 at the cursor position held in two custom
+
   properties - and on the flipped state opens to a radius comfortably larger than the
+
   window diagonal (about 165vmax, which is bigger than any crop the viewport can ask for)
+
   with its blur taken off at the same time, over about 680 ms on a curve that starts
+
   gently and lands hard, cubic-bezier(0.3, 0.85, 0.15, 1). A small blur while closed
+
   (about 14 px) is what hides the clip edge in the frames where the circle is still small;
+
   the blur has to go to 0, not stay on, or the whole page is soft once the flip is done.
+
   Drive the origin from a delegated pointer listener on the elements that trigger the
+
   flip (work links, "see the work" markers): one mouseover handler writes the pointer
+
   position into the two custom properties, so the circle always grows out of where the
+
   visitor actually is, and the state itself is a class on the page root rather than a
+
   tween per element - CSS does the animation, JavaScript only moves the origin and flips
+
   the class. Keep the content and object layer above both skins and paint its marks in
+
   the accent with mix-blend-mode: difference, so one accent colour reads dark against the
+
   light skin and bright against the dark one without the page ever needing to know which
+
   skin is showing. That is the trick that makes the flip cheap: nothing needs a second
-  colour, and the hero's hands, dots and labels never get recolored by JavaScript.
+
+  colour, and the hero''s hands, dots and labels never get recolored by JavaScript.
+
   Rules that keep it honest: keep the accent identical on both skins and check contrast of
+
   ink against ground on each side separately; never let the blended layer sit over
+
   photography, where difference produces mud instead of inversion; keep the two skins
+
   geometrically identical (same artboard, same unit token, same positions) so a flip
+
   never reflows a line; and put the flip state where the whole page can read it (the root
+
   class) so features that want to know the current skin - the ticker, the chrome, a
+
   section palette - can read one value instead of guessing. Offer the same state on
+
   keyboard focus of a trigger element and on tap, since a page whose whole colour scheme
+
   is pointer-only is unreachable for the two groups that matter most.
+
+  '
 knobs:
-  - name: skin-a-ground
-    type: color
-    default: "#FF0000"
-    effect: the loud skin's field (studied saturated red)
-  - name: skin-a-ink
-    type: color
-    default: "#000000"
-    effect: type and marks on the loud skin
-  - name: skin-b-ground
-    type: color
-    default: "#0A0A0A"
-    effect: the quiet skin's field, near-black rather than pure black so large fields keep a little depth
-  - name: skin-b-ink
-    type: color
-    default: "#FFFFFF"
-    effect: type and marks on the quiet skin
-  - name: accent
-    type: color
-    default: "#FF0000"
-    effect: the one colour that never changes; it is the accent's job to survive both skins, not the skin's job to match it
-  - name: blend-layer
-    type: bool
-    default: true
-    effect: the accent-painted ink layer carrying a blend of difference, so one accent reads on both skins
-  - name: blend
-    type: enum
-    options: [difference, exclusion, hard-light, normal]
-    default: difference
-    effect: difference is the flat inversion, exclusion keeps more hue, hard-light turns it into a glow
-  - name: open-radius
-    type: number
-    default: 165
-    range: [60, 300]
-    unit: vmax
-    effect: how far the circle has to travel; it must exceed the viewport diagonal at every aspect the design supports
-  - name: close-radius
-    type: number
-    default: 0
-    range: [0, 40]
-    unit: px
-    effect: a non-zero close radius leaves a disc on the page instead of nothing
-  - name: origin
-    type: enum
-    options: [pointer, trigger-element-centre, last-tap, page-centre]
-    default: pointer
-    effect: where the circle grows from; pointer is the whole idea, page-centre is the no-pointer fallback
-  - name: open-blur
-    type: number
-    default: 14
-    range: [0, 40]
-    unit: px
-    effect: blur while the circle is small, easing to 0 as it opens
-  - name: duration
-    type: number
-    default: 0.68
-    range: [0.2, 2]
-    unit: seconds
-    effect: long enough to read as one gesture travelling across the page
-  - name: easing
-    type: enum
-    options: ["cubic-bezier(0.3,0.85,0.15,1)", "cubic-bezier(0.32,0.72,0.16,1)", "cubic-bezier(0.16,1,0.3,1)", ease-in-out]
-    default: "cubic-bezier(0.3,0.85,0.15,1)"
-    effect: the flip's own curve, distinct from the page's reveal ease so the two gestures do not blur together
-  - name: trigger-selectors
-    type: string
-    default: "work links and their see-the-work markers"
-    effect: which elements raise the flip; a page can wire it to nav items, cards or the whole document
-  - name: flip-persists
-    type: enum
-    options: [until-pointer-leaves, until-next-hover, until-next-chapter, forever]
-    default: until-pointer-leaves
-    effect: whether the new skin is a state or a moment
-  - name: clip-shape
-    type: enum
-    options: [circle, ellipse, inset-iris, polygon-diamond]
-    default: circle
-    effect: the iris variants read as a camera shutter; the circle reads as the pointer itself
-  - name: swap-which-skin
-    type: enum
-    options: [top-opens, top-closes, alternate-each-time]
-    default: top-opens
-    effect: how many skins the page has; alternate-each-time is two skins flipping through a third state
-  - name: on-focus-visible
-    type: bool
-    default: true
-    effect: keyboard users get the same flip, from the focused element's own position
-  - name: on-tap
-    type: bool
-    default: true
-    effect: with no hover, a tap raises the flip from the tap point and holds it
-  - name: guard-photography
-    type: bool
-    default: true
-    effect: keep the blended layer off images and off saturated fills, where inversion produces mud
-  - name: chrome-follows-skin
-    type: bool
-    default: true
-    effect: pinned chrome, marquee and marks read the root state and recolour with it, so the fixture never looks pasted on
-  - name: announce-flip
-    type: bool
-    default: false
-    effect: a single polite live note ("page inverted") for screen-reader users, off by default so hovering is not noisy
+- name: skin-a-ground
+  type: color
+  default: '#FF0000'
+  effect: the loud skin's field (studied saturated red)
+- name: skin-a-ink
+  type: color
+  default: '#000000'
+  effect: type and marks on the loud skin
+- name: skin-b-ground
+  type: color
+  default: '#0A0A0A'
+  effect: the quiet skin's field, near-black rather than pure black so large fields keep a little depth
+- name: skin-b-ink
+  type: color
+  default: '#FFFFFF'
+  effect: type and marks on the quiet skin
+- name: accent
+  type: color
+  default: '#FF0000'
+  effect: the one colour that never changes; it is the accent's job to survive both skins, not the skin's job to match it
+- name: blend-layer
+  type: bool
+  default: true
+  effect: the accent-painted ink layer carrying a blend of difference, so one accent reads on both skins
+- name: blend
+  type: enum
+  options:
+  - difference
+  - exclusion
+  - hard-light
+  - normal
+  default: difference
+  effect: difference is the flat inversion, exclusion keeps more hue, hard-light turns it into a glow
+- name: open-radius
+  type: number
+  default: 165
+  range:
+  - 60
+  - 300
+  unit: vmax
+  effect: how far the circle has to travel; it must exceed the viewport diagonal at every aspect the design supports
+- name: close-radius
+  type: number
+  default: 0
+  range:
+  - 0
+  - 40
+  unit: px
+  effect: a non-zero close radius leaves a disc on the page instead of nothing
+- name: origin
+  type: enum
+  options:
+  - pointer
+  - trigger-element-centre
+  - last-tap
+  - page-centre
+  default: pointer
+  effect: where the circle grows from; pointer is the whole idea, page-centre is the no-pointer fallback
+- name: open-blur
+  type: number
+  default: 14
+  range:
+  - 0
+  - 40
+  unit: px
+  effect: blur while the circle is small, easing to 0 as it opens
+- name: duration
+  type: number
+  default: 0.68
+  range:
+  - 0.2
+  - 2
+  unit: seconds
+  effect: long enough to read as one gesture travelling across the page
+- name: easing
+  type: enum
+  options:
+  - cubic-bezier(0.3,0.85,0.15,1)
+  - cubic-bezier(0.32,0.72,0.16,1)
+  - cubic-bezier(0.16,1,0.3,1)
+  - ease-in-out
+  default: cubic-bezier(0.3,0.85,0.15,1)
+  effect: the flip's own curve, distinct from the page's reveal ease so the two gestures do not blur together
+- name: trigger-selectors
+  type: string
+  default: work links and their see-the-work markers
+  effect: which elements raise the flip; a page can wire it to nav items, cards or the whole document
+- name: flip-persists
+  type: enum
+  options:
+  - until-pointer-leaves
+  - until-next-hover
+  - until-next-chapter
+  - forever
+  default: until-pointer-leaves
+  effect: whether the new skin is a state or a moment
+- name: clip-shape
+  type: enum
+  options:
+  - circle
+  - ellipse
+  - inset-iris
+  - polygon-diamond
+  default: circle
+  effect: the iris variants read as a camera shutter; the circle reads as the pointer itself
+- name: swap-which-skin
+  type: enum
+  options:
+  - top-opens
+  - top-closes
+  - alternate-each-time
+  default: top-opens
+  effect: how many skins the page has; alternate-each-time is two skins flipping through a third state
+- name: on-focus-visible
+  type: bool
+  default: true
+  effect: keyboard users get the same flip, from the focused element's own position
+- name: on-tap
+  type: bool
+  default: true
+  effect: with no hover, a tap raises the flip from the tap point and holds it
+- name: guard-photography
+  type: bool
+  default: true
+  effect: keep the blended layer off images and off saturated fills, where inversion produces mud
+- name: chrome-follows-skin
+  type: bool
+  default: true
+  effect: pinned chrome, marquee and marks read the root state and recolour with it, so the fixture never looks pasted on
+- name: announce-flip
+  type: bool
+  default: false
+  effect: a single polite live note ("page inverted") for screen-reader users, off by default so hovering is not noisy
 cost: light
 needs: []
 fallbacks:
-  reduced_motion: >-
-    swap the state instantly, or with a 150 ms opacity cross of the two skins with no
-    clip-path and no blur; keep the state change itself, since it carries information, and
-    drop the travelling circle.
-  touch: >-
-    no hover, so a tap on a trigger element raises the flip from the tap point and holds it
-    until the next tap; on a coarse pointer it is worth pairing the flip with the chapter
-    change so the state still reads as intentional.
+  reduced_motion: swap the state instantly, or with a 150 ms opacity cross of the two skins with no clip-path and no blur; keep the state change itself, since it
+    carries information, and drop the travelling circle.
+  touch: no hover, so a tap on a trigger element raises the flip from the tap point and holds it until the next tap; on a coarse pointer it is worth pairing the flip
+    with the chapter change so the state still reads as intentional.
   no_webgl: unaffected - two stacked layers, one clip-path, one blend mode.
-seen_in: [petrillo]
-related: [blend-difference-row-wipe, section-palette-scrub, crosshair-mark-field, pinned-corner-chrome, inner-scroller-chapters, cursor-image-trail]
-status: described
+seen_in:
+- petrillo
+related:
+- blend-difference-row-wipe
+- section-palette-scrub
+- crosshair-mark-field
+- pinned-corner-chrome
+- inner-scroller-chapters
+- cursor-image-trail
+status: demo
+notes: '2026-12-02: a circle now opens as a feathered mask (a blur filter was cut off by its own clip-path), every clip shape works, alternate-each-time opens the
+  arriving skin, and a mouse press no longer undoes its own hover.'

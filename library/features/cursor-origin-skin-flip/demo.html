@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cursor-origin-skin-flip: Osier, lunch and late, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { overflow-x: clip; }
+body { --skin-ground: #f4ead2; --skin-ink: #20301f; color: var(--skin-ink); font: 500 clamp(17px, 1.35vw, 22px)/1.4 var(--font-body); background: #f4ead2; min-height: 100svh; transition: color .35s; }
+main { position: relative; z-index: 5; min-height: 100svh; padding: clamp(18px, 2.6vw, 44px); display: grid; grid-template-rows: auto 1fr auto; gap: 4vh; }
+header { display: flex; gap: 2.4em; } header span:first-child { font-weight: 600; }
+.lists { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; align-items: end; }
+h2 { font: 400 clamp(64px, min(19.5vw, 40svh), 420px)/.78 var(--font-display); letter-spacing: -.04em; margin: 0 0 .22em; }
+ul { list-style: none; margin: 0; padding: 0; transition: opacity .4s; } li a { display: grid; grid-template-columns: 1fr auto; gap: 1em; padding: .62em 0; border-top: 1px solid color-mix(in srgb, var(--skin-ink) 35%, transparent); color: inherit; text-decoration: none; font-size: 1.12em; } li a:focus-visible { outline: 2px solid; outline-offset: 2px; }
+.lunch, .late { transition: opacity .4s; } body[data-skin="a"] .late { opacity: .66; } body[data-skin="b"] .lunch { opacity: .4; } body[data-skin="b"] .late li a:hover { padding-left: .6em; } li a { transition: padding .3s; } body[data-skin="a"] h2 { font-style: normal; } .late h2 { font-style: italic; }
+footer { display: flex; justify-content: space-between; gap: 2em; flex-wrap: wrap; } footer p { margin: 0; max-width: 46ch; }
+@media (max-width: 760px) { .lists { grid-template-columns: 1fr; align-items: start; } h2 { font-size: 21vw; } }
+</style>
+</head>
+<body>
+<main><header><span>Osier</span><span>Nine Canal Street</span></header>
+<div class="lists"><section class="lunch"><h2>Lunch</h2><ul><li><a href="#soup">Leek soup, cold bread<span>9</span></a></li><li><a href="#trout">Trout on a plank<span>16</span></a></li><li><a href="#peas">A plate of only peas<span>8</span></a></li><li><a href="#curd">Curd and gooseberry<span>7</span></a></li></ul></section>
+<section class="late"><h2>Late</h2><ul><li><a class="turn" href="#bone">Marrow, burnt onion<span>14</span></a></li><li><a class="turn" href="#duck">Half a duck, dark plum<span>27</span></a></li><li><a class="turn" href="#smoke">Smoked potatoes<span>9</span></a></li><li><a class="turn" href="#quince">Quince that took all day<span>8</span></a></li></ul></section></div>
+<footer><p>One room, two lightings. Touch anything on the late side and the shutters come down from where you touched it.</p><span>Noon to four, seven to one</span></footer></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+for (const a of document.querySelectorAll("li a")) a.addEventListener("click", (e) => e.preventDefault());
+let skin, run = 0;
+const make = async () => { const my = ++run; skin?.destroy(); skin = null; const s = await mount(document.body, { ...K.values, "trigger-selectors": ".turn" }); if (my === run) skin = s; else s.destroy(); };
+const K = knobs("Cursor-origin skin flip", {
+  "skin-a-ground": { value: "#f4ead2", type: "color" }, "skin-a-ink": { value: "#20301f", type: "color" }, "skin-b-ground": { value: "#3a1030", type: "color" }, "skin-b-ink": { value: "#ffb38a", type: "color" },
+  "clip-shape": { value: "circle", options: ["circle", "ellipse", "inset-iris", "polygon-diamond"] }, "swap-which-skin": { value: "top-opens", options: ["top-opens", "top-closes", "alternate-each-time"] }, "origin": { value: "pointer", options: ["pointer", "trigger-element-centre", "last-tap", "page-centre"] },
+  "open-radius": { value: 165, min: 60, max: 240, step: 5, unit: "vmax" }, "close-radius": { value: 0, min: 0, max: 200, step: 2, unit: "px" }, "open-blur": { value: 26, min: 0, max: 80, step: 1, unit: "px" }, "duration": { value: 0.9, min: 0.1, max: 3, step: 0.02, unit: "s" }, "easing": { value: "cubic-bezier(0.3,0.85,0.15,1)", options: ["cubic-bezier(0.3,0.85,0.15,1)", "ease-in-out", "linear", "cubic-bezier(.7,0,.2,1)"] },
+  "flip-persists": { value: "until-pointer-leaves", options: ["until-pointer-leaves", "until-next-hover", "until-next-chapter", "forever"] }, "on-focus-visible": { value: true }, "on-tap": { value: true }, "guard-photography": { value: true }, "chrome-follows-skin": { value: true }, "announce-flip": { value: false },
+}, make);
+await make(); ready();
+</script>
+</body>
+</html>

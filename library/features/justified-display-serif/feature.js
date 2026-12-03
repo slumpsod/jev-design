@@ -36,11 +36,12 @@ export const defaults = {
   "mobile-copy": "",
 };
 
+let count = 0;
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
   const host = (root && root.nodeType === 1) ? root : document.body;
   const el = document.createElement("div");
-  el.className = "jds-block";
+  const own = "jds-" + (++count); el.className = "jds-block " + own;
   el.setAttribute("role", "heading");
   el.setAttribute("aria-level", "1");
 
@@ -78,7 +79,7 @@ export async function mount(root, knobs = {}) {
   host.appendChild(el);
   const place = document.createElement("style");
   place.textContent = `
-.jds-block {
+.${own} {
   position: absolute; z-index: 3; pointer-events: none; margin: 0;
   font-family: var(--font-display); font-weight: var(--jds-weight); color: var(--jds-colour);
   font-size: ${k["size-mode"] === "hero" ? k["size-hero"] : k["size-lockup"]};
@@ -91,25 +92,25 @@ export async function mount(root, knobs = {}) {
   ${k["block-alignment"] === "flush-left" ? "left: clamp(16px, 2.5vw, 40px); transform: none;" : ""}
   ${k["block-alignment"] === "flush-right" ? "right: clamp(16px, 2.5vw, 40px); left: auto; transform: none;" : ""}
 }
-.jds-block .jds-line { display: block; }
-.jds-block[data-rule="on"] .jds-line:last-child { position: relative; }
-.jds-block[data-rule="on"] .jds-line:last-child::after { content: ""; position: absolute; left: 0; right: 0;
+.${own} .jds-line { display: block; }
+.${own}[data-rule="on"] .jds-line:last-child { position: relative; }
+.${own}[data-rule="on"] .jds-line:last-child::after { content: ""; position: absolute; left: 0; right: 0;
   bottom: -0.3em; height: 1px; background: ${k["rule-colour"] || "currentColor"}; opacity: .8; }
-.jds-block .jds-alt { font-feature-settings: ${k["alternate-mode"] === "discretionary-ligature" ? '"dlig" 1'
+.${own} .jds-alt { font-feature-settings: ${k["alternate-mode"] === "discretionary-ligature" ? '"dlig" 1'
   : k["alternate-mode"] === "italic-cut" ? "inherit" : k["feature-settings"]};
   ${k["alternate-mode"] === "italic-cut" ? "font-style: italic;" : ""}
   font-family: ${k["second-family"] || "inherit"}; }
-.jds-block[data-place="top-band"] { top: clamp(14px, 2.4vh, 40px); }
-.jds-block[data-place="below-object"] { top: calc(50% + var(--ui-offset, 0px) + 1.2rem); }
-.jds-block[data-place="side"] { left: clamp(16px, 2.5vw, 40px); top: 50%; transform: translateY(-50%); }
-.jds-block[data-place="above-object"] { bottom: calc(50% + var(--object-height, 30vh) * 0.55); }
-.jds-block[data-reveal="fade"] { opacity: 0; transition: opacity .7s cubic-bezier(.22,.61,.24,1); }
-.jds-block[data-reveal="shown"] { opacity: 1; }
-.jds-block[data-reveal="per-line"] .jds-line { opacity: 0; transform: translateY(.35em);
+.${own}[data-place="top-band"] { top: clamp(14px, 2.4vh, 40px); }
+.${own}[data-place="below-object"] { top: calc(50% + var(--ui-offset, 0px) + 1.2rem); }
+.${own}[data-place="side"] { left: clamp(16px, 2.5vw, 40px); top: 50%; transform: translateY(-50%); }
+.${own}[data-place="above-object"] { bottom: calc(50% + var(--object-height, 30vh) * 0.55); }
+.${own}[data-reveal="fade"] { opacity: 0; transition: opacity .7s cubic-bezier(.22,.61,.24,1); }
+.${own}[data-reveal="shown"] { opacity: 1; }
+.${own}[data-reveal="per-line"] .jds-line { opacity: 0; transform: translateY(.35em);
   transition: opacity .6s cubic-bezier(.22,.61,.24,1), transform .6s cubic-bezier(.22,.61,.24,1); }
-.jds-block[data-reveal="per-line"].jds-shown .jds-line { opacity: 1; transform: none; }
-@media (max-width: 700px) { .jds-block { font-size: clamp(1.4rem, 6.4vw, 2.4rem); } }
-@media (prefers-reduced-motion: reduce) { .jds-block, .jds-block .jds-line { transition: none; } }
+.${own}[data-reveal="per-line"].jds-shown .jds-line { opacity: 1; transform: none; }
+@media (max-width: 700px) { .${own} { font-size: clamp(1.4rem, 6.4vw, 2.4rem); } }
+@media (prefers-reduced-motion: reduce) { .${own}, .${own} .jds-line { transition: none; } }
 `;
   document.head.appendChild(place);
   el.dataset.place = k.placement;

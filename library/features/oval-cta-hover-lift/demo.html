@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>oval-cta-hover-lift: The Friday box, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { background: #e8b7a0; color: #33161d; overflow: clip; }
+body { height: 100svh; min-height: 520px; position: relative; font: 500 clamp(17px, 1.35vw, 21px)/1.4 var(--font-body); } #stage { position: absolute; inset: 0; overflow: clip; background: radial-gradient(80% 70% at 50% 58%, #f7d6c2, #e8b7a0 70%); } #stage > canvas { position: absolute; inset: 0; }
+h1 { position: absolute; z-index: 2; left: 0; right: 0; top: 7vh; margin: 0; text-align: center; font: 400 clamp(58px, 10.4vw, 190px)/.84 var(--font-display); letter-spacing: -.04em; pointer-events: none; } .side { position: absolute; z-index: 3; left: clamp(18px, 2.6vw, 44px); bottom: clamp(18px, 3.4vh, 40px); margin: 0; max-width: 27ch; } .side.r { left: auto; right: clamp(18px, 2.6vw, 44px); text-align: right; }
+#stage .cta-oval { z-index: 4; color: #33161d; --cta-ink: #33161d; } 
+@media (max-width: 760px) { h1 { top: 10vh; font-size: 19vw; } .side { max-width: 40vw; } }
+</style>
+</head>
+<body>
+<div id="stage"><h1>The Friday box</h1><p class="side">One thing, chosen by someone else, wrapped and sent at noon.</p><p class="side r">Twelve a year. You never know.</p></div>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { knobs, fonts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const stage = document.querySelector("#stage"), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; stage.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, .1, 60), rig = new THREE.Group(), assembly = new THREE.Group(); scene.add(rig); rig.add(camera, assembly);
+const paper = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .78 }), red = paper("#b3253a"), dark = paper("#7d1728"), gold = new THREE.MeshStandardMaterial({ color: "#f4cf6d", roughness: .42 });
+const add = (m, p, x, y, z) => { m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m; }, wall = (w, h, d, mat, p, x, y, z) => add(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, .015), mat), p, x, y, z);
+const W = 2.2, H = 1.15, D = 1.7, T = .07;
+wall(W, T, D, dark, assembly, 0, T / 2, 0); wall(W, H, T, red, assembly, 0, H / 2, D / 2 - T / 2); wall(W, H, T, red, assembly, 0, H / 2, -D / 2 + T / 2); wall(T, H, D, red, assembly, W / 2 - T / 2, H / 2, 0); wall(T, H, D, red, assembly, -W / 2 + T / 2, H / 2, 0); wall(.26, H * .995, D + .012, gold, assembly, 0, H / 2, 0).scale.z = 1; 
+assembly.children.at(-1).visible = false; for (const z of [1, -1]) wall(.26, H, .01, gold, assembly, 0, H / 2, z * (D / 2 + .004));
+add(new THREE.Mesh(new THREE.SphereGeometry(.5, 48, 32), new THREE.MeshStandardMaterial({ color: "#ffe9a8", emissive: "#ffbf4d", emissiveIntensity: .9, roughness: .5 })), assembly, 0, .58, 0).castShadow = false;
+const lid = new THREE.Group(); lid.position.set(0, H, -D / 2); assembly.add(lid); wall(W + .1, .09, D + .1, red, lid, 0, .045, D / 2); wall(W + .1, .24, T, red, lid, 0, -.07, D + .05 - T / 2); wall(T, .24, D + .1, red, lid, W / 2 + .05 - T / 2, -.07, D / 2); wall(T, .24, D + .1, red, lid, -W / 2 - .05 + T / 2, -.07, D / 2); wall(.26, .012, D + .11, gold, lid, 0, .096, D / 2); wall(W + .11, .012, .26, gold, lid, 0, .097, D / 2); wall(.26, .25, .01, gold, lid, 0, -.072, D + .054);
+for (const s of [-1, 1]) { const b = add(new THREE.Mesh(new THREE.TorusGeometry(.24, .055, 16, 48), gold), lid, s * .23, .24, D / 2); b.scale.set(1.15, .72, 2); b.rotation.z = s * .5; }
+const glow = new THREE.PointLight("#ffb347", 0, 5, 1.4); glow.position.set(0, 1.1, 0); assembly.add(glow);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.ShadowMaterial({ opacity: .28 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const key = new THREE.DirectionalLight("#fff1e0", 3.2); key.position.set(-3, 6, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key, new THREE.HemisphereLight("#ffe9dc", "#b3694e", 1.5));
+const size = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h); camera.aspect = w / h; const far = Math.max(1, 1.15 / camera.aspect); camera.position.set(0, 4 * far, 8 * far); camera.lookAt(0, .78, 0); camera.updateProjectionMatrix(); }; size(); addEventListener("resize", size);
+// the lid's hover turn is the feature's to write; the page only adds the opened state on top and follows the pointer
+let opened = 0, want = 0, px = 0, tx = 0; addEventListener("pointermove", (e) => { tx = e.clientX / innerWidth - .5; });
+const proxy = { rotation: new THREE.Euler() }; const tick = () => { opened += (want - opened) * (reducedMotion ? 1 : .06); px += (tx - px) * .05; lid.rotation.x = -(Math.abs(proxy.rotation.x) + opened * 1.75); assembly.rotation.y = -.42 + (reducedMotion ? 0 : px * .35); glow.intensity = Math.min(1, Math.abs(lid.rotation.x) * 2.4) * 9; renderer.render(scene, camera); requestAnimationFrame(tick); }; tick();
+// the icon: a box whose lid lifts over three frames
+const strip = (n, s) => { const c = document.createElement("canvas"); c.width = s * n * 2; c.height = s * 2; const g = c.getContext("2d"); g.strokeStyle = "#33161d"; g.lineWidth = s * .13; g.lineJoin = g.lineCap = "round"; for (let i = 0; i < n; i++) { g.save(); g.translate(i * s * 2 + s, s); g.strokeRect(-s * .55, -s * .02, s * 1.1, s * .68); g.translate(-s * .68, -s * .02); g.rotate(-i / Math.max(1, n - 1) * .75); g.strokeRect(0, -s * .3, s * 1.36, s * .28); g.restore(); } return c; };
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy?.(); inst = null; for (const b of stage.querySelectorAll(".cta-oval")) b.remove(); const m = await mount(stage, { ...K.values, "icon-strip": [strip(K.values["icon-frames"], K.values["icon-size"])], from: { coverPivot: proxy, camera, rig, assembly, renderer }, "on-enter": () => { want = want ? 0 : 1; } }); if (my === run) inst = m; else m.destroy?.(); };
+const K = knobs("Oval CTA hover lift", {
+  "label": { value: "Open this one" }, "oval-style": { value: "sketch", options: ["sketch", "hairline"] }, "oval-height": { value: 62, min: 44, max: 110, step: 2, unit: "px" }, "oval-width-mode": { value: "fit-content", options: ["fit-content", "fixed", "square"] }, "border-width": { value: 1.5, min: 0.5, max: 5, step: 0.5, unit: "px" }, "icon-size": { value: 26, min: 14, max: 48, step: 1, unit: "px" }, "icon-frames": { value: 3, min: 2, max: 6, step: 1 }, "icon-cycle": { value: 500, min: 100, max: 2000, step: 50, unit: "ms" }, "icon-loops": { value: "infinite", options: ["infinite", "once-then-last", "once-then-first"] }, "lift-angle": { value: 0.4, min: 0.02, max: 1.2, step: 0.02, unit: "rad" }, "lift-duration": { value: 750, min: 100, max: 2500, step: 50, unit: "ms" }, "lift-ease": { value: "back.out(1.2)", options: ["back.out(1.2)", "power4.out", "power3.out", "sine.out"] }, "breath-nudges": { value: 2, min: 0, max: 6, step: 1 }, "breath-angle": { value: 0.08, min: 0, max: 0.4, step: 0.01, unit: "rad" }, "breath-delay": { value: 1, min: 0, max: 6, step: 0.1, unit: "s" }, "breath-repeat-delay": { value: 2, min: 0, max: 10, step: 0.1, unit: "s" }, "breath-while-idle": { value: false }, "placement": { value: "below-object", options: ["below-object", "above-object", "centred", "corner"] }, "placement-offset": { value: 0.57143, min: 0, max: 1.5, step: 0.02 }, "min-hit-area": { value: 44, min: 32, max: 80, step: 2, unit: "px" }, "intro-fly-in": { value: false }, "arm-once": { value: false }, "restart-on-hover": { value: true }, "focus-ring": { value: "2px" },
+}, make);
+document.documentElement.style.setProperty("--object-height", innerWidth < 760 ? "64svh" : "118svh");
+await make(); ready();
+</script>
+</body>
+</html>

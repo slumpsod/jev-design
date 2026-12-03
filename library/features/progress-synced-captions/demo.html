@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>progress-synced-captions: The slow ferry, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { background: #0b0e13; color: #fff; overflow-x: clip; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); } #track { height: 700vh; position: relative; } #stage { position: sticky; top: 0; height: 100svh; overflow: clip; } #stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.08; } #stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#05070b66, #0000 22%, #05070b55 48%, #05070be0); z-index: 1; pointer-events: none; }
+.psc-p { color: #fff !important; } :root { --object-height: 84svh; } .psc-h { letter-spacing: -.03em; line-height: .95 !important; } .title { position: absolute; z-index: 4; left: clamp(18px, 2.6vw, 44px); top: clamp(18px, 3vh, 36px); margin: 0; } .bar { position: absolute; z-index: 4; left: clamp(18px, 2.6vw, 44px); right: clamp(18px, 2.6vw, 44px); bottom: 26px; height: 2px; background: #fff4; } .bar i { display: block; height: 100%; background: #fff; transform-origin: 0 50%; scale: 0 1; }
+@media (max-width: 700px) { .psc-h { font-size: 40px !important; } .psc-p { font-size: 17px !important; } }
+</style>
+</head>
+<body>
+<div id="track"><div id="stage"><p class="title">The slow ferry, dusk to dawn</p><div class="bar"><i></i></div></div></div>
+<script type="module">
+import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const S = [["211", "Cast off", "A rope goes slack and the town starts leaving without you.", 2], ["271", "Open water", "Somewhere past the light the phones give up, one table at a time.", 3], ["84", "The narrows", "The captain turns the music off. Nobody told them to.", 7], ["171", "Two in the morning", "The bar is shut. The man who runs it is asleep on the bar.", 4], ["279", "Nothing", "For an hour there is no horizon and no argument about it.", 5], ["172", "Made fast", "The ramp comes down on a place that smells of bread.", 6]];
+const stage = document.querySelector("#stage"), imgs = [];
+for (const [id] of S) { const [p] = await photos({ n: 1, ids: [id], w: 2000, h: 1300 }); const im = new Image(); im.alt = p?.subject || ""; im.src = p?.src || ""; stage.prepend(im); imgs.push(im); }
+const P = { value: 0 }, bar = document.querySelector(".bar i");
+const read = () => { const m = document.querySelector("#track").offsetHeight - innerHeight; P.value = Math.max(0, Math.min(1, scrollY / m)) * (S.length - .85) + .8; imgs.forEach((im, i) => { const d = P.value - i - 1, o = i === S.length - 1 && d > 0 || i === 0 && d < 0 ? 1 : Math.max(0, Math.min(1, (.68 - Math.abs(d)) / .3)); im.style.opacity = o; im.style.scale = 1.08 + d * .05; im.style.zIndex = d > 0 ? 0 : 0; }); bar.style.scale = `${Math.max(.02, (P.value - .8) / (S.length - .85))} 1`; };
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy(); inst = null; const m = await mount(stage, { ...K.values, captions: S.map((s) => s[1] + " / " + s[2]).join(" | "), progress: P }); if (my === run) inst = m; else m.destroy(); };
+const K = knobs("Progress-synced captions", {
+  "appear-point": { value: 0.12, min: 0, max: 1, step: 0.02, unit: "pages" }, "clear-point": { value: 0.92, min: 0.4, max: 2, step: 0.02, unit: "pages" }, "dwell": { value: 0.4, min: 0, max: 1, step: 0.02 }, "overlap": { value: false }, "peak-opacity": { value: 1, min: 0.2, max: 1, step: 0.05 }, "rise-offset": { value: 30, min: -120, max: 120, step: 2, unit: "px" }, "blur-out": { value: 6, min: 0, max: 30, step: 1, unit: "px" }, "placement": { value: "below-object", options: ["below-object", "left-of-object", "right-of-object", "upper-band"] }, "offset-from-object": { value: 0.3, min: 0, max: 1.5, step: 0.05 }, "measure": { value: 30, min: 14, max: 60, step: 1, unit: "ch" }, "heading-size": { value: 76, min: 18, max: 140, step: 2, unit: "px" }, "body-size": { value: 21, min: 14, max: 36, step: 1, unit: "px" }, "colour-role": { value: "ink", options: ["ink", "accent", "inherit"] }, "scrim": { value: false }, "page-number-mark": { value: false }, "scrub-back": { value: true }, "reveal-only-once": { value: false }, "announce": { value: true }, "pointer-events": { value: false },
+}, make);
+addEventListener("scroll", read, { passive: true }); addEventListener("resize", read); read();
+await make(); ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dom-gravity-collapse: Closing down, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #ffd21f; color: #16110c; overflow: clip; }
+body { --s: min(22vw, 35svh); height: 100svh; min-height: 520px; position: relative; font: 600 clamp(16px, 1.3vw, 21px)/1.3 var(--font-body); }
+#shop { position: absolute; inset: 0; overflow: clip; }
+h1 { position: absolute; left: clamp(16px, 2.4vw, 40px); top: 5vh; margin: 0; font: 900 var(--s)/.8 var(--font-display); letter-spacing: -.055em; } h1 span { display: inline-block; } h1 i { display: block; font-style: normal; }
+.tags { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: calc(5vh + var(--s) * 1.82); display: flex; flex-wrap: wrap; gap: .7em; max-width: 66vw; } .tag { display: inline-block; padding: .62em 1em; background: #fff; border-radius: 99px; } .tag:nth-child(3n) { background: #e5322d; color: #fff; border-radius: 10px; } .tag:nth-child(4n) { background: #16110c; color: #ffd21f; }
+footer { position: absolute; left: 0; right: 0; bottom: 0; min-height: 84px; padding: 0 clamp(16px, 2.4vw, 40px); background: #16110c; color: #ffd21f; display: flex; align-items: center; justify-content: space-between; gap: 1.4em; } footer p { margin: 0; }
+button.go { flex: none; font: inherit; color: #16110c; background: #ffd21f; border: 0; padding: .85em 1.4em; cursor: pointer; border-radius: 99px; } button.go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-width: 760px) { .tags { max-width: none; } body { --s: 23vw; } footer { padding-block: 12px; } }
+</style>
+</head>
+<body>
+<div id="shop"><h1></h1><div class="tags"></div><footer data-floor-line><p>Pask and Daughter, ironmongers, 1904 to Saturday</p><button class="go" data-gravity-button>Let it all go</button></footer></div>
+<script type="module">
+import { knobs, fonts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const shop = document.querySelector("#shop"), h1 = shop.querySelector("h1"); h1.setAttribute("aria-label", "All must go");
+for (const word of ["All must", "go."]) { const l = document.createElement("i"); l.setAttribute("aria-hidden", "true"); for (const c of word) { const s = document.createElement("span"); if (c === " ") s.innerHTML = "&nbsp;"; else { s.textContent = c; s.dataset.gravityBody = ""; } l.append(s); } h1.append(l); }
+for (const t of ["Hinges, odd", "Paraffin", "4 left", "Coach bolts", "Half price", "Mole traps", "Twine by the pound", "The till", "Door furniture", "Two ladders", "Please ask", "Sash weights"]) { const s = document.createElement("span"); s.className = "tag"; s.dataset.gravityBody = ""; s.textContent = t; shop.querySelector(".tags").append(s); }
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy(); inst = null; const v = K.values; document.querySelector(".go").textContent = v.trigger === "escape-key" ? "Press Escape" : v.trigger === "keyboard-combination" ? "Press Shift and G" : v.trigger === "click-on-object" ? "Press a word" : "Let it all go"; const m = await mount(shop, { ...v }); if (my === run) inst = m; else m.destroy(); };
+const K = knobs("DOM gravity collapse", {
+  "trigger": { value: "dedicated-button", options: ["dedicated-button", "escape-key", "click-on-object", "keyboard-combination"] }, "body-count": { value: 24, min: 1, max: 40, step: 1 }, "gravity": { value: 1.6, min: 0.2, max: 6, step: 0.1 }, "floor-line": { value: "ticker-strip", options: ["ticker-strip", "bottom-edge", "custom-y"] }, "floor-y": { value: 600, min: 200, max: 1200, step: 10, unit: "px" }, "bounce": { value: 0.36, min: 0, max: 0.9, step: 0.02 }, "friction": { value: 0.9, min: 0.5, max: 0.999, step: 0.005 }, "spin": { value: 40, min: 0, max: 240, step: 2, unit: "deg/s" }, "pile": { value: true }, "spawn-velocity-source": { value: "random-spread", options: ["random-spread", "last-drag-velocity", "straight-down"] }, "side-walls": { value: true }, "squash-on-impact": { value: 0.12, min: 0, max: 0.4, step: 0.01 }, "settle-epsilon": { value: 0.2, min: 0.01, max: 2, step: 0.01 }, "auto-shrink-after": { value: 9, min: 1, max: 60, step: 1, unit: "s" }, "shrink-factor-per-frame": { value: 0.86, min: 0.5, max: 0.98, step: 0.01 }, "rebuild-duration": { value: 0.7, min: 0.1, max: 3, step: 0.05, unit: "s" }, "idle-home-seconds": { value: 20, min: 3, max: 90, step: 1, unit: "s" }, "allow-retrigger": { value: true }, "impact-sound": { value: true }, "phone-body-count": { value: 20, min: 4, max: 24, step: 1 },
+}, make);
+await document.fonts.ready; await make(); ready();
+</script>
+</body>
+</html>

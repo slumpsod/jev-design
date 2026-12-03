@@ -36,6 +36,7 @@ export const defaults = {
   "spin": 6,                                   // deg per second at spawn
   "spawn-velocity-source": "last-drag-velocity",  // | random-spread | straight-down
   "side-walls": false,
+  "pile": true,                                // bodies come to rest on the ones already settled under them
   "impact-sound": true,
   "squash-on-impact": 0.12,
   "settle-epsilon": 0.2,
@@ -97,7 +98,7 @@ export async function mount(root, knobs = {}) {
     raf = 0;
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000) || 0.016;
-    const g = +k["gravity"] * 60, fy = floorY();                 // px per frame at 60fps -> px per second
+    const g = +k["gravity"] * 60, floor = floorY();                 // px per frame at 60fps -> px per second
     const wallL = k["side-walls"] ? 0 : -Infinity, wallR = k["side-walls"] ? innerWidth : Infinity;
     let moving = 0;
     bodies.forEach((b) => {
@@ -105,6 +106,11 @@ export async function mount(root, knobs = {}) {
       b.vy += g * dt;                                // gravity, dt-normalised
       b.x += b.vx * 60 * dt; b.y += b.vy * 60 * dt;
       b.rot += b.vr * dt;
+      let fy = floor;
+      if (k["pile"]) for (const o of bodies) if (o.settled && o !== b) {
+        const ax = b.home.x + b.x, bx = o.home.x + o.x, over = Math.min(ax + b.home.w, bx + o.home.w) - Math.max(ax, bx), top = o.home.y + o.y;
+        if (over > Math.min(b.home.w, o.home.w) * .35 && top < fy && b.home.y + b.y + b.home.h - top < b.home.h * .6) fy = top;
+      }
       const bottom = b.home.y + b.y + b.home.h;
       if (bottom >= fy) {
         b.y = fy - (b.home.y + b.home.h);
@@ -180,26 +186,27 @@ export async function mount(root, knobs = {}) {
   // triggers
   const onKey = (e) => {
     if (k["trigger"] !== "escape-key" && k["trigger"] !== "keyboard-combination") return;
-    if (e.key === "Escape") { collapse(); }
+    if (k["trigger"] === "escape-key" ? e.key === "Escape" : e.shiftKey && e.key.toLowerCase() === "g") collapse();   // the combination is Shift+G
   };
   const onClick = (e) => {
     if (k["trigger"] !== "click-on-object" && k["trigger"] !== "dedicated-button") return;
     const t = e.target;
-    if (t.matches?.(k["body-set"]) || t.matches?.("[data-gravity-button]")) collapse();
+    if (t.closest?.(k["trigger"] === "click-on-object" ? k["body-set"] : "[data-gravity-button]")) collapse();
   };
   const onMove = (e) => { lastDrag = { x: e.movementX || 0, y: e.movementY || 0 }; idleAt = performance.now(); };
   const onDown = (e) => { idleAt = performance.now(); };
   addEventListener("keydown", onKey); off.push(() => removeEventListener("keydown", onKey));
   host.addEventListener("pointerdown", onClick); off.push(() => host.removeEventListener("pointerdown", onClick));
   host.addEventListener("pointermove", onMove); off.push(() => host.removeEventListener("pointermove", onMove));
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); running = false; }
-    else if (bodies.length && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(step); } });
+  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); running = false; }
+    else if (bodies.length && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(step); } };
+  document.addEventListener("visibilitychange", onVis);
 
   return {
     update(next) { Object.assign(k, next); },
     collapse, rebuild,
     state() { return { bodies: bodies.length, running, settled: bodies.filter((b) => b.settled).length }; },
-    destroy() { off.forEach(f => f()); cancelAnimationFrame(raf); running = false;
+    destroy() { off.forEach(f => f()); document.removeEventListener("visibilitychange", onVis); cancelAnimationFrame(raf); running = false;
       bodies.forEach(clear); },
   };
 }

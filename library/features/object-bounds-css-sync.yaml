@@ -1,142 +1,185 @@
 id: object-bounds-css-sync
 name: Measured object bounds published as CSS variables
 category: layout
-slots: [system]
+slots:
+- system
 trigger: load
-what: >-
-  The page's DOM furniture is placed against the rendered 3D object instead of against
-  the window. After every resize the app measures how wide the object actually is on
-  screen and writes that number into a custom property on the root, and every button,
-  hit zone, caption and credit is positioned from that number - so type keeps hugging
-  the object at any window size, and the stage can also own its own height the same way.
-how: |
-  One measurement, one write, on resize - never per frame. In WebGL, take the object's
+what: The page's DOM furniture is placed against the rendered 3D object instead of against the window. After every resize the app measures how wide the object actually
+  is on screen and writes that number into a custom property on the root, and every button, hit zone, caption and credit is positioned from that number - so type
+  keeps hugging the object at any window size, and the stage can also own its own height the same way.
+how: 'One measurement, one write, on resize - never per frame. In WebGL, take the object''s
+
   bounding box (Box3.setFromObject on the assembly, including children if the model is
+
   a group), project its corners into normalised device coordinates with the active
+
   camera (vector.project), and convert to pixels: width is (max ndc.x - min ndc.x) *
+
   half the canvas width, height the same on y. Write the results onto the root with
+
   style.setProperty - the studied page published --bookPixelWidth alongside
+
   --window-height and --window-ui-offset, and set html and body height to
+
   var(--window-height) with overflow hidden, which is what makes a one-screen stage
+
   measure itself rather than guess.
+
   Then let CSS do the placement. A hit zone that must sit just under the object is
-  top: calc(50% + var(--object-width) * ratio * 0.5) where ratio is the object's
+
+  top: calc(50% + var(--object-width) * ratio * 0.5) where ratio is the object''s
+
   height-over-width - the studied value was 0.57143, i.e. derived once from the model
+
   rather than measured twice on screen. A caption band, an oval button and a corner
-  credit all read the same variable, so moving the object moves the whole page's
+
+  credit all read the same variable, so moving the object moves the whole page''s
+
   furniture in one step. Keep the ratios as knobs, not as magic numbers in three files.
+
   Three disciplines keep it honest. Debounce the write (100 to 200 ms) and re-measure
+
   on the events that actually change the answer: resize, model load or swap, camera
+
   change, a page turn that slides the object off-frame. Write to one place
+
   (document.documentElement, or the stage element if two stages on the page differ)
+
   so no feature needs to know the renderer exists. Guard the numbers with floors
+
   (max(13px, ...) on any type that reads the variable, a minimum object width) so a
+
   failed measurement cannot collapse the layout, and keep a debug outline mode that
+
   draws the measured box so the sync can be checked by eye.
+
+  '
 knobs:
-  - name: props
-    type: string
-    default: --object-width, --object-height, --window-height, --ui-offset
-    effect: which names the stage publishes; pick stable names and every other feature uses them
-  - name: measure-mode
-    type: enum
-    options: [bbox-corners, sampled-surface, authored]
-    default: bbox-corners
-    effect: corner projection is cheap and exact for convex assemblies; sampled-surface suits organic shapes
-  - name: include-children
-    type: bool
-    default: true
-    effect: whether props and shadows inside the assembly count toward its width
-  - name: pad
-    type: number
-    default: 0
-    range: [0, 240]
-    unit: px
-    effect: extra margin around the measured box, for furniture that should clear the object
-  - name: ratio-height-over-width
-    type: number
-    default: 0.57143
-    range: [0.2, 1.8]
-    effect: the one ratio CSS multiplies by, so the layout does not need a second measurement
-  - name: write-target
-    type: enum
-    options: [root, stage-element]
-    default: root
-    effect: root is simplest; a stage element lets two stages on one page differ
-  - name: debounce
-    type: number
-    default: 150
-    range: [0, 500]
-    unit: ms
-    effect: how long before the write; per-frame writes make layout thrash for no visible gain
-  - name: re-measure-on
-    type: enum
-    options: [resize-only, resize-and-load, resize-load-font-turn]
-    default: resize-load-font-turn
-    effect: which events re-measure; the extra events are what keep the sync honest mid-session
-  - name: stage-height-prop
-    type: bool
-    default: true
-    effect: whether the document's own height comes from a written variable, which is what lets a one-screen stage be driven rather than fixed
-  - name: min-object-width
-    type: number
-    default: 120
-    range: [40, 600]
-    unit: px
-    effect: the floor that stops a bad measurement from shrinking all the furniture
-  - name: type-floor
-    type: number
-    default: 13
-    range: [10, 18]
-    unit: px
-    effect: the minimum size of any type placed from these variables
-  - name: transition-props
-    type: bool
-    default: false
-    effect: on, furniture slides smoothly as the object moves mid-turn; it costs layout, so it is opt-in
-  - name: debug-outline
-    type: bool
-    default: false
-    effect: draws the measured box, which is the only way to check the sync by eye
-  - name: static-fallback
-    type: string
-    default: an authored object width in vw, used when there is no renderer to measure
-    effect: the layout survives without WebGL because the variables are still written
-  - name: from
-    type: string
-    default: (none)
-    effect: "a scene handle from a 3D feature, so nothing has to be re-found"
-  - name: include-children
-    type: bool
-    default: "true"
-    effect: measure the whole assembly; meshes tagged userData.excludeMeasure (a contact shadow) are left out
-  - name: min-object-width
-    type: number
-    default: 120
-    effect: floor below which the static fallback takes over
-  - name: type-floor
-    type: number
-    default: 13
-    effect: the smallest px any furniture may fall to
+- name: props
+  type: string
+  default: --object-width, --object-height, --window-height, --ui-offset
+  effect: which names the stage publishes; pick stable names and every other feature uses them
+- name: measure-mode
+  type: enum
+  options:
+  - bbox-corners
+  - sampled-surface
+  - authored
+  default: bbox-corners
+  effect: corner projection is cheap and exact for convex assemblies; sampled-surface suits organic shapes
+- name: include-children
+  type: bool
+  default: true
+  effect: whether props and shadows inside the assembly count toward its width
+- name: pad
+  type: number
+  default: 0
+  range:
+  - 0
+  - 240
+  unit: px
+  effect: extra margin around the measured box, for furniture that should clear the object
+- name: ratio-height-over-width
+  type: number
+  default: 0.57143
+  range:
+  - 0.2
+  - 1.8
+  effect: the one ratio CSS multiplies by, so the layout does not need a second measurement
+- name: write-target
+  type: enum
+  options:
+  - root
+  - stage-element
+  default: root
+  effect: root is simplest; a stage element lets two stages on one page differ
+- name: debounce
+  type: number
+  default: 150
+  range:
+  - 0
+  - 500
+  unit: ms
+  effect: how long before the write; per-frame writes make layout thrash for no visible gain
+- name: re-measure-on
+  type: enum
+  options:
+  - resize-only
+  - resize-and-load
+  - resize-load-font-turn
+  default: resize-load-font-turn
+  effect: which events re-measure; the extra events are what keep the sync honest mid-session
+- name: stage-height-prop
+  type: bool
+  default: true
+  effect: whether the document's own height comes from a written variable, which is what lets a one-screen stage be driven rather than fixed
+- name: min-object-width
+  type: number
+  default: 120
+  range:
+  - 40
+  - 600
+  unit: px
+  effect: the floor that stops a bad measurement from shrinking all the furniture
+- name: type-floor
+  type: number
+  default: 13
+  range:
+  - 10
+  - 18
+  unit: px
+  effect: the minimum size of any type placed from these variables
+- name: transition-props
+  type: bool
+  default: false
+  effect: on, furniture slides smoothly as the object moves mid-turn; it costs layout, so it is opt-in
+- name: debug-outline
+  type: bool
+  default: false
+  effect: draws the measured box, which is the only way to check the sync by eye
+- name: static-fallback
+  type: string
+  default: an authored object width in vw, used when there is no renderer to measure
+  effect: the layout survives without WebGL because the variables are still written
+- name: from
+  type: string
+  default: (none)
+  effect: a scene handle from a 3D feature, so nothing has to be re-found
+- name: include-children
+  type: bool
+  default: 'true'
+  effect: measure the whole assembly; meshes tagged userData.excludeMeasure (a contact shadow) are left out
+- name: min-object-width
+  type: number
+  default: 120
+  effect: floor below which the static fallback takes over
+- name: type-floor
+  type: number
+  default: 13
+  effect: the smallest px any furniture may fall to
 cost: light
 needs:
-  - {lib: three.js, licence: MIT, use: optional}
+- lib: three.js
+  licence: MIT
+  use: optional
 fallbacks:
-  reduced_motion: >-
-    nothing to do beyond keeping transition-props off; the measurement is not motion
-  touch: >-
-    unchanged, and more important on a phone, where the object is a different shape on
-    screen and fixed rem offsets put furniture on top of it
-  no_webgl: >-
-    write the variables from an authored measurement of the still image (or from the
-    image's own layout box read once on resize) so every dependent part keeps working
-seen_in: [whitekids]
-related: [viewport-scale-frame, geometry-readout-callouts, drag-scrub-page-turn, progress-synced-captions, serif-chapter-index, oval-cta-hover-lift, scroll-visibility-render-gate, image-fallback-label]
-notes: >-
-  Read in the studied site's own code and CSS (JS measuring the book and writing
-  --bookPixelWidth, --window-height and --window-ui-offset on :root; html and body height
-  var(--window-height) with overflow hidden; nav hit zones placed with
-  top calc(50% + var(--bookPixelWidth) * .57143 * .5)). It is the general form of what
-  that page did - the naming is ours, and the site's own variable names are kept as the
-  example in the knobs. Not seen rendered as an annotated measurement in any frame.
-status: described
+  reduced_motion: nothing to do beyond keeping transition-props off; the measurement is not motion
+  touch: unchanged, and more important on a phone, where the object is a different shape on screen and fixed rem offsets put furniture on top of it
+  no_webgl: write the variables from an authored measurement of the still image (or from the image's own layout box read once on resize) so every dependent part keeps
+    working
+seen_in:
+- whitekids
+related:
+- viewport-scale-frame
+- geometry-readout-callouts
+- drag-scrub-page-turn
+- progress-synced-captions
+- serif-chapter-index
+- oval-cta-hover-lift
+- scroll-visibility-render-gate
+- image-fallback-label
+notes: 'Read in the studied site''s own code and CSS (JS measuring the book and writing --bookPixelWidth, --window-height and --window-ui-offset on :root; html and
+  body height var(--window-height) with overflow hidden; nav hit zones placed with top calc(50% + var(--bookPixelWidth) * .57143 * .5)). It is the general form of
+  what that page did - the naming is ours, and the site''s own variable names are kept as the example in the knobs. Not seen rendered as an annotated measurement
+  in any frame. 2026-12-02: bbox-corners projects each part''s own corners instead of a box round a box; sampled-surface samples the surface.'
+status: demo
