@@ -1,130 +1,82 @@
-/* library/remakes/petrillo/site.css
-   Two grounds, one accent, one unit token. Colours and ink roles come from the skin the cursor-origin-skin-flip
-   feature writes (--skin-ground / --skin-ink / --skin-mute); sizes come from the page unit the viewport-scale-frame
-   feature writes (--u). The clock carries its own unit (22 px) because its numerals are set at artboard size. */
-:root {
-  --u: 1px;                      /* written by viewport-scale-frame */
-  --s: 1;                        /* the density multiplier: one knob on every pill, strip, gap and caption */
-  --accent: #ff0000;
-  --mute: #909090;
-  --clock-u: 22px;
-  --font-display: "Clash Display", "Archivo", system-ui, sans-serif;
-  --font-body: "General Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
-  --skin-ground: #ff0000; --skin-ink: #000000; --skin-mute: rgba(0,0,0,.62); --skin-ink-soft: rgba(0,0,0,.22);
-  font-family: var(--font-body);
-}
-html, body { height: 100%; }
-body { background: var(--skin-ground); color: var(--ink, var(--skin-ink)); overflow: hidden; }
+/* library/remakes/petrillo/site.css - two grounds (red, black), one accent role, a 150 px lattice.
+   Colours come from the skin the cursor-origin-skin-flip feature writes (--skin-ground / --skin-ink). */
+:root { --accent: #ff0000; --display: "Archivo", "Arial Black", system-ui, sans-serif; --body: "Inter Tight", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace; --skin-ground: #ff0000; --skin-ink: #000; --cell: calc(100vw * 150 / 1440); }
+html, body { height: 100%; margin: 0; }
+body { background: var(--skin-ground); color: #fff; overflow: hidden; font: 400 16px/1.3 var(--body); -webkit-font-smoothing: antialiased; }
+*, *::before, *::after { box-sizing: border-box; }
+a { color: inherit; text-decoration: none; } h2, h3, h4, h5, p, ul, ol, figure { margin: 0; padding: 0; } ul, ol { list-style: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 
+/* ---- the lattice: one layer, blended so a dot reads on red and on the black face alike */
+.lattice { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: difference; opacity: .9;
+  background: radial-gradient(circle, #f00 0 2.6px, transparent 3.2px) calc(var(--cell) * .3) 0 / var(--cell) var(--cell); }
+.lattice.on-dark { mix-blend-mode: normal; opacity: .45; background-image: radial-gradient(circle, #f00 0 1.6px, transparent 2.2px); }
 
-/* ---------- the clock screen ---------- */
-#stage { position: fixed; inset: 0; pointer-events: none; }
-.hero { position: absolute; inset: 0; }
-.hero-dial, .hero-numerals { position: absolute; inset: 0; }
-.eyebrow {
-  position: absolute; left: 50%; top: calc(18 * var(--u)); transform: translateX(-50%);
-  margin: 0; font: 700 calc(11* var(--s) * 1px) var(--font-mono); letter-spacing: .16em; text-transform: uppercase;
-  color: var(--skin-ink);
-}
-.affordance {
-  position: absolute; left: 50%; bottom: calc(52 * var(--u)); transform: translateX(-50%); margin: 0;
-  font-size: 11px; letter-spacing: .04em; color: var(--skin-mute); text-align: center; width: min(80vw, 46ch);
-}
-.hero-edge {                      /* the narrow strip pinned to one edge, its label rotated */
-  position: absolute; left: 0; top: 46%; width: calc(44* var(--s) * 1px); padding: calc(8* var(--s) * 1px) 0;
-  background: var(--skin-ink); color: var(--skin-ground); display: grid; justify-items: center; gap: 6px;
-}
-.edge-mark { font: 800 17px var(--font-display); padding: 2px 0 0; }
-.edge-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9.5px; letter-spacing: .18em;
-  text-transform: uppercase; padding: 4px 0 8px; }
-.live-clock-dial-dial { --clock-face: #0a0a0a; }
-.live-clock-dial-hand, .live-clock-dial-marks, .live-clock-dial-tip { --clock-ink: var(--accent); }
-.live-clock-dial-corner { font-family: var(--font-display); font-weight: 900; }
-.hero-numerals .live-clock-dial-corner { position: fixed; }
+/* ---- bar, edge tab, vertical link */
+.bar { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 84px; pointer-events: none; font: 900 25px/1 var(--display); font-stretch: 125%; text-transform: uppercase; letter-spacing: -.055em; color: var(--accent); }
+.bar a { position: absolute; top: 30px; pointer-events: auto; padding: 4px 0; }
+.bar-home { left: 30px; } .bar-work { left: 50%; translate: -50%; }
+.bar .bar-end a.chip { top: 15px; width: 48px; height: 48px; display: grid; place-items: center; background: var(--accent); color: #000; border-radius: 13px; font-size: 21px; right: 15px; padding: 0; } .bar .bar-end a.chip.round { right: 79px; border-radius: 50%; }
+body:not([data-skin="b"]) .bar { color: #000; } body:not([data-skin="b"]) .bar-home, body:not([data-skin="b"]) .bar-end, body:not([data-skin="b"]) .hello { opacity: 0; visibility: hidden; } .bar-home, .bar-end, .hello { transition: opacity .4s; }
+.edge { position: fixed; left: 0; top: 50%; translate: 0 -50%; z-index: 55; width: 53px; height: 171px; background: #000; color: #fff; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 14px 0 16px; }
+.edge-mark { font: 800 20px/1 var(--display); } .edge-label { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 14px/1 var(--body); }
+.hello { position: fixed; right: 26px; top: 50%; translate: 0 -50%; z-index: 55; writing-mode: vertical-rl; transform: rotate(180deg); font: 900 26px/1 var(--display); font-stretch: 125%; letter-spacing: -.05em; text-transform: uppercase; color: var(--accent); }
+body[data-chapter="2"] .hello { visibility: hidden; }
 
-/* ---------- the frame furniture ---------- */
-.synth-oscillator-sfx-knob { position: fixed; right: calc(20* var(--s) * 1px); bottom: calc(34* var(--s) * 1px); z-index: 70; }
-.tilt-parallax-planes-plane { }
+/* ---- the clock screen */
+.page { display: contents; } #stage { position: fixed; inset: 0; z-index: 26; pointer-events: none; }
+.hero { position: absolute; inset: 0; background: var(--skin-ground); overflow: hidden; } .hero-dial { position: absolute; inset: 0; }
+.live-clock-dial-dial { --clock-face: #000; --clock-ink: #f00; } .live-clock-dial-hand, .live-clock-dial-tip { --clock-ink: #f00; }
+.live-clock-dial-dial::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #f00; translate: -50% -50%; }
+.live-clock-dial-disc { z-index: 0; } .live-clock-dial-hand { z-index: 2; }
+.live-clock-dial-corner { font-family: var(--display); font-stretch: 106%; font-weight: 900; letter-spacing: -.045em; color: #000; line-height: .7; } .live-clock-dial-corner.live-clock-dial-corner { --cx: 1.5vw; --cy: 2.4vh; }
+.live-clock-dial-corner.top-left, .live-clock-dial-corner.top-right { margin-top: .015em; } .live-clock-dial-corner.bottom-left, .live-clock-dial-corner.bottom-right { margin-bottom: .025em; }
+.tool { position: absolute; width: 37px; height: 37px; border: 0; border-radius: 10px; background: #000; color: #f00; font: 900 17px/1 var(--display); display: grid; place-items: center; pointer-events: auto; cursor: pointer; }
+.tool.help { left: 83px; top: 50%; translate: 0 -50%; } .tool.again { right: 30px; top: calc(50% - 69px); translate: 0 -50%; }
+.help-card { position: absolute; left: 134px; top: 50%; translate: 0 -50%; width: 280px; background: #000; color: #fff; padding: 16px 18px; border-radius: 10px; font: 500 15px/1.35 var(--body); pointer-events: auto; }
+.synth-oscillator-sfx-knob { position: fixed; right: 30px; top: calc(50% + 69px); translate: 0 -50%; z-index: 54; }
+.synth-oscillator-sfx-knob, .synth-oscillator-sfx-knob * { opacity: 1; } .synth-oscillator-sfx-knob { background: #000; color: #f00; border-color: #000; }
+body[data-skin="b"] .synth-oscillator-sfx-knob { visibility: hidden; }
+.inner-scroller-chapters-chevron { color: #000; } body[data-skin="b"] .inner-scroller-chapters-chevron { color: var(--accent); }
 
-/* ---------- the chapters: one viewport, no document scroll ---------- */
-.chapter { position: static; }                     /* the chapter feature re-parents the panels into its box */
-.inner-scroller-chapters-stage { position: relative; }  /* the panel the handoff moves: the body sits in it */
-.chapter-body {
-  position: absolute; inset: calc(52 * var(--u)) calc(24 * var(--u)) calc(72 * var(--u));
-  display: grid; align-content: start; gap: calc(5 * var(--u));
-  max-width: 1420px; overflow: hidden;
-}
-.chapter-title { grid-area: auto; margin: 0; font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(1.8rem, 4.4vw, 4rem); line-height: 1.02; letter-spacing: -.03em; color: var(--skin-ink); }
-.clip-mark { display: inline-block; margin-right: -0.16em; opacity: .92; }
-.pill {
-  margin: 0; justify-self: start; padding: calc(4* var(--s) * 1px) calc(10* var(--s) * 1px);
-  border-radius: calc(4* var(--s) * 1px); background: var(--accent); color: #fff;
-  font: 600 calc(10* var(--s) * 1px) var(--font-mono); letter-spacing: .1em; text-transform: uppercase;
-}
-.lede { margin: 0; max-width: 46ch; font-size: 13px; line-height: 1.5; color: var(--mute); }
-.clips { display: flex; gap: calc(9 * var(--u)); align-items: start; flex-wrap: wrap; }
-.clip { position: relative; flex: 0 1 360px; min-width: 0; background: var(--skin-ink-soft); overflow: hidden;
-  min-height: 110px; }
-.clip canvas, .clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.clip .caption { position: absolute; left: 0; bottom: -1.6em; }
-.index-row { margin-top: calc(2 * var(--u)); }
-.work-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(10 * var(--u)); }
-.work-col { display: grid; gap: 3px; }
-.work-col h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 19px; color: var(--skin-ink); }
-.work-sub { margin: 0; font-size: 13px; color: var(--skin-ink); opacity: .8; }
-.work-note { margin: .35em 0 0; font-size: 11px; color: var(--mute); }
-.work-link { font-size: 12px; color: var(--mute); text-decoration: none; padding: 4px 0; }
-.work-link:hover { color: var(--skin-ink); }
-.claim-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(14 * var(--u)); margin-top: calc(4 * var(--u)); }
-.claim h3 { margin: 0 0 .3em; font: 600 calc(10* var(--s) * 1px) var(--font-mono); letter-spacing: .1em; text-transform:
-  uppercase; color: var(--skin-ink); }
-.claim ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.claim li { font-size: 12px; color: var(--skin-ink); }
-.claim-cols { gap: calc(10 * var(--u)); }
-.invitation { margin: calc(3 * var(--u)) 0 0; font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(1.5rem, 4vw, 3.2rem); color: var(--skin-ink); letter-spacing: -.02em; }
-.foot-index { margin-top: calc(2 * var(--u)); }
+/* ---- the black sheets */
+.inner-scroller-chapters-box.inner-scroller-chapters-box { z-index: 22; top: 0; } .chapter { background: #000; color: #fff; position: static; }
+.sheet { position: relative; overflow: hidden; padding: 0 60px; min-height: 100vh; }
+.pill { display: inline-block; background: #f00; color: #fff; font: 700 14px/1 var(--body); text-transform: uppercase; letter-spacing: -.01em; padding: 6px 9px; border-radius: 5px; }
+.statement { padding: 150px 0 0; max-width: 17em; font: 500 clamp(34px, 5vw, 72px)/1.04 var(--body); letter-spacing: -.03em; }
+.reel { position: relative; margin: 70px 0 0; width: 100%; height: 460px; border-radius: 6px; overflow: hidden; background: #101010; } .reel video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.1); } .reel::after { content: ""; position: absolute; inset: 0; background: #f00; mix-blend-mode: multiply; } .reel figcaption { position: absolute; left: 18px; bottom: 14px; font: 500 14px/1 var(--body); z-index: 1; }
+.career { margin: 130px -60px 0; overflow: hidden; } .career ol { display: flex; gap: 0; margin-left: -60px; } .career li { flex: 0 0 322px; } .career h3 { margin-top: 28px; font: 500 29px/1.14 var(--body); letter-spacing: -.02em; } .career p { margin-top: 36px; font: 400 14px/1.4 var(--body); color: #a3a3a3; } .career u { text-underline-offset: 3px; }
+.now { margin-top: 96px; } .now h2 { margin: 24px 0 22px; font: 500 29px/1.1 var(--body); letter-spacing: -.02em; } .now p { max-width: 690px; color: #a3a3a3; font: 400 15px/1.3 var(--body); margin-bottom: 18px; }
+.claims { display: grid; grid-template-columns: 1fr 1fr; padding: 70px 0 150px; max-width: 1368px; } .claims ul { margin-top: 28px; font: 500 29px/1.13 var(--body); letter-spacing: -.02em; }
+.huge { font: 900 clamp(70px, 14.5vw, 210px)/.78 var(--display); font-stretch: 125%; letter-spacing: -.06em; text-transform: uppercase; }
+.case .pill { background: var(--accent); color: #000; } .case { padding: 0 20px; }
+.case-head { padding: 130px 10px 60px; } .case-head .huge { margin: 30px 0 46px; color: var(--accent); } .case-head p { max-width: 24em; font: 500 24px/1.2 var(--body); letter-spacing: -.015em; }
+.plate { height: 900px; border-radius: 6px; overflow: hidden; } .plate img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mock { position: relative; height: 748px; margin-top: 20px; background: #171717; border-radius: 4px; overflow: hidden; font-family: var(--mono); }
+.mock img { object-fit: cover; display: block; }
+.m-player { position: absolute; left: 6.7%; right: 6.7%; top: 43%; height: 86px; border-radius: 12px; background: linear-gradient(90deg, #134a73, #0c3350 40%, #0f5a86); display: flex; align-items: center; gap: 12px; overflow: hidden; } .m-player img { width: 86px; height: 86px; } .m-player span { display: grid; gap: 6px; } .m-player b { font-size: 20px; } .m-player i { font: 400 16px/1 var(--mono); } .m-player em { margin-left: auto; margin-right: 190px; width: 58px; height: 58px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; font: 700 14px/1 var(--body); }
+.m-ticket { position: absolute; left: 21.4%; right: 21.4%; top: 35%; height: 242px; background: #f1ff1c; color: #111; border-radius: 12px; padding: 22px; } .m-ticket img { width: 44px; height: 44px; border-radius: 6px; float: left; margin-right: 14px; } .m-ticket b { font-size: 20px; line-height: 1.05; display: block; } .m-ticket p { margin-top: 16px; font-size: 16px; } .m-ticket hr { border: 0; border-top: 2px solid; margin-top: 20px; } .m-ticket svg { position: absolute; right: 22px; bottom: 90px; }
+.m-list { position: absolute; left: 50%; top: 22px; width: 596px; max-width: 92%; translate: -50%; background: #222; border-radius: 14px; padding: 12px; height: 514px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.45); } .m-list::after { content: ""; position: absolute; inset: auto 0 0 0; height: 110px; background: linear-gradient(transparent, #222 85%); }
+.m-search { border: 2px solid #fff; height: 64px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; font: 500 20px/1 var(--body); } .m-list h4 { font: 700 26px/1 var(--mono); margin: 34px 0 12px; } .m-list li { display: flex; gap: 14px; align-items: center; padding: 8px; border-radius: 14px; margin: 0 -8px; } .m-list li.on, .m-list li:hover { background: #3b3b3b; } .m-list li img { width: 86px; height: 86px; border-radius: 10px; } .m-list li span { display: grid; gap: 7px; } .m-list li b { font-size: 22px; } .m-list li i { font: 400 14px/1 var(--mono); }
+.case-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; padding: 70px 0 90px; } .case-cols h5 { font: 600 15px/1.2 var(--body); margin: 0 0 22px; } .case-cols p { color: #a3a3a3; font: 400 15px/1.34 var(--body); max-width: 30em; } .tags { display: flex; gap: 10px; flex-wrap: wrap; } .tags span { background: #8d8d8d; color: #000; border-radius: 4px; padding: 5px 8px; font: 600 14px/1 var(--body); text-transform: uppercase; }
+.last { padding-top: 24vh; color: var(--accent); } .last p { color: #fff; margin-top: 60px; max-width: 24em; font: 500 24px/1.25 var(--body); }
 
-/* the ink that must read on both grounds */
-#marks { }
 @media (max-width: 760px) {
-  :root { --s: .9; }
-  .work-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .claim-cols { grid-template-columns: 1fr; }
-  .clips { flex-direction: column; }
+  :root { --cell: 24vw; } .sheet { padding: 0 18px; } .bar { font-size: 20px; } .bar-home { left: 18px; } .edge { width: 34px; height: 120px; } .tool.help { left: 46px; } .hello { display: none; }
+  .live-clock-dial-corner.live-clock-dial-corner { --cx: 12px; --cy: 14px; } .help-card { left: 18px; right: 18px; width: auto; top: 66%; } .bar-work { top: 30px; }
+  .career { margin-inline: -18px; } .career ol { margin-left: 18px; overflow-x: auto; scrollbar-width: none; } .career li { flex-basis: 230px; } .claims { grid-template-columns: 1fr; gap: 44px; } .claims ul, .career h3, .now h2 { font-size: 24px; }
+  .statement { padding-top: 120px; } .reel { height: 260px; } .plate { height: 420px; } .mock { height: 620px; } .m-ticket { left: 4%; right: 4%; top: 62%; } .m-player { left: 4%; right: 4%; top: 80%; } .m-player em { margin-right: 14px; } .m-list { height: 390px; } .case-cols { grid-template-columns: 1fr; } .inner-scroller-chapters-chevron { bottom: 22px; }
 }
-/* ordinary-scroll mode (the template's honest fallback, which the reduced-motion build uses):
-   the same chapters become one long scrolling document under the pinned chrome. */
-body[data-page-mode="scroll"] { overflow-y: auto; height: auto; }
-body[data-page-mode="scroll"] #stage { position: relative; height: 100svh; }
-body[data-page-mode="scroll"] .chapter { position: relative; min-height: 100svh; }
-body[data-page-mode="scroll"] .chapter-body { position: relative; inset: auto;
-  padding: calc(24 * var(--u)) calc(24 * var(--u)) calc(40 * var(--u)); }
-body[data-page-mode="scroll"] .clips { flex-wrap: wrap; }
-@media (prefers-reduced-motion: reduce) { .chapter-title { transition: none; } }
-
-/* the crawl is display type, not body type: the studied rail runs its discipline words huge in the accent */
-.scroll-direction-marquee { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em;
-  --chrome-inset: 2px; }   /* the rail hugs the window edge, clear of the case text */
-
-/* No hit plate over the window: the chapters are re-parented into the scroller box by the chapter feature,
-   so the z-order is stated per layer and the wrapper stays out of the hit test entirely. */
-.page { display: contents; }
-.crosshair-mark-field { z-index: 28; }                /* the lattice is drawn over the whole frame, as the studied page does */
-.inner-scroller-chapters-box { z-index: 22; }         /* the arriving chapters */
-#stage { z-index: 26; }   /* the pinned hero frame; the chapter feature wipes and hides the hero itself */
-.hero { background: var(--skin-ground);   /* the hero screen is an opaque plate: chapter one waits under it
-         until the handoff wipes the hero away with its clip-path */
-  transition: background-color .5s cubic-bezier(.3,.85,.15,1); }
-/* the work thumbnails are wide and short: a case chapter holds three across, and the ticker keeps its
-   own band at the window edge */
-.work-col img { display: block; width: 100%; aspect-ratio: 20 / 5; object-fit: cover; margin: 0 0 .4em; }
-.chapter-body { padding-bottom: 0; }
-
-/* the offline note: one line of the page's mono register in the corner, only ever shown from a file:// open.
-   It is honest furniture, not a placeholder: it names where the composition lives. */
-.offline-note { position: fixed; left: calc(24 * var(--s) * 1px); bottom: calc(20 * var(--s) * 1px); z-index: 40;
-  max-width: 46ch; margin: 0; font-family: var(--font-label); font-size: calc(10 * var(--s) * 1px);
-  line-height: 1.4; letter-spacing: .04em; color: var(--skin-ink); opacity: .78; }
+/* ordinary-scroll: the reduced-motion build is one long document under the same bar */
+body[data-page-mode="scroll"] { overflow-y: auto; height: auto; } body[data-page-mode="scroll"] #stage { position: relative; height: 100svh; z-index: 1; } body[data-page-mode="scroll"] .blank { display: none; }
+.offline-note { position: fixed; left: 24px; bottom: 20px; z-index: 90; max-width: 46ch; font: 400 14px/1.4 var(--mono); color: #000; }
+/* the lattice sits over the dial's face and under the numerals, so a dot never lands on a digit */
+.hero-dial { background: var(--skin-ground); } .hero-dial .lattice { z-index: 1; } .live-clock-dial-corner { z-index: 3; }
+.live-clock-dial-corner.top-left, .live-clock-dial-corner.bottom-left { margin-left: -.1em; } .live-clock-dial-corner { letter-spacing: -.075em; }
+.synth-oscillator-sfx-knob::before { background: #f00; } .career { margin-top: 195px; } .claims { padding-bottom: 260px; }
+.claims { padding-bottom: 150px; } .open { padding-bottom: 120px; font: 500 clamp(30px, 3.6vw, 52px)/1.05 var(--body); letter-spacing: -.03em; max-width: 18em; } .case-cols { padding-bottom: 12px; }
+.career { margin-top: 275px; } .plate { height: 1010px; }
+.plate { height: 1180px; } .case-cols { padding-bottom: 120px; } .career { margin-top: 300px; }
+.plate { height: 1080px; } .career { margin-top: 292px; }
+@media (max-width: 760px) { .plate { height: 420px; } .career { margin-top: 120px; } .claims { padding-bottom: 90px; } .inner-scroller-chapters-chevron.inner-scroller-chapters-chevron { bottom: 90px; } }

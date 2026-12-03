@@ -86,8 +86,11 @@ export async function mount(root, knobs = {}) {
   }
 
   function write(b) {
-    const sq = b.sq, s = b.s;
-    b.el.style.transform = `translate(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px) rotate(${b.rot.toFixed(2)}deg) scale(${(s * (2 - sq)).toFixed(3)}, ${(s * sq).toFixed(3)}) ${b.base}`;
+    // the individual properties compose outside the element's own transform, so a part something else keeps turning can still fall
+    b.el.style.translate = `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px`; b.el.style.rotate = `${b.rot.toFixed(2)}deg`; b.el.style.scale = `${(b.s * (2 - b.sq)).toFixed(3)} ${(b.s * b.sq).toFixed(3)}`;
+  }
+  function clear(b) {
+    b.el.style.translate = b.el.style.rotate = b.el.style.scale = "";
   }
 
   function step(now) {
@@ -106,17 +109,21 @@ export async function mount(root, knobs = {}) {
       if (bottom >= fy) {
         b.y = fy - (b.home.y + b.home.h);
         const hard = Math.abs(b.vy) > (+k["settle-epsilon"]);
-        b.vy *= -(+k["bounce"]); b.vx *= +k["friction"]; b.sq = 1 - Math.min(0.4, +k["squash-on-impact"]);
+        if (hard && b.vy > 3) b.sq = 1 - Math.min(0.4, +k["squash-on-impact"]);
+        b.vy *= -(+k["bounce"]); b.vx *= Math.min(+k["friction"], 0.94);
         if (hard) {
           host.dispatchEvent(new CustomEvent("jev:impact", { detail: { strength: Math.min(1, Math.abs(b.vy) / 12), body: b.home.w } }));
         }
-      } else b.sq += (1 - b.sq) * Math.min(1, 8 * dt);
+      }
+      b.sq += (1 - b.sq) * Math.min(1, 8 * dt);
       if (b.x + b.home.x < wallL) { b.x = wallL - b.home.x; b.vx *= -1; }
       if (b.x + b.home.x + b.home.w > wallR) { b.x = wallR - b.home.x - b.home.w; b.vx *= -1; }
-      if (Math.abs(b.vx) < 0.02 && Math.abs(b.vy) < 0.05 && Math.abs(b.vr) < 0.05 &&
+      if (Math.abs(b.vx) < 0.4 && Math.abs(b.vy) < 0.9 &&
           Math.abs(b.y - (fy - b.home.y - b.home.h)) < 1) {
-        b.settled = true; b.vy = 0; b.vx = 0; b.vr = 0; b.rot = Math.round(b.rot / 90) * 90;
+        b.settled = true; b.vy = 0; b.vx = 0; b.vr = 0;
       } else moving++;
+      if (bottom >= fy) b.vr *= 0.9;
+      write(b);
     });
     const sinceIdle = (now - idleAt) / 1000;
     if (sinceIdle > +k["auto-shrink-after"]) {        // nobody touched it: the pile steps aside, then rebuilds
@@ -142,21 +149,19 @@ export async function mount(root, knobs = {}) {
     const anim = (now) => {
       const p = Math.min(1, (now - t0) / dur), e = EASE_HOME(p);
       bodies.forEach((b, i) => {
-        if (p >= 1) { b.el.style.transform = b.base; return; }
+        if (p >= 1) { clear(b); return; }
         b.x = from[i].x * (1 - e); b.y = from[i].y * (1 - e); b.rot = from[i].rot * (1 - e);
         b.s = from[i].s + (1 - from[i].s) * e;
         write(b);
       });
       if (p < 1) requestAnimationFrame(anim);
-      else { shrink = 1; bodies.forEach((b) => { b.x = b.y = b.rot = 0; b.s = 1; b.settled = false; });
-        host.style.setProperty("--gravity-t", "1.000");
-        raf = requestAnimationFrame(step); running = true; last = performance.now(); }
+      else { shrink = 1; bodies = []; host.style.setProperty("--gravity-t", "1.000"); host.dispatchEvent(new CustomEvent("jev:rebuilt")); }
     };
     requestAnimationFrame(anim);
   }
 
   function collapse() {
-    if (running && !k["allow-retrigger"]) return;
+    if (running) { if (!k["allow-retrigger"]) return; bodies.forEach((b) => { b.settled = false; b.vy = -6 - Math.random() * 8; b.vx = (Math.random() - 0.5) * 10; b.vr = (Math.random() - 0.5) * 60; }); }
     if (!bodies.length) spawn();
     if (reducedMotion) {                    // fallback: nothing falls - the parts fade out in a stagger,
       bodies.forEach((b, i) => setTimeout(() => { b.el.style.opacity = "0"; }, 40 + i * 50));
@@ -188,13 +193,13 @@ export async function mount(root, knobs = {}) {
   host.addEventListener("pointerdown", onClick); off.push(() => host.removeEventListener("pointerdown", onClick));
   host.addEventListener("pointermove", onMove); off.push(() => host.removeEventListener("pointermove", onMove));
   document.addEventListener("visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); running = false; }
-    else if (bodies.length) { running = true; last = performance.now(); raf = requestAnimationFrame(step); } });
+    else if (bodies.length && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(step); } });
 
   return {
     update(next) { Object.assign(k, next); },
     collapse, rebuild,
     state() { return { bodies: bodies.length, running, settled: bodies.filter((b) => b.settled).length }; },
-    destroy() { off.forEach(f => f); cancelAnimationFrame(raf); running = false;
-      bodies.forEach((b) => { b.el.style.transform = b.base; }); },
+    destroy() { off.forEach(f => f()); cancelAnimationFrame(raf); running = false;
+      bodies.forEach(clear); },
   };
 }

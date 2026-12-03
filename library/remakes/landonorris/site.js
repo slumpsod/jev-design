@@ -113,7 +113,7 @@ async function main() {
     im.src = ph.src; im.alt = ph.subject || "";
   });
   const objs = await cutouts({ n: CONFIG["archive-density"], seed: 5 });
-  const items = objs.map((c, i) => ({ src: c.src, name: c.name.replace(/\s+\d+$/, ""), year: 2023 + (i % 4) }));
+  const items = [...objs, ...objs.slice(7), ...objs.slice(0, 7)].slice(0, 28).map((c, i) => ({ src: c.src, name: c.name.replace(/\s+\d+$/, ""), year: 2023 + (i % 4) }));
 
   // 6. the hero: a full-bleed stage; the helmet is a pale cast of itself until the pointer sweeps it
   const wake = await wakeReveal.mount($(".hero-stage"), {...CONFIG.hero});

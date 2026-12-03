@@ -87,7 +87,7 @@ def gallery():
             if folder == "remakes":
                 fid = d.get("fidelity") or []
                 verdicts = ", ".join(f"{sum(1 for x in fid if isinstance(x, dict) and x.get('verdict') == v)} {v}"
-                                     for v in ("match", "close", "missing"))
+                                     for v in ("match", "close", "partial", "missing"))
                 what = f"{label} <code>{h.escape(sid)}</code> from {len(d.get('features') or [])} feature modules · {verdicts}"
             else:
                 what = h.escape(one_line(d.get("brief"), 220))

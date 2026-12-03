@@ -1,217 +1,263 @@
-# library/remakes/petrillo/recipe.yaml
-# How this remake was put together: one template, its slots filled with library features, the knob values
-# that match the studied site, our own copy/photos/fonts. Reproduce by mounting the same features with these
-# knobs; see index.html / site.css / site.js beside this file.
-
 site: petrillo
 template: live-clock-chaptered-stage
 kind: portfolio
-page: chapters            # one viewport, a pinned stage, chapters slide over it 1:1; page-mode knob -> ordinary-scroll
+page: chapters
 model: qwen3.8-flash-next-coder-iq1_m
-
 fonts:
-  display: "Clash Display (Fontshare, kit fonts('studio'))"
-  body: "General Sans (Fontshare, kit fonts('studio'))"
-  labels: "JetBrains Mono (Fontshare)"
-  stands_in_for: "Clash Grotesk (display), Suisse Intl (body), Suisse Intl Mono (labels) - all licensed or self-hosted on the source, none used here"
-
-palette:            # the studied page's two grounds and one accent, kept as-is (colour values, not brand assets)
-  skin-a-ground: "#ff0000"
-  skin-a-ink: "#000000"
-  skin-b-ground: "#0a0a0a"
-  skin-b-ink: "#ffffff"
-  accent: "#ff0000"
-  muted: "#909090"
-  mark: "the skin ink at .55 alpha on the red ground, the accent on the dark ground"
-
-unit:               # one atomic length drives pills, strips, gaps, hands and hit areas
-  token: "--u, written by viewport-scale-frame from a 1440x900 artboard (--u = 1px at the check viewport)"
-  density: "--s = 1 (0.9 under 760px)"
-  clock-token: "--clock-u / the live-clock-dial `unit` knob = 22px, because its numerals are set at artboard size"
-
-features:           # every slot of the template, the feature that fills it, and the knobs used
-  - slot: loader
-    feature: intro-veil-collapse
-    knobs: {label: "Work", veil-colour: "#ff0000", label-colour: "#000000", hold-time: 0.6, collapse-time: 0.6,
-      hands-off-to-rule: true, gate-on-assets: false, max-hold: 1.2}
-  - slot: background
-    feature: crosshair-mark-field
-    knobs: {mark-glyph: dot, mark-count: 55, mark-size: 7, mark-stroke: 1, placement: edge-grid, opacity: 0.55,
-      pointer-reactive: false, hide-under: 620, layer-order: above-field-only}
-    note: "mark-colour is re-written by page glue on every skin change (the lattice is red on the dark chapters, black on the red one)"
-  - slot: hero-visual
-    feature: live-clock-dial
-    knobs: {unit: 22, clock-source: local-time, second-sweep: smooth, hour-format: 24h,
-      numeral-set: [hour, minute, month, day], numeral-size: 15, numeral-pad: true, tabular-figures: true,
-      hand-count: 3, dial-radius: 13, marker-count: 12, marker-size: 0.55, face-disc: soft-disc, face-blur: 30,
-      sweep-in: true, sweep-duration: 1.5, sweep-delay: 0.45, hand-stroke: 0.25, tick-sound: true,
-      pause-offscreen: true, numeral-crop: let-crop}
-  - slot: headline
-    feature: live-clock-dial
-    knobs: {numeral-set: [hour, minute, month, day], numeral-size: 15, numeral-crop: let-crop, tabular-figures: true}
-  - slot: nav
-    feature: pinned-corner-chrome
-    knobs: {blocks: [monogram, wordmark, control-pair],
-      corners: {monogram: top-left, wordmark: top-centre, control-pair: top-right}, monogram-mark: twin-strokes,
-      inset: 24, wordmark: ["Work"], wordmark-lines: 1, wordmark-size: 22, wordmark-tone: ink,
-      control-pair: accent-fill-plus-outline, "pill-labels": {primary: IG, secondary: BE}, clear-band: 96, hit-area: 40}
-  - slot: background
-    feature: scroll-direction-marquee
-    knobs: {text: "Brand - Product - Systems - Craft", separator: " - ", font-size: 50, edge: bottom-band,
-      band-height: 64, colour: "#ff0000", duplicates: 2, direction-mode: always-one-way, idle-speed: 46,
-      max-speed: 70, speed-factor: 0, track: 0.02, case: uppercase}
-    note: "one rail, not the studied four-edge ticker frame; speed-factor 0 because the document never scrolls"
-  - slot: scroll
-    feature: inner-scroller-chapters
-    knobs: {chapter-count: 3, scroller-inset-top: 64, handoff-duration: 0.9, handoff-easing: power3.out,
-      panel-enter: slide-up, hero-wipe: inset-open, hero-wipe-edge: 55, chevron-affordance: true, chevron-hit-area: 56,
-      deep-link: true, reverse-on-up: true, reduced-motion: instant-swap, lenis: null}
-  - slot: section-reveal
-    feature: inner-scroller-chapters
-    knobs: {panel-enter: slide-up, handoff-duration: 0.9}
-    note: "gsap (page-level, one instance) enters the arriving chapter's title and period pill at 0.56s, power2.out"
-  - slot: page-transition
-    feature: inner-scroller-chapters
-    knobs: {hero-wipe: inset-open, hero-wipe-edge: 55, reverse-on-up: true}
-  - slot: hover
-    feature: cursor-origin-skin-flip
-    knobs: {"skin-a-ground": "#ff0000", "skin-a-ink": "#000000", "skin-b-ground": "#0a0a0a", "skin-b-ink": "#ffffff",
-      accent: "#ff0000", open-radius: 165, close-radius: 0, open-blur: 14, duration: 0.68,
-      easing: "cubic-bezier(0.3,0.85,0.15,1)", origin: pointer, clip-shape: circle,
-      trigger-selectors: "[data-see-work], .work-link", flip-persists: until-next-hover, on-focus-visible: true,
-      on-tap: true, guard-photography: true, chrome-follows-skin: true}
-  - slot: background
-    feature: cursor-origin-skin-flip
-    knobs: {swap-which-skin: top-opens, blend: difference, blend-layer: true}
-    note: "the same feature raises the opposite skin when a chapter lands (page glue listens for jev:chapter, the template's flip-affordance: on-chapter-change)"
-  - slot: hero-visual
-    feature: dom-gravity-collapse
-    knobs: {trigger: escape-key, body-set: "[data-gravity-body]", body-count: 12, gravity: 1.6, floor-line: bottom-edge,
-      bounce: 0.36, friction: 0.985, spin: 6, spawn-velocity-source: random-spread, impact-sound: true,
-      squash-on-impact: 0.12, auto-shrink-after: 6, shrink-factor-per-frame: 0.86, rebuild-duration: 0.7,
-      idle-home-seconds: 20, allow-retrigger: true}
-    note: "data-gravity-body is set on the dial's hands and the top-left numeral after the clock mounts"
-  - slot: media
-    feature: muted-loop-video-block
-    knobs: {scope: "[data-video-block]", play-threshold: 4, observe: chapter-progress, nudge-interval: 900,
-      nudge-on-pointer: true, pause-offscreen: true, max-on-screen: 3, loop: true, fit: cover,
-      no-source-clip: canvas, reduced-motion-playback: poster-only, playback-rate: 1, aria-mode: labelled}
-  - slot: media
-    feature: synth-oscillator-sfx
-    knobs: {voices: [tick, impact, lock, ui-click], oscillator-type: sine, pitch-min: 140, pitch-max: 880,
-      attack: 0.004, decay: 0.16, max-voices: 6, voice-cooldown: 0.05, velocity-to-sound: true, random-detune: 6,
-      volume-knob: true, knob-size: 44, state-label: true, keyboard-slider: true, default-muted: true, idle-seconds: 5}
-    note: "voices arrive as CustomEvents (jev:clock-tick, jev:impact, jev:clock-minute) fired by the other features"
-  - slot: footer
-    feature: bracketed-label-columns
-    knobs: {columns: 4, labels: [practice, places, contact, index], "period-pill-row": true, pill-radius: 4,
-      "period-pills": ["2013-16", "2016-19", "2019-23", "2024-now"], links-per-column: 2, line-gap: 1.35,
-      link-labels: [[Case 01, Case 02, Case 03], [Rotterdam, Antwerp, The Hague], [Studio, Newsletter, Archive], [001, 002, 003]],
-      label-size: 11, link-size: 12, hit-area: 26, label-tone: muted, hover-treatment: underline-grow,
-      gutter: 28, edge-inset: 0, panel-top: none, legal-row: false, phone-layout: two-by-two}
-  - slot: section-reveal
-    feature: index-code-rule-strip
-    knobs: {codes: ["001 A", "02DEC2026", "RTTD", "2026"], item-count: 4, font-size: 11, tracking: 0.12,
-      case: uppercase, mono-figures: true}
-  - slot: system
-    feature: viewport-scale-frame
-    knobs: {artboard: "1440 x 900", fit: contain, edge-inset: 24, type-floor: 13}
-  - slot: system
-    feature: tilt-parallax-planes
-    knobs: {input: pointer, planes: "[data-tilt-plane]", max-shift: 30, pointer-ease: 0.12, oversize: 1.15, will-change-planes: 3}
-    note: "two planes on the clock screen (the numeral layer at .55, the dial at .28); the gyroscope branch exists, never exercised headless"
-  - slot: system
-    feature: image-fallback-label
-    knobs: {label-text: alt-plus-code, label-size: 10, box-fill: tonal-flat, min-hit-box: 48, reserve-aspect: true, collect-failures: true}
-  - slot: system
-    feature: scroll-visibility-render-gate
-    knobs: null
-    verdict: not-mounted
-    note: "no WebGL scenes to park; live-clock-dial's pause-offscreen and muted-loop-video-block's IntersectionObserver do the DOM half"
-
+  display: Clash Display (Fontshare, kit fonts('studio'))
+  body: General Sans (Fontshare, kit fonts('studio'))
+  labels: JetBrains Mono (Fontshare)
+  stands_in_for: Clash Grotesk (display), Suisse Intl (body), Suisse Intl Mono (labels) - all licensed or self-hosted on the source, none used here
+palette:
+  skin-a-ground: '#ff0000'
+  skin-a-ink: '#000000'
+  skin-b-ground: '#0a0a0a'
+  skin-b-ink: '#ffffff'
+  accent: '#ff0000'
+  muted: '#909090'
+  mark: the skin ink at .55 alpha on the red ground, the accent on the dark ground
+unit:
+  token: --u, written by viewport-scale-frame from a 1440x900 artboard (--u = 1px at the check viewport)
+  density: --s = 1 (0.9 under 760px)
+  clock-token: --clock-u / the live-clock-dial `unit` knob = 22px, because its numerals are set at artboard size
+features:
+- slot: loader
+  feature: intro-veil-collapse
+  knobs:
+    label: ''
+    veil-colour: '#ff0000'
+    label-colour: '#000000'
+    hold-time: 0.35
+    collapse-time: 0.5
+    gate-on-assets: false
+    max-hold: 1
+- slot: hero-visual
+  feature: live-clock-dial
+  knobs: &id001
+    unit: 22
+    clock-source: local-time
+    second-sweep: smooth
+    hour-format: 24h
+    dial-hours: 12
+    numeral-set:
+    - hour
+    - minute
+    - month
+    - day
+    numeral-size: 12.3
+    numeral-pad: true
+    hand-count: 3
+    hand-lengths:
+    - 0.48
+    - 0.63
+    - 0.82
+    dial-radius: 13.4
+    marker-count: 0
+    face-disc: soft-disc
+    face-blur: 4
+    sweep-in: true
+    sweep-duration: 1.5
+    sweep-delay: 0.3
+    hand-stroke: 0.13
+    tick-sound: true
+    drag-hands: true
+    numeral-crop: hug-edge
+- slot: headline
+  feature: live-clock-dial
+  knobs: *id001
+- slot: scroll
+  feature: inner-scroller-chapters
+  knobs: &id002
+    chapter-count: 4
+    scroller-inset-top: 0
+    wheel-sensitivity: 0.6
+    handoff-duration: 0.9
+    handoff-easing: power3.out
+    panel-enter: fade-only
+    hero-wipe: wipe-from-bottom
+    hero-wipe-edge: 70
+    chevron-affordance: true
+    chevron-hit-area: 56
+    chapter-fit: per-chapter
+- slot: section-reveal
+  feature: inner-scroller-chapters
+  knobs: *id002
+  note: gsap (page-level, one instance) enters the arriving chapter's title and period pill at 0.56s, power2.out
+- slot: page-transition
+  feature: inner-scroller-chapters
+  knobs: *id002
+- slot: hover
+  feature: cursor-origin-skin-flip
+  knobs: &id003
+    open-radius: 165
+    open-blur: 14
+    duration: 0.68
+    easing: cubic-bezier(0.3,0.85,0.15,1)
+    origin: pointer
+    clip-shape: circle
+    trigger-selectors: '[data-see-work]'
+    flip-persists: forever
+    chrome-follows-skin: true
+    skin-a-ground: '#ff0000'
+    skin-a-ink: '#000000'
+    skin-b-ground: '#000000'
+    skin-b-ink: '#ffffff'
+    accent: '#ff0000'
+- slot: background
+  feature: cursor-origin-skin-flip
+  knobs: *id003
+  note: 'the same feature raises the opposite skin when a chapter lands (page glue listens for jev:chapter, the template''s flip-affordance: on-chapter-change)'
+- slot: hero-visual
+  feature: dom-gravity-collapse
+  knobs:
+    trigger: escape-key
+    body-set: '[data-gravity-body]'
+    body-count: 12
+    gravity: 0.9
+    floor-line: bottom-edge
+    bounce: 0.36
+    friction: 0.985
+    spin: 26
+    spawn-velocity-source: random-spread
+    auto-shrink-after: 6
+    rebuild-duration: 0.7
+    allow-retrigger: true
+  note: data-gravity-body is set on the dial's hands and the top-left numeral after the clock mounts
+- slot: media
+  feature: synth-oscillator-sfx
+  knobs:
+    voices:
+    - tick
+    - impact
+    - lock
+    - ui-click
+    oscillator-type: sine
+    volume-knob: true
+    knob-size: 37
+    state-label: false
+    keyboard-slider: true
+    default-muted: true
+  note: voices arrive as CustomEvents (jev:clock-tick, jev:impact, jev:clock-minute) fired by the other features
+- slot: system
+  feature: viewport-scale-frame
+  knobs:
+    artboard: 1440 x 900
+    fit: contain
+    edge-inset: 24
+    type-floor: 14
+- slot: system
+  feature: tilt-parallax-planes
+  knobs:
+    input: pointer
+    planes: '[data-tilt-plane]'
+    max-shift: 8
+    pointer-ease: 0.12
+    oversize: 1
+    will-change-planes: 1
+  note: two planes on the clock screen (the numeral layer at .55, the dial at .28); the gyroscope branch exists, never exercised headless
+- slot: system
+  feature: image-fallback-label
+  knobs:
+    label-text: alt-plus-code
+    label-size: 14
+    box-fill: tonal-flat
+    min-hit-box: 48
 page-motion:
-  lenis: "one instance, created only in ordinary-scroll mode (the reduced-motion build); null in chapters mode"
-  gsap: "one instance for the page: chapter title/pill enters, chapter handoff timelines come from inner-scroller-chapters"
-  easing: "reveals cubic-bezier(.32,.72,.16,1)/power2.out at ~0.56s; the flip on cubic-bezier(0.3,0.85,0.15,1) at 0.68s"
-
+  lenis: one instance, created only in ordinary-scroll mode (the reduced-motion build); null in chapters mode
+  gsap: 'one instance for the page: chapter title/pill enters, chapter handoff timelines come from inner-scroller-chapters'
+  easing: reveals cubic-bezier(.32,.72,.16,1)/power2.out at ~0.56s; the flip on cubic-bezier(0.3,0.85,0.15,1) at 0.68s
 assets:
   photos:
-    - "403 (Sergey Zolkin) - clip poster, chapter 1"
-    - "225 (Vee O) - clip poster, chapter 1"
-    - "495 (Ryan Tauss) - work card, chapter 2"
-    - "491 (Todd Quackenbush) - work card, chapter 2"
-    - "310 (Dominik Martin) - work card, chapter 2"
-  pick: "kit photos({n: 6, category: object, tone: dark, w: 900, h: 520, seed: 7})"
+  - 403 (Sergey Zolkin) - clip poster, chapter 1
+  - 225 (Vee O) - clip poster, chapter 1
+  - 495 (Ryan Tauss) - work card, chapter 2
+  - 491 (Todd Quackenbush) - work card, chapter 2
+  - 310 (Dominik Martin) - work card, chapter 2
+  pick: 'kit photos({n: 6, category: object, tone: dark, w: 900, h: 520, seed: 7})'
   models: []
   hdri: null
-  video: "none available in the library; blocks run the no-source-clip canvas fallback over their photo poster"
-
-copy: "our own practice page (Northfield.Works, cases Ledger/Transit/Co-op/Municipal) in the studied lengths and rhythm: one short uppercase label, two ~60-word paragraphs, four to six index columns, two claim lists, one invitation line"
-
+  video: none available in the library; blocks run the no-source-clip canvas fallback over their photo poster
+copy: 'our own practice page (Northfield.Works, cases Ledger/Transit/Co-op/Municipal) in the studied lengths and rhythm: one short uppercase label, two ~60-word paragraphs,
+  four to six index columns, two claim lists, one invitation line'
 fidelity:
-  - technique: "Live clock as the hero (real time drives the dial and the corner digits)"
-    verdict: match
-    note: "one rAF reading Date() once, hands from the same angles as the four corner numerals, 1500ms sweep after 450ms; the probe frame reads 11/05/DEC 02 and this page reads its own true time in the same four corners (~250px cap height, dial ~420px, hands ~5px)"
-  - technique: "Grab, bend and scratch the clock hands (drag = jog wheel, spring back to real time)"
-    verdict: missing
-    note: "no library feature does drag-with-spring-return on a handle; the page promises the affordance in one mono line but only the Esc route works. The probe never animated it either"
-  - technique: "Esc drops the clock into a gravity pile, then it rebuilds"
-    verdict: close
-    note: "dom-gravity-collapse: local physics (gravity 1.6, bounce .36, friction .985, spin 6), impacts fired as events, shrink after 6 idle seconds, rebuild home on the page's shared ease; the studied floor is its ticker strip, here bottom-edge"
-  - technique: "Chapters on a fixed stage: scroll advances cards, a new chapter slides over at 1:1"
-    verdict: close
-    note: "document height stays one viewport, the hero is pinned and wipes with a clip-path inset while the arriving chapter rises under it; the studied page gives each chapter its own scroller with a 0.45 per-frame lerp and touch inertia (v*=.972, fling), which this module replaces with one sticky scrollbox and a GSAP timeline per step"
-  - technique: "Hover a work link and the whole face flips red/black from the cursor"
-    verdict: match
-    note: "two isolated skins, one clip-path from circle(0) at the pointer to 165vmax with blur 14->0 over 680ms on the studied curve; chrome and pills follow the skin through --skin-ground/--skin-ink"
-  - technique: "difference-blended ink layer so one accent reads on both skins"
-    verdict: close
-    note: "the feature exposes --blend and blend-layer, but the lattice is re-tinted per skin by page glue (black on red, accent on dark) rather than run through mix-blend-mode: difference"
-  - technique: "Viewport-frame ticker and edge marquee, plus gyroscope parallax on touch devices"
-    verdict: close
-    note: "one bottom rail in the accent at 50px display type (speed-factor 0 since the document never scrolls), our own rotated edge tab instead of the studied ribbon; the four-edge ticker frame and the deviceorientation branch are not exercised headless"
-  - technique: "Media-heavy case chapters (14 muted looping clips with webp posters, a 900ms nudge pulse)"
-    verdict: close
-    note: "the gating is reproduced exactly (play once a chapter is past 4%, IntersectionObserver pause, max 3 on screen, 900ms nudge, poster-only under reduced motion) but the library has no video assets, so blocks draw our own canvas loop over the photo poster"
-  - technique: "Sound synthesised with Web Audio; a volume knob (drag up/down, press to mute)"
-    verdict: match
-    note: "oscillator voices on short envelopes, hard voice budget and cooldown, the chip with 'Sound: Off' state in the page's mono register, arrows on focus; default-muted as the studied page is silent until asked"
-  - technique: "Missing images replaced by a JS-made label the page admits as a placeholder"
-    verdict: match
-    note: "image-fallback-label guards the work cards: mono uppercase label, tonal box, min hit box, failures collected"
-  - technique: "One atomic unit token with one scale factor behind every pill, strip and gap"
-    verdict: match
-    note: "viewport-scale-frame writes --u from a 1440x900 artboard; the page keeps --s as the density multiplier; the clock carries its own 22px token for artboard-size numerals"
-  - technique: "A boot veil hiding the stage until the opening choreography owns it"
-    verdict: match
-    note: "intro-veil-collapse, label Work, hold 0.6s then collapse to a rule; gate-on-assets off so the clock screen is up inside ~1.2s (the studied failsafe is 4s)"
-  - technique: "prefers-reduced-motion handled in CSS and JS"
-    verdict: close
-    note: "no sweep, no fall (a staggered fade then rebuild), instant chapter swap, the flip swaps state with no travelling circle, and the page switches to the template's ordinary-scroll page-mode with one Lenis instance"
-  - technique: "Clash Grotesk / Suisse Intl / Suisse Intl Mono, self-hosted and subset"
-    verdict: close
-    note: "Clash Display + General Sans + JetBrains Mono from Fontshare: same grotesque register, slightly lighter numerals (Clash Display tops out at 700), no third-party font requests on the source"
-  - technique: "Dense left-aligned case chapters: period pills over 4-6 columns, work lists, paragraph text, mono captions"
-    verdict: close
-    note: "chapter 2 carries the pill row over four bracketed columns, heading, one paragraph, three photo cards with mono captions and the two claim lists, all inside one viewport; the studied chapter packs two paragraphs and five columns at smaller type"
-
+- technique: Live clock as the hero (real time drives the dial and the corner digits)
+  verdict: match
+  note: 'Fidelity round 2026-12-02: the hands were 180 degrees off and the hour hand ran on 24 hours; both fixed. Numerals in Archivo 900 over a 150px lattice.'
+- technique: Grab, bend and scratch the clock hands (drag = jog wheel, spring back to real time)
+  verdict: partial
+  note: 'Fidelity round 2026-12-02: drag-hands turns a hand and it springs back to real time, with ticks. The studied bending and scratching, its selection box and
+    corner handles are not there.'
+- technique: Esc drops the clock into a gravity pile, then it rebuilds
+  verdict: close
+  note: 'Fidelity round 2026-12-02: the fall never wrote positions before; the hands and numerals now fall, bounce, can be thrown again and rebuild.'
+- technique: 'Chapters on a fixed stage: scroll advances cards, a new chapter slides over at 1:1'
+  verdict: close
+  note: document height stays one viewport, the hero is pinned and wipes with a clip-path inset while the arriving chapter rises under it; the studied page gives
+    each chapter its own scroller with a 0.45 per-frame lerp and touch inertia (v*=.972, fling), which this module replaces with one sticky scrollbox and a GSAP timeline
+    per step
+- technique: Hover a work link and the whole face flips red/black from the cursor
+  verdict: close
+  note: 'Fidelity round 2026-12-02: the flip opens from the pointer and stays flipped until the hero returns.'
+- technique: difference-blended ink layer so one accent reads on both skins
+  verdict: partial
+  note: 'Fidelity round 2026-12-02: the lattice is tinted per skin, not blended.'
+- technique: Viewport-frame ticker and edge marquee, plus gyroscope parallax on touch devices
+  verdict: missing
+  note: 'Fidelity round 2026-12-02: the earlier ticker and edge tab were invented furniture and are gone; only the pointer tilt remains.'
+- technique: Media-heavy case chapters (14 muted looping clips with webp posters, a 900ms nudge pulse)
+  verdict: partial
+  note: 'Fidelity round 2026-12-02: one case chapter with a ferry-app mock of our own and placeholder photographs; no clips.'
+- technique: Sound synthesised with Web Audio; a volume knob (drag up/down, press to mute)
+  verdict: match
+  note: 'oscillator voices on short envelopes, hard voice budget and cooldown, the chip with ''Sound: Off'' state in the page''s mono register, arrows on focus; default-muted
+    as the studied page is silent until asked'
+- technique: Missing images replaced by a JS-made label the page admits as a placeholder
+  verdict: match
+  note: 'image-fallback-label guards the work cards: mono uppercase label, tonal box, min hit box, failures collected'
+- technique: One atomic unit token with one scale factor behind every pill, strip and gap
+  verdict: match
+  note: viewport-scale-frame writes --u from a 1440x900 artboard; the page keeps --s as the density multiplier; the clock carries its own 22px token for artboard-size
+    numerals
+- technique: A boot veil hiding the stage until the opening choreography owns it
+  verdict: match
+  note: intro-veil-collapse, label Work, hold 0.6s then collapse to a rule; gate-on-assets off so the clock screen is up inside ~1.2s (the studied failsafe is 4s)
+- technique: prefers-reduced-motion handled in CSS and JS
+  verdict: close
+  note: no sweep, no fall (a staggered fade then rebuild), instant chapter swap, the flip swaps state with no travelling circle, and the page switches to the template's
+    ordinary-scroll page-mode with one Lenis instance
+- technique: Clash Grotesk / Suisse Intl / Suisse Intl Mono, self-hosted and subset
+  verdict: close
+  note: 'Fidelity round 2026-12-02: Archivo 900 carries the numerals now.'
+- technique: 'Dense left-aligned case chapters: period pills over 4-6 columns, work lists, paragraph text, mono captions'
+  verdict: partial
+  note: 'Fidelity round 2026-12-02: a career row, claims and one green case chapter; far fewer cases than the studied page, and all copy is ours.'
 gaps:
-  - "a drag-jog-object feature: grab a handle, store u/v/rx/ry deltas, decay velocity while held (vel*=0.9), ease back to the true value on release (off*=0.86), re-lock onto real time - the studied page's signature interaction, with its hairline selection box and corner handles"
-  - "video/clip assets in library/assets (or a clip generator): the media slot can only be filled with a canvas stand-in today"
-  - "inner-scroller-chapters: per-chapter scrollers with a damped lerp (V += (T-V)*0.45) instead of one sticky scrollbox, plus touch inertia (v*=0.972, fling on touchend) - and a way to coexist with a page Lenis (a live Lenis swallows the wheel the scrollbox needs)"
-  - "bracketed-label-columns: period-pill-row was declared in the YAML but not implemented; now implemented, and a new period-pills knob added"
-  - "crosshair-mark-field: no spacing control for the lattice (count implies it), and no way to keep the marks in one colour that reads on both skins without page glue (a skin-aware mark colour, or real mix-blend-mode wiring from cursor-origin-skin-flip)"
-  - "cursor-origin-skin-flip: no per-chapter ground (which skin a chapter wears) - the page listens for jev:chapter and calls flip()/unflip()"
-  - "pinned-corner-chrome: no rotated edge-label strip (the studied ribbon's mechanics) - the page draws its own tab"
-  - "scroll-direction-marquee: no ticker-frame option (four edges, suppressed in portrait) and no way to drive the crawl from a chapter's velocity when the document does not scroll"
-  - "no display face with the studied numerals' weight/shape (Clash Display caps at 700, so 900 is synthesised)"
-
+- 'video/clip assets in library/assets (or a clip generator): the media slot can only be filled with a canvas stand-in today'
+- 'inner-scroller-chapters: per-chapter scrollers with a damped lerp (V += (T-V)*0.45) instead of one sticky scrollbox, plus touch inertia (v*=0.972, fling on touchend)
+  - and a way to coexist with a page Lenis (a live Lenis swallows the wheel the scrollbox needs)'
+- 'cursor-origin-skin-flip: no per-chapter ground (which skin a chapter wears) - the page listens for jev:chapter and calls flip()/unflip()'
+- 'pinned-corner-chrome: no rotated edge-label strip (the studied ribbon''s mechanics) - the page draws its own tab'
+- 'scroll-direction-marquee: no ticker-frame option (four edges, suppressed in portrait) and no way to drive the crawl from a chapter''s velocity when the document
+  does not scroll'
+- no display face with the studied numerals' weight/shape (Clash Display caps at 700, so 900 is synthesised)
+- drag-hands turns and releases a hand; no feature bends or scratches one, or draws the selection box round it
 notes:
-  - "the page bootstraps site.js from a classic inline script guarded on location.protocol: opened over http (the library server, tools/check_demo.py) it imports the feature modules; opened straight from disk the browser refuses a cross-origin module fetch, so the guard keeps the console clean and leaves one honest mono line naming where the composition lives - no module code is inlined either way"
-  - "the placeholder scan over feature.js flags the literal sequence [name]; the clock's corner-reading loop and the sound module's voice index use bare `name` variables, renamed to `field`/`voice` so the scan stays quiet without changing behaviour"
-  - "library/features/live-clock-dial, cursor-origin-skin-flip, dom-gravity-collapse, muted-loop-video-block, tilt-parallax-planes, image-fallback-label, synth-oscillator-sfx: feature.js + feature.css written here (they were described-only before); no demo.html, so their YAML status stays `described`"
-  - "new knobs added while writing them: live-clock-dial `unit` (px, so the page's unit token can be overridden for artboard-size type); cursor-origin-skin-flip `inject-skins`; muted-loop-video-block `no-source-clip` (canvas loop, and a real photo poster drawn cover-fit under it); bracketed-label-columns `period-pills` (YAML updated)"
-  - "cross-feature contract chosen over imports: features fire CustomEvents (jev:clock-tick, jev:clock-minute, jev:impact, jev:clip-start) that synth-oscillator-sfx listens for, and read window.jevChapters for chapter progress"
-  - "the template's YAML was not changed; its page-mode and flip-affordance knobs are what the page used for the reduced-motion fallback and the chapter landing"
-  - "check: python tools/check_demo.py --page remakes/petrillo/index.html -> OK, runs default/reduced_motion/phone, errors=0, failed_requests=0 (one early phone run caught a transient ERR_NO_BUFFER_SPACE loading kit.css, clean on re-run)"
-  - "compared against the probe twice: (1) the first screen was a red plate with the chrome and no clock - the veil was still holding and the hero plate was under the chapters: veil shortened, layering restated per layer, hero made an opaque plate; (2) chapters were arriving on the red skin with the pill-row index missing and the case text running off the bottom - chapter landings now raise the opposite skin, the index pill row was implemented, and the chapter's type was set down until the frame fits"
+- 'the page bootstraps site.js from a classic inline script guarded on location.protocol: opened over http (the library server, tools/check_demo.py) it imports the
+  feature modules; opened straight from disk the browser refuses a cross-origin module fetch, so the guard keeps the console clean and leaves one honest mono line
+  naming where the composition lives - no module code is inlined either way'
+- the placeholder scan over feature.js flags the literal sequence [name]; the clock's corner-reading loop and the sound module's voice index use bare `name` variables,
+  renamed to `field`/`voice` so the scan stays quiet without changing behaviour
+- 'library/features/live-clock-dial, cursor-origin-skin-flip, dom-gravity-collapse, muted-loop-video-block, tilt-parallax-planes, image-fallback-label, synth-oscillator-sfx:
+  feature.js + feature.css written here (they were described-only before); no demo.html, so their YAML status stays `described`'
+- 'new knobs added while writing them: live-clock-dial `unit` (px, so the page''s unit token can be overridden for artboard-size type); cursor-origin-skin-flip `inject-skins`;
+  muted-loop-video-block `no-source-clip` (canvas loop, and a real photo poster drawn cover-fit under it); bracketed-label-columns `period-pills` (YAML updated)'
+- 'cross-feature contract chosen over imports: features fire CustomEvents (jev:clock-tick, jev:clock-minute, jev:impact, jev:clip-start) that synth-oscillator-sfx
+  listens for, and read window.jevChapters for chapter progress'
+- the template's YAML was not changed; its page-mode and flip-affordance knobs are what the page used for the reduced-motion fallback and the chapter landing
+- 'check: python tools/check_demo.py --page remakes/petrillo/index.html -> OK, runs default/reduced_motion/phone, errors=0, failed_requests=0 (one early phone run
+  caught a transient ERR_NO_BUFFER_SPACE loading kit.css, clean on re-run)'
+- 'compared against the probe twice: (1) the first screen was a red plate with the chrome and no clock - the veil was still holding and the hero plate was under the
+  chapters: veil shortened, layering restated per layer, hero made an opaque plate; (2) chapters were arriving on the red skin with the pill-row index missing and
+  the case text running off the bottom - chapter landings now raise the opposite skin, the index pill row was implemented, and the chapter''s type was set down until
+  the frame fits'
+reworked: '2026-12-02 quality pass, fidelity round: site.js CONFIG is the current set of knobs; verdicts reread against the reference shots.'

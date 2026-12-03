@@ -47,7 +47,7 @@ const CONFIG = {
            "pointer-reactive": false, "invert-with-ground": false },
   codeRows: { "font-size": 13, tracking: 0.08, case: "upper", face: "var(--font-mono)", weight: 400, "rule-above": true,
               "item-gap": 24, "separator-glyph": "square", align: "spread-edges", reveal: "rule-then-set" },
-  band: { text: "KEYED ON THE WEB", separator: " ", edge: "in-flow", "band-height": 72, "font-size": 30,
+  band: { text: "KEYED ON THE WEB", separator: " ", edge: "in-flow", "band-height": 118, "font-size": 46,
           tracking: 0.06, "case": "uppercase", colour: "#FFFFFF", duplicates: 5, "drive-mode": "own-clock-loop",
           "cycle-seconds": 22, "band-rules": true, "band-rule-style": "solid", "pause-when-offscreen": true,
           "direction-mode": "scroll-sign", "reverse-on-up-scroll": true, "hover-tilt": 0 },

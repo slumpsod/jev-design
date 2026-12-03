@@ -1,217 +1,295 @@
 site: landonorris
 template: corner-pinned-contour-drive
 model: qwen3.8-flash-next-coder-iq1_m
-page: library/remakes/landonorris/index.html   # + site.css, site.js; checked by tools/check_demo.py
-proof: workspace/demos/remakes__landonorris__/   # default / reduced_motion / phone runs, all ready=yes errors=0
-
+page: library/remakes/landonorris/index.html
+proof: workspace/demos/remakes__landonorris__/
 fonts:
-  display: "Archivo 700/900 (Google Fonts), tight -0.055em, all caps"
-  body: "Archivo 400/500 (Google Fonts), tracked 0.12em labels"
-  serif: "Newsreader italic (Google Fonts) - the one italic line, the signature"
-  stands_in_for: "Brier / Mona Sans in library/sources/sites/landonorris.yaml"
-
+  display: Archivo 700/900 (Google Fonts), tight -0.055em, all caps
+  body: Archivo 400/500 (Google Fonts), tracked 0.12em labels
+  serif: Newsreader italic (Google Fonts) - the one italic line, the signature
+  stands_in_for: Brier / Mona Sans in library/sources/sites/landonorris.yaml
 palette:
-  ground-1: "#f4f4ed"      # cream, the first screen
-  line-1: "#c9c9b6"        # hairline contours on cream
-  ground-2: "#282c20"      # dark olive chapter
-  line-2: "#363b25"
-  ground-3: "#111112"      # near-black archive chapter
-  line-3: "#22241d"
-  ink: "#111112 / #f4f4ed" # flips with the chapter
-  accent: "#d2ff00"        # three uses only: the store pill, the signature, the year in card captions
-  card-rule: "#4a4a4c"
-
+  ground-1: '#f4f4ed'
+  line-1: '#c9c9b6'
+  ground-2: '#282c20'
+  line-2: '#363b25'
+  ground-3: '#111112'
+  line-3: '#22241d'
+  ink: '#111112 / #f4f4ed'
+  accent: '#d2ff00'
+  card-rule: '#4a4a4c'
 features:
-  - {slot: scroll, feature: smooth-scroll-lerp,
-    knobs: {multiplier: 0.1, "wheel-speed": 1, easing: "lerp", "velocity-output": true}}
-  - {slot: background, feature: topographic-contour-field,
-    knobs: {"ground-colour": "#f4f4ed", "line-colour": "#c9c9b6", "outline-colour": "#cbcbb9",
-            "line-threshold": 0.000005, "line-weight-px": 1, "contour-frequency": 0.8,
-            density: "sparse", "blob-fill": false, "blob-threshold": 0.9, parallax: 0.06,
-            "reveal-wipe": true, "reveal-size": 0.35, "contrast-guard": true}}
-  - {slot: system, feature: section-palette-scrub,
-    knobs: {palettes: ["cream #f4f4ed/#c9c9b6/#cbcbb9/#111112",
-                       "olive #282c20/#363b25/#474d38/#f4f4ed",
-                       "black #111112/#22241d/#2b2d26/#f4f4ed"],
-            "boundary-anchors": "start \"top top+=45vh\" end \"top+=65vh top\"", "scrub-bool": true,
-            "tween-easing": "none", scope: "both"}}
-  - {slot: nav, feature: pinned-corner-chrome,
-    knobs: {blocks: [wordmark, monogram, control-pair, info-card], inset: 24,
-            wordmark: ["Vesa", "Korn"], "wordmark-size": 46, "wordmark-tone": muted,
-            "pill-labels": {primary: "Store", secondary: "Menu"},
-            "card-lines": {title: "Next Fixture", lines: ["Kestrel Line", "Since 2019"]},
-            "card-width": 210, "card-notch-size": 18, "card-rules": 2, "hit-area": 40,
-            "clear-band": 140, "accent-on-card": false, "unpin-at": 1}}
-  - {slot: hero-visual, feature: pointer-fluid-wake-reveal,
-    knobs: {"model-file": "models/marble_bust_01/marble_bust_01_1k.gltf (CC0 via kit MODELS.bust)",
-            environment: "studio-hdri", "sim-resolution": 0.12, dissipation: 0.96, force: 74,
-            "cursor-size": 30, "wake-threshold": 0.38, "reveal-edge": "soft-ramp", straightness: 0.5,
-            viscosity: 0.45, "pointer-ease": 0.025, "pace-ease": 0.01, "idle-motion": "slow-drift",
-            "blend-mode": "normal", "native-cursor": false,
-            "always-on": "coarsePointer || reducedMotion"}}
-  - {slot: hover, feature: dom-hover-uniform-bridge,
-    knobs: {"fill-threshold": -0.1, "threshold-rise": 1.1, "amount-in-time": 0.5,
-            "amount-out-time": 0.6, "colour-lerp-time": 0.25, easing: "power4.inOut",
-            "local-element-feedback": "border-step", "on-focus-visible": true}}
-  - {slot: section-reveal, feature: clip-path-wipe-reveal,
-    knobs: {shape: "ellipse-from-top", "progress-source": "scroll-block", "travel-start": 0,
-            "travel-end": 0.75, "image-under-mask": 1.05, "restart-on-reenter": true, stagger: 60}}
-  - {slot: gallery, feature: notched-corner-card-grid,
-    knobs: {columns: 4, gap: 12, "card-ratio": 1.25, "notch-size": 46, "notch-corner": "bottom-right-step",
-            "hairline-colour": "#4a4a4c", "hairline-width": 1, "caption-size": 11, "active-by": "pointer-hover",
-            "active-border-colour": "#d2ff00", "active-border-width": 1.5, "card-fill": "page-colour",
-            "rows-overflow": true, "caption-year-accent": true, items: 12}}
-  - {slot: scroll, feature: scroll-direction-marquee,
-    knobs: {text: "Lago Cup 2025", separator: "   /   ", "speed-factor": 0.4, "max-speed": 240,
-            "idle-speed": 18, edge: "bottom-band", "font-size": 11, track: 0.12, "band-height": 26,
-            duplicates: 4, "direction-mode": "scroll-sign"}}
-  - {slot: media, feature: live-radio-player-card,
-    knobs: {"station-count": 5, "station-names": ["Sand","Brake","Apex","Slate","Varnish"],
-            flow: "generated-waveform", x: 8, y: 22, width: 320}}
-  - {slot: loader, feature: intro-veil-collapse,
-    knobs: {label: "Open Drive", "veil-colour": "#111112", "label-colour": "#f4f4ed",
-            "hold-time": 0.9, "band-height": 2, "collapse-time": 1.1}}
-  - {slot: system, feature: scroll-visibility-render-gate,
-    knobs: {"sticky-target": "[data-sticky-hero]", "scene-root": "[data-gl-scene]",
-            "trigger-anchors": "head", "render-budget": 1}}
-  - {slot: hero-visual, feature: scroll-scrub-model-morph,      # the archive's scrubbed object
-    knobs: {"model-file": "models/…/1k.gltf (CC0 MODELS.horse)", "progress-map": "linear",
-            "reveal-edge": "curved-cut", "morph-duration": 2, "morph-easing": "power2.inOut",
-            "autorotate-speed": 0.2, environment: "studio-hdri", "scrub-back": true, "fixed-angle": -21}}
-  - {slot: hero-visual, feature: scroll-scrubbed-vector-artboard,  # rive stand-in, the route diagram
-    knobs: {"scrub-start": "top 70%", "scrub-end": "bottom 40%", "playhead-mode": "scrubbed",
-            "live-weight-input": 1.2, "design-units": 760, "layer-order": "behind-copy",
-            "scene-text": "Kestrel Line 2026"}}
-  - {slot: footer, feature: pinned-corner-chrome,
-    knobs: {"unpin-at": 1}}   # the same pinned blocks ride the footer chapter unchanged
-
+- slot: scroll
+  feature: smooth-scroll-lerp
+  knobs:
+    multiplier: 0.1
+    wheel-speed: 1
+    easing: lerp
+    velocity-output: true
+- slot: background
+  feature: topographic-contour-field
+  knobs:
+    ground-colour: '#f4f4ed'
+    line-colour: '#c9c9b6'
+    outline-colour: '#cbcbb9'
+    line-threshold: 5.0e-06
+    line-weight-px: 1
+    contour-frequency: 0.8
+    density: sparse
+    blob-fill: false
+    blob-threshold: 0.9
+    parallax: 0.06
+    reveal-wipe: true
+    reveal-size: 0.35
+    contrast-guard: true
+- slot: system
+  feature: section-palette-scrub
+  knobs:
+    palettes:
+    - 'cream #f4f4ed/#c9c9b6/#cbcbb9/#111112'
+    - 'olive #282c20/#363b25/#474d38/#f4f4ed'
+    - 'black #111112/#22241d/#2b2d26/#f4f4ed'
+    boundary-anchors: start "top top+=45vh" end "top+=65vh top"
+    scrub-bool: true
+    tween-easing: none
+    scope: both
+- slot: nav
+  feature: pinned-corner-chrome
+  knobs:
+    blocks:
+    - wordmark
+    - monogram
+    - control-pair
+    - info-card
+    inset: 24
+    wordmark:
+    - Vesa
+    - Korn
+    wordmark-size: 46
+    wordmark-tone: muted
+    pill-labels:
+      primary: Store
+      secondary: Menu
+    card-lines:
+      title: Next Fixture
+      lines:
+      - Kestrel Line
+      - Since 2019
+    card-width: 210
+    card-notch-size: 18
+    card-rules: 2
+    hit-area: 40
+    clear-band: 140
+    accent-on-card: false
+    unpin-at: 1
+- slot: hero-visual
+  feature: pointer-fluid-wake-reveal
+  knobs:
+    model-file: models/marble_bust_01/marble_bust_01_1k.gltf (CC0 via kit MODELS.bust)
+    environment: studio-hdri
+    sim-resolution: 0.12
+    dissipation: 0.96
+    force: 74
+    cursor-size: 30
+    wake-threshold: 0.38
+    reveal-edge: soft-ramp
+    straightness: 0.5
+    viscosity: 0.45
+    pointer-ease: 0.025
+    pace-ease: 0.01
+    idle-motion: slow-drift
+    blend-mode: normal
+    native-cursor: false
+    always-on: coarsePointer || reducedMotion
+- slot: hover
+  feature: dom-hover-uniform-bridge
+  knobs:
+    fill-threshold: -0.1
+    threshold-rise: 1.1
+    amount-in-time: 0.5
+    amount-out-time: 0.6
+    colour-lerp-time: 0.25
+    easing: power4.inOut
+    local-element-feedback: border-step
+    on-focus-visible: true
+- slot: section-reveal
+  feature: clip-path-wipe-reveal
+  knobs:
+    shape: ellipse-from-top
+    progress-source: scroll-block
+    travel-start: 0
+    travel-end: 0.75
+    image-under-mask: 1.05
+    restart-on-reenter: true
+    stagger: 60
+- slot: gallery
+  feature: notched-corner-card-grid
+  knobs:
+    columns: 4
+    gap: 12
+    card-ratio: 1.25
+    notch-size: 46
+    notch-corner: bottom-right-step
+    hairline-colour: '#4a4a4c'
+    hairline-width: 1
+    caption-size: 11
+    active-by: pointer-hover
+    active-border-colour: '#d2ff00'
+    active-border-width: 1.5
+    card-fill: page-colour
+    rows-overflow: true
+    caption-year-accent: true
+    items: 12
+- slot: media
+  feature: live-radio-player-card
+  knobs:
+    station-count: 5
+    station-names:
+    - Sand
+    - Brake
+    - Apex
+    - Slate
+    - Varnish
+    flow: generated-waveform
+    x: 8
+    y: 22
+    width: 320
+- slot: loader
+  feature: intro-veil-collapse
+  knobs:
+    label: Open Drive
+    veil-colour: '#111112'
+    label-colour: '#f4f4ed'
+    hold-time: 0.9
+    band-height: 2
+    collapse-time: 1.1
+- slot: system
+  feature: scroll-visibility-render-gate
+  knobs:
+    sticky-target: '[data-sticky-hero]'
+    scene-root: '[data-gl-scene]'
+    trigger-anchors: head
+    render-budget: 1
+- slot: hero-visual
+  feature: scroll-scrub-model-morph
+  knobs:
+    model-file: models/…/1k.gltf (CC0 MODELS.horse)
+    progress-map: linear
+    reveal-edge: curved-cut
+    morph-duration: 2
+    morph-easing: power2.inOut
+    autorotate-speed: 0.2
+    environment: studio-hdri
+    scrub-back: true
+    fixed-angle: -21
+- slot: hero-visual
+  feature: scroll-scrubbed-vector-artboard
+  knobs:
+    scrub-start: top 70%
+    scrub-end: bottom 40%
+    playhead-mode: scrubbed
+    live-weight-input: 1.2
+    design-units: 760
+    layer-order: behind-copy
+    scene-text: Kestrel Line 2026
+- slot: footer
+  feature: pinned-corner-chrome
+  knobs:
+    unpin-at: 1
 assets:
-  photos: "kit photos() only - category portrait/landscape, tone light for the hero plate, tone dark for the
-    archive; no stock or studied imagery stored"
-  models: [MODELS.bust, MODELS.horse]     # CC0, via kit.asset()
-  hdri: "generated studio gradient (kit) - the feature also accepts a Poly Haven HDRI"
-  fonts: "Google Fonts (Archivo, Newsreader) via the kit's fonts() idea"
-  libraries: "kit CDN: three.js 0.181.0 (MIT), gsap 3.15.1 + ScrollTrigger (GreenSock), Lenis (MIT)"
-
+  photos: kit photos() only - category portrait/landscape, tone light for the hero plate, tone dark for the archive; no stock or studied imagery stored
+  models:
+  - MODELS.bust
+  - MODELS.horse
+  hdri: generated studio gradient (kit) - the feature also accepts a Poly Haven HDRI
+  fonts: Google Fonts (Archivo, Newsreader) via the kit's fonts() idea
+  libraries: 'kit CDN: three.js 0.181.0 (MIT), gsap 3.15.1 + ScrollTrigger (GreenSock), Lenis (MIT)'
 fidelity:
-  - technique: "mouse-trail fluid sim that reveals a 3D helmet through the hero photo"
-    verdict: close
-    note: >-
-      Quality pass 2026-12-01: the hero is now one full-viewport stage with a helmet-class object (Khronos
-      SciFiHelmet, CC0) lit by the kit's CC0 studio HDRI. Outside the wake it shows as a pale cast of itself
-      (ghost 0.4, its shading kept, its colour gone), and the pointer's wake reveals the lit metal. It eases
-      its turn toward the pointer. The wake is read in viewport space, so the brush is the same size on any
-      screen (cursor-size is css px now). Differs: the studied page reads the object through a photograph
-      (subject-source photo-plane is still unbuilt), and our helmet is a sci-fi piece, not a racing helmet.
-      Before: a 30vw marble bust that went black outside a small wake.
-  - technique: "procedural topographic contour background"
-    verdict: match
-    note: >-
-      One 1x1 plane, 1px anti-aliased closed loops, sparse, recoloured per section (#f4f4ed ground with
-      #dad9cc lines on cream, #1f201b on black). Quality pass 2026-12-01: the field is runtime domain-warped
-      simplex (Ashima webgl-noise, MIT) in float precision, so the loops are long and hand-drawn like the
-      probe's, with no 8-bit steps. Lines are distance-to-iso in device px, so they hold 1px at any zoom.
-      Before: fbm-baked loops that curved noisily. Still differs: blob-fill is off (the studied dark chapters
-      have a few filled regions).
-  - technique: "sticky hero whose WebGL only renders while its section is on screen"
-    verdict: close
-    note: >-
-      scroll-visibility-render-gate pins the hero artboard, builds one ScrollTrigger per scene from
-      [data-gl-scene], flips a shared isRendering map (measured {head: true} at the top) and one shared rAF
-      that renders only open scenes. The saving itself is invisible in software GL, so it cannot be judged
-      from the screenshots - only the plumbing can.
-  - technique: "DOM hover drives shader uniforms"
-    verdict: match
-    note: >-
-      Hovering the chrome pills and the hero plate writes a normalised amount that raises the contour shader's
-      fill (uHover with hover-threshold/rise from the bridge) and the wake's pressure; leaving eases back
-      over 0.6s on power4.inOut, and focus-visible drives the same amount from the keyboard.
-  - technique: "scroll-scrubbed 3D scenes: track morph, helmet reveal, 404 helmet"
-    verdict: close
-    note: >-
-      Two of three: the hero reveal, and the archive's scroll-scrubbed helmet. A curved cut travels through
-      the object in its own fitted frame, it scrubs back on up-scroll, and it is lit by the HDRI plus a key,
-      rim and fill rig. Quality pass 2026-12-01: before, it rendered as a black silhouette, because the small
-      studio HDRI alone leaves dark painted metal near black and the cut read raw file units. The camera now
-      stands back on tall blocks, so the whole object shows on a phone. Missing: the track morph (a line that
-      redraws itself) and any 404 scene.
-  - technique: "rive.wasm artboards with scroll-scrubbed state machines"
-    verdict: missing
-    note: >-
-      The library ships no vector engine. scroll-scrubbed-vector-artboard stands in: a generated SVG route
-      with its own playhead driven by the scrollbar, numbered turn marks that light as it passes and a
-      chequered start bar (quality pass 2026-12-01: before, the route was drawn in the ground's contour colour
-      and was invisible on the dark chapter). The studied [data-rive-*] surface (named states, instant-play,
-      hover-scrub, input-colour hooks) still has no equivalent knobs.
-  - technique: "pinned corner chrome (wordmark, monogram, control pair, notched info card)"
-    verdict: close
-    note: >-
-      All four blocks, fixed at 24px inset, content reserved a 140px band, colours read from the palette
-      chain, the wordmark at 42% ink like a printed masthead. Differs: our monogram is one angular outline
-      glyph where the studied mark is a typographic ligature; the STORE pill's icon is a neutral square, not
-      a bag; our card carries a notched corner but no icon line.
-  - technique: "one ground flipping cream -> dark olive -> near-black behind a notched card grid"
-    verdict: close
-    note: >-
-      The chain works and is measured (#f4f4ed -> #282c20 -> #111112). But our first handoff completes
-      ~1.2 viewports later than the studied page: the probe is already olive at its first scroll frame,
-      ours is still cream - a chapter-length choice in the page, not a feature gap.
-  - technique: "hairline notched archive grid, cropped by the section edge, one accent border"
-    verdict: close
-    note: >-
-      4 columns (2 on phones), 1.25 ratio, a rounded bottom-right step entered by a 45-degree ramp with the
-      caption sitting in it. Hairline #4a4a4c, rows overflowing the crop, the year in the accent, one
-      accent-bordered card under the pointer. Quality pass 2026-12-01: the hairlines and every knob reach the
-      page now (custom properties were set with Object.assign, which drops them, so before this no outline
-      showed at all). The cards hold CC0 cut-out objects (contain-padded, floor shadow, a lift on hover)
-      captioned with their real names. Differs: the studied grid runs full-bleed to the viewport edge.
-  - technique: "scroll-sign crawl / ticker"
-    verdict: close
-    note: >-
-      Implemented as scroll-direction-marquee: velocity sign and magnitude drive direction and speed, and it
-      reverses on up-scroll. Quality pass 2026-12-01: it starts clear of the pinned info card, sits behind the
-      sections, and steps aside while the archive grid is on screen (it read through the card gaps). It is
-      hidden on phones. The probe shows no legible crawl, so its text, size and placement are unconfirmed.
-  - technique: "intro veil before the page"
-    verdict: close
-    note: >-
-      intro-veil-collapse runs (dark veil, one tracked label, collapses to a 2px rule) but the probe loads
-      after any intro, so it cannot be compared against the original.
-  - technique: "stream / radio card"
-    verdict: close
-    note: >-
-      live-radio-player-card is an honest stand-in for the studied Twitch embed: a hairline-bordered card, a
-      generated waveform, five named stops, click-to-toggle play. Quality pass 2026-12-01: it gained artwork
-      and its --u fallback (it rendered unstyled), and it fills the column on phones. The studied presentation
-      was never studied.
-
+- technique: mouse-trail fluid sim that reveals a 3D helmet through the hero photo
+  verdict: partial
+  note: 'Quality pass 2026-12-01: the hero is now one full-viewport stage with a helmet-class object (Khronos SciFiHelmet, CC0) lit by the kit''s CC0 studio HDRI.
+    Outside the wake it shows as a pale cast of itself (ghost 0.4, its shading kept, its colour gone), and the pointer''s wake reveals the lit metal. It eases its
+    turn toward the pointer. The wake is read in viewport space, so the brush is the same size on any screen (cursor-size is css px now). Differs: the studied page
+    reads the object through a photograph (subject-source photo-plane is still unbuilt), and our helmet is a sci-fi piece, not a racing helmet. Before: a 30vw marble
+    bust that went black outside a small wake. Fidelity round 2026-12-02: the wake reveal works, but on our CC0 helmet over a sculpted figure rather than a portrait
+    photograph; the studied portrait never goes in.'
+- technique: procedural topographic contour background
+  verdict: match
+  note: 'One 1x1 plane, 1px anti-aliased closed loops, sparse, recoloured per section (#f4f4ed ground with #dad9cc lines on cream, #1f201b on black). Quality pass
+    2026-12-01: the field is runtime domain-warped simplex (Ashima webgl-noise, MIT) in float precision, so the loops are long and hand-drawn like the probe''s, with
+    no 8-bit steps. Lines are distance-to-iso in device px, so they hold 1px at any zoom. Before: fbm-baked loops that curved noisily. Still differs: blob-fill is
+    off (the studied dark chapters have a few filled regions).'
+- technique: sticky hero whose WebGL only renders while its section is on screen
+  verdict: close
+  note: 'scroll-visibility-render-gate pins the hero artboard, builds one ScrollTrigger per scene from [data-gl-scene], flips a shared isRendering map (measured {head:
+    true} at the top) and one shared rAF that renders only open scenes. The saving itself is invisible in software GL, so it cannot be judged from the screenshots
+    - only the plumbing can.'
+- technique: DOM hover drives shader uniforms
+  verdict: match
+  note: Hovering the chrome pills and the hero plate writes a normalised amount that raises the contour shader's fill (uHover with hover-threshold/rise from the bridge)
+    and the wake's pressure; leaving eases back over 0.6s on power4.inOut, and focus-visible drives the same amount from the keyboard.
+- technique: 'scroll-scrubbed 3D scenes: track morph, helmet reveal, 404 helmet'
+  verdict: close
+  note: 'Two of three: the hero reveal, and the archive''s scroll-scrubbed helmet. A curved cut travels through the object in its own fitted frame, it scrubs back
+    on up-scroll, and it is lit by the HDRI plus a key, rim and fill rig. Quality pass 2026-12-01: before, it rendered as a black silhouette, because the small studio
+    HDRI alone leaves dark painted metal near black and the cut read raw file units. The camera now stands back on tall blocks, so the whole object shows on a phone.
+    Missing: the track morph (a line that redraws itself) and any 404 scene.'
+- technique: rive.wasm artboards with scroll-scrubbed state machines
+  verdict: missing
+  note: 'The library ships no vector engine. scroll-scrubbed-vector-artboard stands in: a generated SVG route with its own playhead driven by the scrollbar, numbered
+    turn marks that light as it passes and a chequered start bar (quality pass 2026-12-01: before, the route was drawn in the ground''s contour colour and was invisible
+    on the dark chapter). The studied [data-rive-*] surface (named states, instant-play, hover-scrub, input-colour hooks) still has no equivalent knobs.'
+- technique: pinned corner chrome (wordmark, monogram, control pair, notched info card)
+  verdict: close
+  note: 'All four blocks, fixed at 24px inset, content reserved a 140px band, colours read from the palette chain, the wordmark at 42% ink like a printed masthead.
+    Differs: our monogram is one angular outline glyph where the studied mark is a typographic ligature; the STORE pill''s icon is a neutral square, not a bag; our
+    card carries a notched corner but no icon line.'
+- technique: one ground flipping cream -> dark olive -> near-black behind a notched card grid
+  verdict: close
+  note: 'The chain works and is measured (#f4f4ed -> #282c20 -> #111112). But our first handoff completes ~1.2 viewports later than the studied page: the probe is
+    already olive at its first scroll frame, ours is still cream - a chapter-length choice in the page, not a feature gap.'
+- technique: hairline notched archive grid, cropped by the section edge, one accent border
+  verdict: close
+  note: '4 columns (2 on phones), 1.25 ratio, a rounded bottom-right step entered by a 45-degree ramp with the caption sitting in it. Hairline #4a4a4c, rows overflowing
+    the crop, the year in the accent, one accent-bordered card under the pointer. Quality pass 2026-12-01: the hairlines and every knob reach the page now (custom
+    properties were set with Object.assign, which drops them, so before this no outline showed at all). The cards hold CC0 cut-out objects (contain-padded, floor
+    shadow, a lift on hover) captioned with their real names. Differs: the studied grid runs full-bleed to the viewport edge. Fidelity round 2026-12-02: 28 cells,
+    column-shift staggers the columns, and the resize listener is removed on destroy.'
+- technique: scroll-sign crawl / ticker
+  verdict: close
+  note: 'Implemented as scroll-direction-marquee: velocity sign and magnitude drive direction and speed, and it reverses on up-scroll. Quality pass 2026-12-01: it
+    starts clear of the pinned info card, sits behind the sections, and steps aside while the archive grid is on screen (it read through the card gaps). It is hidden
+    on phones. The probe shows no legible crawl, so its text, size and placement are unconfirmed.'
+- technique: intro veil before the page
+  verdict: close
+  note: intro-veil-collapse runs (dark veil, one tracked label, collapses to a 2px rule) but the probe loads after any intro, so it cannot be compared against the
+    original.
+- technique: stream / radio card
+  verdict: close
+  note: 'live-radio-player-card is an honest stand-in for the studied Twitch embed: a hairline-bordered card, a generated waveform, five named stops, click-to-toggle
+    play. Quality pass 2026-12-01: it gained artwork and its --u fallback (it rendered unstyled), and it fills the column on phones. The studied presentation was
+    never studied.'
 gaps:
-  - "a real vector engine (rive.wasm / lottie-web) with named state machines and [data-rive-*] style hooks:
-     the library only has an SVG-playhead stand-in, so a scrubbed vector artboard cannot be remade exactly"
-  - "a helmet-class CC0 model now exists (assets/models/scifi_helmet, Khronos SciFiHelmet, CC0); still no
-     contour-line material for it, and no racing-helmet shape"
-  - "pointer-fluid-wake-reveal's YAML offers subject-source: photo-plane / msdf-text / dom-capture but only
-     glb-model is implemented - the studied 'helmet through the photo' needs photo-plane"
-  - "no 404 / secondary-page scene feature, and no page-transition feature; the site entry names both"
-  - "section-palette-scrub needs a boundary-lead knob (start the handoff before the section, by a vh amount)
-     so a page can turn olive one viewport earlier without shortening its chapters"
-  - "pinned-corner-chrome needs a typographic-mark option (letters, not one outline glyph) and per-pill icons"
-  - "no demo.html for 11 of the 12 modules written here - each is proven by the remake and the checker, but
-     the library's own proof page is still missing (status left at described)"
-  - "the studied archive holds real reportage photography; the kit catalogue has no dark event-style set
-     matching it (nearest: tone dark + category landscape)"
-
+- 'a real vector engine (rive.wasm / lottie-web) with named state machines and [data-rive-*] style hooks: the library only has an SVG-playhead stand-in, so a scrubbed
+  vector artboard cannot be remade exactly'
+- a helmet-class CC0 model now exists (assets/models/scifi_helmet, Khronos SciFiHelmet, CC0); still no contour-line material for it, and no racing-helmet shape
+- 'pointer-fluid-wake-reveal''s YAML offers subject-source: photo-plane / msdf-text / dom-capture but only glb-model is implemented - the studied ''helmet through
+  the photo'' needs photo-plane'
+- no 404 / secondary-page scene feature, and no page-transition feature; the site entry names both
+- section-palette-scrub needs a boundary-lead knob (start the handoff before the section, by a vh amount) so a page can turn olive one viewport earlier without shortening
+  its chapters
+- pinned-corner-chrome needs a typographic-mark option (letters, not one outline glyph) and per-pill icons
+- no demo.html for 11 of the 12 modules written here - each is proven by the remake and the checker, but the library's own proof page is still missing (status left
+  at described)
+- 'the studied archive holds real reportage photography; the kit catalogue has no dark event-style set matching it (nearest: tone dark + category landscape)'
 notes:
-  - "template corner-pinned-contour-drive unchanged; its slot names and section order are followed as written"
-  - "feature YAML edits made while building: notched-corner-card-grid gained an `items` (image-list) knob;
-     scroll-scrub-model-morph gained model-file / environment; pinned-corner-chrome gained wordmark-tone"
-  - "library fixes found by running the remake (they reach every page): hexToRgb's precedence bug
-     (n >> 16 & 255) in three features, which shifted every palette; ScrollTrigger must be imported after
-     the GSAP core and registered (gsap.registerPlugin) or it throws \"pn is not a function\";
-     the palette scrub used to paint an un-started boundary's palette (a page opened in its second mood),
-     now boundaries are read as a chain and an un-started one never writes colour; the contour field's
-     scene/cam were block-scoped and threw on every frame; the wake canvas is now sized to its block and
-     fits the artboard's own rect instead of the viewport (objects no longer spill their plate)"
-  - "assumptions: the probe's blank 3D areas are a software-GL artefact, so hero/archive WebGL fidelity is
-     judged from the study entry's prose, not the screenshots; all copy, marks, photos, models and fonts are
-     ours (a fictional 'Vesa Korn / Kestrel Line' identity, same lengths and rhythm as the original)"
+- template corner-pinned-contour-drive unchanged; its slot names and section order are followed as written
+- 'feature YAML edits made while building: notched-corner-card-grid gained an `items` (image-list) knob; scroll-scrub-model-morph gained model-file / environment;
+  pinned-corner-chrome gained wordmark-tone'
+- 'library fixes found by running the remake (they reach every page): hexToRgb''s precedence bug (n >> 16 & 255) in three features, which shifted every palette; ScrollTrigger
+  must be imported after the GSAP core and registered (gsap.registerPlugin) or it throws "pn is not a function"; the palette scrub used to paint an un-started boundary''s
+  palette (a page opened in its second mood), now boundaries are read as a chain and an un-started one never writes colour; the contour field''s scene/cam were block-scoped
+  and threw on every frame; the wake canvas is now sized to its block and fits the artboard''s own rect instead of the viewport (objects no longer spill their plate)'
+- 'assumptions: the probe''s blank 3D areas are a software-GL artefact, so hero/archive WebGL fidelity is judged from the study entry''s prose, not the screenshots;
+  all copy, marks, photos, models and fonts are ours (a fictional ''Vesa Korn / Kestrel Line'' identity, same lengths and rhythm as the original)'
+reworked: '2026-12-02 quality pass, fidelity round: site.js CONFIG is the current set of knobs; verdicts reread against the reference shots.'
