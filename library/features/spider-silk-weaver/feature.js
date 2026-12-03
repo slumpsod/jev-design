@@ -18,6 +18,10 @@ export const defaults = {                     // every knob in the YAML, same na
   "intro-delay": 0,
   "intro-tie": "farthest",
   "hang-to-edge": false,
+  "lace": false,                      // true: the pointer strings sagging silk between the letters' own ink and the
+                                      //   pictures it passes, and the spider walks with it
+  "lace-every": 46,                   // px of travel per strand
+  "lace-sag": 0.22,                   // how far a strand hangs, as a share of its length
 };
 
 // root: the page's stage (a .stage element, or document.body); it creates its own full-viewport canvas
@@ -36,6 +40,10 @@ const canvas = document.createElement("canvas");
  canvas.className = "spider-silk-weaver-canvas";
  stage.appendChild(canvas);
 const cx = canvas.getContext("2d");
+const topCanvas = document.createElement("canvas");            /* the spider walks over everything; the silk may weave under a letter */
+ topCanvas.className = "spider-silk-weaver-canvas spider-silk-weaver-top";
+ stage.appendChild(topCanvas);
+const tx2 = topCanvas.getContext("2d");
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 
 /* =========================================================================== canvas size + the page's own grabbable boxes */
@@ -46,6 +54,7 @@ function fit() {
   canvas.style.height = innerHeight + "px";
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   cx.lineCap = "round"; cx.lineJoin = "round";
+  topCanvas.width = canvas.width; topCanvas.height = canvas.height; topCanvas.style.width = canvas.style.width; topCanvas.style.height = canvas.style.height; tx2.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 function placeOver() {                        /* headline letter that sits above the silk */
   const h = stage.querySelector(".hero") || document.querySelector(".hero");
@@ -57,7 +66,7 @@ function placeOver() {                        /* headline letter that sits above
   w.style.width = r.width + "px";
 }
 const CELL = 48;                              /* bucket size for the obstacle index */
-let anchors = [], gridIdx = new Map(), snapAt = new Map();
+let ink = [], anchors = [], gridIdx = new Map(), snapAt = new Map();
 
 function glyphBoxes(el, r) {                  /* per-character boxes, element-relative */
   const out = [], walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
@@ -94,6 +103,7 @@ function photoMask(img, r) {
   return { ox: ir.left - r.left, oy: ir.top - r.top, w: ir.width, h: ir.height, cell, cols, rows, grid };
 }
 function scanAnchors() {
+  ink = [];
   const want = K["anchor-attribute"], off = K["off-limit-attribute"];
   const nodes = [...document.querySelectorAll("[" + want + "]")].filter(el => !el.closest("[" + off + "]"));
   anchors = nodes.map((el, i) => {
@@ -364,7 +374,8 @@ function settleTie() {
   });
   tie(K["intro-tie"] === "nearest" ? near : far);
 }
-function tie(j) {                              /* one sticky line from the spider to a marked element */
+function tie(j) {
+  if (K["lace"]) return;                              /* one sticky line from the spider to a marked element */
   if (j < 0 || !K["show-web"]) return;
   const a = anchors[j]; if (!a) return;
   const r = anchorNow(a);
@@ -397,6 +408,7 @@ addEventListener("pointermove", e => {
   ptr.x = x; ptr.y = y; ptr.vx = e.clientX; ptr.vy = e.clientY; ptr.seen = true;
   if (!reactive()) return;                                /* intro-delay: first paint stays calm */
   lastInput = performance.now();
+  if (K["lace"] && K["show-web"]) { if (!ink.length) scanInk(); laceAcc += Math.hypot(e.movementX, e.movementY); while (laceAcc > K["lace-every"]) { laceAcc -= K["lace-every"]; weave(x, y); if (Math.random() < .5) weave(x, y); } }
   const prevp = trail[trail.length - 1];
   trail.push({ x, y }); if (trail.length > 48) trail.shift();
   if (prevp) travel += Math.hypot(x - prevp.x, y - prevp.y);
@@ -428,7 +440,7 @@ addEventListener("pointerup", () => { ptr.down = false; }, true);
 addEventListener("keydown", e => {
   if (!K["clear-on-delete"] || reducedMotion) return;
   if (e.key === "Backspace" || e.key === "Delete") {
-    threads.length = 0; trail.length = 0; travel = 0; clearedAt = performance.now();
+    threads.length = 0; lace.length = 0; trail.length = 0; travel = 0; clearedAt = performance.now();
     state.cleared = "web cleared (Del)";
   }
 }, true);
@@ -497,6 +509,47 @@ function drawSuspension() {                   /* the line the spider hangs from:
   cx.lineWidth = Math.max(.5, 4 * .45 * K["silk-thickness"]);
   cx.stroke();
 }
+/* =========================================================================== lace: strands strung from ink to ink */
+let lace = [], laceAcc = 0;
+function scanInk() {                           /* edge points of the big letters and of the pictures, in page coords */
+  ink = [];
+  anchors.forEach((a, id) => {
+    const r = anchorNow(a);
+    if (a.mask) { const m = a.mask; for (let y = 1; y < m.rows - 1; y += 2) for (let x = 1; x < m.cols - 1; x += 2) { const at = (i, j) => m.grid[j * m.cols + i]; if (at(x, y) && !(at(x - 1, y) && at(x + 1, y) && at(x, y - 1) && at(x, y + 1))) ink.push({ x: r.x + m.ox + m.w / 2 + (x * m.cell - m.w / 2) * .7, y: r.y + m.oy + m.h / 2 + (y * m.cell - m.h / 2) * .7, g: "i" + id }); } return; }
+    if (a.kind !== "text") return;
+    const tw = document.createTreeWalker(a.el, NodeFilter.SHOW_TEXT); let nd, n = 0; const range = document.createRange();
+    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    while ((nd = tw.nextNode())) { const st = getComputedStyle(nd.parentElement), fs = parseFloat(st.fontSize); if (fs < 90) continue;
+      for (let i = 0; i < nd.nodeValue.length; i++) { const ch = nd.nodeValue[i]; if (!/\S/.test(ch)) continue; range.setStart(nd, i); range.setEnd(nd, i + 1); const b = range.getBoundingClientRect(); n++;
+        c.width = Math.ceil(b.width) + 80; c.height = Math.ceil(b.height); g.font = `${st.fontWeight} ${fs}px ${st.fontFamily}`; g.textBaseline = "alphabetic";
+        const m = g.measureText(ch), asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent; g.fillText(ch, 40, b.height * asc / (asc + desc));
+        const d = g.getImageData(0, 0, c.width, c.height).data, on = (x, y) => d[(y * c.width + x) * 4 + 3] > 120;
+        for (let y = 4; y < c.height - 4; y += 5) for (let x = 4; x < c.width - 4; x += 5) if (on(x, y) && !(on(x - 4, y) && on(x + 4, y) && on(x, y - 4) && on(x, y + 4))) ink.push({ x: b.left + scrollX + x - 40, y: b.top + scrollY + y, g: "t" + id + "_" + n });
+      } }
+  });
+}
+function weave(x, y) {                         /* one strand: an ink point near the pointer to one on another letter or picture */
+  const near = ink.filter(p => Math.hypot(p.x - x, p.y - y) < 130); if (!near.length) return;
+  const a = near[Math.random() * near.length | 0], far = ink.filter(p => { if (p.g === a.g) return false; const d = Math.hypot(p.x - a.x, p.y - a.y); return d > 46 && d < (p.g[0] === "i" || a.g[0] === "i" ? 420 : 300); }); if (!far.length) return;
+  let b = null; for (let i = 0; i < 4; i++) { const q = far[Math.random() * far.length | 0]; if (!b || Math.abs(q.y - a.y) < Math.abs(b.y - a.y)) b = q; }
+  if ((a.g[0] === "i" || b.g[0] === "i") && Math.random() > .22) return;      /* the pictures get the odd line, the word gets the web */
+  const len = Math.hypot(b.x - a.x, b.y - a.y), barbs = [];
+  for (let i = 0; i < len / 13; i++) barbs.push([Math.random(), (Math.random() - .5) * 9, (Math.random() - .5) * 9]);
+  lace.push({ a, b, sag: len * K["lace-sag"] * (.5 + Math.random()), w: .7 + Math.random() * .9, born: 0, off: (Math.random() - .5) * 5, barbs, drops: Math.random() < .4 ? [[.25 + Math.random() * .5, 1.5 + Math.random() * 2.5]] : [] });
+  if (lace.length > K["max-threads"]) lace.splice(0, lace.length - K["max-threads"]);
+}
+function drawLace(dt) {
+  if (!K["lace"]) return;
+  const c = silkRGBA(), col = (a) => "rgba(" + c.r + "," + c.g + "," + c.b + "," + a.toFixed(3) + ")", now = performance.now() / 1000;
+  for (const l of lace) {
+    l.born = Math.min(1, l.born + dt * 2.4); const e = 1 - (1 - l.born) ** 3, ax = l.a.x - scrollX, ay = l.a.y - scrollY, bx = ax + (l.b.x - l.a.x) * e, by = ay + (l.b.y - l.a.y) * e;
+    const sag = l.sag * (1 + (1 - e) * 1.5) + Math.sin(now * 1.3 + l.a.x) * 1.5, mx = (ax + bx) / 2 + l.off, my = (ay + by) / 2 + sag * 2, q = (t) => [(1 - t) ** 2 * ax + 2 * (1 - t) * t * mx + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * my + t * t * by];
+    cx.lineCap = "round";
+    for (const [w, al, o] of [[4.5, .13, 0], [l.w, c.a, 0], [.7, c.a * .8, l.off]]) { cx.beginPath(); cx.moveTo(ax, ay); cx.quadraticCurveTo(mx + o, my + o * 1.4, bx, by); cx.lineWidth = w * K["silk-thickness"]; cx.strokeStyle = col(al); cx.stroke(); }
+    cx.beginPath(); for (const [t, x, y] of l.barbs) { const p = q(t); cx.moveTo(p[0] - x * .4, p[1] - y * .4); cx.lineTo(p[0] + x, p[1] + y); } cx.lineWidth = .6; cx.strokeStyle = col(c.a * .75); cx.stroke();
+    for (const [t, r] of l.drops) { const p = q(t), g = cx.createRadialGradient(p[0] - r * .3, p[1] + r * .7, 0, p[0], p[1] + r, r * 1.3); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.6, "rgba(190,200,255,.45)"); g.addColorStop(1, "rgba(255,255,255,.75)"); cx.fillStyle = g; cx.beginPath(); cx.ellipse(p[0], p[1] + r, r, r * 1.25, 0, 0, 7); cx.fill(); }
+  }
+}
 function drawSpider(dt) {
   if (!spider.pounce && !spider.asleep) {
     let tx = ptr.seen ? ptr.vx : spider.x, ty = ptr.seen ? ptr.vy : spider.y;
@@ -535,31 +588,31 @@ function drawSpider(dt) {
     const side = 112 * K["spider-size"];
     const c = s3d.render({ phase: spider.stepPhase / 4, speed: spider.pounce ? 0.2 : s3dSpeed, asleep: spider.asleep,
       crouch: spider.pounce ? 1 : 0 });
-    cx.save();
-    cx.translate(spider.x, spider.y + 6 * K["spider-size"]);      /* a soft shadow under the body */
-    cx.rotate(spider.head + Math.PI / 2);
-    const sh = cx.createRadialGradient(0, 4, 2, 0, 4, side * 0.3);
+    tx2.save();
+    tx2.translate(spider.x, spider.y + 6 * K["spider-size"]);      /* a soft shadow under the body */
+    tx2.rotate(spider.head + Math.PI / 2);
+    const sh = tx2.createRadialGradient(0, 4, 2, 0, 4, side * 0.3);
     sh.addColorStop(0, "rgba(0,0,20,.32)"); sh.addColorStop(1, "rgba(0,0,20,0)");
-    cx.fillStyle = sh; cx.beginPath(); cx.ellipse(0, 4, side * 0.22, side * 0.3, 0, 0, 7); cx.fill();
-    cx.restore();
-    cx.save();
-    cx.translate(spider.x, spider.y);
-    cx.rotate(spider.head + Math.PI / 2);             /* the model faces up its canvas; heading 0 is +x */
-    if (spider.caught > 0) cx.scale(1 + spider.caught * .12, 1 + spider.caught * .12);
-    cx.drawImage(c, -side / 2, -side / 2, side, side);
-    cx.restore();
+    tx2.fillStyle = sh; tx2.beginPath(); tx2.ellipse(0, 4, side * 0.22, side * 0.3, 0, 0, 7); tx2.fill();
+    tx2.restore();
+    tx2.save();
+    tx2.translate(spider.x, spider.y);
+    tx2.rotate(spider.head + Math.PI / 2);             /* the model faces up its canvas; heading 0 is +x */
+    if (spider.caught > 0) tx2.scale(1 + spider.caught * .12, 1 + spider.caught * .12);
+    tx2.drawImage(c, -side / 2, -side / 2, side, side);
+    tx2.restore();
     if (spider.caught > 0) spider.caught = Math.max(0, spider.caught - dt * 2);
     return;
   }
   const spr = spider.asleep ? idle
     : (customSprite ? { c: customSprite, side: 96 * K["spider-size"] }
       : (Math.floor(spider.stepPhase) % 2 ? body2 : body1));
-  cx.save();
-  cx.translate(spider.x, spider.y);
-  cx.rotate(spider.head);
-  if (spider.caught > 0) cx.scale(1 + spider.caught * .12, 1 + spider.caught * .12);
-  cx.drawImage(spr.c, -spr.side / 2, -spr.side / 2, spr.side, spr.side);
-  cx.restore();
+  tx2.save();
+  tx2.translate(spider.x, spider.y);
+  tx2.rotate(spider.head);
+  if (spider.caught > 0) tx2.scale(1 + spider.caught * .12, 1 + spider.caught * .12);
+  tx2.drawImage(spr.c, -spr.side / 2, -spr.side / 2, spr.side, spr.side);
+  tx2.restore();
   if (spider.caught > 0) spider.caught = Math.max(0, spider.caught - dt * 2);
 }
 function drawZzz() {                          /* asleep: a small z-z over the head */
@@ -610,7 +663,7 @@ let prevT = performance.now();
 function frame() {
   const now = performance.now(), dt = Math.min(.05, (now - prevT) / 1000);
   prevT = now;
-  cx.clearRect(0, 0, innerWidth, innerHeight);
+  cx.clearRect(0, 0, innerWidth, innerHeight); tx2.clearRect(0, 0, innerWidth, innerHeight);
   spider.asleep = (now - lastInput) / 1000 > K["sleep-after"];
   if (K["show-web"] && threads.length) {          /* the newest line is still wet: it follows the spider */
     const t = threads[threads.length - 1];
@@ -618,7 +671,7 @@ function frame() {
     t.pts[0] = t.a;
   }
   if (K["nudge-images"]) nudgeImages();
-  drawThreads();
+  drawThreads(); drawLace(dt);
   for (const t of threads) t.age++;
   threads = threads.filter(t => t.age < K["thread-life"]);
   if (threads.length > K["max-threads"]) threads.splice(0, threads.length - K["max-threads"]);
@@ -642,7 +695,7 @@ function frame() {
   await Promise.all([...stage.querySelectorAll("img")].map(im => im.decode().catch(() => null)));
   scanAnchors(); buildSprites(); applySpriteSpec();
   if (K["sprite"] === "3d") s3d = await createSpider3D({ size: 112 * K["spider-size"], dpr: DPR }).catch(() => null);
-  spider.x = innerWidth / 2; spider.y = innerHeight * 0.6;
+  spider.x = innerWidth / 2; spider.y = innerHeight * 0.6; if (K["lace"]) { spider.y = innerHeight * 0.5; spider.head = Math.PI / 2; }
   let bookie = 0;
   if (reducedMotion) {                                  // fallback in the YAML: no silk, no walking
     stage.classList.add("spider-silk-weaver-reduced");
@@ -665,7 +718,7 @@ function frame() {
     destroy() {
       running = false; cancelAnimationFrame(rafId); clearTimeout(rzT); clearInterval(bookie);
       cleanup.forEach(f => f());
-      canvas.remove();
+      canvas.remove(); topCanvas.remove();
       if (s3d) { s3d.dispose(); s3d = null; }
     },
     state, values: K,

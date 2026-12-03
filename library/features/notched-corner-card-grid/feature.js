@@ -22,6 +22,7 @@ export const defaults = {
   "card-fill": "page-colour",         // | transparent | tinted-plate
   "image-fit": "cover",               // | contain-padded | duotone
   "hover-lift": 0,
+  "column-shift": 0,                  // percent of a card every second column is set down by
   "image-count-per-column": 3,
   "caption-on-hairline-only": true,
   items: [],                          // [{src, name, year}] - the page supplies these; the grid builds around them
@@ -84,6 +85,8 @@ export async function mount(root, knobs = {}) {
   };
   grid.innerHTML = items.map((it, i) => cardHTML(it, i)).join("");
   host.appendChild(grid);
+  const shift = () => { const c = innerWidth <= 700 ? 2 : k.columns; grid.querySelectorAll(".card").forEach((el, i) => { el.style.translate = i % c % 2 && k["column-shift"] ? `0 ${k["column-shift"]}%` : ""; }); };
+  shift(); addEventListener("resize", shift);
 
   const drawHairlines = () => {
     for (const card of grid.querySelectorAll(".card")) {
@@ -180,7 +183,7 @@ export async function mount(root, knobs = {}) {
       drawHairlines();
     },
     destroy() {
-      ro.disconnect(); removeEventListener("resize", onResize);
+      ro.disconnect(); removeEventListener("resize", onResize); removeEventListener("resize", shift);
       wired.forEach(([el, type, fn, opts]) => { if (el === null) fn.kill?.(); else el.removeEventListener(type, fn, opts); });
       grid.remove();
     },

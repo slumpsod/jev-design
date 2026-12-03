@@ -25,6 +25,7 @@ export const defaults = {
   "sim-iterations": 1,                // advection passes per frame
   "pointer-ease": 0.025,              // lerp toward the pointer position
   "pace-ease": 0.01,                 // lerp toward the pointer pace
+  "rest-reveal": true,                // false: a still pointer uncovers nothing, only its travel does
   "always-on": false,                 // the subject stops hiding in the wake
   "idle-motion": "none",              // | auto-splat | slow-drift
   "blend-mode": "normal",             // | screen | overlay | hard-light (on the canvas, over the plate)
@@ -79,24 +80,25 @@ export async function mount(root, knobs = {}) {
   const QUAD_V = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }";
   const SIM_F = `
   precision highp float;
-  uniform sampler2D prev; uniform vec2 uPoint, uVel;
-  uniform float uForce, uCursorSize, uDissipation, uStraight, uVisc, uAspect, uDt;
+  uniform sampler2D prev; uniform vec2 uPoint, uLast, uVel;
+  uniform float uForce, uGate, uCursorSize, uDissipation, uStraight, uVisc, uAspect, uDt;
   varying vec2 vUv;
   void main(){
     vec2 d = vec2(uAspect, 1.0);
     vec3 s = texture2D(prev, vUv - uVel * uDt * 0.06).rgb;      // advect along its own velocity
     s *= uDissipation;                                            // decay (the wake heals over)
     vec2 off = (vUv - uPoint) * d;
-    float r = length(off);
-    float splat = smoothstep(uCursorSize, 0.0, r);              // the impulse footprint
+    vec2 seg = (uPoint - uLast) * d, rel = (vUv - uLast) * d;    // the whole stroke since the last frame, so a fast sweep leaves no gaps
+    float r = length(rel - seg * clamp(dot(rel, seg) / max(1e-7, dot(seg, seg)), 0.0, 1.0));
+    float splat = uGate * smoothstep(uCursorSize, 0.0, r);              // the impulse footprint
     vec2 push = uVel * mix(1.0, 0.25, uStraight) + normalize(off + 1e-5) * mix(0.0, 1.0, uVisc) * 0.4;
     s.rg += push * uForce * splat * 0.02;
     s.b  += splat * (0.4 + uVisc * 0.6);                          // pressure builds where the pointer has been
     gl_FragColor = vec4(max(s, 0.0), 1.0);
   }`;
   const simMat = new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: SIM_F, uniforms: {
-    prev: { value: null }, uPoint: { value: new THREE.Vector2(-2, -2) }, uVel: { value: new THREE.Vector2() },
-    uForce: { value: k.force }, uCursorSize: { value: 0.03 },
+    prev: { value: null }, uPoint: { value: new THREE.Vector2(-2, -2) }, uLast: { value: new THREE.Vector2(-2, -2) }, uVel: { value: new THREE.Vector2() },
+    uForce: { value: k.force }, uGate: { value: 1 }, uCursorSize: { value: 0.03 },
     uDissipation: { value: k.dissipation }, uStraight: { value: k.straightness }, uVisc: { value: k.viscosity },
     uAspect: { value: 1 }, uDt: { value: 1 },
   }, depthTest: false, depthWrite: false });
@@ -288,7 +290,7 @@ export async function mount(root, knobs = {}) {
       pt.pvx += (vx - pt.pvx) * pe; pt.pvy += (vy - pt.pvy) * pe;
     } else { pt.pvx *= 0.9; pt.pvy *= 0.9; }
     simMat.uniforms.uPoint.value.set(pt.x, pt.y);
-    simMat.uniforms.uVel.value.set(pt.pvx, pt.pvy);
+    simMat.uniforms.uVel.value.set(pt.pvx, pt.pvy); simMat.uniforms.uGate.value = k["rest-reveal"] ? 1 : Math.min(1, Math.hypot(pt.x - (pt.lx ?? pt.x), pt.y - (pt.ly ?? pt.y)) * 260); simMat.uniforms.uLast.value.set(pt.lx ?? pt.x, pt.ly ?? pt.y); pt.lx = pt.x; pt.ly = pt.y;
     simMat.uniforms.uAspect.value = innerWidth / innerHeight;
     simMat.uniforms.uDt.value = dt * 60;
     for (let i = 0; i < Math.max(1, k["sim-iterations"]); i++) {           // ping-pong the field

@@ -20,6 +20,7 @@ export const defaults = {
   "roll-width": "match-strip",       // match-strip: the roll is exactly as wide as the tape it lays | model: the glTF's own proportions
   "cast-shadow": true,               // real shadow map on the floor + a soft contact shadow under the roll
   "shadow-strength": 0.22,           // opacity of the floor's shadow catcher
+  "sun-from": [-9, 20, 7],           // where the light stands, from the roll: the shadow falls the other way
   // the printed strip
   "ribbon-half-width": 1.55,         // world units each side of the path
   "frame-images": [],                // one image per project, printed in order
@@ -55,6 +56,8 @@ export const defaults = {
   "head-start": "left-of-centre",    // left-of-centre | centre | right-of-centre
   "restart-on-press": false,         // pointerdown begins a new ribbon from the roll
   "stop-on-leave": true,
+  "keep-in": null,                   // [top, right, bottom, left] shares of the viewport the roll stays clear of, so the
+                                     //   tape never runs under corner copy; null = anywhere
   "wheel-pays-out": true,            // the wheel pays out tape along the current heading
   "swap-on-click": true,             // a click reprints the strip starting at the next project
   "swap-debounce": 200,
@@ -210,16 +213,22 @@ export async function mount(root, knobs = {}) {
   // the wound strip: an outer sleeve printed with the frames, and two faces of concentric paper edges
   const wrap = { sleeve: null, faces: [], sleeveMat: null, faceTex: null };
   function layersTexture() {
-    const c = document.createElement("canvas"); c.width = c.height = 512;
-    const x = c.getContext("2d"), cx = 256, R = 254, r0 = R * Math.max(0.15, Math.min(0.95, k["roll-bore"])) - 2;
-    for (let r = R; r > r0; r -= 1.6) {                    // one ring per wound layer, the shade drifting a little
-      const v = 196 + Math.round(22 * Math.sin(r * 0.37) * Math.sin(r * 0.051)) + (Math.round(r / 1.6) % 2 ? 14 : -16) + Math.round((Math.random() - 0.5) * 26);
-      x.strokeStyle = `rgb(${v},${v - 2},${v - 6})`; x.lineWidth = 1.7;
-      x.beginPath(); x.arc(cx, cx, r, 0, Math.PI * 2); x.stroke();
+    // sides of a wound roll: uneven paper edges that wander and catch the light, a pale seam, then the card core
+    const N = 1024, c = document.createElement("canvas"); c.width = c.height = N;
+    const x = c.getContext("2d"), im = x.createImageData(N, N), d = im.data, h = N / 2, r0 = Math.max(0.15, Math.min(0.95, k["roll-bore"])), seam = r0 + (1 - r0) * 0.2;
+    const hs = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return q - Math.floor(q); };
+    const ns = (u, v, per) => { const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = f * f * (3 - 2 * f), e = g * g * (3 - 2 * g), m = (n) => ((n % per) + per) % per;
+      return (hs(i, m(j)) * (1 - a) + hs(i + 1, m(j)) * a) * (1 - e) + (hs(i, m(j + 1)) * (1 - a) + hs(i + 1, m(j + 1)) * a) * e; };
+    for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) {
+      const px = (X - h) / h, py = (y - h) / h, r = Math.hypot(px, py), th = Math.atan2(py, px) / 6.2832 + 0.5, o = (y * N + X) * 4;
+      let v;
+      if (r < seam - 0.012) v = 138 + 16 * ns(r * 160, th * 260, 260) + 10 * ns(r * 40, th * 40, 40);
+      else if (r < seam) v = 232;
+      else { const w = r + 0.012 * ns(r * 14, th * 22, 22); v = 92 + 74 * ns(w * 190, th * 34, 34) + 46 * ns(w * 46, th * 12, 12) + 22 * ns(w * 320, th * 160, 160); if (r > 0.985) v = 238; }
+      d[o] = v; d[o + 1] = v; d[o + 2] = v; d[o + 3] = 255;
     }
-    x.strokeStyle = "rgba(0,0,0,.18)"; x.lineWidth = 2;
-    x.beginPath(); x.arc(cx, cx, R - 1, 0, Math.PI * 2); x.stroke();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    x.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   }
   function addWrap(holder, model) {
     const bb = new THREE.Box3().setFromObject(model), size = bb.getSize(V3());
@@ -237,7 +246,7 @@ export async function mount(root, knobs = {}) {
       f.rotation.x = -sgn * Math.PI / 2; f.position.y = sgn * w * 0.5;
       return f;
     });
-    const bore = new THREE.Mesh(new THREE.CylinderGeometry(inner, inner, w, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0xb9b5ad, roughness: 0.95, side: THREE.BackSide }));
+    const bore = new THREE.Mesh(new THREE.CylinderGeometry(inner, inner, w, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x8d8b87, roughness: 0.95, side: THREE.BackSide }));
     bore.castShadow = bore.receiveShadow = true; wrap.faces.forEach(f => { f.castShadow = true; });
     model.visible = k["roll-bore"] <= 0.6;             // a thinner ring than the model is drawn by the wound parts alone
     holder.add(wrap.sleeve, bore, ...wrap.faces);
@@ -453,6 +462,7 @@ export async function mount(root, knobs = {}) {
       if (d < step) break;
       let want = Math.atan2(to.z, to.x), cur = Math.atan2(penDir.z, penDir.x);
       let turn = Math.atan2(Math.sin(want - cur), Math.cos(want - cur));
+      if (d < rMin * 2.2 && Math.abs(turn) > 1.2) break;       // inside the turning circle: wait, never orbit the pointer
       turn = Math.max(-maxTurn, Math.min(maxTurn, turn));
       cur += turn;
       penDir.set(Math.cos(cur), 0, Math.sin(cur));
@@ -559,7 +569,8 @@ export async function mount(root, knobs = {}) {
         dragFrom = [e.clientX, e.clientY]; place(); return;
       }
       if (rewinding || !drawing) return;
-      push(toFloor(e.clientX, e.clientY));
+      const q = k["keep-in"], W = innerWidth, H = innerHeight;
+      push(q ? toFloor(Math.min(W * (1 - q[1]), Math.max(W * q[3], e.clientX)), Math.min(H * (1 - q[2]), Math.max(H * q[0], e.clientY))) : toFloor(e.clientX, e.clientY));
     });
     listen(window, "pointerdown", e => {
       drawing = true;
@@ -648,7 +659,7 @@ export async function mount(root, knobs = {}) {
     contact.visible = !!k["cast-shadow"];
     sun.castShadow = !!k["cast-shadow"];
     floor.material.opacity = k["shadow-strength"];
-    sun.target.position.copy(roll.position); sun.position.copy(roll.position).add(V3(-9, 20, 7));
+    sun.target.position.copy(roll.position); sun.position.copy(roll.position).add(V3(...k["sun-from"]));
     renderer.render(scene, camera);
     stats();
   }

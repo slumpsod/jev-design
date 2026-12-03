@@ -22,7 +22,7 @@ export async function createSpider3D({ size = 256, dpr = 1, palette = {} } = {})
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 
-  const P = { fur: "#6b4a2e", cream: "#e8d6b4", dark: "#22160e", band: "#2a1b10", ...palette };
+  const P = { fur: "#5b3418", cream: "#d9b184", dark: "#150b05", band: "#170c06", ...palette };
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xfff4e6, 0x3a3550, 1.5));
   const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-1.6, 4, 2.2); scene.add(key);
@@ -36,7 +36,7 @@ export async function createSpider3D({ size = 256, dpr = 1, palette = {} } = {})
 
   // top-down, slightly from behind, so the body reads as volume and the front eyes catch the light
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  cam.position.set(0, 8.4, 1.9); cam.lookAt(0, 0, 0.15);
+  cam.position.set(0, 8.9, 1.3); cam.lookAt(0, 0, 0.15);
 
   // ---- painted textures
   const paint = (w, h, fn) => { const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h);
@@ -53,44 +53,26 @@ export async function createSpider3D({ size = 256, dpr = 1, palette = {} } = {})
     }
     g.globalAlpha = 1;
   };
+  // dark velvet with pale blotches in mirrored pairs, the marking every top-down spider portrait shows
+  const blot = (g, w, pts) => { for (const [x, y, rx, ry, rot] of pts) for (const m of [1, -1]) { g.beginPath(); g.ellipse(w / 2 + m * x * w, y * w, rx * w, ry * w, m * rot, 0, 7); g.fill(); } };
   const abdomenTex = paint(512, 512, (g, w, h) => {
-    const rg = g.createRadialGradient(w / 2, h * .45, 20, w / 2, h / 2, w * .55);
-    rg.addColorStop(0, "#8a6440"); rg.addColorStop(.6, P.fur); rg.addColorStop(1, P.dark);
+    const rg = g.createRadialGradient(w / 2, h * .45, 20, w / 2, h / 2, w * .5);
+    rg.addColorStop(0, "#4a2710"); rg.addColorStop(.7, "#2a1508"); rg.addColorStop(1, "#8a5a30");
     g.fillStyle = rg; g.fillRect(0, 0, w, h);
-    fuzz(g, w, h, 5200, [P.dark, "#9b7650", P.cream, "#3b2818"]);
-    g.fillStyle = P.cream; g.globalAlpha = .85;               // pale rim across the front of the abdomen
-    g.beginPath(); g.ellipse(w / 2, h * .1, w * .36, h * .1, 0, 0, 7); g.fill();
-    g.globalAlpha = .75;                                      // a pale median band
-    g.beginPath(); g.ellipse(w / 2, h * .46, w * .1, h * .34, 0, 0, 7); g.fill();
-    g.globalAlpha = .5; g.fillStyle = P.dark;                 // dark chevrons stepping back along the band
-    for (let i = 0; i < 4; i++) {
-      const y = h * (.36 + i * .1), sp = w * (.13 - i * .02);
-      g.beginPath(); g.moveTo(w / 2 - sp, y); g.lineTo(w / 2, y + h * .05); g.lineTo(w / 2 + sp, y);
-      g.lineTo(w / 2 + sp, y + h * .025); g.lineTo(w / 2, y + h * .075); g.lineTo(w / 2 - sp, y + h * .025); g.closePath(); g.fill();
-    }
-    g.globalAlpha = .8; g.fillStyle = "#efe4cf";              // two pairs of pale spots
-    for (const [x, y, r] of [[.33, .34, 9], [.67, .34, 9], [.37, .62, 7], [.63, .62, 7]]) { g.beginPath(); g.arc(w * x, h * y, r, 0, 7); g.fill(); }
-    fuzz(g, w, h, 1400, [P.dark, P.cream]);
+    g.filter = "blur(3px)"; g.fillStyle = "#dcb58a";
+blot(g, w, [[0, .1, .1, .035, 0], [.19, .17, .1, .045, .75], [.0, .24, .035, .05, 0], [.13, .31, .12, .032, -.5], [.31, .34, .09, .04, 1.0], [.0, .41, .04, .035, 0], [.14, .48, .13, .03, -.55], [.34, .53, .08, .035, 1.2], [.0, .58, .035, .035, 0], [.13, .64, .11, .028, -.6], [.28, .69, .08, .035, .9], [.0, .74, .03, .03, 0], [.1, .79, .085, .025, -.6], [.2, .85, .06, .03, .6], [.0, .92, .05, .025, 0]]);
+    g.fillStyle = "#8f5a2a"; blot(g, w, [[.25, .25, .05, .02, .4], [.26, .43, .05, .02, .4], [.25, .6, .05, .02, .4]]); g.filter = "none";
+    fuzz(g, w, h, 5200, [P.dark, "#7d4f2a", P.cream, "#2b1508"]);
   });
   const headTex = paint(512, 512, (g, w, h) => {
-    const rg = g.createRadialGradient(w / 2, h * .55, 10, w / 2, h / 2, w * .55);
-    rg.addColorStop(0, "#4a3220"); rg.addColorStop(1, "#140d08");
-    g.fillStyle = rg; g.fillRect(0, 0, w, h);
-    fuzz(g, w, h, 4200, ["#2b1c10", "#6d4c30", "#120a06"]);
-    g.fillStyle = P.cream; g.globalAlpha = .9;                // the pale "brow" behind the front eyes
-    g.beginPath(); g.ellipse(w / 2, h * .18, w * .42, h * .1, 0, 0, 7); g.fill();
-    g.globalAlpha = .8;                                       // a pale central streak back along the carapace
-    g.beginPath(); g.ellipse(w / 2, h * .58, w * .07, h * .24, 0, 0, 7); g.fill();
-    g.globalAlpha = 1;
-    fuzz(g, w, h, 1600, [P.cream, "#2b1c10"]);
+    g.fillStyle = "#6e3d18"; g.fillRect(0, 0, w, h);
+    g.filter = "blur(4px)"; g.fillStyle = "#2a1307"; blot(g, w, [[.1, .62, .06, .22, .25], [.27, .5, .05, .2, -.2], [.2, .86, .1, .08, 0]]);
+    g.fillStyle = "#e0b88c"; blot(g, w, [[0, .5, .045, .3, 0], [.2, .34, .07, .12, .4], [.38, .5, .05, .16, 0], [.0, .86, .09, .05, 0], [.16, .16, .14, .06, .2]]); g.filter = "none";
+    fuzz(g, w, h, 4600, ["#2b1508", "#a86f3c", "#e5c49c", "#120703"]);
   });
-  const legTex = paint(64, 256, (g, w, h) => {          // soft rings along the leg, then hair
-    for (let y = 0; y < h; y++) {
-      const t = 0.5 + 0.5 * Math.sin(y / h * Math.PI * 6);
-      const c = new THREE.Color(P.band).lerp(new THREE.Color(P.cream), Math.pow(t, 1.6) * 0.5);
-      g.fillStyle = "#" + c.getHexString(); g.fillRect(0, y, w, 1);
-    }
-    for (let i = 0; i < 700; i++) { g.strokeStyle = i % 3 ? P.dark : P.cream; g.globalAlpha = .25; const x = Math.random() * w, y = Math.random() * h;
+  const legTex = paint(64, 256, (g, w, h) => {          // hard dark and pale rings, then hair
+    g.fillStyle = "#d3a878"; g.fillRect(0, 0, w, h); g.filter = "blur(4px)"; g.fillStyle = "#1c0e06"; g.fillRect(-9, -6, w + 18, h * .2); g.fillRect(-9, h * .4, w + 18, h * .24); g.fillRect(-9, h * .86, w + 18, h * .2); g.fillStyle = "#8a5526"; g.fillRect(-9, h * .3, w + 18, h * .1); g.filter = "none";
+    for (let i = 0; i < 900; i++) { g.strokeStyle = i % 3 ? P.dark : "#f0d8b4"; g.globalAlpha = .3; const x = Math.random() * w, y = Math.random() * h;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 4, y + 4 + Math.random() * 5); g.stroke(); }
     g.globalAlpha = 1;
   });
@@ -106,31 +88,49 @@ export async function createSpider3D({ size = 256, dpr = 1, palette = {} } = {})
     uv.needsUpdate = true; return geo;
   };
   const ceph = new THREE.Mesh(planar(new THREE.SphereGeometry(1, 48, 32)), fur(headTex));
-  ceph.scale.set(0.62, 0.42, 0.72); ceph.position.set(0, 0.42, -0.35); root.add(ceph);
+  ceph.scale.set(0.5, 0.42, 0.62); ceph.position.set(0, 0.42, -0.42); root.add(ceph);
   const abd = new THREE.Mesh(planar(new THREE.SphereGeometry(1, 48, 32)), fur(abdomenTex));
-  abd.scale.set(0.66, 0.5, 0.86); abd.position.set(0, 0.44, 0.95); abd.rotation.x = 0.12; root.add(abd);
+  abd.scale.set(0.74, 0.56, 0.88); abd.position.set(0, 0.46, 0.8); abd.rotation.x = 0.12; root.add(abd);
+
+  // a coat: thousands of fine instanced hairs standing on a surface, tinted by where they grow
+  const hairGeo = new THREE.ConeGeometry(1, 1, 3, 1, true); hairGeo.translate(0, .5, 0);
+  const hairMat = new THREE.MeshStandardMaterial({ roughness: .75, envMapIntensity: .6 });
+  function coat(geo, n, len, tint, k = 1, only = () => true) {
+    const pos = geo.attributes.position, nor = geo.attributes.normal, ix = geo.index.array, im = new THREE.InstancedMesh(hairGeo, hairMat, n), o = new THREE.Object3D(), p = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < n;) {
+      const f = Math.floor(Math.random() * ix.length / 3) * 3; let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } p.set(0, 0, 0); q.set(0, 0, 0);
+      for (const [j, w] of [[0, 1 - u - v], [1, u], [2, v]]) { p.addScaledVector(new THREE.Vector3().fromBufferAttribute(pos, ix[f + j]), w); q.addScaledVector(new THREE.Vector3().fromBufferAttribute(nor, ix[f + j]), w); }
+      if (Math.abs(q.y) > .98 && geo.type === "CylinderGeometry") continue; if (!only(p)) continue;
+      q.normalize().add(new THREE.Vector3((Math.random() - .5) * .9, (Math.random() - .5) * .9 + .25, (Math.random() - .5) * .9)).normalize();
+      o.position.copy(p); o.quaternion.setFromUnitVectors(up, q); const L = len * k * (.5 + Math.random()); o.scale.set(.0075, L, .0075); o.updateMatrix(); im.setMatrixAt(i, o.matrix); c.set(tint(p)).multiplyScalar(.75 + Math.random() * .5); im.setColorAt(i, c); i++;
+    }
+    im.frustumCulled = false; return im;
+  }
+  const pick = (tex) => { const c = tex.image, g = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return (p) => { const x = Math.min(c.width - 1, Math.max(0, (p.x * .5 + .5) * c.width | 0)), y = Math.min(c.height - 1, Math.max(0, (p.z * .5 + .5) * c.height | 0)), i = (y * c.width + x) * 4; return `rgb(${g[i]},${g[i + 1]},${g[i + 2]})`; }; };
+  ceph.add(coat(ceph.geometry, 2600, .08, pick(headTex), 1, (p) => p.y > -.2 && !(p.z < -.45 && p.y > .2 && Math.abs(p.x) < .75)));
+  abd.add(coat(abd.geometry, 5200, .075, pick(abdomenTex), 1, (p) => p.y > -.3));
 
   const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0x050505, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, metalness: 0.1 });
   const eye = (r, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), eyeMat); m.position.set(x, y, z); root.add(m); return m; };
-  eye(0.17, -0.15, 0.48, -1.0); eye(0.17, 0.15, 0.48, -1.0);       // the two big front eyes
-  eye(0.085, -0.38, 0.5, -0.92); eye(0.085, 0.38, 0.5, -0.92);
-  eye(0.07, -0.42, 0.72, -0.55); eye(0.07, 0.42, 0.72, -0.55);
+  eye(0.175, -0.17, 0.66, -0.86); eye(0.175, 0.17, 0.66, -0.86);       // the two big front eyes
+  eye(0.085, -0.4, 0.62, -0.76); eye(0.085, 0.4, 0.62, -0.76);
+  eye(0.06, -0.4, 0.74, -0.45); eye(0.06, 0.4, 0.74, -0.45);
   // pedipalps: two short pale feelers in front of the face
   const palpMat = fur(null, { color: new THREE.Color(P.cream) });
-  const palps = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.28, 6, 12), palpMat);
-    m.position.set(s * 0.17, 0.3, -1.16); m.rotation.set(Math.PI / 2 - 0.4, 0, s * 0.25); root.add(m); return m; });
+  const palps = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.26, 8, 16), palpMat);
+    m.position.set(s * 0.24, 0.3, -1.2); m.rotation.set(Math.PI / 2 - 0.4, 0, s * 0.25); root.add(m); return m; });
 
   // ---- legs: hip on the cephalothorax rim, femur + tibia by two-bone IK, a short tarsus to the foot
   const legMat = fur(legTex, { roughness: 0.7 });
-  const seg = (r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, 1, 10, 1); g.translate(0, 0.5, 0); return new THREE.Mesh(g, legMat); };
+  const seg = (r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, 1, 18, 1); g.translate(0, 0.5, 0); const m = new THREE.Mesh(g, legMat); m.add(coat(g, 320, 0.062, (p) => (p.y < .18 || (p.y > .38 && p.y < .62) || p.y > .84) ? "#1c0e06" : "#c99c6a", r0 < 0.09 ? .5 : 1)); return m; };
   const UP = new THREE.Vector3(0, 1, 0);
   const legs = [];
   // per pair: hip angle around the body (radians from forward), rest reach, segment lengths, phase group
   const pairs = [
-    { a: 0.5, reach: 1.3, L: [0.78, 0.72], r: 0.11 },      // front legs: stout, held forward (jumping spiders)
-    { a: 1.2, reach: 1.2, L: [0.66, 0.64], r: 0.085 },
-    { a: 1.9, reach: 1.2, L: [0.66, 0.64], r: 0.08 },
-    { a: 2.5, reach: 1.4, L: [0.78, 0.74], r: 0.08 },
+    { a: 0.62, reach: 1.42, L: [0.88, 0.8], r: 0.135 },      // front legs: stout, held forward
+    { a: 1.25, reach: 1.42, L: [0.82, 0.78], r: 0.115 },
+    { a: 1.85, reach: 1.42, L: [0.82, 0.78], r: 0.11 },
+    { a: 2.42, reach: 1.62, L: [0.94, 0.86], r: 0.112 },
   ];
   pairs.forEach((pr, i) => {
     for (const s of [-1, 1]) {
@@ -181,7 +181,7 @@ export async function createSpider3D({ size = 256, dpr = 1, palette = {} } = {})
       solveLeg(l, foot);
     }
     palps.forEach((m, i) => { m.rotation.x = Math.PI / 2 - 0.4 + Math.sin(breath * 3 + i) * 0.12 * (asleep ? 0.2 : 1); });
-    abd.scale.y = 0.5 + Math.sin(breath * 1.4) * 0.008;
+    abd.scale.y = 0.56 + Math.sin(breath * 1.4) * 0.008;
     renderer.render(scene, cam);
     return canvas;
   }
@@ -196,5 +196,6 @@ export async function createSpider3D({ size = 256, dpr = 1, palette = {} } = {})
     if (scene.environment) scene.environment.dispose();
     renderer.dispose(); renderer.forceContextLoss();
   }
+  palps.forEach(m => m.add(coat(m.geometry, 300, .1, () => "#e6cba6")));
   return { canvas, render: (o) => (gone ? canvas : render(o)), dispose };
 }

@@ -34,7 +34,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 .pitch { z-index: 6; }
 .wcv-frame { z-index: 40; }              /* the word sits under the silk canvas, over the grid */
 .wcv-over-wrap { z-index: 66; }
-.spider-silk-weaver-canvas { z-index: 60; }
+.spider-silk-weaver-canvas { z-index: 60; } .spider-silk-weaver-top { z-index: 70; }
 .keycap-legend { z-index: 72; }
 .card-scrim { z-index: 90; }
 .object-card { z-index: 95; }
@@ -90,3 +90,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 @media (prefers-reduced-motion: reduce) {
   .scroll-nudge { animation: none; }
 }
+
+/* the header's right end sits together, as on the studied bar */
+.nav-strip[data-end="spread"] .strip-end { display: flex; align-items: center; gap: 24px; } .keycap-legend { font-size: 14px; }
+.pitch-heading { font-weight: 400; }

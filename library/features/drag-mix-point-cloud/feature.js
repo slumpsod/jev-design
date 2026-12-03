@@ -169,7 +169,7 @@ export async function mount(root, knobs = {}) {
   const io = new IntersectionObserver(es => { parked = k["park-when-hidden"] && !es[0].isIntersecting; }); io.observe(canvas);
   const api = {
     state: "ready", get fields() { return f; }, get width() { return w; }, get height() { return h; },
-    setLayout(which, arr, colours = null) { if (which === "A") lay(arr, colours); },
+    setLayout(which, arr, colours = null) { if (which !== "A") return; const first = !layout; lay(arr, colours); if (first && k.entrance === "fade-in") { f.px.set(f.hx); f.py.set(f.hy); } },
     setColourMix(x) { mixV = clamp(x, 0, 1); }, setMorph() {},
     stir(x, y, vx, vy, r = k["force-radius"]) { const R = r / cell, cx = (x + w / 2) / cell, cy = (y + h / 2) / cell; for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) { const d = Math.hypot(i - cx, j - cy) / R; if (d < 1) { u[j * gw + i] += vx * (1 - d * d); v[j * gw + i] += vy * (1 - d * d); } } },
     onFrame(fn) { hooks.push(fn); return () => { const i = hooks.indexOf(fn); if (i >= 0) hooks.splice(i, 1); }; },

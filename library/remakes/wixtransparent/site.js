@@ -2,13 +2,11 @@
 // One page, one Lenis, one GSAP: every effect on this page is a library feature module mounted with knob values
 // tuned to the study in library/sources/sites/wixtransparent.yaml. No effect code is copied into the page - a fix
 // to a feature reaches this page and every other page that mounts it.
-import { photos, ready } from "../../demo-kit/kit.js";
+import { ready } from "../../demo-kit/kit.js";
 import * as veil from "../../features/intro-veil-collapse/feature.js";
-import * as nav from "../../features/lowercase-nav-strip/feature.js";
 import * as scroll from "../../features/smooth-scroll-lerp/feature.js";
 import * as keyed from "../../features/keyed-alpha-video/feature.js";
 import * as pinned from "../../features/grid-stacked-sticky-clip/feature.js";
-import * as wipe from "../../features/clip-path-wipe-reveal/feature.js";
 import * as palette from "../../features/section-palette-scrub/feature.js";
 import * as plate from "../../features/hairline-letter-tile-grid/feature.js";
 import * as marks from "../../features/crosshair-mark-field/feature.js";
@@ -23,31 +21,24 @@ const CONFIG = {
   loader: { label: "GLAZESTOCK", "label-size": 15, "label-tracking": 0.34, "hold-time": 0.5, "collapse-time": 0.5,
             "band-height": 46, "band-anchor": "bottom-centre", "veil-colour": "#1B1B1B", "label-colour": "#9EFF00",
             "hands-off-to-rule": true, "gate-on-assets": true, "reveal-at": 0.6 },
-  nav: { links: ["the sheet", "keyed clips", "the matte", "our plan", "take it"], wordmark: "glazestock",
-         glyph: "split-square", "link-size": 14, "link-tracking": 0.05, "link-gap": 26, "hide-links-under": 0,
-         "mode-radio": "none", "anchor-marks": false, "dim-unbuilt": false, "hit-area": 40 },
   scroll: { multiplier: 0.09, "wheel-speed": 1, easing: "expo.out", "touch-enabled": true,
             "velocity-output": true, "stand-down-below": 700, "snapping": "none", "anchor-mode": "eased" },
-  heroComp: { "clip-width": 58, "clip-x": 62, "clip-max-height": 88, "sticky-at": 52, "clip-aspect": "820 / 760", "section-height": 0,
-              "z-order": "mixed", "cue-above": true, "turn-from": -10, "turn-to": 14, "scale-from": 1, "scale-to": 1.06, "drift-x": 5, "drift-y": 3,
-              "scrub-lag": 0.25, "shadow": 0.28, "mobile-clip-width": 130, "mobile-clip-x": 58 },
+  heroComp: { "clip-width": 53, "clip-x": 68.5, "clip-max-height": 92, "sticky-at": 51, "clip-aspect": "1 / 1", "section-height": 0,
+              "z-order": "mixed", "cue-above": true, "turn-from": 0, "turn-to": 7, "scale-from": 1, "scale-to": 1.04, "drift-x": 0, "drift-y": 2,
+              "scrub-lag": 0.25, "shadow": 0.14, "mobile-clip-width": 108, "mobile-clip-x": 54 },
   keyedHero: { "matte-layout": "color-top-matte-bottom", "compositor": "webgl", "key-threshold": 0.5,
-               "edge-feather": 0.012, "css-fit": "contain", "source-sizes": "820x760", "pixel-ratio-cap": 1.5,
-               "frame-rate-cap": 30, "max-simultaneous": 2, "pause-offscreen": true, "loop-offset-seconds": 0.9,
+               "edge-feather": 0.012, "css-fit": "contain", "source-sizes": "900x900", "pixel-ratio-cap": 2,
+               "frame-rate-cap": 30, "max-simultaneous": 2, "pause-offscreen": true, "loop-offset-seconds": 0,
                "poster-until-playing": true, "tint-mode": "none", "soft-start-seconds": 0.4,
                "cross-origin-anonymous": true, "debug-outline": false },
   keyedCard: { "matte-layout": "color-top-matte-bottom", "compositor": "webgl", "key-threshold": 0.55,
-                "edge-feather": 0.02, "css-fit": "contain", "source-sizes": "420x420", "pixel-ratio-cap": 1.25,
+                "edge-feather": 0.02, "css-fit": "contain", "source-sizes": "640x640", "pixel-ratio-cap": 2,
                 "frame-rate-cap": 24, "max-simultaneous": 6, "pause-offscreen": true, "loop-offset-seconds": 0.6,
-                "tint-mode": "matte-fill", "poster-until-playing": true, "debug-outline": false },
-  plate: { columns: 3, "phone-columns": 2, letters: "ABCDEF", "cell-ratio": "1 / 1", "hairline-width": 1, "fill-pattern": "authored-list",
-           "fill-pattern-list": "LDDDDD", "letter-size": 62, "letter-weight": 400, "letter-face": "var(--font-body)", "ink-colour": "#1B1B1B",
-           "accent-colour": "#9EFF00", "hairline-colour": "#FFFFFF", "hover-mode": "invert-cell", "crosshair-marks": true, "crosshair-size": 13,
+                "tint-mode": "none", "poster-until-playing": true, "debug-outline": false },
+  plate: { columns: 3, "phone-columns": 2, letters: "ABCDEF", "cell-ratio": "240 / 291", "hairline-width": 1, "fill-pattern": "authored-list",
+           "fill-pattern-list": "LDDDDD", "letter-size": 56, "letter-weight": 300, "letter-face": "var(--font-body)", "ink-colour": "#1B1B1B",
+           "accent-colour": "#9EFF00", "hairline-colour": "#FFFFFF", "hover-mode": "invert-cell", "crosshair-marks": false, "crosshair-size": 13,
            reveal: "rules-then-glyphs", "reveal-seconds": 1.2 },
-  card: { "clip-aspect": "420 / 420" },
-  reveal: { targets: ".card-art", shape: "diagonal-wedge", "travel-start": 0, "travel-end": 0.65,
-            duration: 0.7, easing: "expo.out", "image-under-mask": 1.04, "restart-on-reenter": false,
-            stagger: 0, "caption-excluded": true, "edge-line": false },
   ground: { palettes: [{ ground: "#FFFFFF", line: "#1B1B1B", outline: "#1B1B1B", ink: "#1B1B1B" },
                        { ground: "#1B1B1B", line: "#FFFFFF", outline: "#FFFFFF", ink: "#FFFFFF" }],
             "hard-cut": true, "filter-mix": 0, "section-labels": ["sheet"], scope: "css-vars" },
@@ -62,7 +53,6 @@ const CONFIG = {
           "direction-mode": "scroll-sign", "reverse-on-up-scroll": true, "hover-tilt": 0 },
   hover: { mark: "strike-through", thickness: 0.06, "strike-colour": "inherit", targets: ".take a",
            "also-on-current": false, "hover-persist": false, "tap-highlight": true },
-  photos: { n: 1, category: "texture", tone: "light", w: 900, h: 900, seed: 7 },
 };
 
 document.body.classList.add("js-on");
@@ -74,15 +64,9 @@ handles.scroll = sc;
 
 // 1. hero: one cell, the headline and the pinned keyed object sharing it
 handles.veil = await veil.mount(document.body, CONFIG.loader);
-handles.nav = await nav.mount(document.body, CONFIG.nav);
 const heroCell = q(".hero-cell");
 handles.hero = await pinned.mount(heroCell, CONFIG.heroComp);
 handles.keyedHero = await keyed.mount(heroCell, CONFIG.keyedHero);
-
-// 2. the card's own art (a kit photo, greyed and multiplied) and the wipe that puts it in
-const [art] = await photos(CONFIG.photos);
-q(".card-art").src = art.src;
-handles.wipe = await wipe.mount(document.body, CONFIG.reveal);
 
 // 3. the plate: hairline tiles, keyed glyphs over paper and ink cells, crosshairs at the corners
 handles.plate = await plate.mount(q("#plate"), CONFIG.plate);

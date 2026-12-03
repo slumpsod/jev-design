@@ -35,19 +35,19 @@ body.js-on .js-off-note { display: none; }
 .stage {
   position: relative;
   display: grid; place-items: center;
-  padding-top: var(--chrome-measured, 72px);
+  
   background: var(--bg);
 }
 .mark {
   grid-area: 1 / 1; margin: 0;
-  font: 400 clamp(120px, 34vw, 520px)/0.86 var(--font-display);
+  font: 400 clamp(88px, 11.6vw, 230px)/0.86 var(--font-display);
   letter-spacing: -0.01em; color: var(--ink);
   display: inline-flex; align-items: flex-start;
 }
-.mark-tm { font-size: 0.14em; line-height: 1; transform: translateY(0.9em); margin-left: 0.08em; color: var(--ink); }
+.mark-tm { font-size: 0.13em; line-height: 1; transform: translateY(0.9em); margin-left: 0.08em; color: var(--ink); }
 .pitch {
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: 5vh; margin: 0; text-align: center;
-  font: 500 clamp(14px, 1.2vw, 18px)/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: -0.02em;
+  font: 500 clamp(14px, 1vw, 18px)/1.4 var(--font-body); text-transform: uppercase; letter-spacing: -0.02em;
 }
 .pitch-muted { color: var(--muted-text); }
 .pitch-ink { color: var(--ink); font-weight: 600; }
@@ -57,12 +57,7 @@ body.js-on .js-off-note { display: none; }
 /* ---- bands (the photo bands sliding over the stage) --------------------------- */
 /* the band wrappers are laid out by the sticky-stage-slide-over feature: one viewport each */
 .band { display: block; overflow: clip; }
-.band-backdrop {
-  position: absolute; inset: 0; z-index: 0;
-  background: #141414 var(--band-back, none) center / cover no-repeat;
-  filter: grayscale(1) brightness(0.5) contrast(1.1);
-}
-.images-wrapper { position: absolute; left: 50%; top: 53%; width: min(66vw, 108vh); aspect-ratio: 3 / 2; margin: 0; transform: translate(-50%, -50%); z-index: 1; filter: brightness(.66); }
+.band { background: #161616; } .images-wrapper { position: absolute; inset: 0; margin: 0; z-index: 1; }
 .band-reveal { position: absolute; inset: 0; }        /* the blob-reveal canvas fills this box */
 
 /* ---- foot (the index panel) -------------------------------------------------- */
@@ -75,7 +70,6 @@ body.js-on .js-off-note { display: none; }
 @media (max-width: 900px) {
   :root { --band-inset: 5vw; }
   .pitch { font-size: 14px; bottom: 9vh; }
-  .images-wrapper { width: 90vw; aspect-ratio: 4 / 5; }
   .stage { place-items: center; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -84,3 +78,6 @@ body.js-on .js-off-note { display: none; }
 /* one line of photo credits in the panel's own micro voice */
 .credits { margin: 0; font: 400 14px/1.6 var(--font-body); color: var(--muted-text);
   letter-spacing: 0.01em; padding: 0 24px 26px; max-width: 70em; }
+
+/* the bar lies over the pictures with no plate of its own */
+.pinned-corner-chrome-bar { background: none !important; border: 0 !important; text-shadow: 0 0 14px rgba(0, 0, 0, .75), 0 0 3px rgba(0, 0, 0, .5); }

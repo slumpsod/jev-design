@@ -36,8 +36,8 @@ const CONFIG = {
   },
   cursor: {                      // features/spider-silk-weaver, on the cursor slot (the silk mode of the pill)
     "anchor-every": 120, "snap-distance": 70, "max-threads": 140, "thread-life": 90,
-    "silk-colour": "#eef0ff", "silk-alpha": 0.6, "silk-thickness": 1, slack: 1.7,
-    "spider-size": matchMedia("(max-aspect-ratio: 1/1)").matches ? 1.5 : 2.3, "spider-speed": 760,
+    "silk-colour": "#eef0ff", "silk-alpha": 0.85, "silk-thickness": 1, slack: 1.7,
+    "spider-size": matchMedia("(max-aspect-ratio: 1/1)").matches ? 2 : 2.75, lace: true, "lace-every": 46, "spider-speed": 760,
     "collision": "glyph-and-photo-masks", "show-web": true, "jump-on-click": true,
     "clear-on-delete": true, "sleep-after": 8, "nudge-images": false, "catch-fly": false,
     "intro-delay": 0, "intro-tie": "nearest", "hang-to-edge": true,

@@ -17,19 +17,17 @@ const CONFIG = {
   },
   // hero-visual + cursor
   ribbon: {
-    "start-with": "roll", "start-heading": 32, "roll-bore": 0.74,
-    "head-scale": 7.6, "ribbon-half-width": 1.15, "frame-length": 2.1, "min-turn-radius": 3.6, "frame-caption": true,
+    "start-with": "roll", "start-heading": 125, "roll-bore": 0.62, "sun-from": [9, 13, -5], "shadow-strength": 0.34,
+    "head-scale": 7.6, "ribbon-half-width": 0.92, "frame-length": 1.75, "min-turn-radius": 1.0, "bank": 0.12, "lift": 0.04, "keep-in": [0.16, 0.18, 0.3, 0.16], "frame-caption": true,
     "curve-type": "centripetal", "curve-tension": 0.5, "de-kink-threshold": 90, "sample-count": 96,
     "draw-throttle": 16, "world-height": 11, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
-    "head-start": "centre", "wheel-pays-out": true, "restart-on-press": false, "stop-on-leave": true,
+    "head-start": "centre", "wheel-pays-out": false, "restart-on-press": false, "stop-on-leave": true,
     "swap-on-click": true, "swap-debounce": 200, "repeat-by-click-side": "left-wide-right-tight",
   },
   // loader
   veil: {
     "label": "Print Room 04", "veil-colour": "#000000", "label-colour": "#ffffff",
-    // the source's hold was 3s; it is raised here so the veil still covers the page while the thirteen
-    // frames decode, which is what the studied page was doing when its own counter read 3-4 fps
-    "hold-time": 4.5, "collapse-time": 0.6,
+    "hold-time": 1.1, "collapse-time": 0.6,
     "collapse-easing": "cubic-bezier(.7,0,.3,1)", "band-height": 40, "band-width": 0,
     "band-anchor": "bottom-centre", "hands-off-to-rule": true, "rule-height": 2,
   },
@@ -45,7 +43,7 @@ const CONFIG = {
     "colour": "rgba(0,0,0,0.78)", "keycap-background": "rgba(0,0,0,0.05)", "keycap-ring": "rgba(0,0,0,0.22)",
     "keycap-radius": 0.35, "pad-width": 6, "hide-under": 650, "position": "absolute-in-page",
     // four rows, like the studied readout: two live counters, then the two key pills
-    "lines": "Tab - orbit the scene | Space - rewind the tape",
+    "lines": "Tab - orbit | Space - rewind",
     "touch-variant": "Tap - start the tape | Drag - the tape follows | Rewind - the tape winds back",
     "live-readouts": true, "readouts": [],
   },

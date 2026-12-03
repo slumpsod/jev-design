@@ -17,23 +17,23 @@ const CONFIG = {
   palette: { bg: "#202020", ink: "#eeede4", accent: "#f54304", "accent-alt": "#6ed4fb", muted: "#535353" },
   chrome: {
     "chrome-shape": "full-width-bar", "bar-height": 64, "bar-wordmark": "KILN STUDIO",
-    "trademark-mark": true, "bar-links": ["Projects", "Editions", "Studio"],
-    "corner-statement": "\u00a9 2026", "bar-link-tone": "ink", "bar-wordmark-face": "micro", "invert-with-section": false,
-    inset: 24, "clear-band": 96, "hit-area": 36,
+    "trademark-mark": true, "bar-links": ["PROJECTS", "EDITIONS", "STUDIO"],
+    "corner-statement": "\u00a9 2026", "bar-link-tone": "ink", "link-case": "uppercase", "bar-wordmark-face": "micro", "invert-with-section": false,
+    inset: 40, "clear-band": 96, "hit-area": 36,
   },
   scroll: { multiplier: 0.1, "wheel-speed": 1, "touch-enabled": false, easing: "expo.out", offset: 0,
     "anchor-mode": "eased", "velocity-output": true },
   stage: { "stack": true, "band-hold": 0.55, "stage-hold": 0, "stage-exit": "stay-painted", "band-exit": "sink", "exit-amount": 0.35,
     enter: "slide", radius: 0, shadow: 0.5, "z-stage": 1, "z-bands": 2 },
-  trail: { spacing: 26, "tile-size": 150, "pool-size": 32, "image-count": 12, "visible-for": 620,
-    "out-duration": 400, "out-scale": 0.8, lag: 0.1, blur: 4, tilt: 7, grain: 4, "hide-cursor": true,
+  trail: { spacing: 130, "tile-size": 150, "pool-size": 32, "image-count": 12, "visible-for": 1700,
+    "out-duration": 900, "out-scale": 0.8, lag: 0.1, blur: 4, tilt: 7, grain: 4, "hide-cursor": true,
     "trail-region": "one-layer", "park-when-offscreen": true, "hard-cap": 10, "z-climb": true,
     "tile-assets": "baked-grain-images" },
-  reveal: { "trigger-mode": "appear-once", "appear-at": 0.55, "blob-count": 6, "blob-spread": 0.6, "lobe-size": 0.46, "soft-min-blend": 0.2,
-    "wobble-amplitude": 0.1, "noise-octaves": 3, "grow-exponent": 1.1, duration: 2, easing: "in-out", edge: "sharp", lip: 40, greyscale: 1, contrast: 1.08, grain: 0.06 },
-  scrub: { travel: "entering", "from-scale": 0.8, "to-scale": 1.06, "wrapper": "none", "composite-cap": 1.2, "spring-stiffness": 215, "spring-damping": 22 },
-  caption: { size: 6.2, "size-min": 34, "size-max": 128, colour: "#ff5214", weight: 600, tracking: -0.04, split: "edges", vertical: 55, "edge-inset": 1.6, "middle-gap": 16,
-    "contrast-strategy": "none", arrival: "rise", "arrival-at": 0.6, "arrival-duration": 1, "half-delay": 0.16, "marker-icon": "folder", "marker-colour": "#6ed4fb" },
+  reveal: { "trigger-mode": "appear-once", "appear-at": 0.02, "blob-count": 6, "blob-spread": 0.8, "lobe-size": 0.62, "soft-min-blend": 0.2,
+    "wobble-amplitude": 0.1, "noise-octaves": 3, "grow-exponent": 0.8, duration: 1.3, easing: "in-out", edge: "sharp", lip: 40, greyscale: 1, contrast: 1.08, grain: 0.06 },
+  scrub: { travel: "entering", "from-scale": 1, "to-scale": 1.08, "wrapper": "none", "composite-cap": 1.2, "spring-stiffness": 215, "spring-damping": 22 },
+  caption: { size: 2.3, "size-min": 26, "size-max": 46, colour: "#ff4a10", weight: 600, tracking: -0.04, split: "edges", vertical: 50, "edge-inset": 2.8, case: "uppercase", travel: 34, "marker-size": 104, "middle-gap": 16,
+    "contrast-strategy": "none", arrival: "rise", "arrival-at": 0.4, "arrival-duration": 1, "half-delay": 0.16, "marker-icon": "folder", "marker-colour": "#6ed4fb" },
   foot: { "bracket-style": "square", "label-size": 15, "link-size": 21, "label-fade": 0.7, gutter: 28, "edge-inset": 24, pad: 64, "panel-top": "band", "band-height": 12,
     "band-colour": "#6a6a6a", hover: "bracket", "dim-others": 0.35, reveal: "rise", phone: "two-by-two" },
 };
@@ -41,12 +41,10 @@ const CONFIG = {
 document.body.classList.add("js-on");
 
 /* ---- photographs: the kit's picsum catalogue, chosen in the studied tone (dark, greyscale-ready) ---------- */
-const one = async (tags, seed, w = 1800, h = 1100) => (await photos({ n: 1, tags, w, h, seed }))[0];
-const [tiles, backdrops, insets] = await Promise.all([
-  photos({ n: 12, category: "people", tone: "dark", w: 300, h: 300, seed: 7 }),
-  Promise.all([one(["fog"], 3), one(["desert"], 5), one(["ocean"], 4)]),
-  Promise.all([one(["typewriter", "machine", "tools"], 2, 1500, 1000), one(["book", "books", "paper"], 4, 1500, 1000), one(["night", "stars", "window"], 6, 1500, 1000)]),
-]);
+const pick = async (ids, w, h) => { const all = await photos({ n: 2000, w, h, seed: 1 }); return ids.map((id) => all.find((p) => p.id === String(id))).filter(Boolean); };
+const tiles = await pick([189, 239, 35, 152, 41, 407, 159, 433, 400, 40, 139, 39], 300, 300), insets = await pick([40, 239, 433], 2000, 1250);   // close subjects that fill the frame
+
+await Promise.race([Promise.all(insets.map((p) => { const i = new Image(); i.crossOrigin = "anonymous"; i.src = p.src; return i.decode().catch(() => {}); })), new Promise((r) => setTimeout(r, 2500))]);   // poured the moment a band shows, so fetched first
 
 /* ---- chrome: one opaque bar pinned for the whole document, mark left, menu centred, statement at the end ---- */
 const chromeHandle = await chrome.mount(document.body, CONFIG.chrome);
@@ -67,7 +65,6 @@ const bands = [...document.querySelectorAll(".band")];
 const CAPTIONS = [["ink remembers", "every press.", "pressroom"], ["paper keeps", "its teeth.", "paper"], ["a studio holds", "its hour.", "hours"]];
 const blobs = [], scrubs = [], captions = [];
 for (let i = 0; i < bands.length; i++) {
-  bands[i].style.setProperty("--band-back", `url("${backdrops[i].src}")`);
   blobs.push(await blob.mount(bands[i].querySelector(".band-reveal"), { ...CONFIG.reveal, seed: 3 + i * 5, src: insets[i].src }));
   scrubs.push(await scrub.mount(bands[i], { ...CONFIG.scrub, targets: [bands[i].querySelector(".images-wrapper")] }));
   captions.push(await caption.mount(bands[i], { ...CONFIG.caption, "line-a": CAPTIONS[i][0], "line-b": CAPTIONS[i][1], marker: CAPTIONS[i][2] }));
@@ -85,10 +82,10 @@ await footer.mount(footEl, { ...CONFIG.foot, legal: "© 2026 Kiln Studio", "lega
 /* credits for the photographs the page is served with, in the kit's own convention */
 const credit = document.createElement("p");
 credit.className = "credits";
-credit.textContent = "Photographs, via picsum: " + [...tiles, ...backdrops, ...insets].map((p) => `${p.id} (${p.author})`).join(" \u00b7 ");
+credit.textContent = "Photographs, via picsum: " + [...tiles, ...insets].map((p) => `${p.id} (${p.author})`).join(" \u00b7 ");
 footEl.appendChild(credit);
 
 /* one handle object the page (and a worker checking it) can read without scraping the DOM */
 window.jevRemake = { chrome: chromeHandle, scroll: scrollHandle, stage: stageHandle, trail: trailHandle,
-  blobs, scrubs, captions, photos: { tiles, backdrops, insets } };
+  blobs, scrubs, captions, photos: { tiles, insets } };
 ready();

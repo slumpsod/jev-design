@@ -29,10 +29,10 @@ export const defaults = {
   "travel": 0,                       // vw each half stands off from its place while the band is away from the middle; + outward, - inward
   "phone": "stack",                  // stack | shrink
   "marker": "", "marker-icon": "none",  // a small label between the halves; icon none | dot | folder | arrow
-  "marker-colour": "var(--accent-alt, #6ed4fb)",
+  "marker-colour": "var(--accent-alt, #6ed4fb)", "marker-size": 30, // px
 };
 
-const ICON = { dot: '<circle cx="12" cy="12" r="7"/>', folder: '<path d="M2 6h7l2 3h11v10H2z"/>', arrow: '<path d="M11 3h2v13l5-5 1.4 1.4L12 20l-7.4-7.6L6 11l5 5z"/>' };
+const ICON = { dot: '<circle cx="12" cy="12" r="7"/>', folder: '<path opacity=".72" d="M1.5 5.2Q1.5 4 2.7 4h5.6l1.9 1.8h11.1q1.2 0 1.2 1.2v9h-21z"/><path d="M1.5 8.2Q1.5 7 2.7 7h18.6q1.2 0 1.2 1.2v10.6q0 1.2-1.2 1.2H2.7q-1.2 0-1.2-1.2z"/><path fill="#fff" opacity=".35" d="M2.2 7h19.6q.5.2.6.7H1.6q.1-.5.6-.7z"/>', arrow: '<path d="M11 3h2v13l5-5 1.4 1.4L12 20l-7.4-7.6L6 11l5 5z"/>' };
 const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, lum = (r, g, b) => .2126 * lin(r / 255) + .7152 * lin(g / 255) + .0722 * lin(b / 255);
 
 export async function mount(root, knobs = {}) {
@@ -44,7 +44,7 @@ export async function mount(root, knobs = {}) {
     const key = [k["line-a"], k["line-b"], k.arrival].join("|"); if (key !== text) { text = key; p.setAttribute("aria-label", `${k["line-a"]} ${k["line-b"]}`); p.replaceChildren(...["a", "b"].map(n => { const half = document.createElement("span"); half.className = `cap-half cap-${n}`; half.setAttribute("aria-hidden", "true"); const inner = document.createElement("span"); inner.className = "cap-in"; if (k.arrival === "letters") { let i = 0; k[`line-${n}`].split(" ").forEach((w, wi) => { if (wi) inner.append(" "); const ws = document.createElement("span"); ws.className = "cap-word"; [...w].forEach(c => { const s = document.createElement("span"); s.textContent = c; s.style.setProperty("--i", i++); ws.append(s); }); inner.append(ws); }); } else inner.textContent = k[`line-${n}`]; half.append(inner); return half; })); }
     marker?.remove(); marker = null; if (k.marker || ICON[k["marker-icon"]]) { marker = document.createElement("span"); marker.className = "cap-marker"; marker.innerHTML = ICON[k["marker-icon"]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICON[k["marker-icon"]]}</svg>` : ""; if (k.marker) marker.append(Object.assign(document.createElement("span"), { textContent: k.marker })); box.append(marker); }
     Object.assign(box.dataset, { split: k.split, arrival: k.arrival, phone: k.phone, contrast: k["contrast-strategy"] }); const s = (n, v) => host.style.setProperty(n, v);
-    s("--cap-size", `clamp(${k["size-min"]}px, ${k.size}vw, ${k["size-max"]}px)`); s("--cap-colour", k.colour); s("--cap-case", k.case === "as-set" ? "none" : k.case); s("--cap-track", k.tracking + "em"); s("--cap-weight", k.weight); s("--cap-lead", k.leading); s("--cap-gap", k["middle-gap"] + "vw"); s("--cap-y", k.vertical + "%"); s("--cap-inset", `max(16px, ${k["edge-inset"]}vw)`); s("--cap-ms", k["arrival-duration"] + "s"); s("--cap-half", k["half-delay"] + "s"); s("--cap-marker", k["marker-colour"]); s("--cap-duo", k.duotone);
+    s("--cap-size", `clamp(${k["size-min"]}px, ${k.size}vw, ${k["size-max"]}px)`); s("--cap-colour", k.colour); s("--cap-case", k.case === "as-set" ? "none" : k.case); s("--cap-track", k.tracking + "em"); s("--cap-weight", k.weight); s("--cap-lead", k.leading); s("--cap-gap", k["middle-gap"] + "vw"); s("--cap-y", k.vertical + "%"); s("--cap-inset", `max(16px, ${k["edge-inset"]}vw)`); s("--cap-ms", k["arrival-duration"] + "s"); s("--cap-half", k["half-delay"] + "s"); s("--cap-marker", k["marker-colour"]); s("--cap-marker-size", k["marker-size"] + "px"); s("--cap-duo", k.duotone);
     host.dataset.capTone = k["photo-tone"]; fitType(); measure();
   }
   function fitType() { if (dead) return; p.style.fontSize = ""; if (k.split === "stacked" || k.split === "diagonal" || (innerWidth < 720 && k.phone === "stack")) { const w = Math.max(...[...p.children].map(h => h.scrollWidth)), room = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2; if (w > room) p.style.fontSize = parseFloat(getComputedStyle(p).fontSize) * room / w * .99 + "px"; return; }

@@ -11,7 +11,6 @@ import * as hoverBridge from "../../features/dom-hover-uniform-bridge/feature.js
 import * as wakeReveal from "../../features/pointer-fluid-wake-reveal/feature.js";
 import * as wipeReveal from "../../features/clip-path-wipe-reveal/feature.js";
 import * as cardGrid from "../../features/notched-corner-card-grid/feature.js";
-import * as marquee from "../../features/scroll-direction-marquee/feature.js";
 import * as vectorBoard from "../../features/scroll-scrubbed-vector-artboard/feature.js";
 import * as modelMorph from "../../features/scroll-scrub-model-morph/feature.js";
 import * as veil from "../../features/intro-veil-collapse/feature.js";
@@ -24,9 +23,8 @@ const CONFIG = {
   "accent-uses": 3,                       // the store pill, the signature, the year in card captions
   "hero-reveal": "fluid-wake",            // always-on below the fold on phones, still elsewhere
   "chrome-blocks": "all-four",
-  "archive-density": 12,
+  "archive-density": 24,
   notch: "bottom-right-step",
-  ticker: "bottom-band",
   "quote-count": "one",
   "diagram-mode": "vector-scrub",
   stream: "audio-card",
@@ -36,45 +34,43 @@ const CONFIG = {
   // feature knob values, tuned against workspace/probe/landonorris/
   scroll: { multiplier: 0.1, "wheel-speed": 1, easing: "expo.out", "velocity-output": true },
   ground: {
-    "ground-colour": "#f4f4ed", "line-colour": "#dad9cc", "outline-colour": "#cbcbb9",
+    "ground-colour": "#fcfcfa", "line-colour": "#e3e3da", "outline-colour": "#d6d6ca",
     "line-threshold": 0.000005, "line-weight-px": 1, "contour-frequency": 0.8,
     "noise-source": "runtime-simplex", smoothness: 0.85,      // long hand-drawn loops, float precision
     density: "sparse", "blob-fill": false, "blob-threshold": 0.9,
     parallax: 0.06, "reveal-wipe": true, "reveal-size": 0.35, "contrast-guard": false,   // faint on purpose
   },
   palettes: [
-    { name: "cream",   ground: "#f4f4ed", line: "#dad9cc", outline: "#cbcbb9", ink: "#111112" },
+    { name: "cream",   ground: "#fcfcfa", line: "#e3e3da", outline: "#d6d6ca", ink: "#111112" },
     { name: "olive",   ground: "#282c20", line: "#363b25", outline: "#474d38", ink: "#f4f4ed" },
     { name: "black",   ground: "#111112", line: "#1f201b", outline: "#2b2d26", ink: "#f4f4ed" },
   ],
   chrome: {
-    inset: 40, "wordmark": ["Vesa", "Korn"], "wordmark-size": 46,   // 40: what the page showed while the feature ignored this knob
+    inset: 17, "wordmark": ["Vesa", "Korn"], "wordmark-size": 46,   // 40: what the page showed while the feature ignored this knob
     "pill-labels": { primary: "Store", secondary: "Menu" },
     "card-lines": { title: "Next Fixture", lines: ["Kestrel Line", "Since 2019"] },
-    "wordmark-tone": "muted",
-    "card-width": 210, "card-notch-size": 18, "card-rules": 2, "hit-area": 40, "clear-band": 140,
+    "wordmark-tone": "ink",
+    "card-width": 124, "card-notch-size": 16, "card-rules": 1, "hit-area": 44, "pill-height": 58, "clear-band": 140,
     "accent-on-card": false, "unpin-at": 1,
   },
   hero: {                        // a helmet-class object (CC0 Khronos SciFiHelmet), a pale cast until swept
     "model-file": asset(MODELS.helmet), environment: "hdri",
-    "sim-resolution": 0.14, dissipation: 0.975, force: 60, "cursor-size": 120,
-    "wake-threshold": 0.32, "reveal-edge": "soft-ramp", straightness: 0.5, viscosity: 0.5,
-    "pointer-ease": 0.05, "pace-ease": 0.02, "idle-motion": "none",
+    "sim-resolution": 0.14, dissipation: 0.982, force: 60, "cursor-size": 210, "rest-reveal": false,
+    "wake-threshold": 0.3, "reveal-edge": "hard-step", straightness: 0.5, viscosity: 0.5,
+    "pointer-ease": 0.03, "pace-ease": 0.02, "idle-motion": "slow-drift",
     "blend-mode": "normal", "native-cursor": true,
-    "base-model": asset(MODELS.bust), "base-fit": 1.15, "base-offset": [0, -0.23], "subject-offset": [0, 0.04],
-    ghost: 0.1, "ghost-colour": "#d9d8cc", fit: 1.04, turn: "follow-pointer", "turn-range": 0.45,
+    "base-model": asset(MODELS.bust), "base-fit": 1.42, "base-offset": [0, -0.33], "subject-offset": [0, 0.03],
+    ghost: 0.1, "ghost-colour": "#d9d8cc", fit: 1.3, turn: "follow-pointer", "turn-range": 0.45,
   },
   hover: { "fill-threshold": -0.1, "threshold-rise": 1.1, "amount-in-time": 0.5,
     "amount-out-time": 0.6, "colour-lerp-time": 0.25, easing: "power4.inOut",
     "local-element-feedback": "border-step", "on-focus-visible": true },
   wipe: { shape: "ellipse-from-top", "progress-source": "scroll-block", "travel-start": 0,
     "travel-end": 0.75, "image-under-mask": 1.05, "restart-on-reenter": true, stagger: 60 },
-  grid: { columns: 4, gap: 12, "card-ratio": 1.25, "notch-size": 46, "notch-corner": "bottom-right-step",
-    "hairline-colour": "#4a4a4c", "hairline-width": 1, "caption-size": 11, "active-by": "pointer-hover",
-    "active-border-colour": "#d2ff00", "active-border-width": 1.5, "card-fill": "tinted-plate",
+  grid: { columns: 4, gap: 17, "column-shift": 37, "card-ratio": 1, "notch-size": 46, "notch-corner": "bottom-right-step",
+    "hairline-colour": "#4a4a4c", "hairline-width": 1, "caption-size": 14, "active-by": "pointer-hover",
+    "active-border-colour": "#d2ff00", "active-border-width": 1.5, "card-fill": "transparent",
     "rows-overflow": true, "caption-year-accent": true, "image-fit": "contain-padded" },
-  ticker: { text: "Lago Cup 2025", separator: "   /   ", "speed-factor": 0.4, "max-speed": 240,
-    "idle-speed": 18, edge: "bottom-band", "font-size": 11, track: 0.12, "band-height": 26, duplicates: 4 },
   board: { "scrub-start": "top 70%", "scrub-end": "bottom 40%", "playhead-mode": "scrubbed",
     "live-weight-input": 1.2, "design-units": 760, "layer-order": "behind-copy",
     "scene-text": "Kestrel Line 2026" },
@@ -120,21 +116,13 @@ async function main() {
   const items = objs.map((c, i) => ({ src: c.src, name: c.name.replace(/\s+\d+$/, ""), year: 2023 + (i % 4) }));
 
   // 6. the hero: a full-bleed stage; the helmet is a pale cast of itself until the pointer sweeps it
-  const wake = await wakeReveal.mount($(".hero-stage"), {
-    ...CONFIG.hero, "idle-motion": coarsePointer ? "auto-splat" : "none",
-  });
-  if (coarsePointer || reducedMotion) $(".hero-hint")?.remove();     // the whole object already shows
+  const wake = await wakeReveal.mount($(".hero-stage"), {...CONFIG.hero});
 
   // 7. the archive: a scroll-scrubbed object, then the hairline card grid it documents
   const morph = await modelMorph.mount($(".reveal-block"), CONFIG.morph);
   const grid = await cardGrid.mount($(".grid-slot"), { ...CONFIG.grid, items, "caption-name": "Fixture" });
   // 8. reveals, crawl, diagram, hover bridge, stream card
   const wipe = await wipeReveal.mount(document.body, CONFIG.wipe);
-  const crawl = await marquee.mount(document.body, CONFIG.ticker);
-  // the crawl steps aside while the archive grid is on screen: it would read through the gaps between cards
-  const band = $(".scroll-direction-marquee"), arch = $(".archive .grid-slot");
-  if (band && arch) new IntersectionObserver(([e]) => band.classList.toggle("is-tucked", e.isIntersecting),
-    { rootMargin: "0px 0px -8% 0px" }).observe(arch);
   const board = await vectorBoard.mount($(".board"), CONFIG.board);
   document.querySelectorAll('.pill[data-pill="primary"]').forEach(p => p.setAttribute("data-hover-uniform", "#b2c73a"));
   document.querySelectorAll('.pill[data-pill="secondary"], .foot-b').forEach(p => p.setAttribute("data-hover-uniform", "#8a9a5b"));
@@ -148,7 +136,7 @@ async function main() {
 
   // the accent appears exactly three times: the pill, the signature, the year in card captions.
   ready();
-  return { scroll, field, gate, intro, chrome, scrub, wake, morph, grid, wipe, crawl, board, hover, radio };
+  return { scroll, field, gate, intro, chrome, scrub, wake, morph, grid, wipe, board, hover, radio };
 }
 
 const page = await main();

@@ -20,9 +20,9 @@
 
   /* the corner inset the template measures in px, and the two type registers it allows */
   --inset: 20px;
-  --label: 10px;
-  --pitch: 15px;
-  --word: clamp(2.5rem, 6vw, 5rem);
+  --label: 14px;
+  --pitch: 16px;
+  --word: clamp(2.5rem, 5vw, 5rem);
 
   --rule-h: 7px;
   --rule-w: 56%;
@@ -76,8 +76,8 @@ body::-webkit-scrollbar { display: none; }
   letter-spacing: .14em;
   text-transform: uppercase;
 }
-.masthead .pitch {
-  margin: 18px 0 0;
+.pitch {
+  position: absolute; z-index: 20; left: 24.6%; top: 17px; margin: 0; pointer-events: none;
   font-size: var(--pitch);
   line-height: 1.45;
   max-width: 20rem;
@@ -130,7 +130,7 @@ body::-webkit-scrollbar { display: none; }
 .callout-dots { display: inline-flex; gap: 6px; }
 .callout-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot-design); }
 .callout-dots i + i { background: var(--ok); }
-.callout-body { font-size: 11px; line-height: 1.4; }
+.callout-body { font-size: 14px; line-height: 1.4; }
 
 /* the archive band: the two words that state what the maker does, either end of the rule */
 .archive {
@@ -148,7 +148,7 @@ body::-webkit-scrollbar { display: none; }
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--word);
-  font-weight: 500;
+  font-weight: 400;
   line-height: .95;
   letter-spacing: -.01em;
   text-transform: uppercase;
@@ -163,6 +163,7 @@ body::-webkit-scrollbar { display: none; }
 /* phone: the studied page drops the words, the telemetry and the marks; this remake keeps the rule,
    because on a phone the rule is the only way to reach the archive */
 @media (max-width: 650px) {
+  .pitch { left: 14px; top: 104px; }
   :root { --inset: 14px; --pitch: 14px; --label: 12px; }
   .edge-word { display: none; }
   .telemetry { display: none; }
@@ -173,7 +174,7 @@ body::-webkit-scrollbar { display: none; }
     padding: calc(18px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
             calc(18px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   }
-  .footer-index-row { grid-template-columns: auto 1fr; row-gap: 4px; font-size: 12px; }
+  .footer-index-row { grid-template-columns: auto 1fr; row-gap: 4px; font-size: 14px; }
   .footer-index-meta { grid-column: 2; }
 }
 
@@ -199,15 +200,22 @@ html[data-served="file"] .serve-notice {
   background: var(--paper);
   border-left: 3px solid var(--ink);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: .02em;
   color: var(--ink);
   z-index: 60;
 }
 
 /* the corner copy stays legible when the tape runs behind it: a halo in the field colour, not a box */
-.masthead .pitch, .masthead .site-line { text-shadow: 0 0 6px var(--bg, #cbcbcb), 0 0 14px var(--bg, #cbcbcb); }
+.pitch, .masthead .site-line { text-shadow: 0 0 6px var(--bg, #cbcbcb), 0 0 14px var(--bg, #cbcbcb); }
 /* the callout previews the workshop: one plate, cropped like a proof */
 .callout-thumb { display: block; width: 100%; height: 64px; object-fit: cover; margin: 8px 0; border-radius: 2px;
   filter: grayscale(.2) contrast(1.05); transition: filter .5s cubic-bezier(.2,.8,.2,1); }
 .callout-card:hover .callout-thumb { filter: none; }
+
+/* the counters as the studied block sets them: bold label, hairline, value */
+.keycap-hint-legend { font: 400 14px/1.25 var(--font-body); }
+/* the callout: a caption over one bare thumbnail */
+.callout { width: 180px; } .callout-label { letter-spacing: 0; text-transform: none; text-align: center; font-size: 15px; }
+.callout-card { display: block; width: 180px; padding: 0; min-height: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.1); } .callout-dots { display: none; } .callout-body { position: absolute; clip-path: inset(50%); }
+.callout-thumb { height: 107px; margin: 0; border-radius: 0; }
