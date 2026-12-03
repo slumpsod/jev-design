@@ -63,6 +63,7 @@ window.site = { g, dome, ice, ground, snd };
 document.body.classList.add("is-ready"); dome.replay();
 // the rest arrives while the dome puts itself together, one thing at a time, with its shaders built off to the side
 const warm = async () => { const r = g.renderer, was = r.getRenderTarget(); r.setRenderTarget(lens.composer.renderTarget1); const p = r.compileAsync(g.scene, g.camera); r.setRenderTarget(was); await p.catch(() => 0); };
+await new Promise(f => setTimeout(f, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3400));
 for (const [i, d] of items.entries()) { ice[i] = await iceMount(null, { rig: g, at: [0, Y(i + 1), 0], station: i + 1, size: 1.5, seed: d.seed, inside: asset(MODELS[d.model]), "inside-colour": "#6c7890", "inside-size": d.size, "deep-colour": "#a9bcd8" }); await new Promise(f => setTimeout(f, 60)); }
 ring = site.ring = await blocks(null, { rig: g, station: 4, shape: "ring", radius: 3.1, rings: 3, at: [0, Y(4), 0], turn: -8, colour: "#6b7382", frost: 0.25, gap: 0.09, "edge-glow": 0.55, "core-light": 5, "scroll-open": 1, spin: 0.03 });
 lamp.update({ materials: [dome.material, ring.material] });
