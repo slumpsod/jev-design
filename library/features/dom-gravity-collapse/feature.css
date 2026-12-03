@@ -1,0 +1,8 @@
+/* library/features/dom-gravity-collapse/feature.css
+   The module writes transforms on the page's own parts, so almost nothing lives here: this file only keeps the
+   parts paintable while they fly and states the floor line for the page to draw. */
+.dom-gravity-collapse-body { will-change: transform; }
+.dom-gravity-collapse-floor { position: fixed; left: 0; right: 0; height: 1px; background: currentColor; opacity: .35;
+  pointer-events: none; }
+.dom-gravity-collapse-host { transition: none; }
+@media (prefers-reduced-motion: reduce) { .dom-gravity-collapse-body { will-change: auto; transition: opacity .12s linear; } }

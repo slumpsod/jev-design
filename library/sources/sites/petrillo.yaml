@@ -1,0 +1,75 @@
+id: petrillo
+name: "Petrillo.studio (practice founded by Arthur Petrillo)"
+url: https://petrillo.studio
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "No framework, no animation library: libs [] and every global false in info.json (THREE, gsap, ScrollTrigger, Lenis, PIXI, lottie, NEXT, NUXT, Webflow). One self-contained ~410 KB HTML: one inline <style> plus 13 inline <script> blocks (largest ~140 KB engine), Vercel insights the only third-party script"
+  - "Build stamp in the page: 'LLO build 2026-10-27 | v52' (console.log), with a ?debug hit-testing mode and window.onerror logging"
+  - "No WebGL/WebGPU anywhere: canvases [] in info.json, zero <canvas> in the markup (one created at runtime for a case rig); the clock is DOM + SVG built with createElementNS (12 uses)"
+  - "Native APIs doing the work: requestAnimationFrame (35), Web Animations API .animate() (13), Web Audio createOscillator for the clock's ticks/impacts, IntersectionObserver (23), matchMedia (16)"
+  - "Media-heavy case chapters: 14 <video muted loop playsinline> with webm+mp4 sources and webp posters, 107 lazy imgs, 255 requests"
+look: >-
+  Two-colour design-studio portfolio: #FF0000 field with black ink on the opening
+  clock screen, near-black #0A0A0A with red accents and white display type inside
+  the case chapters. One viewport-sized fixed stage, an oversized clock face
+  centred in a dot grid with the date set huge in the four corners (16 / 07 / DEC
+  02), a rotated Awwwards nominee ribbon down the left edge, marquee strips and
+  mono labels at the margins, and dense left-aligned case-study chapters (year
+  badges, work lists, paragraph text, video blocks). Clash Grotesk for display,
+  Suisse Intl for body, Suisse Intl Mono for labels; one shared ease (cubic-bezier
+  0.32, 0.72, 0.16, 1) at 560ms.
+techniques:
+  - name: "Live clock as the hero (real time drives the dial and the corner digits)"
+    trigger: time
+    how: "rAF tick() reads new Date() every frame: ANG.hour/min/sec computed from h/m/s with a smooth second sweep, digitValue gives pad(h)/pad(m)/MONTHS[m]/pad(d) for the four corner numerals; one handAngle() is the single truth so hands, digits and the cached skin never desync. An opening sweep (SWEEP, 450ms delay, 1500ms) spins the hands up from -360deg unless prefers-reduced-motion"
+    seen: "yes - screenshots show 11:05 DEC 02, my own browser visit showed 16:07 DEC 02; the rule is in the page's inline JS"
+  - name: "Grab, bend and scratch the clock hands (drag = jog wheel, spring back to real time)"
+    trigger: mouse
+    how: "pointerdown on a hand tip or an hour circle starts an editor session: CUSTOM.hands/circles store u,v,rx,ry deltas and the foreground draws a bounding box with handles. A grabbed tip becomes a scratch: SCRATCH.vel decays *0.9 while held (the record slows), on release the angle eases back with off*0.86 and vel*0.82 until it re-locks onto the real time; a 'Shuffle' knob is dragged up/down to modulate the clock"
+    seen: "yes - read in the page's inline JS and in the aria-label 'Shuffle the clock, drag to modulate'; not animated in the probe screenshots (headless mouse never grabbed a handle)"
+  - name: "Esc drops the whole clock into a gravity pile, then it rebuilds itself"
+    trigger: click
+    how: "Esc (a keyboard press on the clock screen) turns every hand and circle into a body in a local physics loop (no library): velocity + gravity, floor at the ticker strip, bounce vy*=-0.36 with friction vx*0.985, sticks settling flat; each impact fires SFX.impact() (Web Audio oscillator). Nobody interacting for 6s (autoAt) sets phys.shrink - everything scales *0.86 per frame, then resetClock() with growCurrentCircles(); a 1s interval also returns the dial home after 20 idle seconds"
+    seen: "yes - read in the inline JS (startGravity/stepPhysics); not seen animating in the screenshots"
+  - name: "Chapters on a fixed stage: scroll advances cards, a new chapter slides over at 1:1"
+    trigger: scroll
+    how: "#stage is position:fixed inset:0; #camera carries a scale() transform, #track holds absolutely-positioned .card chapters. Per-chapter .chapter-scroll scrollers do the document's work (info.json height stayed 900): atEnd(scroller) hands the leftover scroll to next.T, then a rAF lerps ch.V += (ch.T-ch.V)*0.45 and sets el.style.translate = '0 ' + (1-V)*100% - no snap, and a mid-transition gesture settles to the nearest edge. Touch gets iOS-like inertia (v *= 0.972 per frame, fling(tVel*18) on touchend), and chapter videos switch on once V > 0.04"
+    seen: "yes - screenshots 4/5 show two different chapters at two scroll depths while the document height is 900"
+  - name: "Hover a work link and the whole face flips red/black from the cursor"
+    trigger: hover
+    how: "Two stacked .skin layers, each isolation:isolate; the top .s-flip sits at clip-path:circle(0px at var(--px) var(--py)) with filter:blur(14px) and on .face.flipped opens to circle(165vmax) at blur 0, transition 680ms cubic-bezier(0.3,0.85,0.15,1). A delegated mouseover on .work-link/.see-work writes the cursor position into --px/--py, so the flip grows out of the pointer. The hand/marker layer (.ink) is colour:#FF0000 with mix-blend-mode:difference, so the same red ink reads black over the light skin and red over the dark one"
+    seen: "yes - read in the page's own CSS and JS; both skins appear across the screenshots (red clock screen, black chapter screens). Not seen mid-flip"
+  - name: "Viewport-frame ticker and edge marquee, plus gyroscope parallax on touch devices"
+    trigger: time
+    how: "#ticker is four .tk-side strips (left one inside .tk-rot) whose .tk-line text is msg.repeat(8), suppressed unless BP.name !== 'mobile' && VW > VH; clicking the line opens the About panel, its X (or Esc) dismisses it. A separate #marquee rail runs 'Bottega - Escritorio - Office - Atelier - Studio' in red 144px*s at @keyframes marquee 26s linear infinite. Parallax: pointermove feeds window.__tilt.x/y (eased -1..1) and __tiltPx(k) offsets each layer by intensity k; on pointer:coarse the same planes come from deviceorientation gamma/beta against a slowly-following baseline (g0 += (gamma-g0)*0.006) so how you hold the phone reads as neutral"
+    seen: "yes - live read of the ticker text and the W./Nominee + HELLO! edge strips in the screenshots; tilt code read, not exercised headless"
+fonts:
+  - "Clash Grotesk (display)"
+  - "Suisse Intl (body)"
+  - "Suisse Intl Mono (labels)"
+  - "Space Grotesk variable (self-hosted fallback only)"
+palette:
+  - "#FF0000"
+  - "#000000"
+  - "#0A0A0A"
+  - "#FFFFFF"
+  - "#909090"
+recipe_ideas:
+  - "Real-time clock hero in plain DOM/SVG: rAF tick from Date(), hand angles + date digits, an opening sweep, and a --u 48px atomic-square token scaling every knob, pill and strip from one --s factor"
+  - "Drag-to-edit object with spring return: grab a handle, store u/v/rx/ry deltas, decay velocity while held, ease back to the true value on release, and reset after N idle seconds"
+  - "Fixed-stage chapter carousel: #stage/#camera/#track of cards, per-chapter scrollers, ch.V lerp toward ch.T with translate (1-V)*100%, plus manual touch inertia (v*=0.972, fling on touchend) - no scroll library"
+  - "Cursor-origin colour flip: two isolated skins, clip-path circle 0 -> 165vmax at --px/--py with blur 14px -> 0, and a difference-blended ink layer so one accent colour reads on both skins"
+notes: >-
+  Nothing needs WebGL/WebGPU - the probe's empty libs and canvases are accurate, not a headless failure: the
+  clock is hand-built DOM/SVG, so it renders fine in software. The heavy part is media: 14 muted looping
+  videos (webm + mp4 + webp posters) and 107 lazy images across 255 requests; the site keeps them playing with
+  a nudgeVideos() pulse that retries autoplay after each touch and on a 900ms pulse ("Low Power Mode"). Sound
+  is synthesised with Web Audio and idles itself; a volume knob (drag up/down, press to mute) is the only audio
+  control. Type is self-hosted and subset (pyftsubset woff2, "Suisse Int'l is Arthur's licensed font", Clash Grotesk
+  under the ITF free licence) so there are no third-party font requests. An Awwwards nominee ribbon owns the left
+  edge (--ribbon-w 53.08px, "W. / Nominee"), which is a live-site detail not to copy. prefers-reduced-motion is
+  handled in 22 CSS blocks and in JS (sweep skipped, tilt disabled), and a boot veil hides the stage until the
+  opening choreography owns it, with a 4s failsafe. Missing images are replaced by a JS-made .ph-label placeholder
+  (onerror="this.replaceWith(ph('...'))") - the site admits its own placeholders.

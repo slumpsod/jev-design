@@ -1,0 +1,11 @@
+/* library/features/synth-oscillator-sfx/feature.css
+   One chip, draggable and pressable, with its state written beside it in the page's small caps. */
+.synth-oscillator-sfx-knob { position: relative; width: var(--size, 48px); height: var(--size, 48px);
+  border-radius: 28%; border: 1px solid var(--skin-ink, currentColor); cursor: ns-resize; touch-action: none;
+  display: grid; place-items: center; background: var(--skin-ink-soft, transparent); }
+.synth-oscillator-sfx-knob::before { content: ""; width: 46%; height: 1px; background: var(--skin-ink, currentColor);
+  position: absolute; top: 50%; }
+.synth-oscillator-sfx-knob:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 3px; }
+.synth-oscillator-sfx-state { position: absolute; bottom: calc(-1.4em); left: 50%; transform: translateX(-50%);
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--skin-mute, currentColor); white-space: nowrap; }

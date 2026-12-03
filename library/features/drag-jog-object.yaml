@@ -1,0 +1,158 @@
+id: drag-jog-object
+name: Drag a hero object, spring back to the truth
+category: layout
+slots: [hero-visual, card]
+trigger: mouse
+what: >-
+  The hero object is an instrument, not a picture. Grab one of its parts and it moves
+  where you drag, keeps a little momentum while you hold it, then eases back onto its
+  real value when you let go - a jog wheel you can scratch, with the page quietly
+  rewinding itself. A second control, dragged up and down, scales or modulates the whole
+  object. Suits a page whose hero is a machine the visitor is invited to handle.
+how: |
+  Treat every draggable part as a pair of numbers: the true value the page computes
+  (an angle, a size) and the offset the visitor added. Draw only true plus offset, so
+  the object is always legible as "the clock, bent". On pointerdown inside a part's hit
+  area, start an editor session for that part and store what the session knows: the
+  pointer's angle around the part's pivot (atan2 of pointer minus pivot, which is the
+  only honest way to drag something round a centre), the pointer's x/y delta mapped to
+  the part's own axes, and any radial delta for a handle that can slide outward. Keep
+  those as u, v, rx, ry style deltas per part so a rotation drag and a stretch drag
+  stay independent, and capture the pointer (setPointerCapture, touch-action none on
+  the part) so the drag survives the pointer leaving the element.
+  While the visitor holds the handle, decay a velocity term each frame rather than
+  adding to it: the object keeps moving a little under the pointer with a scratch-like
+  lag (velocity multiplied by about 0.9 per frame), which is what makes it feel like
+  pulling a record rather than moving a slider. On pointerup, stop accepting input and
+  damp the two numbers back to zero - offset multiplied by roughly 0.86 and velocity by
+  roughly 0.82 per frame - until the offset is inside a pixel or a hair of a degree,
+  then snap and mark the part locked. Nothing tweens: the return is the same integration
+  loop that drew the drag, which is why it feels physical instead of animated.
+  Show what is grabbable, or nobody grabs. Draw a bounding box with corner handles
+  around the grabbed part in a foreground layer during the session, change the cursor
+  over the hit area, and put one short line of copy near the object naming the affordance
+  (the studied page carried its own description in the part's accessible name, which is
+  the cheapest honest affordance there is). A separate modulation control - a small
+  knob anywhere on the hero - maps a vertical drag onto one factor (scale, complexity,
+  density) with a visible clamp, so one gesture gives the visitor a global handle without
+  touching the object.
+  The object must come home. Start an idle timer on any pointer activity; after about
+  20 seconds with nobody near it, damp every part back to zero offset with the same
+  integration loop, and let a slower automatic pass (the studied page nudged its own
+  state after six idle seconds) hand back control to the page's own choreography - a
+  shrink, a re-arrange, a rebuild. Keep a keyboard route for the same jog (arrow keys
+  nudge the focused part, Enter or Space locks it, Esc hands control back) so the
+  affordance is not pointer-only, and mirror the hit area and the focus ring on the part
+  that can be jogged.
+knobs:
+  - name: handles
+    type: string
+    default: "hand or arm tips plus one circular part per major axis"
+    effect: which parts of the object are grabbable; more handles is a louder instrument
+  - name: grab-radius
+    type: number
+    default: 22
+    range: [8, 80]
+    unit: px
+    effect: how close the pointer must land; a big radius makes the object feel eager
+  - name: min-hit-area
+    type: number
+    default: 44
+    range: [24, 72]
+    unit: px
+    effect: the floor every handle's invisible target respects, on touch and on keyboard focus
+  - name: drag-mode-per-handle
+    type: enum
+    options: [angular, axis-x, axis-y, radial, free]
+    default: angular
+    effect: what one gesture means for that part; angular is the jog wheel, free is a draggable sticker
+  - name: scratch-decay
+    type: number
+    default: 0.9
+    range: [0.5, 0.99]
+    effect: how the held velocity dies while dragging, which is the whole feel of a scratch
+  - name: return-offset-decay
+    type: number
+    default: 0.86
+    range: [0.5, 0.98]
+    effect: how the displacement relaxes after release; closer to 1 is a slow spring, lower is a snap
+  - name: return-velocity-decay
+    type: number
+    default: 0.82
+    range: [0.4, 0.98]
+    effect: how the leftover momentum is shed on the way back
+  - name: lock-epsilon
+    type: number
+    default: 0.4
+    range: [0.05, 5]
+    unit: px (or deg for angular handles)
+    effect: when the part is declared back on the true value, so the loop can stop writing it
+  - name: return-on-release
+    type: bool
+    default: true
+    effect: false leaves the object bent where it was dropped - a sculpture instead of an instrument
+  - name: idle-return-seconds
+    type: number
+    default: 20
+    range: [3, 90]
+    unit: seconds
+    effect: how long before the page rewinds itself with nobody watching; this is what makes a shared kiosk build self-healing
+  - name: auto-event-seconds
+    type: number
+    default: 6
+    range: [2, 30]
+    unit: seconds
+    effect: after this much idleness the page may run its own move (a shrink, a re-arrange) and take the handle back
+  - name: show-selection-box
+    type: bool
+    default: true
+    effect: a hairline box with corner handles drawn around the grabbed part during the session
+  - name: affordance-hint
+    type: enum
+    options: [one-short-line, cursor-change-only, accessible-name-only, none]
+    default: one-short-line
+    effect: how the visitor is told the object is draggable; the studied page carried the line in the part's accessible name
+  - name: modulation-knob
+    type: bool
+    default: true
+    effect: a second control, dragged vertically, that scales or densifies the whole object rather than one part
+  - name: modulation-range
+    type: string
+    default: "0.7 to 1.4 on one factor, clamped"
+    effect: the visible limits of the global handle; outside them the object stops responding, which reads as a mechanism
+  - name: keyboard-jog
+    type: bool
+    default: true
+    effect: arrows nudge the focused handle, Enter locks, Esc hands back - the drag affordance without a pointer
+  - name: multi-touch
+    type: number
+    default: 1
+    range: [1, 4]
+    effect: how many handles may be held at once on a touch device
+  - name: jog-sound
+    type: bool
+    default: false
+    effect: a soft synthesised rub while dragging and one click on lock, through synth-oscillator-sfx
+  - name: aria-state
+    type: string
+    default: "the part's accessible name states what it does; a single polite announcement on lock"
+    effect: what a screen reader hears, kept out of the per-frame loop
+  - name: park-when-offscreen
+    type: bool
+    default: true
+    effect: stop the integration loop when the hero is not on screen
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the drag still works (it is input, not decoration) but the return is a short 150 ms
+    tween or an instant lock, and no momentum while held; drop the selection-box animation
+    and keep the box itself.
+  touch: >-
+    same maths with wider hit areas, per-touch handles tracked by pointerId, and the
+    modulation knob made a larger pill; the affordance line matters more on touch, since
+    there is no cursor change to hint with.
+  no_webgl: unaffected - the parts are DOM or SVG nodes with transforms; a canvas-hosted hero needs this same offset maths inside its render loop instead.
+seen_in: [petrillo]
+related: [live-clock-dial, dom-gravity-collapse, drag-mix-point-cloud, inertia-drag-archive-grid, keyboard-steered-scene, synth-oscillator-sfx]
+status: described

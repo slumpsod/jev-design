@@ -1,0 +1,13 @@
+/* library/features/cursor-origin-skin-flip/feature.css
+   Two flat plates, both pinned to the window, each isolated so nothing below can blend through it. The upper
+   plate is the one the clip animates; z-order is written by the module. */
+.cursor-origin-skin-flip-skin { position: fixed; inset: 0; isolation: isolate; pointer-events: none;
+  background: var(--skin-ground, transparent); }
+.cursor-origin-skin-flip-skin-a { background: #ff0000; }
+.cursor-origin-skin-flip-skin-b { background: #0a0a0a; }
+/* the module writes clip-path/filter/transition inline; these are the resting values */
+.cursor-origin-skin-flip-skin { clip-path: none; filter: none; }
+.cursor-origin-skin-flip-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) {
+  .cursor-origin-skin-flip-skin { transition: none !important; filter: none !important; }
+}

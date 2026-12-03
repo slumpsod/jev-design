@@ -1,0 +1,220 @@
+id: live-clock-chaptered-stage
+name: Live clock field, chaptered stage
+kind: portfolio
+based_on: [petrillo]
+licence_note: our own composition after studying petrillo (study only - none of its code, copy, images, fonts or assets are used)
+summary: >-
+  Two colours and one instrument. A saturated field carries a real clock - a dial the
+  width of the middle of the window, the same reading set enormous in the four corners
+  - and the visitor can grab it, jog it, drop it into a pile and watch it rebuild. The
+  page then never scrolls as one long document: a one-viewport stage stays pinned while
+  case-study chapters slide over it one for one, each chapter a dense left-aligned write-up
+  with a period pill above its columns of work, paragraph text and its own footage. Hovering
+  a work link flips the entire page to its other skin from the pointer, so the whole site
+  reads as one object that can be switched between two states. Suits a practitioner or
+  studio that wants its case studies to be the content and a live, handleable object
+  rather than a hero image.
+page: chapters
+structure:
+  - section: veil
+    layout: >-
+      one flat plate in the field colour fills the window and hides the stage below it
+      (held visibility-hidden, not opacity 0, so nothing is clickable under the clock);
+      no label, no spinner, no progress line
+    content: nothing at all, or one short word in the inverse of the plate
+    slots: {loader: intro-veil-collapse}
+  - section: clock-field
+    layout: >-
+      the whole first screen is the instrument: a dial centred on the window at about
+      40 percent of the frame height, its hands and hour markers in the accent over a
+      soft dark disc, a mark lattice on a fixed step sitting under everything, and the
+      four readings - hour, minute, month, day - set at roughly half the window height
+      into the corners and allowed to be cropped by the edge
+    content: the live time as a dial and as four corner numerals, one short uppercase
+      label at the top-centre, a pair of small filled pills with two-letter codes at
+      the top-right, and one down-arrow alone at the bottom-centre
+    slots: {background: crosshair-mark-field, hero-visual: live-clock-dial, headline: live-clock-dial, nav: pinned-corner-chrome}
+  - section: edge-furniture
+    layout: >-
+      the window's own frame carries the type: one running line repeated along the
+      edges on a slow constant cycle with giant display type in the accent, a narrow
+      strip pinned to one edge holding its own short rotated label, and mono labels at
+      the margins. Suppressed unless the window is a landscape desktop
+    content: the practice's own short repeated phrase as the crawl, one rotated edge
+      label, two or three mono margin labels, and one of the ticker lines doubling as
+      the control that opens a short about panel
+    slots: {background: scroll-direction-marquee, nav: pinned-corner-chrome}
+  - section: instrument
+    layout: >-
+      the interactive layer over the same screen: grabbable tips and circular parts
+      with their own hit areas, one modulation chip that is dragged vertically, and a
+      hairline selection box with corner handles drawn while a part is held
+    content: one short line naming the affordance in the page's mono register, the
+      chip, and a keyboard route for the same jog
+    slots: {card: drag-jog-object, media: synth-oscillator-sfx, hover: cursor-origin-skin-flip}
+  - section: collapse-state
+    layout: >-
+      still the same viewport, reached by one deliberate press: every part of the
+      instrument becomes a body in a small local physics loop, falls onto the strip
+      the page already draws, bounces and settles flat, then shrinks away and is
+      rebuilt - after which the dial tells the time again
+    content: nothing new to read; the state is the message. A slower idle pass always
+      brings the object home
+    slots: {hero-visual: dom-gravity-collapse, media: synth-oscillator-sfx}
+  - section: handoff
+    layout: >-
+      the document is one viewport tall: a fixed stage element fills the window, a
+      camera element carries one scale transform, and the track holds absolutely
+      positioned one-screen chapters. Each chapter owns a scroller; when one is at
+      its end the leftover scroll is added to the next chapter's target, and a rAF
+      loop eases each chapter's progress toward that target and writes translate of
+      (1 - progress) times 100 percent, so chapters replace each other 1-to-1
+    content: the arriving chapter's period pill and heading enter first, its footage
+      switches on once its progress passes a few percent
+    slots: {scroll: inner-scroller-chapters, section-reveal: inner-scroller-chapters, page-transition: inner-scroller-chapters, background: cursor-origin-skin-flip}
+  - section: case-chapter
+    layout: >-
+      a dense, left-aligned case write-up on the opposite skin: heading block top-left,
+      one or two short paragraphs at a narrow measure, two to three inline video blocks
+      with mono captions sized from the page unit, and the mark lattice now drawn in
+      the accent on the dark ground
+    content: one project per chapter - what it is, who it was for, what was made -
+      with a caption line under each media block and no page furniture invented for it
+    slots: {background: crosshair-mark-field, media: muted-loop-video-block, section-reveal: inner-scroller-chapters, hover: cursor-origin-skin-flip}
+  - section: work-index
+    layout: >-
+      the lower half of the same chapter, and the page's own biography: one filled
+      pill over a row of four to six columns, each column a heading, one tone-down
+      line and a short list of links; below that, two to three pill-labelled lists
+      of one-or-two-word phrases set in the display face
+    content: the periods and places the practice has worked in as the column headings
+      and their ranges as the pills above them, then the claims it makes about itself
+      as short lists
+    slots: {footer: bracketed-label-columns, section-reveal: index-code-rule-strip, nav: pinned-corner-chrome}
+  - section: foot
+    layout: >-
+      the last chapter closes the same way it opens: one short invitation line at
+      display size on the left, its supporting paragraph beneath, and the corner
+      pills carrying the contact codes; the pinned chrome and the mark lattice stay
+      where they were
+    content: one invitation, one supporting paragraph, contact codes; nothing else
+    slots: {footer: bracketed-label-columns, nav: pinned-corner-chrome, media: muted-loop-video-block}
+system: [viewport-scale-frame, tilt-parallax-planes, scroll-visibility-render-gate, image-fallback-label]
+type:
+  display:
+    style: >-
+      a heavy grotesque at its black weight, tight tracking, used for the four corner
+      numerals, the chapter headings and the crawl line; nothing expressive, because the
+      instrument and the colour flip are already the loud parts
+    size: >-
+      corner numerals about half the window height (roughly 20 times the page unit on
+      a 1125-unit frame, cropped by the edge rather than shrunk); chapter headings
+      clamp(2.5rem, 7vw, 6rem); crawl line 144 times the scale factor at desktop, halved on phones
+    free_fonts: ["Archivo (Google Fonts)", "Saira (Google Fonts)", "Anton (Google Fonts) for numerals only", "Bricolage Grotesque (Google Fonts)", "Satoshi (Fontshare)"]
+  body:
+    style: >-
+      a neutral grotesque at 400 for the case text, at a narrow measure, the same
+      family as the labels so the page keeps two voices; the studied faces are a
+      licensed commercial grotesque, so keep a free stand-in and never re-use them
+    size: 15 to 16px running text, 14px floor on phones, measure about 62ch
+    free_fonts: ["Inter (Google Fonts)", "Public Sans (Google Fonts)", "IBM Plex Sans (Google Fonts)", "General Sans (Fontshare)"]
+  details:
+    style: >-
+      monospace furniture everywhere else: uppercase labels lightly tracked, captions
+      under media blocks, margin labels, codes inside the pills, and the one line
+      naming an affordance; the mono is the page's way of saying "this is a control"
+    size: 11 to 14px, 0.04 to 0.1em tracking
+    free_fonts: ["IBM Plex Mono (Google Fonts)", "JetBrains Mono (Google Fonts)", "Space Mono (Google Fonts)", "Inconsolata (Google Fonts)"]
+palette:
+  bg: "#FF0000"
+  ink: "#000000"
+  bg-alt: "#0A0A0A"
+  ink-alt: "#FFFFFF"
+  accent: "#FF0000"
+  accent-alt: "#0A0A0A"
+  muted: "#909090"
+  mark: "the current skin's ink at partial alpha on the field skin, the accent on the dark skin"
+  note: >-
+    exactly two grounds and one accent that never changes; ink and field swap roles
+    between the skins and the accent has to survive both, which is why the blended
+    ink layer carries difference rather than a second colour
+grid: >-
+  One unit token drives everything (a single atomic length, about 48 px on the studied
+  artboard, and one scale factor multiplied into it): pills, strips, captions, gaps,
+  hand lengths and hit areas are whole multiples of it, so density is one control.
+  The stage is inset 0; the corner numerals sit on the artboard corners; the work
+  index is a 4 to 6 column grid sharing the outer inset used by the chrome, and the
+  case text runs in two to three columns of that same grid with the media blocks
+  inset in it. 12 columns at desktop is enough - nothing needs more.
+motion:
+  scroll: inner-scroller-chapters
+  page-transition: inner-scroller-chapters
+  easing: >-
+    one shared ease for reveals, cubic-bezier(0.32, 0.72, 0.16, 1) at about 560 ms;
+    the colour flip on its own curve, cubic-bezier(0.3, 0.85, 0.15, 1) at about 680 ms
+    with a 14 px blur easing out to none; the clock's entrance a 1500 ms sweep after a
+    450 ms delay; chapter progress not eased at all but damped (a lerp of about 0.45
+    per frame toward a target) and, on touch, given inertia (velocity decaying about
+    0.972 per frame, flung by roughly 18 times that velocity on release); the crawl on
+    a 26 s linear cycle; the physics pile on its own gravity and bounce constants
+    rather than on any curve
+knobs:
+  - {name: palette, effect: swap the two grounds and their inks; the accent must be readable on both, or add a second accent and use it on exactly one skin}
+  - {name: flip-affordance, options: [hover-a-link, tap-a-link, on-chapter-change, off], effect: whether the whole page changes skin, and what raises it - the studied page raises it on hovering a work link}
+  - {name: hero-instrument, options: [live-clock, date-only, countdown, fixed-quote, ticker-readout], effect: what the first screen is made of; every option keeps the four-corner readout and the handleable object}
+  - {name: editable-hero, options: [drag-plus-drop, drag-only, hover-only, off], effect: how far the visitor may handle the instrument; off leaves a live but untouchable dial}
+  - {name: idle-return-seconds, options: [10, 20, 40, never], effect: how long before the object rebuilds itself, which decides whether the page can be left looking broken}
+  - {name: chapter-count, options: [2, 3, 4, 6, 8], effect: how many case chapters the stage holds; the document height stays one viewport whatever the answer}
+  - {name: handoff-mode, options: [1-to-1-slide, cross-fade, hard-cut], effect: how one chapter replaces another; 1-to-1 with no snap is the studied move, hard-cut is the reduced-motion setting}
+  - {name: chapter-scope, options: [one-project-per-chapter, one-sector-per-chapter, one-thesis-per-chapter], effect: what a chapter is about, and therefore how much copy and footage it carries}
+  - {name: chrome-shape, options: [corner-numerals-plus-pills, bar, corner-blocks], effect: how the identity fixture is drawn; the numerals are the loudest option and assume the instrument is a clock}
+  - {name: edge-strip, options: [rotated-label, off], effect: whether a narrow strip owns one window edge - a look worth keeping, an award ribbon worth dropping}
+  - {name: ticker-frame, options: [four-edges, one-rail, off], effect: how much running type frames the composition; suppressed in portrait whatever the answer}
+  - {name: density, options: [airy, normal, tight], effect: one multiplier on the page unit; tight is what lets a case chapter hold four columns of work and two paragraphs in one screen}
+  - {name: media-load, options: [chapter-progress, intersection, click-to-play, posters-only], effect: how footage is allowed to start, and how much the page pays for it}
+  - {name: sound, options: [synth-off-until-knob, synth-always, off], effect: whether impacts and ticks are audible, with the drag-to-set knob always visible when on}
+  - {name: section-order, effect: chapters may be reordered and the work index may sit above the case text inside a chapter, but the stage is always one viewport and always pinned}
+  - {name: placeholder-mode, options: [label-visible, silent-block, off], effect: whether the page admits missing images in its own type, which is a look and also a working checklist during production}
+  - {name: page-mode, options: [chapters, ordinary-scroll], effect: the honest fallback - with chapters off the same content is a normal scrolling document, which is what the reduced-motion build should use}
+responsive: >-
+  Unit and scale factor are re-declared per breakpoint rather than the sizes: portrait
+  and windows under about 900 px tall cap the unit at 1 px equivalent and drop the
+  ticker frame entirely (the studied rule is that the frame only exists when the
+  window is wider than it is tall). Corner numerals drop from four corners to two on
+  a phone so the dial keeps its size; the work index goes from four to six columns to
+  two, then to a stacked list with its pill on the same line as its first link; the
+  case text keeps one measure and the media blocks go full-width of the text column.
+  Hit areas widen to 44 px minimum on every handle and pill, the drag affordance line
+  stays because a phone has no cursor to hint with, and the gyroscope tilt replaces
+  pointer tilt with its own neutral calibration. Chapters may scroll inside one
+  chapter where a phone screen cannot hold the content, and footage drops to its
+  lower-resolution cut and its poster under a weak device.
+notes: >-
+  Two slots are deliberately left empty rather than filled with a library default. There
+  is no cursor feature: the studied page keeps the native pointer (the probe's bodyCursor
+  is auto and it has no cursor elements), and the pointer's feedback is the colour flip,
+  the grabbable handles and the drawn selection box - a hidden custom cursor would eat
+  the one gesture the composition depends on. There is no gallery grid either: a chapter's
+  images and footage sit inline in its text columns through the media slot, which is
+  what keeps a case study reading as a case study; a design that wants a project grid
+  should fill gallery with its own choice rather than assume this template has one.
+  What is seen and what is reported: the two skins, the mark lattice, the corner
+  numerals (11 / 05 / DEC 02 in the probe frames, a later live visit read 16:07 DEC 02),
+  the edge pills and rotated edge label, the crawl strip and the dense case chapters are
+  all read in the probe screenshots; the document height of 900 px with two different
+  chapters at two scroll depths is what fixes the chapter machinery to a pinned stage
+  rather than a tall document. The drag, the pile and the automatic rebuild are read in
+  the site entry's own account of the page's inline code and were never animated in the
+  probe (a headless pointer never grabbed a handle), so their constants here are the
+  entry's numbers, described rather than observed. The site's award ribbon owns its
+  left edge and is deliberately not part of this template: only its mechanics - a strip
+  pinned to an edge, its short label rotated - are reusable, which is why they sit behind
+  an off-by-default knob. One probe frame of a later chapter reads its accent as mint
+  green with yellow and blue card art; whether a chapter can carry its own accent is
+  unverified, so the template keeps one accent and treats that as a palette knob
+  (guess, flagged as such). The studied fonts are a licensed commercial grotesque and
+  a free-licence display face, neither of which is used here; the fonts above are free
+  stand-ins. No custom cursor: the studied page keeps the native pointer, which is
+  what makes the colour flip and the grab affordances legible as the only pointer
+  feedback.
+status: described

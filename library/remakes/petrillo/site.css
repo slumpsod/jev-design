@@ -1,0 +1,130 @@
+/* library/remakes/petrillo/site.css
+   Two grounds, one accent, one unit token. Colours and ink roles come from the skin the cursor-origin-skin-flip
+   feature writes (--skin-ground / --skin-ink / --skin-mute); sizes come from the page unit the viewport-scale-frame
+   feature writes (--u). The clock carries its own unit (22 px) because its numerals are set at artboard size. */
+:root {
+  --u: 1px;                      /* written by viewport-scale-frame */
+  --s: 1;                        /* the density multiplier: one knob on every pill, strip, gap and caption */
+  --accent: #ff0000;
+  --mute: #909090;
+  --clock-u: 22px;
+  --font-display: "Clash Display", "Archivo", system-ui, sans-serif;
+  --font-body: "General Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+  --skin-ground: #ff0000; --skin-ink: #000000; --skin-mute: rgba(0,0,0,.62); --skin-ink-soft: rgba(0,0,0,.22);
+  font-family: var(--font-body);
+}
+html, body { height: 100%; }
+body { background: var(--skin-ground); color: var(--ink, var(--skin-ink)); overflow: hidden; }
+
+
+/* ---------- the clock screen ---------- */
+#stage { position: fixed; inset: 0; pointer-events: none; }
+.hero { position: absolute; inset: 0; }
+.hero-dial, .hero-numerals { position: absolute; inset: 0; }
+.eyebrow {
+  position: absolute; left: 50%; top: calc(18 * var(--u)); transform: translateX(-50%);
+  margin: 0; font: 700 calc(11* var(--s) * 1px) var(--font-mono); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--skin-ink);
+}
+.affordance {
+  position: absolute; left: 50%; bottom: calc(52 * var(--u)); transform: translateX(-50%); margin: 0;
+  font-size: 11px; letter-spacing: .04em; color: var(--skin-mute); text-align: center; width: min(80vw, 46ch);
+}
+.hero-edge {                      /* the narrow strip pinned to one edge, its label rotated */
+  position: absolute; left: 0; top: 46%; width: calc(44* var(--s) * 1px); padding: calc(8* var(--s) * 1px) 0;
+  background: var(--skin-ink); color: var(--skin-ground); display: grid; justify-items: center; gap: 6px;
+}
+.edge-mark { font: 800 17px var(--font-display); padding: 2px 0 0; }
+.edge-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9.5px; letter-spacing: .18em;
+  text-transform: uppercase; padding: 4px 0 8px; }
+.live-clock-dial-dial { --clock-face: #0a0a0a; }
+.live-clock-dial-hand, .live-clock-dial-marks, .live-clock-dial-tip { --clock-ink: var(--accent); }
+.live-clock-dial-corner { font-family: var(--font-display); font-weight: 900; }
+.hero-numerals .live-clock-dial-corner { position: fixed; }
+
+/* ---------- the frame furniture ---------- */
+.synth-oscillator-sfx-knob { position: fixed; right: calc(20* var(--s) * 1px); bottom: calc(34* var(--s) * 1px); z-index: 70; }
+.tilt-parallax-planes-plane { }
+
+/* ---------- the chapters: one viewport, no document scroll ---------- */
+.chapter { position: static; }                     /* the chapter feature re-parents the panels into its box */
+.inner-scroller-chapters-stage { position: relative; }  /* the panel the handoff moves: the body sits in it */
+.chapter-body {
+  position: absolute; inset: calc(52 * var(--u)) calc(24 * var(--u)) calc(72 * var(--u));
+  display: grid; align-content: start; gap: calc(5 * var(--u));
+  max-width: 1420px; overflow: hidden;
+}
+.chapter-title { grid-area: auto; margin: 0; font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(1.8rem, 4.4vw, 4rem); line-height: 1.02; letter-spacing: -.03em; color: var(--skin-ink); }
+.clip-mark { display: inline-block; margin-right: -0.16em; opacity: .92; }
+.pill {
+  margin: 0; justify-self: start; padding: calc(4* var(--s) * 1px) calc(10* var(--s) * 1px);
+  border-radius: calc(4* var(--s) * 1px); background: var(--accent); color: #fff;
+  font: 600 calc(10* var(--s) * 1px) var(--font-mono); letter-spacing: .1em; text-transform: uppercase;
+}
+.lede { margin: 0; max-width: 46ch; font-size: 13px; line-height: 1.5; color: var(--mute); }
+.clips { display: flex; gap: calc(9 * var(--u)); align-items: start; flex-wrap: wrap; }
+.clip { position: relative; flex: 0 1 360px; min-width: 0; background: var(--skin-ink-soft); overflow: hidden;
+  min-height: 110px; }
+.clip canvas, .clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.clip .caption { position: absolute; left: 0; bottom: -1.6em; }
+.index-row { margin-top: calc(2 * var(--u)); }
+.work-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(10 * var(--u)); }
+.work-col { display: grid; gap: 3px; }
+.work-col h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 19px; color: var(--skin-ink); }
+.work-sub { margin: 0; font-size: 13px; color: var(--skin-ink); opacity: .8; }
+.work-note { margin: .35em 0 0; font-size: 11px; color: var(--mute); }
+.work-link { font-size: 12px; color: var(--mute); text-decoration: none; padding: 4px 0; }
+.work-link:hover { color: var(--skin-ink); }
+.claim-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(14 * var(--u)); margin-top: calc(4 * var(--u)); }
+.claim h3 { margin: 0 0 .3em; font: 600 calc(10* var(--s) * 1px) var(--font-mono); letter-spacing: .1em; text-transform:
+  uppercase; color: var(--skin-ink); }
+.claim ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.claim li { font-size: 12px; color: var(--skin-ink); }
+.claim-cols { gap: calc(10 * var(--u)); }
+.invitation { margin: calc(3 * var(--u)) 0 0; font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(1.5rem, 4vw, 3.2rem); color: var(--skin-ink); letter-spacing: -.02em; }
+.foot-index { margin-top: calc(2 * var(--u)); }
+
+/* the ink that must read on both grounds */
+#marks { }
+@media (max-width: 760px) {
+  :root { --s: .9; }
+  .work-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .claim-cols { grid-template-columns: 1fr; }
+  .clips { flex-direction: column; }
+}
+/* ordinary-scroll mode (the template's honest fallback, which the reduced-motion build uses):
+   the same chapters become one long scrolling document under the pinned chrome. */
+body[data-page-mode="scroll"] { overflow-y: auto; height: auto; }
+body[data-page-mode="scroll"] #stage { position: relative; height: 100svh; }
+body[data-page-mode="scroll"] .chapter { position: relative; min-height: 100svh; }
+body[data-page-mode="scroll"] .chapter-body { position: relative; inset: auto;
+  padding: calc(24 * var(--u)) calc(24 * var(--u)) calc(40 * var(--u)); }
+body[data-page-mode="scroll"] .clips { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .chapter-title { transition: none; } }
+
+/* the crawl is display type, not body type: the studied rail runs its discipline words huge in the accent */
+.scroll-direction-marquee { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em;
+  --chrome-inset: 2px; }   /* the rail hugs the window edge, clear of the case text */
+
+/* No hit plate over the window: the chapters are re-parented into the scroller box by the chapter feature,
+   so the z-order is stated per layer and the wrapper stays out of the hit test entirely. */
+.page { display: contents; }
+.crosshair-mark-field { z-index: 28; }                /* the lattice is drawn over the whole frame, as the studied page does */
+.inner-scroller-chapters-box { z-index: 22; }         /* the arriving chapters */
+#stage { z-index: 26; }   /* the pinned hero frame; the chapter feature wipes and hides the hero itself */
+.hero { background: var(--skin-ground);   /* the hero screen is an opaque plate: chapter one waits under it
+         until the handoff wipes the hero away with its clip-path */
+  transition: background-color .5s cubic-bezier(.3,.85,.15,1); }
+/* the work thumbnails are wide and short: a case chapter holds three across, and the ticker keeps its
+   own band at the window edge */
+.work-col img { display: block; width: 100%; aspect-ratio: 20 / 5; object-fit: cover; margin: 0 0 .4em; }
+.chapter-body { padding-bottom: 0; }
+
+/* the offline note: one line of the page's mono register in the corner, only ever shown from a file:// open.
+   It is honest furniture, not a placeholder: it names where the composition lives. */
+.offline-note { position: fixed; left: calc(24 * var(--s) * 1px); bottom: calc(20 * var(--s) * 1px); z-index: 40;
+  max-width: 46ch; margin: 0; font-family: var(--font-label); font-size: calc(10 * var(--s) * 1px);
+  line-height: 1.4; letter-spacing: .04em; color: var(--skin-ink); opacity: .78; }

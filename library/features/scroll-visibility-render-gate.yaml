@@ -122,6 +122,13 @@ fallbacks:
   reduced_motion: keep the gate (it is a cost feature, not an animation feature), but drop the sticky hero's held frames and let scenes show their poster stills
   touch: unchanged, since the gate follows the scrollbar; reduce pad-viewport and frame-throttle on phones, where one full-screen scene at a time is usually all that fits
   no_webgl: the gate survives as an IntersectionObserver that turns features on and off; without a renderer it simply saves DOM work instead of GPU work
-seen_in: [landonorris, newmix, heatbureau]
+seen_in: [landonorris, newmix, heatbureau, petrillo]
 related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub, pointer-fluid-wake-reveal, scroll-scrub-model-morph, inner-scroller-chapters, drag-mix-point-cloud, blob-reveal, sticky-stage-slide-over]
 status: demo
+notes: >-
+  On petrillo the gate owns no canvas at all: the thing it parks is media. The site loads
+  fourteen muted looping clips and a page can only keep the current chapter's footage running,
+  so the gate runs in its observer-only mode over video elements (and any per-frame loop
+  belonging to a chapter the visitor has passed), while the chapter's own progress number
+  decides when a clip starts. That is the same state machine, aimed at decode cost instead of
+  draw cost.

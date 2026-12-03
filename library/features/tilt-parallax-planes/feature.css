@@ -1,0 +1,5 @@
+/* library/features/tilt-parallax-planes/feature.css
+   Only the oversize matters here: a plane is scaled up so a shift never reveals a bare edge. */
+.tilt-parallax-planes-plane { transform: translate3d(0,0,0); }
+.tilt-parallax-planes-plane::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .tilt-parallax-planes-plane { transform: none !important; } }
