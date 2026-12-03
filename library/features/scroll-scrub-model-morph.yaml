@@ -37,7 +37,7 @@ knobs:
   - name: reveal-edge
     type: enum
     options: [planar-cut, curved-cut, radial-wipe, mask-texture]
-    default: mask-texture
+    default: planar-cut
     effect: the shape of the inked-in edge; mask-texture lets an authored texture decide the pattern
   - name: mask-image
     type: image-list
@@ -83,7 +83,7 @@ knobs:
     type: enum
     options: [one-glb-named-parts, separate-glbs, sprite-frames]
     default: one-glb-named-parts
-    effect: one compressed file holding the whole set is what makes the morph cheap
+    effect: "one compressed file holding the whole set is what makes the morph cheap. one-glb-named-parts: part-names [a, b] inside model-file; separate-glbs: model-file is two hrefs (an array or 'a|b'), each fitted on its own, and the cut turns b into a. sprite-frames is not built yet (it behaves like a single model)"
   - name: clone-own-uniforms
     type: bool
     default: true
@@ -107,13 +107,28 @@ knobs:
   - name: environment
     type: enum
     options: [studio-hdri, matcap, flat-light]
-    default: flat-light
-    effect: how the object is lit - a generated equirect softbox via PMREM, a generated matcap, or hemisphere plus key
+    default: studio-hdri
+    effect: studio-hdri lights the object with the kit's CC0 studio HDRI (a painted softbox until it loads) plus a key, rim and fill rig; matcap is a generated matcap; flat-light is hemisphere plus key
   - name: poster-frame
     type: enum
     options: [none, still-image, flat-silhouette]
     default: none
     effect: what the block shows when the scene is gated off
+  - name: exposure
+    type: number
+    default: 1.25
+    range: [0.5, 2.5]
+    effect: filmic tone-mapping exposure
+  - name: env-intensity
+    type: number
+    default: 1.6
+    range: [0, 4]
+    effect: how strongly the HDRI lights the object
+  - name: key-light
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: the key / rim / fill rig over the HDRI; 0 leaves the HDRI alone (dark painted metal goes near black)
 cost: heavy
 needs:
   - {lib: three.js, licence: MIT, use: install}
@@ -123,4 +138,4 @@ fallbacks:
   no_webgl: pre-render an image sequence of the reveal at 10 to 20 steps and key it to scroll progress, which keeps the effect exactly; with no sequence, one still of the finished object
 seen_in: [landonorris]
 related: [scroll-visibility-render-gate, pointer-fluid-wake-reveal, clip-path-wipe-reveal, topographic-contour-field]
-status: described
+status: demo

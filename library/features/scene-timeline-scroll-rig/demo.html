@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>scene-timeline-scroll-rig: Grand Tour, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../geometry-readout-callouts/feature.css">
+<link rel="stylesheet" href="../msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../muted-ambient-scroll-audio/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #f3b43c; color: #2a1606; } main > .scroll-rig { z-index: 0; } h1 { z-index: 1; left: 50%; top: 50%; translate: -50% -50%; font: 800 clamp(60px, 13vw, 260px)/.74 var(--font-display); letter-spacing: -.06em; } h1 { pointer-events: none; top: 13%; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><h1>Grand Tour</h1><p class="top"><span>Grand Tour, a museum of three things</span><span>Scroll, drag or press the arrows</span></p></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const stations = [
+  { name: "All of it", pos: [0, 2.4, 12], look: [0, 0.6, 0], fov: 38, via: [-7, 3, 7] },
+  { name: "The cat", pos: [-4.9, 0.6, 3.6], look: [-3, 0.5, 0], fov: 34, background: "#ff6f59", via: [-2, 2.6, 6] },
+  { name: "The bust", pos: [1.2, 1.2, 3.4], look: [0, 1, 0], fov: 34, background: "#8fd3ff", via: [1, -0.1, 6] },
+  { name: "The duck", pos: [2.2, 0.1, 2.6], look: [3, 0.35, 0], fov: 46, background: "#ffe23f", via: [8, 6, 6] },
+  { name: "Gift shop", pos: [0.01, 15, 1.4], look: [0, 0, 0], fov: 34, background: "#f3b43c" }];
+const K = knobs("Scene timeline scroll rig", {
+  "length": { value: 1400, min: 200, max: 5000, step: 50, unit: "px" }, "ease": { value: 4.5, min: 0.5, max: 20, step: 0.5 }, "hold": { value: 0.3, min: 0, max: 0.9, step: 0.05 }, "snap": { value: 0.6, min: 0, max: 3, step: 0.1 }, "snap-after": { value: 0.35, min: 0, max: 3, step: 0.05, unit: "s" }, "look-x": { value: 0.25, min: 0, max: 1, step: 0.02 }, "look-y": { value: 0.12, min: 0, max: 1, step: 0.02 }, "look-ease": { value: 3, min: 0.5, max: 12, step: 0.5 }, "breathe": { value: 0.03, min: 0, max: 0.3, step: 0.01 }, "roll": { value: 6, min: -40, max: 40, step: 1, unit: "deg" }, "portrait-pull": { value: 2.9, min: 1, max: 4, step: 0.1 }, "fog": { value: 0, min: 0, max: 0.2, step: 0.005 }, "exposure": { value: 1, min: 0.2, max: 3, step: 0.05 }, "environment": { value: "studio", options: ["studio", "studioWarm", "sky", "night", "sunset", "none"] }, "env-intensity": { value: 0.9, min: 0, max: 3, step: 0.05 }, "shadows": { value: true }, "pixel-ratio-cap": { value: 1.75, min: 0.5, max: 2, step: 0.05 }, "adapt": { value: true }
+}, v => api.update(v));
+const api = await mount(main, { ...K.values, stations, background: "#f3b43c" }), T = api.T, { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js"), load = new GLTFLoader();
+main.setAttribute("aria-label", "Three statues on plinths; scrolling moves the camera between them");
+const sun = new T.DirectionalLight(0xffffff, 2.2); sun.position.set(4, 9, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -0.0005; api.scene.add(sun, new T.HemisphereLight(0xffffff, 0xb08040, 0.8));
+const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: 0.28 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1; floor.receiveShadow = true; api.scene.add(floor);
+for (const [m, x, h, c] of [["cat", -3, 1.7, "#2b2bd6"], ["bust", 0, 2.2, "#e5352b"], ["duck", 3, 1.3, "#0f7a4c"]]) load.load(asset(MODELS[m]), o => { const s = o.scene, b = new T.Box3().setFromObject(s), z = h / b.getSize(new T.Vector3()).y, w = new T.Group(), q = b.getCenter(new T.Vector3()); s.position.set(-q.x, -b.min.y, -q.z); w.add(s); w.scale.setScalar(z); w.position.set(x, -0.1, 0); if (m === "cat") w.rotation.y = 0.4; w.traverse(e => { if (e.isMesh) { e.castShadow = e.receiveShadow = true; } }); const plinth = new T.Mesh(new T.CylinderGeometry(0.85, 0.95, 0.9, 64), new T.MeshStandardMaterial({ color: c, roughness: 0.35 })); plinth.position.set(x, -0.55, 0); plinth.castShadow = plinth.receiveShadow = true; api.scene.add(w, plinth); api.onFrame((dt, t) => { if (m === "duck") w.rotation.y = -0.6 + Math.sin(t * 0.8) * 0.25; }); });
+const h1 = document.querySelector("h1"); main.addEventListener("rig:station", e => { const n = e.detail.name; h1.style.opacity = 0; setTimeout(() => { h1.textContent = e.detail.index ? n : "Grand Tour"; h1.style.opacity = 1; }, 220); }); h1.style.transition = "opacity .2s";
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

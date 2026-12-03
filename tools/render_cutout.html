@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Renders one CC0 photoscanned model to a transparent cut-out, driven by tools/render_cutouts.py. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+
+// render({ model, size, yaw, pitch, roll, hdri, exposure, fov }) -> PNG data URL with alpha, tightly framed
+window.render = async (o) => {
+  const size = o.size || 1024;
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(size, size);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = o.exposure ?? 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const hdr = await new HDRLoader().loadAsync(o.hdri);
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromEquirectangular(hdr).texture;
+  scene.environmentRotation = new THREE.Euler(0, (o.envYaw ?? 0.6), 0);
+  const key = new THREE.DirectionalLight(0xffffff, o.key ?? 1.2);
+  key.position.set(-2, 3, 2.5); scene.add(key);
+  const gltf = await new GLTFLoader().loadAsync(o.model);
+  const obj = gltf.scene;
+  obj.traverse(m => {
+    if (!m.isMesh || !m.material) return;
+    m.material.side = THREE.FrontSide;
+    // transmission needs a scene behind the glass to refract, and a cut-out has none (it renders black):
+    // stand in a clear, faintly reflective sheet instead
+    // so does glass whose colour map is a JPEG (Poly Haven's 1k exports): its alpha is gone and it paints opaque
+    if (m.material.transmission > 0 || (m.material.transparent && /glass|lens/i.test(m.material.name || ""))) {
+      m.material.map = null; m.material.color.set(0xffffff);
+      m.material.transmission = 0; m.material.transparent = true; m.material.opacity = 0.18;
+      m.material.roughness = 0.04; m.material.metalness = 0; m.material.depthWrite = false;
+    }
+  });
+  const pivot = new THREE.Group(); pivot.add(obj); scene.add(pivot);
+  const bb = new THREE.Box3().setFromObject(obj), c = bb.getCenter(new THREE.Vector3());
+  obj.position.sub(c);
+  pivot.rotation.set((o.tilt || 0) * Math.PI / 180, (o.yaw || 0) * Math.PI / 180, (o.roll || 0) * Math.PI / 180, "YXZ");
+  pivot.updateMatrixWorld(true);
+  const sphere = new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
+  const fov = o.fov || 24;
+  const cam = new THREE.PerspectiveCamera(fov, 1, 0.001, 1000);
+  const dist = sphere.radius / Math.sin((fov * Math.PI / 180) / 2) * 1.02;
+  const p = (o.pitch ?? 22) * Math.PI / 180;
+  cam.position.set(0, Math.sin(p) * dist, Math.cos(p) * dist).add(sphere.center);
+  cam.lookAt(sphere.center);
+  renderer.render(scene, cam);
+  // crop to the alpha bounds with a small margin, so cut-outs are tightly framed
+  const src = renderer.domElement, tmp = document.createElement("canvas");
+  tmp.width = tmp.height = size;
+  const g = tmp.getContext("2d"); g.drawImage(src, 0, 0);
+  const px = g.getImageData(0, 0, size, size).data;
+  let x0 = size, y0 = size, x1 = 0, y1 = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (px[(y * size + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  const m = Math.round(size * 0.02);
+  x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(size - 1, x1 + m); y1 = Math.min(size - 1, y1 + m);
+  const out = document.createElement("canvas");
+  out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext("2d").drawImage(tmp, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  const url = out.toDataURL("image/png");
+  renderer.dispose(); renderer.domElement.remove();
+  return { url, w: out.width, h: out.height };
+};
+window.__ready = true;
+</script>
+</body>
+</html>

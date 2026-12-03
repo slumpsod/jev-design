@@ -32,18 +32,18 @@ how: |
 knobs:
   - name: shape
     type: enum
-    options: [ellipse-from-top, ellipse-from-bottom, iris, diagonal-band, authored-silhouette, rectangle-grow, hero-inset-wipe]
-    default: ellipse-from-top
-    effect: the study case is an ellipse pinned to the top edge; the silhouette is the brand-shaped variant, and hero-inset-wipe is the chapter-handoff variant
+    options: ["ellipse-from-top", "ellipse-from-bottom", "iris", "diagonal-wedge", "rectangle-grow", "hero-inset-wipe", "silhouette"]
+    default: "ellipse-from-top"
+    effect: "the mask: an ellipse pinned to one edge, a centred iris or rectangle, a slanted band, one travelling inset edge, or an authored silhouette that opens, holds and swells past the frame"
   - name: silhouette-path
     type: string
-    default: an author clip-path polygon or ellipse for the shaped variant, with the same point count in its empty and full states
-    effect: the mask can be any outline - a visor, a helmet, a monogram - and it must interpolate cleanly
+    default: ""
+    effect: "silhouette: polygon points as x% y% pairs, scaled about their own centre; or a whole clip-path with __P__ where the percentage goes"
   - name: progress-source
     type: enum
-    options: [scroll-block, hover-timeline, load-stagger, in-view-once, chapter-tween]
-    default: scroll-block
-    effect: what drives the wipe, and therefore whether it is scrubbable
+    options: ["scroll-block", "in-view-once", "load-stagger", "hover-timeline"]
+    default: "scroll-block"
+    effect: "what opens the mask"
   - name: travel-start
     type: number
     default: 0
@@ -98,19 +98,27 @@ knobs:
     type: bool
     default: true
     effect: captions and rules stay outside the clip so they never appear half-drawn
-  - name: mask-target
+  - name: inset-edge
     type: enum
-    options: [image, card-picture, sticky-hero-layer]
-    default: image
-    effect: what carries the mask; a sticky hero layer makes the wipe a chapter handoff rather than an image reveal
-  - name: inset-edges
-    type: string
-    default: inset(0 0% 0 0%) with one edge travelling and the other three flush to the viewport
-    effect: which edges of the hero layer the inset holds, so a handoff can open from the bottom, the right or a centre band
-  - name: hold-while-wiping
-    type: bool
-    default: true
-    effect: keep the wiped layer painted and pinned during the move, so the uncover reads as depth instead of as a cut
+    options: ["right", "left", "bottom", "top"]
+    default: "right"
+    effect: "hero-inset-wipe: which edge travels"
+  - name: scrub-smoothing
+    type: number
+    default: 0.6
+    range: [0, 2]
+    unit: seconds
+    effect: "how long the scrubbed wipe takes to catch the scrollbar; 0 is locked to it"
+  - name: edge-colour
+    type: color
+    default: "#ffffff"
+    effect: "the travelling edge line's colour"
+  - name: edge-width
+    type: number
+    default: 2
+    range: [1, 8]
+    unit: px
+    effect: "the travelling edge line's weight"
 cost: light
 needs: []
 fallbacks:
@@ -119,4 +127,4 @@ fallbacks:
   no_webgl: unaffected - clip-path is CSS and works in every current browser, including on SVG and canvas elements
 seen_in: [landonorris, newmix]
 related: [notched-corner-card-grid, inertia-drag-archive-grid, section-palette-scrub, one-shot-glitch-pass, inner-scroller-chapters, photo-column-lateral-parallax]
-status: described
+status: demo

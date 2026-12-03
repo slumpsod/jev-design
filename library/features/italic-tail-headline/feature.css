@@ -1,19 +1,13 @@
-.italic-tail-headline {
-  display: flex; flex-direction: column; align-items: var(--headline-align, center);
-  font-size: var(--headline-size, clamp(1.9rem, 5vw, 3.4rem));
-  line-height: var(--headline-lh, 1.1);
-  letter-spacing: var(--headline-tracking, -0.015em);
-  color: var(--ink, #fff);
-  margin-inline-end: var(--headline-overhang, 0px);
-  font-variant-numeric: lining-nums;
-  text-indent: 0;
-}
-.italic-tail-headline-line { display: block; }
-.italic-tail-headline-hero { font-size: var(--headline-size, clamp(2.4rem, 8vw, 6rem)); }
-.italic-tail-headline-tail { font-style: italic; font-weight: inherit; }
-.italic-tail-headline-narrow { display: none; }
-@media (max-width: 899px) {
-  /* the studied page re-authors its headline per device: swap in the narrow line set */
-  .italic-tail-headline:has(.italic-tail-headline-narrow) .italic-tail-headline-line { display: none; }
-  .italic-tail-headline-narrow { display: block; text-align: center; }
-}
+/* library/features/italic-tail-headline/feature.css - one block of display lines; the tail is the only thing allowed to
+   lean, hang or change voice. The mask is open wide at the foot and the side so descenders and swashes are never cut. */
+.italic-tail-headline { font-size: var(--ith-size); line-height: var(--ith-lh, 1.1); letter-spacing: var(--ith-track, -.015em); text-align: var(--ith-align, center); color: var(--ith-colour, inherit); font-variant-numeric: lining-nums; }
+.ith-line { display: block; padding: .08em .12em .24em; margin: -.08em -.12em -.24em; }
+.ith-line.ith-mask { overflow: clip; overflow-clip-margin: .02em; }
+.ith-inner { display: block; }
+.ith-inner > * { display: inline-block; }
+.ith-tail { margin-inline-start: .07em; font-family: var(--ith-tail-face, inherit); font-style: italic; font-size: var(--ith-tail-scale, 1em); letter-spacing: var(--ith-tail-track, 0); color: var(--ith-tail-colour, inherit); translate: 0 var(--ith-tail-shift, 0); transform-origin: 0 100%; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.italic-tail-headline[data-swash="1"] .ith-tail { font-feature-settings: "swsh" 1, "dlig" 1, "ss01" 1; }
+.italic-tail-headline[data-align="right"] .ith-line:last-child { margin-right: calc(-1 * var(--ith-hang, 0px) - .12em); }
+.italic-tail-headline[data-align="left"] .ith-line:last-child .ith-tail:last-child { margin-right: calc(-1 * var(--ith-hang, 0px)); }
+.italic-tail-headline[data-align="left"] .ith-line:last-child { margin-left: calc(-1 * var(--ith-hang, 0px) - .12em); }
+@media (hover: hover) { .italic-tail-headline:hover .ith-tail { transform: skewX(var(--ith-lean, 0deg)); } }

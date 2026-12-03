@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dom-hover-uniform-bridge: Lido, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../topographic-contour-field/feature.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); --hover-ink: #2c1a12; }
+html, body { background: #f6ead4; }
+body { color: #2c1a12; font: 500 clamp(15px, 1.1vw, 18px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+.ink { color: #2c1a12; transition: color .45s; } html[data-hover-pour="on"] .ink { color: var(--hover-ink); }
+main { position: relative; z-index: 1; min-height: 100svh; padding: var(--in); display: grid; grid-template-rows: auto 1fr auto; gap: 3vh; }
+.bar, .foot { display: flex; justify-content: space-between; gap: 24px; }
+.bar b { font: 400 clamp(22px, 2vw, 32px)/1 var(--font-display); }
+.case { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4vw; }
+ul { list-style: none; margin: 0; padding: 0; }
+li a { display: inline-block; font: 400 min(12.1svh, 9vw)/.9 var(--font-display); letter-spacing: -.03em; color: inherit; text-decoration: none; padding: 0 .05em; }
+.note { width: 17em; min-height: 5.6em; margin: 0; }
+.note b { display: block; font: 400 clamp(26px, 2.4vw, 42px)/1 var(--font-display); margin-bottom: .35em; }
+@media (max-width: 700px) { .case { grid-template-columns: 1fr; align-items: start; align-content: space-between; } li a { font-size: 13.4vw; } .bar span { display: none; } }
+</style>
+</head>
+<body>
+<main class="ink" id="top">
+  <div class="bar"><b>Lido</b><span>Gelato, made behind that door</span><span>Open until it runs out</span></div>
+  <div class="case"><ul></ul><p class="note" aria-live="polite"><b>Today</b><span>Seven tubs. Put a finger on one.</span></p></div>
+  <div class="foot"><span>Cone or cup, 3.20</span><span>Second scoop, 1.40</span></div>
+</main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount as field } from "../topographic-contour-field/feature.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const D = [["Pistachio", "#b9c46a", "Bronte nuts, stone ground on Monday. Never bright green."], ["Blood orange", "#f2602f", "A sorbet. The whole fruit, rind and all."], ["Fior di latte", "#fffdf6", "Milk, sugar, patience. Nothing to hide behind."], ["Sour cherry", "#b3173c", "Stirred in by hand so the ribbons stay ribbons."], ["Burnt fig", "#4b2140", "Roasted until the edges go black, then one minute more."], ["Lemon leaf", "#ffd84a", "Leaves from the tree outside. It is a small tree."], ["Bitter cocoa", "#321a10", "Made with water, so it tastes of cocoa and not of milk."]];
+const ul = document.querySelector("ul"), note = document.querySelector(".note");
+D.forEach(([n, c, t]) => { const li = document.createElement("li"), a = document.createElement("a"); a.href = "#top"; a.textContent = n; a.dataset.hoverUniform = c; a.dataset.t = t; li.append(a); ul.append(li); });
+await field(document.body, { "ground-colour": "#f6ead4", "line-colour": "#e3d1b0", "outline-colour": "#f1e1c2", "contour-frequency": .85, density: "sparse", smoothness: .9, "blob-threshold": .52, "contrast-guard": false, "pointer-lift": .5, "line-weight-px": 1.4, parallax: .12 });
+const K = knobs("DOM hover uniform bridge", {
+  "fill-threshold": { value: -0.1, min: -1, max: 1, step: 0.05 }, "threshold-rise": { value: 1.1, min: 0, max: 2, step: 0.05 },
+  "amount-in-time": { value: 1.1, min: 0.1, max: 2, step: 0.05, unit: "s" }, "amount-out-time": { value: 0.9, min: 0.1, max: 2, step: 0.05, unit: "s" }, "colour-lerp-time": { value: 0.35, min: 0, max: 1, step: 0.05, unit: "s" },
+  "easing": { value: "power2.out", options: ["power4.inOut", "power2.out", "expo.out", "linear"] }, "fill-mode": { value: "contour-areas", options: ["contour-areas", "whole-field", "soft-circle-under-cursor"] }, "mask-channel": { value: 0, min: 0, max: 1, step: 1 },
+  "edge-softness": { value: 0.004, min: 0, max: 0.3, step: 0.002 }, "circle-radius": { value: 0.5, min: 0.1, max: 1.5, step: 0.05 }, "ripple-origin": { value: "pointer", options: ["pointer", "element-centre", "page-centre"] }, "blend": { value: "normal", options: ["normal", "overlay", "hard-light"] },
+  "local-element-feedback": { value: "alpha-step", options: ["border-step", "underline", "alpha-step", "none"] }, "ink-flip": { value: true }, "on-focus-visible": { value: true }, "hold-ms": { value: 80, min: 0, max: 600, step: 10, unit: "ms" }, "tap-duration": { value: 1.2, min: 0.2, max: 2, step: 0.1, unit: "s" },
+}, v => bridge.update(v));
+const bridge = await mount(document.body, { ...K.values });
+document.addEventListener("hoverbridge:amount", e => { const el = e.detail.element, b = el ? el.textContent : "Today", t = el ? el.dataset.t : "Seven tubs. Put a finger on one."; if (note.firstChild.textContent !== b) { note.firstChild.textContent = b; note.lastChild.textContent = t; } });
+window.demo = bridge;
+ready();
+</script>
+</body>
+</html>

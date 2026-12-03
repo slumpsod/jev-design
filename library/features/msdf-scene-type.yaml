@@ -9,157 +9,128 @@ what: >-
   focus blur instead of sitting on top in html. It stays crisp at any pixel ratio and
   can be pinned to geometry, which is exactly why the DOM holds nothing readable.
 how: |
-  Load the real face by @font-face anyway - one or two weights, and they are needed for
-  measuring, not for showing: the glyph boxes and the line metrics come from the browser's
-  own text engine. Bake the font once into a distance-field atlas: rasterize the needed
-  glyph range in a Web Worker (never on the main thread - the studied page shipped a
-  dedicated msdf worker) into a single texture, stored compressed as the container
-  format the scene's texture loader already speaks (the studied build carried the atlas as
-  a .ktx2 file and loaded it with the same KTX2 path as its other art). At runtime, lay
-  the string out with the measured metrics, then emit one quad per glyph sampling that
-  atlas with a signed-distance threshold; draw the text group last (fixed high render
-  order) and with frustum culling off, so a label parented to a moving exhibit is
-  never cut by a bounding-sphere test that no longer describes it. Keep the sampling
-  threshold slightly generous and let the text scale with the scene: a distance-field
-  edge stays sharp when the object dollies toward the camera, which is the whole
-  payoff over drawing text in an overlay and faking the parallax.
-  Type arrives over time rather than at once: fade each block in with its own weight
-  (the studied rig kept an intro weight per block), so the first second of the page
-  shows subject without labels and the instrument panel assembles afterward. Plan for
-  this in the copy's contrast - labels enter slightly dim and settle to full ink -
-  and note the side effect: an early screenshot of such a page looks emptier than the
-  finished page, which is a capture artefact and not a bug to fix.
-  The cost of this approach is real and must be answered, not admired: a page whose text
-  lives in a canvas has no headings, no selectable copy, no link targets and no focus
-  ring, and screen readers get an empty document. So keep a mirrored html layer that
-  mirrors the scene copy exactly - the same words in the same reading order as real
-  h1/h2/p/a elements, visually hidden (clip, 1 px, not display:none) but focusable
-  wherever the scene offers a link, with the visible scene label carrying
-  `aria-hidden` and the mirrored element carrying the accessible name. Give every
-  scene link a real href (the studied site's exhibits were addressable by hash, which
-  makes the mirror honest rather than decorative) and keep a visible focus state on
-  the mirrored element even though it is invisible at rest. Also set a document title
-  and a plain-text `<noscript>` summary, and make the whole scene container
-  `role: img` with a text description, so the page degrades to a described picture
-  rather than to silence. If the device cannot run the scene at all, the honest
-  fallback is to promote the mirror: draw the same blocks as real html text in the
-  same small uppercase monospace register over a still render, and keep the layout
-  rather than the illusion.
+  Any loaded web font becomes a distance field in the browser: each glyph needed is drawn once, run
+  through Felzenszwalb's exact distance transform and packed in one texture. Blocks are laid out with
+  the font's own measured widths. A block with at stands in the world (depth tested, fogged, blurred
+  by the post chain); one with pin sits in window pixels and is drawn after the frame. The field gives
+  weight, outline, softness and glow for nothing. Under every block is real, transparent HTML text
+  (heading, link or button as you ask), so it can be selected, read out, focused and clicked. The name
+  is kept from the study; ours is a single-channel field.
 knobs:
   - name: face
-    type: font
-    default: one monospace family, listed from the template's free_fonts
-    effect: the one face used for every block, at two weights (regular and medium)
-  - name: weights
     type: string
-    default: regular for copy, medium for labels and readouts
-    effect: two weights are enough to separate identity, copy and numbers
-  - name: charset
-    type: string
-    default: uppercase latin, digits, and the punctuation the panels use
-    effect: the glyph range rasterized into the atlas; a smaller set makes a cheaper atlas
-  - name: atlas-size
-    type: number
-    default: 1024
-    range: [256, 4096]
-    unit: px
-    effect: the atlas texture edge; it must fit the charset at the largest set size used
-  - name: atlas-format
-    type: enum
-    default: ktx2
-    options: [ktx2, png, webp]
-    effect: compressed containers load with the scene's other art and cost less than the models
-  - name: rasterize-in-worker
-    type: bool
-    default: true
-    effect: builds the atlas off the main thread; false only helps tiny sets
-  - name: text-blocks
-    type: string
-    default: wordmark, legal lines, one short manifesto block, one scroll hint, one audio
-      toggle, per-exhibit copy panel
-    effect: which blocks exist; each is authored with its own position and anchor
-  - name: anchor-mode
-    type: enum
-    default: pinned-to-geometry
-    options: [pinned-to-geometry, screen-space, both-mixed]
-    effect: whether a block inherits the camera move or stays nailed to the viewport
-  - name: type-size
-    type: number
-    default: 12
-    range: [8, 64]
-    unit: px-equivalent-at-rest
-    effect: the studied register is tiny; anything larger stops reading as instrumentation
+    default: "JetBrains Mono"
+    effect: "the one face used for every block, at two weights (regular and medium)"
   - name: line-height
     type: number
-    default: 1.45
-    range: [1, 2]
-    effect: measured from the @font-face metrics so scene lines match html ones
+    default: 1.35
+    range: [0.8, 2.4]
+    effect: "measured from the @font-face metrics so scene lines match html ones"
   - name: tracking
     type: number
-    default: 0.02
-    range: [0, 0.2]
-    effect: letterspacing on the uppercase blocks; a wider value is the manifesto's own rhythm
-  - name: block-intro-fade
+    default: 0
+    range: [-0.2, 0.5]
+    unit: "em"
+    effect: "letterspacing on the uppercase blocks; a wider value is the manifesto's own rhythm"
+  - name: rig
+    type: string
+    default: ""
+    effect: "rig"
+  - name: blocks
+    type: string
+    default: "[]"
+    effect: "[{ text, as, href, onclick, pin: \"left top\"|…, x, y (px from that corner), at:[x,y,z] (in the world), size (px, or world units), phone (px on a phone), align, width (em), station, weight, face, colour, opacity, soft (0-1 blur), tilt:[x,y,z] }]"
+  - name: weight
     type: number
-    default: 1.2
-    range: [0, 4]
-    unit: seconds
-    effect: how long type fades in after the subject (the studied page's intro weight)
-  - name: per-block-order
-    type: string
-    default: wordmark first, then hint and toggle, then copy panels last
-    effect: the order the blocks assemble in
-  - name: copy-ink
+    default: 500
+    effect: "weight"
+  - name: colour
     type: color
-    default: "#FFFFFF"
-    effect: labels, hints and legal lines; a second, dimmer tone carries body copy in panels
-  - name: panel-copy-ink
-    type: color
-    default: "#A1AAB7"
-    effect: the dimmer body tone the studied panels used, so copy sits under the identity type
-  - name: dom-mirror
-    type: bool
-    default: true
-    effect: the hidden real-text layer that makes the page readable, linkable and focusable
-  - name: mirror-focusable
-    type: bool
-    default: true
-    effect: mirror links take focus and show a ring, since a canvas label cannot
-  - name: scene-aria
-    type: string
-    default: the scene container as role img with a one-sentence description
-    effect: what assistive tech gets for the picture itself
-  - name: noscript-summary
-    type: bool
-    default: true
-    effect: a plain-text version of the copy blocks when scripts are off
-  - name: promote-on-no-webgl
-    type: bool
-    default: false
-    effect: with no WebGL, the mirror becomes visible real text laid out like the scene's blocks
-  - name: keep-selectable
-    type: bool
-    default: false
-    effect: our choice; with false the scene type is unselectable and the mirror is the copy path
-  - name: crisp-at-dpr
-    type: bool
-    default: true
-    effect: samples the distance field with the device-pixel-ratio-aware threshold so type does
-      not go fuzzy when the rig adapts its resolution down
-  - name: text-glow
+    default: "#ffffff"
+    effect: "colour"
+  - name: thickness
     type: number
     default: 0
-    unit: px
-    effect: soft glow baked around every glyph (0 = crisp edge); baked, so it stays sharp at any dpr
-  - name: glow-colour
-    type: colour
-    default: "#FFFFFF"
-    effect: colour of that glow
-  - name: glow-strength
+    range: [-1.0, 1.0]
+    effect: "thickness"
+  - name: softness
     type: number
-    default: 1
-    range: [0, 2]
-    effect: opacity of the glow bake
+    default: 0
+    range: [0.0, 1.0]
+    effect: "softness"
+  - name: outline
+    type: number
+    default: 0
+    range: [0.0, 1.0]
+    effect: "field offsets: heavier, blurrier, hollow"
+  - name: glow
+    type: number
+    default: 0.5
+    range: [0.0, 1.5]
+    effect: "glow"
+  - name: glow-size
+    type: number
+    default: 0.35
+    range: [0.02, 1.0]
+    effect: "glow size"
+  - name: glow-colour
+    type: color
+    default: "#ffffff"
+    effect: "glow colour"
+  - name: enter
+    type: enum
+    options: ["dissolve", "type", "rise", "none"]
+    default: "dissolve"
+    effect: "dissolve | type | rise | none"
+  - name: enter-time
+    type: number
+    default: 1.4
+    range: [0.1, 6.0]
+    unit: "s"
+    effect: "enter time"
+  - name: stagger
+    type: number
+    default: 0.02
+    range: [0.0, 0.4]
+    unit: "s"
+    effect: "stagger"
+  - name: leave-time
+    type: number
+    default: 0.5
+    range: [0.05, 3.0]
+    unit: "s"
+    effect: "leave time"
+  - name: pointer-bend
+    type: number
+    default: 0.35
+    range: [-2.0, 2.0]
+    effect: "pointer bend"
+  - name: pointer-reach
+    type: number
+    default: 120
+    range: [20.0, 700.0]
+    unit: "px"
+    effect: "pointer reach"
+  - name: wave
+    type: number
+    default: 0
+    range: [0.0, 2.0]
+    effect: "wave"
+  - name: wave-size
+    type: number
+    default: 3
+    range: [0.2, 10.0]
+    effect: "wave size"
+  - name: field-size
+    type: number
+    default: 72
+    range: [24.0, 120.0]
+    unit: "px"
+    effect: "field size"
+  - name: always-on-top
+    type: bool
+    default: false
+    effect: "always on top"
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: medium
@@ -170,7 +141,7 @@ fallbacks:
     over a still render; without it, the mirror stays hidden and the page reads as a picture
 seen_in: [igloo]
 related: [webfont-text-gate, geometry-readout-callouts, scene-timeline-scroll-rig, viewport-scale-frame, pinned-corner-chrome]
-status: described
+status: demo
 notes: >-
   The igloo entry records the whole technique: IBM Plex Mono Regular/Medium loaded by @font-face
   for measurement, a font baked as IBMPlexMono-Medium-datatexture.ktx2, glyphs rasterized in

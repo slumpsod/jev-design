@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>hover-variant-swap-card: Pocket Club, demo</title>
+
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+html, body { background: #f3c7d6; color: #2a0d1c; height: auto; overflow-x: clip; } h1 { margin: 0; padding: 4vh 0 8vh; text-align: center; font: 700 clamp(64px, 15.2vw, 310px)/.8 var(--font-display); letter-spacing: -.05em; } .cards { padding: 4vh 6vw 26vh; font-family: var(--font-display); }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><h1>Pocket Club</h1><div class="cards"></div></main>
+<script type="module">
+import { knobs, fonts, photos, cutouts, inked, clips, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const A = Object.fromEntries((await cutouts({ n: 99 })).map(a => [a.id, a.src])), P = (x, y, w, r = 0) => ({ x, y, w, r }), pc = (id, small, big, z) => ({ src: A[id], small, big, z });
+const cards = [
+  { title: "Time keepers", big: "Nearly on time", accent: "T", ground: "#e2542f", bigGround: "#ffb52e", ink: "#2a0d1c", pieces: [pc("pocket_watch", P(20, 48, 22), P(8, 20, 34, -16)), pc("vintage_pocket_watch", P(78, 48, 20), P(94, 60, 34, 14)), pc("alarm_clock_01", P(50, 50, 14), P(52, 24, 30, -4))] },
+  { title: "Light carriers", big: "Sparks inside", accent: "L", ground: "#1f6f66", bigGround: "#b9f06a", bigInk: "#10302c", ink: "#fff7ea", pieces: [pc("vintage_lighter", P(22, 50, 20), P(10, 64, 34, -10)), pc("vintage_flashlight", P(78, 50, 24), P(90, 18, 40, 10)), pc("lightbulb_led", P(50, 48, 12), P(52, 18, 25, 6))] },
+  { title: "Lookers", big: "Nosy, frankly", accent: "L", ground: "#4d3cc4", bigGround: "#8fd3ff", bigInk: "#171040", ink: "#fff7ea", pieces: [pc("binoculars", P(22, 50, 20), P(8, 26, 36, -8)), pc("magnifying_glass_01", P(80, 52, 20), P(94, 20, 36, 14)), pc("round_spectacles", P(50, 50, 22), P(54, 40, 50, -4))] },
+];
+const K = knobs("Hover variant swap card", {
+  "width": { value: 980, min: 320, max: 1400, step: 10, unit: "px" }, "ratio": { value: 2.5, min: 1.1, max: 4, step: 0.1 }, "gap": { value: 120, min: 0, max: 300, step: 5, unit: "px" }, "radius": { value: 26, min: 0, max: 140, step: 1, unit: "px" }, "stiffness": { value: 340, min: 40, max: 900, step: 10 }, "damping": { value: 16, min: 2, max: 60, step: 1 }, "mass": { value: 1, min: 0.3, max: 4, step: 0.1 }, "stagger": { value: 0.04, min: 0, max: 0.3, step: 0.01, unit: "s" }, "overhang": { value: 1, min: 0, max: 1, step: 0.05 }, "card-scale": { value: 1.02, min: 0.9, max: 1.2, step: 0.01 }, "card-tilt": { value: 5, min: 0, max: 25, step: 0.5, unit: "deg" }, "piece-lean": { value: 18, min: 0, max: 80, step: 1, unit: "px" }, "title-size": { value: 40, min: 18, max: 90, step: 1, unit: "px" }, "title-big": { value: 62, min: 18, max: 140, step: 1, unit: "px" }, "title-weight": { value: 700, min: 400, max: 700, step: 100 }, "title-place": { value: "bottom-left", options: ["bottom-left", "top-left", "centre"] }, "title-swap": { value: "roll", options: ["roll", "cut"] }, "accent-colour": { value: "#ffe14a", type: "color" }, "trigger": { value: "hover", options: ["hover", "press", "in-view"] }, "dim-others": { value: 0.5, min: 0, max: 1, step: 0.05 }, "piece-shadow": { value: 0.45, min: 0, max: 1, step: 0.05 }
+}, v => api.update(v));
+const api = await mount(document.querySelector(".cards"), { ...K.values, cards });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

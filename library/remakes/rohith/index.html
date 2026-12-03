@@ -3,131 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>offcut press — drawn things for ordinary rooms</title>
-<meta name="description" content="A remake of a studied one-page portfolio from Jev Design library parts only: a
-  drawn room seen through a brick-and-window frame that never moves while the room slides inside it, one dot-matrix
-  line ticking on its own clock, a short list of projects whose cards pop out of their box under the pointer, and
-  one painted signal whose lenses are the links out. Our own copy, drawings, photographs and fonts.">
-
-<!-- free type standing in for the studied faces: a dot-matrix face (the ticker, the section label, the
-     chrome links) and one neutral geometric grotesque taken through three weights for titles and copy -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400&family=Montserrat:wght@400;500;700&display=swap">
-
-<!-- the kit, then every feature's own stylesheet, then the page's -->
+<title>Offcut</title>
+<meta name="description" content="Offcut. Drawings, objects and bad ideas, kept.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Montserrat:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="../../features/framed-parallax-layer-stack/feature.css">
 <link rel="stylesheet" href="../../features/grain-seam-melt/feature.css">
 <link rel="stylesheet" href="../../features/scroll-direction-marquee/feature.css">
 <link rel="stylesheet" href="../../features/hover-variant-swap-card/feature.css">
 <link rel="stylesheet" href="../../features/render-hotspot-glow/feature.css">
-<link rel="stylesheet" href="../../features/bloom-glow-backdrop/feature.css">
-<link rel="stylesheet" href="../../features/lowercase-nav-strip/feature.css">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-  <p class="js-off-note">The interactive layers are ES modules and only run over http: open this page through the
-    library server to get the sliding room, the ticking line, the popping cards and the lit lenses. What you see
-    without them is the same layout, type, drawings and copy.</p>
-
-  <!-- chrome: one small line of in-page links in the micro face, never a full menu bar -->
-  <nav class="chrome" aria-label="page links"></nav>
-
-  <!-- hero: no headline, no wordmark, no button - a drawn room inside a frame that never moves -->
-  <section class="hero" id="room" data-pls>
-    <div class="wall" data-pls-frame aria-hidden="true">
-      <span class="wall-t"></span><span class="wall-l"></span><span class="wall-r"></span><span class="wall-b"></span>
-      <span class="reveal"></span>
-    </div>
-  </section>
-
-  <!-- ticker: one full-width band one line tall, tiled off both edges, no rules and no box -->
-  <section class="ticker" id="about">
-    <div class="ticker-band" data-marquee></div>
-  </section>
-
-  <!-- works: a micro-label heading, then one card per row centred with a band of empty ground between them -->
-  <section class="works" id="pieces">
-    <h2 class="label" data-copy data-appear>Pieces</h2>
-
-    <article class="card" id="wall-rats" data-variant-card data-melt data-appear data-title="Wall Rats" data-accent="R"
-      aria-label="Wall Rats" tabindex="0">
-      <a class="card-link" href="#wall-rats" aria-hidden="true"></a>
-    </article>
-
-    <article class="card" id="bus-shelter" data-variant-card data-melt data-appear data-title="Bus Shelter" data-accent="S"
-      aria-label="Bus Shelter" tabindex="0">
-      <a class="card-link" href="#bus-shelter" aria-hidden="true"></a>
-    </article>
-
-    <article class="card" id="night-shift" data-variant-card data-melt data-appear data-title="Night Shift" data-accent="S"
-      aria-label="Night Shift" tabindex="0">
-      <a class="card-link" href="#night-shift" aria-hidden="true"></a>
-    </article>
-
-    <p class="after-list" data-appear><a class="micro" href="#pieces">see the rest</a></p>
-  </section>
-
-  <!-- prop: one drawn signal carrying the links out of the page, bleeding into the ground -->
-  <section class="prop" id="contact" data-hotspots data-melt data-bloom>
-    <div class="signal" data-signal>
-      <svg class="signal-art" viewBox="0 0 520 640" role="img" aria-label="a painted signal on a tagged post,
-        its three lenses holding the marks of the room, the pieces and the contact">
-        <g stroke="#3fa394" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none">
-          <!-- cap and body -->
-          <path d="M232 52 h56 v22 h-56 z" fill="#141418"/>
-          <circle cx="260" cy="40" r="13" fill="#c9a13c"/>
-          <path d="M170 74 h180 a18 18 0 0 1 18 18 v300 a18 18 0 0 1 -18 18 h-180 a18 18 0 0 1 -18 -18 v-300
-            a18 18 0 0 1 18 -18 z" fill="#1b1b20"/>
-          <!-- hoods, three pairs -->
-          <path d="M152 118 l-34 14 v44 l34 10 z M368 118 l34 14 v44 l-34 10 z" fill="#141418"/>
-          <path d="M152 236 l-34 14 v44 l34 10 z M368 236 l34 14 v44 l-34 10 z" fill="#141418"/>
-          <path d="M152 354 l-34 14 v44 l34 10 z M368 354 l34 14 v44 l-34 10 z" fill="#141418"/>
-          <!-- post, tagged -->
-          <path d="M244 412 h32 v214 h-32 z" fill="#1b1b20"/>
-          <path d="M214 470 h92 M226 512 h70" stroke-width="4"/>
-          <path d="M196 556 c40 -18 88 -18 128 0" stroke-width="4"/>
-          <path d="M150 626 h220" stroke-width="6"/>
-        </g>
-        <g stroke="#0d0d10" stroke-width="4">
-          <circle id="lens-top" cx="260" cy="152" r="42" fill="#c23b3b"/>
-          <circle id="lens-mid" cx="260" cy="270" r="42" fill="#c9a13c"/>
-          <circle id="lens-low" cx="260" cy="388" r="42" fill="#3fa394"/>
-        </g>
-        <g fill="#0d0d10" stroke="none" font-family="monospace" font-size="30" text-anchor="middle">
-          <text x="260" y="163">R</text><text x="260" y="281">P</text><text x="260" y="399">C</text>
-        </g>
-      </svg>
-    </div>
-    <p class="prop-note" data-copy data-appear>Three places stay lit after the page ends: the room, the pieces, the contact.</p>
-    <p class="back-up"><a href="#room">back up</a></p>
-  </section>
-
-  <p class="colophon" data-copy data-appear>offcut press — drawn things, printed twice, 2026</p>
-
-<script>
-/* The page's motion lives in the library's feature modules and reaches the page as ES module imports,
-   which a browser refuses to fetch from a file:// origin (origin "null"). So the module entry is added
-   only when the page is being served - over http the full page runs, opened off disk nothing is fetched
-   that would throw and the page states the address to use instead. Either way no effect code is copied
-   into this file: a fix to a feature still reaches every page the moment it lands in the feature. */
-if (location.protocol === "file:") {
-  document.documentElement.classList.add("file-off");
-  var b = document.createElement("p");
-  b.className = "file-banner";
-  b.textContent = "This page mounts the library's feature modules as ES modules, which a browser only allows "
-    + "over http. Serve the library folder and open "
-    + "http://127.0.0.1:8770/remakes/rohith/index.html (python -m http.server 8770, inside library/). "
-    + "What you see here is the same layout, type, drawings and copy without the motion.";
-  document.body.insertBefore(b, document.body.firstChild);
-} else {
-  var entry = document.createElement("script");
-  entry.type = "module";
-  entry.src = "site.js";
-  document.head.appendChild(entry);
-}
-</script>
-
+<header class="hero" id="room" data-melt="bottom"><h1 class="vh">Offcut</h1></header>
+<section class="ticker" id="about" aria-label="Offcut"></section>
+<main class="works" id="work"><h2>Works</h2><div class="cards"></div><p class="more"><a href="#contact">See more</a></p></main>
+<section class="ticker two" aria-hidden="true"></section>
+<footer class="end" id="contact"><figure class="signal" data-hotspots><img alt="A green street signal on a pole, its three lamps holding links"></figure></footer>
+<nav class="chrome" aria-label="Page"><a href="#about">About</a><a href="#contact">Contact</a></nav>
+<a class="up" href="#room" aria-label="Back to the top"><svg viewBox="0 0 28 18" aria-hidden="true"><path d="M3 15 14 4l11 11" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<script type="module" src="site.js"></script>
 </body>
 </html>

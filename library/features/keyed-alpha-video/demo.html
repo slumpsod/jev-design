@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>keyed-alpha-video: Lost Property, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --paper: #ffd400; --ink: #111009; --in: clamp(16px, 2.2vw, 40px); }
+html, body { height: auto; background: var(--paper); color: var(--ink); }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: inherit; }
+.hero { position: relative; min-height: 100svh; overflow: clip; padding: var(--in); display: grid; grid-template-rows: auto 1fr auto; }
+.bar { display: flex; justify-content: space-between; gap: 20px; }
+.big { position: absolute; inset: 0; margin: 0; display: grid; align-content: center; justify-items: center; text-align: center; font: 800 clamp(90px, 23.6vw, 470px)/.78 var(--font-display); letter-spacing: -.055em; }
+.big span { display: block; } .front { z-index: 4; color: transparent; -webkit-text-stroke: clamp(1px, .13vw, 2.5px) var(--ink); pointer-events: none; }
+.star { position: absolute !important; z-index: 3; left: 50%; top: 50%; width: min(50vw, 92svh); aspect-ratio: 1; translate: -50% -50%; }
+.foot { grid-row: 3; display: flex; justify-content: space-between; align-items: end; gap: 24px; position: relative; z-index: 5; } .foot p { margin: 0; max-width: 34ch; }
+.shelf { background: var(--ink); color: var(--paper); padding: 14vh var(--in); }
+.shelf h2 { font: 800 clamp(40px, 7.4vw, 148px)/.88 var(--font-display); letter-spacing: -.045em; margin: 0 0 8vh; max-width: 12ch; }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; border-top: 1px solid currentColor; min-height: 46vh; }
+.row:nth-child(odd) .clip { order: 2; } .row .clip { height: clamp(320px, 74vh, 860px); margin: -12vh 0; z-index: 2; }
+.row h3 { font: 800 clamp(34px, 5vw, 100px)/.9 var(--font-display); letter-spacing: -.04em; margin: 0 0 14px; } .row p { margin: 0; max-width: 36ch; opacity: .78; } .row > div:last-child { padding: 60px 0; }
+.stage { position: relative; min-height: 100svh; display: grid; place-items: center; padding: var(--in); overflow: clip; text-align: center; }
+.stage h2 { font: 800 clamp(60px, 15vw, 300px)/.8 var(--font-display); letter-spacing: -.055em; margin: 0; }
+.stage .clip { position: absolute !important; width: min(34vw, 60svh); aspect-ratio: 1; left: 69%; top: 34%; translate: -50% -50%; }
+@media (max-width: 700px) { .star { width: 118vw; } .big { font-size: 28vw; line-height: .86; } .row { grid-template-columns: 1fr; } .row .clip { order: 0 !important; margin: -20px 0 0; height: 78vw; } .row > div:last-child { padding: 10px 0 50px; } .stage .clip { width: 84vw; } .stage h2 { font-size: 24vw; } .foot p:last-child { display: none; } }
+</style>
+</head>
+<body>
+<section class="hero">
+  <div class="bar"><span>Lost Property, Central Station</span><span>Open until nine</span></div>
+  <h1 class="big"><span>found</span><span>floating</span></h1>
+  <div class="star" data-keyed-clip data-clip="duck_keyed" data-keyed-label="A yellow rubber duck turning slowly in front of the headline"></div>
+  <div class="foot"><p>Platform 4, the fountain. Nobody has claimed it since 2019 and it has started answering the phone.</p><p>Each object is an ordinary MP4. The matte is in the same frame.</p></div>
+</section>
+<section class="shelf"><h2>Shelf nine, still unclaimed.</h2>
+  <div class="row"><div class="clip" data-keyed-clip data-clip="camera_keyed" data-keyed-label="A film camera turning"></div><div><h3>Camera</h3><p>One frame left on the roll. We have not looked. Colour above, silhouette below, cut at the halfway point.</p></div></div>
+  <div class="row"><div class="clip" data-keyed-clip data-keyed-mode="file-alpha" data-clip="helmet_alpha" data-keyed-label="A padded flight helmet turning"></div><div><h3>Helmet</h3><p>Left on the 23:40. This file carries its own alpha track, so there is nothing to key.</p></div></div>
+</section>
+<section class="stage"><h2>Not<br>yours?</h2><div class="clip" data-keyed-clip data-keyed-mode="chroma-colour" data-keyed-colour="#0000ff" data-clip="apple_chroma" data-keyed-label="A red apple turning, keyed off a blue field"></div></section>
+<script type="module">
+import { knobs, fonts, ready, clips } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("grotesk");
+for (const el of document.querySelectorAll("[data-clip]")) {
+  const [c] = await clips({ ids: [el.dataset.clip] });
+  el.dataset.keyedSrc = c.mp4 || c.webm; el.dataset.keyedSize = c.w + "x" + c.h; if (c.layout !== "flat") el.dataset.keyedPoster = c.poster;
+}
+const K = knobs("Keyed alpha video", {
+  "key-threshold": { value: 0.5, min: 0.05, max: 0.95, step: 0.01 }, "edge-feather": { value: 0.3, min: 0, max: 0.3, step: 0.005 }, "choke": { value: 0, min: -8, max: 8, step: 0.25, unit: "px" }, "invert-matte": { value: false },
+  "chroma-tolerance": { value: 0.22, min: 0.02, max: 0.6, step: 0.01 }, "chroma-feather": { value: 0.1, min: 0, max: 0.3, step: 0.005 }, "spill-suppression": { value: 0.8, min: 0, max: 1, step: 0.01 },
+  "compositor": { value: "webgl", options: ["webgl", "canvas-2d", "native-alpha"] }, "css-fit": { value: "contain", options: ["contain", "cover", "fill"] },
+  "tint-mode": { value: "none", options: ["none", "multiply", "matte-fill", "duotone"] }, "tint-colour": { value: "#e0301e", type: "color" }, "tint-light": { value: "#fff4d6", type: "color" },
+  "frame-rate-cap": { value: 24, min: 6, max: 60, step: 1, unit: "fps" }, "pixel-ratio-cap": { value: 1.5, min: 0.5, max: 2, step: 0.25 }, "max-simultaneous": { value: 4, min: 1, max: 4, step: 1 }, "playback-rate": { value: 1, min: 0.25, max: 2, step: 0.05, unit: "x" },
+  "autoplay": { value: true }, "loop": { value: true }, "pause-offscreen": { value: true }, "poster-only-mode": { value: false }, "soft-start-seconds": { value: 0.3, min: 0, max: 2, step: 0.05, unit: "s" }, "debug-outline": { value: false },
+}, (v) => keyed.update(v));
+const keyed = await mount(document.body, { ...K.values });
+window.demo = keyed;
+ready();
+</script>
+</body>
+</html>

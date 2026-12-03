@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>object-card-modal: The Drawer Index, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --paper: #e9e2d3; --ink: #23211c; --rule: rgba(35,33,28,.2); --red: #b8321f; }
+html { background: var(--paper); height: auto; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); height: auto; letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
+.sheet { padding: clamp(18px, 2.4vw, 40px); max-width: 1760px; margin: 0 auto; }
+.top { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px; padding: 4vh 0 clamp(24px, 4vw, 56px); }
+h1 { font: 500 clamp(52px, 10.6vw, 184px)/.84 var(--font-display); letter-spacing: -.055em; margin: 0; }
+h1 em { font-style: normal; color: var(--red); }
+.top p { max-width: 31ch; margin: 0 0 .6em; font-size: clamp(14px, 1.15vw, 18px); line-height: 1.4; }
+.bar { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--ink); padding: 12px 0; font-size: 13px; }
+.filters { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 -10px; }
+.filters button { font: inherit; color: inherit; background: none; border: 0; padding: 8px 10px; min-height: 40px; border-radius: 99px; cursor: pointer; opacity: .6; transition: opacity .25s, background .25s; }
+.filters button:hover { opacity: 1; }
+.filters button[aria-pressed="true"] { opacity: 1; background: var(--ink); color: var(--paper); }
+.count { align-self: center; font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+.cell { position: relative; font: inherit; color: inherit; background: none; border: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 14px; text-align: left; cursor: pointer;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; aspect-ratio: 4 / 5; transition: background .45s cubic-bezier(.2,.8,.2,1), opacity .45s; min-width: 0; }
+.cell .n { font-size: 12px; opacity: .6; font-variant-numeric: tabular-nums; }
+.cell .pic { display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); min-height: 0; padding: 8%; }
+.cell img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 18px 14px rgba(60,44,20,.24)); transition: transform .7s cubic-bezier(.2,.9,.25,1.1); }
+.cell .nm { font-size: 14px; line-height: 1.25; display: flex; justify-content: space-between; gap: 8px; }
+.cell .nm i { font-style: normal; opacity: .6; }
+.cell.is-out { opacity: .22; }
+@media (hover: hover) { .cell:hover { background: rgba(255,255,255,.42); } .cell:hover img { transform: translateY(-3.5%) rotate(-2.5deg) scale(1.05); } }
+.cell:focus-visible { outline: 2px solid var(--red); outline-offset: -4px; }
+.cell[data-open] { background: rgba(255,255,255,.42); } .cell[data-open] img { opacity: 0; transition: opacity .25s; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 40px; padding: 26px 0 10px; font-size: 13px; line-height: 1.5; }
+.foot p { margin: 0; max-width: 70ch; } .foot .dim { opacity: .65; }
+.object-card { font-family: var(--font-body); } .card-title { font-family: var(--font-display); font-weight: 500 !important; }
+.card-art img { filter: drop-shadow(0 34px 26px rgba(60,44,20,.3)); padding: 1vh 0 2vh; }
+@media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .top { grid-template-columns: 1fr; padding-top: 10vh; } .bar { flex-direction: column; gap: 2px; } .count { align-self: flex-start; } .cell { padding: 10px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .cell img { transition: none; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="top"><h1>The Drawer<br>Index<em>.</em></h1>
+    <p>Twenty things that live in drawers, lifted out, photographed once and put back where they were found. Open one to see where it is kept.</p></header>
+  <div class="bar"><div class="filters" role="group" aria-label="Drawer"></div><div class="count" aria-live="polite"></div></div>
+  <main class="grid"></main>
+  <footer class="foot"><p class="dim" id="credit"></p><p>Arrow keys walk the drawer. Escape puts the thing back.</p></footer>
+</div>
+<script type="module">
+import { knobs, fonts, ready, cutouts, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount, defaults } from "./feature.js";
+fonts("studio");
+const DRAWERS = {
+  kitchen: ["croissant", "lemon", "alarm_clock_01", "rubber_duck_toy"],
+  workshop: ["retro_multimeter", "vintage_flashlight", "lightbulb_led", "magnifying_glass_01", "vintage_stapler"],
+  desk: ["camera_01", "round_spectacles", "pocket_watch", "classic_laptop", "vintage_lighter"],
+  hall: ["binoculars", "seadogs_compass", "boombox", "carved_wooden_elephant", "baseball_01", "cassette_player"],
+};
+const NOTES = { croissant: "Left over from Sunday. Nobody has claimed it.", lemon: "Keeps the silverware smelling like a holiday.", alarm_clock_01: "Four minutes fast, on purpose.",
+  rubber_duck_toy: "Explains bugs to people who talk to it.", retro_multimeter: "Reads true up to ten volts, then guesses.", vintage_flashlight: "Takes the big batteries.", lightbulb_led: "A spare for the lamp that went to the neighbour.",
+  magnifying_glass_01: "For maps, splinters and small print.", vintage_stapler: "Jams on every fifth sheet. Count along.", camera_01: "Still holds a half-shot roll.", round_spectacles: "Right arm bent by a toddler in spring.",
+  pocket_watch: "Wound on Fridays, when remembered.", classic_laptop: "Boots, but only to ask for a disk.", vintage_lighter: "Candles only. It says so on the tape.", binoculars: "Focused, permanently, on the far roof.",
+  seadogs_compass: "North is a little left of where it points.", boombox: "Deck B eats tapes.", carved_wooden_elephant: "Brought back in a sock.", baseball_01: "Came over the fence in August. Never asked for.", cassette_player: "Belt replaced twice." };
+const all = await cutouts({ ids: Object.values(DRAWERS).flat() });
+const where = id => Object.keys(DRAWERS).find(d => DRAWERS[d].includes(id));
+const items = all.map((c, i) => ({ id: String(i + 1).padStart(2, "0"), key: c.id, title: c.name.replace(/ 0\d$/, "").replace(/ Led$/i, "").replace(/ Toy$/, ""), src: c.src, alt: c.name, filed: where(c.id), folder: c.src,
+  note: NOTES[c.id], keywords: c.tags, authors: c.authors }));
+
+const grid = document.querySelector(".grid");
+grid.innerHTML = items.map((o, i) => `<button class="cell" data-i="${i}" aria-haspopup="dialog" aria-label="Open ${o.title}"><span class="n">${o.id}</span><span class="pic"><img src="${o.src}" alt=""></span><span class="nm"><span>${o.title}</span><i>${o.filed}</i></span></button>`).join("");
+const cells = [...grid.children];
+document.getElementById("credit").textContent = "Objects: Poly Haven photoscans (CC0) by " + [...new Set(items.flatMap(o => o.authors || []))].join(", ") + ".";
+
+const K = knobs("Object card modal", {
+  "scrim": { value: "rgba(20,16,10,0.55)", options: ["rgba(20,16,10,0.55)", "rgba(20,16,10,0.3)", "rgba(20,16,10,0.85)", "rgba(184,50,31,0.6)", "rgba(233,226,211,0.8)"] },
+  "scrim-blur": { value: 0, min: 0, max: 30, step: 1, unit: "px" },
+  "card-width": { value: 1120, min: 480, max: 1600, step: 10, unit: "px" },
+  "card-height": { value: 760, min: 480, max: 1000, step: 10, unit: "px" },
+  "corner-radius": { value: 20, min: 0, max: 60, step: 1, unit: "px" },
+  "rise-time": { value: 0.5, min: 0.15, max: 1.2, step: 0.05, unit: "s" },
+  "rise-easing": { value: defaults["rise-easing"], options: [defaults["rise-easing"], "cubic-bezier(.2,.9,.25,1)", "cubic-bezier(.2,1.4,.3,1.3)", "cubic-bezier(.6,0,.2,1)"] },
+  "filed-under-row": { value: true }, "filed-word": { value: "kept in the" }, "credit-line": { value: true }, "keyword-row": { value: false },
+  "close-button": { value: 48, min: 32, max: 96, step: 1, unit: "px" },
+  "focus-ring-inside": { value: true }, "close-on-escape": { value: true }, "close-on-scrim": { value: true }, "lock-scroll": { value: true },
+  "fold-layout": { value: true }, "open-multiple": { value: true },
+  "card-fill": { value: "#f7f3ea", type: "color" }, "card-ink": { value: "#23211c", type: "color" },
+}, (v) => modal.update(v));
+const modal = await mount(document.body, { ...K.values });
+window.demo = modal;
+
+let drawer = "all";
+const shown = () => items.filter(o => drawer === "all" || o.filed === drawer);
+const openAt = (i) => {
+  if (!modal.state.open || K.values["open-multiple"]) cells.forEach((c, j) => c.toggleAttribute("data-open", j === i));
+  cells[i].dispatchEvent(new CustomEvent("card-open", { bubbles: true, detail: items[i] }));
+};
+grid.addEventListener("click", e => { const c = e.target.closest(".cell"); if (c) openAt(+c.dataset.i); });
+document.body.addEventListener("card-closed", () => cells.forEach(c => c.removeAttribute("data-open")));
+addEventListener("keydown", e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+  if (modal.state.open) {
+    if (!K.values["open-multiple"]) return;
+    const s = shown(), at = s.findIndex(o => o.key === modal.state.detail.key);
+    e.preventDefault(); openAt(items.indexOf(s[(at + step + s.length) % s.length]));
+  } else if (document.activeElement?.classList.contains("cell")) {
+    const i = cells.indexOf(document.activeElement); e.preventDefault(); cells[(i + step + cells.length) % cells.length].focus();
+  }
+});
+const filters = document.querySelector(".filters"), count = document.querySelector(".count");
+filters.innerHTML = ["all", ...Object.keys(DRAWERS)].map(d => `<button data-d="${d}">${d === "all" ? "Every drawer" : d[0].toUpperCase() + d.slice(1)}</button>`).join("");
+const paint = () => {
+  filters.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.d === drawer)));
+  cells.forEach((c, i) => { const out = drawer !== "all" && items[i].filed !== drawer; c.classList.toggle("is-out", out); c.tabIndex = out ? -1 : 0; });
+  count.textContent = `${shown().length} of ${items.length} things`;
+};
+filters.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { drawer = b.dataset.d; paint(); } });
+paint();
+await Promise.all([...grid.querySelectorAll("img")].slice(0, 10).map(im => im.decode?.().catch(() => {})));
+if (!reducedMotion) {
+  const g = await import(CDN.gsap); const gsap = g.gsap || g.default;
+  gsap.from("h1", { yPercent: 18, opacity: 0, duration: 1, ease: "expo.out" });
+  gsap.from(".top p, .bar", { y: 16, opacity: 0, duration: .9, ease: "power3.out", stagger: .1, delay: .15 });
+  gsap.from(".cell .pic", { y: 30, opacity: 0, duration: .9, ease: "power3.out", stagger: .04, delay: .25, clearProps: "all" });
+}
+ready();
+</script>
+</body>
+</html>

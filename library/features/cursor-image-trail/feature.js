@@ -1,182 +1,265 @@
 // library/features/cursor-image-trail/feature.js
-// Adapted from codrops/MotionTrailAnimations (MIT, (c) Codrops) - js/trail.js (the pointer-follow lerp and the
-// distance-thresholded stamping) and js/image.js (the per-tile in/out timeline). Our own DOM; GSAP from the kit.
+// A trail of photographs stamped behind the pointer by distance travelled, each springing in from the trailing
+// position and deflating out. Adapted from codrops/MotionTrailAnimations (MIT, (c) Codrops): js/image.js,
+// js/demo1/imageTrail.js and js/trail.js (the pool, killTweensOf before reuse, the trailing follow and the
+// distance-stamped spawn). The spring sampler, the regions, parking and the tile treatments are ours.
 import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  images: [],                     // srcs the trail stamps, in sequence (the design's photographs)
-  "image-count": 12,             // how many of `images` take turns, wrapped
-  spacing: 84,                   // px of pointer travel between stamps (below tile-size the stamps overlap into one ribbon)
-  "pool-size": 32,               // tile divs available; more slots than pictures = none is reused while still showing
-  "tile-size": 150,              // px square of each tile
-  "visible-for": 900,            // ms a stamp lives; the out phase starts (visible-for - out-duration) in
-  "out-duration": 400,           // ms of the fade / deflate / blur out
-  "out-scale": 0.8,              // scale the tile leaves at, and springs up from
-  lag: 0.1,                      // share of the gap to the pointer each 60fps frame closes
-  blur: 4,                       // px the tile blurs to as it fades
-  tilt: 7,                       // deg of rotation, scaled by the pointer's speed at the stamp
-  grain: 1,                      // coarseness of the printed halftone screen over each tile (0 = off)
-  "hide-cursor": true,           // cursor:none over the region, with a drawn crosshair instead
-  "trail-region": "one-layer",   // whole-page | one-layer | layer-minus-chrome
-  "park-when-offscreen": true,   // resize + intersection observers stop the loop when the host layer leaves the viewport
-  "hard-cap": 10,                // seconds after which a live tile is released even if its tween stalled
-  "z-climb": true,               // every stamp stacks above the last
-  "tile-assets": "baked-grain-images",   // | clean-images-plus-overlay | svg-shapes
+  images: [],                         // [{src}] or hrefs: the pictures the trail stamps, in sequence
+  "image-count": 12,                  // how many of them the sequence cycles through
+  spacing: 84,                        // px of pointer travel between stamps (below tile-size: a continuous ribbon)
+  "pool-size": 32,                    // tiles parked and reused
+  "tile-size": 150,                   // px (0.72x under 620px wide)
+  "visible-for": 900,                 // ms a stamp stays before it deflates
+  "out-duration": 400,                // ms of the deflate
+  "out-scale": 0.8,                   // the scale a tile springs in from and deflates to
+  lag: 0.1,                           // share of the gap the trailing point closes per 60 Hz frame
+  blur: 4,                            // px of blur a tile develops as it leaves
+  tilt: 7,                            // deg of tilt toward the direction of travel
+  grain: 1,                           // 0..10: the printed screen over each tile (0 is off)
+  "in-stiffness": 380,                // the spring a stamp arrives on: stiffness ...
+  "in-damping": 32,                   // ... and damping (380 / 32: a quick arrival with one small overshoot)
+  "hide-cursor": true,                // the native cursor is off inside the region (the page may draw its own)
+  "trail-region": "one-layer",        // whole-page | one-layer (the root only) | layer-minus-chrome ([data-trail-chrome] excluded)
+  "park-when-offscreen": true,        // stop the loop and hide the pool while the root is off screen
+  "hard-cap": 10,                     // s: the backstop that releases a tile however its tween went
+  "z-climb": true,                    // each stamp crosses in front of the last
+  "tile-assets": "baked-grain-images",// | clean-images-plus-overlay | svg-shapes
+  onStamp: null,                      // (stamp) => {} : index, x, y, picture, for page chrome (a counter, a label)
 };
 
-/* One shared way of getting spring weight: sample a damped spring (the way the studied build sampled its
-   spring physics into CSS linear() keyframes) into a lookup table and hand GSAP the result as an ease. */
-function springEase(stiffness, damping, mass = 1) {
-  const k = Math.max(1, stiffness), b = Math.max(1, damping), m = Math.max(0.01, mass);
-  const r1 = (-b / (2 * m) + Math.sqrt(Math.max(0, b * b - 4 * k * m)) / (2 * m));
-  const r2 = (-b / (2 * m) - Math.sqrt(Math.max(0, b * b - 4 * k * m)) / (2 * m));
-  const denom = (r1 - r2) || 1e-6;
-  const x = (t) => (-r2 * Math.exp(r1 * t) + r1 * Math.exp(r2 * t)) / denom;   // displacement from rest, x(0)=1
-  let T = 0.1;
-  while (T < 8 && Math.abs(x(T)) > 1e-3) T += 0.01;
-  const n = 64, table = Float64Array.from({ length: n + 1 }, (_, i) => 1 - x(i / n * T));
-  return (u) => table[Math.min(n, Math.max(0, Math.round(u * n)))];
+// a damped spring sampled into a table, handed to GSAP as an ease (the studied build sampled its spring into
+// CSS linear() keyframes the same way)
+const SPRINGS = new Map();
+export function springEase(k, d, mass = 1) {
+  const key = `${k}|${d}`;
+  if (SPRINGS.has(key)) return SPRINGS.get(key);
+  const dt = 1 / 120, samples = [0];
+  let p = 0, v = 0;
+  for (let i = 0; i < 480; i++) {
+    const F = (-k * (p - 1) - d * v) / mass;
+    v += F * dt; p += v * dt; samples.push(p);
+    if (Math.abs(p - 1) < 5e-4 && Math.abs(v) < 5e-3) break;
+  }
+  const n = samples.length - 1;
+  const ease = t => { const i = Math.min(n - 1, Math.max(0, Math.floor(t * n))), f = t * n - i;
+    return samples[i] + (samples[i + 1] - samples[i]) * f; };
+  const built = { ease, duration: n * dt };
+  SPRINGS.set(key, built);
+  return built;
 }
-
-/* A sampler for a CSS cubic-bezier() curve, so the out phase uses the studied cubic-bezier(.84,0,.24,1) exactly. */
+// the CSS cubic-bezier(.84, 0, .24, 1) the out phase uses, sampled exactly rather than approximated
 function cubicEase(x1, y1, x2, y2) {
   const bx = t => 3 * (1 - t) * t * t * x1 + 3 * (1 - t) * (1 - t) * t * x2 + t * t * t;
   const by = t => 3 * (1 - t) * t * t * y1 + 3 * (1 - t) * (1 - t) * t * y2 + t * t * t;
-  return (x) => { let lo = 0, hi = 1, t = x;
-    for (let i = 0; i < 24; i++) { const b = bx(t); if (b < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+  return x => { let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 26; i++) { const b = bx(t); if (Math.abs(b - x) < 1e-4) break; if (b < x) lo = t; else hi = t; t = (lo + hi) / 2; }
     return by(t); };
 }
-const EASE_OUT = cubicEase(0.84, 0, 0.24, 1);     /* the studied tile-out curve, sampled exactly */
+const EASE_OUT = cubicEase(.84, 0, .24, 1);
+
+// svg-shapes: a small set of flat printed marks, no photographs
+const SHAPES = [
+  '<circle cx="50" cy="50" r="42"/>', '<rect x="10" y="10" width="80" height="80" rx="4"/>',
+  '<path d="M50 6 94 92H6Z"/>', '<path d="M50 4 61 39 98 39 68 61 79 96 50 74 21 96 32 61 2 39 39 39Z"/>',
+  '<path d="M10 50a40 40 0 0 1 80 0Z"/>', '<path d="M6 30h88v40H6z"/>',
+];
+const INKS = ["#e94f2c", "#1f4fd1", "#f2c230", "#141414", "#3f8f5b", "#d7d2c4"];
 
 export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
-  const gs = await import(CDN.gsap); const gsap = gs.gsap || gs.default;
-  const EASE_IN = springEase(239, 49);
-  const host = (root && root.dataset) ? root : document.body;
-  const reduced = reducedMotion;
+  const host = (root && root.nodeType === 1) ? root : document.body;
+  const G = await import(CDN.gsap); const gsap = G.gsap || G.default;
 
-  /* ---- the layer, the crosshair and the tile pool ---- */
-  const layer = document.createElement("div"); layer.className = "cit-layer";
-  const mark = document.createElement("div"); mark.className = "cit-crosshair";
-  mark.innerHTML = '<i class="h"></i><i class="v"></i><i class="d"></i>';
-  layer.appendChild(mark);
-  const svgMode = k["tile-assets"] === "svg-shapes";
+  const layer = document.createElement("div");
+  layer.className = "cursor-image-trail-layer";
+  document.body.appendChild(layer);                     // viewport space: a stamp never needs measuring
+  host.classList.add("cursor-image-trail-region");
+
+  const pics = () => {
+    const list = (k.images || []).map(x => typeof x === "string" ? { src: x } : x);
+    return list.slice(0, Math.max(1, Math.min(k["image-count"], list.length || 1)));
+  };
+
+  // ---- tiles ----
   const tiles = [];
-  for (let i = 0; i < k["pool-size"]; i++) {
-    const t = document.createElement("div"); t.className = "cit-tile";
-    t.style.setProperty("--tile", k["tile-size"] + "px");
-    t.style.setProperty("--grain-cell", (2 + k.grain * 0.7).toFixed(1) + "px");
-    t.style.setProperty("--grain-a", (Math.min(1, k.grain / 6)).toFixed(2));
-    if (svgMode) t.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 62C28 12 68 92 94 42"/><path d="M6 82C34 44 66 98 94 60"/><circle cx="50" cy="50" r="9"/></svg>';
-    else { const img = document.createElement("img"); img.alt = ""; img.decoding = "async"; img.draggable = false; t.appendChild(img); }
-    if (k["tile-assets"] === "clean-images-plus-overlay") t.classList.add("cit-grain");
-    if (k["tile-assets"] === "baked-grain-images") t.classList.add("cit-tone");
-    layer.appendChild(t); tiles.push({ el: t, img: t.querySelector("img"), born: -1, tl: null });
-  }
-  const pics = Array.isArray(k.images) ? k.images : (k.images ? String(k.images).split(",") : []);
-  const srcOf = (i) => { const n = Math.max(1, Math.min(k["image-count"], pics.length || 1));
-    const s = pics[((i % n) + n) % n]; return typeof s === "string" ? s : (s && (s.src || s.url)) || ""; };
-
-  /* ---- the engine: a trailing position, stamps earned by distance walked (codrops trail.js) ---- */
-  let pointer = null, trailing = null, last = null, offset = { x: 0, y: 0 };
-  let z = 1, count = 0, taken = 0, inView = true, running = !reduced, chromeBottom = 0;
-  const rect = () => host.getBoundingClientRect();
-  const measure = () => { const r = rect(); offset = { x: r.left, y: r.top };
-    const c = document.querySelector("[data-chrome]");
-    chromeBottom = c ? c.getBoundingClientRect().bottom - r.top : 0; };
-  measure();
-
-  const reset = (x, y) => { pointer = trailing = last = { x, y }; };
-  const move = (x, y) => { if (!pointer) return reset(x, y); pointer = { x, y }; };
-
-  function stamp(at) {
-    const t = tiles[taken % tiles.length]; taken++;
-    t.tl?.kill();
-    const speed = Math.min(1, Math.hypot(pointer.x - trailing.x, pointer.y - trailing.y) / 24);
-    const rot = k.tilt * speed * (pointer.x < trailing.x ? -1 : 1);
-    const s = srcOf(count);
-    if (t.img && t.img.getAttribute("src") !== s) t.img.setAttribute("src", s);
-    const life = Math.max(0.2, k["visible-for"] / 1000), out = Math.max(0.08, k["out-duration"] / 1000);
-    const tl = gsap.timeline({ onComplete: () => gsap.set(t.el, { opacity: 0 }) });
-    tl.set(t.el, { x: at.x - offset.x - k["tile-size"] / 2, y: at.y - offset.y - k["tile-size"] / 2,
-      zIndex: k["z-climb"] ? z++ : 1, scale: k["out-scale"], rotation: rot, filter: "blur(0px)", opacity: 0 }, 0)
-      .to(t.el, { duration: Math.min(0.45, life * 0.45), ease: EASE_IN, scale: 1, opacity: 1 }, 0)
-      .to(t.el, { duration: out, ease: EASE_OUT, scale: k["out-scale"], opacity: 0, filter: `blur(${k.blur}px)` },
-        Math.max(0, life - out));
-    t.tl = tl; t.born = performance.now(); count++;
-  }
-
-  function spawn() {
-    const dx = pointer.x - last.x, dy = pointer.y - last.y, d = Math.hypot(dx, dy);
-    if (d < k.spacing) return;
-    if (d > k.spacing * 4) { last = { ...pointer }; return; }   // a jump that far: catch up instead of clumping stamps
-    const ux = dx / d, uy = dy / d;
-    for (let n = 0; n * k.spacing + k.spacing <= d && n < 4; n++) {
-      last = { x: last.x + ux * k.spacing, y: last.y + uy * k.spacing };
-      if (k["trail-region"] === "layer-minus-chrome" && last.y - offset.y < chromeBottom) continue;
-      stamp(last);
+  let taken = 0;
+  const makeTile = () => {
+    const el = document.createElement("div"); el.className = "cit-tile";
+    const img = document.createElement("img"); img.alt = ""; img.decoding = "async"; el.appendChild(img);
+    gsap.set(el, { xPercent: -50, yPercent: -50, opacity: 0 });
+    layer.appendChild(el);
+    return { el, img, tl: null, born: 0 };
+  };
+  const pool = (n) => {
+    while (tiles.length < n) tiles.push(makeTile());
+    while (tiles.length > n) { const t = tiles.pop(); gsap.killTweensOf(t.el); t.el.remove(); }
+  };
+  const paint = (t, index) => {
+    if (k["tile-assets"] === "svg-shapes") {
+      const ink = INKS[index % INKS.length];
+      t.el.dataset.shape = "1";
+      t.el.style.setProperty("--ink", ink);
+      t.el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${SHAPES[index % SHAPES.length]}</svg>`;
+      t.img = null;
+      return;
     }
-  }
+    if (!t.img || !t.el.contains(t.img)) { t.el.innerHTML = ""; t.img = document.createElement("img"); t.img.alt = ""; t.el.appendChild(t.img); }
+    delete t.el.dataset.shape;
+    const list = pics();
+    if (list.length) t.img.src = list[index % list.length].src;
+  };
+  const style = () => {
+    const narrow = innerWidth < 620;
+    layer.style.setProperty("--tile", Math.round(k["tile-size"] * (narrow ? 0.72 : 1)) + "px");
+    layer.style.setProperty("--grain-cell", (k.grain > 0 ? Math.round(2 + k.grain) : 0) + "px");
+    layer.style.setProperty("--grain-a", k.grain > 0 ? 1 : 0);
+    layer.dataset.assets = k["tile-assets"];
+    host.classList.toggle("cit-hide-cursor", !!k["hide-cursor"] && !reducedMotion && !coarsePointer);
+    document.documentElement.classList.toggle("cit-hide-cursor-all", !!k["hide-cursor"] && k["trail-region"] === "whole-page" && !reducedMotion && !coarsePointer);
+  };
+  pool(k["pool-size"]); style();
 
-  let raf = 0, prev = performance.now();
-  function tick(now) {
-    raf = requestAnimationFrame(tick);
-    const dt = Math.min(4, (now - prev) / (1000 / 60)); prev = now;   // this frame as a share of a 60 fps frame
-    if (!inView || document.hidden) return;
-    if (pointer) {
-      const f = 1 - Math.pow(1 - k.lag, dt);
-      trailing.x += (pointer.x - trailing.x) * f; trailing.y += (pointer.y - trailing.y) * f;
-      if (running) spawn(); else last = { ...pointer };
-      mark.style.transform = `translate3d(${pointer.x - offset.x}px, ${pointer.y - offset.y}px, 0)`;
-      mark.style.opacity = running ? 1 : 0;
+  let z = 1;
+  const stamp = (s) => {
+    const t = tiles[taken++ % tiles.length];
+    gsap.killTweensOf(t.el);
+    paint(t, s.index);
+    const spring = springEase(k["in-stiffness"], k["in-damping"]);
+    const outDur = Math.max(0.08, k["out-duration"] / 1000);
+    const life = Math.min(k["hard-cap"], Math.max(outDur, k["visible-for"] / 1000));
+    const zi = k["z-climb"] ? ++z : 1;
+    t.born = performance.now();
+    t.tl = gsap.timeline()
+      .set(t.el, { x: s.x, y: s.y, zIndex: zi, filter: "blur(0px)", rotation: s.rot }, 0)
+      .fromTo(t.el, { x: s.fromX, y: s.fromY, opacity: 0, scale: k["out-scale"] },
+        { x: s.x, y: s.y, opacity: 1, scale: 1, duration: spring.duration, ease: spring.ease }, 0)
+      .to(t.el, { duration: outDur, ease: EASE_OUT, opacity: 0, scale: k["out-scale"], rotation: s.rot * 0.4 }, Math.max(0, life - outDur))
+      // the blur only develops in the last stretch, so each picture stays legible longer
+      .to(t.el, { duration: outDur * 0.5, ease: EASE_OUT, filter: `blur(${k.blur}px)` }, Math.max(0, life - outDur * 0.5));
+    k.onStamp?.({ index: s.index, x: s.x, y: s.y, picture: pics()[s.index % Math.max(1, pics().length)] });
+  };
+  const fadeAt = (x, y) => {                            // reduced motion: one picture fades in and out, nothing travels
+    const t = tiles[taken++ % tiles.length];
+    gsap.killTweensOf(t.el); paint(t, taken);
+    gsap.set(t.el, { clearProps: "filter", x, y, zIndex: ++z, rotation: 0, scale: 1 });
+    gsap.timeline().fromTo(t.el, { opacity: 0 }, { duration: 0.36, ease: "power1.out", opacity: 1 })
+      .to(t.el, { duration: 0.6, ease: "power1.in", opacity: 0 }, 0.9);
+    k.onStamp?.({ index: taken, x, y });
+  };
+
+  // ---- the trail: a trailing point closes a refresh-rate-proof share of the gap; a stamp every `spacing` px ----
+  const tr = { pointer: null, trailing: null, last: null, previous: null, count: 0, lastInput: 0, spawning: true, idle: null };
+  const reset = (x, y) => {
+    const p = { x, y };
+    tr.pointer = { ...p }; tr.trailing = { ...p }; tr.last = { ...p }; tr.previous = { ...p };
+    tr.lastInput = performance.now();
+  };
+  const inRegion = (x, y, target) => {
+    if (k["trail-region"] === "whole-page") return true;
+    const r = host.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+    if (target?.nodeType === 1 && !host.contains(target) && !target.contains(host) && !target.closest?.("[data-chrome], [data-trail-chrome]")) return false;   // something slid over the region
+    if (k["trail-region"] === "layer-minus-chrome" && target?.closest?.("[data-trail-chrome], [data-chrome]")) return false;
+    return true;
+  };
+  let lastTarget = null;
+  const move = (e) => {
+    lastTarget = e.target;
+    if (!tr.pointer) return reset(e.clientX, e.clientY);
+    tr.pointer = { x: e.clientX, y: e.clientY }; tr.lastInput = performance.now();
+    tr.idle?.kill(); tr.idle = null;
+  };
+  const down = (e) => {
+    lastTarget = e.target;
+    if (!inRegion(e.clientX, e.clientY, e.target)) return;
+    if (reducedMotion) return fadeAt(e.clientX, e.clientY);
+    if (e.pointerType === "touch") {                    // a tap never covers `spacing` px: stamp at once
+      reset(e.clientX, e.clientY);
+      stamp({ index: tr.count++, x: e.clientX, y: e.clientY, fromX: e.clientX, fromY: e.clientY, rot: 0 });
+    } else reset(e.clientX, e.clientY);
+  };
+  addEventListener("pointermove", move, { passive: true });
+  addEventListener("pointerdown", down, { passive: true });
+
+  let onScreen = true, parked = false;
+  const spawn = () => {
+    const step = k.spacing * (innerWidth < 620 ? 0.8 : 1);
+    const dx = tr.pointer.x - tr.last.x, dy = tr.pointer.y - tr.last.y;
+    let distance = Math.hypot(dx, dy);
+    if (distance < step) return;
+    const u = { x: dx / distance * step, y: dy / distance * step };
+    for (let n = 0; distance >= step && n < 4; ++n) {
+      tr.last = { x: tr.last.x + u.x, y: tr.last.y + u.y };
+      distance -= step;
+      const lead = { x: tr.pointer.x - tr.trailing.x, y: tr.pointer.y - tr.trailing.y };
+      // a short slide-in however hard the pointer was flicked, or a fast drag turns pictures into streaks
+      const ll = Math.hypot(lead.x, lead.y) || 1, cl = Math.min(1, 80 / ll);
+      const dir = Math.max(-1, Math.min(1, (lead.x + lead.y * 0.5) / 26));
+      stamp({ index: tr.count++, x: tr.last.x, y: tr.last.y, fromX: tr.last.x - lead.x * cl, fromY: tr.last.y - lead.y * cl, rot: dir * k.tilt });
     }
-    const cap = k["hard-cap"] * 1000;
-    for (const t of tiles) if (t.born >= 0 && now - t.born > cap) { t.tl?.kill(); gsap.set(t.el, { opacity: 0 }); t.born = -1; }
+    if (distance >= step) tr.last = { ...tr.pointer };  // too far to fill in
+  };
+  const idlePath = () => {                              // touch with no input: a slow automatic pass over the region
+    const r = host.getBoundingClientRect(), o = { p: 0 };
+    reset(r.left + r.width * 0.16, r.top + r.height * 0.45);
+    tr.idle = gsap.fromTo(o, { p: 0 }, { p: 1, duration: 8, ease: "none", onUpdate: () => {
+      tr.pointer = { x: r.left + r.width * (0.16 + 0.66 * o.p + 0.05 * Math.sin(o.p * 12)),
+        y: r.top + r.height * (0.45 + 0.18 * Math.sin(o.p * 6.4)) };
+      tr.lastInput = performance.now(); } });
+  };
+  const tick = () => {
+    if (document.hidden || parked || !tr.pointer) return;
+    const dt = gsap.ticker.deltaRatio(60);
+    tr.previous = { ...tr.pointer };
+    const follow = 1 - Math.pow(1 - k.lag, dt);
+    tr.trailing.x += (tr.pointer.x - tr.trailing.x) * follow;
+    tr.trailing.y += (tr.pointer.y - tr.trailing.y) * follow;
+    const inside = inRegion(tr.pointer.x, tr.pointer.y, tr.idle ? null : lastTarget);
+    if (tr.spawning && inside && !reducedMotion) spawn(); else tr.last = { ...tr.pointer };
+    host.classList.toggle("cit-outside", !inside);
+    if (coarsePointer && !reducedMotion && !tr.idle && performance.now() - tr.lastInput > 1800) idlePath();
+    // the backstop: anything still showing past hard-cap is released, whatever its tween did
+    const now = performance.now();
+    for (const t of tiles) if (t.born && now - t.born > k["hard-cap"] * 1000) { t.tl?.progress(1); t.born = 0; }
+  };
+  gsap.ticker.add(tick);
+  if (coarsePointer && !reducedMotion) idlePath();
+
+  let io = null;
+  if (k["park-when-offscreen"] && k["trail-region"] !== "whole-page") {
+    io = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting; parked = !onScreen;
+      layer.style.visibility = parked ? "hidden" : "";
+      if (parked) tiles.forEach(t => t.tl?.progress(1));
+    });
+    io.observe(host);
   }
-
-  const listeners = [];
-  const on = (el, type, fn, opts) => { el.addEventListener(type, fn, opts); listeners.push([el, type, fn, opts]); };
-  const inside = (p) => { const r = rect(); return p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom; };
-
-  if (k["trail-region"] === "whole-page") { document.documentElement.appendChild(layer); document.documentElement.classList.add("cit-host"); }
-  else { host.appendChild(layer); host.classList.add("cit-host"); }
-  if (k["hide-cursor"] && !reduced) (k["trail-region"] === "whole-page" ? document.documentElement : host).classList.add("cit-cursor");
-
-  let io = null, ro = null;
-  if (!reduced) {
-    on(window, "pointermove", (ev) => { if (inside({ x: ev.clientX, y: ev.clientY })) move(ev.clientX, ev.clientY); });
-    on(window, "pointerdown", (ev) => reset(ev.clientX, ev.clientY));
-    on(document.documentElement, "pointerenter", (ev) => reset(ev.clientX, ev.clientY));
-    on(window, "resize", () => measure());
-    if (k["park-when-offscreen"]) {
-      io = new IntersectionObserver((es) => { inView = es.some(e => e.isIntersecting);
-        layer.style.visibility = inView ? "visible" : "hidden"; });
-      io.observe(host); ro = new ResizeObserver(measure); ro.observe(host);
-    }
-    raf = requestAnimationFrame(tick);
-  } else { layer.classList.add("cit-off"); mark.style.opacity = 0; }
+  const onResize = () => style();
+  addEventListener("resize", onResize);
 
   return {
+    layer, tiles, state: tr,
+    get stamps() { return tr.count; }, get live() { return tiles.filter(t => t.tl?.isActive()).length; }, get position() { return tr.pointer; },
+    // drive the trail from code (an intro sweep, a test): place or move the pointer the trail follows
+    setPointer(x, y) { if (!tr.pointer) reset(x, y); else { tr.pointer = { x, y }; tr.lastInput = performance.now(); } lastTarget = null; },
+    reset(x, y) { reset(x, y); },
+    pause(on = true) { tr.spawning = !on; },
     update(next) {
       Object.assign(k, next);
-      for (const t of tiles) {
-        t.el.style.setProperty("--tile", k["tile-size"] + "px");
-        t.el.style.setProperty("--grain-cell", (2 + k.grain * 0.7).toFixed(1) + "px");
-        t.el.style.setProperty("--grain-a", (Math.min(1, k.grain / 6)).toFixed(2));
-      }
-      for (const t of tiles) t.el.style.width = t.el.style.height = "";
-      running = !reducedMotion;
+      if ("pool-size" in next) pool(k["pool-size"]);
+      if ("tile-assets" in next) tiles.forEach(t => { t.el.innerHTML = ""; t.img = null; });
+      style();
     },
     destroy() {
-      listeners.forEach(([el, type, fn, opts]) => el.removeEventListener(type, fn, opts));
-      cancelAnimationFrame(raf); io?.disconnect(); ro?.disconnect();
-      tiles.forEach(t => t.tl?.kill()); layer.remove();
-      document.documentElement.classList.remove("cit-host", "cit-cursor"); host.classList.remove("cit-host", "cit-cursor");
+      gsap.ticker.remove(tick); tr.idle?.kill();
+      removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("resize", onResize);
+      io?.disconnect();
+      tiles.forEach(t => gsap.killTweensOf(t.el));
+      layer.remove();
+      host.classList.remove("cursor-image-trail-region", "cit-hide-cursor", "cit-outside");
+      document.documentElement.classList.remove("cit-hide-cursor-all");
     },
-    // live handles, so a page can script one pointer pass (demos) or read what the trail is doing
-    setPointer(x, y) { reset(x, y); },
-    get stamps() { return count; },
-    get live() { return tiles.filter(t => t.born >= 0).length; },
-    get position() { return pointer ? { x: pointer.x, y: pointer.y } : null; },
   };
 }

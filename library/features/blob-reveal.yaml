@@ -44,11 +44,6 @@ how: |
   the heading's centre so type is revealed before the picture; set `direction` to close and
   the picture cuts itself out as the section leaves.
 knobs:
-  - name: image-source
-    type: enum
-    options: [layer-image, second-image, video-frame]
-    default: layer-image
-    effect: whether the mask reveals the section's own image (studied), a hidden second picture underneath, or a still from a video
   - name: blob-count
     type: number
     default: 6
@@ -74,10 +69,6 @@ knobs:
     default: 2
     range: [1, 4]
     effect: how many angular frequencies are summed; 1 is a lumpy blob, 3 is a torn edge
-  - name: noise-frequencies
-    type: string
-    default: [3, 7, 13]
-    effect: the angular frequencies summed around the rim - low is broad lobes, high is a fine fringe
   - name: soft-min-blend
     type: number
     default: 0.08
@@ -85,19 +76,14 @@ knobs:
     effect: how far apart circles weld; 0 gives visible overlapping rims, high gives one fat shape
   - name: grow-exponent
     type: number
-    default: 2.5
-    range: [1, 4]
-    effect: radius = pow(progress, this) * half-diagonal; higher hides more of the picture for longer
-  - name: max-radius
-    type: enum
-    options: [half-diagonal, half-width, custom]
-    default: half-diagonal
-    effect: whether the reveal is guaranteed to cover the corners of a wide frame or stops at a round blob
+    default: 1.2
+    range: [0.4, 4]
+    effect: "how late the pour hurries"
   - name: edge
     type: enum
-    options: [hard-step, single-pixel-smooth, soft-falloff]
-    default: hard-step
-    effect: hard step is a cut edge; single-pixel-smooth removes the jaggies on hi-dpi screens; soft falloff turns it into a glow mask
+    options: ["sharp", "soft", "rim"]
+    default: "sharp"
+    effect: "the edge"
   - name: seed
     type: number
     default: 0
@@ -105,14 +91,14 @@ knobs:
     effect: the hash offset per blob - change it to re-cut the same reveal
   - name: trigger-mode
     type: enum
-    options: [appear-once, scroll-scrub, scroll-loop]
-    default: appear-once
-    effect: play once when the layer enters view (studied), scrub with the wheel, or loop on a timer
+    options: ["appear-once", "every-appear", "scroll-scrub", "click", "loop", "manual"]
+    default: "appear-once"
+    effect: "what starts a pour"
   - name: direction
     type: enum
-    options: [open, close]
-    default: open
-    effect: pour the picture in, or cut it out as the section leaves
+    options: ["open", "close"]
+    default: "open"
+    effect: "pours in or drains away"
   - name: duration
     type: number
     default: 2
@@ -125,52 +111,94 @@ knobs:
     range: [0, 1.5]
     unit: seconds
     effect: wait after the layer enters view, so the reveal does not start half off screen
-  - name: replay
-    type: bool
-    default: false
-    effect: whether the reveal re-runs when the layer re-enters the viewport
   - name: easing
     type: enum
-    options: [power2.out, expo.out, "cubic-bezier(.44,0,.56,1)", linear]
-    default: power2.out
-    effect: how the opening accelerates; an ease-out with a high grow-exponent is a slow, deliberate pour
-  - name: plane-segments
-    type: number
-    default: 128
-    range: [1, 256]
-    effect: quad subdivision; 1 is enough for a fragment-shader mask, raise it only if you add vertex displacement
-  - name: fov
-    type: number
-    default: 35
-    range: [10, 90]
-    unit: deg
-    effect: the auto-framing camera angle - keep it narrow so the quad's edges land exactly on the CSS box
+    options: ["in-out", "out", "in", "linear"]
+    default: "in-out"
+    effect: "pace"
   - name: pixel-ratio-cap
     type: number
     default: 2
     range: [1, 3]
     effect: the ceiling on device pixel ratio; full-bleed shader work on a phone is where this pays
-  - name: full-at-end
-    type: bool
-    default: true
-    effect: once progress lands at 1 the plate is painted whole, so the organic edge is a transition rather than a permanent trim of the photograph
-  - name: idle-when-complete
-    type: bool
-    default: true
-    effect: stop the render loop the moment the tween ends; the canvas keeps its last frame
-  - name: poster-until-visible
-    type: bool
-    default: true
-    effect: show the flat page colour (or the revealed still) before the canvas exists, so an off-screen layer never flashes empty
   - name: texture-fit
     type: enum
-    options: [cover, contain, stretch]
-    default: cover
-    effect: the UV fit inside the quad
-  - name: grain-overlay
+    options: ["cover", "contain"]
+    default: "cover"
+    effect: "fit"
+  - name: src
+    type: string
+    default: ""
+    effect: "the picture, or a list that pour over one another"
+  - name: under
+    type: string
+    default: "transparent"
+    effect: "what is there first: transparent, a colour, or first (the list's first picture)"
+  - name: appear-at
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "share of the box in view"
+  - name: loop-hold
+    type: number
+    default: 1.6
+    range: [0, 10]
+    unit: "s"
+    effect: "rest between pours in loop"
+  - name: origin
+    type: string
+    default: "centre"
+    effect: "centre, pointer, or x% y%"
+  - name: wobble-speed
+    type: number
+    default: 1.4
+    range: [0, 8]
+    effect: "how fast the outline moves"
+  - name: reseed
     type: bool
-    default: false
-    effect: multiply the revealed photo by a pre-dithered halftone PNG instead of doing it in the shader
+    default: true
+    effect: "every pour gets its own outline"
+  - name: edge-size
+    type: number
+    default: 26
+    range: [1, 160]
+    unit: "px"
+    effect: "softness, or rim width"
+  - name: rim-colour
+    type: color
+    default: "#f54304"
+    effect: "colour of the rim"
+  - name: lip
+    type: number
+    default: 46
+    range: [0, 220]
+    unit: "px"
+    effect: "how far the picture bends along the wet edge"
+  - name: picture-zoom
+    type: number
+    default: 1.18
+    range: [0.8, 2]
+    effect: "size the arriving picture settles from"
+  - name: under-zoom
+    type: number
+    default: 1.06
+    range: [0.8, 1.5]
+    effect: "size the leaving one is pushed to"
+  - name: greyscale
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: "colour removed"
+  - name: contrast
+    type: number
+    default: 1
+    range: [0.6, 1.6]
+    effect: "contrast"
+  - name: grain
+    type: number
+    default: 0
+    range: [0, 0.3]
+    effect: "film grain"
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}

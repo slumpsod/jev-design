@@ -3,10 +3,10 @@
    blurred disc; the four corner readings are display type pinned to the artboard corners. Colour comes from the
    page (hands read --accent, readings read --ink); size comes from the page's unit token, already baked into
    the inline font-size the module writes. */
-.live-clock-dial-dial { position: absolute; left: 50%; top: 42%;
+.live-clock-dial-dial { position: absolute; left: 50%; top: var(--clock-y, 50%);
   transform: translate(-50%, -50%); pointer-events: none; }
 .live-clock-dial-disc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  background: radial-gradient(circle at 50% 50%, var(--clock-face, #0a0a0a) 0 55%, transparent 80%); }
+  background: radial-gradient(circle at 50% 50%, var(--clock-face, #0a0a0a) 0 40%, transparent 70%); }
 .live-clock-dial-marks { position: absolute; inset: 0; overflow: visible;
   fill: var(--clock-ink, var(--accent, currentColor)); }
 .live-clock-dial-hand { position: absolute; left: 50%; top: 50%; border-radius: 999px;
@@ -29,3 +29,5 @@
 .live-clock-dial-corner[data-crop="hug-edge"] { --cx: 0px; --cy: 0px; }
 .live-clock-dial-corner[data-crop="always-inside"] { --cx: var(--chrome-inset, 24px); --cy: var(--chrome-inset, 24px); }
 @media (prefers-reduced-motion: reduce) { .live-clock-dial-hand { will-change: auto; } }
+.live-clock-dial-hand { pointer-events: auto; cursor: grab; touch-action: none; } .live-clock-dial-hand::after { content: ""; position: absolute; inset: 0 -12px; }
+.live-clock-dial-grabbing, .live-clock-dial-grabbing .live-clock-dial-hand { cursor: grabbing; }

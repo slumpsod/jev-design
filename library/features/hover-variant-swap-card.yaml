@@ -49,127 +49,122 @@ how: |
   tap), and the hit area must be the whole card rather than the art, at least 44 px
   on the shortest side.
 knobs:
-  - name: variants
-    type: number
-    default: 2
-    range: [2, 6]
-    effect: how many authored states per card; the studied block holds six, three of them flagged as hover states
-  - name: variant-names
-    type: string
-    default: a short pair of names per project in the author's own voice, e.g. boat big and boAt small
-    effect: how the states are addressed in code; naming them keeps a designer editing states instead of selectors
-  - name: state-images
-    type: image-list
-    default: one image per state per card, same subject, different crop and placement
-    effect: the two pictures the card swaps between
-  - name: card-width
-    type: number
-    default: 769
-    range: [240, 1200]
-    unit: px
-    effect: the wrapper's authored width; the states are laid out inside it, not resized by it
-  - name: card-height
-    type: number
-    default: 299
-    range: [120, 800]
-    unit: px
-    effect: the wrapper's authored height
-  - name: overhang-x
-    type: number
-    default: -110
-    range: [-300, 300]
-    unit: px
-    effect: how far the big state's art may sit outside the box (the studied rules push it about 113 px right and 143 px up)
-  - name: overhang-y
-    type: number
-    default: -143
-    range: [-300, 300]
-    unit: px
-    effect: the vertical overhang of the big state, which is what makes the card feel like it leaves the list
-  - name: swap-spring
-    type: string
-    default: mass 1, stiffness 500, damping 60
-    effect: the curve of the main swap; raise damping for a calmer pop, lower stiffness for a soft swell
-  - name: nudge-spring
-    type: string
-    default: mass 1, stiffness 400, damping 30
-    effect: the softer spring on the companion piece or title
-  - name: nudge-scale
-    type: number
-    default: 1.02
-    range: [1, 1.25]
-    effect: how much the companion element grows; above about 1.1 the two states collide
-  - name: fallback-easing
-    type: string
-    default: cubic-bezier(0.34, 1.56, 0.64, 1) at 350 ms
-    effect: the library-free version of the spring, an overshooting curve for browsers where a spring loop is not wanted
-  - name: swap-trigger
-    type: enum
-    options: [pointerenter, pointerdown, first-tap, scroll-proximity, click]
-    default: pointerenter
-    effect: which input flips the state; pointerdown or first-tap is the touch-friendly setting
-  - name: swap-targets
-    type: string
-    default: selector for the cards, or a data attribute on each card wrapper
-    effect: which blocks hold a variant set
-  - name: persist-after-tap
-    type: bool
-    default: true
-    effect: on touch, keep the swapped state until the link is followed instead of reverting on touchend
-  - name: keyboard-parity
-    type: bool
-    default: true
-    effect: fire the same swap on focus-visible, which is what makes a linked card usable without a mouse
-  - name: inactive-display
-    type: enum
-    options: [none, visibility-hidden, opacity-zero]
-    default: none
-    effect: how unused states are hidden; none also keeps one set of images out of the accessibility tree
-  - name: title-text
-    type: string
-    default: one project name per card, re-texted on the same component in every state
-    effect: the card's caption; the studied page re-texts one component instead of adding a caption element
-  - name: title-size-small
-    type: number
-    default: 26
-    range: [14, 48]
-    unit: px
-    effect: title size in the resting state
-  - name: title-size-big
-    type: number
-    default: 30
-    range: [16, 64]
-    unit: px
-    effect: title size in the hovered state, so the type grows with the art rather than separately
-  - name: title-tracking
-    type: number
-    default: -0.04
-    range: [-0.1, 0]
-    unit: em
-    effect: negative tracking on a bold grotesque caption
-  - name: accent-letter
-    type: string
-    default: one letter of the title wrapped in a span in the accent colour, e.g. the A inside boAt
-    effect: the single shout of colour on the card, independent of the swap
   - name: accent-colour
     type: color
-    default: the page accent role
-    effect: what that letter is painted in
-  - name: hit-area
+    default: "#d62222"
+    effect: "what that letter is painted in"
+  - name: cards
+    type: string
+    default: "[]"
+    effect: "[{ title, big (title in the big pose), accent (letter index or letter), href, note, ground, ink, bigGround, bigInk, pieces: [{ src, alt, small: {x,y,w,r}, big: {x,y,w,r}, z }] }] x y w in % of the card, from the middle of the piece"
+  - name: width
     type: number
-    default: 44
-    range: [24, 96]
-    unit: px
-    effect: the minimum side of the card's hit area; the whole card is the target, not the art
-  - name: swap-also-on-current
-    type: bool
-    default: false
-    effect: let a card that is also the page's current section sit in its big state without a pointer
-  - name: reveal-with
+    default: 860
+    range: [320.0, 1400.0]
+    unit: "px"
+    effect: "width"
+  - name: ratio
+    type: number
+    default: 2.6
+    range: [1.1, 4.0]
+    effect: "ratio"
+  - name: gap
+    type: number
+    default: 120
+    range: [0.0, 300.0]
+    unit: "px"
+    effect: "gap"
+  - name: radius
+    type: number
+    default: 22
+    range: [0.0, 140.0]
+    unit: "px"
+    effect: "radius"
+  - name: stiffness
+    type: number
+    default: 320
+    range: [40.0, 900.0]
+    effect: "stiffness"
+  - name: damping
+    type: number
+    default: 17
+    range: [2.0, 60.0]
+    effect: "damping"
+  - name: mass
+    type: number
+    default: 1
+    range: [0.3, 4.0]
+    effect: "mass"
+  - name: stagger
+    type: number
+    default: 0.03
+    range: [0.0, 0.3]
+    unit: "s"
+    effect: "stagger"
+  - name: overhang
+    type: number
+    default: 1
+    range: [0.0, 1.0]
+    effect: "how far the big pose may leave the card; 0 keeps it inside"
+  - name: card-scale
+    type: number
+    default: 1.02
+    range: [0.9, 1.2]
+    effect: "card scale"
+  - name: card-tilt
+    type: number
+    default: 4
+    range: [0.0, 25.0]
+    unit: "deg"
+    effect: "deg it leans after the pointer"
+  - name: piece-lean
+    type: number
+    default: 14
+    range: [0.0, 80.0]
+    unit: "px"
+    effect: "px the pieces follow the pointer by, the near ones most"
+  - name: title-size
+    type: number
+    default: 30
+    range: [18.0, 90.0]
+    unit: "px"
+    effect: "title size"
+  - name: title-big
+    type: number
+    default: 42
+    range: [18.0, 140.0]
+    unit: "px"
+    effect: "title big"
+  - name: title-weight
+    type: number
+    default: 700
+    range: [400.0, 700.0]
+    effect: "title weight"
+  - name: title-place
     type: enum
-    options: [perspective-lift-appear, none, clip-path-wipe-reveal]
-    default: perspective-lift-appear
-    effect: how the card list arrives on scroll, kept separate from the hover swap so the two never mix
+    options: ["bottom-left", "top-left", "centre"]
+    default: "bottom-left"
+    effect: "bottom-left | top-left | centre"
+  - name: title-swap
+    type: enum
+    options: ["roll", "cut"]
+    default: "roll"
+    effect: "roll | cut"
+  - name: trigger
+    type: enum
+    options: ["hover", "press", "in-view"]
+    default: "hover"
+    effect: "hover | press | in-view (the card nearest the middle of the window)"
+  - name: dim-others
+    type: number
+    default: 0.45
+    range: [0.0, 1.0]
+    effect: "dim others"
+  - name: piece-shadow
+    type: number
+    default: 0.5
+    range: [0.0, 1.0]
+    effect: "piece shadow"
 cost: light
 needs: []
 fallbacks:
@@ -178,4 +173,4 @@ fallbacks:
   no_webgl: unaffected - the card is two DOM state trees and a transform; no canvas and no library involved
 seen_in: [rohith]
 related: [notched-corner-card-grid, object-card-modal, render-hotspot-glow, blend-difference-row-wipe, perspective-lift-appear, scroll-scrub-spring-scale, keycap-link-bank]
-status: described
+status: demo

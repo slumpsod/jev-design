@@ -49,21 +49,20 @@ knobs:
     effect: the picture whose screen the clip lives in; it carries all the lighting
   - name: aperture
     type: string
-    default: "x, y, w, h as percent of the render box"
-    effect: the screen frame inside the render; on the studied hero the box is 320x320 inside
-      an 1120x550 picture
+    default: "four corners in percent of the picture"
+    effect: "one per frame: [x, y, w, h] with x/y the centre, or four corners tl tr br bl read off the picture, mapped through its own object-fit crop"
   - name: aperture-inset
     type: number
-    default: 3
+    default: 0
     range: [0, 16]
-    unit: px
-    effect: how far the loop sits inside the frame so the bezel edge survives
+    unit: "%"
+    effect: "how far the loop sits inside the frame so the bezel edge survives"
   - name: corner-radius
     type: number
-    default: 6
+    default: 4
     range: [0, 40]
-    unit: px
-    effect: rounding of the loop box, matched to the drawn screen's corners
+    unit: "%"
+    effect: "rounding of the loop box as a share of its width"
   - name: clips
     type: image-list
     default: webm and mp4 pair per screen, square, 6 to 12 seconds, silent
@@ -107,9 +106,9 @@ knobs:
       the highlights
   - name: tint-alpha
     type: number
-    default: 0.14
+    default: 0
     range: [0, 0.6]
-    effect: strength of that marriage, 0 leaving the clip's own colour
+    effect: "strength of the tint over the loop"
   - name: scanlines
     type: enum
     options: [none, horizontal-lines, dot-matrix, crt-grid]
@@ -135,12 +134,61 @@ knobs:
   - name: click-to-play
     type: bool
     default: false
-    effect: gate the clip behind a click or focus so the loop can be examined; needs a visible
-      affordance and a real focus ring
+    effect: "each screen becomes a real button that switches it on and off"
   - name: targets
     type: string
-    default: [selector for the render frames whose screen is alive; the page marks them data-dsl]
-    effect: selector for the render frames whose screen is alive; the page marks them data-dsl
+    default: "[data-dsl]"
+    effect: "selector for the frames; each holds an img"
+  - name: aperture-mobile
+    type: string
+    default: "null"
+    effect: "the same for narrow windows when the phone has its own crop"
+  - name: clip-blend
+    type: enum
+    options: ["normal", "screen", "plus-lighter"]
+    default: "normal"
+    effect: "screen keeps the glass's own reflections on top of the loop"
+  - name: brightness
+    type: number
+    default: 1
+    range: [0.2, 2]
+    effect: "how hard the tube is driven"
+  - name: scanline-strength
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "how dark the drawn tube texture is"
+  - name: vignette
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "how far the tube falls off toward its corners"
+  - name: glow-colour
+    type: enum
+    options: ["from-clip", "screen-tint"]
+    default: "from-clip"
+    effect: "light that follows what the screen is showing, or the tint"
+  - name: glow-strength
+    type: number
+    default: 0.4
+    range: [0, 1]
+    effect: "how much light the screen throws on its surround"
+  - name: glow-size
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: "how far that light reaches, in screen widths"
+  - name: power-on
+    type: enum
+    options: ["crt", "fade", "none"]
+    default: "crt"
+    effect: "how the screen arrives when its loop first plays"
+  - name: power-seconds
+    type: number
+    default: 0.7
+    range: [0.1, 2]
+    unit: "s"
+    effect: "length of that arrival"
 cost: medium
 needs: []
 fallbacks:
@@ -152,4 +200,4 @@ fallbacks:
     wants a CRT post-process pass would need a canvas, and that is not required here
 seen_in: [thibaut]
 related: [keycap-link-bank, bloom-glow-backdrop, perspective-lift-appear, footer-loop-video, keyed-alpha-video, scroll-visibility-render-gate, render-hotspot-glow, italic-tail-headline]
-status: described
+status: demo

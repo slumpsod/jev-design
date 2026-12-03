@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>grid-stacked-sticky-clip: One Camera, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../keyed-alpha-video/feature.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); }
+html, body { background: #f4b63a; color: #16110a; }
+body { font: 500 clamp(17px, 1.25vw, 21px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+.bar { position: absolute; inset: var(--in) var(--in) auto; display: flex; justify-content: space-between; z-index: 5; }
+.cell { overflow: clip; padding: 0 var(--in); }
+.flow { padding: 22svh 0 26svh; display: grid; gap: 0; }
+.big { font: 700 clamp(70px, 17.2vw, 360px)/.84 var(--font-display); letter-spacing: -.055em; }
+.big.r { text-align: right; } .big.m { text-align: center; }
+.note { max-width: 19em; margin: 9svh 0; } .note.r { justify-self: end; }
+.cue { position: absolute !important; top: calc(100svh - var(--in) - 1.4em); left: 0; }
+.end { display: flex; justify-content: space-between; align-items: end; padding: 20svh var(--in) var(--in); background: #16110a; color: #f4b63a; } .end a { font: 700 clamp(40px, 7vw, 140px)/.9 var(--font-display); letter-spacing: -.05em; color: inherit; text-decoration: none; } .end a:hover { text-decoration: underline; text-decoration-thickness: .05em; text-underline-offset: .1em; }
+@media (max-width: 700px) { .cue, .bar span:last-child { display: none; } .big { font-size: 22vw; } .end { flex-direction: column; align-items: start; gap: 24px; } .note { max-width: 15em; } }
+</style>
+</head>
+<body>
+<div class="bar"><span>One Camera, hire for a week</span><span>It is the only one we have</span></div>
+<section class="cell" id="top">
+  <div class="flow">
+    <h1 class="big" data-gssc="copy" data-z="under">One<br>camera.</h1>
+    <p class="note r" data-gssc="copy" data-z="over" data-fit="off">No drawer of lenses, no bag of bodies. You get this one, a strap and twelve rolls.</p>
+    <div class="big r" data-gssc="copy" data-z="over">A week.</div>
+    <p class="note" data-gssc="copy" data-z="over" data-fit="off">Monday to Monday. Long enough to stop taking pictures of your lunch.</p>
+    <div class="big m" data-gssc="copy" data-z="under">Twelve rolls.</div>
+    <p class="note r" data-gssc="copy" data-z="over" data-fit="off">Thirty six frames each. Count them once and you will start looking properly.</p>
+    <div class="big" data-gssc="copy" data-z="over">Send it<br>back.</div>
+  </div>
+  <div data-gssc="clip"><div data-keyed-clip data-keyed-label="A film camera turning slowly in front of the words"></div></div>
+  <span class="cue" data-gssc="cue">Scroll, it waits</span>
+</section>
+<div class="end"><a href="mailto:me@onecamera.test">Next free: 14 June</a><span>The queue is four people long and they are all very patient.</span></div>
+<script type="module">
+import { knobs, fonts, clips, ready } from "../../demo-kit/kit.js";
+import { mount as keyed } from "../keyed-alpha-video/feature.js";
+import { mount } from "./feature.js";
+fonts("grotesk");
+const [c] = await clips({ ids: ["camera_keyed"] }), el = document.querySelector("[data-keyed-clip]"); el.dataset.keyedSrc = c.mp4; el.dataset.keyedPoster = c.poster; el.dataset.keyedSize = c.w + "x" + c.h;
+const K = knobs("Grid-stacked sticky clip", {
+  "clip-width": { value: 70, min: 20, max: 110, step: 1, unit: "%" }, "clip-x": { value: 52, min: 0, max: 100, step: 1, unit: "%" }, "clip-max-height": { value: 84, min: 30, max: 120, step: 1, unit: "svh" }, "sticky-at": { value: 52, min: 20, max: 80, step: 1, unit: "%" },
+  "z-order": { value: "mixed", options: ["mixed", "clip-on-top", "copy-on-top"] }, "cue-above": { value: true }, "cell-mode": { value: "grid-stacked", options: ["grid-stacked", "absolute-overlay"] }, "section-height": { value: 0, min: 0, max: 600, step: 10, unit: "svh" }, "release": { value: "end", options: ["end", "drift-out"] },
+  "turn-from": { value: -14, min: -60, max: 60, step: 1, unit: "deg" }, "turn-to": { value: 12, min: -60, max: 60, step: 1, unit: "deg" }, "scale-from": { value: 1, min: 0.4, max: 1.6, step: 0.02 }, "scale-to": { value: 1.08, min: 0.4, max: 1.6, step: 0.02 }, "drift-x": { value: 8, min: -30, max: 30, step: 1, unit: "%" }, "drift-y": { value: 3, min: 0, max: 20, step: 0.5, unit: "svh" }, "scrub-lag": { value: 0.25, min: 0, max: 1, step: 0.05, unit: "s" },
+  "shadow": { value: 0.38, min: 0, max: 1, step: 0.02 }, "shadow-colour": { value: "#4a2600", type: "color" }, "headline-fit": { value: "wrap", options: ["wrap", "bleed", "shrink"] }, "mobile-clip-width": { value: 120, min: 60, max: 180, step: 1, unit: "%" }, "debug-outline": { value: false },
+}, v => cell.update(v));
+const cell = await mount(document.querySelector(".cell"), { ...K.values, "clip-aspect": "1.2 / 1" });
+const k = await keyed(document.body, { "edge-feather": .3 });
+window.demo = cell;
+ready();
+</script>
+</body>
+</html>

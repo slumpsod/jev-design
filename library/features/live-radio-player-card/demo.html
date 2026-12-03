@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>live-radio-player-card - demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  /* "Low Water": a small night radio for a harbour town, on from midnight till the boats go out. The glass card
+     sits on the hero photograph and really plays: three channels generated in the page (no stream is fetched),
+     plus any stream you paste into the panel. The schedule below follows the card. */
+  :root {
+    --ground: #0b0f12; --ink: #eef1ee; --dim: rgba(238,241,238,.58); --line: rgba(238,241,238,.13);
+    --accent: #ff6b57;
+    --u: clamp(0.8px, calc(100vw / 1440), 1.25px);
+    --pad: clamp(18px, 4vw, 64px);
+  }
+  html, body { min-height: 100%; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 Inter, system-ui, sans-serif;
+         -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  .mono { font: 500 11px/1.35 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .dim { color: var(--dim); }
+  a { color: inherit; }
+
+  header { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; justify-content: space-between; align-items: center;
+           padding: 22px var(--pad); }
+  .brand { font: 400 22px/1 Fraunces, Georgia, serif; letter-spacing: -.01em; white-space: nowrap; }
+  .brand i { font-style: normal; color: var(--accent); }
+
+  .hero { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end;
+          gap: 40px; padding: 120px var(--pad) clamp(28px, 6vh, 72px); overflow: hidden; isolation: isolate; }
+  .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
+                filter: saturate(.85) contrast(1.05); transform-origin: 60% 60%; }
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1;
+    background: radial-gradient(120% 90% at 80% 100%, transparent 30%, rgba(11,15,18,.55) 70%),
+                linear-gradient(180deg, rgba(11,15,18,.55) 0%, rgba(11,15,18,0) 30%, rgba(11,15,18,.25) 60%, var(--ground) 100%); }
+  h1 { margin: 0; font: 300 clamp(68px, 13vw, 220px)/.86 Fraunces, Georgia, serif; letter-spacing: -.045em; }
+  h1 em { font-style: italic; font-weight: 300; }
+  .lede { max-width: 40ch; margin: 22px 0 0; color: var(--dim); font-size: 16px; }
+  .slot { width: calc(320 * var(--u)); min-width: 280px; }
+  .slot .mono { margin: 0 0 10px; display: flex; justify-content: space-between; }
+
+  /* tonight: the schedule follows whatever the card is playing */
+  .tonight { padding: clamp(56px, 10vh, 120px) var(--pad); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 48px;
+             border-top: 1px solid var(--line); }
+  .tonight h2, .grounds h2 { margin: 0; font: 300 clamp(36px, 4.4vw, 72px)/1 Fraunces, Georgia, serif; letter-spacing: -.03em; }
+  .tonight p { color: var(--dim); max-width: 34ch; }
+  .shows { list-style: none; margin: 0; padding: 0; }
+  .show { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 20px; align-items: baseline; padding: 20px 0;
+          border-top: 1px solid var(--line); transition: color .4s ease; color: var(--dim); }
+  .show:last-child { border-bottom: 1px solid var(--line); }
+  .show b { font: 400 clamp(22px, 2vw, 32px)/1.1 Fraunces, Georgia, serif; color: var(--ink); letter-spacing: -.02em; }
+  .show .chan { display: inline-flex; align-items: center; gap: 8px; }
+  .show .chan i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .5; }
+  .show.is-on { color: var(--ink); }
+  .show.is-on .chan i { background: var(--accent); opacity: 1; animation: on-air 1.6s ease-in-out infinite; }
+  .show button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .show button:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  @keyframes on-air { 50% { opacity: .35; } }
+
+  /* the same card on other grounds: a pale photograph, and a solid paper block with no glass */
+  .grounds { padding: 0 var(--pad) clamp(56px, 10vh, 120px); }
+  .grounds .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 32px; }
+  .ground { position: relative; min-height: 440px; border-radius: 18px; overflow: hidden; display: grid; place-items: center; padding: 28px; }
+  .ground > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ground .cap { position: absolute; left: 18px; bottom: 14px; right: 18px; display: flex; justify-content: space-between; z-index: 2; }
+  .ground .holder { position: relative; z-index: 1; width: min(100%, 300px); }
+  .ground.paper { background: #e9e4d8; color: #1b1c1a; }
+  /* pale grounds: the card takes dark ink, and its rule, bar and buttons follow */
+  .ground .radio-card { color: #1b1c1a; }
+  .ground .radio-card .radio-rule, .ground .radio-bar { background: rgba(27,28,26,.14); }
+  .ground .radio-fill { background: rgba(27,28,26,.5); }
+  .ground .transport.play { background: rgba(27,28,26,.1); }
+  .ground .transport:hover, .ground .radio-like:hover { background: rgba(27,28,26,.08); }
+  .ground.photo .radio-card { box-shadow: inset 0 0 0 1px var(--rc-ring), 0 24px 60px -24px rgba(20,30,40,.35); }
+  .ground.photo .cap { color: #0b0f12; }
+  .ground.paper .cap { color: rgba(27,28,26,.55); }
+  footer { display: flex; justify-content: space-between; gap: 24px; padding: 22px var(--pad) 34px; border-top: 1px solid var(--line); }
+  footer #credits { max-width: 70ch; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; align-items: end; padding-top: 96px; }
+    .slot { width: 100%; min-width: 0; }
+    .tonight { grid-template-columns: 1fr; gap: 20px; }
+    .show { grid-template-columns: 74px minmax(0, 1fr); }
+    .show .chan { grid-column: 2; }
+    .grounds .row { grid-template-columns: 1fr; }
+    .ground { min-height: 340px; }
+    footer { flex-direction: column; }
+    header .mono { display: none; }
+  }
+</style>
+</head>
+<body>
+<header><span class="brand">Low Water <i>·</i></span><span class="mono dim">Harbour night radio · 00:00 - 06:00</span></header>
+
+<section class="hero">
+  <img id="hero-img" alt="A canal at dusk, the lit buildings doubled in the still water">
+  <div>
+    <p class="mono dim">On air now</p>
+    <h1>Low <em>water</em></h1>
+    <p class="lede">Three channels for the hours between the last ferry and the first boat out. Press play on the card, or tap anywhere on it.</p>
+  </div>
+  <div class="slot"><p class="mono dim"><span>The set</span><span id="tuned">not tuned in</span></p><div id="main"></div></div>
+</section>
+
+<section class="tonight">
+  <div><p class="mono dim">Tonight</p><h2>The night,<br>in three tides</h2>
+    <p>Each channel runs on its own all night. Pick one here and the card follows; change it on the card and this list follows.</p></div>
+  <ol class="shows" id="shows"></ol>
+</section>
+
+<section class="grounds">
+  <p class="mono dim">Other grounds</p><h2>The same card, elsewhere</h2>
+  <div class="row">
+    <div class="ground photo"><img id="pale-img" alt="Boats resting on a misty morning harbour"><div class="holder" id="pale"></div>
+      <div class="cap mono"><span>Play only · pale photograph</span><span>blur 18</span></div></div>
+    <div class="ground paper"><div class="holder" id="paper"></div>
+      <div class="cap mono dim"><span>Full transport · paper, no glass</span><span>blur 0</span></div></div>
+  </div>
+</section>
+<footer class="mono dim"><span>Low Water · a harbour night radio (a demo; the channels are generated in your browser)</span><span id="credits"></span></footer>
+
+<script type="module">
+import { knobs, photos, ready, reducedMotion, CDN } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+import { synthStations } from "./stations-synth.js";
+
+const [hero, pale, ...art] = await photos({ ids: [257, 457, 304, 171, 120], n: 5, w: 1800, h: 1200 });
+const ART = art.map(p => p.src.replace("/1800/1200", "/160/160"));
+document.getElementById("hero-img").src = hero.src;
+document.getElementById("pale-img").src = pale.src.replace("/1800/1200", "/1200/900");
+
+const SHOWS = [
+  ["00:00", "Low water", "the harbour drone, the surf against the wall"],
+  ["02:00", "Lamp room", "slow chords, a long echo off the stone"],
+  ["04:00", "Tide clock", "a soft pulse for the last hours before light"],
+];
+const base = synthStations(SHOWS.map(s => s[1])).map((s, i) => ({ ...s, art: ART[i] }));
+const showsEl = document.getElementById("shows"), tuned = document.getElementById("tuned");
+showsEl.innerHTML = SHOWS.map((s, i) => `<li class="show" data-i="${i}"><span class="mono">${s[0]}</span>
+  <button type="button" aria-label="Play ${s[1]}"><b>${s[1]}</b><br><span>${s[2]}</span></button>
+  <span class="chan mono"><i></i><span>channel ${i + 1}</span></span></li>`).join("");
+
+let main = null;
+const follow = (st) => {
+  showsEl.querySelectorAll(".show").forEach((li, i) => li.classList.toggle("is-on", st.playing && st.index === i));
+  tuned.textContent = st.playing ? "tuned to " + st.station.toLowerCase() : "not tuned in";
+};
+const stationsFor = (url) => url ? [...base, { name: "Your stream", url, art: ART[2] }] : base;
+
+const k = knobs("Live radio player card", {
+  title: { value: "Low Water" },
+  subtitle: { value: "harbour night radio" },
+  "station-picker": { value: "chips", options: ["none", "chips", "select"] },
+  "transport-glyphs": { value: "full", options: ["full", "play-only", "none"] },
+  "like-control": { value: true },
+  start: { value: "paused-until-tap", options: ["paused-until-tap", "on-first-gesture", "immediately"] },
+  announce: { value: true },
+  "card-fill": { value: "rgba(255,255,255,0.1)", options: ["rgba(255,255,255,0.1)", "rgba(255,255,255,0.18)", "rgba(11,15,18,0.38)"] },
+  "card-blur": { value: 14, min: 0, max: 24, step: 1, unit: "px" },
+  "card-ring": { value: "rgba(255,255,255,0.25)", options: ["rgba(255,255,255,0.25)", "rgba(255,255,255,0.45)", "rgba(255,255,255,0)"] },
+  "live-dot-colour": { value: "#ff6b57", type: "color" },
+  "pulse-time": { value: 1.6, min: 0.6, max: 4, step: 0.1, unit: "s" },
+  "flow-time": { value: 2.4, min: 0.8, max: 8, step: 0.1, unit: "s" },
+  "bar-height": { value: 4, min: 2, max: 12, step: 1, unit: "units" },
+  "idle-bar-fill": { value: 46, min: 0, max: 100, step: 1, unit: "%" },
+  volume: { value: 0.8, min: 0, max: 1, step: 0.05, unit: "gain" },
+  "stream-url": { value: "" },
+}, async (values, changed) => {
+  if (!main) return;
+  if (changed === "stream-url" || changed === "*") { main.update({ ...values, stations: stationsFor(values["stream-url"].trim()) }); return; }
+  main.update({ [changed]: values[changed] });
+});
+
+main = await mount(document.getElementById("main"), { ...k.values, stations: stationsFor(k.values["stream-url"].trim()),
+  "placement-mode": "in-flow", onChange: follow });
+showsEl.querySelectorAll(".show button").forEach(b => b.addEventListener("click", () => {
+  const i = +b.closest(".show").dataset.i;
+  if (main.state.playing && main.state.index === i) main.pause(); else main.play(i);
+}));
+
+// the other grounds: separate cards, each pausing the others so only one channel sounds at a time
+const others = [
+  await mount(document.getElementById("pale"), { stations: base, title: "Lamp room", subtitle: "slow chords, long echo",
+    "default-station": 1, "transport-glyphs": "play-only", "like-control": false, "placement-mode": "in-flow",
+    "card-fill": "rgba(255,255,255,0.42)", "card-blur": 18, "card-ring": "rgba(255,255,255,0.7)", "live-dot-colour": "#d6432f",
+    "flow-stops": "rgba(27,28,26,0.25), #1b1c1a 40%, rgba(27,28,26,0.25)" }),
+  await mount(document.getElementById("paper"), { stations: base, title: "Tide clock", subtitle: "04:00 - 06:00",
+    "default-station": 2, "transport-glyphs": "full", "placement-mode": "in-flow",
+    "card-fill": "#f4f0e6", "card-blur": 0, "card-ring": "rgba(27,28,26,0.16)", "live-dot-colour": "#d6432f",
+    "flow-stops": "rgba(27,28,26,0.25), #1b1c1a 40%, rgba(27,28,26,0.25)" }),
+];
+const all = [main, ...others];
+const solo = (who) => all.forEach(m => { if (m !== who && m.state.playing) m.pause(); });
+all.forEach(m => { const prev = m.values.onChange; m.update({ onChange: (st) => { if (st.playing) solo(m); prev?.(st); } }); });
+
+// photo credits (Unsplash originals served by picsum.photos)
+const list = await (await fetch(new URL("../../assets/photos/picsum-list.json", import.meta.url))).json();
+const by = new Map(list.map(e => [String(e.id), e]));
+document.getElementById("credits").innerHTML = "Photographs: " + [257, 457, 304, 171, 120].map(id => by.get(String(id)))
+  .filter(Boolean).map(e => `<a href="${e.unsplash}" target="_blank" rel="noopener">${e.author}</a>`).join(", ") + " (Unsplash)";
+
+if (!reducedMotion) {
+  const G = await import(CDN.gsap); const gsap = G.gsap || G.default;     // GSAP 3, free incl. plugins ((c) GreenSock / Webflow)
+  gsap.fromTo(".hero > img", { scale: 1.08 }, { scale: 1, duration: 2.4, ease: "expo.out" });
+  gsap.from("h1, .lede, .hero .mono, header > *", { y: 18, opacity: 0, duration: 1.1, ease: "power3.out", stagger: .07 });
+  gsap.from(".slot", { y: 28, opacity: 0, duration: 1.2, ease: "expo.out", delay: .35 });
+  const io = new IntersectionObserver((es) => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target);
+    gsap.from(e.target.children, { y: 22, opacity: 0, duration: .9, ease: "power3.out", stagger: .07 }); }), { threshold: .15 });
+  document.querySelectorAll(".tonight, .grounds .row, .shows").forEach(el => io.observe(el));
+}
+await document.fonts.ready;
+ready();
+</script>
+</body>
+</html>

@@ -9,184 +9,162 @@ what: >-
   typed in - they change as the object moves, scrolls or is re-scanned, so the page
   carries the look of an instrument panel honestly.
 how: |
-  Two layers, one of them live. The live layer is a wireframe overlay rebuilt every
-  frame: pick a set of anchor points on the subject (per-piece centroids if the model is
-  instanced or batched; otherwise a sampled point cloud), then run a nearest-neighbour
-  pass to link each anchor to its one or two closest neighbours, skipping any pair already
-  linked so the graph stays a sparse web instead of a hairball. Draw the links as one
-  line mesh, the anchor points as one instanced set of small plus or dot marks, and the
-  readouts as one instanced set of digit quads sampling a two-channel distance-field
-  (MSDF) digit atlas - two digits per anchor, so one draw call carries the whole
-  instrument panel. Each label's screen position is the 3D anchor pushed a short
-  distance along its centroid normal and projected to screen space, which is why the
-  lines keep their footings on the object while the camera dollies.
-  The numbers must be computed, not authored. The studied formula is the pattern:
-  take a distance the visitor could not guess - centroid to surface, distance to the
-  pointer, dot with the light direction, the vertex index modulo something - scale it,
-  floor it, and take the last two digits, zero-padded. Write them into a per-instance
-  `nums` attribute each time the geometry changes, which is every frame while the tour
-  runs; digits come from the atlas by index, so no text is laid out at runtime and the
-  readouts cost nothing. Two more touches sell it: a per-point animation value that
-  drives a progress attribute fading each line and label in on its own timing (so
-  the panel assembles rather than appears), and an occasional decimal point plus a
-  signed second value, because a panel of pure integers reads as a decoration while
-  `TEMP 33.37 +80.76` reads as a measurement.
-  The static layer is the exhibit's identity, and it is authored rather than computed: a
-  short uppercase code line, one or two uppercase name lines under it, a hairline rule
-  beneath the block, and a leader line from the block into the object. Repeat the
-  pattern lower down for the affordance - a date-like stamp and a short invitation
-  ("click to explore" - the studied copy, in our own words here), again under its own
-  hairline rule. Keep every string in the same small monospace register as the
-  computed digits, and let the block stay pinned to the object rather than to the
-  viewport: it inherits the tour's camera, so it moves with its exhibit and disappears
-  with it (the studied closing exhibit had no readouts at all, which is the correct
-  behaviour for a final, wordless object).
-  Draw order and clipping matter: keep the overlay above the subject with a fixed
-  render order and no frustum culling, one pixel width independent of pixel ratio, and
-  fade the whole overlay out beyond a screen-space band so labels never float over
-  empty ground. Never let the readouts overlap the copy panels or the pinned corner
-  chrome - reserve those bands and drop the labels that fall inside them.
+  Two layers over the rig's canvas, drawn after each frame. points returns world positions; they are
+  projected, linked to their nearest neighbours by real distance (recomputed twice a second), marked,
+  and some carry a number worked out from where they are. Points further than the middle of the cloud
+  fade, ones near the pointer brighten and are joined to it. labels are real HTML (a link or a button
+  when given href or onclick) on a leader line: they choose the side with room, keep off the edges,
+  type themselves in, and may hold functions for live values.
 knobs:
-  - name: readout-count
-    type: number
-    default: 5
-    range: [2, 24]
-    effect: how many anchor-plus-readout pairs the panel holds per exhibit
-  - name: anchor-source
-    type: enum
-    default: piece-centroids
-    options: [piece-centroids, sampled-point-cloud, named-anchors]
-    effect: where the leader lines' footings come from; centroids need instanced geometry
-  - name: link-rule
-    type: enum
-    default: nearest-neighbour
-    options: [nearest-neighbour, k-nearest, none]
-    effect: how anchors get joined; k-nearest turns the web denser and noisier
-  - name: links-per-anchor
-    type: number
-    default: 1
-    range: [0, 3]
-    effect: how many lines leave each crosshair
-  - name: readout-formula
-    type: string
-    default: floor(centroid-to-surface distance * 50) modulo 100, zero padded to two digits
-    effect: the maths that generates each number; change it per exhibit to change what is
-      supposedly being measured
-  - name: digits-per-readout
-    type: number
-    default: 2
-    range: [1, 4]
-    effect: width of each stamped number; 3 starts to look like an index rather than a measure
-  - name: decimal-readouts
-    type: bool
-    default: false
-    effect: allows one decimal point and a fractional tail, which is what makes a panel look
-      instrumented rather than decorative
-  - name: signed-pair
-    type: bool
-    default: false
-    effect: prints a second, signed value next to one readout (a seen frame showed +80.76)
-  - name: unit-label
-    type: string
-    default: one short uppercase word, e.g. TEMP
-    effect: the caption that says what is being measured; only for static-pose readouts
-  - name: label-currency
-    type: enum
-    default: every-frame
-    options: [every-frame, on-exhibit-change, on-demand]
-    effect: how often the digit attributes are rewritten; every-frame is the studied rig
   - name: mark-size
     type: number
-    default: 12
-    range: [6, 28]
-    unit: px
-    effect: size of the crosshair or dot at the label's outer end
-  - name: mark-shape
-    type: enum
-    default: plus
-    options: [plus, dot, ring, bracket]
-    effect: the registration glyph at each anchor
-  - name: line-width
-    type: number
-    default: 1
-    range: [0.5, 2]
-    unit: px
-    effect: hairline width, kept constant across pixel ratios
-  - name: line-push-out
-    type: number
-    default: 0.2
-    range: [0, 1]
-    unit: world-units
-    effect: how far the label's 3D anchor is pushed along its normal before projecting, so
-      lines clear the surface
-  - name: label-offset
-    type: string
-    default: 40 to 90 px outward along the leader, alternating sides
-    effect: where the digits sit relative to their crosshair
-  - name: label-case
-    type: enum
-    default: uppercase
-    options: [uppercase, none]
-    effect: identity blocks are uppercase monospace; the computed digits are already bare
+    default: 9
+    range: [2.0, 30.0]
+    unit: "px"
+    effect: "size of the crosshair or dot at the label's outer end"
   - name: label-size
     type: number
-    default: 12
-    range: [9, 20]
-    unit: px
-    effect: the small type the whole register is built on; below 10 it is texture, not text
-  - name: identity-block-lines
+    default: 15
+    range: [14.0, 36.0]
+    unit: "px"
+    effect: "the small type the whole register is built on; below 10 it is texture, not text"
+  - name: rig
+    type: string
+    default: ""
+    effect: "rig"
+  - name: points
+    type: string
+    default: ""
+    effect: "points: () => [Vector3] in the world"
+  - name: station
+    type: number
+    default: -1
+    effect: "station"
+  - name: point-cap
+    type: number
+    default: 48
+    range: [4.0, 160.0]
+    effect: "point cap"
+  - name: links
     type: number
     default: 2
-    range: [1, 4]
-    effect: code line plus one or two name lines, pinned near the exhibit
-  - name: identity-prefix
-    type: string
-    default: a short run of slash glyphs before a heading word
-    effect: the section-marker idiom the studied panels used (a seen panel read as six slashes
-      then a word, links as three slashes then a word)
-  - name: identity-rule
-    type: bool
-    default: true
-    effect: the hairline under the identity block, which is what makes it read as a heading
-  - name: date-stamp
-    type: string
-    default: the exhibit's own date in DD.MM.YYYY, prefixed with one letter
-    effect: the instrument-y stamp above the invitation (a seen frame read D 01.02.2026)
-  - name: invitation-text
-    type: string
-    default: two or three words telling the visitor the exhibit can be opened
-    effect: the affordance label; keep it under its own hairline rule
-  - name: assemble-per-label
-    type: bool
-    default: true
-    effect: each line and readout fades in on its own timing instead of the panel appearing whole
-  - name: assemble-time
+    range: [0.0, 5.0]
+    effect: "links"
+  - name: link-length
     type: number
-    default: 0.9
-    range: [0.2, 3]
-    unit: seconds
-    effect: the length of that per-label fade (the studied rig drove it from a progress attribute)
-  - name: visible-band
-    type: string
-    default: about 40 percent of each exhibit's tour band
-    effect: where in the tour the overlay is up; the closing exhibit had none
-  - name: avoid-bands
-    type: string
-    default: the copy panels and the pinned corner chrome
-    effect: screen regions that suppress any label falling inside them
-  - name: overlay-colour
+    default: 1.9
+    range: [0.1, 4.0]
+    effect: "links to the nearest neighbours, up to this many world units"
+  - name: line
+    type: number
+    default: 1
+    range: [0.5, 4.0]
+    unit: "px"
+    effect: "line"
+  - name: line-opacity
+    type: number
+    default: 0.42
+    range: [0.0, 1.0]
+    effect: "line opacity"
+  - name: colour
     type: color
-    default: "#FFFFFF"
-    effect: lines, marks and digits share the page ink; do not give the HUD a second hue
-  - name: overlay-opacity
+    default: "#ffffff"
+    effect: "colour"
+  - name: mark
+    type: enum
+    options: ["plus", "dot", "square", "none"]
+    default: "plus"
+    effect: "plus | dot | square | none"
+  - name: numbers
     type: number
-    default: 0.85
-    range: [0.2, 1]
-    effect: the HUD sits slightly under the copy so it never wins against the subject
-  - name: invitation-rule
-    type: boolean
-    default: true
-    effect: the hairline under the click-to-explore invitation
+    default: 0.5
+    range: [0.0, 1.0]
+    effect: "share of the points that carry a number"
+  - name: number
+    type: enum
+    options: ["height", "distance", "gap", "angle"]
+    default: "height"
+    effect: "height (cm) | distance (from the camera) | gap (to its neighbour) | angle"
+  - name: number-size
+    type: number
+    default: 14
+    range: [14.0, 28.0]
+    unit: "px"
+    effect: "number size"
+  - name: digits
+    type: number
+    default: 2
+    range: [1.0, 4.0]
+    effect: "digits"
+  - name: hide-behind
+    type: number
+    default: 0.35
+    range: [0.0, 1.0]
+    effect: "points facing away keep this much"
+  - name: pointer-reach
+    type: number
+    default: 170
+    range: [0.0, 500.0]
+    unit: "px"
+    effect: "pointer reach"
+  - name: pointer-lines
+    type: number
+    default: 4
+    range: [0.0, 16.0]
+    effect: "lines drawn from the pointer to the nearest points"
+  - name: labels
+    type: string
+    default: "[]"
+    effect: "[{ at: Vector3|[x,y,z]|() => Vector3, lines: [\"\", () => \"\"], side: left|right|auto, rise, station, href, onclick }]"
+  - name: label-gap
+    type: number
+    default: 120
+    range: [20.0, 320.0]
+    unit: "px"
+    effect: "label gap"
+  - name: label-rise
+    type: number
+    default: 60
+    range: [-200.0, 200.0]
+    unit: "px"
+    effect: "label rise"
+  - name: label-edge
+    type: number
+    default: 24
+    range: [0.0, 120.0]
+    unit: "px"
+    effect: "label edge"
+  - name: leader
+    type: enum
+    options: ["elbow", "straight", "curve"]
+    default: "elbow"
+    effect: "elbow | straight | curve"
+  - name: type-speed
+    type: number
+    default: 45
+    range: [0.0, 200.0]
+    effect: "type speed"
+  - name: refresh
+    type: number
+    default: 6
+    range: [0.5, 30.0]
+    effect: "characters a second; readouts recomputed per second"
+  - name: face
+    type: string
+    default: "'JetBrains Mono', ui-monospace, monospace"
+    effect: "face"
+  - name: fade
+    type: number
+    default: 0.5
+    range: [0.02, 3.0]
+    unit: "s"
+    effect: "fade"
+  - name: glow
+    type: number
+    default: 8
+    range: [0.0, 30.0]
+    unit: "px"
+    effect: "glow"
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: medium
@@ -200,7 +178,7 @@ fallbacks:
     illustrative, since there is no geometry left to measure
 seen_in: [igloo]
 related: [index-code-rule-strip, crosshair-mark-field, svg-line-draw-arrow-labels, msdf-scene-type, pointer-proximity-surface-glow, scene-timeline-scroll-rig]
-status: described
+status: demo
 notes: >-
   The igloo entry names this technique precisely: a plexus overlay - one line mesh plus
   InstancedMeshes named "plexus points" and "plexus numbers" - rebuilt every frame from a

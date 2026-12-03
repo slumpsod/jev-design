@@ -37,17 +37,13 @@ how: |
 knobs:
   - name: path-source
     type: enum
-    options: [authored-path, auto-between-elements, vertical-drop, curved-arc, s-bend]
-    default: authored-path
-    effect: whether the connector is drawn by hand in the SVG or generated from the measured rectangles of two elements
-  - name: endpoints-from-dom
-    type: bool
-    default: false
-    effect: when true, the path is rebuilt from two elements' bounding boxes so the line still points correctly after a reflow
+    options: ["authored-path", "straight", "vertical-drop", "curved-arc", "s-bend", "elbow"]
+    default: "authored-path"
+    effect: "the shape of a connector built between two elements (data-line-connector); an authored path is drawn as it is"
   - name: line-colour
     type: color
-    default: the muted ink, one step below body ink
-    effect: connectors are furniture; the studied page draws them in mid-grey under black-on-off-white copy
+    default: "currentColor"
+    effect: "the line, head and start mark"
   - name: line-weight
     type: number
     default: 1
@@ -56,9 +52,9 @@ knobs:
     effect: hairline weight keeps the connector quiet; above 2px it competes with the copy
   - name: line-dash
     type: enum
-    options: [solid, dashed, dotted]
-    default: dashed
-    effect: the study case is a dashed vertical line; a dashed connector reads as an annotation rather than a border
+    options: ["solid", "dashed", "dotted"]
+    default: "dashed"
+    effect: "dashed and dotted lines are uncovered by a mask, so the dashes never crawl"
   - name: dash-pattern
     type: string
     default: "6 6"
@@ -91,9 +87,9 @@ knobs:
     effect: where it finishes, before the block leaves
   - name: head-shape
     type: enum
-    options: [triangle, chevron, dot, square, none]
-    default: chevron
-    effect: the arrowhead riding the tip; none leaves a bare drawn line
+    options: ["chevron", "triangle", "dot", "square", "none"]
+    default: "chevron"
+    effect: "the arrowhead, turned along the line's own tangent"
   - name: head-size
     type: number
     default: 10
@@ -111,7 +107,7 @@ knobs:
     default: 12
     range: [1, 60]
     unit: px
-    effect: the distance back along the path used to compute the tangent angle; larger is steadier through curves
+    effect: "px behind the tip the tangent is read from; longer turns more calmly"
   - name: head-enters-at
     type: number
     default: 0.06
@@ -137,10 +133,6 @@ knobs:
     range: [0, 40]
     unit: px
     effect: how far each label travels up from opacity 0
-  - name: label-type
-    type: string
-    default: 11 to 13px, uppercase, 0.08em tracking, muted ink
-    effect: labels sit under the line as a legend, so they should match the page's detail type, not its display
   - name: final-raster-crossfade
     type: bool
     default: true
@@ -153,10 +145,6 @@ knobs:
     type: bool
     default: true
     effect: scrubbed connectors un-draw when scrolled back and re-draw going forward
-  - name: cache-length
-    type: bool
-    default: true
-    effect: measure the path once and reuse the sample cache; re-measure only on a real resize
   - name: corner-behaviour
     type: enum
     options: [smooth-round, hard-corner]
@@ -171,6 +159,46 @@ knobs:
     options: [decorative-hidden, labelled-figure]
     default: decorative-hidden
     effect: the SVG is decorative when the labels exist as real text elsewhere; otherwise it needs a title and desc
+  - name: draw-delay
+    type: number
+    default: 0
+    range: [0, 0.6]
+    unit: seconds
+    effect: "gap between one line and the next when they are not scrubbed"
+  - name: scrub-smoothing
+    type: number
+    default: 0.12
+    range: [0, 1]
+    unit: seconds
+    effect: "how long the scrubbed line trails the scrollbar"
+  - name: start-mark
+    type: enum
+    options: ["none", "dot", "ring"]
+    default: "none"
+    effect: "a mark where the line leaves"
+  - name: label-offset
+    type: number
+    default: 14
+    range: [0, 60]
+    unit: px
+    effect: "px off the line along its normal"
+  - name: label-size
+    type: number
+    default: 11
+    range: [9, 28]
+    unit: px
+    effect: "label type size, true px at any viewBox scale"
+  - name: label-case
+    type: enum
+    options: ["uppercase", "none", "lowercase"]
+    default: "uppercase"
+    effect: "label case"
+  - name: label-tracking
+    type: number
+    default: 0.08
+    range: [0, 0.3]
+    unit: em
+    effect: "label letter-spacing"
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -180,4 +208,4 @@ fallbacks:
   no_webgl: unaffected - this is one SVG path, its dash attribute and one transform per frame
 seen_in: [newmix]
 related: [scroll-scrubbed-vector-artboard, clip-path-wipe-reveal, keycap-hint-legend, section-palette-scrub, inner-scroller-chapters]
-status: described
+status: demo

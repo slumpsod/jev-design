@@ -9,193 +9,123 @@ what: >-
   owns a pair of waypoints the camera eases between, so the page reads as a tour you
   pedal through rather than a long page you scroll down.
 how: |
-  There is no document to scroll: body keeps `overflow: hidden` and a fixed height
-  (the studied page measured 900 px tall and stayed there), so the scrollbar, anchor
-  jumps and ScrollTrigger all have nothing to do. Instead one listener - `wheel` bound to
-  the canvas, plus a touch-drag emitter on the same element, with `touch-action: none`
-  and `user-select: none` - accumulates deltas into a target number in the same 0-to-1
-  space the scenes are authored in. Each frame the current value chases the target with
-  a frame-rate-proof ease (`t = 1 - Math.pow(1 - k, dt * 60)` or the exponential form
-  in smooth-scroll-lerp), and that eased value is the only scroll truth on the page:
-  the camera, the audio levels, the label fades and the geometry displacement all read
-  it. Keep `k` around 0.1 per frame - the studied rig used 0.1 - and make the sensitivity
-  a knob, not a magic number: the wheel needs roughly 600 to 1200 px of travel per
-  scene to feel like a dolly rather than a slide show.
-  Each exhibit is authored as a small waypoint list rather than as DOM sections: an
-  intro pose (where the camera sits and looks when the scene first takes over) and a
-  timeline of poses it visits as progress moves through that scene's band, each pose
-  holding a camera position, a target point and an optional field of view. Two bounds
-  per scene - the entry fraction where its band starts and where it ends - decide when
-  the camera hands off from one pose set to the next (the studied page used one fixed
-  centre at .495 for its opening exhibit and a band of .2 to .76 for the exhibit
-  gallery). Between the bounds the camera lerps pose to pose and eases the look-at point
-  with the same factor, so a scroll gesture moves the eye through space continuously
-  and reversing the wheel reverses the move exactly; outside the bounds the previous
-  pose holds. Author the poses in the same coordinate space as the models and never
-  keyframe them: the whole tour is a function of progress, which is what makes scrubbing
-  both directions free.
-  Long copy does not need its own section. Each exhibit's detail panel carries an
-  inner virtual scroll: the panel knows its own maximum travel and a margin
-  (studied: `scrollMax` and `scrollMargin`), and the wheel's surplus - the part of
-  progress spent inside that panel's band - slides the panel's content along its own
-  axis (`group.position.y = panelScroll`), so a paragraph of text scrolls inside the
-  3D plane and the camera stays put. This second number is derived from the first,
-  so a design can turn off panel scroll and keep the tour.
-  Scroll also deforms the subject: every piece of a breakable model carries a
-  direction and a distance, and two uniforms (plus a small bounce term) push the
-  pieces apart as a function of progress, so the object comes together as you arrive
-  and lets go as you leave. Keep the displacement small near the pose where the
-  subject must read clearly - the whole trick is that the displacement peaks between
-  exhibits, not during them.
-  Because nothing scrolls, the affordance has to be drawn: a short hint line
-  ("scroll down to discover" - the studied copy, in our own words here) with a few
-  arrow meshes appears while a scene's band is running and hides when it ends, so the
-  visitor is told what the wheel does at each handoff. Decide the deep-link contract
-  early: give every exhibit a hash (the studied site used readable exhibit hashes),
-  and on arrival set progress straight to that exhibit's entry fraction with no ease,
-  so a link lands inside one exhibit without a tour being played at the visitor.
-  A keyboard and reduced-motion branch is worth keeping: arrow keys and PageDown step
-  progress by one band, and `prefers-reduced-motion` sets progress directly to the
-  nearest exhibit centre instead of tweening through the tour.
+  Mount it first on a sized host; it owns the canvas, renderer, scene and camera and returns them (T,
+  scene, camera, renderer, box, onFrame, afterFrame, onSize, setRender, project, cast, go, jump, near,
+  travel). Each station is a camera position, a point to look at, a field of view and optionally a
+  background, fog and a via point that bends the path. Wheel, touch drag and keys push one number; it
+  settles on the nearest station, the camera follows on an exponential ease, and a smootherstep warp
+  makes it rest at each stop. api.travel is the warped number: drive everything else from it. With
+  source document, the host's tall parent is scrolled instead. It draws fewer pixels when frames run
+  long (adapt), stops when hidden, and falls back to ok false without WebGL.
 knobs:
-  - name: exhibits
-    type: number
-    default: 2
-    range: [1, 8]
-    effect: how many waypoint sets the tour holds; this many poses, handoffs and inner panels
-  - name: poses-per-exhibit
-    type: number
-    default: 3
-    range: [1, 6]
-    effect: camera waypoints inside one exhibit's band (approach, dwell, leave)
-  - name: band-start
-    type: number
-    default: 0.2
-    range: [0, 0.9]
-    effect: progress fraction at which the exhibit gallery takes over from the opening exhibit
-  - name: band-end
-    type: number
-    default: 0.76
-    range: [0.1, 1]
-    effect: progress fraction at which the last exhibit hands off to the closing pose
-  - name: hold-centre
-    type: number
-    default: 0.495
-    range: [0, 1]
-    effect: the progress the opening exhibit parks at while nothing else is running
-  - name: smoothing
-    type: number
-    default: 0.1
-    range: [0.02, 0.4]
-    effect: how hard the current value chases the wheel target per frame (the studied rig's 0.1)
-  - name: wheel-sensitivity
-    type: number
-    default: 900
-    range: [200, 2400]
-    unit: px-per-unit-progress
-    effect: wheel travel needed to walk the whole tour; low values make it a quick slide
-  - name: touch-drag-sensitivity
-    type: number
-    default: 1.4
-    range: [0.4, 4]
-    effect: how much a touch drag moves progress, relative to wheel sensitivity
-  - name: intro-takeover
-    type: bool
-    default: true
-    effect: whether each exhibit plays its own intro pose before the timeline band starts
-  - name: clamp-at-ends
-    type: bool
-    default: true
-    effect: whether progress stops at 0 and 1 (false lets the wheel run past the exhibits)
-  - name: camera-ease
-    type: enum
-    default: lerp
-    options: [lerp, spring, power2.out, power1.inOut]
-    effect: the curve used between two poses; spring overshoots and reads as a thrown camera
-  - name: look-at-ease
-    type: number
-    default: 0.12
-    range: [0.02, 0.4]
-    effect: separate chase factor for the look-at point, so the camera turns after it moves
-  - name: fov-range
+  - name: stations
     type: string
-    default: 32 to 48 degrees, one value per pose
-    effect: field of view per pose; narrowing it on arrival is what makes an exhibit loom
-  - name: inner-panel-scroll
-    type: bool
-    default: true
-    effect: whether an exhibit's own copy scrolls inside its 3D panel while the camera holds
-  - name: panel-scroll-max
+    default: "[]"
+    effect: "[{ name, pos:[x,y,z], look:[x,y,z], fov, hold (share of its stretch it rests), via:[x,y,z] (bends the path to the next), background, fog }]"
+  - name: source
+    type: enum
+    options: ["virtual", "document"]
+    default: "virtual"
+    effect: "virtual (wheel, drag, keys; the page itself does not scroll) | document (the host's tall parent scrolls)"
+  - name: length
     type: number
-    default: 1.6
-    range: [0.2, 6]
-    unit: world-units
-    effect: how far a panel's copy can travel inside its frame
-  - name: panel-scroll-margin
+    default: 1400
+    range: [200.0, 5000.0]
+    unit: "px"
+    effect: "px of wheel per station"
+  - name: ease
     type: number
-    default: 0.2
-    range: [0, 1]
-    unit: world-units
-    effect: dead zone at each end of the inner travel, so copy parks clear of the panel edge
-  - name: panel-copy-lines
+    default: 4.5
+    range: [0.5, 20.0]
+    effect: "how quickly the camera catches up"
+  - name: hold
     type: number
-    default: 14
-    range: [4, 40]
-    effect: lines of copy authored per exhibit panel; with the scroll margin this sets travel
-  - name: piece-displacement
-    type: bool
-    default: true
-    effect: whether breakable geometry spreads apart as a function of progress
-  - name: displacement-1
+    default: 0.3
+    range: [0.0, 0.9]
+    effect: "hold"
+  - name: snap
+    type: number
+    default: 0.6
+    range: [0.0, 3.0]
+    effect: "snap: how strongly it settles on the nearest station once you stop"
+  - name: snap-after
     type: number
     default: 0.35
-    range: [0, 2]
-    unit: world-units
-    effect: the first per-piece offset term, keyed to progress
-  - name: displacement-2
+    range: [0.0, 3.0]
+    unit: "s"
+    effect: "snap after"
+  - name: look-x
     type: number
-    default: 0.18
-    range: [0, 2]
-    unit: world-units
-    effect: the second per-piece offset term, offset in phase so pieces do not move as one
-  - name: displacement-bounce
+    default: 0.25
+    range: [0.0, 1.0]
+    effect: "look x"
+  - name: look-y
     type: number
-    default: 0.08
-    range: [0, 0.5]
-    effect: a small elastic term that lets the pieces settle rather than stop
-  - name: scroll-hint-text
-    type: string
-    default: two short lines telling the visitor the wheel moves the scene
-    effect: the drawn affordance under the current exhibit
-  - name: hint-arrows
+    default: 0.12
+    range: [0.0, 1.0]
+    effect: "how far the pointer swings the view, world units per unit of distance / 10"
+  - name: look-ease
     type: number
-    default: 2
-    range: [0, 6]
-    effect: arrow marks drawn under the hint; they bob or advance while the band is live
-  - name: hint-visible-band
+    default: 3
+    range: [0.5, 12.0]
+    effect: "look ease"
+  - name: breathe
+    type: number
+    default: 0.03
+    range: [0.0, 0.3]
+    effect: "idle drift"
+  - name: roll
+    type: number
+    default: 0
+    range: [-40.0, 40.0]
+    unit: "deg"
+    effect: "deg of bank while travelling"
+  - name: portrait-pull
+    type: number
+    default: 1.5
+    range: [1.0, 4.0]
+    effect: "on a tall window the camera stands this much further off"
+  - name: background
+    type: color
+    default: "#a0a5b1"
+    effect: "background"
+  - name: fog
+    type: number
+    default: 0
+    range: [0.0, 0.2]
+    effect: "fog"
+  - name: fog-colour
     type: string
-    default: the middle 60 percent of each exhibit's band
-    effect: when the hint shows and hides, so it never competes with a pose
-  - name: deep-links
-    type: string
-    default: one readable hash per exhibit, in tour order
-    effect: the URL each exhibit answers to; arriving sets progress with no ease
-  - name: progress-output
+    default: ""
+    effect: "fog colour"
+  - name: exposure
+    type: number
+    default: 1
+    range: [0.2, 3.0]
+    effect: "exposure"
+  - name: environment
+    type: enum
+    options: ["studio", "studioWarm", "sky", "night", "sunset", "none"]
+    default: "sky"
+    effect: "environment"
+  - name: env-intensity
+    type: number
+    default: 1
+    range: [0.0, 3.0]
+    effect: "env intensity"
+  - name: shadows
     type: bool
     default: true
-    effect: publish the eased 0-to-1 value and its velocity for other features to read
-  - name: keyboard-stepping
-    type: bool
-    default: false
-    effect: arrow keys and PageUp/PageDown step one exhibit at a time (accessibility win)
-  - name: reduced-motion-jump
-    type: bool
-    default: true
-    effect: jump to the nearest exhibit centre instead of tweening; still one number, no camera flight
-  - name: page-shell
+    effect: "shadows"
+  - name: pixel-ratio-cap
+    type: number
+    default: 1.75
+    range: [0.5, 2.0]
+    effect: "pixel ratio cap"
+  - name: adapt
     type: bool
     default: true
-    effect: writes the overflow-hidden fixed-height body this rig needs; false leaves a normal document
+    effect: "adapt: draws fewer pixels if the machine cannot keep up"
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -209,7 +139,7 @@ fallbacks:
     same progress number) - the tour survives, the geometry does not
 seen_in: [igloo]
 related: [smooth-scroll-lerp, inner-scroller-chapters, scroll-visibility-render-gate, shared-progress-colour-sync, perspective-lift-appear, geometry-readout-callouts, ice-transmission-material, muted-ambient-scroll-audio]
-status: described
+status: demo
 notes: >-
   From the igloo study, where the whole page is one WebGL scene: body height stayed 900 with
   overflow hidden, a wheel listener on the canvas fed normalised progress, scenes held

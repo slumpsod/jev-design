@@ -72,22 +72,40 @@ export function placeholders(n = 8, { w = 640, h = 800, palette = ["#1129e2", "#
 //   const imgs = await photos({ n: 8, category: "architecture", tone: "dark", w: 1200, h: 1500 });
 //   imgs[0] -> { src, id, author, unsplash, subject, colours }
 let _catalog;
-export async function photos({ n = 6, category, tags = [], tone, orientation, w = 1200, h = 800, seed = 1 } = {}) {
+export async function photos({ n = 6, category, tags = [], tone, orientation, w = 1200, h = 800, seed = 1,
+  ids = null, strict = false } = {}) {
   if (!_catalog) {
     try { _catalog = await (await fetch(new URL("../assets/photos/catalog.json", import.meta.url))).json(); }
     catch { _catalog = []; }
   }
+  const src = (p) => ({ ...p, src: `https://picsum.photos/id/${p.id}/${w}/${h}` });
+  if (ids && ids.length) {                       // hand-picked frames, in the order given (cycled to n)
+    const byId = new Map(_catalog.map(p => [String(p.id), p]));
+    const list = ids.map(id => byId.get(String(id)) || { id: String(id) });
+    return Array.from({ length: n || list.length }, (_, i) => src(list[i % list.length]));
+  }
   const tagset = new Set(tags.map(t => t.toLowerCase()));
-  let pool = _catalog.filter(p =>
-    (!category || p.category === category) && (!tone || p.tone === tone) &&
-    (!orientation || p.orientation === orientation) &&
-    (!tagset.size || (p.tags || []).some(t => tagset.has(String(t).toLowerCase()))));
-  if (pool.length < n) pool = pool.concat(_catalog.filter(p => !pool.includes(p)));    // widen rather than fail
+  // score by how many asked-for tags (or subject words) a photo carries, so the best matches come first
+  const score = (p) => {
+    if (!tagset.size) return 1;
+    const words = new Set([...(p.tags || []).map(t => String(t).toLowerCase()),
+      ...String(p.subject || "").toLowerCase().split(/\W+/)]);
+    let sc = 0; for (const t of tagset) if (words.has(t)) sc++;
+    return sc;
+  };
   let s = seed * 9301 + 49297;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  pool = pool.map(p => [rnd(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const ok = (p) => (!category || p.category === category) && (!tone || p.tone === tone) &&
+    (!orientation || p.orientation === orientation);
+  let pool = _catalog.filter(ok).map(p => [score(p), rnd(), p]).filter(x => x[0] > 0)
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]);
+  if (pool.length < n) {
+    if (strict && pool.length) pool = Array.from({ length: n }, (_, i) => pool[i % pool.length]);   // repeat, never off-subject
+    else pool = pool.concat(_catalog.filter(p => !pool.includes(p)).map(p => [rnd(), p])
+      .sort((a, b) => a[0] - b[0]).map(x => x[1]));                                   // widen rather than fail
+  }
   const pick = pool.length ? pool.slice(0, n) : Array.from({ length: n }, (_, i) => ({ id: String(10 + i * 7) }));
-  return pick.map(p => ({ ...p, src: `https://picsum.photos/id/${p.id}/${w}/${h}` }));
+  return pick.map(src);
 }
 
 // Pinned CDN builds (ES modules) of the libraries premium sites are built with. Licences in library/sources/.
@@ -115,27 +133,64 @@ export const MODELS = {
   bust: "models/marble_bust_01/marble_bust_01_1k.gltf", camera: "models/Camera_01/Camera_01_1k.gltf",
   cat: "models/concrete_cat_statue/concrete_cat_statue_1k.gltf", duck: "models/rubber_duck_toy/rubber_duck_toy_1k.gltf",
   horse: "models/horse_statue_01/horse_statue_01_1k.gltf", apple: "models/food_apple_01/food_apple_01_1k.gltf",
+  tape: "models/medical_tape/medical_tape_1k.gltf",
+  helmet: "models/scifi_helmet/scifi_helmet_1k.gltf",     // CC0, Khronos glTF-Sample-Assets SciFiHelmet
 };
+
+// Cut-out objects (transparent WebP renders of CC0 Poly Haven photoscans, library/assets/cutouts/manifest.json,
+// made by tools/render_cutouts.py). Pick by tag; deterministic for a seed. -> [{ src, id, name, tags, w, h, source }]
+//   const [laptop] = await cutouts({ tags: ["laptop"] });
+const _packs = {};
+async function pack(name, { ids = [], n = ids.length || 6, tags = [], seed = 1 } = {}) {
+  if (!_packs[name]) {
+    try { _packs[name] = await (await fetch(new URL(`../assets/${name}/manifest.json`, import.meta.url))).json(); }
+    catch { _packs[name] = []; }
+  }
+  const all = _packs[name], want = new Set(tags.map(t => t.toLowerCase()));
+  let pool = ids.length ? ids.map(id => all.find(c => c.id === id)).filter(Boolean)
+    : all.filter(c => !want.size || c.tags.some(t => want.has(t)));
+  if (!ids.length) {
+    let s = seed * 9301 + 49297;
+    const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    pool = pool.map(c => [rnd(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  }
+  return pool.slice(0, n).map(c => ({ ...c, src: asset(c.file) }));
+}
+export const cutouts = o => pack("cutouts", o);
+// The same kind of objects as hand-inked drawings with brush outlines, plus scene_* pieces (brick wall with a window
+// hole, room, desk, shelves, street signal): library/assets/inked/manifest.json, tools/ink_cutouts.py + ink_scene.py. CC0.
+export const inked = o => pack("inked", o);
+
+// Our own silent loops (library/assets/clips, made by tools/render_clips.py from the CC0 models): plain mp4s, stacked
+// colour-over-matte, a chroma field, a webm with real alpha. -> { id, mp4 | webm, poster, w, h, seconds, layout }
+let _clips;
+export async function clips({ ids = [], tags = [] } = {}) {
+  _clips ??= await (await fetch(new URL("../assets/clips/manifest.json", import.meta.url))).json().catch(() => []);
+  const url = c => ({ ...c, ...(c.mp4 && { mp4: asset(c.mp4) }), ...(c.webm && { webm: asset(c.webm) }), poster: asset(c.poster) });
+  return (ids.length ? ids.map(i => _clips.find(c => c.id === i)).filter(Boolean) : _clips.filter(c => !tags.length || c.tags.some(t => tags.includes(t)))).map(url);
+}
 
 // Type pairings that read as premium. Fontshare (free for commercial use, loaded from their CDN) and Google Fonts.
 // fonts("editorial") adds the <link> and returns { display, body } font-family strings.
+// one request per Fontshare family: a combined ?f[]=a&f[]=b answers with the first family only, or not, by its cache
+const FS = f => `https://api.fontshare.com/v2/css?f[]=${f}&display=swap`;
 export const FONT_PAIRS = {
-  studio:    { css: "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&f[]=clash-display@500,600,700&display=swap",
+  studio:    { css: [FS("general-sans@400,500,600"), FS("clash-display@500,600,700")],
                display: "'Clash Display', sans-serif", body: "'General Sans', sans-serif" },
   grotesk:   { css: "https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap",
                display: "'Satoshi', sans-serif", body: "'Satoshi', sans-serif" },
   editorial: { css: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap",
                display: "'Instrument Serif', serif", body: "'Inter Tight', sans-serif" },
-  brutal:    { css: "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,800,900&f[]=jet-brains-mono@400&display=swap",
+  brutal:    { css: [FS("cabinet-grotesk@400,500,800,900"), FS("jet-brains-mono@400")],
                display: "'Cabinet Grotesk', sans-serif", body: "'Cabinet Grotesk', sans-serif" },
   luxe:      { css: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&display=swap",
                display: "'Cormorant Garamond', serif", body: "'Manrope', sans-serif" },
-  tech:      { css: "https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&f[]=supreme@400,500,800&display=swap",
+  tech:      { css: [FS("switzer@400,500,600"), FS("supreme@400,500,800")],
                display: "'Supreme', sans-serif", body: "'Switzer', sans-serif" },
 };
 export function fonts(pair = "studio") {
   const p = FONT_PAIRS[pair] || FONT_PAIRS.studio;
-  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = p.css; document.head.appendChild(l);
+  for (const href of [].concat(p.css)) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); }
   document.documentElement.style.setProperty("--font-display", p.display);
   document.documentElement.style.setProperty("--font-body", p.body);
   return p;

@@ -1,22 +1,11 @@
-.bloom-glow-backdrop {
-  /* the disc must not be cut by the bands own box - a hard rim reads as a panel, not as light.
-     the page clips the document instead (body/html overflow-x: hidden). */
-  position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: visible;
-  --bloom-size: 68vw; --bloom-offset-y: -6vw; --bloom-shift: 0px; --bloom-drift: 0px;
-}
-.bloom-glow-backdrop-fixed { position: fixed; }
-.bloom-glow-backdrop-disc {                       /* carries the placement; the fill carries the motion */
-  position: absolute; width: var(--bloom-size); height: var(--bloom-size);
-  left: calc(50% + var(--bloom-shift)); top: calc(50% + var(--bloom-offset-y));
-  transform: translate(-50%, -50%) translateY(var(--bloom-drift));
-}
-.bloom-glow-backdrop-box { border-radius: 50%; }
-.bloom-glow-backdrop-edge {                       /* a wash cut by the viewport edge: the closing band */
-  width: 150vw; height: 70vh; top: auto; bottom: -34vh; left: 50%;
-}
-.bloom-glow-backdrop-fill { position: absolute; inset: 0; background: inherit; will-change: transform, opacity; }
-.bloom-glow-backdrop-grain {
-  position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  mix-blend-mode: overlay; background-repeat: repeat; opacity: .02;
-}
-@media (prefers-reduced-motion: reduce) { .bloom-glow-backdrop-fill { animation: none !important; } }
+/* library/features/bloom-glow-backdrop/feature.css - the wash sits under everything in its band; the disc carries the
+   placement and the inflate, the fill inside it carries the light. Clip the band (overflow: clip) to cut it, or not. */
+.bloom-glow-band { position: relative; isolation: isolate; }
+.bloom-glow-backdrop { position: absolute !important; inset: 0; grid-area: auto !important; z-index: -1; pointer-events: none; }
+.bloom-glow-backdrop[data-fixed="1"] { position: fixed !important; }
+.bloom-glow-backdrop-disc { position: absolute; left: 50%; top: 50%; width: max(var(--s), min(130vw, 560px)); aspect-ratio: 1; translate: calc(-50% + var(--x, 0px) + var(--dx, 0px)) calc(-50% + var(--y, 0px) + var(--dy, 0px)); }
+.bloom-glow-backdrop-disc[data-edge] { top: 100%; width: max(var(--s), 110vw); }
+.bloom-glow-backdrop-disc[data-horizon] { aspect-ratio: 2.6; }
+.bloom-glow-backdrop-disc > i { position: absolute; inset: 0; display: block; }
+.bloom-glow-backdrop-disc b { position: absolute; inset: 0; mix-blend-mode: overlay; }
+@keyframes bloom-glow-breathe { to { scale: calc(1 + var(--br, 0)); } }

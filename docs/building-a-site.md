@@ -12,6 +12,8 @@ The library does the heavy lifting, so any model can build a premium site: you c
 | Real, licensed code to adapt | `library/sources/snippets.yaml`, clones in `workspace/vendor/<id>/` (Codrops MIT demos, three.js, OGL, Lenis, postprocessing) |
 | Photos | `photos({ n, category, tags, tone, orientation, w, h })` in `library/demo-kit/kit.js` (Unsplash via picsum, tagged catalog in `library/assets/photos/catalog.json`) |
 | 3D and lighting | `library/assets/models/` and `library/assets/hdri/` (CC0, Poly Haven), via `asset(MODELS.x)` / `asset(HDRI.x)` |
+| Objects | `cutouts({ ids, n, tags })` transparent renders, `inked({ ids, n, tags })` the same kind of objects as ink drawings, `clips({ ids, tags })` silent loops (mp4, keyed, alpha), `library/assets/stills/`; licences and sources in `library/assets/README.md` |
+| A 3D world | `scene-timeline-scroll-rig` owns the canvas; pass its api as `rig` to `block-assembly`, `noise-terrain-horizon`, `ice-transmission-material`, `pointer-proximity-surface-glow`, `geometry-readout-callouts`, `msdf-scene-type` and `bloom-dof-post-chain` (see `library/remakes/igloo`) |
 | Type | `fonts("studio" \| "grotesk" \| "editorial" \| "brutal" \| "luxe" \| "tech")` in the kit |
 | Libraries | `CDN` in the kit: GSAP 3.15 (+ ScrollTrigger, SplitText, Flip...), Lenis, three r181, OGL, postprocessing |
 

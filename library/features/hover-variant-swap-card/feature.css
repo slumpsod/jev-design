@@ -1,28 +1,8 @@
-/* library/features/hover-variant-swap-card/feature.css
-   feature.js writes two numbers per card -- --hvs-p (the swap, 0..1 with a bounded overshoot) and --hvs-q (the
-   nudge) -- and the geometry is calc()'d here, so the enlarged state is re-PLACED rather than scaled: exactly
-   the studied page's technique (its compiled hover rules change an image's width, height, top and right). */
-.hvs-card { position: relative; width: var(--hvs-w); min-width: var(--hvs-h); max-width: 100%;
-  min-height: var(--hvs-h); cursor: pointer; }
-@media (max-width: 860px) { .hvs-card { width: 100%; --hvs-ox: 40px; --hvs-oy: 60px; } }
-
-.hvs-inner { position: absolute; inset: 0; }                  /* the reveal transform lives here, never on a state */
-.hvs-state { position: absolute; }
-.hvs-rest { left: 0; top: 0; width: var(--hvs-w); height: var(--hvs-h); z-index: 2;
-  opacity: calc(1 - var(--hvs-p) * 1.9);
-  transform: scale(calc(1 - var(--hvs-p) * 0.06));
-  transform-origin: 0 100%; }
-.hvs-loud { left: 0; bottom: 0;                       /* the box the art is allowed to break: right and top only */
-  width: calc(var(--hvs-w) + var(--hvs-ox) * var(--hvs-p));
-  height: calc(var(--hvs-h) + var(--hvs-oy) * var(--hvs-p));
-  top: calc(-1 * var(--hvs-oy) * var(--hvs-p));
-  z-index: 3; opacity: calc(var(--hvs-p) * 1.35 - 0.15); }
-.hvs-art { position: absolute; inset: 0; background-size: cover; background-position: 50% 50%;
-  background-repeat: no-repeat; }
-
-.hvs-title { position: absolute; left: 0; bottom: 8%; z-index: 4; margin: 0;
-  font: 700 calc(var(--hvs-ta) + (var(--hvs-tb) - var(--hvs-ta)) * var(--hvs-p))/1.05 var(--font-body, sans-serif);
-  letter-spacing: -0.04em; color: inherit; transform-origin: 0 100%;
-  transform: scale(calc(1 + var(--hvs-ns) * var(--hvs-q))); }
-.hvs-accent { color: var(--accent, #d62222); }
-.hvs-card:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+/* library/features/hover-variant-swap-card/feature.css */
+.swap-cards { display: flex; flex-direction: column; align-items: center; gap: var(--sc-gap); }
+.swap-card { position: relative; display: block; width: min(var(--sc-w), 100%); aspect-ratio: var(--sc-r); border-radius: var(--sc-rad); color: var(--sc-i); text-decoration: none; transition: opacity .4s; will-change: transform; } .swap-card:focus-visible { outline: 3px solid currentColor; outline-offset: 8px; } .has-big .swap-card:not(.is-big) { opacity: var(--sc-dim); } .swap-card.is-big { z-index: 3; }
+.swap-ground { position: absolute; inset: 0; border-radius: inherit; background: var(--sc-g); } .swap-ground2 { background: var(--sc-g2); clip-path: circle(0% at 70% 60%); transition: clip-path .7s cubic-bezier(.2, .9, .2, 1); } .is-big .swap-ground2 { clip-path: circle(130% at 70% 60%); }
+.swap-pieces { position: absolute; inset: 0; border-radius: inherit; } .is-clip .swap-pieces { overflow: clip; } .swap-pieces img { position: absolute; max-width: none; height: auto; user-select: none; will-change: transform; filter: drop-shadow(0 12px 12px rgba(0, 0, 0, var(--sc-sh))); }
+.swap-title { position: absolute; left: 28px; bottom: 24px; z-index: 9; display: grid; font-weight: var(--sc-tw); letter-spacing: -.04em; line-height: 1; } .swap-title b { grid-area: 1 / 1; font-weight: inherit; white-space: nowrap; align-self: end; } .swap-title .t1 { font-size: var(--sc-t); } .swap-title .t2 { font-size: var(--sc-t2); } [data-place="top-left"] .swap-title { top: 24px; bottom: auto; } [data-place="top-left"] .swap-title b { align-self: start; } [data-place="centre"] .swap-title { left: 50%; top: 50%; bottom: auto; translate: -50% -50%; justify-items: center; }
+.swap-title span { display: inline-block; transition: translate .45s cubic-bezier(.2, 1.3, .4, 1) calc(var(--i) * 18ms), opacity .2s calc(var(--i) * 18ms); } .swap-title .hot { color: var(--sc-hot); } .t2 span, .is-big .t1 span { opacity: 0; translate: 0 .7em; } .is-big .t1 span { translate: 0 -.7em; } .t2 { color: var(--sc-i2); } .is-big small { color: var(--sc-i2); } .is-big .t2 span { opacity: 1; translate: 0 0; } [data-swap="cut"] .swap-title span { transition: none; }
+.swap-card small { position: absolute; right: 28px; bottom: 26px; z-index: 9; font-size: 16px; line-height: 1.2; } @media (max-width: 700px) { .swap-title { left: 18px; bottom: 14px; } .swap-card small { display: none; } } @media (prefers-reduced-motion: reduce) { .swap-title span, .swap-ground2 { transition: none; } }

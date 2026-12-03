@@ -39,10 +39,6 @@ knobs:
     type: string
     default: an ordered list of {ground, line, outline, ink} colour sets, one per section
     effect: the page's colour story top to bottom; this list is the whole design decision
-  - name: boundary-anchors
-    type: string
-    default: start "top center" end "bottom center" per boundary
-    effect: where each colour change begins and ends on the scrollbar
   - name: scrub-bool
     type: bool
     default: true
@@ -89,29 +85,6 @@ knobs:
     type: bool
     default: false
     effect: switch palettes instantly at the boundary, the mode for pages that want a scene change rather than a fade
-  - name: palette-count
-    type: number
-    default: 3
-    range: [2, 6]
-    effect: two is a page with two grounds and a cut between them; more is a scrubbing
-      chaptered page, and the tween knobs are only worth turning above two
-  - name: accent-carries
-    type: bool
-    default: true
-    effect: whether the accent keeps one value through every palette, which is what holds
-      a hard-cut page together; off means the accent inverts with the ground as well
-  - name: hairline-inverts
-    type: bool
-    default: true
-    effect: rules, grid borders, registration marks and code rows take the opposite ink
-      on the far side, so a hairline grid does not have to be redrawn per section
-  - name: contrast-check-side
-    type: enum
-    options: [both-sides, light-side-only, dark-side-only]
-    default: both-sides
-    effect: accent-on-ground contrast is measured where the copy actually sits; a lime
-      accent that works on near-black is often unusable on paper, which is the trap in
-      this mode
   - name: reverse-on-up-scroll
     type: bool
     default: true
@@ -125,6 +98,33 @@ knobs:
     options: [shader-uniforms, css-vars, both]
     default: both
     effect: what gets recoloured; both is what keeps a mixed DOM plus canvas page coherent
+  - name: boundaries
+    type: selector
+    default: "[data-palette-boundary]"
+    effect: "the elements whose top edge hands over to the next palette"
+  - name: start-at
+    type: number
+    default: 72
+    range: [30, 100]
+    unit: "%"
+    effect: "percent of the window height where a handoff starts"
+  - name: end-at
+    type: number
+    default: 28
+    range: [0, 80]
+    unit: "%"
+    effect: "percent of the window height where it finishes"
+  - name: scrub-lag
+    type: number
+    default: 0.35
+    range: [0, 2]
+    unit: "s"
+    effect: "how long the colour trails the scrollbar"
+  - name: guard-ratio
+    type: number
+    default: 4.5
+    range: [1, 7]
+    effect: "contrast the ink must keep on the ground"
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
@@ -140,4 +140,4 @@ notes:
     sides; no tween was seen in any screenshot, so nothing here claims an interpolation"
 seen_in: [landonorris, wixtransparent]
 related: [topographic-contour-field, scroll-visibility-render-gate, dom-hover-uniform-bridge, one-shot-glitch-pass, index-code-rule-strip, hairline-letter-tile-grid]
-status: described
+status: demo

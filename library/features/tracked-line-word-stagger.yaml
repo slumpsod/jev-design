@@ -29,87 +29,125 @@ how: |
   second, sentence-case line in the same container at a normal size for the copy that
   actually has to be read; the tracked line is furniture, not body text.
 knobs:
-  - name: words
-    type: string
-    default: three to five short words or phrases, comma-separated
-    effect: the pieces the line assembles from
-  - name: description-line
-    type: string
-    default: one sentence-case line of what the site is
-    effect: the plain sentence under the tracked line
-  - name: split-mode
-    type: enum
-    options: [word, phrase, line, char]
-    default: word
-    effect: the unit that animates, and so how much the sentence breaks apart
   - name: size
     type: number
-    default: 16
-    range: [10, 40]
-    unit: px
-    effect: how much the line weighs against the hero
+    default: 17
+    range: [16.0, 220.0]
+    unit: "px"
+    effect: "how much the line weighs against the hero"
   - name: tracking
     type: number
-    default: 0.1
-    range: [0, 0.4]
-    unit: em
-    effect: the air between letters, which is the whole look
+    default: 0
+    range: [-0.08, 0.4]
+    unit: "em"
+    effect: "the air between letters, which is the whole look"
   - name: case
     type: enum
-    options: [uppercase, none]
-    default: uppercase
-    effect: the register of the line
-  - name: colour-role
-    type: color
-    default: "#C8C8C8"
-    effect: the ink, one step softer than the header
-  - name: line-top
+    options: ["none", "uppercase", "lowercase"]
+    default: "none"
+    effect: "the register of the line"
+  - name: lines
     type: string
-    default: "about 50 percent of the stage (448px on a 900px stage)"
-    effect: where the line sits against the hero
-  - name: overlap-hero
-    type: bool
-    default: true
-    effect: true layers the line over the scene at line-top; false puts it in the page's own flow instead, so the absolute placement is dropped
-  - name: reveal-duration
-    type: number
-    default: 700
-    range: [200, 2000]
-    unit: ms
-    effect: each piece's fade and settle
-  - name: reveal-stagger
-    type: number
-    default: 80
-    range: [0, 400]
-    unit: ms
-    effect: delay per piece
-  - name: reveal-offset
-    type: number
-    default: 8
-    range: [0, 32]
-    unit: px
-    effect: how far each piece rises from
-  - name: reveal-trigger
+    default: "[]"
+    effect: "strings; empty keeps the host's own text"
+  - name: split
     type: enum
-    options: [fonts-ready, scene-ready, both, timer]
-    default: both
-    effect: what the line waits for before it assembles
-  - name: pointer-events
+    options: ["word", "char", "line"]
+    default: "word"
+    effect: "word | char | line"
+  - name: arrival
+    type: enum
+    options: ["rise", "blur", "track", "mask", "type", "fall"]
+    default: "rise"
+    effect: "rise | blur | track | mask | type | fall"
+  - name: weight
+    type: number
+    default: 400
+    range: [400.0, 800.0]
+    effect: "weight"
+  - name: font
+    type: string
+    default: "inherit"
+    effect: "font"
+  - name: line-height
+    type: number
+    default: 1.5
+    range: [0.75, 2.0]
+    effect: "line height"
+  - name: colour
+    type: string
+    default: "inherit"
+    effect: "colour"
+  - name: duration
+    type: number
+    default: 0.9
+    range: [0.1, 4.0]
+    unit: "s"
+    effect: "duration"
+  - name: stagger
+    type: number
+    default: 0.07
+    range: [0.0, 0.5]
+    unit: "s"
+    effect: "stagger"
+  - name: offset
+    type: number
+    default: 14
+    range: [0.0, 300.0]
+    unit: "px"
+    effect: "offset"
+  - name: blur
+    type: number
+    default: 12
+    range: [0.0, 80.0]
+    unit: "px"
+    effect: "blur"
+  - name: track-from
+    type: number
+    default: 0.8
+    range: [-0.1, 2.0]
+    unit: "em"
+    effect: "track from"
+  - name: order
+    type: enum
+    options: ["forward", "backward", "centre-out", "random"]
+    default: "forward"
+    effect: "forward | backward | centre-out | random"
+  - name: start
+    type: enum
+    options: ["in-view", "event", "now", "manual"]
+    default: "in-view"
+    effect: "in-view | event | now | manual"
+  - name: start-event
+    type: string
+    default: "hero:ready"
+    effect: "start event"
+  - name: delay
+    type: number
+    default: 0
+    range: [0.0, 3.0]
+    unit: "s"
+    effect: "delay"
+  - name: max-wait
+    type: number
+    default: 3
+    effect: "max wait"
+  - name: leave
     type: bool
     default: false
-    effect: whether the line can block clicks meant for the hero
-  - name: keep-on-wrap
-    type: bool
-    default: true
-    effect: shrink tracking and size on narrow windows instead of letting the line wrap badly
-  - name: word-scrim
-    type: bool
-    default: false
-    effect: a soft ground behind each word, so the line holds where it crosses the object
-  - name: word-scrim-colour
-    type: color
-    default: "rgba(12, 12, 12, 0.72)"
-    effect: the ground's colour, keyed to the page's own bg
+    effect: "goes again when it leaves the window"
+  - name: line-pause
+    type: number
+    default: 0.12
+    range: [0.0, 1.5]
+    unit: "s"
+    effect: "line pause"
+  - name: rotate-every
+    type: number
+    default: 0
+    range: [0.0, 20.0]
+    unit: "s"
+    effect: "s; with more than one group (lines separated by \"|\"), changes to the next one"
 cost: light
 needs: []
 fallbacks:
@@ -121,4 +159,4 @@ fallbacks:
   no_webgl: unaffected; the line moves down or up to where the still hero sits
 seen_in: [rolfjensen]
 related: [split-accent-caption, italic-tail-headline, webfont-text-gate, mono-nav-dot-strip]
-status: described
+status: demo

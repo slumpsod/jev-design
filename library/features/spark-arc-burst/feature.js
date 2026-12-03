@@ -1,274 +1,36 @@
 // library/features/spark-arc-burst/feature.js
 //
-// A click throws a storm of sparks and a few electric arcs over the object, burning through both.
-//
-// Recipe (the YAML `how`): one Points object over a hand-written BufferGeometry, built once and reused,
-// each point carrying aKind/aVel/aSeed/aSize/aWarm attributes rather than being told apart in code; one
-// time uniform uT reset to 0 on the tap and driven to 1 over the burst clock. The vertex stage does the
-// motion: dust drifts through a low-frequency curl noise with a buoyant lift and an outward kick, arcs
-// get a high-frequency perpendicular kink inside a near-instant time-to-live. The fragment stage composites
-// a bright core over a soft halo, ramped cool-white -> accent by the warmth attribute, additively and with
-// depth testing off, so sparks behind the object still burn. Arcs are drawn as line geometry here (rather
-// than as stretched points) because a line can streak along its own velocity, which is what the motion
-// blur in the note asks for.
-// Adapted from three.js examples webgl_points_sprites + webgl_line_continuous_shader (MIT, (c) three.js
-// authors) for the attribute-per-point + hand-written ShaderMaterial pattern, and three's postprocessing
-// package README for the additive-in-the-same-buffer render state (MIT, (c) the three.js authors). Written
-// from the study notes in library/sources/sites/rolfjensen.yaml (study only: none of its code or model).
-import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// A short electrical accident in real depth: arcs jump from the point you touched to other places on the surface,
+// snap, jump again and die, while hot sparks fly off, fall, bounce and cool from white to ember. It lights the object
+// while it lasts. Needs pointer-steered-glb-hero's api. three.js (MIT). Described in
+// library/sources/sites/rolfjensen.yaml (study only); this code is ours.
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "spark-count": 1200,
-  "arc-count": 6,
-  "arc-points": 120,
-  life: 2.6,
-  "arc-ttl": 0.12,
-  "burst-radius": 1.5,
-  spread: 2.5,
-  "curl-frequency": 0.8,
-  "buoyant-lift": 0.4,
-  "arc-kink-frequency": 24,
-  "arc-kink-amplitude": 0.18,
-  "point-size-min": 1,
-  "point-size-max": 5,
-  "core-colour": "#F9F9F9",
-  "warm-colour": "#B91C1C",
-  "halo-alpha": 0.35,
-  additive: true,
-  "depth-test": false,
-  "streak-scale": 2,
-  "rearm-on-tap": true,
-  "max-bursts": 1,
+  "hero": null, "target": null, "trigger": "press",   // press | manual
+  "life": 1.8,
+  "spark-count": 260, "spark-speed": 3.2, "spread": 0.8, "gravity": 4.6, "bounce": 0.35, "floor": -0.46, // floor in box heights
+  "spark-size": 3.2, "streak": 0.035, "drag": 0.9,
+  "arc-count": 5, "arc-rate": 22, "arc-kink": 0.045, "arc-width": 2.2, "arc-reach": 0.7, "arc-branches": 2,
+  "core-colour": "#ffffff", "spark-colour": "#ffb347", "ember-colour": "#ff2a00", "arc-colour": "#8fd0ff",
+  "light": 6, "flicker": 0.7, "ambient-arcs": 0,       // arcs a second with nobody touching
 };
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const T3 = window.jevSteeredHero?.three, hero = window.jevSteeredHero;
-
-  // ---- the no_webgl answer: css dots outwards and one zigzag path drawing itself
-  if (!T3 || !hero?.scene) {
-    const host = document.createElement("div");
-    host.className = "jevs-still";
-    host.style.cssText = "position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:3";
-    (root.querySelector(".pshg-stage") || root).appendChild(host);
-    let dots = [];
-    const fire = () => {
-      dots.forEach((d) => d.remove()); dots = [];
-      for (let i = 0; i < 10; i++) {
-        const d = document.createElement("i");
-        const a = (i / 10) * Math.PI * 2;
-        d.style.cssText = `display:block;position:absolute;width:5px;height:5px;border-radius:50%;
-          background:radial-gradient(circle,#f9f9f9 0,rgba(185,28,28,0) 70%);mix-blend-mode:screen;
-          transform:translate(${Math.cos(a) * 8}px,${Math.sin(a) * 8}px);
-          transition:transform ${k.life}s cubic-bezier(.16,1,.3,1),opacity ${k.life}s linear;opacity:0`;
-        host.appendChild(d); dots.push(d);
-        requestAnimationFrame(() => {
-          d.style.transform = `translate(${Math.cos(a) * 120}px,${Math.sin(a) * 120}px)`; d.style.opacity = "1";
-        });
-      }
-      requestAnimationFrame(() => dots.forEach((d) => (d.style.opacity = "0")));
-    };
-    const off0 = hero.canvas ? hero.canvas.addEventListener("pointerdown", fire) : null;
-    return { update(n) { Object.assign(k, n); }, destroy() { host.remove(); off0; } };
-  }
-
-  const C = (hex) => new T3.Color(hex);
-  const U = {
-    uT: { value: 2 },                          // >1 means "no burst running"
-    uLife: { value: k.life },
-    uCore: { value: C(k["core-colour"]) },
-    uWarm: { value: C(k["warm-colour"]) },
-    uHalo: { value: k["halo-alpha"] },
-    uCurl: { value: k["curl-frequency"] },
-    uLift: { value: k["buoyant-lift"] },
-    uSpread: { value: k.spread },
-    uSizeMin: { value: k["point-size-min"] },
-    uSizeMax: { value: k["point-size-max"] },
-    uArcTtl: { value: k["arc-ttl"] / k.life },
-    uKinkFreq: { value: k["arc-kink-frequency"] },
-    uKinkAmp: { value: k["arc-kink-amplitude"] },
-    uNow: { value: 0 },
-  };
-
-  // ---- one buffer, built once: dust as points, arcs as line segments
-  const n = Math.max(16, Math.round(k["spark-count"]));
-  const g = new T3.BufferGeometry();
-  const pos = new Float32Array(n * 3), seed = new Float32Array(n * 3), vel = new Float32Array(n * 3);
-  const sizer = new Float32Array(n), warm = new Float32Array(n), kind = new Float32Array(n);
-  let rnd = 1234;
-  const rr = () => ((rnd = (rnd * 1103515203) % 2147483647) / 2147483647);
-  for (let i = 0; i < n; i++) {
-    const a = rr() * Math.PI * 2, b = (rr() - 0.5) * Math.PI, r = k["burst-radius"] * (0.25 + rr() * 0.75);
-    const dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b);
-    pos[i * 3] = dx * r; pos[i * 3 + 1] = dy * r; pos[i * 3 + 2] = dz * r;
-    seed[i * 3] = rr(); seed[i * 3 + 1] = rr(); seed[i * 3 + 2] = rr();
-    vel[i * 3] = dx * (0.4 + rr() * 0.8); vel[i * 3 + 1] = dy * (0.3 + rr() * 0.7) + 0.25; vel[i * 3 + 2] = dz * (0.4 + rr() * 0.8);
-    sizer[i] = k["point-size-min"] + rr() * (k["point-size-max"] - k["point-size-min"]);
-    warm[i] = rr();                                   // the temperature ramp: 0 cool core, 1 accent edge
-    kind[i] = 0;
-  }
-  g.setAttribute("position", new T3.BufferAttribute(pos, 3));
-  g.setAttribute("aSeed", new T3.BufferAttribute(seed, 3));
-  g.setAttribute("aVel", new T3.BufferAttribute(vel, 3));
-  g.setAttribute("aSize", new T3.BufferAttribute(sizer, 1));
-  g.setAttribute("aWarm", new T3.BufferAttribute(warm, 1));
-  g.setAttribute("aKind", new T3.BufferAttribute(kind, 1));
-
-  const VERT = `
-attribute vec3 aSeed; attribute vec3 aVel; attribute float aSize; attribute float aWarm; attribute float aKind;
-uniform float uT, uNow, uCurl, uLift, uSpread, uSizeMin, uSizeMax, uArcTtl, uKinkFreq, uKinkAmp;
-varying float vFade; varying float vWarm; varying float vCore;
-vec3 jevNoise3(vec3 p) {                   // cheap three-axis noise standing in for curl noise at low frequency
-  return vec3(sin(p.x*1.7+p.z*0.9)+sin(p.z*2.3-p.y*1.1), sin(p.y*1.9+p.x*1.3)+sin(p.x*0.7-p.z*1.7),
-              sin(p.z*1.5+p.y*2.1)+sin(p.y*0.9-p.x*1.9)) * 0.5;
-}
-void main() {
-  float p = clamp(uT, 0.0, 1.0);
-  vec3 drift = jevNoise3(position * uCurl + vec3(uNow * 0.12, uNow * 0.07, uNow * 0.05)) * uCurl;
-  vec3 mot = aVel * p * uSpread + drift * p + vec3(0.0, uLift * p * p, 0.0);
-  vec3 q = position + mot;
-  vWarm = aWarm;
-  vCore = clamp(1.0 - p * 1.15, 0.0, 1.0);
-  vFade = pow(1.0 - p, 1.15) * (0.6 + 0.4 * aSeed.x);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0);
-  // screen-space streak without a post pass: a faster spark gets a longer sprite
-  float speed = length(aVel * uSpread);
-  gl_PointSize = max(1.0, aSize * (1.0 + speed * uSizeMax * 0.35 * (0.5 + vFade)));
-}`;
-  const FRAG = `
-precision mediump float;
-uniform vec3 uCore, uWarm; uniform float uHalo;
-varying float vFade; varying float vWarm; varying float vCore;
-void main() {
-  vec2 uv = gl_PointCoord - 0.5;
-  float d = length(uv) * 2.0;
-  if (d > 1.0) discard;
-  float halo = smoothstep(1.0, 0.0, d) * uHalo;
-  float core = pow(max(0.0, 1.0 - d), 2.6);
-  vec3 col = mix(uCore, uWarm, vWarm * 0.85 + (1.0 - vCore) * 0.25);
-  float a = (core * 1.2 + halo) * vFade;
-  gl_FragColor = vec4(col * (core * 2.2 + halo * 1.6), clamp(a, 0.0, 1.0));
-}`.replace(/attribute aSizeT;/g, "");
-
-  const mat = new T3.ShaderMaterial({
-    vertexShader: VERT,
-    fragmentShader: FRAG,
-    uniforms: U, transparent: true, blending: T3.AdditiveBlending, depthTest: k["depth-test"], depthWrite: false,
+  const k = { ...defaults, ...knobs }, h = k.hero; if (!h?.ok) return { update() {}, burst() {}, burstAt() {}, destroy() {} }; const T = h.T, ac = new AbortController(), MAX = 1600, SEG = 40, AM = 48, V = (a = 0, b = 0, c = 0) => new T.Vector3(a, b, c), rnd = (a = 1) => (Math.random() - .5) * 2 * a;
+  // sparks are short quads laid along their own speed; arcs are ribbons that face the camera
+  const quads = n => { const i = []; for (let a = 0; a < n; a++) i.push(a * 4, a * 4 + 1, a * 4 + 2, a * 4 + 1, a * 4 + 3, a * 4 + 2); return i; }, strips = () => { const i = []; for (let a = 0; a < AM; a++) for (let s = 0; s < SEG - 1; s++) { const o = (a * SEG + s) * 2; i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } return i; }, geo = (n, ix) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(n * 4), 4).setUsage(T.DynamicDrawUsage)); g.setIndex(ix); g.setDrawRange(0, 0); return g; };
+  const add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, side: T.DoubleSide, toneMapped: false }, sg = geo(MAX * 4, quads(MAX)), ag = geo(AM * SEG * 2, strips()), sm = new T.Mesh(sg, new T.MeshBasicMaterial(add)), am = new T.Mesh(ag, new T.MeshBasicMaterial({ ...add, depthTest: false })), L = new T.PointLight(0xffffff, 0, 20, 1.6), sp = sg.attributes.position.array, sc = sg.attributes.color.array, ap = ag.attributes.position.array, acol = ag.attributes.color.array; sm.frustumCulled = am.frustumCulled = false; h.scene.add(sm, am, L);
+  let S = [], bursts = [], arcs = [], acc = 0, aa = 0; const c1 = new T.Color(), c2 = new T.Color(), c3 = new T.Color(), ca = new T.Color();
+  function spot(from, reach) { const m = h.meshes[Math.floor(Math.random() * h.meshes.length)]; if (!m) return from.clone(); const p = m.geometry.attributes.position, ix = m.geometry.index, v = V(); let best = from.clone(), bd = 1e9; for (let i = 0; i < 14; i++) { const n = Math.floor(Math.random() * (ix ? ix.count : p.count)); v.fromBufferAttribute(p, ix ? ix.getX(n) : n); m.localToWorld(v); const d = Math.abs(v.distanceTo(from) - reach * (.4 + Math.random() * .6)) - v.z * .3; if (d < bd) { bd = d; best = v.clone(); } } return best; }
+  function burst(p, n) { if (!p) return; if (!reducedMotion) { n = n || p.clone().sub(h.pivot.position).normalize(); for (let i = 0; i < k["spark-count"] && S.length < MAX; i++) { const d = n.clone().multiplyScalar(.5).add(V(rnd(k.spread), rnd(k.spread) + .35, rnd(k.spread))).normalize().multiplyScalar(k["spark-speed"] * h.viewHeight * .22 * (.25 + Math.random() ** 2 * 1.2)); S.push({ p: p.clone(), v: d, t: -Math.random() * k.life * .35, life: k.life * (.35 + Math.random() * .65), s: .5 + Math.random() }); } } bursts.push({ t: reducedMotion ? k.life * .6 : 0, p: h.pivot.worldToLocal(p.clone()) }); h.box.dispatchEvent(new CustomEvent("spark", { bubbles: true })); }
+  function bolt(a, b, w, depth) { const D = a.distanceTo(b), vh = h.viewHeight, out = a.clone().lerp(b, .5).sub(h.pivot.position).setLength(D * .35), pts = [], kk = k["arc-kink"] * vh, ox = V(); let o = V(); for (let i = 0; i < SEG; i++) { const s = i / (SEG - 1), e = Math.sin(s * Math.PI); if (i % 3 === 0) o = V(rnd(kk), rnd(kk), rnd(kk)); ox.lerp(o, .6); pts.push(a.clone().lerp(b, s).addScaledVector(out, e).addScaledVector(ox, e * (.4 + D / vh)).add(V(rnd(kk * .2) * e, rnd(kk * .2) * e, 0))); } arcs.push({ pts, t: 0, life: 1 / Math.max(1, k["arc-rate"]) * (.8 + Math.random() * 1.4), w }); for (let j = 0; depth && j < k["arc-branches"]; j++) { if (Math.random() < .45) continue; const q = pts[6 + Math.floor(Math.random() * (SEG - 14))]; bolt(q, q.clone().add(V(rnd(), rnd(), rnd()).setLength(D * (.2 + Math.random() * .3))), w * .5, 0); } }
+  const off = h.onFrame(dt => {
+    const vh = h.viewHeight, px = vh / h.box.clientHeight, floor = k.floor * vh, cam = h.camera.position; let lit = 0, n = 0, m = 0; c1.set(k["core-colour"]); c2.set(k["spark-colour"]); c3.set(k["ember-colour"]); ca.set(k["arc-colour"]);
+    bursts = bursts.filter(b => (b.t += dt) < k.life); acc = bursts.length ? acc + dt * k["arc-rate"] : 0; while (acc > 1) { acc--; for (const b of bursts) { const e = 1 - b.t / k.life, p = h.pivot.localToWorld(b.p.clone()); if (!reducedMotion && Math.random() < e) for (let i = 0; i < k["arc-count"]; i++) if (Math.random() < .35 * e + .1 && arcs.length < AM - 4) bolt(p, spot(p, k["arc-reach"] * vh * .6), k["arc-width"], 1); } } for (const b of bursts) { lit = Math.max(lit, Math.pow(1 - b.t / k.life, 1.6) * (reducedMotion ? 1 : 1 - k.flicker * Math.random())); L.position.copy(h.pivot.localToWorld(b.p.clone())).add(V(0, 0, vh * .12)); }
+    if (k["ambient-arcs"] && !reducedMotion) { aa += dt * k["ambient-arcs"]; while (aa > 1) { aa--; const a = spot(h.pivot.position.clone(), vh * .4); if (arcs.length < AM - 4) { bolt(a, spot(a, vh * .25), k["arc-width"] * .7, 1); lit = Math.max(lit, .35); L.position.copy(a).add(V(0, 0, vh * .1)); } } } L.color.copy(ca); L.intensity = lit * k.light * vh;
+    S = S.filter(s => s.t < s.life); for (const s of S) { s.t += dt; if (s.t < 0) continue; s.v.y -= k.gravity * vh * .22 * dt; s.v.multiplyScalar(Math.exp(-k.drag * dt)); s.p.addScaledVector(s.v, dt); if (s.p.y < floor && s.v.y < 0) { s.p.y = floor; s.v.y *= -k.bounce; s.v.x *= .6; s.v.z *= .6; } const q = Math.max(0, 1 - s.t / s.life), l = s.v.clone().multiplyScalar(k.streak).clampLength(px * k["spark-size"], vh * .2), tail = s.p.clone().sub(l), side = l.clone().cross(s.p.clone().sub(cam)).setLength(px * k["spark-size"] * s.s * .5 * Math.sqrt(q) + 1e-6); [s.p.clone().add(side), s.p.clone().sub(side), tail.clone().addScaledVector(side, .1), tail.clone().addScaledVector(side, -.1)].forEach((v, j) => v.toArray(sp, n * 12 + j * 3)); const c = q > .75 ? c2.clone().lerp(c1, (q - .75) * 4) : c3.clone().lerp(c2, q / .75); for (let j = 0; j < 4; j++) { const z = n * 16 + j * 4; sc[z] = c.r * 2; sc[z + 1] = c.g * 2; sc[z + 2] = c.b * 2; sc[z + 3] = j < 2 ? Math.min(1, q * 2.5) : 0; } n++; } sg.setDrawRange(0, n * 6);
+    arcs = arcs.filter(a => (a.t += dt) < a.life).slice(-AM); for (const a of arcs) { const q = 1 - a.t / a.life; for (let i = 0; i < SEG; i++) { const p = a.pts[i], side = a.pts[Math.min(SEG - 1, i + 1)].clone().sub(a.pts[Math.max(0, i - 1)]).cross(p.clone().sub(cam)).setLength(px * a.w * (.35 + .65 * Math.sin(i / (SEG - 1) * Math.PI))), o = (m * SEG + i) * 2; p.clone().add(side).toArray(ap, o * 3); p.clone().sub(side).toArray(ap, o * 3 + 3); for (let j = 0; j < 2; j++) { const z = (o + j) * 4; acol[z] = ca.r * 2.2; acol[z + 1] = ca.g * 2.2; acol[z + 2] = ca.b * 2.2; acol[z + 3] = q; } } m++; } ag.setDrawRange(0, m * (SEG - 1) * 6); for (const g of [sg, ag]) g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
   });
-  const pts = new T3.Points(g, mat);
-  pts.renderOrder = 10;
-  hero.scene.add(pts);
-
-  // ---- the arcs: each one is a polyline of segments, kinked and lit inside a near-instant ttl
-  const arcs = new T3.Group();
-  const aN = Math.max(0, Math.round(k["arc-count"]));
-  const segs = [];
-  for (let a = 0; a < aN; a++) {
-    const m2 = Math.max(8, Math.round(k["arc-points"]));
-    const gg = new T3.BufferGeometry();
-    const pa = new Float32Array((m2 - 1) * 2 * 3), pb = new Float32Array((m2 - 1) * 2 * 3);
-    const run = new Float32Array((m2 - 1) * 2), arcid = new Float32Array((m2 - 1) * 2), seedA = new Float32Array((m2 - 1) * 2 * 3);
-    const a0 = new T3.Vector3(rr() - 0.5, rr() - 0.3, rr() - 0.5).normalize().multiplyScalar(k["burst-radius"] * 0.6);
-    const a1 = new T3.Vector3(rr() - 0.5, rr() - 0.1, rr() - 0.5).normalize().multiplyScalar(k["burst-radius"] * (1.1 + rr() * 0.6));
-    let vi = 0;
-    for (let i = 0; i < m2 - 1; i++) {
-      for (let e = 0; e < 2; e++) {
-        const t0 = i / (m2 - 1), t1 = (i + 1) / (m2 - 1);
-        const t = e ? t1 : t0;
-        const p = a0.clone().lerp(a1, t);
-        pa[vi * 3] = a0.x; pa[vi * 3 + 1] = a0.y; pa[vi * 3 + 2] = a0.z;
-        pb[vi * 3] = a1.x; pb[vi * 3 + 1] = a1.y; pb[vi * 3 + 2] = a1.z;
-        run[vi] = t; arcid[vi] = a;
-        seedA[vi * 3] = rr(); seedA[vi * 3 + 1] = rr(); seedA[vi * 3 + 2] = rr();
-        vi++;
-      }
-    }
-    gg.setAttribute("position", new T3.BufferAttribute(pa, 3));
-    gg.setAttribute("aB", new T3.BufferAttribute(pb, 3));
-    gg.setAttribute("aRun", new T3.BufferAttribute(run, 1));
-    gg.setAttribute("aArc", new T3.BufferAttribute(arcid, 1));
-    gg.setAttribute("aSeedA", new T3.BufferAttribute(seedA, 3));
-    const am = new T3.ShaderMaterial({
-      uniforms: { ...U, uArcIndex: { value: a }, uArcStart: { value: (a / Math.max(1, aN)) * 0.35 } },
-      vertexShader: `
-attribute vec3 aB; attribute float aRun; attribute float aArc; attribute vec3 aSeedA;
-uniform float uT, uArcTtl, uKinkFreq, uKinkAmp, uArcStart; uniform float uArcIndex;
-varying float vA; varying float vWarmA;
-void main() {
-  float age = uT - uArcStart;
-  float live = step(0.0, age) * (1.0 - step(uArcTtl, age));
-  vec3 dir = aB - position;
-  float L = max(0.001, length(dir));
-  vec3 tg = dir / L;
-  vec3 side = normalize(cross(tg, vec3(0.0, 0.0, 1.0)) + vec3(0.001, 0.0, 0.0));
-  float kink = sin((aRun + aSeedA.x) * uKinkFreq * 6.2831 + aArc * 2.1) * uKinkAmp * (0.35 + 0.65 * sin(aRun * 3.1415));
-  vec3 p = mix(position, aB, aRun) + side * kink + tg * aSeedA.y * 0.08;
-  vA = live * (1.0 - abs(aRun - 0.5) * 0.8);
-  vWarmA = aSeedA.z;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`,
-      fragmentShader: `
-uniform vec3 uCore, uWarm; varying float vA; varying float vWarmA;
-void main() { gl_FragColor = vec4(mix(uCore, uWarm, vWarmA * 0.7), vA); }`,
-      transparent: true, blending: T3.AdditiveBlending, depthTest: k["depth-test"], depthWrite: false,
-    });
-    const line = new T3.LineSegments(gg, am);
-    line.renderOrder = 11;
-    arcs.add(line);
-    segs.push({ line, geo: gg, mat: am });
-  }
-  hero.scene.add(arcs);
-
-  // ---- the tap arms one clock; a burst never allocates
-  const canvas = hero.canvas;
-  let clock = 2;
-  let running = false;
-  const arm = (e) => {
-    window.jevSparkTaps = (window.jevSparkTaps || 0) + 1;
-    if (reducedMotion) return;                       // the reduced-motion answer is one held static frame
-    if (!k["rearm-on-tap"] && U.uT.value < 1) return;
-    clock = 0; running = true;
-    U.uT.value = 0;
-    root.dispatchEvent(new CustomEvent("spark:burst", { bubbles: true }));
-  };
-  canvas?.addEventListener("pointerdown", arm, false);
-  window.jevSparkBurst = { uT: U.uT, uniforms: U, points: pts, arcs, get running() { return running; } };
-  const off = (hero.addFrameTask || hero.api?.addFrameTask)?.((t, dt) => {
-    U.uNow.value = t;
-    if (running) {
-      clock += dt / Math.max(0.2, k.life);
-      if (clock >= 1.001) { running = false; clock = 2; }
-      U.uT.value = clock;
-    }
-  });
-
-  // reduced motion: one static frame at about a third of the burst, dimmed, no clock
-  if (reducedMotion) {
-    running = false;
-    U.uT.value = 0.34;
-    U.uHalo.value = k["halo-alpha"] * 0.5;
-  }
-
-  return {
-    update(nn) {
-      const kk = { ...defaults, ...nn };
-      Object.assign(k, kk);
-      U.uLife.value = k.life; U.uCurl.value = k["curl-frequency"]; U.uLift.value = k["buoyant-lift"];
-      U.uSpread.value = k.spread; U.uSizeMin.value = k["point-size-min"]; U.uSizeMax.value = k["point-size-max"];
-      U.uArcTtl.value = Math.max(0.01, k["arc-ttl"]) / k.life; U.uKinkFreq.value = k["arc-kink-frequency"];
-      U.uKinkAmp.value = k["arc-kink-amplitude"]; U.uCore.value = C(k["core-colour"]); U.uWarm.value = C(k["warm-colour"]);
-      U.uHalo.value = k["halo-alpha"];
-      pts.material.blending = k.additive ? T3.AdditiveBlending : T3.NormalBlending;
-      pts.material.depthTest = k["depth-test"];
-      for (const s of segs) { s.line.material.depthTest = k["depth-test"]; }
-    },
-    destroy() {
-      canvas?.removeEventListener("pointerdown", arm);
-      off?.();
-      pts.geometry.dispose?.(); pts.material.dispose?.();
-      hero.scene?.remove(pts);
-      for (const s of segs) { s.geo.dispose?.(); s.mat.dispose?.(); }
-      arcs.parent?.remove(arcs); arcs.clear?.();
-    },
-  };
+  const el = k.target || h.box, on = (n, f) => el.addEventListener(n, f, { signal: ac.signal, passive: true }); let down = null; on("pointerdown", e => { down = [e.clientX, e.clientY]; }); on("pointerup", e => { if (k.trigger === "press" && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8) { const x = h.hit(e.clientX, e.clientY); if (x) burst(x.point); } down = null; });
+  return { burst, burstAt(x, y) { const q = h.hit(x, y); if (q) burst(q.point); return !!q; }, update(n) { Object.assign(k, n); }, destroy() { ac.abort(); off(); h.scene.remove(sm, am, L); sg.dispose(); ag.dispose(); sm.material.dispose(); am.material.dispose(); } };
 }

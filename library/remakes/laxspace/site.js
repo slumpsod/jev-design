@@ -11,24 +11,23 @@ const CONFIG = {
   // system
   gate: {
     "memory-floor": 4, "core-floor": 4, "off-under": 650,
-    "weak-gpu-list": "Mali, PowerVR, Adreno, Intel UHD, integrated",
+    "weak-gpu-list": "Mali-4, Mali-T, PowerVR SGX, Adreno (TM) 3, SwiftShader, llvmpipe, Software",
     // report-flag stays off on the page: the gate's report is demo furniture, not page furniture
     "light-mode": "pre-drawn-path", "report-flag": false, "force-full": false,
   },
   // hero-visual + cursor
   ribbon: {
-    "head-scale": 4.2, "ribbon-half-width": 1.55, "frame-length": 2.6, "frame-caption": true,
+    "start-with": "roll", "start-heading": 125, "roll-bore": 0.62, "sun-from": [9, 13, -5], "shadow-strength": 0.34,
+    "head-scale": 7.6, "ribbon-half-width": 0.92, "frame-length": 1.75, "min-turn-radius": 1.0, "bank": 0.12, "lift": 0.04, "keep-in": [0.16, 0.18, 0.3, 0.16], "frame-caption": true,
     "curve-type": "centripetal", "curve-tension": 0.5, "de-kink-threshold": 90, "sample-count": 96,
-    "draw-throttle": 16, "world-height": 12, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
-    "head-start": "left-of-centre", "wheel-pays-out": true, "restart-on-press": true, "stop-on-leave": true,
+    "draw-throttle": 16, "world-height": 11, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
+    "head-start": "centre", "wheel-pays-out": false, "restart-on-press": false, "stop-on-leave": true,
     "swap-on-click": true, "swap-debounce": 200, "repeat-by-click-side": "left-wide-right-tight",
   },
   // loader
   veil: {
     "label": "Print Room 04", "veil-colour": "#000000", "label-colour": "#ffffff",
-    // the source's hold was 3s; it is raised here so the veil still covers the page while the thirteen
-    // frames decode, which is what the studied page was doing when its own counter read 3-4 fps
-    "hold-time": 4.5, "collapse-time": 0.6,
+    "hold-time": 1.1, "collapse-time": 0.6,
     "collapse-easing": "cubic-bezier(.7,0,.3,1)", "band-height": 40, "band-width": 0,
     "band-anchor": "bottom-centre", "hands-off-to-rule": true, "rule-height": 2,
   },
@@ -44,7 +43,7 @@ const CONFIG = {
     "colour": "rgba(0,0,0,0.78)", "keycap-background": "rgba(0,0,0,0.05)", "keycap-ring": "rgba(0,0,0,0.22)",
     "keycap-radius": 0.35, "pad-width": 6, "hide-under": 650, "position": "absolute-in-page",
     // four rows, like the studied readout: two live counters, then the two key pills
-    "lines": "Tab - orbit the scene | Space - rewind the tape",
+    "lines": "Tab - orbit | Space - rewind",
     "touch-variant": "Tap - start the tape | Drag - the tape follows | Rewind - the tape winds back",
     "live-readouts": true, "readouts": [],
   },
@@ -55,7 +54,7 @@ const CONFIG = {
     "open-time": 0.4, "content-delay": 0.15, "rows": 13,
     "dot-size": 4, "dot-colours": "#d74848", "dot-colour-dev": "#4242dd", "blink-period": 1.2,
     "row-hover": "difference-wipe", "page-dim": true, "close-button-tilt": true,
-    "open-by-keyboard": true, "hide-rule-under": 0, "edge-inset": 20,
+    "open-by-keyboard": true, "hide-rule-under": 0, "edge-inset": 20, "rule-lift": 26,
     "row-meta": "// {meta}",
   },
   // hover on the rows
@@ -63,7 +62,7 @@ const CONFIG = {
     "plate-colour": "#ffffff", "blend": "difference", "direction": "left-to-right",
     "plate-height": "full-row", "time": 0.3, "easing": "cubic-bezier(.2,.8,.2,1)",
     "hold-plate": true, "row-isolation": true, "guard-images": true,
-    "also-on-focus-visible": true, "tilt-companion": true, "targets": "footer-index-row",
+    "also-on-focus-visible": true, "tilt-companion": true, "targets": ".footer-index-row",
   },
   // page-transition: one burst over the scene
   glitch: {
@@ -115,16 +114,26 @@ async function boot() {
   await marks.mount(field, CONFIG.marks);
 
   // 4. the hero: thirteen printed frames riding a tape the pointer (and the wheel) draws
-  const [pics, more] = await Promise.all([
-    photos({ n: 7, category: "tech", tone: "mid", w: 640, h: 440, seed: 11 }),
-    photos({ n: 6, category: "architecture", tone: "mid", w: 640, h: 440, seed: 5 }),
+  // varied subjects, so the run reads as thirteen different jobs: objects, faces, food, rooms, buildings
+  const sets = await Promise.all([
+    photos({ n: 3, category: "object", w: 720, h: 520, seed: 11 }),
+    photos({ n: 3, category: "portrait", w: 720, h: 520, seed: 4 }),
+    photos({ n: 2, category: "food", w: 720, h: 520, seed: 7 }),
+    photos({ n: 3, category: "interior", w: 720, h: 520, seed: 3 }),
+    photos({ n: 2, category: "architecture", w: 720, h: 520, seed: 5 }),
   ]);
-  const frames = [...pics, ...more].map(p => p.src).filter((s, i, a) => a.indexOf(s) === i);
+  const order = [0, 1, 3, 2, 4, 0, 1, 3, 2, 4, 0, 1, 3];       // interleave the sets so no two neighbours match
+  const used = sets.map(() => 0);
+  const frames = order.map(si => sets[si][used[si]++ % sets[si].length].src);
+  const thumb = document.querySelector(".callout-thumb");
+  if (thumb) thumb.src = sets[3][0].src;
 
   let stats = { points: 0, fps: 0, drawing: false, rewinding: false, orbiting: false };
   const rb = await ribbon.mount(heroEl, {
     ...CONFIG.ribbon,
     "frame-images": frames,
+    "frame-style": "proof", "roll-wrap": true, "roll-tint": "#ffffff",
+    "frame-titles": ENTRIES.map(e => e.title.replace(/ \d+$/, "")),
     "mode": light ? "pre-drawn" : "live",
     "sample-count": light ? 48 : CONFIG.ribbon["sample-count"],
     "cast-shadow": light ? false : CONFIG.ribbon["cast-shadow"],
@@ -167,5 +176,5 @@ async function boot() {
 }
 
 // the kit's ready() tells the checker the page is mounted; on any failure the page still reports itself
-boot().then(() => { window.__remake = true; return true; })
+boot().then((r) => { window.__remake = r; return true; })
   .catch((e) => { console.error("remake did not finish mounting:", (e && e.stack) || e); window.__demoReady = true; });

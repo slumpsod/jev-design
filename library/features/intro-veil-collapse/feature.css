@@ -1,56 +1,6 @@
-
-/* library/features/intro-veil-collapse/feature.css - one element that plays three roles: full veil, short band,
-   nothing. The page's footer rule is a sibling of the same colour, which is what makes the hand-off read. */
-.intro-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  margin: 0;
-  display: grid;
-  place-items: center;
-  background: var(--veil, #000);
-  color: var(--label, #fff);
-  pointer-events: none;
-  /* the band role: shrunk to a short strip anchored where the footer rule lives */
-  transition: height var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
-              width var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
-              top var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
-              bottom var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
-              left var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1)),
-              right var(--dur, .6s) var(--ease, cubic-bezier(.7,0,.3,1));
-}
-.intro-veil[data-stage="band"] {
-  inset: auto auto 0 0;
-  height: var(--band, 40px);
-  width: 100%;
-}
-
-.intro-veil[data-anchor="bottom-centre"] { left: 0; right: 0; bottom: 0; }
-.intro-veil[data-anchor="bottom-left"] { left: 0; right: auto; bottom: 0; }
-.intro-veil[data-anchor="bottom-right"] { left: auto; right: 0; bottom: 0; }
-.intro-veil[data-anchor="top-centre"] { left: 0; right: 0; top: 0; }
-.intro-veil[data-stage="collapse"] { height: 0 !important; width: 0 !important; }
-.intro-veil[data-stage="collapse"] {
-  height: 0 !important;
-  width: 0 !important;
-}
-.intro-veil-label {
-  font-size: var(--label-size, 12px);
-  letter-spacing: var(--tracking, .3em);
-  text-transform: uppercase;
-  font-weight: 500;
-  text-align: center;
-  transition: opacity var(--dur, .6s) var(--ease, ease-in) ;
-}
-.intro-veil[data-stage="collapse"] .intro-veil-label { opacity: 0; }
-.intro-veil-rule {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 39;
-  transition: opacity .25s linear;
-}
-@media (prefers-reduced-motion: reduce) {
-  .intro-veil { transition: opacity .2s linear; }
-}
+/* library/features/intro-veil-collapse/feature.css - one sheet: cover, band, rule. */
+.intro-veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); color: var(--ink); overflow: clip; will-change: clip-path; } .intro-veil[hidden] { display: none; }
+.intro-veil-label { position: absolute; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; font: var(--lweight) min(var(--lsize), 11vw)/1 var(--lfont); letter-spacing: var(--track); margin-right: calc(var(--track) * -1); } .intro-veil[data-case="upper"] .intro-veil-label { text-transform: uppercase; }
+.intro-veil[data-progress="fill"] .intro-veil-label { background: linear-gradient(90deg, currentColor calc(var(--p, 0) * 100%), color-mix(in srgb, currentColor 22%, transparent) 0); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; padding: .15em 0; }
+.intro-veil-progress { position: absolute; left: 0; bottom: 0; height: 6px; width: 100%; background: currentColor; transform-origin: 0 0; scale: var(--p, 0) 1; display: none; } .intro-veil[data-progress="line"] .intro-veil-progress { display: block; }
+.intro-veil-rule { position: fixed; z-index: 39; height: var(--rh); background: var(--veil); pointer-events: none; } .intro-veil-rule[hidden] { display: none; }

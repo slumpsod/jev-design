@@ -57,9 +57,9 @@ knobs:
     effect: how zoomed in the height field is, i.e. how many rings per screen and how wide the valleys are
   - name: noise-source
     type: enum
-    options: [baked-texture, runtime-value-noise, supplied-image]
-    default: baked-texture
-    effect: baked webp or png keeps a 1x1 plane cheap; runtime noise costs per-frame and is only worth it for animated terrain
+    options: [runtime-simplex, baked-texture, supplied-image]
+    default: runtime-simplex
+    effect: runtime-simplex evaluates domain-warped simplex noise per pixel in float precision, so loops stay smooth at any size (cheap on one plane); baked-texture reads an 8-bit webp and can step at large scales
   - name: blob-fill
     type: bool
     default: true
@@ -96,6 +96,36 @@ knobs:
     type: bool
     default: true
     effect: keep the line colour at least a small step from the ground colour so the field never goes invisible when recoloured
+  - name: smoothness
+    type: number
+    default: 0.75
+    range: [0, 1]
+    effect: runtime-simplex only; 1 gives long hand-drawn loops from one broad octave, 0 adds wiggly detail
+  - name: index-every
+    type: number
+    default: 0
+    range: [0, 8]
+    effect: "every n-th line is drawn as an index contour; 0 draws all alike"
+  - name: index-weight
+    type: number
+    default: 2.4
+    range: [1, 5]
+    effect: "how much heavier an index contour is"
+  - name: pointer-lift
+    type: number
+    default: 0
+    range: [0, 6]
+    effect: "the ground rises under the pointer by this many bands"
+  - name: pointer-radius
+    type: number
+    default: 0.22
+    range: [0.05, 0.8]
+    effect: "reach of the lift, in screen heights"
+  - name: drift
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: "the clock part of the parallax; 0 is still until scrolled"
 cost: light
 needs:
   - {lib: three.js, licence: MIT, use: install}

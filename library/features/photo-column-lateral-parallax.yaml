@@ -75,9 +75,9 @@ knobs:
     effect: the rightmost authored offset; the pair defines how scattered the column looks
   - name: offset-pattern
     type: enum
-    options: [authored-per-item, alternate-sides, random-seeded, wave]
-    default: authored-per-item
-    effect: hand-authored offsets read as an editorial layout; a wave reads as a pattern and is usually worse
+    options: ["authored-per-item", "alternate-sides", "random-seeded", "wave"]
+    default: "authored-per-item"
+    effect: "where each item rests: the page's own data-offset-x values (else an even spread with no two neighbours alike), alternate sides, a seeded scatter, or a wave"
   - name: max-drift
     type: number
     default: 20
@@ -85,15 +85,15 @@ knobs:
     effect: how far an item travels sideways across the block, authored per item (16 to 25 in the study case)
   - name: drift-direction
     type: enum
-    options: [alternate, all-same, converge-to-axis, diverge-from-axis]
-    default: alternate
-    effect: alternating directions is what makes the column weave; converge makes photos snap onto the axis as they pass
+    options: ["alternate", "all-same", "converge-to-axis", "diverge-from-axis", "none"]
+    default: "alternate"
+    effect: "which way each item travels as it passes"
   - name: vertical-parallax
     type: number
     default: 0
-    range: [0, 120]
+    range: [0, 240]
     unit: px
-    effect: optional sideways-plus-upward travel; keep vertical small so the column still reads as a column
+    effect: "px the item lags behind the scroll across its passage"
   - name: overlap-previous-section
     type: number
     default: 55
@@ -107,9 +107,9 @@ knobs:
     unit: px
     effect: vertical spacing between photos; large gaps let the drift be seen as empty space moving
   - name: scrub-range
-    type: string
-    default: {start: 0, end: 1}
-    effect: which part of the block carries the drift, so photos can finish moving before the section ends
+    type: array
+    default: [0, 1]
+    effect: "where inside the item's passage the drift is read from"
   - name: scrub-easing
     type: enum
     options: [none, power1.out, power2.inOut]
@@ -122,36 +122,24 @@ knobs:
     unit: seconds
     effect: the small tween duration that absorbs scrollbar jitter without changing the visible mapping
   - name: group-breaks
-    type: string
-    default: insert a caption row, a rule or an empty beat every 6 to 9 items
-    effect: long columns need restatements or they read as an infinite stream of the same thing
-  - name: caption-style
-    type: string
-    default: 11 to 12px uppercase tracked label in muted ink, set outside the frame
-    effect: the caption voice of the column; the study page lets the photographs carry all colour and keeps captions grey
+    type: enum
+    options: ["empty-beat", "rule", "none"]
+    default: "empty-beat"
+    effect: "what separates groups of items"
   - name: clip-to-section
     type: bool
     default: true
     effect: clip drifting photos to the section so they never pass under the pinned bar or overlap the next chapter
-  - name: lazy-window
-    type: number
-    default: 4
-    range: [1, 12]
-    effect: how many items ahead of the viewport get loaded; the whole column at once is the usual performance mistake
   - name: reveal
     type: enum
-    options: [clip-wipe-staggered, fade-up, instant]
-    default: clip-wipe-staggered
-    effect: how individual photos enter, delegated to the clip-path wipe feature
+    options: ["clip-wipe-staggered", "fade-up", "none"]
+    default: "clip-wipe-staggered"
+    effect: "how each picture arrives; the clip is on the picture only, so a caption is never cut"
   - name: phone-count
     type: number
     default: 14
     range: [4, 40]
     effect: how many of the column survive on phones, and whether offsets flatten toward the axis
-  - name: alt-text
-    type: string
-    default: one short caption per photo, plus a text list of the column for assistive tech
-    effect: a scattered column is hard to traverse; the text list is the accessible version of it
   - name: reduced-motion-drift
     type: enum
     options: [static-offsets, half-drift, none]
@@ -161,6 +149,11 @@ knobs:
     type: bool
     default: true
     effect: promote the items for smooth drift; with more than about 30 items, promote only the ones near the viewport
+  - name: group-size
+    type: number
+    default: 7
+    range: [2, 12]
+    effect: "items between two breaks"
 cost: medium
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -170,4 +163,4 @@ fallbacks:
   no_webgl: unaffected - this is DOM layout, one transform per item and a clip-path
 seen_in: [newmix]
 related: [clip-path-wipe-reveal, scattered-keepsake-cluster, inertia-drag-archive-grid, notched-corner-card-grid, smooth-scroll-lerp, inner-scroller-chapters]
-status: described
+status: demo

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>clip-path-wipe-reveal: Tide Tables, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --ground: #0c1a1d; --foam: #e6eee9; --dim: rgba(230,238,233,.62); --coral: #ff5f3d; --rule: rgba(230,238,233,.2); --in: clamp(18px, 3vw, 56px); }
+html { background: var(--ground); height: auto; }
+body { height: auto; background: var(--ground); color: var(--foam); font: 400 clamp(16px, 1.15vw, 19px)/1.5 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+figure { margin: 0; } figure .box { position: relative; overflow: hidden; } img { display: block; width: 100%; height: 100%; object-fit: cover; }
+figcaption { display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; font-size: 14px; color: var(--dim); } figcaption b { color: var(--foam); font-weight: 500; }
+header { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; padding: var(--in); }
+.bar { display: flex; justify-content: space-between; font-size: 14px; } .bar span:last-child { color: var(--dim); }
+h1 { font: 400 clamp(84px, 20.5vw, 400px)/.76 var(--font-display); letter-spacing: -.035em; margin: 0 0 0 -.04em; align-self: end; position: relative; z-index: 2; pointer-events: none; }
+h1 i { color: var(--coral); font-style: italic; }
+.hero-plate { position: absolute; right: var(--in); top: calc(var(--in) + 44px); width: 46vw; height: 66svh; }
+.hero-plate .box { height: 100%; }
+.lede { display: flex; justify-content: space-between; align-items: end; gap: 30px; padding-top: 3vh; } .lede p { margin: 0; max-width: 40ch; color: var(--dim); }
+.row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; padding: 14vh var(--in) 0; align-items: start; }
+.row h2 { font: 400 clamp(40px, 5.6vw, 108px)/.95 var(--font-display); letter-spacing: -.025em; margin: 0; }
+.row h2 + p { color: var(--dim); max-width: 42ch; margin: 1.4em 0 0; }
+.a { grid-column: 1 / 8; } .a .box { aspect-ratio: 4/3; } .t1 { grid-column: 9 / 13; padding-top: 12vh; }
+.b { grid-column: 1 / 5; } .b .box { aspect-ratio: 3/4; } .c { grid-column: 6 / 13; margin-top: 18vh; } .c .box { aspect-ratio: 16/10; }
+.wide { padding: 20vh 0 0; position: relative; } .wide .box { height: 92svh; } .wide figcaption { padding: 12px var(--in) 0; }
+.trio { align-items: end; } .trio figure { grid-column: span 4; } .trio figure:nth-child(1) .box { aspect-ratio: 4/5; } .trio figure:nth-child(2) .box { aspect-ratio: 1; } .trio figure:nth-child(3) .box { aspect-ratio: 3/4; }
+table { grid-column: 1 / 13; width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } th { text-align: left; font-weight: 400; font-size: 14px; color: var(--dim); padding: 0 0 12px; }
+td { border-top: 1px solid var(--rule); padding: .55em 0; font: 400 clamp(22px, 2.6vw, 46px)/1.1 var(--font-display); } td:last-child, th:last-child { text-align: right; } tr:hover td { color: var(--coral); } td { transition: color .3s; }
+footer { padding: 16vh var(--in) var(--in); font-size: 13px; color: var(--dim); } footer button { font: inherit; color: var(--ground); background: var(--foam); border: 0; min-height: 44px; padding: 0 22px; border-radius: 99px; cursor: pointer; margin-bottom: 8vh; transition: background .3s; } footer button:hover { background: var(--coral); }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 4px; }
+@media (max-width: 760px) {
+  .hero-plate { width: auto; left: 18vw; height: 56svh; } .row { row-gap: 10vh; padding-top: 12vh; }
+  .a, .t1, .b, .c, .trio figure { grid-column: 1 / -1; margin-top: 0; padding-top: 0; } .b { margin-right: 26%; } .trio figure:nth-child(2) { margin-left: 30%; } .wide .box { height: 70svh; }
+  .lede { flex-direction: column; align-items: start; } h1 { font-size: 27vw; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><span>Tide Tables</span><span>A record of one bay, kept by swimmers</span></div>
+  <figure class="hero-plate" data-hero><div class="box"><img alt=""></div></figure>
+  <h1>Tide<br><i>Tables</i></h1>
+  <div class="lede"><p>Every morning someone walks down, gets in, and writes one line about the water. These are the pictures that came back with the lines.</p><p>Year nine</p></div>
+</header>
+<section class="row"><figure class="a" data-wipe-reveal><div class="box"><img alt=""></div><figcaption><b>Slack water, six in the morning</b><span>Plate 1</span></figcaption></figure>
+  <div class="t1"><h2>Nobody goes in quickly</h2><p>The first rule of the bay is that you may complain until your shoulders are under. After that the water has heard enough.</p></div></section>
+<section class="row"><figure class="b" data-wipe-reveal><div class="box"><img alt=""></div><figcaption><b>The wall at low springs</b><span>Plate 2</span></figcaption></figure>
+  <figure class="c" data-wipe-reveal><div class="box"><img alt=""></div><figcaption><b>Wind against tide</b><span>Plate 3</span></figcaption></figure></section>
+<section class="wide"><figure data-wipe-reveal><div class="box"><img alt=""></div><figcaption><b>The far side, on the one clear day in March</b><span>Plate 4</span></figcaption></figure></section>
+<section class="row trio"><figure data-wipe-reveal><div class="box"><img alt=""></div><figcaption><b>Shingle</b><span>Plate 5</span></figcaption></figure><figure data-wipe-reveal><div class="box"><img alt=""></div><figcaption><b>Swell</b><span>Plate 6</span></figcaption></figure><figure data-wipe-reveal><div class="box"><img alt=""></div><figcaption><b>Going home</b><span>Plate 7</span></figcaption></figure></section>
+<section class="row"><table><thead><tr><th>Day</th><th>High</th><th>Low</th><th>Said on the steps</th></tr></thead><tbody>
+  <tr><td>Monday</td><td>05:12</td><td>11:27</td><td>Like being slapped by a cathedral</td></tr><tr><td>Tuesday</td><td>05:58</td><td>12:09</td><td>Fine once you stop thinking</td></tr><tr><td>Wednesday</td><td>06:41</td><td>12:50</td><td>A seal, unimpressed</td></tr><tr><td>Thursday</td><td>07:23</td><td>13:31</td><td>Flat as a plate</td></tr></tbody></table></section>
+<footer><button type="button">Ink the plates again</button><p id="credit"></p></footer>
+<script type="module">
+import { knobs, fonts, ready, photos, reducedMotion } from "../../demo-kit/kit.js";
+import { mount, defaults } from "./feature.js";
+fonts("editorial");
+const pics = await photos({ n: 8, tags: ["sea", "ocean", "beach", "coast", "waves", "water"], w: 1800, h: 1300, seed: 12 });
+document.querySelectorAll("figure img").forEach((im, i) => { const p = pics[i % pics.length]; im.src = p.src; im.alt = p.subject || ""; });
+document.getElementById("credit").textContent = "Photographs via picsum.photos (Unsplash): " + [...new Set(pics.map(p => p.author))].join(", ") + ".";
+
+const K = knobs("Clip-path wipe reveal", {
+  "shape": { value: "ellipse-from-top", options: ["ellipse-from-top", "ellipse-from-bottom", "iris", "diagonal-wedge", "rectangle-grow", "hero-inset-wipe", "silhouette"] },
+  "inset-edge": { value: "right", options: ["right", "left", "bottom", "top"] },
+  "progress-source": { value: "scroll-block", options: ["scroll-block", "in-view-once", "load-stagger", "hover-timeline"] },
+  "travel-start": { value: 0, min: 0, max: 0.9, step: 0.01 }, "travel-end": { value: 0.8, min: 0.1, max: 1, step: 0.01 },
+  "scrub-smoothing": { value: 0.6, min: 0, max: 2, step: 0.05, unit: "s" }, "duration": { value: 1.1, min: 0.2, max: 2.5, step: 0.05, unit: "s" },
+  "easing": { value: "expo.out", options: ["expo.out", "power2.out", "power1.inOut", "cubic-bezier(.16,1,.3,1)"] },
+  "image-under-mask": { value: 1.18, min: 1, max: 1.5, step: 0.01, unit: "x" }, "mask-image-shift": { value: 30, min: -60, max: 60, step: 1, unit: "px" },
+  "restart-on-reenter": { value: true }, "stagger": { value: 90, min: 0, max: 250, step: 5, unit: "ms" }, "caption-excluded": { value: true },
+  "edge-line": { value: false }, "edge-colour": { value: "#ff5f3d", type: "color" }, "edge-width": { value: 2, min: 1, max: 8, step: 1, unit: "px" },
+}, (v) => { wipe.update(v); hero.update({ ...v, ...HERO }); });
+const HERO = { targets: "[data-hero]", "progress-source": "load-stagger", duration: 1.8, easing: "power3.inOut" };
+await document.querySelector("[data-hero] img").decode().catch(() => {});
+const wipe = await mount(document.body, { ...K.values });
+const hero = await mount(document.body, { ...K.values, ...HERO });     // the first plate opens on load, in the same shape
+document.querySelector("footer button").addEventListener("click", () => { scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" }); if (!reducedMotion) setTimeout(() => hero.replay(), 700); });
+window.demo = { wipe, hero };
+ready();
+</script>
+</body>
+</html>

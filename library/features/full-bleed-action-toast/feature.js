@@ -1,126 +1,31 @@
 // library/features/full-bleed-action-toast/feature.js
 //
-// A tap that did something answers across the whole window: one plate of near-black over the page, and a
-// single line forced to span it. The line is drawn, not laid out - an inline SVG whose textLength sits just
-// inside the viewBox, so three words are as wide as ten and the tracking becomes the design.
-//
-// Recipe (the YAML `how`): one fixed layer above everything else, shipped hidden (opacity 0, pointer-events none),
-// the page's near-black at about 78 percent plus a backdrop blur; the layer's only transition is opacity, about
-// 320 ms. Inside it one block at 100vw arriving from scale 0.92 over about 380 ms, so it lands rather than pops.
-// The wrapper carries role=status with aria-live polite and aria-atomic true, so the announcement is heard at the
-// same moment it is seen.
+// You did something, and the whole window says so once: a plate comes over the page and one line is set exactly as wide
+// as the window, however long it is. Then it gets out of the way. It opens from the button you pressed, or as a blind,
+// or plainly; it can be dismissed, undone and announced, and a second one waits its turn. No library.
+// Described in library/sources/sites/rolfjensen.yaml (study only); this code is ours.
+import { reducedMotion } from "../../demo-kit/kit.js";
+
 export const defaults = {
-  message: 'EMAIL COPIED TO CLIPBOARD',
-  "message-variants": { copied: "COPIED", saved: "SAVED", denied: "NOTHING SAVED" },
-  "plate-colour": "rgba(8, 8, 10, 0.78)",
-  "plate-blur": 8,
-  "plate-duration": 320,
-  "message-duration": 380,
-  "start-scale": 0.92,
-  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-  hold: 1400,
-  stretch: "full-bleed-textlength",         // | centred-natural
-  viewbox: "1000x110",
-  "text-size": 96,
-  font: "var(--font-mono, ui-monospace, monospace)",
-  tracking: 0.04,
-  fill: "#F9F9F9",
-  announce: true,
-  stacking: "one-at-a-time",                 // | queue
-  triggers: "clipboard copy, save, mark-as-done",
+  "message": "Copied", "undo-label": "",  // a word here adds an undo button
+  "triggers": "[data-toast]",        // anything matching opens it; the attribute's value is the message
+  "enter": "from-press",             // from-press | blind | drop | fade
+  "enter-time": 0.6, "hold": 1.3, "leave-time": 0.45,
+  "plate": "#ff4a1c", "ink": "#140500", "strength": 1, "blur": 0,
+  "font": "inherit", "weight": 800, "case": "none", "tracking": -0.05, "fill-width": 0.97, "max-height": 0.8,
+  "letters": "spring",               // spring | rise | none
+  "letter-stagger": 0.018,
+  "progress": true,                  // a hairline runs out with the hold
+  "pause-on-hover": true, "dismiss": true, "queue": true,
 };
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const CL = "jevt";
-  const layer = document.createElement("div");
-  layer.className = CL + "-layer";
-  layer.setAttribute("aria-live", "polite");
-  layer.setAttribute("aria-atomic", "true");
-  layer.setAttribute("role", "status");
-  (k.announce ? layer.setAttribute("aria-live", "polite") : layer.setAttribute("aria-hidden", "true"));
-  const block = document.createElement("div");
-  block.className = CL + "-block";
-  const svgNS = "http://www.w3.org/2000/svg";
-  const vb = (() => { const m = /(\d+)\s*x\s*(\d+)/.exec(k.viewbox); return m ? [+m[1], +m[2]] : [1000, 110]; })();
-  let text = "";
-  const setLine = (s) => {
-    text = String(s).toUpperCase();
-    const inset = k.stretch === "full-bleed-textlength" ? vb[0] * 0.045 : 0;
-    const len = vb[0] - inset * 2;
-    block.replaceChildren();
-    const el = document.createElementNS(svgNS, "svg");
-    el.setAttribute("viewBox", `0 0 ${vb[0]} ${vb[1]}`);
-    el.setAttribute("width", "100%"); el.setAttribute("height", "100%");
-    el.setAttribute("preserveAspectRatio", k.stretch === "full-bleed-textlength" ? "none" : "xMidYMid meet");
-    const t = document.createElementNS(svgNS, "text");
-    t.setAttribute("x", vb[0] / 2); t.setAttribute("y", vb[1] * 0.72);
-    t.setAttribute("text-anchor", "middle");
-    t.setAttribute("font-size", k["text-size"]);
-    t.setAttribute("fill", k.fill);
-    t.setAttribute("letter-spacing", (k.tracking * k["text-size"]).toFixed(1));
-    if (k.stretch === "full-bleed-textlength") { t.setAttribute("textLength", len); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
-    t.textContent = text;
-    el.appendChild(t);
-    block.appendChild(el);
-  };
-  layer.appendChild(block);
-  (root === document.body ? document.body : root).appendChild(layer);
-
-  const st = layer.style;
-  st.setProperty("--jevt-plate", k["plate-colour"]);
-  st.setProperty("--jevt-blur", k["plate-blur"] + "px");
-  st.setProperty("--jevt-plate-dur", k["plate-duration"] + "ms");
-  st.setProperty("--jevt-msg-dur", k["message-duration"] + "ms");
-  st.setProperty("--jevt-ease", k.easing);
-  st.setProperty("--jevt-scale", k["start-scale"]);
-  st.setProperty("--jevt-fill", k.fill);
-  block.style.fontFamily = k.font;
-
-  let timer = 0, busy = false;
-  const show = (s = k.message, variant = null) => {
-    const line = variant && k["message-variants"]?.[variant] ? k["message-variants"][variant] : s;
-    if (k.stacking === "one-at-a-time" && busy) return;
-    setLine(line);
-    busy = true;
-    layer.style.opacity = "1";
-    block.style.opacity = "1";
-    block.style.transform = "scale(1)";
-    clearTimeout(timer);
-    timer = setTimeout(() => {            // the hold, then the two opacities ride back on the same transitions
-      layer.style.opacity = "0";
-      block.style.opacity = "0";
-      block.style.transform = `scale(${k["start-scale"]})`;
-      setTimeout(() => { busy = false; }, k["plate-duration"]);
-    }, k.hold);
-  };
-
-  const clean = [];
-  const on = (t, n, f, o) => { t.addEventListener(n, f, o); clean.push([t, n, f, o]); };
-  // the page's own control: a button marked data-toast-trigger says what happened in data-toast-outcome
-  for (const el of document.querySelectorAll("[data-toast-trigger]")) {
-    on(el, "click", (e) => {
-      const v = el.dataset.toastOutcome || "copied";
-      if (v === "denied" && !k["message-variants"]?.denied) return;     // a rejected write stays silent or says otherwise
-      show(el.dataset.toastMessage || k.message, v);
-    }, false);
-  }
-  on(document, "jev:action", (e) => show(e.detail?.message || k.message, e.detail?.outcome), false);
-
-  return {
-    show,
-    update(n) {
-      Object.assign(k, { ...defaults, ...n });
-      const s2 = layer.style;
-      s2.setProperty("--jevt-plate", k["plate-colour"]); s2.setProperty("--jevt-blur", k["plate-blur"] + "px");
-      s2.setProperty("--jevt-plate-dur", k["plate-duration"] + "ms"); s2.setProperty("--jevt-msg-dur", k["message-duration"] + "ms");
-      s2.setProperty("--jevt-ease", k.easing); s2.setProperty("--jevt-scale", k["start-scale"]);
-      setLine(text || k.message);
-    },
-    destroy() {
-      clearTimeout(timer);
-      for (const [t, n, f, o] of clean) t.removeEventListener(n, f, o);
-      layer.remove();
-    },
-  };
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, ac = new AbortController(), box = document.createElement("div"); box.className = "bleed-toast"; box.innerHTML = '<div class="bleed-plate"></div><div class="bleed-line" aria-hidden="true"></div><i class="bleed-bar"></i><button type="button" class="bleed-undo"></button>'; const live = document.createElement("span"); live.className = "bleed-live"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); document.body.append(box, live); const [plate, line, bar, undo] = box.children; box.hidden = true;
+  let Q = [], open = false, anims = [], end = null, dead = false, undoFn = null, pt = null, barA = null;
+  function fit() { line.style.fontSize = "100px"; const w = line.scrollWidth || 1, W = innerWidth * k["fill-width"], s = Math.min(W / w * 100, innerHeight * k["max-height"]); line.style.fontSize = s.toFixed(1) + "px"; }
+  async function next() { if (open || !Q.length || dead) return; open = true; const { text, from, onUndo } = Q.shift(); undoFn = onUndo || null; anims.forEach(a => a.cancel()); anims = []; line.replaceChildren(...[...text].map(c => { const s = document.createElement("span"); s.textContent = c === " " ? " " : c; return s; })); const S = box.style; S.setProperty("--bt-p", k.plate); S.setProperty("--bt-i", k.ink); S.setProperty("--bt-o", k.strength); S.setProperty("--bt-b", k.blur + "px"); S.setProperty("--bt-f", k.font === "inherit" ? getComputedStyle(host).fontFamily : k.font); S.setProperty("--bt-w", k.weight); S.setProperty("--bt-t", k.tracking + "em"); line.style.textTransform = k.case; undo.hidden = !k["undo-label"] || !undoFn; undo.textContent = k["undo-label"]; bar.hidden = !k.progress; box.hidden = false; fit(); document.fonts.load(`${k.weight} 100px ${getComputedStyle(line).fontFamily}`, text).then(() => open && fit(), () => {}); live.textContent = ""; requestAnimationFrame(() => { live.textContent = text; });
+    const E = reducedMotion ? .2 : k["enter-time"], o = { duration: E * 1000, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }, x = from?.x ?? innerWidth / 2, y = from?.y ?? innerHeight / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), f = reducedMotion || k.enter === "fade" ? [{ opacity: 0 }, { opacity: 1 }] : k.enter === "from-press" ? [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }] : k.enter === "blind" ? [{ clipPath: "inset(50% 0 50% 0)" }, { clipPath: "inset(0 0 0 0)" }] : [{ translate: "0 -100%" }, { translate: "0 0" }]; const a = plate.animate(f, { ...o, easing: k.enter === "from-press" ? "cubic-bezier(.6,0,.2,1)" : o.easing }); anims.push(a); if (reducedMotion) anims.push(line.animate([{ opacity: 0 }, { opacity: 1 }], o)); else [...line.children].forEach((s, i) => anims.push(s.animate(k.letters === "none" ? [{ opacity: 0 }, { opacity: 1 }] : k.letters === "rise" ? [{ opacity: 0, translate: "0 .5em" }, { opacity: 1, translate: "0 0" }] : [{ opacity: 0, translate: "0 .7em", scale: ".6 1.5" }, { opacity: 1, translate: "0 -.07em", scale: "1.05 .95", offset: .55 }, { opacity: 1, translate: "0 0", scale: 1 }], { duration: E * 1000 * .9, delay: E * 380 + i * k["letter-stagger"] * 1000, easing: k.letters === "spring" ? "ease-out" : o.easing, fill: "both" })));
+    await Promise.all([a.finished]).catch(() => {}); barA = bar.animate([{ scale: "1 1" }, { scale: "0 1" }], { duration: Math.max(.2, k.hold) * 1000, delay: reducedMotion ? 0 : line.children.length * k["letter-stagger"] * 1000, fill: "both" }); anims.push(barA); await Promise.race([barA.finished.catch(() => {}), new Promise(r => { end = r; })]); if (dead) return; barA.pause(); const l = { duration: (reducedMotion ? .2 : k["leave-time"]) * 1000, easing: "cubic-bezier(.6,0,.3,1)", fill: "both" }, out = box.animate(reducedMotion || k.enter === "fade" ? [{ opacity: 1 }, { opacity: 0 }] : k.enter === "blind" ? [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(50% 0 50% 0)" }] : [{ translate: "0 0" }, { translate: "0 -101%" }], l); await out.finished.catch(() => {}); out.cancel(); box.hidden = true; open = false; end = null; host.dispatchEvent(new CustomEvent("toast:done", { bubbles: true, detail: { text } })); next(); }
+  function say(text, opt = {}) { if (!k.queue) { Q = []; if (open) end?.(); } else if (Q.length > 3) Q.length = 3; Q.push({ text: text || k.message, ...opt }); next(); }
+  const on = (t, n, f) => t.addEventListener(n, f, { signal: ac.signal }); on(document, "click", e => { const t = k.triggers && e.target.closest?.(k.triggers); if (!t) return; const r = t.getBoundingClientRect(), key = !e.detail; say(t.dataset.toast || k.message, { from: { x: key ? r.left + r.width / 2 : e.clientX, y: key ? r.top + r.height / 2 : e.clientY }, onUndo: () => t.dispatchEvent(new CustomEvent("toast:undo", { bubbles: true })) }); }); on(box, "click", e => { if (e.target === undo) { undoFn?.(); end?.(); } else if (k.dismiss) end?.(); }); on(window, "keydown", e => { if (e.key === "Escape" && open && k.dismiss) end?.(); }); on(box, "pointerenter", () => { if (k["pause-on-hover"] && matchMedia("(hover: hover)").matches && barA?.playState === "running" && pt) barA.pause(); }); on(box, "pointermove", () => { pt = 1; }); on(box, "pointerleave", () => barA?.playState === "paused" && open && barA.play()); on(window, "resize", () => open && fit());
+  return { say, update(n) { Object.assign(k, n); }, close: () => end?.(), isOpen: () => open, destroy() { dead = true; ac.abort(); anims.forEach(a => a.cancel()); box.remove(); live.remove(); } };
 }

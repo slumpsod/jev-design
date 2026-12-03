@@ -1,19 +1,42 @@
-/* scattered-keepsake-cluster: pieces placed by artboard coordinates, angles baked in by the
-   photographer on the studied page so `tilt` defaults to 0. --kw is in design units (calc(kw * var(--u))). */
-.keepsake-cluster { position: absolute; inset: 0; z-index: 3; pointer-events: auto; }
+/* scattered-keepsake-cluster: objects placed by artboard coordinates (--kw in design units). Three kinds:
+   cutout - a transparent object picture with a shadow that follows its outline (the studied page's look);
+   print  - a photo with rounded corners; card - a glass text card. Notes are written on the object. */
+.keepsake-cluster { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .keepsake {
   position: absolute;
   left: var(--kx); top: var(--ky);
   width: calc(var(--kw) * var(--u));
-  transform: translate(var(--kpx, 0px), var(--kpy, 0px)) rotate(var(--krot, 0deg));
+  transform: translate(var(--kpx, 0px), var(--kpy, 0px)) translate(var(--kdx, 0px), var(--kdy, 0px)) rotate(calc(var(--krot, 0deg) + var(--kdr, 0deg)));
   transform-origin: 50% 40%;
-  margin: 0;
+  margin: 0; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.keepsake img { width: 100%; height: auto; display: block; border-radius: 10px;
+.keepsake-body { position: relative; transition: transform .7s cubic-bezier(.2, .9, .25, 1.15);
+  animation: keepsake-float 7s ease-in-out infinite; animation-delay: var(--kdelay, 0s); }
+.keepsake:hover .keepsake-body, .keepsake:focus-visible .keepsake-body {
+  transform: translateY(calc(var(--klift, 8) * -1 * var(--u))) rotate(-1.2deg) scale(1.025); }
+@keyframes keepsake-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 calc(var(--kfloat, 0) * -1 * var(--u)); } }
+.keepsake img { width: 100%; height: auto; display: block; user-select: none; }
+.keepsake-print img { border-radius: 10px;
   box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 20, .28); }
-.keepsake-card {
+.keepsake-cutout img {          /* the shadow follows the outline: a tight contact shadow plus a long soft one */
+  filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 24, calc(var(--kshadow, .34) * .9)))
+          drop-shadow(0 calc(22 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 24, calc(var(--kshadow, .34) * .75)));
+  transition: filter .7s cubic-bezier(.2, .8, .2, 1);
+}
+.keepsake-cutout:hover img { filter: drop-shadow(0 calc(5 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 24, calc(var(--kshadow, .34) * .8)))
+          drop-shadow(0 calc(34 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 24, calc(var(--kshadow, .34) * .65))); }
+.keepsake-glass {               /* a frosted glass card in front of the lower part of an object */
+  position: absolute; left: -5%; right: -5%; top: var(--gt, 45%); height: var(--gh, 60%);
+  transform: rotate(var(--gr, 4deg)); border-radius: calc(26 * var(--u));
+  background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 55%, rgba(255, 255, 255, .1));
+  -webkit-backdrop-filter: blur(calc(6 * var(--u))) saturate(1.2); backdrop-filter: blur(calc(6 * var(--u))) saturate(1.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .42), inset 0 calc(1.5 * var(--u)) 0 rgba(255, 255, 255, .5),
+    0 calc(18 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 30, .22);
+  pointer-events: none;
+}
+.keepsake-card .keepsake-body {
   background: rgba(255, 255, 255, .1);
-  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
   border-radius: 14px; padding: calc(18 * var(--u));
 }
@@ -24,16 +47,25 @@
   font-family: var(--font-hand, var(--hand, inherit));
   color: var(--k-annotation, #101010);
   position: absolute; left: 5%; right: 5%; bottom: 5%;
-  font-size: calc(30 * var(--u)); line-height: 1.1; margin: 0;
-  transform: rotate(-1.5deg); pointer-events: none;
-  text-shadow: 0 0 calc(10 * var(--u)) rgba(255, 255, 255, .45), 0 1px 2px rgba(0, 0, 0, .4);
+  font-size: calc(30 * var(--u)); line-height: 1.05; margin: 0;
+  transform: rotate(var(--nrot, -1.5deg)); pointer-events: none;
 }
+.keepsake-print .keepsake-note { text-shadow: 0 0 calc(10 * var(--u)) rgba(255, 255, 255, .45), 0 1px 2px rgba(0, 0, 0, .4); }
+.keepsake-note.note-placed { left: var(--nx); top: var(--ny); right: auto; bottom: auto; width: max-content; max-width: 78%;
+  transform: translate(-50%, -50%) rotate(var(--nrot, -6deg)); }
+.keepsake-cutout .keepsake-note { mix-blend-mode: multiply; opacity: .92; }   /* ink on the surface */
 .keepsake-card .keepsake-note {   /* a glass card cannot hold dark ink: its note is set in ink below */
-  position: static; display: block; color: var(--ink, #fff);
+  position: static; display: block; color: var(--ink, #fff); mix-blend-mode: normal;
   font-size: calc(24 * var(--u)); transform: none; margin-top: calc(8 * var(--u));
+  padding: 0 calc(18 * var(--u)) calc(14 * var(--u));
 }
 .keepsake-note.note-type { font-family: inherit; font-weight: 500; font-size: calc(20 * var(--u)); }
 .keepsake-note.note-off { display: none; }
-.keepsake-dark .keepsake-note { color: #fff; }
+.keepsake-dark .keepsake-note { color: #fff; mix-blend-mode: normal; }
 .keepsake-dropped { display: none; }
-@media (prefers-reduced-motion: reduce) { .keepsake { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .keepsake-body, .keepsake-cutout img { transition: none; animation: none; } }
+.keepsake.is-held { cursor: grabbing; } .keepsake.is-held .keepsake-body { transform: translateY(calc(var(--klift, 8) * -2.2 * var(--u))) scale(1.06); animation-play-state: paused; }
+.keepsake.is-held.keepsake-cutout img { filter: drop-shadow(0 calc(26 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 24, calc(var(--kshadow, .34) * .8))); }
+@keyframes keepsake-deal { from { translate: 0 60vh; rotate: 40deg; opacity: 0; } 20% { opacity: 1; } } @keyframes keepsake-fade { from { opacity: 0; } }
+.keepsake[data-entrance="deal"] { animation: keepsake-deal 1.1s cubic-bezier(.16, 1, .3, 1) calc(var(--kno) * 90ms) backwards; } .keepsake[data-entrance="fade"] { animation: keepsake-fade .8s calc(var(--kno) * 90ms) backwards; }
+@media (prefers-reduced-motion: reduce) { .keepsake { animation: none !important; } }

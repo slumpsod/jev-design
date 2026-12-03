@@ -1,0 +1,6 @@
+/* library/features/muted-ambient-scroll-audio/feature.css */
+.ambient-switch { position: absolute; z-index: 4; display: inline-flex; align-items: center; gap: .75em; min-height: 44px; padding: 0; border: 0; background: none; font: 500 16px/1 var(--ambient-face, inherit); cursor: pointer; white-space: nowrap; }
+.ambient-bars { display: inline-flex; align-items: center; gap: 3px; height: 1.3em; } .ambient-bars i { width: 2px; height: 100%; background: currentColor; transform: scaleY(.12); transition: transform .12s linear; }
+.ambient-switch[data-look="word"] .ambient-bars { display: none; } .ambient-switch[data-look="dot"] .ambient-bars i { display: none; } .ambient-switch[data-look="dot"] .ambient-bars { width: .8em; height: .8em; border: 1.5px solid; border-radius: 50%; transition: background .3s; } .ambient-switch.is-on[data-look="dot"] .ambient-bars { background: currentColor; }
+.ambient-switch span:last-child { transition: opacity .25s; } .ambient-switch:hover span:last-child { opacity: .7; } .ambient-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
+@media (prefers-reduced-motion: reduce) { .ambient-bars i { transition: none; } }

@@ -37,20 +37,19 @@ how: |
 knobs:
   - name: codes
     type: string
-    default: an index number and item, a run-together date stamp, a place name and a
-      year; the studied row reads roughly 001 A, 13FEB2024, NYC, 2024
-    effect: what the row says; any four short strings work
+    default: "{n} | {date} | {time} | {scroll}%"
+    effect: "codes with live tokens: n date iso year time seconds scroll vw section"
   - name: item-count
     type: number
-    default: 4
-    range: [2, 6]
-    effect: how much furniture the row carries; past six it becomes a paragraph
+    default: 0
+    range: [0, 6]
+    effect: "0 shows all"
   - name: font-size
     type: number
-    default: 13
-    range: [10, 20]
-    unit: px
-    effect: the row's register, which must stay well below the page's smallest body size
+    default: 14
+    range: [9, 30]
+    unit: "px"
+    effect: "size of the codes"
   - name: tracking
     type: number
     default: 0.08
@@ -59,18 +58,9 @@ knobs:
     effect: letterspacing that moves the row from caption to printing
   - name: case
     type: enum
-    options: [uppercase, none, small-caps]
-    default: uppercase
-    effect: the register of the codes against the display type
-  - name: mono-figures
-    type: bool
-    default: true
-    effect: tabular figures, so codes in two spreads line up in the same columns
-  - name: mono-face
-    type: bool
-    default: false
-    effect: a monospace face for the codes themselves; a grotesque with tabular figures
-      usually reads better next to a pixel or condensed display face
+    options: ["none", "upper", "lower"]
+    default: "none"
+    effect: "case"
   - name: colour
     type: color
     default: follows the section ink
@@ -97,10 +87,10 @@ knobs:
     unit: px
     effect: space between codes
   - name: separator-glyph
-    type: string
-    default: a small filled square with padding either side, or nothing at all
-    effect: what joins the codes; a square reads as a printed tick, a middot reads as
-      editorial
+    type: enum
+    options: ["none", "square", "slash", "dot", "rule"]
+    default: "none"
+    effect: "between codes"
   - name: rule-above
     type: bool
     default: true
@@ -136,37 +126,66 @@ knobs:
     type: color
     default: the section ink at half opacity
     effect: rules are lighter than type, always
-  - name: place
-    type: enum
-    options: [spread-top, spread-bottom, under-heading, beside-grid, footer-row]
-    default: under-heading
-    effect: where the row lives; footer-row is where a credit line goes
   - name: align
     type: enum
-    options: [left-edge, spread-edges, centred]
-    default: spread-edges
-    effect: spread-edges pushes the first code to the left margin and the last to the right,
-      which is what makes the row read as a printed rule rather than as a list
-  - name: invert-with-ground
-    type: bool
-    default: true
-    effect: when a section-palette inversion flips the ground, the row flips with it
-  - name: live-values
-    type: bool
-    default: false
-    effect: fold a real date or counter into a code, formatted once at load
+    options: ["spread-edges", "columns", "left-edge", "centred"]
+    default: "spread-edges"
+    effect: "how codes share the row"
   - name: reveal
     type: enum
-    options: [none, fade, letter-crawl]
-    default: none
-    effect: the row can simply be there; letter-crawl (a very short one-shot offset on
-      the first frame only) is our suggestion, not something the studied page was seen
-      doing
-  - name: clear-from-objects
-    type: bool
-    default: true
-    effect: keeps the row out of the columns a pinned clip can reach, which is the
-      difference between press furniture and a collision
+    options: ["rule-then-set", "fade", "none"]
+    default: "rule-then-set"
+    effect: "how a strip arrives"
+  - name: targets
+    type: selector
+    default: "[data-index-row]"
+    effect: "the rows; each may carry data-codes"
+  - name: weight
+    type: number
+    default: 500
+    range: [300, 800]
+    effect: "weight"
+  - name: face
+    type: string
+    default: ""
+    effect: "font family; empty inherits"
+  - name: figures
+    type: enum
+    options: ["tabular", "proportional"]
+    default: "tabular"
+    effect: "figure width"
+  - name: pad
+    type: number
+    default: 0.7
+    range: [0, 3]
+    unit: "em"
+    effect: "space between rule and codes"
+  - name: live-figures
+    type: enum
+    options: ["roll", "cut"]
+    default: "roll"
+    effect: "how a changing figure changes"
+  - name: reveal-seconds
+    type: number
+    default: 0.9
+    range: [0.2, 3]
+    unit: "s"
+    effect: "length of the arrival"
+  - name: pad-number
+    type: number
+    default: 3
+    range: [1, 5]
+    effect: "digits of the running number"
+  - name: phone-items
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: "codes kept on a phone"
+  - name: sticky
+    type: enum
+    options: ["none", "top"]
+    default: "none"
+    effect: "hold the top of the window"
 needs: []
 cost: light
 fallbacks:
@@ -177,4 +196,4 @@ fallbacks:
   no_webgl: unaffected - text and two background layers
 seen_in: [wixtransparent]
 related: [crosshair-mark-field, bracketed-label-columns, keycap-hint-legend, lowercase-nav-strip, section-palette-scrub, hairline-letter-tile-grid]
-status: described
+status: demo

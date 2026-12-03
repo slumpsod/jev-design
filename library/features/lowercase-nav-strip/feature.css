@@ -1,27 +1,113 @@
-/* lowercase-nav-strip: one row pinned to the top inset of the page, sized in design units.
-   The studied header was 56 design units tall with a 40px floor, inset max(16px, 7vw). */
+/* lowercase-nav-strip: one row pinned to the top inset of the page, sized in design units (--u; 1px when the
+   page has none). The studied header was 56 design units tall with a 40px floor, inset max(16px, 7vw). */
 .nav-strip {
+  --lu: var(--u, 1px);
   position: absolute; left: var(--u-edge, max(16px, 7vw)); right: var(--u-edge, max(16px, 7vw));
-  top: calc(3.4 * var(--u, 1px)); z-index: 5;
-  display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u));
-  min-height: max(40px, calc(56 * var(--u))); text-transform: lowercase;
+  top: calc(var(--nav-top, 41) * var(--lu)); z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--lu));
+  min-height: max(40px, calc(56 * var(--lu))); text-transform: lowercase;
 }
-.brand { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); font-weight: 500;
-  font-size: calc(24 * var(--u)); letter-spacing: -.04em; text-decoration: none; color: inherit; }
-.brand svg { width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
-.strip-nav { display: flex; gap: calc(var(--nav-gap) * var(--u)); flex: 0 1 auto; }
-.strip-link { position: relative; color: inherit; text-decoration: none; font-size: calc(var(--nav-size) * var(--u));
-  letter-spacing: var(--nav-track); padding: calc(6 * var(--u)) calc(2 * var(--u)); min-height: var(--nav-hit);
-  display: inline-flex; align-items: center; }
-.strip-link[data-current]::after { content: ""; position: absolute; left: calc(2 * var(--u)); right: calc(2 * var(--u));
-  height: var(--nav-strike); background: currentColor; top: 55%; }
+.nav-strip[data-position="fixed"] { position: fixed; }
+.nav-strip[data-position="sticky"] { position: sticky; left: auto; right: auto; margin-inline: var(--u-edge, max(16px, 7vw)); }
+.nav-strip.nav-safe { padding-top: var(--u-safe-top, env(safe-area-inset-top, 0px)); padding-left: var(--u-safe-left, 0px); padding-right: var(--u-safe-right, 0px); }
+
+.nav-strip .brand { display: inline-flex; align-items: center; gap: calc(8 * var(--lu)); font-weight: 500; white-space: nowrap;
+  font-size: max(18px, calc(var(--nav-word, 36) * var(--lu))); letter-spacing: -.05em; text-decoration: none; color: inherit; }
+.nav-strip .brand svg { width: max(24px, calc(var(--nav-word, 36) * 1.45 * var(--lu))); height: auto; aspect-ratio: 1; flex: none; }
+
+.strip-nav { display: flex; gap: calc(var(--nav-gap, 32) * var(--lu)); flex: 0 1 auto; white-space: nowrap; }
+.strip-link { position: relative; color: inherit; text-decoration: none; font-size: max(14px, calc(var(--nav-size, 22) * var(--lu)));
+  letter-spacing: var(--nav-track, -.08em); padding: calc(6 * var(--lu)) calc(2 * var(--lu)); min-height: var(--nav-hit, 40px);
+  display: inline-flex; align-items: center; transition: opacity .3s ease, color .3s ease, font-weight .3s ease; }
 .strip-link[data-unbuilt] { opacity: .4; }
-.mode-radio { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)); }
-.mode-pill { font: inherit; color: inherit; text-transform: lowercase; background: transparent; border: 0;
-  padding: calc(5 * var(--u)) calc(10 * var(--u)); border-radius: 999px; opacity: .6; cursor: pointer;
-  letter-spacing: var(--nav-track); }
-.mode-pill[aria-pressed="true"] { background: var(--ink, #fff); color: var(--bg, #111); opacity: 1; }
-.strip-icon { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer;
-  width: var(--nav-hit); height: var(--nav-hit); display: inline-grid; place-items: center; }
-.strip-icon svg { width: calc(var(--nav-icon) * var(--u)); height: calc(var(--nav-icon) * var(--u)); min-width: 24px; min-height: 24px; }
+.strip-link[data-unbuilt]:hover { opacity: .7; }
+.strip-link[data-current] { opacity: 1; }
+/* the current mark: a strike drawn from the left, an underline, a heavier weight, or the accent */
+.strip-link::after { content: ""; position: absolute; left: calc(2 * var(--lu)); right: calc(2 * var(--lu)); height: max(1px, var(--nav-strike, .06em));
+  background: currentColor; top: 55%; transform: scaleX(0); transform-origin: right center;
+  transition: transform .45s cubic-bezier(.7, 0, .2, 1); }
+.strip-link[data-current]::after { transform: scaleX(1); transform-origin: left center; }
+.nav-strip[data-mark="underline"] .strip-link::after { top: auto; bottom: calc(6 * var(--lu)); }
+.nav-strip[data-mark="weight-only"] .strip-link::after, .nav-strip[data-mark="colour"] .strip-link::after { display: none; }
+.nav-strip[data-mark="weight-only"] .strip-link[data-current] { font-weight: 700; }
+.nav-strip[data-mark="colour"] .strip-link[data-current] { color: var(--accent, currentColor); }
+.strip-link.no-anim::after { transition: none; }
+
+.strip-end { display: flex; align-items: center; gap: calc(6 * var(--lu)); }
+.nav-strip[data-end="spread"] .strip-end { display: contents; }
+/* the glass mode pill; a sliding knob sits under the pressed option */
+.mode-radio { position: relative; display: inline-flex; align-items: center; gap: calc(4 * var(--lu)); padding: max(4px, calc(4 * var(--lu)));
+  border-radius: 999px; background: var(--pill-fill, rgba(255,255,255,.1)); -webkit-backdrop-filter: blur(var(--pill-blur, 8px)); backdrop-filter: blur(var(--pill-blur, 8px));
+  box-shadow: inset 0 0 0 1px var(--pill-ring, rgba(255,255,255,.3)); }
+.mode-radio::before { content: ""; position: absolute; top: max(4px, calc(4 * var(--lu))); bottom: max(4px, calc(4 * var(--lu))); left: 0;
+  width: var(--knob-w, 0); transform: translateX(var(--knob-x, 0)); border-radius: 999px; background: var(--ink, #fff);
+  transition: transform .45s cubic-bezier(.6, 0, .2, 1), width .45s cubic-bezier(.6, 0, .2, 1); }
+.mode-pill { position: relative; z-index: 1; font: inherit; color: inherit; text-transform: lowercase;
+  background: transparent; border: 0; padding: calc(5 * var(--lu)) calc(10 * var(--lu)); border-radius: 999px;
+  opacity: .65; cursor: pointer; letter-spacing: var(--nav-track, -.08em); transition: color .35s ease, opacity .35s ease; }
+.mode-pill:hover { opacity: 1; }
+.mode-pill[aria-pressed="true"] { color: var(--bg, var(--ground, #111)); opacity: 1; }
+.strip-icon { position: relative; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; border-radius: 50%;
+  width: var(--nav-hit, 40px); height: var(--nav-hit, 40px); display: inline-grid; place-items: center; transition: background .25s ease; }
+.strip-icon:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
+.strip-icon svg { width: max(24px, calc(var(--nav-icon, 24) * var(--lu))); height: auto; aspect-ratio: 1; }
+.strip-icon.menu path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; transform-origin: 12px 12px;
+  transition: transform .45s cubic-bezier(.6, 0, .2, 1), opacity .25s ease; }
+.nav-strip.menu-open .strip-icon.menu .m1 { transform: translateY(5px) rotate(45deg); }
+.nav-strip.menu-open .strip-icon.menu .m2 { opacity: 0; }
+.nav-strip.menu-open .strip-icon.menu .m3 { transform: translateY(-5px) rotate(-45deg); }
 .nav-strip a:focus-visible, .mode-pill:focus-visible, .strip-icon:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+.nav-strip.menu-open { z-index: 61; }
+
+/* the menu: the page colour at .86 with a blur, the links set large; or a small glass dropdown under the icon */
+.nav-strip-menu { position: fixed; inset: 0; z-index: 60; display: grid; align-content: center; padding: 0 var(--u-edge, max(16px, 7vw));
+  background: color-mix(in oklab, var(--bg, var(--ground, #111)) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  color: var(--ink, #fff); opacity: 0; transition: opacity .5s ease; text-transform: lowercase; }
+.nav-strip-menu.is-open { opacity: 1; }
+.nav-strip-menu ol { list-style: none; margin: 0; padding: 0; }
+.nav-strip-menu a { position: relative; display: flex; align-items: baseline; gap: 18px; padding: 6px 0; color: inherit; text-decoration: none;
+  font-size: clamp(34px, 6.4vw, 96px); line-height: 1.02; letter-spacing: -.06em; font-weight: 500;
+  transform: translateY(24px); opacity: 0; transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .5s ease;
+  transition-delay: calc(var(--i) * 45ms + 80ms); }
+.nav-strip-menu.is-open a { transform: none; opacity: 1; }
+.nav-strip-menu a[data-unbuilt] { opacity: 0; }
+.nav-strip-menu.is-open a[data-unbuilt] { opacity: .4; }
+.nav-strip-menu a .n { font-size: 12px; letter-spacing: .08em; opacity: .55; font-variant-numeric: tabular-nums; }
+.nav-strip-menu a .t { position: relative; }
+.nav-strip-menu a[data-current] .t::after { content: ""; position: absolute; left: 0; right: 0; top: 56%; height: .06em; background: currentColor; }
+.nav-strip-menu a:hover { color: var(--accent, inherit); }
+.nav-strip-menu[data-kind="dropdown"] { position: absolute; inset: auto 0 auto auto; top: calc(100% + 8px); min-width: 240px; display: block;
+  padding: 10px 14px; border-radius: 16px; background: color-mix(in oklab, var(--bg, var(--ground, #111)) 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--pill-ring, rgba(255,255,255,.3)); transform: translateY(-6px); transition: opacity .3s ease, transform .3s ease; }
+.nav-strip-menu[data-kind="dropdown"].is-open { transform: none; }
+.nav-strip-menu[data-kind="dropdown"] a { font-size: 20px; letter-spacing: -.04em; padding: 7px 0; }
+.nav-strip-menu[data-kind="dropdown"] a .n { font-size: 10px; }
+
+/* the mode choice repeats in the menu, so a phone (where the pill steps out of the row) still has it */
+.nav-strip-menu-modes { display: flex; gap: 8px; margin-top: 28px; }
+.nav-strip-menu-modes button { font: inherit; font-size: 15px; color: inherit; text-transform: lowercase; background: transparent; cursor: pointer;
+  min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 30%, transparent); }
+.nav-strip-menu-modes button[aria-checked="true"] { background: var(--ink, #fff); color: var(--bg, var(--ground, #111)); box-shadow: none; }
+.nav-strip-menu[data-kind="dropdown"] .nav-strip-menu-modes { margin-top: 10px; }
+@media (max-width: 600px) { .nav-strip .mode-radio { display: none; } .nav-strip .brand { min-width: 0; } }
+
+/* find on page: a glass field under the icons, with the headings that match */
+.nav-strip-find { position: absolute; right: 0; top: calc(100% + 8px); width: min(340px, calc(100vw - 32px)); z-index: 62; padding: 8px;
+  border-radius: 18px; background: color-mix(in oklab, var(--bg, var(--ground, #111)) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--pill-ring, rgba(255,255,255,.3));
+  opacity: 0; transform: translateY(-6px); transition: opacity .25s ease, transform .3s ease; }
+.nav-strip-find.is-open { opacity: 1; transform: none; }
+.nav-strip-find input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; font: inherit; font-size: 16px;
+  color: inherit; background: color-mix(in oklab, currentColor 8%, transparent); outline: none; text-transform: lowercase; letter-spacing: -.02em; }
+.nav-strip-find input:focus-visible { box-shadow: 0 0 0 2px currentColor; }
+.nav-strip-find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.nav-strip-find ol { list-style: none; margin: 6px 0 0; padding: 0; max-height: 50vh; overflow: auto; }
+.nav-strip-find button { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; color: inherit; background: none; border: 0;
+  padding: 9px 12px; border-radius: 10px; cursor: pointer; letter-spacing: -.02em; text-transform: lowercase; }
+.nav-strip-find button:hover, .nav-strip-find button:focus-visible, .nav-strip-find button.first { background: color-mix(in oklab, currentColor 9%, transparent); outline: none; }
+.nav-strip-find .none { padding: 9px 12px; opacity: .55; font-size: 14px; }
+.nav-strip-find .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-link::after, .mode-radio::before, .strip-icon.menu path, .nav-strip-menu, .nav-strip-menu a, .nav-strip-find { transition: none !important; }
+}

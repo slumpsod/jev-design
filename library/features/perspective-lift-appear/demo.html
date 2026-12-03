@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>perspective-lift-appear: Paper Round, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); --ink: #15130f; }
+html, body { height: auto; background: #d9d2c3; color: var(--ink); }
+body { font: 400 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+header { min-height: 100svh; padding: var(--in); display: grid; grid-template-rows: auto 1fr; position: relative; }
+h1 { align-self: end; margin: 0; font: 800 clamp(70px, 19.6vw, 400px)/.76 var(--font-display); letter-spacing: -.055em; }
+.bar { display: flex; justify-content: space-between; gap: 20px; }
+.rack { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 1.6vw, 30px); padding: 14vh var(--in); align-items: end; position: relative; }
+.rack h2 { grid-column: 1 / -1; font: 800 clamp(40px, 6vw, 120px)/.9 var(--font-display); letter-spacing: -.045em; margin: 0 0 4vh; }
+.issue { display: grid; text-decoration: none; color: inherit; background: var(--c); padding: clamp(12px, 1.2vw, 22px); aspect-ratio: 3 / 4.1; grid-template-rows: auto 1fr auto; overflow: clip; position: relative; }
+.issue b { font: 800 clamp(28px, 4.2vw, 84px)/.84 var(--font-display); letter-spacing: -.05em; z-index: 1; } .issue span { z-index: 1; font-weight: 500; display: flex; justify-content: space-between; }
+.issue img { position: absolute; left: 50%; top: 56%; width: 92%; height: 58%; object-fit: contain; translate: -50% -50%; filter: drop-shadow(0 14px 16px rgba(0,0,0,.28)); transition: scale .6s cubic-bezier(.2,.8,.2,1), rotate .6s cubic-bezier(.2,.8,.2,1); } .issue:hover img { scale: 1.1; rotate: -4deg; }
+.big { grid-column: span 2; aspect-ratio: 1.4; } .big b { font-size: clamp(40px, 7.4vw, 150px); }
+.issue:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+footer { padding: 10vh var(--in) 18vh; position: relative; } footer p { font: 800 clamp(40px, 7vw, 140px)/.9 var(--font-display); letter-spacing: -.045em; margin: 0; max-width: 14ch; }
+.cover { position: absolute; right: var(--in); bottom: var(--in); height: 78svh; } .cover b { font-size: clamp(40px, 7vw, 140px); }
+@media (max-width: 700px) { .cover { height: 48svh; bottom: auto; top: 12svh; } .rack { grid-template-columns: repeat(2, 1fr); } .issue b { font-size: 8.4vw; } .big b { font-size: 13vw; } h1 { font-size: 25vw; } }
+</style>
+</head>
+<body>
+<header><div class="bar"><span>Paper Round</span><span>A quarterly about one thing at a time</span></div><h1 data-appear-group="t"><span style="display:block" data-appear>Paper</span><span style="display:block" data-appear>round</span></h1><a class="issue cover" href="#rack" data-appear style="--c:#d7263d;color:#fff4e0" data-c="seadogs_compass"><b>North</b><span><i>No. 32</i>£9</span></a></header>
+<main id="rack">
+<section class="rack" data-appear-group="a"><h2 data-appear>Out this winter</h2>
+  <a class="issue big" href="#rack" data-appear style="--c:#ff5b2e" data-c="boombox"><b>Noise</b><span><i>No. 31</i>£9</span></a><a class="issue" href="#rack" data-appear style="--c:#f6c445" data-c="lemon"><b>Sour</b><span><i>No. 30</i>£9</span></a><a class="issue" href="#rack" data-appear style="--c:#8fb8de" data-c="round_spectacles"><b>Looking</b><span><i>No. 29</i>£9</span></a></section>
+<section class="rack" data-appear-group="b"><h2 data-appear>Still in the box</h2>
+  <a class="issue" href="#rack" data-appear style="--c:#e8a0b4" data-c="croissant"><b>Butter</b><span><i>No. 28</i>£8</span></a><a class="issue" href="#rack" data-appear style="--c:#5f8a5c" data-c="binoculars"><b>Birds</b><span><i>No. 27</i>£8</span></a><a class="issue big" href="#rack" data-appear style="--c:#f2ede2" data-c="ukulele_01"><b>Four strings</b><span><i>No. 26</i>£8</span></a></section>
+<section class="rack" data-appear-group="c"><h2 data-appear>Nearly gone</h2>
+  <a class="issue" href="#rack" data-appear style="--c:#c9b7ea" data-c="alarm_clock_01"><b>Late</b><span><i>No. 25</i>£8</span></a><a class="issue big" href="#rack" data-appear style="--c:#1f3b4d;color:#f2ede2" data-c="camera_01"><b>Still</b><span><i>No. 24</i>£8</span></a><a class="issue" href="#rack" data-appear style="--c:#e94f64" data-c="baseball_01"><b>Catch</b><span><i>No. 23</i>£8</span></a></section>
+</main>
+<footer><p data-appear>It comes through the door whether you are in or not.</p></footer>
+<script type="module">
+import { knobs, fonts, ready, cutouts } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+for (const a of document.querySelectorAll("[data-c]")) { const [c] = await cutouts({ ids: [a.dataset.c] }); const im = new Image(); im.alt = ""; im.src = c.src; a.append(im); }
+const K = knobs("Perspective lift appear", {
+  "preset": { value: "lift-up", options: ["lift-up", "tip-forward", "swing-left", "swing-right", "scale-up-tiny", "scale-up-soft", "scale-up-half", "scale-nudge", "fade-only", "slide-only"] },
+  "perspective-distance": { value: 900, min: 400, max: 4000, step: 50, unit: "px" }, "lift": { value: 260, min: 0, max: 600, step: 5, unit: "px" }, "phone-lift": { value: 120, min: 0, max: 200, step: 5, unit: "px" }, "tilt": { value: -58, min: -85, max: 85, step: 1, unit: "deg" }, "depth": { value: 220, min: 0, max: 1200, step: 10, unit: "px" }, "origin": { value: "50% 100%" },
+  "scale-start": { value: 0.2, min: 0, max: 1, step: 0.01 }, "start-opacity": { value: 0.001, min: 0, max: 0.2, step: 0.001 }, "appear-duration": { value: 1.1, min: 0.15, max: 3, step: 0.05, unit: "s" }, "appear-easing": { value: "expo-out", options: ["expo-out", "quint-out", "ease-out", "ease-in-out-soft", "spring", "linear"] },
+  "stagger": { value: 110, min: 0, max: 400, step: 5, unit: "ms" }, "stagger-order": { value: "document", options: ["document", "from-centre", "from-edges", "random"] }, "replay-on-scroll-back": { value: true }, "scrub": { value: false }, "observer-threshold": { value: 0.1, min: 0, max: 0.9, step: 0.05 }, "root-margin": { value: 0, min: -200, max: 600, step: 10, unit: "px" }, "landing-shadow": { value: 0.7, min: 0, max: 1, step: 0.05 }, "disable-below-width": { value: 0, min: 0, max: 900, step: 10, unit: "px" },
+}, (v) => lift.update(v));
+const lift = await mount(document.body, { ...K.values });
+window.demo = lift;
+ready();
+</script>
+</body>
+</html>

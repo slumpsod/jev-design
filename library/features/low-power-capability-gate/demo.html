@@ -2,48 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>low-power-capability-gate &mdash; demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>low-power-capability-gate: Ducks, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <style>
-  :root { --field: #cbcbcb; --ink: #0b0b0b; }
-  html, body { height: 100%; }
-  body { margin: 0; background: var(--field); color: var(--ink); position: relative;
-    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
-  .verdict { position: fixed; top: 40px; left: 24px; right: 24px; font-size: clamp(2rem, 6vw, 4rem); font-weight: 500; }
-  .why { position: fixed; bottom: 40px; left: 24px; right: 24px; font-family: ui-monospace, monospace; font-size: 13px; opacity: .8; }
-  [data-capabilities="full"] .accent { color: #1c1c1c; }
-  [data-capabilities]:not([data-capabilities="full"]) .accent { color: #d74848; }
+html, body { background: #18a7c9; color: #03222b; overflow: hidden; } body { font: 500 clamp(16px, 1.25vw, 20px)/1.45 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; height: 100svh; min-height: 560px; overflow: clip; } main canvas, .one { position: absolute; inset: 0; width: 100%; height: 100%; } .one { object-fit: contain; padding: 8vh 4vw 10vh 40vw; box-sizing: border-box; opacity: 0; transition: opacity .6s; } main canvas { transition: opacity .6s; } html[data-heavy="false"] .one { opacity: 1; } html[data-heavy="false"] main canvas { opacity: 0; }
+h1 { position: absolute; left: clamp(12px, 1.8vw, 30px); top: 4vh; margin: 0; font: 800 clamp(64px, 12.4vw, 240px)/.82 var(--font-display); letter-spacing: -.06em; pointer-events: none; }
+ul { position: absolute; left: clamp(16px, 2.2vw, 38px); bottom: 30px; margin: 0; padding: 18px 24px; list-style: none; width: min(440px, calc(100% - 32px)); box-sizing: border-box; background: #18a7c9; border-radius: 4px; } li { display: flex; justify-content: space-between; gap: 20px; padding: 5px 0; } li b { font-weight: 700; text-align: right; } li.no { background: #fff; margin: 0 -10px; padding: 5px 10px; } li.no b::after { content: " ✕"; } li:not(.no) b::after { content: " ✓"; }
+@media (max-width: 700px) { .one { padding: 22vh 10vw 48vh; } }
 </style>
 </head>
 <body>
-<main id="stage">
-  <p class="verdict">heavy path: <span class="accent">loading&hellip;</span></p>
-  <pre class="why" id="why"></pre>
-</main>
+<main><canvas aria-hidden="true"></canvas><img class="one" alt="One rubber duck"><h1></h1><ul aria-live="polite"></ul></main>
 <script type="module">
-import { knobs, ready } from "../../demo-kit/kit.js";
-import * as F from "./feature.js";
-const why = document.getElementById("why"), accent = document.querySelector(".accent");
-let h = null;
-const k = knobs("Low-power capability gate", {
-  "memory-floor":     { value: 4, min: 1, max: 16, step: 1, unit: "GB" },
-  "core-floor":       { value: 4, min: 1, max: 16, step: 1 },
-  "off-under":        { value: 650, min: 0, max: 900, step: 10, unit: "px" },
-  "report-flag":      { value: true },
-  "force-full":       { value: false },
-  "mobile-ua":        { value: true },
-  "coarse-pointer":   { value: true },
-  "probe-precision":  { value: true },
-  "skip-webgl-without-debug-info": { value: true },
-  "light-mode":       { value: "pre-drawn-path", options: ["css-only","still-image","pre-drawn-path","empty-field"] },
-  "weak-gpu-list":    { value: "Mali, PowerVR, Adreno, Intel UHD, integrated" },
-  "heavy-features":   { value: "3d hero, post pass, per-frame geometry rebuilds, shadows, glitch bursts" },
-}, (v) => { if (h) h.update(v); });
-h = await F.mount(document.getElementById("stage"), {});
-const s = h.state();
-accent.textContent = s.heavy ? "heavy path on" : s.verdict;
-why.textContent = s.reasons.length ? s.reasons.join("\n") : "all checks passed";
+import { knobs, fonts, cutouts, reducedMotion, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const [duck] = await cutouts({ ids: ["rubber_duck_toy"] }), im = document.querySelector(".one"); im.src = duck.src; await im.decode();
+// the heavy page: a few hundred ducks, falling, turning and pushing each other about; it only runs while it is allowed
+const cv = document.querySelector("canvas"), x = cv.getContext("2d"), main = document.querySelector("main"); let W, H, D = [], raf = 0, last = 0, mx = -999, my = -999;
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = main.clientHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); } size(); addEventListener("resize", size);
+const R = () => Math.max(26, Math.min(W, H) * .052); function fill() { const n = 170, r = R(); D = Array.from({ length: n }, (_, i) => ({ x: (i * 137.5 % 100) / 100 * W, y: -r - (i % 17) * r * 1.8 - Math.floor(i / 17) * 46, vx: 0, vy: 0, a: i * 1.7, va: (i % 5 - 2) * .6, r: r * (.8 + (i % 7) / 12) })); }
+function step(t) { raf = 0; const dt = Math.min(.02, (t - last) / 1000 || .016); last = t; for (const b of D) { b.vy += 1500 * dt; const dx = b.x - mx, dy = b.y - my, q = Math.hypot(dx, dy); if (q < 150) { b.vx += dx / q * 4200 * dt; b.vy += dy / q * 4200 * dt; } b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .4; } if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * .4; } if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -.25; b.vx *= .94; b.va = b.vx / b.r; } } for (let pass = 0; pass < 3; pass++) for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) { const a = D[i], b = D[j], dx = b.x - a.x, dy = b.y - a.y, m = (a.r + b.r) * .86; if (Math.abs(dx) > m || Math.abs(dy) > m) continue; const q = Math.hypot(dx, dy) || 1; if (q < m) { const o = (m - q) / 2, nx = dx / q, ny = dy / q; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o; const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (v < 0) { a.vx += nx * v * .6; a.vy += ny * v * .6; b.vx -= nx * v * .6; b.vy -= ny * v * .6; } a.va *= .96; b.va *= .96; a.vx *= .995; b.vx *= .995; } } x.clearRect(0, 0, W, H); for (const b of D) { x.save(); x.translate(b.x, b.y); x.rotate(b.a); const h = b.r * 2.2; x.drawImage(im, -h / 2 * im.naturalWidth / im.naturalHeight, -h / 2, h * im.naturalWidth / im.naturalHeight, h); x.restore(); } if (api.state().heavy) raf = requestAnimationFrame(step); }
+addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; }); function go() { const s = api.state(); document.querySelector("h1").textContent = s.heavy ? "All the ducks" : "One duck"; document.querySelector("ul").replaceChildren(...s.checks.map(c => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b"); a.textContent = c.id[0].toUpperCase() + c.id.slice(1); b.textContent = c.reading; li.className = c.pass ? "" : "no"; li.append(a, b); return li; })); if (s.heavy && !raf) { if (!D.length) fill(); if (reducedMotion) { D.forEach((b, i) => { b.x = (i % 17 + .5) / 17 * W; b.y = H - b.r - Math.floor(i / 17) * b.r * 1.5; b.vy = 0; }); } last = 0; if (reducedMotion) { for (const b of D) { b.vx = b.va = 0; } x.clearRect(0, 0, W, H); for (const b of D) { x.save(); x.translate(b.x, b.y); x.rotate(b.a); const h = b.r * 2.2, w = h * im.naturalWidth / im.naturalHeight; x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); } } else raf = requestAnimationFrame(step); } if (!s.heavy) D = []; }
+const K = knobs("Low-power capability gate", {
+  "core-floor": { value: 4, min: 0, max: 64, step: 1, unit: "cores" }, "memory-floor": { value: 4, min: 0, max: 16, step: 1, unit: "GB" }, "off-under": { value: 650, min: 0, max: 3000, step: 10, unit: "px" }, "tolerance": { value: 0, min: 0, max: 8, step: 1 }, "coarse-pointer": { value: true }, "mobile-ua": { value: true }, "save-data": { value: true }, "reduced-motion": { value: false }, "needs-webgl": { value: true }, "skip-webgl-without-debug-info": { value: false }, "watch": { value: false }, "fps-floor": { value: 30, min: 5, max: 120, step: 1, unit: "fps" }, "watch-window": { value: 3, min: 1, max: 10, step: 1, unit: "s" }, "force-full": { value: false }, "force-light": { value: false },
+}, v => api.update(v));
+const api = await mount(main, { ...K.values }); addEventListener("capability-gate", go); go();
+window.demo = api;
 ready();
 </script>
 </body>

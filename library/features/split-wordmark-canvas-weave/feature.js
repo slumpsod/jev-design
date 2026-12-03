@@ -7,13 +7,16 @@
 export const defaults = {
   "word": "",                       // the string both layers set (a page may also point at its own)
   "weave-letters": [2],             // glyph indices inked in the upper layer
-  "weave-mode": "one-letter",       // one-letter | alternating | first-and-last | whole-word
+  "weave-mode": "one-letter",       // one-letter (the indices above) | alternating | first-and-last | whole-word
   "font-size": 350, "line-height": 240,   // design units; multiply by the page's --u
   "tracking": -0.1, "indent": -0.1, "weight": 400,
   "nowrap": true,
+  "fit-width": 0,                   // 0 = off; else the word shrinks to at most this share of the window width
   "ghost-colour": "transparent", "upper-layer-colour": "#ffffff",
   "pointer-events": false, "aria-hidden-upper": true,
-  "layer-order": "weave",           // weave | under-canvas-only | over-canvas-only
+  "layer-order": "weave",           // weave | under-canvas-only (the canvas covers the word) | over-canvas-only
+  "swap-seconds": 0,                // a different set of letters comes forward every so often, 0 = fixed
+  "swap-fade": 0.5,
   "font-family": "",                // optional: inherit the page's display face when empty
   "anchor-word": true,              // mark the lower layer as grabbable for the cursor effects
   "anchor-attribute": "data-web-anchor",
@@ -69,15 +72,14 @@ export async function mount(root, knobs = {}) {
     switch (k["weave-mode"]) {
       case "whole-word":        front = new Set(chars.keys()); break;
       case "first-and-last":    front = new Set([0, chars.length - 1]); break;
-      case "alternating":       front = new Set(chars.keys().filter(i => i % 2 === 1)); break;
-      case "under-canvas-only": front = new Set(); break;
-      case "over-canvas-only":  front = new Set(chars.keys()); break;
+      case "alternating":       front = new Set(chars.map((_, i) => i).filter(i => i % 2 === 1)); break;
       default:                  front = new Set(parseLetters(k["weave-letters"]).filter(i => i < chars.length));
     }
+    if (k["layer-order"] === "under-canvas-only") front = new Set(); else if (k["layer-order"] === "over-canvas-only") front = new Set(chars.keys());
     state.letters = [...front];
     frame.innerHTML = spanWrap(chars, front, "wcv-ghost");     // ghost = the hole in the lower layer
     over.innerHTML = `<span class="wcv-word">${spanWrap(chars, front, "wcv-keep")}</span>`;
-    frame.setAttribute("aria-label", word);
+    frame.setAttribute("aria-label", word); over.style.setProperty("--wcv-fade", k["swap-fade"] + "s"); frame.style.setProperty("--wcv-fade", k["swap-fade"] + "s"); beat();
     if (k["anchor-word"]) frame.setAttribute(k["anchor-attribute"], "");
     const r = frame.style, o = over.style;        // both layers must read the same metrics
     r.setProperty("--wcv-size", k["font-size"]);
@@ -94,7 +96,28 @@ export async function mount(root, knobs = {}) {
     position();
   }
 
+  let timer = 0;
+  function beat() {                                // the front letters change hands: both layers cross at once, so the word never blinks
+    clearInterval(timer); if (!(k["swap-seconds"] > 0) || k["layer-order"] !== "weave" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    timer = setInterval(() => { const a = [...frame.children], b = [...over.querySelectorAll("span > span")]; a.forEach((el, i) => { const on = !el.classList.contains("wcv-off"); el.classList.toggle("wcv-off", on); b[i]?.classList.toggle("wcv-off", on); }); state.letters = a.flatMap((el, i) => el.classList.contains("wcv-off") ? [i] : []); }, k["swap-seconds"] * 1000);
+  }
+  let fit = 1;
+  function fitWord() {                             // a narrow window: shrink both layers together until the word fits
+    const share = +k["fit-width"] || 0;
+    let f = 1;
+    if (share > 0) {
+      const rg = document.createRange(); rg.selectNodeContents(frame);
+      const w = rg.getBoundingClientRect().width / fit;          // the word's natural width
+      if (w > 0) f = Math.min(1, share * innerWidth / w);
+    }
+    if (Math.abs(f - fit) > 0.002) {
+      fit = f;
+      frame.style.setProperty("--wcv-fit", f.toFixed(4)); over.style.setProperty("--wcv-fit", f.toFixed(4));
+    }
+  }
+
   function position() {                            // the upper copy must land on the lower one exactly
+    fitWord();
     const a = frame.getBoundingClientRect(), s = stage.getBoundingClientRect();
     over.style.left = (a.left - s.left) + "px";
     over.style.top = (a.top - s.top) + "px";
@@ -102,6 +125,7 @@ export async function mount(root, knobs = {}) {
   }
 
   apply();
+  if (document.fonts) document.fonts.ready.then(() => position());
   const bound = [];
   const ro = new ResizeObserver(() => position());
   ro.observe(frame);
@@ -112,7 +136,7 @@ export async function mount(root, knobs = {}) {
 
   return {
     update(next) { Object.assign(k, next); apply(); },
-    destroy() { made.forEach(el => el.remove()); bound.forEach(f => f()); },
+    destroy() { clearInterval(timer); made.forEach(el => el.remove()); bound.forEach(f => f()); },
     state, values: k,
   };
 }

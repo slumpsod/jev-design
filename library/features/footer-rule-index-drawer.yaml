@@ -58,14 +58,14 @@ knobs:
     effect: width of the opened index panel (studied 660 px)
   - name: panel-height
     type: enum
-    options: [full-height, inset, capped]
-    default: full-height
-    effect: full height keeps the rule-to-panel illusion, inset lets the hero stay partly visible
+    options: ["full-height", "inset", "capped"]
+    default: "full-height"
+    effect: "height"
   - name: anchor-side
     type: enum
-    options: [clicked-side, fixed-left, fixed-right, centred]
-    default: clicked-side
-    effect: anchoring on whichever side was clicked is the studied behaviour and costs one class
+    options: ["clicked-side", "fixed-left", "fixed-right", "centred"]
+    default: "clicked-side"
+    effect: "where it stands up"
   - name: open-time
     type: number
     default: 0.4
@@ -110,9 +110,9 @@ knobs:
     effect: the dots blink, which is the only movement in an otherwise still composition
   - name: row-hover
     type: enum
-    options: [difference-wipe, colour-shift, none]
-    default: difference-wipe
-    effect: hover treatment for rows, see blend-difference-row-wipe
+    options: ["invert", "shift", "difference-wipe", "none"]
+    default: "invert"
+    effect: "row answer"
   - name: page-dim
     type: bool
     default: true
@@ -124,7 +124,7 @@ knobs:
   - name: open-by-keyboard
     type: bool
     default: true
-    effect: the rule must be focusable and open on Enter, or the whole index is mouse-only
+    effect: "the i key opens it when nothing has focus"
   - name: hide-rule-under
     type: number
     default: 650
@@ -132,9 +132,64 @@ knobs:
     unit: px
     effect: below this width the rule goes transparent in the studied page; keep it visible here and let it open the panel instead
   - name: entries
-    type: image-list
-    default: generated placeholder rows
-    effect: the page's own rows as [{title, meta, kind}] - kind picks which of the two dot colours the row gets
+    type: string
+    default: "[]"
+    effect: "rows: {title, meta, kind, href}; with href a row is a link, else a button that fires index:pick"
+  - name: edge-inset
+    type: number
+    default: 16
+    range: [0, 80]
+    unit: px
+    effect: how far the closed rule sits in from both page edges
+  - name: rule-lift
+    type: number
+    default: 0
+    range: [0, 120]
+    unit: px
+    effect: raises the rule off the page foot, so it can run level between two edge words
+  - name: rule-hover
+    type: number
+    default: 4
+    range: [0, 60]
+    unit: "px"
+    effect: "the rule fattens by"
+  - name: panel-colour
+    type: string
+    default: "var(--rule-c)"
+    effect: "panel ground; the rule's own colour keeps it one object"
+  - name: panel-ink
+    type: color
+    default: "#ffffff"
+    effect: "text"
+  - name: row-stagger
+    type: number
+    default: 0.028
+    range: [0, 0.3]
+    unit: "s"
+    effect: "rows follow by"
+  - name: row-size
+    type: number
+    default: 24
+    range: [14, 80]
+    unit: "px"
+    effect: "row type"
+  - name: number-rows
+    type: bool
+    default: false
+    effect: "rows carry their number"
+  - name: dim
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "how far the page fades"
+  - name: dim-colour
+    type: color
+    default: "#cbcbcb"
+    effect: "to what"
+  - name: title
+    type: string
+    default: "Index"
+    effect: "name of the dialog for screen readers"
 cost: light
 needs: []
 fallbacks:

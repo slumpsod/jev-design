@@ -1,166 +1,35 @@
 // library/features/mono-nav-dot-strip/feature.js
 //
-// One hairline of monospace furniture across the top of the stage: single-word labels, each followed by a dot
-// marker, the current page marked by a brighter dot rather than a bolder word, and the whole strip faded through
-// ONE inherited custom property so a single write dims everything at once.
-//
-// Recipe (the YAML `how`): one flex row, inset on three sides by max(1.25rem, the safe-area inset), the link group
-// at the left, the statement absolutely centred on the page axis (hidden under the medium breakpoint), the
-// contact control at the right end with a 9 px arrow glyph. The strip sits above every other layer. Dimming writes
-// the `dim-property` custom property once; each label carries its own transition duration and a per-label delay
-// so the strip recedes as a wave.
+// One quiet line of navigation, and one dot. The dot sits after the page you are on; point at another word and it
+// runs there on a spring, squashing as it goes, and comes home when you leave. A statement holds the middle and one
+// way out holds the end. The whole strip can step back, word after word, while something else has the stage.
+// No library. Described in library/sources/sites/rolfjensen.yaml (study only); this code is ours.
 import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  items: "",                                // "Work, Studio, Contact" - a trailing * marks the current page
-  "case": "uppercase",                      // | lowercase | none
-  tracking: 0.08,
-  "size-steps": "13px, 14px at md, 15px at lg",
-  "label-colour-role": "#DCDEDD",
-  "dot-size": 8,
-  "dot-offset": 8,
-  "dot-colour": "#E8E8E8",
-  "dot-rest-opacity": 0.95,
-  "active-marker": "dot-brighter",          // | dot-filled | underline | weight
-  "dim-property": "--nav-dim",
-  "dim-trigger": "hero-hidden",             // | hero-showing | hover-hero | scroll | off
-  "dim-floor": 0.4,
-  "dim-duration": 0.85,
-  "stagger-step": 0.08,
-  "dim-travel": 6,
-  "centre-statement": "",
-  "centre-statement-breakpoint": "hide-on-phone",   // | always | hide-on-phone-and-tablet
-  "end-control": "contact-with-arrow",      // | search | none
-  "end-label": "contact",                   // the accessible name of the end control (see notes)
-  "arrow-hover-travel": 0.45,
+  "items": [],                       // [{ text, href }] or "Work*, About, Play" (* is the current one)
+  "current": 0,
+  "statement": "", "end-label": "", "end-href": "#", "arrow": "up-right",   // up-right | right | none
+  "case": "uppercase", "size": 15, "weight": 400, "font": "ui-monospace, Menlo, Consolas, monospace", "tracking": 0.04, "gap": 28,
+  "colour": "#dcdedd", "dot-colour": "#ffffff", "dot-size": 8, "dot-gap": 9,
+  "dot-shape": "round",              // round | square | dash | ring
+  "dot-stiffness": 260, "dot-damping": 20, "dot-stretch": 0.5,
+  "rest-fade": 1,                    // strength of the words the dot is not on
+  "dim": "manual",                   // manual | on-idle | on-scroll-down
+  "dim-to": 0.25, "dim-time": 0.6, "dim-step": 0.06, "dim-rise": 6, "idle-after": 4,
+  "inset": 20, "position": "absolute", // absolute | fixed
+  "phone": "auto",                   // auto (folds behind a button only when the words do not fit) | keep (statement goes) | menu
 };
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const CL = "jevn";
-  const doc = document.documentElement;
-
-  let bar = root.querySelector("." + CL + "-bar") || (root.classList.contains("jevn-strip") ? root : null);
-  if (!bar) {
-    bar = document.createElement("div");
-    bar.className = CL + "-bar";
-    root.appendChild(bar);
-  }
-  bar.classList.add(CL + "-bar");
-
-  const parsed = (typeof k.items === "string" ? k.items.split(/,\s*/) : [...k.items])
-    .map((s) => String(s).trim()).filter(Boolean);
-  const authored = [...bar.querySelectorAll("." + CL + "-item")];
-  const items = authored.length ? authored.map((el) => el) : parsed.map((label) => {
-    const wrap = document.createElement("a");
-    wrap.className = CL + "-item";
-    const txt = document.createElement("span");
-    txt.className = CL + "-word";
-    const active = /\*$/.test(label);
-    txt.textContent = label.replace(/\*$/, "");
-    const dot = document.createElement("i");
-    dot.className = CL + "-dot";
-    if (active) { dot.classList.add(CL + "-dot-active"); wrap.setAttribute("aria-current", "page"); }
-    if (k["case"] !== "none") wrap.dataset.case = k["case"];
-    wrap.append(txt, dot);
-    return wrap;
-  });
-  if (!authored.length) bar.append(...items);
-
-  if (k["case"] === "lowercase") bar.classList.add(CL + "-lower");
-  if (k["case"] === "none") bar.classList.add(CL + "-nocase");
-
-  let statement = bar.querySelector("." + CL + "-statement");
-  if (k["centre-statement"]) {
-    if (!statement) {
-      statement = document.createElement("p");
-      statement.className = CL + "-statement";
-      bar.appendChild(statement);
-    }
-    statement.textContent = k["centre-statement"];
-    if (k["centre-statement-breakpoint"] === "always") statement.classList.add(CL + "-st-always");
-    else if (k["centre-statement-breakpoint"] === "hide-on-phone-and-tablet") statement.classList.add(CL + "-st-mid");
-  }
-
-  let end = bar.querySelector("." + CL + "-end");
-  if (k["end-control"] !== "none" && !end) {
-    end = document.createElement("a");
-    end.className = CL + "-end";
-    end.href = "#contact";
-    end.setAttribute("aria-label", k["end-label"]);
-    const glyph = document.createElement("i");
-    glyph.className = CL + "-arrow";
-    glyph.setAttribute("aria-hidden", "true");
-    // the arrow is drawn by the feature's CSS (a 9 px triangle): no font has to carry the glyph
-    if (k["end-control"] === "search") end.append(document.createTextNode("Search"), glyph);
-    else end.append(glyph);
-    bar.appendChild(end);
-  }
-
-  // ---- every knob that is a size, a colour or a duration is one custom property write
-  const setVars = () => {
-    const st = bar.style;
-    st.setProperty("--jevn-size", (k["size-steps"].match(/^\s*([\d.]+)px/) || [0, 13])[1] + "px");
-    st.setProperty("--jevn-tracking", k.tracking + "em");
-    st.setProperty("--jevn-ink", k["label-colour-role"]);
-    st.setProperty("--jevn-dot", k["dot-size"] + "px");
-    st.setProperty("--jevn-dot-gap", k["dot-offset"] + "px");
-    st.setProperty("--jevn-dot-ink", k["dot-colour"]);
-    st.setProperty("--jevn-dot-rest", k["dot-rest-opacity"]);
-    st.setProperty("--jevn-dim-dur", k["dim-duration"] + "s");
-    st.setProperty("--jevn-arrow-dur", k["arrow-hover-travel"] + "s");
-    const steps = [...k["size-steps"].matchAll(/([\d.]+)px\s*at\s*(\w+)/g)];
-    if (steps[0]) st.setProperty("--jevn-size-md", steps[0][1] + "px");
-    if (steps[1]) st.setProperty("--jevn-size-lg", steps[1][1] + "px");
-    doc.style.setProperty(k["dim-property"], "1");
-  };
-  setVars();
-  bar.classList.add(CL + "-" + k["active-marker"]);
-
-  // ---- the dim: one write, and the wave is the labels' own stagger
-  let dimmed = false;
-  const setDim = (v) => {
-    if (dimmed === v) return;
-    dimmed = v;
-    doc.style.setProperty(k["dim-property"], v ? String(k["dim-floor"]) : "1");
-  };
-  const clean = [];
-  const on = (t, n, f, o) => { t.addEventListener(n, f, o); clean.push([t, n, f, o]); };
-  const trig = k["dim-trigger"];
-  if (trig === "hero-hidden") {
-    on(document, "hero:hidden", () => setDim(true));
-    on(document, "hero:shown", () => setDim(false));
-    on(document, "hero:ready", () => setDim(false));
-  } else if (trig === "hero-showing") {
-    on(document, "hero:ready", () => setDim(true));
-    on(document, "hero:hidden", () => setDim(false));
-  } else if (trig === "hover-hero") {
-    const hero = window.jevSteeredHero?.canvas || document.querySelector(".pshg-stage");
-    if (hero) { on(hero, "pointerover", () => setDim(true)); on(hero, "pointerout", () => setDim(false)); }
-  } else if (trig === "scroll") {
-    on(window, "scroll", () => setDim(window.scrollY > 40));
-  }
-  items.forEach((el, i) => {
-    el.style.transitionDelay = (i * k["stagger-step"]).toFixed(3) + "s";
-    el.style.setProperty("--jevn-lift", k["dim-travel"] + "px");
-  });
-  if (reducedMotion) bar.classList.add(CL + "-instant");
-
-  return {
-    update(n) {
-      Object.assign(k, { ...defaults, ...n });
-      setVars();
-      items.forEach((el, i) => {
-        el.style.transitionDelay = (i * k["stagger-step"]).toFixed(3) + "s";
-        el.style.setProperty("--jevn-lift", k["dim-travel"] + "px");
-      });
-      setDim(dimmed);
-    },
-    destroy() {
-      for (const [t, n, f, o] of clean) t.removeEventListener(n, f, o);
-      document.documentElement.style.removeProperty(k["dim-property"]);
-      bar.remove();
-    },
-  };
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, ac = new AbortController(), el = (t, c, p) => { const e = document.createElement(t); e.className = c; p?.append(e); return e; }, nav = el("nav", "mono-nav", host); nav.setAttribute("aria-label", "Main"); const list = el("ul", "mono-nav-list", nav), dot = el("i", "mono-nav-dot", nav), mid = el("span", "mono-nav-mid mono-nav-cell", nav), end = el("a", "mono-nav-end mono-nav-cell", nav), btn = el("button", "mono-nav-btn", nav); btn.type = "button"; btn.setAttribute("aria-expanded", "false"); btn.textContent = "Menu"; dot.setAttribute("aria-hidden", "true");
+  let cur = k.current, hov = -1, x = null, y = 0, vx = 0, vy = 0, raf = 0, last = 0, sig = "", dim = false, tm = 0, dead = false; const on = (t, n, f, o) => t.addEventListener(n, f, { signal: ac.signal, ...o });
+  const items = () => typeof k.items === "string" ? k.items.split(",").map((s, i) => { s = s.trim(); if (s.endsWith("*")) cur = cur ?? i; return { text: s.replace(/\*$/, ""), href: "#" + s.replace(/\W/g, "").toLowerCase() }; }) : k.items;
+  function build() { const I = items(), s = JSON.stringify([I, k.arrow]); if (s !== sig) { sig = s; list.replaceChildren(...I.map((it, i) => { const li = el("li", "mono-nav-cell"), a = el("a", "mono-nav-item", li); a.href = it.href || "#"; a.textContent = it.text; a.addEventListener("click", e => { const go = host.dispatchEvent(new CustomEvent("nav:pick", { bubbles: true, cancelable: true, detail: { index: i, item: it } })); if (!go) e.preventDefault(); select(i); }); a.addEventListener("pointerenter", () => { hov = i; kick(); }); a.addEventListener("pointerleave", () => { hov = -1; kick(); }); a.addEventListener("focus", () => { if (a.matches(":focus-visible")) { hov = i; kick(); } }); a.addEventListener("blur", () => { hov = -1; kick(); }); return li; })); } mid.textContent = k.statement; end.href = k["end-href"]; end.hidden = !k["end-label"]; end.innerHTML = ""; end.append(k["end-label"]); if (k.arrow !== "none") { end.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="${k.arrow === "right" ? "M1 5h8M5.5 1.5 9 5 5.5 8.5" : "M1.5 8.5 8.5 1.5M3 1.5h5.5V7"}" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`); } const S = (n, v) => nav.style.setProperty(n, v); S("--mn-c", k.colour); S("--mn-d", k["dot-colour"]); S("--mn-s", Math.max(14, k.size) + "px"); S("--mn-w", k.weight); S("--mn-f", k.font); S("--mn-t", k.tracking + "em"); S("--mn-g", k.gap + "px"); S("--mn-ds", k["dot-size"] + "px"); S("--mn-in", k.inset + "px"); S("--mn-dim", k["dim-to"]); S("--mn-time", k["dim-time"] + "s"); S("--mn-rise", -k["dim-rise"] + "px"); S("--mn-fade", k["rest-fade"]); nav.style.textTransform = k.case; nav.style.position = k.position; nav.dataset.dot = k["dot-shape"]; fold(); [...nav.querySelectorAll(".mono-nav-cell")].forEach((c, i) => c.style.setProperty("--mn-delay", i * k["dim-step"] + "s")); mark(); kick(); }
+  function fold() { nav.dataset.phone = "keep"; const need = list.scrollWidth + (end.hidden ? 0 : end.scrollWidth + 24) + k.inset * 2; nav.dataset.phone = k.phone === "menu" || (k.phone === "auto" && need > nav.clientWidth) ? "menu" : "keep"; mid.style.visibility = list.getBoundingClientRect().right + 20 > mid.getBoundingClientRect().left ? "hidden" : ""; if (nav.dataset.phone === "keep" && nav.classList.contains("is-open")) { nav.classList.remove("is-open"); btn.textContent = "Menu"; } }
+  function mark() { [...list.children].forEach((li, i) => { const a = li.firstChild; i === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }); }
+  function select(i) { cur = i; mark(); kick(); } function setDim(v) { dim = v; nav.classList.toggle("is-dim", v); }
+  function step(now) { raf = 0; if (dead) return; const dt = Math.min(.033, (now - last) / 1000 || .016); last = now; const i = hov >= 0 ? hov : cur, a = list.children[i]?.firstChild; if (!a) { dot.style.opacity = 0; return; } [...list.children].forEach((li, n) => li.firstChild.classList.toggle("lit", n === i)); const r = a.getBoundingClientRect(), b = nav.getBoundingClientRect(), tx = r.right - b.left + k["dot-gap"], ty = r.top - b.top + r.height / 2; if (x === null || reducedMotion || !r.width) { x = tx; y = ty; vx = vy = 0; } for (let q = 0; q < 2; q++) { const h = dt / 2; vx += (k["dot-stiffness"] * (tx - x) - k["dot-damping"] * vx) * h; x += vx * h; vy += (k["dot-stiffness"] * (ty - y) - k["dot-damping"] * vy) * h; y += vy * h; } const st = 1 + Math.min(3, Math.abs(vx) / 400 * k["dot-stretch"]); dot.style.opacity = r.width ? 1 : 0; dot.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) translate(0,-50%) scale(${st.toFixed(3)}, ${(1 / Math.sqrt(st)).toFixed(3)})`; if (Math.abs(vx) + Math.abs(vy) > .5 || Math.abs(tx - x) + Math.abs(ty - y) > .2) kick(); }
+  const kick = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  on(btn, "click", () => { const o = nav.classList.toggle("is-open"); btn.setAttribute("aria-expanded", String(o)); btn.textContent = o ? "Close" : "Menu"; kick(); }); on(window, "keydown", e => { if (e.key === "Escape" && nav.classList.contains("is-open")) btn.click(); }); const ro = new ResizeObserver(() => { if (!nav.classList.contains("is-open")) fold(); kick(); }); ro.observe(nav); document.fonts.ready.then(() => { if (!dead) { fold(); kick(); } }); let ly = scrollY; on(window, "scroll", () => { if (k.dim === "on-scroll-down") { if (Math.abs(scrollY - ly) > 6) { setDim(scrollY > ly && scrollY > 80); ly = scrollY; } } }, { passive: true }); const wake = () => { if (k.dim !== "on-idle") return; setDim(false); clearTimeout(tm); tm = setTimeout(() => setDim(true), k["idle-after"] * 1000); }; on(window, "pointermove", wake, { passive: true }); on(nav, "pointerenter", () => setDim(false)); build(); wake();
+  return { update(n) { Object.assign(k, n); build(); if (k.dim === "manual") setDim(false); wake(); }, select, dim: setDim, get current() { return cur; }, destroy() { dead = true; cancelAnimationFrame(raf); clearTimeout(tm); ac.abort(); ro.disconnect(); nav.remove(); } };
 }
-

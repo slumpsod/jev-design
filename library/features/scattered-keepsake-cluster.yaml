@@ -32,9 +32,33 @@ knobs:
     unit: pieces
     effect: how crowded the constellation is
   - name: pieces
-    type: image-list
-    default: four object photos and one print card
-    effect: the keepsakes; free stock (fetch) rather than the source's own photos
+    type: list
+    default: "[] - the page passes its pieces: {src, alt, note, x, y, w, rot, depth, kind, title, body, dark,
+      glass, note-at, note-rot, phone}"
+    effect: "the keepsakes. kind cutout = a transparent object picture (kit cutouts(): CC0 photoscans rendered
+      to cut-outs, library/assets/cutouts/) with a shadow that follows its outline - the studied look; print =
+      a photo with rounded corners; card = a glass text card. glass: [top%, height%, rot] stands a frosted glass
+      card in front of part of the object. note-at: [x%, y%] and note-rot write the note on the object itself
+      (multiply blend on light objects, white on dark ones). phone: {x, y, w, rot, hide, ...} replaces any of
+      those on a portrait window, so a phone gets its own composition instead of a scrum"
+  - name: shadow
+    type: number
+    default: 0.34
+    range: [0, 1]
+    unit: factor
+    effect: strength of the outline-following drop shadow under cut-outs (a tight contact shadow plus a long soft one)
+  - name: hover-lift
+    type: number
+    default: 8
+    range: [0, 40]
+    unit: artboard-units
+    effect: how far an object rises under the pointer, on an overshooting ease, its shadow lengthening with it
+  - name: float
+    type: number
+    default: 0
+    range: [0, 20]
+    unit: artboard-units
+    effect: slow idle bob, each piece out of phase with the next; 0 keeps the scatter still
   - name: tilt
     type: number
     default: 0
@@ -47,12 +71,6 @@ knobs:
     range: [90, 420]
     unit: artboard-units
     effect: base width of a piece before per-item variation
-  - name: gap-band
-    type: number
-    default: 30
-    range: [10, 60]
-    unit: percent-of-width
-    effect: the clear horizontal band kept free for the headline
   - name: annotation-font
     type: font
     default: Caveat or Patrick Hand (Google Fonts)
@@ -71,10 +89,6 @@ knobs:
     range: [0, 60]
     unit: px
     effect: depth offset per piece against the pointer (our addition, not observed on the source)
-  - name: nudge-on-touch
-    type: bool
-    default: false
-    effect: pieces shift aside when the cursor effect works on them; off in the studied shipped build
   - name: drop-outer-on-short
     type: bool
     default: true
@@ -92,6 +106,25 @@ knobs:
     type: bool
     default: true
     effect: a tap or Enter on a piece dispatches a card-open event for object-card-modal
+  - name: draggable
+    type: bool
+    default: true
+    effect: "a piece can be picked up, thrown and left elsewhere (arrow keys too)"
+  - name: throw
+    type: number
+    default: 0.9
+    range: [0, 3]
+    effect: "how far a thrown piece slides; 0 stops dead"
+  - name: bounds
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "share of a piece that has to stay on the stage"
+  - name: entrance
+    type: enum
+    options: ["deal", "fade", "none"]
+    default: "deal"
+    effect: "how the pieces arrive"
 needs: []
 cost: light
 fallbacks:
@@ -100,4 +133,4 @@ fallbacks:
   no_webgl: unaffected - plain positioned images
 seen_in: [found]
 related: [inertia-drag-archive-grid, object-card-modal, spider-silk-weaver]
-status: described
+status: demo

@@ -6,7 +6,7 @@
   overscroll-behavior-y: contain; scrollbar-width: none; z-index: 1; }
 .inner-scroller-chapters-box::-webkit-scrollbar { width: 0; height: 0; }
 .inner-scroller-chapters-chapter { position: sticky; top: 0;
-  height: calc(100dvh - var(--inset-top, 72px)); min-height: calc(100dvh - var(--inset-top, 72px));
+  height: var(--box-h, calc(100dvh - var(--inset-top, 72px))); min-height: var(--box-h, calc(100dvh - var(--inset-top, 72px)));
   display: grid; place-items: center; }
 .inner-scroller-chapters-stage { width: 100%; height: 100%; will-change: transform; }
 .inner-scroller-chapters-chevron { position: fixed; left: 50%; transform: translateX(-50%); z-index: 40;
@@ -18,5 +18,11 @@
 .inner-scroller-chapters-chevron:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 3px; }
 .inner-scroller-chapters-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (min-width: 1024px) { .inner-scroller-chapters-box { top: max(var(--inset-top, 72px), 80px); } }
-@media (max-width: 700px) { .inner-scroller-chapters-chapter { height: auto; min-height: calc(100dvh - 64px); } }
+/* a tall chapter keeps its content height and scrolls through inside the box; the next screen rises over its end */
+.inner-scroller-chapters-chapter.is-tall { position: relative; height: auto; display: block; }
+/* every chapter after the first paints its own ground (its local --bg), so a panel rising never shows another */
+.inner-scroller-chapters-box[data-opaque] .inner-scroller-chapters-chapter:not(:first-child) {
+  background: var(--chapter-bg, var(--bg, #000)); color: var(--ink, #fff); }
+.inner-scroller-chapters-chevron { transition: opacity .4s ease; }
 @media (prefers-reduced-motion: reduce) { .inner-scroller-chapters-stage { will-change: auto; } }
+.inner-scroller-chapters-chevron[data-at="bottom-left"] { left: 12px; transform: none; } .inner-scroller-chapters-chevron[data-at="bottom-right"] { left: auto; right: 12px; transform: none; }

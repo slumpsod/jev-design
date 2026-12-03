@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Builds the street signal in three.js (our own geometry), for tools/ink_scene.py. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:transparent}</style>
+<script type="module">
+import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+window.signal = (W, H) => {
+  const R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.setClearColor(0, 0); R.toneMapping = T.ACESFilmicToneMapping; document.body.append(R.domElement);
+  const S = new T.Scene(), C = new T.PerspectiveCamera(22, W / H, .1, 100), g = new T.Group(); S.add(g);
+  S.add(new T.HemisphereLight(0xffffff, 0x334444, 1.1)); const k = new T.DirectionalLight(0xffffff, 3.2); k.position.set(-4, 5, 6); S.add(k);
+  const M = (c, r = .6) => new T.MeshStandardMaterial({ color: c, roughness: r, side: T.DoubleSide }), green = M(0x2f9c80), dark = M(0x1c6f5c), steel = M(0x8a9aa6), bolt = M(0x5f7078), add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, p = g) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); p.add(o); return o; };
+  const out = [];
+  const face = (grp, cols) => [1.25, 0, -1.25].forEach((y, i) => {
+    add(new RoundedBoxGeometry(1.5, 1.1, .12, 4, .06), dark, 0, y, .78, 0, 0, 0, grp);
+    add(new T.TorusGeometry(.5, .06, 12, 40), green, 0, y, .86, 0, 0, 0, grp);
+    const l = add(new T.SphereGeometry(.48, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), M(cols[i], .35), 0, y, .8, Math.PI / 2, 0, 0, grp); l.scale.y = .35; out.push(l);
+    add(new T.CylinderGeometry(.56, .5, .95, 40, 1, true, -Math.PI * .56 + Math.PI, Math.PI * 1.12), green, 0, y + .03, 1.28, Math.PI / 2, 0, 0, grp).rotation.set(Math.PI / 2, 0, 0);
+    for (const [a, b] of [[-.62, .42], [.62, .42], [-.62, -.42], [.62, -.42]]) add(new T.SphereGeometry(.055, 12, 10), bolt, a, y + b, .86, 0, 0, 0, grp);
+  });
+  for (const y of [1.25, 0, -1.25]) add(new RoundedBoxGeometry(1.72, 1.22, 1.6, 5, .09), green, 0, y, 0);
+  for (let i = 0; i < 4; i++) { const q = new T.Group(); q.rotation.y = i * Math.PI / 2; g.add(q); face(q, [0x9c1f2c, 0xb07a1c, 0x0a6b4c]); }
+  add(new T.BoxGeometry(2.1, .14, 2), green, 0, 1.98, 0); add(new T.BoxGeometry(1.9, .12, 1.8), dark, 0, 2.1, 0); const cap = add(new T.CylinderGeometry(.42, 1.1, .62, 4), green, 0, 2.46, 0, 0, Math.PI / 4); add(new T.BoxGeometry(1, .14, .95), dark, 0, 2.82, 0); add(new T.CylinderGeometry(.2, .46, .4, 4), green, 0, 3.08, 0, 0, Math.PI / 4); const ball = add(new T.SphereGeometry(.36, 32, 24), new T.MeshStandardMaterial({ color: 0xf2cf3a, roughness: .5, emissive: 0x7a5a00 }), 0, 3.55, 0);
+  add(new T.BoxGeometry(1.8, .16, 1.7), dark, 0, -1.94, 0); add(new T.CylinderGeometry(.55, .4, .3, 30), steel, 0, -2.15, 0); add(new T.CylinderGeometry(.34, .34, 9, 30), steel, 0, -6.5, 0); add(new T.CylinderGeometry(.4, .4, .12, 30), bolt, 0, -3.1, 0);
+  g.rotation.y = -.42; C.position.set(0, .9, 24); C.lookAt(0, .0, 0); C.updateMatrixWorld(); R.render(S, C); g.updateMatrixWorld(true);
+  const P = o => { const v = o.getWorldPosition(new T.Vector3()).project(C); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
+  return { url: R.domElement.toDataURL(), lamps: out.slice(0, 3).map(P), ball: P(ball) };
+};
+window.__ready = true;
+</script>

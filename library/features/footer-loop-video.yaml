@@ -63,21 +63,13 @@ knobs:
     effect: cover crops to fill, contain keeps the whole frame and shows the ground around it
   - name: loop-mode
     type: enum
-    options: [infinite, once-then-hold, hover-only, click-plays]
-    default: infinite
-    effect: infinite is calm furniture; once-then-hold turns it into an arrival gesture; hover and click make the footer a control
+    options: ["infinite", "once-then-hold", "hover-only", "click-plays", "poster-only"]
+    default: "infinite"
+    effect: "infinite is calm furniture; once-then-hold an arrival gesture; hover and click give the reader the control; poster-only ships the still"
   - name: autoplay
     type: bool
     default: true
     effect: with muted plus playsinline, autoplay is what phones require; off leaves the poster plus a play control
-  - name: muted
-    type: bool
-    default: true
-    effect: footer loops are silent furniture; un-muting needs a visible control and a reason
-  - name: playsinline
-    type: bool
-    default: true
-    effect: without it phones open their own fullscreen player chrome over the design
   - name: in-point
     type: number
     default: 0
@@ -86,10 +78,10 @@ knobs:
     effect: where the loop starts, so a bad first frame can be skipped without re-encoding
   - name: out-point
     type: number
-    default: 6
-    range: [1, 20]
-    unit: seconds
-    effect: where the loop ends; pinning currentTime here is more reliable than hoping the cut is seamless
+    default: 0
+    range: [0, 20]
+    unit: "s"
+    effect: "where the loop ends in seconds; 0 plays to the clip's own end"
   - name: bleed-colour
     type: color
     default: sampled from the clip's first frame
@@ -102,9 +94,9 @@ knobs:
     effect: a short opacity fade at the loop's ends, hiding a seam in a monochrome page where any jump is obvious
   - name: overlay-lockup
     type: enum
-    options: [real-text, baked-in-file, none]
-    default: real-text
-    effect: a wordmark or closing line over the video as live type stays sharp and accessible; baked-in type softens with the compression
+    options: ["real-text", "none"]
+    default: "real-text"
+    effect: "the page's own closing type over the film, or none"
   - name: duotone-filter
     type: bool
     default: false
@@ -118,15 +110,6 @@ knobs:
     options: [none, metadata, auto]
     default: metadata
     effect: metadata grabs the poster and the dimensions cheaply; auto only for a page where the footer is the point
-  - name: data-budget
-    type: enum
-    options: [1080p, 720p, 540p]
-    default: 720p
-    effect: the encode size to ship when the footer is furniture rather than the hero; the studied page ships full-size footer loops and pays for it
-  - name: second-clips
-    type: string
-    default: zero to four further clips with their own cuts, used inside chapters
-    effect: the same feature serves mid-page clips (a brand story, a contact vignette) as long as each has its own poster and budget
   - name: play-once-per-visit
     type: bool
     default: false
@@ -145,6 +128,39 @@ knobs:
     range: [6, 60]
     unit: seconds
     effect: the length of one breath; long enough to read as furniture, not as an animation
+  - name: position
+    type: string
+    default: "50% 50%"
+    effect: "which part of the clip survives a cover crop; keep it on the subject"
+  - name: bleed-edge
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: "%"
+    effect: "how much of the frame's top dissolves into the ground above"
+  - name: dim
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: "how much of the ground is laid over the film for type on top"
+  - name: control
+    type: bool
+    default: true
+    effect: "a small pause button; a loop over five seconds must be stoppable"
+  - name: duotone-dark
+    type: color
+    default: "#14110f"
+    effect: "the shadow colour of the duotone"
+  - name: duotone-light
+    type: color
+    default: "#f3e9d8"
+    effect: "the light colour of the duotone"
+  - name: playback-rate
+    type: number
+    default: 1
+    range: [0.25, 2]
+    unit: "x"
+    effect: "slower reads heavier"
 cost: medium
 needs: []
 fallbacks:
@@ -153,4 +169,4 @@ fallbacks:
   no_webgl: unaffected - this is a video element; the only risk is memory, so pause-offscreen and the data budget do the work
 seen_in: [newmix]
 related: [live-radio-player-card, intro-veil-collapse, pinned-corner-chrome, inner-scroller-chapters, low-power-capability-gate]
-status: described
+status: demo

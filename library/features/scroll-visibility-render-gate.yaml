@@ -49,49 +49,29 @@ how: |
 knobs:
   - name: pad-viewport
     type: number
-    default: 0.5
-    range: [0, 1.5]
-    unit: viewport heights
-    effect: how far off screen a scene may go before it stops, i.e. how much head start it gets
-  - name: scene-ids
-    type: string
-    default: one short name per scene, used as data attribute values (hero, background, carousel, tracks, grid, notfound)
-    effect: the shared vocabulary between the DOM, the gate and the copy
-  - name: shared-loop
-    type: bool
-    default: true
-    effect: one rAF for every scene; false lets a scene own its loop, which is how a page ends up paying for idle scenes
+    default: 0.25
+    range: [0, 2]
+    effect: "share of a window a scene starts before it arrives"
   - name: sticky-hero
     type: enum
-    options: [pinned-full-chapter, pinned-first-screen, none]
-    default: pinned-full-chapter
-    effect: keep the hero artboard fixed while the page scrolls under it, which is what lets the hero stay alive
-  - name: sticky-target
-    type: string
-    default: the selector of the element that pins, plus the content elements that scroll beneath it
-    effect: what the gate treats as the hero frame and what it measures as content
+    options: ["none"]
+    default: "none"
+    effect: "kept for older pages; use position: sticky"
   - name: poster-when-off
     type: enum
-    options: [last-frame, flat-colour, none]
-    default: flat-colour
-    effect: what an off-screen scene leaves behind
+    options: ["last-frame", "hide", "poster"]
+    default: "last-frame"
+    effect: "what a resting scene shows"
   - name: pause-when-hidden
     type: bool
     default: true
     effect: stop the loop while the tab is in the background
-  - name: resize-on-return
-    type: bool
-    default: false
-    effect: re-measure and resize a scene when it comes back, which fixes stale bounds at the cost of one slow frame
   - name: frame-throttle
     type: number
     default: 60
-    range: [24, 60]
-    effect: cap the loop's frame rate on pages that are scrolling, not being watched
-  - name: bounds-object
-    type: string
-    default: one shared object of measured DOM bounds the scenes read (per scene id)
-    effect: how copy and layout talk to the renderer without the renderer touching the DOM
+    range: [0, 120]
+    unit: "fps"
+    effect: "most frames a second; 0 every frame"
   - name: debug-badge
     type: bool
     default: false
@@ -100,49 +80,41 @@ knobs:
     type: bool
     default: false
     effect: when paired with a capability gate, swap in stills and DOM instead of scenes on devices that cannot carry them
-  - name: anchor-sync
-    type: bool
-    default: true
-    effect: share section anchors with the palette scrub so colour handoffs and scene handoffs land on the same scroll position
-  - name: park-by-chapter
-    type: enum
-    options: [offscreen-only, named-chapters, both]
-    default: offscreen-only
-    effect: park scenes by viewport bounds, by the name of the current chapter, or by either; named-chapters is how a page parks a hero whose panel is now opaque over it
-  - name: parked-chapters
-    type: string
-    default: a list of chapter names whose arrival parks every scene (the light editorial chapter is the usual one)
-    effect: which chapter names switch the renderer off entirely
-  - name: park-draws-once
-    type: bool
-    default: true
-    effect: a parked chapter paints exactly one frame and then waits, so a hidden scene leaves a still rather than a blank
   - name: create-on-visible
     type: bool
-    default: false
-    effect: do not build the renderer until the layer first enters the viewport; cheaper start, and it explains an empty hero in a first-screen capture
-  - name: idle-on-tween-complete
-    type: bool
-    default: false
-    effect: cancel the loop the instant the driving tween ends, even while the layer is still on screen, leaving its last frame as the image
-  - name: observer-only-mode
-    type: enum
-    options: [scroll-trigger, intersection-observer-only]
-    default: scroll-trigger
-    effect: gate with an IntersectionObserver alone, needing no scroll library and no eased position
-  - name: single-pass
-    type: bool
-    default: false
-    effect: mark a layer done after its first play so it never re-enters the loop, which is what a one-shot reveal needs
-    effect: draw one last frame and clear when parking, so the parked state leaves a correct picture instead of a frozen animation
-  - name: resume-on-chapter-change
-    type: bool
     default: true
-    effect: restart the loop when the chapter changes rather than waiting for the next intersection event
-  - name: dispose-departed-scene
+    effect: "a scene is built the first time it is needed"
+  - name: far-throttle
+    type: number
+    default: 0
+    range: [0, 30]
+    unit: "fps"
+    effect: "frames a second for scenes only inside the padding; 0 as the rest"
+  - name: max-live
+    type: number
+    default: 0
+    range: [0, 12]
+    effect: "most scenes drawn at once, nearest the middle first; 0 all"
+  - name: dispose-after
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: "s"
+    effect: "seconds away before a scene is thrown out; 0 never"
+  - name: pause-while-flinging
     type: bool
     default: false
-    effect: free the geometry and textures of a scene whose chapter has been visited and left; saves memory, costs a rebuild on a scroll back
+    effect: "holds everything while the page is thrown past"
+  - name: fling-speed
+    type: number
+    default: 4
+    range: [1, 12]
+    effect: "windows a second that count as thrown"
+  - name: reduced-motion
+    type: enum
+    options: ["single-frame", "run"]
+    default: "single-frame"
+    effect: "with reduced motion"
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
@@ -151,7 +123,8 @@ fallbacks:
   touch: unchanged, since the gate follows the scrollbar; reduce pad-viewport and frame-throttle on phones, where one full-screen scene at a time is usually all that fits
   no_webgl: the gate survives as an IntersectionObserver that turns features on and off; without a renderer it simply saves DOM work instead of GPU work
 seen_in: [landonorris, newmix, heatbureau, petrillo]
-related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub, pointer-fluid-wake-reveal, scroll-scrub-model-morph, inner-scroller-chapters, drag-mix-point-cloud, blob-reveal, sticky-stage-slide-over, muted-loop-video-block, dom-gravity-collapse]
+related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub, pointer-fluid-wake-reveal, scroll-scrub-model-morph, inner-scroller-chapters, drag-mix-point-cloud, blob-reveal, sticky-stage-slide-over]
+status: demo
 notes: >-
   On petrillo the gate owns no canvas at all: the thing it parks is media. The site loads
   fourteen muted looping clips and a page can only keep the current chapter's footage running,
@@ -159,4 +132,3 @@ notes: >-
   belonging to a chapter the visitor has passed), while the chapter's own progress number
   decides when a clip starts. That is the same state machine, aimed at decode cost instead of
   draw cost.
-status: described

@@ -38,131 +38,69 @@ how: |
   animate k downwards - the same code path as drawing forwards, run backwards,
   which is why the tape visibly winds back into the roll.
 knobs:
-  - name: roll-model
-    type: string
-    default: "one glb of a spooling object - tape roll, paint reel, thread spool, cable drum"
-    effect: the object that rides the head of the path and sells the payout
-  - name: head-scale
-    type: number
-    default: 4.2
-    range: [1, 12]
-    unit: multiple of ribbon width
-    effect: how big the roll is against the strip it pays out
-  - name: ribbon-half-width
-    type: number
-    default: 2
-    range: [0.5, 6]
-    unit: scene units
-    effect: the strip is built at plus and minus this along the curve normal, so this is the tape width
-  - name: curve-type
+  - name: roll-width
     type: enum
-    options: [centripetal, catmullrom, cardinal]
-    default: centripetal
-    effect: centripetal stops the ribbon self-looping on slow strokes, which is the studied choice
-  - name: curve-tension
-    type: number
-    default: 0.5
-    range: [0.1, 1]
-    effect: slack while the path is live; raise it once final so the finished ribbon settles (studied 0.5 growing, 0.8 final)
-  - name: de-kink-threshold
-    type: number
-    default: 90
-    range: [30, 150]
-    unit: degrees
-    effect: insert averaged points where the turn is sharper than this, so jagged strokes do not fold the tape
-  - name: sample-count
-    type: number
-    default: 64
-    range: [16, 256]
-    effect: points sampled per curve, the main cost dial on a path that rebuilds every frame
-  - name: draw-throttle
-    type: number
-    default: 16
-    range: [8, 100]
-    unit: ms
-    effect: how often a pointer position is accepted into the path
-  - name: frame-images
-    type: image-list
-    default: one image per project, numbered in order
-    effect: the tiled texture stamped along the ribbon; these frames are the page's colour
-  - name: frame-length
-    type: number
-    default: 1.5
-    range: [0.5, 4]
-    unit: scene units of arc per frame
-    effect: uv spacing; short frames march more of them down the same ribbon
-  - name: swap-on-click
-    type: bool
-    default: true
-    effect: a click re-skins the ribbon with the next frame in the list (studied, debounced 200 ms)
-  - name: swap-debounce
-    type: number
-    default: 200
-    range: [0, 600]
-    unit: ms
-    effect: how long the click must settle before the texture swaps, so a sweep is one swap
-  - name: repeat-by-click-side
+    options: [match-strip, model]
+    default: match-strip
+    effect: match-strip makes the roll exactly as wide as the tape it lays; model keeps the glTF's own proportions
+  - {name: roll-model, type: string, default: tape, effect: "the object at the head of the path: tape (the library's CC0 roll, assets/models/medical_tape), any glTF url (axis on Y), or procedural (a lathed roll with a card core)"}
+  - {name: roll-tint, type: color, default: "#9c9a96", effect: "multiplies the model's colour; grey reads as cloth or duct tape, white as paper tape"}
+  - {name: head-scale, type: number, default: 4.2, range: [1, 12], unit: world units, effect: "roll diameter is head-scale x 0.62, against the strip it pays out"}
+  - {name: cast-shadow, type: bool, default: true, effect: "a real shadow map on a shadow-catching floor plus a soft contact shadow under the roll: the shadow turns a flat field into a studio floor"}
+  - {name: shadow-strength, type: number, default: 0.22, range: [0, 0.6], effect: "opacity of the floor's shadow catcher"}
+  - {name: ribbon-half-width, type: number, default: 1.55, range: [0.5, 4], unit: world units, effect: "the strip is built this far either side of the path"}
+  - {name: frame-images, type: image-list, default: one image per project, effect: "printed in order along the tape; these frames are the page's colour"}
+  - {name: frame-length, type: number, default: 2.6, range: [0.8, 6], unit: world units of tape per frame, effect: "arc-length uv divisor; short frames march more of them down the same tape"}
+  - {name: frame-style, type: enum, options: [card, film, proof], default: card, effect: "card: paper margin with a caption row under each picture; film: dark stock with perforations; proof: every frame set as a printed page from its photo (poster, colour split, contact sheet, cover in turn)"}
+  - {name: roll-wrap, type: bool, default: false, effect: "the roll is wound from the printed strip: its outer face carries the frames at the tape's frame length, its sides show concentric paper edges (needs a model whose axis is Y, like the kit's tape)"}
+  - {name: frame-titles, type: string-list, default: [], effect: "proof: one short title per frame, set on the page (falls back to Proof 01...)"}
+  - {name: frame-palette, type: colour-list, default: ["#e8b21c", "#1f4fd1", "#d8432f", "#141414", "#e9e3d6"], effect: "proof: the inks the pages are set in, one per frame in turn"}
+  - {name: frame-caption, type: bool, default: true, effect: "index number and a micro label on each frame"}
+  - {name: curve-type, type: enum, options: [centripetal, catmullrom, chordal], default: centripetal, effect: "centripetal stops the tape self-looping on slow strokes, the studied choice"}
+  - {name: curve-tension, type: number, default: 0.5, range: [0.1, 1], effect: "slack while the path is live; rewinding raises it to 0.8"}
+  - {name: de-kink-threshold, type: number, default: 90, range: [30, 150], unit: degrees, effect: "inserts averaged points where the path turns sharper than this"}
+  - {name: sample-count, type: number, default: 96, range: [24, 300], effect: "curve samples the strip is built from (plus 1.5 per path point); the main cost dial"}
+  - {name: draw-throttle, type: number, default: 16, range: [8, 100], unit: ms, effect: "how often a pointer position is taken"}
+  - {name: min-step, type: number, default: 0.18, range: [0.08, 0.6], unit: world units, effect: "tape per path point"}
+  - {name: min-turn-radius, type: number, default: 2, range: [0.5, 6], unit: world units, effect: "the tightest loop the roll can make; the path is steered towards the pointer, so a flick becomes a loop of tape instead of a fold"}
+  - {name: max-points, type: number, default: 600, range: [100, 1500], effect: "the oldest tape is let go past this, so cost stays bounded"}
+  - {name: bank, type: number, default: 2.2, range: [0, 6], effect: "how hard the tape leans into a turn (lean = max-bank x tanh(curvature x bank))"}
+  - {name: max-bank, type: number, default: 82, range: [0, 90], unit: degrees, effect: "the steepest lean; near 90 the tape stands on edge in tight turns"}
+  - {name: lift, type: number, default: 0.6, range: [0, 3], unit: world units, effect: "how far the tape rises off the floor in a turn"}
+  - {name: floor-clamp, type: bool, default: true, effect: "keeps the whole strip above the floor, which stands a banked turn on its edge"}
+  - {name: camera-pitch, type: number, default: 44, range: [15, 85], unit: degrees, effect: "how far above the floor the camera looks down from; 85 is nearly plan view"}
+  - {name: camera-fov, type: number, default: 32, range: [15, 70], unit: degrees, effect: "lens; wide exaggerates the perspective of the tape"}
+  - {name: world-height, type: number, default: 15, range: [6, 30], unit: world units, effect: "floor depth that fits the viewport height (zoom); portrait screens fit by width instead"}
+  - {name: intro-path, type: bool, default: true, effect: "start with a short authored ribbon so the hero is never empty before the pointer moves"}
+  - {name: head-start, type: enum, options: [left-of-centre, centre, right-of-centre], default: left-of-centre, effect: "where the roll sits when the tape starts"}
+  - {name: restart-on-press, type: bool, default: false, effect: "a press starts a new ribbon from the roll (off by default: it fights swap-on-click)"}
+  - {name: stop-on-leave, type: bool, default: true, effect: "leaving the window stops drawing"}
+  - {name: keep-in, type: list, default: null, effect: "top, right, bottom, left shares of the viewport the pointer is held inside, so the tape stays clear of corner copy"}
+  - {name: sun-from, type: list, default: [-9, 20, 7], effect: "the light's place from the roll; the shadow falls the other way"}
+  - {name: wheel-pays-out, type: bool, default: true, effect: "the wheel pays out tape along the current heading, turning back from the edges; this is what the source's scroll screenshots show"}
+  - {name: swap-on-click, type: bool, default: true, effect: "a click reprints the tape starting at the next project"}
+  - {name: swap-debounce, type: number, default: 200, range: [0, 600], unit: ms, effect: "a burst of clicks is one swap"}
+  - {name: repeat-by-click-side, type: enum, options: [left-wide-right-tight, fixed, random], default: left-wide-right-tight, effect: "which side was clicked sets the frame length after a swap"}
+  - {name: rewind-key, type: string, default: Space, effect: "winds the tape back into the roll (the same rebuild run backwards); a coarse pointer gets a Rewind button"}
+  - {name: orbit-key, type: string, default: Tab, effect: "toggles orbit; dragging then turns the camera, so the visitor sees the tape is real geometry"}
+  - {name: mode, type: enum, options: [live, pre-drawn], default: live, effect: "pre-drawn draws the authored ribbon and installs no listeners: what low-power-capability-gate hands a phone or a weak GPU"}
+  - {name: stats-hook, type: string, default: none, effect: "a page function called each frame with {points, fps, drawing, rewinding, orbiting}, for a keycap-hint-legend's live readouts"}
+  - name: start-with
     type: enum
-    options: [left-wide-right-tight, fixed, random]
-    default: left-wide-right-tight
-    effect: which side of the page was clicked sets the repeat count, so the two hands draw differently
-  - name: wheel-pays-out
-    type: bool
-    default: true
-    effect: scroll gestures feed the drawing instead of moving the document; this is what the source's scroll screenshots show
-  - name: restart-on-press
-    type: bool
-    default: true
-    effect: pressing clears the path and starts a new ribbon rather than continuing the old one
-  - name: stop-on-leave
-    type: bool
-    default: true
-    effect: leaving the window or ending a touch stops drawing, so a ribbon has an end
-  - name: floor-clamp
-    type: bool
-    default: true
-    effect: keeps the strip just above the scene floor so it reads as lying flat, not floating
-  - name: cast-shadow
-    type: bool
-    default: true
-    effect: a shadow under the roll and the tape is what makes a flat field read as a studio floor
-  - name: rewind-key
-    type: string
-    default: "Space"
-    effect: rebuilds the strip from the first k points and animates k down, winding the tape back in
-  - name: orbit-key
-    type: string
-    default: "Tab"
-    effect: toggles orbit controls so the visitor can inspect the scene and see the tape is real geometry
-  - name: texture-compression
-    type: bool
-    default: true
-    effect: Draco for the glb and KTX2 for the textures keep a hero this heavy small enough to draw at load
-  - name: mode
-    type: enum
-    default: live
-    options: [live, pre-drawn]
-    effect: pre-drawn draws one authored path and installs no listeners, which is what low-power-capability-gate hands a phone or a weak GPU
-  - name: world-height
+    options: ["ribbon", "roll"]
+    default: "ribbon"
+    effect: "an authored run of tape, or only the roll standing"
+  - name: start-heading
     type: number
-    default: 12
-    range: [6, 24]
-    unit: world units
-    effect: how many world units the viewport height spans, which fixes px-per-unit and so the roll and strip size on any screen
-  - name: camera-fit
-    type: bool
-    default: true
-    effect: solves the camera distance so the drawing plane is exactly world-height tall, keeping the tape under the pointer one for one
-  - name: camera-z
+    default: 35
+    range: [-180, 180]
+    unit: "deg"
+    effect: "where a standing roll points"
+  - name: roll-bore
     type: number
-    default: 16.5
-    range: [6, 40]
-    unit: world units
-    effect: the distance used when camera-fit is off
-  - name: stats-hook
-    type: string
-    default: none
-    effect: a page-supplied function called each frame with {points, fps, drawing, rewinding, orbiting} so a keycap-hint-legend can show live counters
+    default: 0.6
+    range: [0.15, 0.95]
+    effect: "hole of a wound roll as a share of its outside; high is a thin ring"
 cost: heavy
 needs:
   - {lib: three.js, licence: MIT, use: install}
@@ -171,21 +109,23 @@ fallbacks:
   touch: touchmove draws and touchend stops; because a phone screen is narrower than a mouse path, drop the sample count and the shadow, and give the rewind control a tappable button instead of a key
   no_webgl: stroke a 2d canvas polyline (or an SVG path) with the frame pattern - the de-kink, the arc-length spacing and the growth all survive; lose the roll model and the floor shadow, or ship one still image of the ribbon
 built_from:
-  - {source: ogl-examples, files: [examples/curves.html], licence: MIT}
-  - {source: three-examples, files: [examples/webgl_shaders_ocean.html], licence: MIT}
+  - {source: ogl-examples, files: [examples/curves.html], licence: Unlicense}
+  - {source: three-examples, files: ["CatmullRomCurve3", "PCFSoftShadowMap + ShadowMaterial", "environments/RoomEnvironment.js"], licence: MIT}
 assets:
   photos: ["0 (Alejandro Escamilla)", "60 (Vadim Sherbakov)", "84 (Johnny Lam)", "181 (Nick Turner)"]
   note: the frames are whatever project images the page supplies; these are the kit ids the remake mounts
+  models: ["medical_tape (Poly Haven, CC0), tinted grey by roll-tint"]
   fonts: grotesk
 notes: >-
-  The module drives three.js directly rather than through @react-three/fiber, which is what the source used: the
-  page owns the renderer, scene and camera and hands them to one-shot-glitch-pass through the module's
-  scene3d(), so the post pass composites the hero the page already has instead of building a second one. The
-  floor shadow is a billboard under the head, not a ShadowMaterial ground plane: the camera looks straight on at
-  the drawing plane, where a horizontal plane would be edge-on and invisible. Frames are drawn into one canvas
-  tile (image, gutters, perforations, a deliberately mirrored micro-label) and uploaded as a repeating texture,
-  so frame images must be same-origin or CORS-enabled: a tainted canvas cannot be uploaded, and the module
-  detects that and falls back to unprinted frames rather than failing the render.
+  Rebuilt 2026-12-01 (quality pass) in real 3D: the pointer is ray-cast onto a floor plane seen from a pitched
+  perspective camera; the path is steered towards the pointer with a minimum turning radius (a roll cannot turn on
+  the spot, and a sharp corner otherwise folds the strip through itself); the strip banks into its turns by the
+  smoothed curvature and lifts so its lower edge never cuts the floor, which stands tight turns on edge as in the
+  source; a glTF roll rides the head, yawed along the tape and spinning by the distance travelled. One
+  shadow-casting light, a ShadowMaterial floor and a soft contact blob put both on the page's own field colour.
+  The page owns the renderer, scene and camera and hands them to one-shot-glitch-pass through scene3d(). A page
+  that loads the model or the room environment needs the three importmap (see kit.js). Frame images must be
+  CORS-enabled (picsum is): a tainted canvas cannot be uploaded, and the module falls back to blank frames.
 seen_in: [laxspace]
 related: [spider-silk-weaver, one-shot-glitch-pass, keycap-hint-legend, crosshair-mark-field, low-power-capability-gate]
 status: demo

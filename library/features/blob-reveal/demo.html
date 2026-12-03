@@ -2,66 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>blob reveal - demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blob-reveal: Spill, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --bg:#202020; --ink:#eeede4; --accent:#f54304; --muted:#535353; }
-  html, body { margin:0; background: var(--bg); color: var(--ink);
-    font-family: var(--font-body, "General Sans", system-ui, sans-serif); font-size:15px; }
-  .band { position: relative; height: 100svh; width: 100%; }
-  .band .backdrop { position:absolute; inset:0; background:#191919; }
-  .band .caption { position: absolute; z-index: 5; left: 4vw; right: 4vw; top: 46%;
-    font-size: clamp(2rem, 5.5vw, 4rem); color: var(--accent); text-transform: lowercase; margin:0; }
-  .band .cap2 { position:absolute; z-index:6; right:4vw; top:52%; color: var(--accent); font-size: clamp(2rem,5.5vw,4rem); margin:0;}
-  .pad { padding: 24vh 8vw; max-width: 44em; color: #bdbdbd; }
+html, body { background: #101112; color: #fff; overflow: hidden; }
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; height: 100svh; min-height: 480px; cursor: crosshair; touch-action: manipulation; }
+.ink { position: absolute; inset: 0; z-index: 3; pointer-events: none; text-shadow: 0 1px 30px rgba(0, 0, 0, .5); background: linear-gradient(rgba(0, 0, 0, .42), transparent 22%, transparent 52%, rgba(0, 0, 0, .62)); }
+h1 { position: absolute; left: clamp(16px, 2.2vw, 36px); bottom: 2.5vh; margin: 0; font: 700 clamp(84px, 20vw, 360px)/.8 var(--font-display); letter-spacing: -.035em; text-shadow: none; }
+.bar { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 24px; display: flex; justify-content: space-between; gap: 20px; }
+.cap { position: absolute; right: clamp(16px, 2.4vw, 40px); bottom: 5vh; text-align: right; margin: 0; max-width: 18em; }
+main > button { position: absolute; right: clamp(16px, 2.4vw, 40px); bottom: calc(5vh + 76px); z-index: 5; min-height: 46px; padding: 0 20px; border-radius: 30px; border: 0; background: #fff; color: #101112; font: 600 16px/1 var(--font-body); cursor: pointer; } main > button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (max-width: 700px) { .bar span:last-child { display: none; } h1 { bottom: 15vh; } .cap { left: 16px; right: 16px; text-align: left; bottom: 4vh; max-width: none; } main > button { bottom: calc(16vh + 24vw); left: 16px; right: auto; } }
 </style>
 </head>
 <body>
-  <p class="pad">Scroll down: the second viewport is poured in by an organic mask. The canvas does not exist
-    until the band is in view, so a screenshot at load is empty ground - which is what the studied page did too.</p>
-  <section class="band" id="band">
-    <div class="backdrop"></div>
-    <p class="caption">fire walks</p>
-    <p class="cap2">with me.</p>
-  </section>
-  <p class="pad">Scroll back up: the mask does not replay (replay false), and the rAF loop is cancelled the moment
-    the tween completes, so the GPU idles.</p>
+<main><div class="ink"><div class="bar"><span>Six places, one puddle</span><span>Click anywhere to spill the next one</span></div><h1>Spill</h1><p class="cap" aria-live="polite"></p></div><button type="button">Spill another</button></main>
 <script type="module">
 import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
-import * as blob from "./feature.js";
-
+import { mount } from "./feature.js";
 fonts("studio");
-const [pic] = await photos({ n: 1, category: "portrait", tone: "dark", w: 1400, h: 900, seed: 3 });
-
-const k = knobs("Blob reveal", {
-  "blob-count":        { value: 6, min: 0, max: 10, step: 1 },
-  "blob-spread":       { value: 0.42, min: 0, max: 0.95, step: 0.01 },
-  "lobe-size":         { value: 0.5, min: 0.1, max: 0.9, step: 0.01 },
-  "wobble-amplitude":  { value: 0.16, min: 0, max: 0.5, step: 0.01 },
-  "noise-octaves":     { value: 2, min: 1, max: 4, step: 1 },
-  "soft-min-blend":    { value: 0.08, min: 0, max: 0.4, step: 0.005 },
-  "grow-exponent":     { value: 2.5, min: 1, max: 4, step: 0.05 },
-  "max-radius":        { value: "half-diagonal", options: ["half-diagonal","half-width","custom"] },
-  edge:                { value: "hard-step", options: ["hard-step","single-pixel-smooth","soft-falloff"] },
-  seed:                { value: 0, min: 0, max: 999, step: 1 },
-  "trigger-mode":      { value: "appear-once", options: ["appear-once","scroll-scrub","scroll-loop"] },
-  direction:           { value: "open", options: ["open","close"] },
-  duration:            { value: 2, min: 0.4, max: 4, step: 0.05, unit: "s" },
-  delay:               { value: 0, min: 0, max: 1.5, step: 0.05, unit: "s" },
-  replay:              { value: false },
-  easing:              { value: "power2.out", options: ["power2.out","expo.out","cubic-bezier(.44,0,.56,1)","linear"] },
-  "plane-segments":    { value: 128, min: 1, max: 256, step: 1 },
-  fov:                 { value: 35, min: 10, max: 90, step: 1, unit: "deg" },
-  "pixel-ratio-cap":   { value: 2, min: 1, max: 3, step: 1 },
-  "idle-when-complete":{ value: true },
-  "poster-until-visible": { value: true },
-  "texture-fit":       { value: "cover", options: ["cover","contain","stretch"] },
-  "grain-overlay":     { value: false },
-}, (v) => handle.update(v));
-
-const handle = await blob.mount(document.getElementById("band"), { ...k.values, src: pic.src });
+const main = document.querySelector("main"), cap = document.querySelector(".cap");
+const pics = []; for (const [tag, seed] of [["mountain", 3], ["ocean", 8], ["forest", 5], ["city", 12], ["desert", 4], ["road", 9]]) { const p = (await photos({ n: 1, tags: [tag], w: 1800, h: 1200, seed }))[0]; if (p && !pics.some(q => q.id === p.id)) pics.push(p); }
+const K = knobs("Blob reveal", {
+  "trigger-mode": { value: "click", options: ["click", "loop", "appear-once", "every-appear"] }, "origin": { value: "pointer", options: ["pointer", "centre", "0% 100%", "50% 0%"] }, "direction": { value: "open", options: ["open", "close"] }, "duration": { value: 1.7, min: 0.3, max: 5, step: 0.1, unit: "s" }, "easing": { value: "in-out", options: ["in-out", "out", "in", "linear"] }, "grow-exponent": { value: 1.1, min: 0.4, max: 4, step: 0.1 }, "loop-hold": { value: 1.4, min: 0, max: 6, step: 0.1, unit: "s" },
+  "blob-count": { value: 7, min: 0, max: 12, step: 1 }, "blob-spread": { value: 0.62, min: 0, max: 1.2, step: 0.02 }, "lobe-size": { value: 0.44, min: 0.1, max: 1, step: 0.02 }, "soft-min-blend": { value: 0.22, min: 0, max: 0.8, step: 0.01 }, "wobble-amplitude": { value: 0.1, min: 0, max: 0.4, step: 0.01 }, "noise-octaves": { value: 3, min: 0, max: 4, step: 1 }, "wobble-speed": { value: 1.4, min: 0, max: 8, step: 0.1 }, "seed": { value: 4, min: 1, max: 40, step: 1 }, "reseed": { value: true },
+  "edge": { value: "sharp", options: ["sharp", "soft", "rim"] }, "edge-size": { value: 26, min: 1, max: 160, step: 1, unit: "px" }, "rim-colour": { value: "#ff4b2e", type: "color" }, "lip": { value: 90, min: 0, max: 220, step: 2, unit: "px" }, "picture-zoom": { value: 1.18, min: 0.8, max: 2, step: 0.02 }, "under-zoom": { value: 1.06, min: 0.8, max: 1.5, step: 0.02 }, "greyscale": { value: 0, min: 0, max: 1, step: 0.05 }, "contrast": { value: 1, min: 0.6, max: 1.6, step: 0.05 }, "grain": { value: 0, min: 0, max: 0.3, step: 0.01 }, "texture-fit": { value: "cover", options: ["cover", "contain"] },
+}, v => blob.update(v));
+const blob = await mount(main, { ...K.values, src: pics.map(p => p.src), under: "first" });
+document.querySelector(".blob-stage").style.zIndex = 1;
+const say = i => { const p = pics[i] || pics[0]; cap.textContent = `${i + 1} of ${pics.length}. ${p.subject || "Somewhere"}`; }; say(0);
+main.addEventListener("blob:pour", e => say(e.detail.index)); document.querySelector("button").addEventListener("click", () => blob.pour(null, { x: .86, y: .12 }));
+const first = setInterval(() => { if (blob.index() < 0) return; clearInterval(first); setTimeout(() => { if (blob.index() === 0) blob.pour(null, { x: .34, y: .4 }); }, 900); }, 200);
+window.demo = blob;
 ready();
 </script>
 </body>

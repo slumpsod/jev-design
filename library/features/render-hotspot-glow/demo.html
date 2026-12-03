@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>render-hotspot-glow: Owner's Manual, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); }
+html, body { background: #0c0f10; color: #f2ebdf; }
+body { font: 400 clamp(15px, 1.1vw, 18px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; overflow: hidden; }
+main { position: relative; height: 100svh; overflow: clip; }
+.set { position: absolute; inset: 0; } .set > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; display: block; }
+h1 { position: absolute; left: var(--in); bottom: var(--in); margin: 0; font: 600 clamp(54px, 9.4vw, 190px)/.84 var(--font-display); letter-spacing: -.045em; z-index: 2; pointer-events: none; }
+.bar { position: absolute; inset: var(--in) var(--in) auto; display: flex; justify-content: space-between; gap: 20px; z-index: 2; pointer-events: none; }
+ol { position: absolute; right: var(--in); bottom: var(--in); margin: 0; padding: 0; list-style: none; z-index: 4; text-align: right; display: grid; } ol button { font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; opacity: .55; transition: opacity .25s, translate .4s cubic-bezier(.2,.8,.2,1); } ol button:hover, ol button.on { opacity: 1; translate: -10px 0; } ol button:focus-visible { outline: 2px solid #ffb454; outline-offset: 2px; }
+@media (max-width: 700px) { .set { inset: 14svh 0 auto; height: 44svh; } .set > img { object-position: 48% 46%; } h1 { font-size: 12.5vw; } .set > img { -webkit-mask: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(transparent, #000 14%, #000 86%, transparent); } ol { bottom: auto; top: calc(58svh + 74px); left: var(--in); text-align: left; justify-items: start; } .bar span:last-child { display: none; } .rhg-label { top: 100% !important; } }
+</style>
+</head>
+<body>
+<main><div class="set" data-hotspots></div><div class="bar"><span>Owner’s manual, model 14</span><span>Point at the part you do not understand</span></div><h1>Every knob<br>does one thing</h1><ol aria-label="Parts"></ol></main>
+<script type="module">
+import { knobs, fonts, ready, asset } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const P = [
+  ["The tube", "Warm it for nine seconds. It remembers the last channel.", [[23.4, 31.6], [53, 32.4], [53, 66.2], [23.7, 63.2]]],
+  ["Channel", "Thirteen stops. Eleven of them are snow.", [59.9, 39.5, 8.2, 11]],
+  ["Vertical hold", "Turn it until the newsreader stops climbing.", [59.8, 49.7, 8.2, 11]],
+  ["Power", "Pull, do not push. Everyone pushes.", [62.8, 57.5, 3, 4]],
+  ["Speaker", "One cone, four inches, opinions about bass.", [[55.2, 59.2], [65.2, 59.9], [65.2, 70], [55.2, 68.6]]],
+];
+const set = document.querySelector(".set"), im = new Image(); im.alt = "A wooden portable television"; im.src = asset("stills/tv_wood.webp"); set.append(im);
+const K = knobs("Render hotspot glow", {
+  "affordance": { value: "spotlight", options: ["spotlight", "glow-disc", "outline", "none"] }, "dim-rest": { value: 0.62, min: 0, max: 0.95, step: 0.01 },
+  "glow-size": { value: 1.7, min: 0.8, max: 3, step: 0.05 }, "glow-falloff": { value: 0.3, min: 0.05, max: 0.95, step: 0.01 }, "glow-strength": { value: 0.85, min: 0, max: 1, step: 0.01 }, "glow-follow": { value: 0.4, min: 0, max: 1, step: 0.05 }, "glow-blend": { value: "color-dodge", options: ["screen", "normal", "plus-lighter", "overlay", "color-dodge"] },
+  "ramp-in": { value: 0.2, min: 0.05, max: 0.8, step: 0.01, unit: "s" }, "ramp-out": { value: 0.5, min: 0.05, max: 1.2, step: 0.01, unit: "s" }, "ramp-easing": { value: "ease-out", options: ["ease-out", "expo-out", "power2-inout", "linear"] },
+  "label": { value: "leader", options: ["leader", "chip", "none"] }, "label-length": { value: 90, min: 10, max: 260, step: 5, unit: "px" }, "cursor-mode": { value: "pointer-follow-ring", options: ["crosshair", "pointer", "pointer-follow-ring", "none"] }, "part-radius": { value: 50, min: 0, max: 50, step: 1, unit: "%" }, "part-tilt": { value: 0, min: -25, max: 25, step: 1, unit: "deg" },
+  "min-hit-area": { value: 36, min: 24, max: 64, step: 1, unit: "px" }, "focus-ring": { value: "outline-glow", options: ["outline-glow", "accent-ring", "none"] }, "hint-part": { value: "pulse-in-turn", options: ["pulse-in-turn", "first-part-lit", "none"] }, "hint-seconds": { value: 2.2, min: 0.4, max: 5, step: 0.1, unit: "s" }, "glow-hold": { value: true },
+}, (v) => hot.update(v));
+const ol = document.querySelector("ol"); P.forEach(([n], i) => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => hot.light(i)); b.addEventListener("pointerenter", () => hot.light(i)); li.append(b); ol.append(li); });
+set.addEventListener("hotspot:light", e => ol.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === e.detail.index)));
+await im.decode().catch(() => {});
+const hot = await mount(set, { ...K.values, parts: P.map(p => p[0]), details: P.map(p => p[1]), "part-rects": P.map(p => p[2]), "glow-colours": ["#39ffb0", "#ffb454", "#ffb454", "#ff5a3c", "#8fd0ff"] });
+window.demo = hot;
+ready();
+</script>
+</body>
+</html>

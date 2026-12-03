@@ -38,109 +38,155 @@ how: |
 knobs:
   - name: items
     type: string
-    default: three to five single-word section names
-    effect: what the strip holds
+    default: "[]"
+    effect: "[{ text, href }] or \"Work*, About, Play\" (* is the current one)"
   - name: case
     type: enum
-    options: [uppercase, lowercase, none]
-    default: uppercase
-    effect: the register of the whole strip
+    options: ["uppercase", "lowercase", "none"]
+    default: "uppercase"
+    effect: "the register of the whole strip"
   - name: tracking
     type: number
-    default: 0.08
-    range: [0, 0.2]
-    unit: em
-    effect: how wide the labels sit
-  - name: size-steps
-    type: string
-    default: "13px, 14px at md, 15px at lg"
-    effect: the label size by breakpoint
-  - name: label-colour-role
-    type: color
-    default: "#DCDEDD"
-    effect: the ink the labels are printed in
+    default: 0.04
+    range: [-0.04, 0.4]
+    unit: "em"
+    effect: "how wide the labels sit"
   - name: dot-size
     type: number
     default: 8
-    range: [3, 20]
-    unit: px
-    effect: size of the marker circle
-  - name: dot-offset
-    type: number
-    default: 8
-    range: [0, 24]
-    unit: px
-    effect: gap between the word and its dot
+    range: [3.0, 36.0]
+    unit: "px"
+    effect: "size of the marker circle"
   - name: dot-colour
     type: color
-    default: "#E8E8E8"
-    effect: the marker ink, one step brighter than the labels
-  - name: dot-rest-opacity
-    type: number
-    default: 0.95
-    range: [0, 1]
-    effect: how quiet an inactive marker is
-  - name: active-marker
-    type: enum
-    options: [dot-brighter, dot-filled, underline, weight]
-    default: dot-brighter
-    effect: how the current page is marked
-  - name: dim-property
-    type: string
-    default: --nav-dim
-    effect: the inherited custom property one write fades the whole strip through
-  - name: dim-trigger
-    type: enum
-    options: [hero-showing, hero-hidden, hover-hero, scroll, off]
-    default: hero-hidden
-    effect: which page state dims the strip
-  - name: dim-floor
-    type: number
-    default: 0.4
-    range: [0.2, 1]
-    effect: how faint the labels may go, so the header stays readable
-  - name: dim-duration
-    type: number
-    default: 0.85
-    range: [0.15, 2]
-    unit: seconds
-    effect: the fade and lift time per label
-  - name: stagger-step
-    type: number
-    default: 0.08
-    range: [0, 0.3]
-    unit: seconds
-    effect: delay added per label, which is the whole stagger
-  - name: dim-travel
-    type: number
-    default: 6
-    range: [0, 24]
-    unit: px
-    effect: how far the labels lift as they fade
-  - name: centre-statement
-    type: string
-    default: one short uppercase statement about the person or studio
-    effect: the line held between the link groups
-  - name: centre-statement-breakpoint
-    type: enum
-    options: [hide-on-phone, always, hide-on-phone-and-tablet]
-    default: hide-on-phone
-    effect: where the statement drops out
-  - name: end-control
-    type: enum
-    options: [contact-with-arrow, search, none]
-    default: contact-with-arrow
-    effect: what sits at the far end of the strip
-  - name: arrow-hover-travel
-    type: number
-    default: 0.45
-    range: [0.1, 1]
-    unit: seconds
-    effect: the control glyph's own transition
+    default: "#ffffff"
+    effect: "the marker ink, one step brighter than the labels"
   - name: end-label
     type: string
-    default: the accessible name of the end control ("contact")
-    effect: what the arrow control is called to a screen reader
+    default: ""
+    effect: "what the arrow control is called to a screen reader"
+  - name: current
+    type: number
+    default: 0
+    effect: "current"
+  - name: statement
+    type: string
+    default: ""
+    effect: "statement"
+  - name: end-href
+    type: string
+    default: "#"
+    effect: "end href"
+  - name: arrow
+    type: enum
+    options: ["up-right", "right", "none"]
+    default: "up-right"
+    effect: "up-right | right | none"
+  - name: size
+    type: number
+    default: 15
+    range: [14.0, 34.0]
+    unit: "px"
+    effect: "size"
+  - name: weight
+    type: number
+    default: 400
+    effect: "weight"
+  - name: font
+    type: string
+    default: "ui-monospace, Menlo, Consolas, monospace"
+    effect: "font"
+  - name: gap
+    type: number
+    default: 28
+    range: [4.0, 90.0]
+    unit: "px"
+    effect: "gap"
+  - name: colour
+    type: color
+    default: "#dcdedd"
+    effect: "colour"
+  - name: dot-gap
+    type: number
+    default: 9
+    range: [2.0, 30.0]
+    unit: "px"
+    effect: "dot gap"
+  - name: dot-shape
+    type: enum
+    options: ["round", "square", "dash", "ring"]
+    default: "round"
+    effect: "round | square | dash | ring"
+  - name: dot-stiffness
+    type: number
+    default: 260
+    range: [30.0, 800.0]
+    effect: "dot stiffness"
+  - name: dot-damping
+    type: number
+    default: 20
+    range: [3.0, 60.0]
+    effect: "dot damping"
+  - name: dot-stretch
+    type: number
+    default: 0.5
+    range: [0.0, 3.0]
+    effect: "dot stretch"
+  - name: rest-fade
+    type: number
+    default: 1
+    range: [0.2, 1.0]
+    effect: "strength of the words the dot is not on"
+  - name: dim
+    type: enum
+    options: ["manual", "on-idle", "on-scroll-down"]
+    default: "manual"
+    effect: "manual | on-idle | on-scroll-down"
+  - name: dim-to
+    type: number
+    default: 0.25
+    range: [0.0, 1.0]
+    effect: "dim to"
+  - name: dim-time
+    type: number
+    default: 0.6
+    range: [0.05, 3.0]
+    unit: "s"
+    effect: "dim time"
+  - name: dim-step
+    type: number
+    default: 0.06
+    range: [0.0, 0.4]
+    unit: "s"
+    effect: "dim step"
+  - name: dim-rise
+    type: number
+    default: 6
+    range: [0.0, 40.0]
+    unit: "px"
+    effect: "dim rise"
+  - name: idle-after
+    type: number
+    default: 4
+    range: [0.5, 12.0]
+    unit: "s"
+    effect: "idle after"
+  - name: inset
+    type: number
+    default: 20
+    range: [0.0, 80.0]
+    unit: "px"
+    effect: "inset"
+  - name: position
+    type: enum
+    options: ["absolute", "fixed"]
+    default: "absolute"
+    effect: "absolute | fixed"
+  - name: phone
+    type: enum
+    options: ["auto", "keep", "menu"]
+    default: "auto"
+    effect: "auto (folds behind a button only when the words do not fit) | keep (statement goes) | menu"
 cost: light
 needs: []
 fallbacks:
@@ -153,4 +199,4 @@ fallbacks:
   no_webgl: unaffected - this is header markup and one custom property
 seen_in: [rolfjensen]
 related: [lowercase-nav-strip, strike-through-link-hover, pinned-corner-chrome, full-bleed-action-toast]
-status: described
+status: demo

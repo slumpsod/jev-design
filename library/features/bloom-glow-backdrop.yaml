@@ -102,17 +102,9 @@ knobs:
       box rather than at its rim
   - name: shape
     type: enum
-    options: [radial-gradient, rounded-box-band, blurred-box, clipped-edge-wash]
-    default: radial-gradient
-    effect: how the disc is drawn; clipped-edge-wash is the closing band, a wash cut by the
-      viewport edge so it appears to rise from the bottom, rounded-box-band is the whisper
-      case, a very low-alpha wash in a box with a huge corner radius rather than an ellipse
-  - name: disc-corner-radius
-    type: number
-    default: 0
-    range: [0, 1400]
-    unit: px
-    effect: the corner radius that turns a wash into a soft band along a section edge, for shape rounded-box-band; the studied whisper discs use about 1088 px
+    options: ["radial-gradient", "flat-disc", "ring", "horizon", "clipped-edge-wash"]
+    default: "radial-gradient"
+    effect: "how the light is drawn; clipped-edge-wash rises from the band's bottom edge"
   - name: blur
     type: number
     default: 0
@@ -132,15 +124,15 @@ knobs:
     effect: the scale the disc starts at; the studied layers ship 0, 0.2 and 0.6
   - name: grow-duration
     type: number
-    default: 0.7
-    range: [0.15, 2]
-    unit: seconds
-    effect: how long the light inflates - our own value, the source's timings were not measured
+    default: 1.1
+    range: [0, 3]
+    unit: "s"
+    effect: "how long the light inflates"
   - name: grow-easing
     type: enum
-    options: [expo-out, ease-out, power2-inout, spring-180-24]
-    default: expo-out
-    effect: the settle of the inflate; a spring lets the wash overshoot and breathe
+    options: ["expo-out", "quint-out", "ease-out", "linear"]
+    default: "expo-out"
+    effect: "the settle of the inflate"
   - name: grain
     type: bool
     default: true
@@ -149,9 +141,9 @@ knobs:
       one layer down the page
   - name: grain-strength
     type: number
-    default: 0.02
-    range: [0, 0.08]
-    effect: opacity of that noise; enough to break the bands, not enough to see
+    default: 0.06
+    range: [0, 0.4]
+    effect: "dither inside the light, so a large falloff never bands"
   - name: grain-size
     type: number
     default: 180
@@ -171,10 +163,9 @@ knobs:
       document; fixed is a mood, per-band is the studied structure
   - name: text-guard
     type: enum
-    options: [reserve-column, lower-alpha-under-copy, none]
-    default: reserve-column
-    effect: how body copy is protected from the wash, either by keeping it off the disc or by
-      dimming the disc where type sits
+    options: ["none", "lower-alpha-under-copy"]
+    default: "none"
+    effect: "dim the light under a copy column marked data-copy-side"
   - name: targets
     type: string
     default: [which elements in the page carry the cue]
@@ -185,6 +176,38 @@ knobs:
     effect: let a band set its own colour role and its own size, offset and peak alpha on the host element
       (data-bloom, data-bloom-size, data-bloom-offset-y, data-bloom-alpha) so a hero can carry a loud disc
       while a band with body copy keeps the wash low; false forces every band to the shared knob values
+  - name: core
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: "a hot white centre"
+  - name: disc-spread
+    type: number
+    default: 22
+    range: [0, 50]
+    unit: "vw"
+    effect: "how far several discs sit apart"
+  - name: replay
+    type: bool
+    default: false
+    effect: "inflate again on every visit"
+  - name: breathe
+    type: number
+    default: 0
+    range: [0, 0.3]
+    effect: "how far the light swells on its own"
+  - name: breathe-seconds
+    type: number
+    default: 7
+    range: [2, 20]
+    unit: "s"
+    effect: "the length of one breath"
+  - name: pointer-lean
+    type: number
+    default: 0
+    range: [0, 120]
+    unit: "px"
+    effect: "how far the light leans toward the pointer"
 cost: light
 needs: []
 fallbacks:
@@ -196,4 +219,4 @@ fallbacks:
     treatment for a page that runs no canvas at all
 seen_in: [thibaut, rohith]
 related: [perspective-lift-appear, device-screen-loop, render-hotspot-glow, section-palette-scrub, shared-progress-colour-sync, keycap-link-bank, crosshair-mark-field, topographic-contour-field]
-status: described
+status: demo

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>framed-parallax-layer-stack: Lost Property, demo</title>
+
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+html, body { background: #c8402f; color: #fff3df; height: auto; overflow-x: clip; } main { position: relative; height: 100svh; } main > .framed-stack { z-index: 1; } .after { position: relative; height: 70vh; display: grid; align-content: end; padding: 0 clamp(16px, 2vw, 34px) 5vh; } h1 { position: absolute; left: 0; right: 0; top: 7vh; margin: 0; text-align: center; font: 800 clamp(58px, 16vw, 330px)/.76 var(--font-display); letter-spacing: -.06em; white-space: nowrap; } .after p { margin: 0; font: 800 clamp(58px, 11vw, 220px)/.9 var(--font-display); letter-spacing: -.06em; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><h1>Lost Property</h1></main><section class="after"><p>Ask at the desk.</p></section>
+<script type="module">
+import { knobs, fonts, photos, cutouts, inked, clips, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const A = Object.fromEntries((await inked({ n: 99 })).map(a => [a.id, a.src])), it = (id, x, y, w, o = {}) => ({ src: A[id], x, y, w, ...o });
+const board = (y, h, c) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 ${h}" width="1600" height="${h}"><path d="M0 8 L1600 2 L1600 ${h} L0 ${h}Z" fill="${c}"/><path d="M0 8 L1600 2" stroke="#16121a" stroke-width="7"/><path d="M0 ${h * .42} L1600 ${h * .4}" stroke="#16121a" stroke-width="4"/></svg>`), wood = (x, y, w, c, h = 70) => ({ src: board(y, h, c), x, y, w, still: true });
+const scene = [
+  { depth: 0, items: [it("hanging_lamp", 46, -7, 8, { label: "On" })] },
+  { depth: 0.35, items: [wood(-8, 45, 116, "#7d2a20"), it("horse", 6, 21, 8, { label: "Not a pony" }), it("radio", 17, 30, 15, { label: "Still talking" }), it("carved_wooden_elephant", 38, 26, 7.6, { label: "Remembers" }), it("mantel_clock_01", 50, 32, 15, { label: "Also five past" }), it("camera_01", 70, 33, 11, { label: "Full" }), it("plant_small", 85, 25, 8, { label: "Alive" })] },
+  { depth: 0.7, items: [wood(-12, 79, 124, "#8f3226", 90), it("gnome", 2, 50, 8.4, { label: "No ticket" }), it("boombox", 15, 54, 22, { label: "Loud" }), it("cat", 40, 47, 11, { label: "Not lost" }), it("television", 55, 51, 18, { label: "Snow" }), it("megaphone", 77, 60, 15, { label: "Please" })] },
+  { depth: 1, items: [it("boots", -2, 86, 18, { label: "Wet" }), it("rubber_duck_toy", 20, 78, 11, { label: "Drier" }), it("football", 36, 88, 17, { label: "Half a match" }), it("alarm_clock_01", 58, 75, 12, { label: "Wrong" }), it("box", 76, 78, 22, { label: "Do not open" })] },
+];
+const K = knobs("Framed parallax layer stack", {
+  "scroll-range": { value: 260, min: 0, max: 700, step: 10, unit: "px" }, "scroll-axis": { value: "up", options: ["up", "down", "left", "right"] }, "look-x": { value: 70, min: 0, max: 240, step: 2, unit: "px" }, "look-y": { value: 30, min: 0, max: 160, step: 2, unit: "px" }, "look-ease": { value: 5, min: 1, max: 20, step: 0.5 }, "depth-power": { value: 1.1, min: 0.3, max: 4, step: 0.1 }, "back-share": { value: 0.12, min: 0, max: 1, step: 0.02 }, "oversize": { value: 1.1, min: 1, max: 1.6, step: 0.01 }, "idle-drift": { value: 0.3, min: 0, max: 1, step: 0.05 }, "depth-blur": { value: 0, min: 0, max: 14, step: 0.5, unit: "px" }, "depth-shade": { value: 0.22, min: 0, max: 0.8, step: 0.02 }, "shadow": { value: 0.4, min: 0, max: 1, step: 0.05 }, "hover": { value: "hop", options: ["hop", "pop", "swing", "none"] }, "hover-amount": { value: 1, min: 0.2, max: 3, step: 0.1 }, "enter": { value: "drop", options: ["drop", "slide", "fade", "none"] }, "enter-time": { value: 0.9, min: 0.1, max: 3, step: 0.05, unit: "s" }, "enter-stagger": { value: 0.04, min: 0, max: 0.3, step: 0.005, unit: "s" }, "tags": { value: true }, "tag-colour": { value: "#16121a", type: "color" }, "tag-ink": { value: "#ffffff", type: "color" }
+}, v => { const e = v.enter !== last; last = v.enter; api.update(v); if (e) api.replay(); });
+let last = K.values.enter; const api = await mount(document.querySelector("main"), { ...K.values, scene, ratio: 1.6 });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

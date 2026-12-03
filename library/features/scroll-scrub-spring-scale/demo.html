@@ -2,64 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>scroll scrub spring scale - demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>scroll-scrub-spring-scale: Not to Scale, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <style>
-  :root { --bg:#202020; --ink:#eeede4; --accent:#f54304; }
-  html, body { margin:0; background: var(--bg); color: var(--ink);
-    font-family: var(--font-body, "General Sans", system-ui, sans-serif); font-size: 15px; }
-  .lead { padding: 30vh 8vw 10vh; max-width: 40em; color: #bdbdbd; }
-  .band { position: relative; height: 100svh; }
-  .images-wrapper { position:absolute; left:26vw; right:26vw; top:12vh; height:70vh; transform-origin:50% 55%;
-    outline: 1px solid rgba(238,237,228,.18); }
-  .images-wrapper img { width:100%; height:100%; object-fit:cover; filter: grayscale(1) contrast(1.1); display:block; }
-  .outro { padding: 24vh 8vw 40vh; max-width: 40em; color: #bdbdbd; }
+html, body { background: #ff6b4a; color: #2a0b12; overflow-x: clip; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+header { height: 100svh; min-height: 480px; position: relative; overflow: clip; } h1 { position: absolute; left: clamp(14px, 2vw, 34px); bottom: 3vh; margin: 0; font: 800 clamp(92px, 21.5vw, 400px)/.78 var(--font-display); letter-spacing: -.055em; } header p { position: absolute; left: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; max-width: 22em; }
+section { position: relative; min-height: 116svh; display: grid; place-items: center; overflow: clip; background: var(--g); color: var(--i); }
+section img { width: min(var(--w, 40vw), 82vw); max-height: 62svh; object-fit: contain; will-change: scale; filter: drop-shadow(0 34px 24px rgba(20, 0, 10, .3)); z-index: 1; }
+section b { position: absolute; left: clamp(16px, 2.4vw, 40px); top: 8vh; font: 800 clamp(44px, 7.4vw, 140px)/.86 var(--font-display); letter-spacing: -.05em; max-width: 6em; } section span { position: absolute; right: clamp(16px, 2.4vw, 40px); bottom: 8vh; max-width: 17em; text-align: right; }
+@media (max-width: 700px) { section { min-height: 90svh; } section span { left: 16px; right: 16px; text-align: left; } }
 </style>
 </head>
 <body>
-  <p class="lead">Scroll: as the band crosses the window the wrapper ramps 1 -> 1.4 and each image 0.8 -> 1.3,
-    eased by a sampled damped spring, so a wheel reversal picks up from the current value instead of jumping.</p>
-  <section class="band" id="band">
-    <figure class="images-wrapper" id="wrap">
-      <img class="ph" alt="a photograph, grey" />
-      <img class="ph2" alt="a second photograph" style="position:absolute; left:8%; top:52%; width:44%; height:38%; object-fit:cover" />
-    </figure>
-  </section>
-  <p class="outro">The product of wrapper and image scale is capped (composite-cap), so a band never grows past
-    its box. Numbers live in the panel: read them after a scroll step.</p>
+<header><p>A museum of small things, shown at the size they feel.</p><h1>Not to<br>scale</h1></header>
+<section style="--g:#2a0b12;--i:#ffc9b8;--w:30vw"><img data-c="lemon" alt="A lemon"><b>Lemon, the last one</b><span>Actual size: eight centimetres. Felt size: the whole afternoon.</span></section>
+<section style="--g:#ffc93c;--i:#2a0b12;--w:54vw"><img data-c="round_spectacles" alt="Round spectacles"><b>Her reading glasses</b><span>Found on the top of her own head, twice in one week.</span></section>
+<section style="--g:#1f6b5a;--i:#d9ffe9;--w:36vw"><img data-c="alarm_clock_01" alt="An alarm clock"><b>Ten to seven</b><span>Grows every minute you lie there.</span></section>
+<section style="--g:#f2e8da;--i:#2a0b12;--w:44vw"><img data-c="camera_01" alt="A camera"><b>One frame left</b><span>Everyone has an opinion about what it should be.</span></section>
+<section style="--g:#3557ff;--i:#eaf0ff;--w:34vw"><img data-c="rubber_duck_toy" alt="A rubber duck"><b>Duck</b><span>No further explanation was offered.</span></section>
 <script type="module">
-import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
-import * as scrub from "./feature.js";
-
-fonts("studio");
-const [a, b] = await photos({ n: 2, category: "landscape", tone: "dark", w: 900, h: 1100, seed: 9 });
-document.querySelector(".ph").src = a.src;
-document.querySelector(".ph2").src = b.src;
-
-const k = knobs("Scroll-scrubbed spring scale", {
-  "from-scale":       { value: 0.8, min: 0.3, max: 1.2, step: 0.01 },
-  "to-scale":         { value: 1.3, min: 0.8, max: 2, step: 0.01 },
-  "wrapper-from":     { value: 1, min: 0.5, max: 1.6, step: 0.01 },
-  "wrapper-to":       { value: 1.4, min: 0.8, max: 2, step: 0.01 },
-  "composite-cap":    { value: 1.5, min: 1, max: 3, step: 0.01 },
-  travel:             { value: "full-traverse", options: ["full-traverse","entering-only","while-pinned"] },
-  "per-item-progress":{ value: true },
-  "item-offset":      { value: 0, min: 0, max: 40, step: 1, unit: "percent" },
-  "spring-stiffness": { value: 215, min: 40, max: 400, step: 1 },
-  "spring-damping":   { value: 100, min: 20, max: 300, step: 1 },
-  overshoot:          { value: 0.06, min: 0, max: 0.35, step: 0.01 },
-  "curve-samples":    { value: 40, min: 12, max: 120, step: 1 },
-  "reseed-on-reversal": { value: true },
-  "scroll-source":    { value: "published-eased-position", options: ["published-eased-position","native-scrollY"] },
-  "write-as":         { value: "inline-transform", options: ["inline-transform","css-variable"] },
-  "value-axis":       { value: "scale", options: ["scale","translateY","clip-inset","filter-strength"] },
-  "offscreen-hold":   { value: true },
-  "motion-blur":      { value: 0, min: 0, max: 6, step: 0.5, unit: "px" },
-}, (v) => handle.update({ ...v, "wrapper-scale": { from: v["wrapper-from"], to: v["wrapper-to"] } }));
-
-const handle = await scrub.mount(document.getElementById("band"),
-  { ...k.values, targets: ".images-wrapper img", "wrapper-scale": { from: 1, to: 1.4 } });
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const im = [...document.querySelectorAll("[data-c]")], cuts = await cutouts({ ids: im.map(i => i.dataset.c) }); im.forEach((e, i) => { e.src = cuts[i].src; }); await Promise.all(im.map(e => e.decode().catch(() => {})));
+const K = knobs("Scroll scrub spring scale", {
+  "travel": { value: "peak", options: ["peak", "full-traverse", "entering"] }, "from-scale": { value: 0.25, min: 0.05, max: 1.5, step: 0.05 }, "to-scale": { value: 1.35, min: 0.4, max: 2.5, step: 0.05 }, "peak-width": { value: 0.45, min: 0, max: 0.9, step: 0.05 }, "composite-cap": { value: 2, min: 0.5, max: 3, step: 0.1 }, "wrapper": { value: "none", options: ["none", "parent"] }, "item-offset": { value: 0, min: 0, max: 20, step: 1, unit: "%" },
+  "spring-stiffness": { value: 120, min: 10, max: 500, step: 5 }, "spring-damping": { value: 8, min: 1, max: 60, step: 1 }, "spring-mass": { value: 1, min: 0.2, max: 5, step: 0.1 }, "rotate": { value: 26, min: -120, max: 120, step: 1, unit: "deg" }, "lift": { value: 0, min: -300, max: 300, step: 5, unit: "px" }, "velocity-lean": { value: 10, min: 0, max: 60, step: 1, unit: "deg" }, "motion-blur": { value: 0, min: 0, max: 30, step: 1, unit: "px" }, "origin": { value: "50% 50%", options: ["50% 50%", "50% 100%", "0% 50%"] },
+}, v => s.update(v));
+const s = await mount(document.body, { ...K.values, targets: "section img" });
+window.demo = s;
 ready();
 </script>
 </body>

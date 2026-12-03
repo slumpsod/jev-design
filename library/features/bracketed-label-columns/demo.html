@@ -2,61 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bracketed label columns - demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bracketed-label-columns: The Lower Quay Directory, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --bg:#202020; --ink:#eeede4; --accent:#f54304; --accent-alt:#6ed4fb; --muted:#535353; }
-  html, body { margin:0; background: var(--bg); color: var(--ink);
-    font-family: var(--font-body, "General Sans", system-ui, sans-serif); font-size:15px; }
-  .lead { padding: 16vh 8vw 30vh; max-width: 40em; color: #bdbdbd; }
-  .above { height: 40vh; background: linear-gradient(120deg, #2b2b2b, #1b1b1b); }
+html, body { background: #f6f1e4; color: #122a6b; }
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; overflow-x: clip; }
+header { padding: 26px clamp(16px, 2.4vw, 40px) 0; } h1 { margin: 5vh 0 4vh; font: 400 clamp(68px, 13.6vw, 250px)/.82 var(--font-display); letter-spacing: -.035em; } header p { margin: 0; max-width: 25em; }
 </style>
 </head>
 <body>
-  <p class="lead">The index at the end of the page: bracketed micro-labels heading short link lists, a mid-tone
-    band separating the panel from the work above, and a legal row along the bottom edge. Hover a link.</p>
-  <div class="above"></div>
-  <footer id="foot"></footer>
+<header><p>Everyone on the harbour road who agreed to be listed, and one who did not.</p><h1>Lower Quay</h1></header>
+<main></main>
 <script type="module">
 import { knobs, fonts, ready } from "../../demo-kit/kit.js";
-import * as footer from "./feature.js";
-
-fonts("studio");
-const k = knobs("Bracketed label columns", {
-  columns:                { value: 4, min: 2, max: 6, step: 1 },
-  "links-per-column":     { value: 3, min: 1, max: 5, step: 1 },
-  "bracket-style":        { value: "square", options: ["square","none","angle","quoted"] },
-  "label-size":           { value: 13, min: 10, max: 18, step: 1, unit: "px" },
-  "link-size":            { value: 14, min: 11, max: 20, step: 1, unit: "px" },
-  "label-tone":           { value: "muted", options: ["muted","ink","accent"] },
-  "link-case":            { value: "uppercase", options: ["uppercase","lowercase","literal"] },
-  "label-tracking":       { value: -0.02, min: -0.08, max: 0.06, step: 0.005, unit: "em" },
-  "line-gap":             { value: 1.8, min: 1.2, max: 2.6, step: 0.05 },
-  gutter:                 { value: 28, min: 12, max: 64, step: 1, unit: "px" },
-  "edge-inset":           { value: 24, min: 12, max: 64, step: 1, unit: "px" },
-  "panel-top":            { value: "tonal-band", options: ["none","hairline","tonal-band"] },
-  "divider-height":       { value: 12, min: 1, max: 40, step: 1, unit: "px" },
-  "hover-treatment":      { value: "underline-grow", options: ["underline-grow","tone-step","strike-through","none"] },
-  "hover-rule-thickness": { value: 1, min: 1, max: 4, step: 1, unit: "px" },
-  "hit-area":             { value: 34, min: 24, max: 56, step: 1, unit: "px" },
-  "status-dot":           { value: false },
-  "dot-size":             { value: 8, min: 4, max: 18, step: 1, unit: "px" },
-  "status-dot-column":    { value: 1, min: 0, max: 5, step: 1 },
-  "phone-layout":         { value: "two-by-two", options: ["stack","two-by-two","horizontal-scroll"] },
-  "panel-colour":         { value: "page-bg", options: ["page-bg","ink","accent-tint"] },
-  "legal-row":            { value: true },
-}, (v) => handle.update(v));
-
-const handle = await footer.mount(document.getElementById("foot"), {
-  ...k.values,
-  labels: ["kiln", "social", "reach", "place"],
-  "link-labels": [["Projects","Editions","Journal"],["Mastodon","Are.na","Newsletter"],
-                  ["Book a call","Email","Visit"],["Lisbon, Portugal","Open Fridays","Studio kit"]],
-  "copyright-text": "\u00a9 2026 Kiln Studio. All rights reserved.",
-  "legal-links": ["Terms of service", "Privacy"],
-});
+import { mount } from "./feature.js";
+fonts("editorial");
+const columns = [
+  { label: "eat", dot: true, links: [{ text: "Marta’s", note: "soup only" }, { text: "The Dry Dock", note: "closed when raining" }, "Plaice", { text: "Second Breakfast", note: "from four" }] },
+  { label: "mend", links: [{ text: "Nets and Sails", note: "ask for Ines" }, "Cobbler, downstairs", "Clocks", { text: "Anything else", note: "Ines again" }] },
+  { label: "stay", links: ["The Customs House", { text: "Over the bakery", note: "warm floor" }, "Lighthouse, weekdays"] },
+  { label: "ask", links: [{ text: "Harbour master", note: "until noon" }, "Library", { text: "Mr. Abel", note: "unlisted" }] },
+];
+const K = knobs("Bracketed label columns", {
+  "bracket-style": { value: "square", options: ["square", "round", "curly", "angle", "none"] }, "hover": { value: "bracket", options: ["bracket", "underline", "strike", "indent", "none"] }, "dim-others": { value: 0.28, min: 0, max: 1, step: 0.02 }, "label-open": { value: 12, min: 0, max: 40, step: 1, unit: "px" }, "label-size": { value: 18, min: 12, max: 40, step: 1, unit: "px" }, "link-size": { value: 34, min: 14, max: 72, step: 1, unit: "px" }, "label-fade": { value: 0.7, min: 0.3, max: 1, step: 0.02 }, "link-weight": { value: 400, min: 300, max: 800, step: 100 }, "case": { value: "as-set", options: ["as-set", "uppercase", "lowercase"] }, "line-gap": { value: 1.25, min: 1, max: 2.2, step: 0.05 }, "gutter": { value: 34, min: 8, max: 90, step: 2, unit: "px" }, "edge-inset": { value: 34, min: 0, max: 120, step: 2, unit: "px" }, "pad": { value: 48, min: 12, max: 140, step: 2, unit: "px" }, "rule-thickness": { value: 2, min: 1, max: 10, step: 1, unit: "px" }, "panel-top": { value: "hairline", options: ["hairline", "band", "none"] }, "band-height": { value: 14, min: 2, max: 60, step: 1, unit: "px" }, "band-colour": { value: "#ff5f4a", type: "color" }, "column-rules": { value: false }, "dot-colour": { value: "#e8412b", type: "color" }, "reveal": { value: "rise", options: ["rise", "type", "none"] }, "reveal-seconds": { value: 0.9, min: 0.2, max: 3, step: 0.05, unit: "s" }, "phone": { value: "fold", options: ["fold", "two-by-two", "stack"] },
+}, v => api.update(v));
+const api = await mount(document.querySelector("main"), { ...K.values, columns, "link-face": "var(--font-display)", legal: "Reprinted each spring by the harbour office.", "legal-links": ["Corrections", "Being unlisted"] });
+document.addEventListener("click", e => { if (e.target.closest(".brl-link")) e.preventDefault(); });
+window.demo = api;
 ready();
 </script>
 </body>

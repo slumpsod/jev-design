@@ -9,12 +9,12 @@
   --line: #7c7c7c;
   --muted: color-mix(in oklab, var(--ink) 66%, var(--bg));
   --display: "Inter Tight", "Inter", system-ui, sans-serif;
-  --body: "Inter", "Noto Sans KR", system-ui, sans-serif;
+  --font-display: var(--body); --body: "Inter", "Noto Sans KR", system-ui, sans-serif;
   --t-h1: clamp(4rem, 14vw, 12rem);
   --t-h2: clamp(1.6rem, 4vw, 3rem);
   --t-lead: clamp(1rem, 1.4vw, 1.25rem);
   --t-body: 15px;
-  --t-label: 11px;
+  --t-label: 14px;
   --gutter: clamp(16px, 5vw, 44px);
   --track: 880px;
   color: var(--ink);
@@ -54,7 +54,7 @@ body { background: var(--bg); color: var(--ink); }
 .chapter.stage { display: grid; place-items: end start; padding: clamp(20px, 4vw, 64px); }
 .lede { margin: 0; max-width: 34ch; text-align: center; color: var(--muted);
   font: 400 var(--t-body)/1.6 var(--body); }
-.editorial { width: min(var(--track), 92vw); display: grid; justify-items: center;
+[data-chapter-stage] > .editorial { width: min(var(--track), 92vw); margin: 0 auto; display: grid; justify-items: center;
   gap: clamp(10px, 2vh, 28px); }
 .editorial .chapter-heading { color: var(--muted); }
 .connector { display: block; }
@@ -120,3 +120,29 @@ html.js-off .connector { display: none; }
 html.js-off .ticker-band { display: none; }
 html.js-off .plate { display: none; }   /* the people plate is filled by the photo kit; without JS it is a bare slab */
 html.js-off .link-list { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 0; margin: clamp(14px,3vh,32px) 0 0; list-style: none; }
+
+/* ---- each chapter carries its own ground: black screens, one paper column. The colour sync still turns the
+   root ground (and the hero cloud) at the first handoff; a chapter's local roles keep its own panel exact. ---- */
+.chapter { --bg: #000000; --ink: #ffffff; --line: #7c7c7c; }
+.chapter.editorial { --bg: #f3f3f2; --ink: #1a1a1a; --line: #9a9a9a;
+  background-image: radial-gradient(rgba(0,0,0,.05) 1px, transparent 1.2px); background-size: 3px 3px; }
+.chapter.editorial { padding: 0; } .chapter.editorial > [data-chapter-stage] { display: block; padding: 0; }
+[data-chapter-stage] > .editorial { width: 100%; display: block; }
+.paper { min-height: 330vh; } .paper-pin { position: sticky; top: 0; min-height: calc(100vh - 72px); display: flex; flex-direction: column; align-items: center; }
+.paper-plate { width: min(800px, 88vw); aspect-ratio: 800/466; margin-top: 26px; border-radius: 4px; background: #2b2b2b center/cover; filter: grayscale(1); box-shadow: inset 0 0 0 999px rgba(25,25,25,.62); display: grid; place-items: center; }
+.paper-plate p { margin: 0; color: #fff; font: 400 clamp(20px, 2.1vw, 30px)/1.3 var(--body); }
+.editorial .photo-column-lateral-parallax-track { --item-width: 46% !important; margin: 0 calc(50% - 50vw); width: 100vw !important; box-sizing: border-box; background: #000; max-width: none; padding: 0 0 20vh; }
+.chapter { --muted: color-mix(in oklab, var(--ink) 62%, var(--bg)); }
+.chapter.editorial .chapter-heading { font: 400 clamp(26px, 2.6vw, 38px)/1.2 var(--body); letter-spacing: -0.01em; text-transform: none; color: var(--ink); margin-top: 18px; } .chapter.editorial .connector { height: 18vh; width: 120px; }
+.chapter[data-chapter-name="open"] .eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* the closing still sits in the page's monochrome, dimmed so the closing words and links read over it */
+.foot .footer-loop-video-poster, .foot .footer-loop-video-clip { filter: grayscale(1) brightness(.42) contrast(1.08); }
+.chapter[data-chapter-name="people"] .chapter-heading.crop { margin-bottom: clamp(8px, 2vh, 24px); }
+.chapter[data-chapter-name="open"] { background: #000; }   /* under the hero: never the root ground the sync turns light */
+
+/* the bar: plain links and one language, as wide as the studied bar */
+.pinned-corner-chrome-bar .pinned-corner-chrome-bar-link { font: 500 18px/1 var(--body); }
+@media (min-width: 900px) { .pinned-corner-chrome-bar.pinned-corner-chrome-bar { padding-inline: 80px; } .pinned-corner-chrome-bar-nav { gap: 36px; } }
+.pinned-corner-chrome-bar .pinned-corner-chrome-bar-mark { font-size: 28px; }
+.pinned-corner-chrome-bar .pinned-corner-chrome-bar-locale-code { font: 700 18px/1 var(--body); letter-spacing: 0; }
+.chapter.editorial > [data-chapter-stage][data-chapter-stage], .chapter.editorial > [data-chapter-stage] > .editorial.editorial { width: 100%; max-width: none; margin: 0; } .editorial .photo-column-lateral-parallax-track.photo-column-lateral-parallax-track { margin: 0; width: 100% !important; }

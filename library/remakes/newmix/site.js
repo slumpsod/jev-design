@@ -11,30 +11,29 @@ import { photos, ready, reducedMotion, CDN } from "../../demo-kit/kit.js";
 const CONFIG = {
   // ---- copy and type (ours)
   mark: "grindworks",
-  heroLines: ["brew"],                      // the one word the hero cloud holds (our own word)
+  heroLines: ["brew", "with", "grit"],      // three stepped words the hero cloud holds (our own)
+  heroIndent: [-0.3, -0.12, 0.4],            // em each row steps aside
   morphWord: "objects",                          // what it becomes at the handoff
   tracking: -0.03,
   // ---- the pinned bar
   chrome: { "chrome-shape": "full-width-bar", "bar-height": 72, "bar-wordmark": "grindworks",
     "bar-links": ["Catalogue", "Projects", "Stores", "Contact", "Studio"],
-    "locale-codes": ["KOR", "ENG", "JPN", "CHN", "TWN"], "locale-active": 1,
-    "bar-invert": "fixed-dark", "bar-link-tone": "muted", inset: 24, "clear-band": 96 },
+    "locale-codes": ["ENG"], "locale-active": 0,
+    "bar-invert": "fixed-dark", "bar-link-tone": "muted", inset: 80, "clear-band": 96 },
   // ---- the hero cloud
-  cloud: { "point-count": 11000, "point-count-phone": 2200, "point-size": 2.3, "force-radius": 150,
-    "pointer-force": 1.15, "grid-cell-size": 84, "pressure-decay": 0.9, "friction": 0.86,
-    "return-rate": 2.1, modes: "combined", "mode-weights": "drift 0.3, breath 0.22, wind 0.14",
-    "soft-edge": "round-falloff", "depth-write": false, "size-attenuation": false,
+  cloud: { "point-count": 60000, "point-count-phone": 20000, "point-size": 1.5, "size-spread": 0.3, "force-radius": 62,
+    "pointer-force": 0.75, "grid-cell-size": 24, "pressure-decay": 0.975, "friction": 0.7,
+    "return-rate": 1.2, modes: "combined", "mode-weights": "drift 0.25, breath 0.2",
+    "soft-edge": "round-falloff", 
     "per-point-alpha": true, "colour-mix-pair": ["#ffffff", "#1a1a1a"], "point-colour": "#ffffff",
-    "drag-affordance": "label-plus-icon", "affordance-text": "pull to blend", "affordance-tone": "#8f8f8f",
+    "drag-affordance": "none", "affordance-text": "pull to blend", "affordance-tone": "#8f8f8f",
     "entrance": "fade-in", "background-colour": "#000000", "frame-rate-cap": 60,
-    "park-when-hidden": true, "scatter-jitter": 2, "trail-alpha": 0.05 },
+    "park-when-hidden": true, "scatter-jitter": 0.1, "trail-alpha": 0 },
   // ---- the morph at the handoff
-  morph: { "word-text": "objects", "word-lines": 1, "word-width": 58, "sample-step": 4,
-    "fill-density": 0.3, "sample-mode": "outline-plus-fill", "per-particle-lag": 0.08,
-    "letter-jitter-px": 7, "travel-arc": "sine", "travel-stagger-order": "left-to-right",
-    "point-count-share": 0.86, "reverse-on-scroll-up": true, "settled-then-physics": true,
-    "at-chapter": 1, "alt-text": "the word brew drawn in a cloud of points, becoming the word objects as you scroll",
-    "phone-sampling": "coarser" },
+  morph: { "word-text": "objects", "word-width": 58, "sample-step": 3, "fill-density": 0.6, "sample-mode": "outline-plus-fill",
+    "progress-source": "chapter-tween", "per-particle-lag": 0.3, "travel-arc": "bow", "travel-spread": 60,
+    "travel-stagger-order": "left-to-right", "point-count-share": 0.86, "at-chapter": 1,
+    "alt-text": "the words brew with grit drawn in a cloud of points, becoming the word objects as you scroll" },
   // ---- chapters
   chapters: { "chapter-count": 5, "scroller-inset-top": 72, "handoff-duration": 0.9,
     "handoff-easing": "power3.out", "panel-enter": "slide-up", "hero-wipe": "wipe-from-left",
@@ -48,17 +47,17 @@ const CONFIG = {
     "interpolation-space": "perceptual", "mid-cross-guard": "hold-contrast", "at-chapter": 1,
     "snap-ends": 0.03, "apply-per-frame": true, "dom-targets": null, "also-drive": "colour-plus-geometry" },
   // ---- the printed column
-  gallery: { "item-count": 20, "column-width": 1080, "item-width": 76, "frame-aspect": "4/3",
-    "resting-offset-min": -15, "resting-offset-max": 18, "offset-pattern": "authored-per-item",
-    "max-drift": 20, "drift-direction": "alternate", "overlap-previous-section": 12, "gap": 72,
-    "reveal": "clip-wipe-staggered", "drift-jitter-absorb": 0.35, "phone-count": 10,
-    "group-breaks": "empty-beat", "scrub-range": [0, 1], "scrub-easing": "none",
+  gallery: { "item-count": 20, "column-width": 1080, "item-width": 60, "frame-aspect": "4/3",
+    "resting-offset-min": -7, "resting-offset-max": 9, "offset-pattern": "authored-per-item",
+    "max-drift": 8, "drift-direction": "alternate", "overlap-previous-section": 0, "gap": 0,
+    "reveal": "fade-up", "drift-jitter-absorb": 0.35, "phone-count": 10,
+    "group-breaks": "none", "scrub-range": [0, 1], "scrub-easing": "none",
     "will-change-all": true },
   // ---- the connector
   connector: { "line-colour": "#8b8b8b", "line-weight": 1, "line-dash": "dashed", "dash-pattern": "6 6",
-    "draw-source": "scroll-scrub", "draw-start": 0.12, "draw-end": 0.8,
+    "draw-source": "scroll-scrub", "draw-start": 0, "draw-end": 0.3,
     "head-shape": "chevron", "head-size": 9, "head-steps-behind": 10, "head-enters-at": 0.05,
-    "labels": ["roast", "rituals", "shops", "journeys", "plates"], "label-stagger": 0.09,
+    "labels": [], "label-stagger": 0.09,
     "label-rise": 12, "restart-on-reenter": true },
   // ---- the running rows
   ticker: { text: "catalogue", separator: " / ", "speed-factor": 0.3, "idle-speed": 34,
@@ -73,8 +72,11 @@ const CONFIG = {
     "bleed-colour": "#000000", height: 100, fit: "cover", captions: "decorative-hidden",
     "pause-offscreen": true },
   // ---- photographs: dark, monochrome, hands and objects - the studied column's tone
-  photos: { n: 22, tags: ["black and white", "hands", "coffee cup", "table", "texture", "camera",
-    "ceramic", "counter"], tone: "dark", orientation: "landscape", w: 1100, h: 620, seed: 7 },
+  // hand-picked from the kit catalogue so every frame is on subject (pour-over, cups, beans, the bar, hands);
+  // the column prints them in monochrome, so their colour casts do not matter
+  // the first 19 are the column, then the people plate (people round a bar table), then the closing still (beans)
+  photos: { ids: [1060, 431, 425, 42, 882, 113, 755, 513, 63, 192, 691, 856, 30, 365, 490, 225, 4, 504, 366, 7, 766],
+    w: 1100, h: 620 },
   captions: ["hands on the bar", "the second cup", "a counter detail", "grinder, mid-shift",
     "paper and card", "the tray rail", "two hands, one pour", "shelf of samples",
     "the window over the bar", "grounds in the hopper"],
@@ -106,12 +108,12 @@ const main = async () => {
   const bar = await chrome.mount(document.body, CONFIG.chrome);
 
   // the arrival arrangement is the page's own words: sample them, hand them to the cloud
-  const cloud = await drag.mount(hero, CONFIG.cloud);
+  const cloud = await drag.mount(hero, innerWidth < 700 ? { ...CONFIG.cloud, "point-size": 1.1, "scatter-jitter": 0.1 } : CONFIG.cloud);
   const arrival = await drag.sampleText({
-    text: CONFIG.heroLines, lines: 1, tracking: CONFIG.tracking, step: 3, fill: 0.34,
-    size: Math.round(Math.min(window.innerHeight * 0.5, window.innerWidth * 0.7)),
+    text: CONFIG.heroLines, lines: 3, indent: CONFIG.heroIndent, leading: 0.9, tracking: CONFIG.tracking, step: 1, fill: 1,
+    size: Math.round(Math.min(window.innerHeight * 0.9, window.innerWidth * 1.2)),
   });
-  const scaleTo = Math.min(window.innerWidth * 0.58, 900);
+  const scaleTo = Math.min(window.innerWidth * 0.8, window.innerHeight * 0.6, 900);
   {
     let min = Infinity, max = -Infinity;
     for (let i = 0; i < arrival.positions.length; i += 2) { min = Math.min(min, arrival.positions[i]); max = Math.max(max, arrival.positions[i]); }
@@ -131,7 +133,7 @@ const main = async () => {
   const cloudMorph = await morph.mount(hero, CONFIG.morph);
 
   // 4. the photographs and the connector that points at them
-  const shots = await photos(CONFIG.photos);
+  const shots = await photos({ ...CONFIG.photos, n: CONFIG.photos.ids.length });
   document.querySelectorAll(".gallery-item").forEach((fig, i) => {
     const shot = shots[i % shots.length];
     const img = document.createElement("img");
@@ -149,10 +151,13 @@ const main = async () => {
   const plate = await wipe.mount(document.body, CONFIG.wipe);
   const struck = await strike.mount(document.body, CONFIG.links);
 
+  const paperPlate = document.querySelector(".paper-plate");
+  if (paperPlate) paperPlate.style.backgroundImage = `url("${shots[shots.length - 1]?.src}")`;
+
   const people = document.querySelector(".plate");
   if (people) {
     const img = document.createElement("img");
-    img.src = shots[shots.length - 2]?.src;
+    img.src = shots[shots.length - 2]?.src;           // people around a bar table
     img.alt = "the pour, from the side";
     people.appendChild(img);
   }

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>grain-seam-melt: Last Reel, demo</title>
+
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+html, body { background: #0b0d16; color: #f2e6cf; height: auto; overflow-x: clip; } main { position: relative; padding-bottom: 30vh; } main > * { position: relative; z-index: 1; } h1 { margin: 0; padding: 5vh 0 0; text-align: center; font: 400 clamp(110px, 24vw, 480px)/.8 var(--font-display); letter-spacing: -.04em; } .a { display: block; width: 100%; height: 82vh; object-fit: cover; margin-top: -9vw; z-index: 0; } .b { display: block; width: 100%; height: 100vh; object-fit: cover; margin: -14vh 0 0; } .c { display: block; width: 100%; height: 100vh; object-fit: cover; margin: -20vh 0 0; } p { margin: 12vh 6vw 0 auto; width: min(13em, 88vw); font: 400 clamp(34px, 4.6vw, 80px)/1.04 var(--font-display); letter-spacing: -.02em; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><h1>Last Reel</h1><img class="a" data-melt="top bottom" alt=""><img class="b" data-melt="top bottom" alt=""><img class="c" data-melt="top bottom" alt=""><p>The projector stopped in the middle of a wedding.</p></main>
+<script type="module">
+import { knobs, fonts, photos, cutouts, inked, clips, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const ph = await photos({ n: 3, category: "nature", tags: ["night", "mountain", "fog", "forest", "sky"], tone: "dark", w: 1800, h: 1200, seed: 8 }); document.querySelectorAll("main img").forEach((im, i) => { im.src = ph[i].src; im.alt = ph[i].subject || "A dark landscape"; });
+const K = knobs("Grain and seam melt", {
+  "melt": { value: 320, min: 0, max: 700, step: 5, unit: "px" }, "melt-phone": { value: 160, min: 0, max: 400, step: 5, unit: "px" }, "melt-style": { value: "smooth", options: ["smooth", "torn", "dither"] }, "melt-curve": { value: 1.5, min: 0.3, max: 5, step: 0.1 }, "torn-size": { value: 60, min: 8, max: 240, step: 2, unit: "px" }, "torn-depth": { value: 0.6, min: 0, max: 1, step: 0.02 }, "scroll-in": { value: false }, "grain": { value: 0.22, min: 0, max: 1, step: 0.01 }, "grain-size": { value: 1, min: 0.4, max: 5, step: 0.1 }, "grain-colour": { value: "mono", options: ["mono", "colour"] }, "grain-blend": { value: "overlay", options: ["overlay", "soft-light", "screen", "multiply", "normal"] }, "grain-moves": { value: 9, min: 0, max: 30, step: 1 }, "grain-over-type": { value: true }, "pool-strength": { value: 1, min: 0, max: 4, step: 0.05 }, "seed": { value: 3, min: 1, max: 40, step: 1 }
+}, v => api.update(v));
+const api = await mount(document.querySelector("main"), { ...K.values, pools: [{ x: 14, y: 70, r: 34, colour: "#ff5a3c", alpha: 0.28 }, { x: 84, y: 110, r: 36, colour: "#3a6bff", alpha: 0.26 }, { x: 70, y: 150, r: 30, colour: "#ffc04a", alpha: 0.2 }] });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

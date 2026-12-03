@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<script type="module">
+// Frame-exact loops for tools/render_clips.py. window.setup(spec) then window.shot(t 0..1) -> data URL of one frame.
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+const TAU = Math.PI * 2;
+let draw = null, out = document.createElement("canvas"), o = out.getContext("2d");
+
+async function turntable(s) {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: true });
+  r.setSize(s.w, s.h, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = s.exposure ?? 1; r.setClearColor(0, 0);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(s.fov ?? 24, s.w / s.h, .01, 100);
+  const hdr = await new HDRLoader().loadAsync(s.hdri); hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = hdr; scene.environmentIntensity = s.env ?? 1;
+  const g = (await new GLTFLoader().loadAsync(s.model)).scene, b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+  g.position.sub(c); const spin = new THREE.Group(); spin.add(g); spin.scale.setScalar(1 / Math.max(z.x, z.y, z.z)); scene.add(spin);
+  const key = new THREE.DirectionalLight(s.keyColour ?? "#fff", s.key ?? 2), rim = new THREE.DirectionalLight(s.rimColour ?? "#fff", s.rim ?? 0); scene.add(key, rim);
+  const d = s.dist ?? 3.2; cam.position.set(0, s.camY ?? .12, d); cam.lookAt(0, s.lookY ?? 0, 0);
+  if (s.shiftX) cam.setViewOffset(s.w, s.h, -s.shiftX * s.w, (s.shiftY ?? 0) * s.h, s.w, s.h);
+  const gl = r.domElement;
+  draw = (t) => {
+    spin.rotation.y = (s.yaw ?? 0) + (s.swing ? Math.sin(t * TAU) * s.swing : t * TAU * (s.turns ?? 1)); spin.rotation.z = (s.roll ?? 0) * Math.sin(t * TAU); spin.position.y = (s.bob ?? 0) * Math.sin(t * TAU);
+    key.position.set(Math.sin(t * TAU + .6) * 3, 2.5, 2 + Math.cos(t * TAU)); rim.position.set(Math.sin(t * TAU + 2.4) * 4, 1, -2.5);
+    r.render(scene, cam);
+    if (s.mode === "ground") {
+      const gr = o.createRadialGradient(s.w * (.5 + (s.shiftX ?? 0)), s.h * .45, 0, s.w * (.5 + (s.shiftX ?? 0)), s.h * .45, Math.max(s.w, s.h) * .7);
+      gr.addColorStop(0, s.ground2); gr.addColorStop(1, s.ground); o.fillStyle = gr; o.fillRect(0, 0, s.w, s.h); o.drawImage(gl, 0, 0);
+    if (s.patch) { o.fillStyle = "#101214"; o.beginPath(); s.patch.forEach(([x, y], i) => i ? o.lineTo(x, y) : o.moveTo(x, y)); o.fill(); }   // a maker's plate painted out
+    } else if (s.mode === "flat") { o.fillStyle = s.ground; o.fillRect(0, 0, s.w, s.h); o.drawImage(gl, 0, 0); }
+    else if (s.mode === "stacked") {            // colour half: the object over its own blurred self, so edges never pull in black
+      o.globalCompositeOperation = "source-over"; o.fillStyle = "#000"; o.fillRect(0, 0, s.w, s.h * 2);
+      o.save(); o.beginPath(); o.rect(0, 0, s.w, s.h); o.clip(); o.filter = "blur(6px)"; o.drawImage(gl, 0, 0); o.drawImage(gl, 0, 0); o.filter = "none"; o.drawImage(gl, 0, 0); o.restore();
+      const m = matte(gl, s); o.drawImage(m, 0, s.h);
+    } else { o.clearRect(0, 0, s.w, s.h); o.drawImage(gl, 0, 0); if (s.patch) { o.fillStyle = "#101214"; o.beginPath(); s.patch.forEach(([x, y], i) => i ? o.lineTo(x, y) : o.moveTo(x, y)); o.fill(); } }
+  };
+}
+let mc = null;
+function matte(gl, s) {
+  mc = mc || Object.assign(document.createElement("canvas"), { width: s.w, height: s.h }); const x = mc.getContext("2d");
+  x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, s.w, s.h); x.drawImage(gl, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#fff"; x.fillRect(0, 0, s.w, s.h);
+  x.globalCompositeOperation = "destination-over"; x.fillStyle = "#000"; x.fillRect(0, 0, s.w, s.h); return mc;
+}
+
+// drawn screens: phosphor-style readouts, every one a seamless loop
+const SCREENS = {
+  scope(x, w, h, t) {
+    x.fillStyle = "#04140f"; x.fillRect(0, 0, w, h); x.strokeStyle = "rgba(120,255,200,.13)"; x.lineWidth = 1;
+    for (let i = 1; i < 10; i++) { x.beginPath(); x.moveTo(w * i / 10, 0); x.lineTo(w * i / 10, h); x.stroke(); if (i < 8) { x.beginPath(); x.moveTo(0, h * i / 8); x.lineTo(w, h * i / 8); x.stroke(); } }
+    for (const [lw, a] of [[12, .08], [5, .25], [2, 1]]) { x.lineWidth = lw; x.strokeStyle = `rgba(140,255,205,${a})`; x.beginPath();
+      for (let i = 0; i <= 700; i++) { const p = i / 700 * TAU; const X = w / 2 + Math.sin(p * 3 + t * TAU) * w * .36, Y = h / 2 + Math.sin(p * 2 + Math.sin(t * TAU) * .6) * h * .36; i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); }
+  },
+  tide(x, w, h, t) {
+    x.fillStyle = "#0b1220"; x.fillRect(0, 0, w, h); x.fillStyle = "#ffb057"; x.font = "600 26px monospace"; x.fillText("HARBOUR 04", 34, 52); x.textAlign = "right"; const lv = 2.1 + Math.sin(t * TAU) * 1.4; x.fillText(lv.toFixed(2) + " m", w - 34, 52); x.textAlign = "left";
+    for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= w; i += 4) x.lineTo(i, h * .56 + k * h * .09 - Math.sin(t * TAU) * h * .07 + Math.sin(i / w * TAU * (1 + k * .5) + t * TAU * (k % 2 ? -1 : 1) + k) * (22 - k * 3)); x.lineTo(w, h); x.fillStyle = `rgba(255,176,87,${.13 + k * .1})`; x.fill(); }
+  },
+  roll(x, w, h, t) {
+    x.fillStyle = "#f2efe6"; x.fillRect(0, 0, w, h); const words = ["still", "awake", "at", "the", "depot", "since"], hh = h / 2.2; x.fillStyle = "#17140f"; x.font = `700 ${h * .34}px "Arial Narrow", Arial, sans-serif`;
+    const off = t * words.length * hh; for (let i = -1; i < words.length + 3; i++) { const y = i * hh - (off % (words.length * hh)) + hh * .8, wd = words[((i % words.length) + words.length) % words.length]; for (const yy of [y, y + words.length * hh]) if (yy > -hh && yy < h + hh) x.fillText(wd, 28, yy); }
+  },
+};
+window.setup = async (s) => {
+  out.width = s.w; out.height = s.mode === "stacked" ? s.h * 2 : s.h; mc = null;
+  if (s.screen) draw = (t) => SCREENS[s.screen](o, s.w, s.h, t); else await turntable(s);
+  draw(0); draw(0);
+};
+window.shot = (t, alpha) => { draw(t); return out.toDataURL(alpha ? "image/png" : "image/jpeg", .96); };
+window.isReady = true;
+</script>

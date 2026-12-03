@@ -2,159 +2,192 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>spider-silk-weaver - demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  /* one dark cabinet page; z stack from the feature's `how`: content 1, hairline grid 2,
-     cursor canvas 60, headline's upper letter 65, hint pill 72 (no lens in this demo) */
+  /* a naturalist's cabinet on deep ink. z stack from the feature's `how`: content 1, hairline grid 2,
+     silk canvas 60, the headline's upper letter 65, the key legend 72 */
   :root {
-    --ink: #101a45; --ink-2: #0a1230; --paper: #f5f3ec; --hot: #ff5a5a;
-    --dim: rgba(245,243,236,.58);
-    --u: clamp(9px, 1.3vw, 20px);
-    --hero-size: min(21vw, 200px);
+    --ink: #0d1533; --ink-2: #091027; --paper: #f2efe6; --dim: rgba(242,239,230,.6); --faint: rgba(242,239,230,.14);
+    --amber: #e8b46a;
+    --u: clamp(8px, 1.05vw, 18px);
+    --hero-size: clamp(96px, 17.5vw, 300px);
   }
-  html, body { height: 100%; }
-  body { margin: 0; background: var(--ink); color: var(--paper);
-         font-family: Inter, system-ui, sans-serif; cursor: crosshair; }
+  html, body { min-height: 100%; }
+  body { margin: 0; background: radial-gradient(120% 90% at 70% 10%, #16214a 0%, var(--ink) 48%, var(--ink-2) 100%) fixed;
+         color: var(--paper); font: 400 15px/1.55 "Inter Tight", system-ui, sans-serif; cursor: crosshair;
+         -webkit-font-smoothing: antialiased; }
   body.reduced { cursor: auto; }
-  .stage { position: relative; padding: calc(var(--u) * 2); }
+  .stage { position: relative; padding: calc(var(--u) * 2.4) calc(var(--u) * 3.2); max-width: 1680px; margin: 0 auto; }
   .spider-silk-weaver-canvas { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
-  .grid-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: .55;
-    background-image:
-      linear-gradient(to right, rgba(245,243,236,.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(245,243,236,.07) 1px, transparent 1px);
-    background-size: calc(100% / 6) calc(100% / 4); }
-  header { display: flex; align-items: center; gap: calc(var(--u) * 2); flex-wrap: wrap; }
-  .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700;
-           text-transform: lowercase; letter-spacing: -.02em; }
-  .brand svg { width: 20px; height: 20px; }
-  nav { display: flex; gap: calc(var(--u) * 1.4); flex: 1 1 auto; }
-  a { color: inherit; text-decoration: none; font-size: 13px; text-transform: lowercase;
-      padding: 3px 2px; border-bottom: 1px solid transparent; }
-  a:hover { border-bottom-color: var(--hot); }
-  .hero { font-weight: 900; text-transform: lowercase; line-height: .86; letter-spacing: -.07em;
-          font-size: var(--hero-size); margin: calc(var(--u)) 0 0; }
-  .ghost { color: transparent; }                 /* hole in the headline below the canvas */
+  .grid-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background-image: linear-gradient(to right, rgba(242,239,230,.05) 1px, transparent 1px);
+    background-size: calc(100% / 12) 100%; }
+  .grain { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  header { position: relative; z-index: 1; display: flex; align-items: center; gap: calc(var(--u) * 2.4); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.02em; font-size: 17px; }
+  .brand svg { width: 22px; height: 22px; }
+  nav { display: flex; gap: calc(var(--u) * 1.8); flex: 1 1 auto; }
+  a { color: inherit; text-decoration: none; }
+  nav a, .links a { position: relative; font-size: 14px; padding: 2px 0; }
+  nav a::after, .links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+    background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  nav a:hover::after, .links a:hover::after { transform: scaleX(1); transform-origin: left; }
+  .meta { font: 500 11px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+
+  .hero-row { position: relative; z-index: 1; margin-top: calc(var(--u) * 3); }
+  .kicker { display: flex; justify-content: space-between; border-top: 1px solid var(--faint); padding-top: 10px; }
+  .hero { font: 800 var(--hero-size)/.8 "Inter Tight", sans-serif; letter-spacing: -.075em; margin: calc(var(--u) * 1.2) 0 0;
+          white-space: nowrap; }
+  .hero em { font: italic 400 .42em/1 "Instrument Serif", serif; letter-spacing: -.01em; color: var(--amber);
+             vertical-align: .9em; margin-left: .1em; }
+  .ghost { color: transparent; }                 /* the hole in the headline under the canvas */
   .over-wrap { position: absolute; z-index: 65; pointer-events: none; }
-  .over-word { font-weight: 900; text-transform: lowercase; line-height: .86; letter-spacing: -.07em;
-               font-size: var(--hero-size); color: transparent; white-space: pre; }
+  .over-word { font: 800 var(--hero-size)/.8 "Inter Tight", sans-serif; letter-spacing: -.075em; color: transparent;
+               white-space: pre; display: block; margin: 0; }
+  .over-word em { font: italic 400 .42em/1 "Instrument Serif", serif; letter-spacing: -.01em; vertical-align: .9em; margin-left: .1em; }
   .vis { color: var(--paper); }
-  .cols { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.9fr); gap: calc(var(--u) * 3);
-          margin-top: calc(var(--u) * 2); }
-  h2 { font-size: calc(var(--u) * 2); font-weight: 700; margin: 0 0 6px; letter-spacing: -.02em; }
-  p.lede { max-width: 32ch; color: var(--dim); margin: 0 0 var(--u); }
-  .links { display: flex; flex-wrap: wrap; gap: var(--u); font-size: 13px; }
-  .cards { display: flex; gap: calc(var(--u) * 1.4); flex-wrap: wrap; align-items: start; }
-  figure { margin: 0; width: calc(var(--u) * 15); padding: 6px 6px 0; background: #fff; color: #111;
-           box-shadow: 0 12px 26px rgba(0,0,0,.4); }
-  figure:nth-child(1) { transform: rotate(-2.2deg); }
-  figure:nth-child(2) { transform: rotate(1.6deg) translateY(10px); }
-  figure:nth-child(3) { transform: rotate(-1deg) translateY(-6px); }
-  figure img { width: 100%; height: calc(var(--u) * 11); object-fit: cover; display: block; }
-  figcaption { font-size: 11px; padding: 5px 2px 4px; }
-  .notes { margin-top: calc(var(--u) * 4); display: grid; gap: 0; }
-  .note { display: grid; grid-template-columns: 74px 1fr; gap: var(--u); padding: 9px 0;
-          border-top: 1px solid rgba(245,243,236,.16); }
-  .note b { color: var(--hot); }
-  .second { margin-top: calc(var(--u) * 4); }
-  footer { display: flex; justify-content: space-between; gap: calc(var(--u) * 2); flex-wrap: wrap;
-           margin-top: calc(var(--u) * 3); padding-bottom: calc(var(--u) * 3); font-size: 12px; color: var(--dim); }
-  .legend { position: fixed; right: 14px; bottom: 12px; z-index: 72; display: grid; gap: 2px;
-            justify-items: end; text-align: right; pointer-events: none; padding: 6px 8px; border-radius: 6px;
-            background: rgba(6,10,30,.82); max-width: 44vw;
-            font: 600 11px/1.5 "JetBrains Mono", ui-monospace, monospace; color: rgba(255,255,255,.78); }
+
+  .cols { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+          gap: calc(var(--u) * 3); margin-top: calc(var(--u) * 3.4); align-items: start; }
+  h2 { font: 400 calc(var(--u) * 2.6)/1.02 "Instrument Serif", serif; margin: 0 0 calc(var(--u) * 1.2); letter-spacing: -.01em; }
+  h2 i { color: var(--amber); }
+  p.lede { max-width: 34ch; color: var(--dim); margin: 0 0 calc(var(--u) * 1.6); font-size: 15px; }
+  .links { display: grid; gap: 8px; justify-items: start; }
+  .links a { font-size: 14px; }
+  .links a span { font: 500 11px "JetBrains Mono", monospace; color: var(--dim); margin-right: 10px; }
+
+  .prints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 2); }
+  figure { margin: 0; }
+  figure .mat { background: #f6f2e8; padding: calc(var(--u) * .7) calc(var(--u) * .7) calc(var(--u) * 2.4);
+    box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 calc(var(--u) * 1.4) calc(var(--u) * 3) rgba(0,0,10,.45), 0 2px 4px rgba(0,0,10,.3);
+    transition: transform .8s cubic-bezier(.2,.8,.2,1); position: relative; }
+  figure:nth-child(1) .mat { transform: rotate(-1.6deg); }
+  figure:nth-child(2) .mat { transform: rotate(1.1deg) translateY(calc(var(--u) * 2)); }
+  figure:nth-child(3) .mat { transform: rotate(-.6deg) translateY(calc(var(--u) * -.8)); }
+  figure:hover .mat { transform: rotate(0deg) translateY(calc(var(--u) * -.6)); }
+  figure img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; filter: saturate(.85) contrast(1.04); background: #d9d3c4; }
+  figure .tag { position: absolute; left: calc(var(--u) * .8); right: calc(var(--u) * .8); bottom: calc(var(--u) * .7);
+    display: flex; justify-content: space-between; font: 500 10px/1.2 "JetBrains Mono", monospace; color: #3b3a36;
+    letter-spacing: .04em; text-transform: uppercase; }
+  figcaption { margin-top: calc(var(--u) * 1.4); font: italic 400 17px/1.25 "Instrument Serif", serif; color: var(--dim); max-width: 26ch; }
+  figure:nth-child(2) figcaption { margin-top: calc(var(--u) * 3.4); }
+
+  .notes { position: relative; z-index: 1; margin-top: calc(var(--u) * 5); display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+           gap: calc(var(--u) * 3); border-top: 1px solid var(--faint); padding-top: calc(var(--u) * 1.4); }
+  .note b { display: block; font: 500 11px "JetBrains Mono", monospace; color: var(--amber); margin-bottom: 6px; letter-spacing: .08em; }
+  .note span { color: var(--dim); font-size: 14px; }
+  .note i { color: var(--paper); font-style: normal; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+
+  footer { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: calc(var(--u) * 2); flex-wrap: wrap;
+           margin-top: calc(var(--u) * 4); padding: calc(var(--u) * 1.2) 0 calc(var(--u) * 5); border-top: 1px solid var(--faint); }
+
+  .legend { position: fixed; right: 16px; bottom: 14px; z-index: 72; display: grid; gap: 4px; justify-items: end;
+            pointer-events: none; padding: 9px 12px; border-radius: 12px;
+            background: rgba(9,14,36,.62); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+            font: 500 11px/1.5 "JetBrains Mono", ui-monospace, monospace; color: rgba(255,255,255,.78); }
   .legend span { display: block; }
-  kbd { display: inline-block; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; padding: 0 4px;
-        background: rgba(255,255,255,.07); font: inherit; }
-  @media (max-width: 720px) {
-    :root { --hero-size: 18vw; --u: clamp(9px, 3.4vw, 20px); }
-    .legend { font-size: 10px; right: 8px; bottom: 28px; max-width: 78vw; }
-    .legend .l2 { display: none; }
+  .legend #mode-note { color: var(--amber); }
+  kbd { display: inline-block; border: 1px solid rgba(255,255,255,.3); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px;
+        background: rgba(255,255,255,.06); font: inherit; }
+  .demo-label { color: rgba(255,255,255,.4); }
+
+  @media (max-width: 760px) {
+    :root { --u: clamp(8px, 2.6vw, 14px); --hero-size: 25vw; }
+    .stage { padding: 44px 18px 18px; }
+    nav { display: none; }
+    .hero em, .over-word em { display: none; }
     .cols { grid-template-columns: 1fr; }
-    figure { width: calc(var(--u) * 13); }
-    figure img { height: calc(var(--u) * 9); }
-    figure:nth-child(3) { display: none; }
+    .prints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .prints figure:nth-child(3) { display: none; }
+    figcaption { font-size: 15px; }
+    .notes { grid-template-columns: 1fr; gap: 14px; }
+    .legend { right: 10px; bottom: 10px; left: 10px; justify-items: start; }
+    .legend .l2 { display: none; }
   }
 </style>
 </head>
 <body>
 <div class="grid-layer" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
 
 <div class="stage">
   <header>
-    <span class="brand" data-web-anchor>
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
-        <path d="M3 6.5h6.2l1.9 2.2H21v10.8H3z"/>
+    <a class="brand" href="#i" data-web-anchor>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+        <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="6.6"/>
       </svg>
       threadbare
-    </span>
+    </a>
     <nav>
       <a href="#i" data-web-anchor>index</a>
       <a href="#n" data-web-anchor>field notes</a>
       <a href="#s" data-web-anchor>specimens</a>
       <a href="#a" data-web-anchor>about</a>
     </nav>
+    <span class="meta" data-no-spider>vol. iv &middot; 47 webs kept</span>
   </header>
 
-  <h1 class="hero" data-web-anchor>cabi<span class="ghost">n</span>et</h1>
-  <div class="over-wrap" aria-hidden="true"><span class="over-word">cabi<span class="vis">n</span>et</span></div>
+  <div class="hero-row">
+    <div class="kicker meta"><span>a cabinet of silk</span><span>collected 2019 &ndash; 2026</span></div>
+    <h1 class="hero" data-web-anchor>cabi<span class="ghost">n</span>et<em>of lines</em></h1>
+  </div>
 
-  <div class="cols">
+  <div class="over-wrap" aria-hidden="true"><p class="over-word">cabi<span class="vis">n</span>et<em>of lines</em></p></div>
+
+  <div class="cols" id="n">
     <div>
-      <h2 data-web-anchor>the silk cabinet</h2>
-      <p class="lede">A page that remembers where your pointer has been. Every stretch of
-        travel leaves a sticky line, tied to whatever word or photograph it reached.</p>
+      <h2 data-web-anchor>The page keeps <i>where you have been.</i></h2>
+      <p class="lede" data-web-anchor>Every stretch of pointer travel leaves a sticky thread, tied to the nearest word
+        or photograph it reached. A small jumping spider follows a step behind, paying out the line.</p>
       <div class="links">
-        <a href="#g" data-web-anchor>notes on gum-foot silk</a>
-        <a href="#t" data-web-anchor>tensile strength, 1800x</a>
-        <a href="#d" data-web-anchor>anchor threads &amp; drag lines</a>
+        <a href="#g" data-web-anchor><span>01</span>gum-foot silk, a field guide</a>
+        <a href="#t" data-web-anchor><span>02</span>why a strand outpulls steel</a>
+        <a href="#d" data-web-anchor><span>03</span>anchor threads and drag lines</a>
       </div>
     </div>
-    <div class="cards">
-      <figure data-web-anchor><img alt="specimen 01"><figcaption data-web-anchor>01 - radial sector, hung at dawn</figcaption></figure>
-      <figure data-web-anchor><img alt="specimen 02"><figcaption data-web-anchor>02 - capture spiral, taped to glass</figcaption></figure>
-      <figure data-web-anchor><img alt="specimen 03"><figcaption data-web-anchor>03 - dragged leaf, one line badly knotted</figcaption></figure>
+    <div class="prints" id="s">
+      <figure data-web-anchor><div class="mat"><img alt=""><div class="tag"><span>no. 014</span><span>dawn</span></div></div>
+        <figcaption>A radial sector hung between two fence posts at first light.</figcaption></figure>
+      <figure data-web-anchor><div class="mat"><img alt=""><div class="tag"><span>no. 022</span><span>dusk</span></div></div>
+        <figcaption>The capture spiral, lifted whole on a sheet of glass.</figcaption></figure>
+      <figure data-web-anchor><div class="mat"><img alt=""><div class="tag"><span>no. 031</span><span>noon</span></div></div>
+        <figcaption>A leaf dragged a metre on one badly knotted line.</figcaption></figure>
     </div>
   </div>
 
   <section class="notes">
-    <div class="note"><b>01</b><span data-web-anchor>The spider walks to the newest anchor at <i>spider-speed</i>, so it lags behind the pointer.</span></div>
-    <div class="note"><b>02</b><span data-web-anchor>Silk hits-tests against letter boxes and photograph alpha, not element rectangles.</span></div>
-    <div class="note"><b>03</b><span data-web-anchor>Idle too long and it sleeps, with a small z-z; Del or Backspace clears the web.</span></div>
+    <div class="note"><b>I &mdash; PACE</b><span data-web-anchor>The spider walks to the newest tie at <i>spider-speed</i>, so it always lags the pointer a little.</span></div>
+    <div class="note"><b>II &mdash; INK</b><span data-web-anchor>Silk is tested against the letters and the photographs themselves, not their boxes.</span></div>
+    <div class="note"><b>III &mdash; REST</b><span data-web-anchor>Leave it alone and it falls asleep. Delete or Backspace takes the whole web down.</span></div>
   </section>
 
-  <section class="second" id="s">
-    <h2 data-web-anchor>specimens, in order of collecting</h2>
-    <div class="links">
-      <a href="#s1" data-web-anchor>window frame, 14 mar 2024</a>
-      <a href="#s2" data-web-anchor>bike spoke, 02 sep 2024</a>
-      <a href="#s3" data-web-anchor>garden gate, 19 jun 2025</a>
-      <a href="#s4" data-web-anchor>bathroom mirror, 07 jan 2026</a>
-    </div>
-  </section>
-
-  <footer id="a">
-    <span>Collected on one screen, kept flat. Nothing here drops the web: Del does.</span>
-    <span><a href="#a">license: study only</a> &middot; <a href="#a">credits</a></span>
+  <footer id="a" class="meta">
+    <span data-web-anchor>Kept flat, one screen at a time.</span>
+    <span><a href="#a" data-web-anchor>colophon</a> &nbsp;&middot;&nbsp; <a href="#a" data-web-anchor>credits</a></span>
   </footer>
-
-  <canvas id="web" aria-hidden="true"></canvas>
 </div>
 
 <div class="legend" data-no-spider>
-  <span class="l1"><kbd>Del</kbd> / <kbd>Backspace</kbd> clear the web</span>
-  <span class="l2"><kbd>Click</kbd> the spider pounces &middot; drag = silk on touch</span>
-  <span class="l3" id="mode-note">spider armed - move the pointer</span>
+  <span class="l1"><kbd>Del</kbd> <kbd>&#9003;</kbd> clear the web</span>
+  <span class="l2"><kbd>click</kbd> the spider pounces &middot; drag on touch</span>
+  <span id="mode-note">spider armed &middot; move the pointer</span>
 </div>
-<div class="demo-label">spider-silk-weaver - one 2d canvas, silk lives above the page</div><script type="module">
-import { knobs, ready, reducedMotion } from "../../demo-kit/kit.js";
+<div class="demo-label">spider-silk-weaver &middot; one 2d canvas above the page, a three.js spider stamped on it</div>
+<script type="module">
+import { knobs, ready, photos, CDN, reducedMotion } from "../../demo-kit/kit.js";
 import { mount } from "./feature.js";
 
+let m = null;
 const k = knobs("Spider silk weaver", {
   "anchor-every": { value: 120, min: 40, max: 400, step: 1, unit: "px" },
   "snap-distance": { value: 70, min: 20, max: 240, step: 1, unit: "px" },
@@ -166,9 +199,10 @@ const k = knobs("Spider silk weaver", {
   "slack": { value: 1.7, min: 1, max: 3, step: 0.01, unit: "factor" },
   "spider-size": { value: 1.63, min: 0.6, max: 4, step: 0.01, unit: "factor" },
   "spider-speed": { value: 760, min: 200, max: 2400, step: 1, unit: "px-per-second" },
-  "sprite": { value: "drawn spider + drawn idle head (or paste an image url here)" },
+  "sprite": { value: "3d", options: ["3d", "drawn"] },
   "anchor-attribute": { value: "data-web-anchor" },
   "off-limit-attribute": { value: "data-no-spider" },
+  "collision": { value: "glyph-and-photo-masks", options: ["off", "element-boxes", "glyph-boxes", "glyph-and-photo-masks"] },
   "show-web": { value: true },
   "jump-on-click": { value: true },
   "clear-on-delete": { value: true },
@@ -176,22 +210,44 @@ const k = knobs("Spider silk weaver", {
   "nudge-images": { value: false },
   "catch-fly": { value: false },
   "intro-delay": { value: 0, min: 0, max: 10, step: 0.01, unit: "seconds" },
-  "collision": { value: "glyph-and-photo-masks", options: ["off", "element-boxes", "glyph-boxes", "glyph-and-photo-masks"] },
+  "intro-tie": { value: "farthest", options: ["farthest", "nearest"] },
+  "hang-to-edge": { value: false },
 }, (values, changed) => {
-  if (m) m.update({ [changed]: values[changed] });
+  if (!m) return;
+  if (changed === "*") { for (const n of Object.keys(values)) m.update({ [n]: values[n] }); return; }
+  m.update({ [changed]: values[changed] });
 });
-let m = null;
 
-const stage = document.querySelector(".stage");
-m = await mount(stage, k.values);
+// three close, quiet photographs from the catalogue, by tag
+const pics = await photos({ n: 3, tags: ["close-up", "forest", "mist", "greenery"], orientation: "portrait", w: 800, h: 1000, seed: 7 });
+const imgs = [...document.querySelectorAll(".prints img")];
+await Promise.all(imgs.map((im, i) => new Promise((res) => {
+  im.onload = im.onerror = res; im.alt = pics[i].subject || "specimen photograph"; im.src = pics[i].src;
+})));
+await document.fonts.ready;
+
+if (reducedMotion) document.body.classList.add("reduced");
+m = await mount(document.querySelector(".stage"), k.values);
+dispatchEvent(new Event("resize"));                       // the over-letter and the anchors, measured with the real fonts
+window.spider = m;
+
 const note = document.getElementById("mode-note");
-setInterval(() => {
-  if (!note || !m) return;
+const say = () => {
   note.textContent = reducedMotion ? "reduced motion: no silk, no walking"
-    : (m.state.cleared ? m.state.cleared + " - " + m.state.threads + " lines"
-      : m.state.threads + " lines" + (m.state.asleep ? ", asleep" : " - move the pointer"));
-}, 400);
-if (reducedMotion) note && (note.textContent = "reduced motion: no silk, no walking");
+    : (m.state.cleared ? m.state.cleared + " · " + m.state.threads + " lines"
+      : m.state.threads + " lines" + (m.state.asleep ? " · asleep" : " · move the pointer"));
+};
+say(); setInterval(say, 400);
+
+if (!reducedMotion) {
+  const G = await import(CDN.gsap); const gsap = G.gsap || G.default;
+  gsap.from(".hero, .over-word", { yPercent: 18, opacity: 0, duration: 1.3, ease: "expo.out" });
+  gsap.from(".kicker, header > *", { y: -10, opacity: 0, duration: .9, ease: "power3.out", stagger: .05 });
+  gsap.from(".cols > div > *, .prints figure", { y: 28, opacity: 0, duration: 1.1, ease: "expo.out", stagger: .07, delay: .2 });
+  gsap.from(".notes .note, footer", { y: 16, opacity: 0, duration: .9, ease: "power3.out", stagger: .06, delay: .5,
+    onComplete: () => dispatchEvent(new Event("resize")) });
+}
 ready();
 </script>
+</body>
 </html>

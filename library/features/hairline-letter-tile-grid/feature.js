@@ -1,227 +1,60 @@
 // library/features/hairline-letter-tile-grid/feature.js
-// Our own build of the hairline letter plate recorded in library/sources/sites/wixtransparent.yaml (study only -
-// none of that site's code, glyphs, clips or copy are used): a grid of square cells ruled in 1 px hairlines,
-// paper and ink cells alternating, one glyph per cell, one cell carrying a pastel gradient and a much larger
-// script letter, registration crosses at the corners, and - where the design wants them - keyed alpha clips
-// sharing a cell with the type. No third-party code, matching the YAML's empty `needs:`.
+// A plate of ruled cells, one glyph to a cell, as on a type specimen. Hairlines never double; paper, ink, accent and
+// gradient cells follow a pattern; a cell can hold a cut-out or a keyed clip that breaks out over its neighbours when the
+// cell is hovered, focused or tapped. The rules draw themselves in, then the glyphs rise behind them.
+// Our own build of the letter plate read in library/sources/sites/wixtransparent.yaml (study only). No library.
+import { reducedMotion } from "../../demo-kit/kit.js";
+
 export const defaults = {
-  columns: 3, rows: 2,
-  "cell-ratio": "1 / 1",
-  "hairline-width": 1,
-  "hairline-colour": null,               // null = the section's ink, so the rules invert with the ground
-  "hairline-style": "solid",             // | dashed | mixed | none
-  "fill-pattern": "checker",             // | authored-list | all-paper | all-ink | one-accent
-  "fill-pattern-list": "LDDLDD",         // L = paper (light), D = ink (dark), A = accent, G = gradient
-  "paper-colour": "#FFFFFF", "ink-colour": "#1B1B1B",
+  columns: 6, rows: 0, "phone-columns": 3,  // rows 0 = as many as the tiles need
+  tiles: [],                             // [{ letter, label, detail, image, href, fill }]; or plain letters below
   letters: "ABCDEF",
-  "letter-size": 70,                   // percent of the cell
-  "letter-face": null,                 // null = the page's display face (--font-display)
-  "letter-weight": 400,
-  "keyed-clips": [],                   // one square alpha clip per lettered tile, from keyed-alpha-video
-  "keyed-mode": "alternating",          // | none | all-tiles | one-per-row
-  "crosshair-marks": true,
-  "crosshair-size": 60,
-  "crosshair-corner": "both",           // | top-left | top-right | all-corners | none
-  "gradient-cells": 1,
-  "gradient-top": "#FFE3F2", "gradient-bottom": "#C2E6B6", "gradient-angle": 180,
-  "card-span": 1,
-  "card-letter-face": null,              // null = --font-script, the page's own script face
-  "tint-on-ink": "tint-to-paper",        // | none | tint-to-ink | separate-cut
-  "reveal": "none",                    // | rows | cells-stagger | wipe
-  "hover-mode": "none",                  // | invert-cell | swap-letters
+  "cell-ratio": "1 / 1",
+  "hairline-width": 1, "hairline-colour": "", "hairline-style": "solid", // "" = the text colour; | dashed | none
+  "fill-pattern": "all-paper",           // | checker | all-ink | one-accent | authored-list
+  "fill-pattern-list": "",               // L paper, D ink, A accent, G gradient
+  "paper-colour": "#ffffff", "ink-colour": "#1b1b1b", "accent-colour": "#9eff00",
+  "gradient-top": "#ffe3f2", "gradient-bottom": "#c2e6b6", "gradient-angle": 180,
+  "letter-size": 70,                     // percent of the cell
+  "letter-face": "", "letter-weight": 500, "letter-case": "as-set", // | upper | lower
+  "letter-y": 0,                         // percent the glyph is nudged by, for faces that sit high or low
+  "label-size": 14,
+  "object-size": 120,                    // percent of the cell a tile's picture grows to
+  "object-mode": "on-hover",             // | always | with-letter (the letter stays) | none
+  "object-tilt": 8,                      // degrees a picture leans toward the pointer
+  "hover-mode": "invert-cell",           // | accent-cell | metrics (the drawn guide lines) | none
+  "crosshair-marks": true, "crosshair-size": 11, "crosshair-corner": "joints", // | outer | none
   gap: 0,
-  "phone-columns": 2,
+  reveal: "rules-then-glyphs",           // | cells-stagger | wipe | none
+  "reveal-seconds": 1.1,
+  "auto-cycle": 0,                       // seconds; an idle plate opens its picture tiles in turn, 0 = never
 };
-
-const num = (v, d = 0) => (typeof v === "number" && isFinite(v) ? v : (parseFloat(v) || d));
-const ratio = (s, d = [1, 1]) => { const m = /([0-9.]+)\s*[x\/]\s*([0-9.]+)/.exec(String(s || "")); return m ? [+m[1], +m[2]] : d; };
-
+let uid = 0;
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const host = (root && root.nodeType === 1) ? root : document.body;
-  const cls = "hairline-letter-tile-grid";
-  host.classList.add(cls);
-  if (k["debug-outline"]) host.classList.add(cls + "-debug");
-
-  // ---- build or adopt the cells --------------------------------------------------
-  let cells = Array.from(host.querySelectorAll("[data-tile]"));
-  const total = Math.max(1, Math.round(num(k.columns, 3)) * Math.round(num(k.rows, 2)));
-  if (!cells.length) {
-    for (let i = 0; i < total; i++) {
-      const cell = document.createElement("div");
-      cell.setAttribute("data-tile", "");
-      cell.className = cls + "-cell";
-      host.appendChild(cell);
-    }
-    cells = Array.from(host.querySelectorAll("[data-tile]"));
+  const k = { ...defaults, ...knobs }, host = root?.nodeType === 1 ? root : document.body, cls = "hairline-letter-tile-grid"; host.classList.add(cls);
+  const given = [...host.querySelectorAll("[data-tile]")].map(el => ({ el, letter: el.dataset.letter || el.textContent.trim().slice(0, 1), label: el.dataset.label, image: el.dataset.image, fill: el.dataset.fill }));
+  let ac = new AbortController(), cells = [], timer = 0, io = null, seen = false, cols = 1; const own = given.length > 0;
+  const tiles = () => k.tiles.length ? k.tiles : own ? given : [...String(k.letters).replace(/\s/g, "")].map(letter => ({ letter }));
+  const fillOf = (i, c, t) => t.fill || ({ "all-paper": "L", "all-ink": "D", "one-accent": i === 0 ? "A" : "L", checker: (Math.floor(i / c) + i % c) % 2 ? "D" : "L", "authored-list": k["fill-pattern-list"][i] || "L" })[k["fill-pattern"]] || "L";
+  function build() {
+    ac.abort(); ac = new AbortController(); clearInterval(timer); const on = { signal: ac.signal }, p = (n, v) => host.style.setProperty(n, v); cols = Math.max(1, Math.round(innerWidth <= 720 ? k["phone-columns"] : k.columns));
+    p("--cols", cols); p("--ratio", k["cell-ratio"]); p("--rw", k["hairline-style"] === "none" ? "0px" : k["hairline-width"] + "px"); p("--rule", k["hairline-colour"] || "currentColor"); p("--ls", k["letter-size"]); p("--lw", k["letter-weight"]); p("--ly", k["letter-y"] + "%"); p("--lab", k["label-size"] + "px"); p("--os", k["object-size"] + "%"); p("--gap", k.gap + "px"); p("--ms", k["reveal-seconds"] + "s"); p("--cross", k["crosshair-size"] + "px"); p("--ga", k["gradient-angle"] + "deg"); p("--gt", k["gradient-top"]); p("--gb", k["gradient-bottom"]); p("--face", k["letter-face"] || "var(--font-display, inherit)"); p("--case", { upper: "uppercase", lower: "lowercase" }[k["letter-case"]] || "none");
+    Object.assign(host.dataset, { rules: k["hairline-style"], hover: k["hover-mode"], object: k["object-mode"], reveal: reducedMotion ? "none" : k.reveal, cross: k["crosshair-marks"] ? k["crosshair-corner"] : "none" });
+    let list = tiles(); if (k.rows > 0) list = list.slice(0, cols * Math.round(k.rows)); cells = []; const frag = document.createDocumentFragment(), tail = (cols - list.length % cols) % cols;
+    [...list, ...Array.from({ length: tail }, () => null)].forEach((t, i) => {
+      const el = document.createElement(!t ? "div" : t.href ? "a" : t.image ? "button" : "div"); el.className = "hlk-cell"; if (t?.href) el.href = t.href; if (el.tagName === "BUTTON") { el.type = "button"; el.setAttribute("aria-expanded", "false"); } el.style.setProperty("--i", i); el.style.setProperty("--c", i % cols); el.style.setProperty("--r", Math.floor(i / cols)); frag.append(el); if (!t) { el.dataset.blank = ""; return; }
+      const f = fillOf(i, cols, t), D = f === "D"; el.dataset.fill = f; el.style.setProperty("--bg", D ? k["ink-colour"] : f === "A" ? k["accent-colour"] : k["paper-colour"]); el.style.setProperty("--fg", D ? k["paper-colour"] : k["ink-colour"]); el.style.setProperty("--acc", k["accent-colour"]);
+      el.innerHTML = `<span class="hlk-glyph"><span></span></span>${t.label ? `<span class="hlk-label"></span>` : ""}${k["hover-mode"] === "metrics" ? `<i class="hlk-metric" aria-hidden="true"></i>` : ""}${t.image && k["object-mode"] !== "none" ? `<img class="hlk-object" alt="" loading="lazy">` : ""}<i class="hlk-cross" aria-hidden="true"></i>`; el.querySelector(".hlk-glyph span").textContent = t.letter; if (t.label) el.querySelector(".hlk-label").textContent = t.label; const im = el.querySelector("img"); if (im) im.src = t.image; if (t.label) el.setAttribute("aria-label", `${t.letter}, ${t.label}`);
+      const c = { el, t, im }; cells.push(c); if (!im && k["hover-mode"] === "none") return;
+      el.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") open(c); }, on); el.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") open(null); }, on); el.addEventListener("focus", () => el.matches(":focus-visible") && open(c), on); el.addEventListener("blur", () => open(null), on); el.addEventListener("click", e => { if (!t.href) e.preventDefault(); if (e.pointerType === "touch" || e.detail === 0) open(el.classList.contains("is-open") ? null : c); }, on);
+      el.addEventListener("pointermove", e => { if (!im || reducedMotion) return; const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; im.style.setProperty("--rot", x * k["object-tilt"] * 2 + "deg"); im.style.setProperty("--mx", x * 14 + "%"); im.style.setProperty("--my", y * 14 + "%"); }, on);
+    });
+    host.replaceChildren(frag); host.classList.toggle("is-in", seen || host.dataset.reveal === "none");
+    if (k["auto-cycle"] > 0 && !reducedMotion) { let n = 0; timer = setInterval(() => { const pics = cells.filter(c => c.im); if (!pics.length || host.matches(":hover, :focus-within") || !host.classList.contains("is-in")) return; open(pics[n++ % pics.length]); }, k["auto-cycle"] * 1000); }
   }
-  const letters = String(k.letters || "").toUpperCase().replace(/\s+/g, "");
-  const list = String(k["fill-pattern-list"] || "").toUpperCase();
-  const accent = getComputedStyle(host).getPropertyValue("--accent").trim() || "#9EFF00";
-
-  function pattern(i) {
-    if (k["fill-pattern"] === "authored-list") return (list[i] || "L");
-    if (k["fill-pattern"] === "all-paper") return "L";
-    if (k["fill-pattern"] === "all-ink") return "D";
-    if (k["fill-pattern"] === "one-accent") return i === 0 ? "A" : (i % 2 ? "D" : "L");
-    return i % 2 ? "D" : "L";                                    // checker
-  }
-
-  let g = 0;
-  const gradientFirst = (() => {
-    for (let i = 0; i < cells.length; i++) if (pattern(i) === "G") return i;
-    const authored = cells.findIndex((c) => c.hasAttribute("data-gradient"));
-    return authored >= 0 ? authored : (k["gradient-cells"] > 0 ? Math.min(3, cells.length - 1) : -1);
-  })();
-  const gi = [];
-  for (let i = 0; i < cells.length; i++) if (pattern(i) === "G") gi.push(i);
-  if (gradientFirst >= 0 && !gi.length) gi.push(gradientFirst);
-  if (gi.length > Math.round(num(k["gradient-cells"], 1))) gi.length = Math.max(0, Math.round(num(k["gradient-cells"], 1)));
-
-  cells.forEach((cell, i) => {
-    const p = pattern(i);
-    const card = gi.includes(i);
-    cell.dataset.fill = card ? "G" : p;
-    cell.style.setProperty("--cell-bg", p === "D" ? k["ink-colour"] : p === "A" ? accent : k["paper-colour"]);
-    cell.style.setProperty("--cell-ink", p === "D" ? k["paper-colour"] : p === "A" ? k["ink-colour"] : k["ink-colour"]);
-    if (card) {
-      cell.style.setProperty("--card-top", k["gradient-top"]);
-      cell.style.setProperty("--card-bottom", k["gradient-bottom"]);
-      cell.style.setProperty("--card-angle", num(k["gradient-angle"], 180) + "deg");
-      cell.style.gridColumn = `span ${Math.max(1, Math.round(num(k["card-span"], 1)))}`;
-    }
-    if (!cell.querySelector(".hlk-glyph")) {
-      const gl = document.createElement("span");
-      gl.className = "hlk-glyph";
-      gl.textContent = (letters[i] || (cell.dataset.letter || ""));
-      cell.appendChild(gl);
-    }
-    if (cell.dataset.letter) gl_last(cell).textContent = cell.dataset.letter;
-    gl_last(cell).setAttribute("aria-hidden", "true");
-    // keyed tiles share the cell with the type; the tint rides on the host's own colour so a dark cell gets
-    // paper letters and a paper cell gets ink ones.
-    const keyed = k["keyed-mode"] !== "none" && k["keyed-clips"].length &&
-      (k["keyed-mode"] === "all-tiles" || (k["keyed-mode"] === "alternating" ? i % 2 === 0 : i % Math.max(1, Math.round(num(k.columns, 3))) === 0));
-    if (keyed) {
-      const idx = gi.includes(i) ? 0 : i;
-      const box = document.createElement("div");
-      box.setAttribute("data-keyed-clip", "");
-      box.className = "hlk-keyed";
-      box.dataset.keyedSrc = k["keyed-clips"][idx % k["keyed-clips"].length];
-      box.dataset.keyedPoster = (k["keyed-clips-poster"] || [])[idx] || box.dataset.keyedSrc.replace(/\.mp4$/, ".png");
-      box.dataset.keyedSize = (() => { const [w, h] = ratio(k["cell-ratio"], [1, 1]); return `${w * 420}x${h * 420}`; })();
-      box.dataset.keyedLabel = (cell.dataset.label || `${letters[i] || ""} keyed glyph`);
-      box.style.setProperty("color", p === "D" ? (k["tint-on-ink"] === "tint-to-paper" ? k["paper-colour"] : k["ink-colour"])
-                                : k["ink-colour"]);
-      cell.appendChild(box);
-      // the clip keys the same glyph the cell is set with: hide the set letter so the cell holds one of them.
-      // The glyph stays in the markup as the no-JS and no-WebGL answer.
-      const gl2 = cell.querySelector(".hlk-glyph");
-      if (gl2) gl2.style.visibility = "hidden";
-    }
-  });
-  function gl_last(cell) { return cell.querySelector(".hlk-glyph") || cell; }
-
-  // ---- hairlines, size, marks ----------------------------------------------------
-  function apply() {
-    const phone = innerWidth < 720;
-    const cols = Math.max(1, Math.round(num(phone ? k["phone-columns"] : k.columns, 3)));
-    host.style.display = "grid";
-    host.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-    host.style.gap = num(k.gap) + "px";
-    const [rw, rh] = ratio(k["cell-ratio"], [1, 1]);
-    const ruleW = Math.max(1, Math.round(num(k["hairline-width"], 1)));
-    host.style.borderTop = (num(k.gap) ? "0" : `${ruleW}px`) + " " + k["hairline-style"] + " var(--hlk-rule)";
-    host.style.borderLeft = (num(k.gap) ? "0" : `${ruleW}px`) + " " + k["hairline-style"] + " var(--hlk-rule)";
-    host.style.setProperty("--hlk-rule", k["hairline-colour"] || "currentColor");
-    host.style.setProperty("--hlk-rule-style", k["hairline-style"]);
-    const w = host.clientWidth || innerWidth;
-    const cellW = w / cols;
-    const cellH = cellW * (rh / rw);
-    for (let i = 0; i < cells.length; i++) {
-      const cell = cells[i];
-      cell.style.aspectRatio = (num(k.gap) ? "auto" : `${rw} / ${rh}`);
-      cell.style.borderRight = `${ruleW}px ${k["hairline-style"] === "mixed" ? (i % 2 ? "dashed" : "solid") : k["hairline-style"]} var(--hlk-rule)`;
-      cell.style.borderBottom = `${ruleW}px ${k["hairline-style"] === "mixed" ? (Math.floor(i / cols) % 2 ? "dashed" : "solid")  : k["hairline-style"]} var(--hlk-rule)`;
-      const card = cells[i].dataset.fill === "G";
-      const gl = cell.querySelector(".hlk-glyph");
-      if (gl) {
-        const pct = num(k["letter-size"], 70) / 100 * (card ? 1.55 : 1);
-        gl.style.fontSize = Math.round(cellW * Math.min(1.9, pct)) + "px";
-        gl.style.fontFamily = (card ? (k["card-letter-face"] || "var(--font-script, cursive)")
-                                    : (k["letter-face"] || "var(--font-display, inherit)"));
-        gl.style.fontWeight = String(num(k["letter-weight"], 400));
-        gl.style.lineHeight = "1";
-      }
-    }
-    if (k["crosshair-marks"] && innerWidth >= 650) {
-      const s = num(k["crosshair-size"], 60);
-      for (const cell of cells) {
-        cell.querySelectorAll(".hlk-mark").forEach((m) => m.remove());
-        if (k["crosshair-corner"] === "none") continue;
-        const corners = k["crosshair-corner"] === "all-corners" ? ["tl", "tr", "bl", "br"]
-          : k["crosshair-corner"] === "top-left" ? ["tl"] : k["crosshair-corner"] === "top-right" ? ["tr"] : ["tl", "br"];
-        for (const c of corners) {
-          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          svg.setAttribute("class", "hlk-mark hlk-mark-" + c);
-          svg.setAttribute("width", s); svg.setAttribute("height", s);
-          svg.setAttribute("viewBox", "0 0 60 60");
-          svg.innerHTML = '<path d="M30 4 V56 M4 30 H56" stroke="currentColor" stroke-width="1" fill="none"/>' +
-                          '<circle cx="30" cy="30" r="10" stroke="currentColor" stroke-width="1" fill="none"/>';
-          svg.setAttribute("aria-hidden", "true");
-          cell.appendChild(svg);
-        }
-      }
-    } else for (const cell of cells) cell.querySelectorAll(".hlk-mark").forEach((m) => m.remove());
-
-    if (k["reveal"] === "cells-stagger") {
-      cells.forEach((cell, i) => {
-        cell.style.setProperty("--hlk-delay", (i * 0.06).toFixed(2) + "s");
-        cell.classList.add("hlk-hidden");
-      });
-    } else if (k["reveal"] === "rows") {
-      cells.forEach((cell, i) => { cell.style.setProperty("--hlk-delay", (Math.floor(i / cols) * 0.14).toFixed(2) + "s"); cell.classList.add("hlk-hidden"); });
-    } else if (k["reveal"] === "wipe") {
-      host.classList.add("hlk-wipe");
-    } else cells.forEach((cell) => cell.classList.remove("hlk-hidden"));
-  }
-  apply();
-
-  const io = new IntersectionObserver((es) => {
-    if (!es.some((e) => e.isIntersecting)) return;
-    cells.forEach((c) => c.classList.remove("hlk-hidden"));
-    host.classList.remove("hlk-wipe");
-    io.disconnect();
-  }, { threshold: 0.2 });
-  if (k["reveal"] !== "none") cells.forEach((c) => io.observe(c)); else io.observe(host);
-
-  let swap = null;
-  if (k["hover-mode"] === "invert-cell") cells.forEach((c) => c.classList.add("hlk-invertible"));
-  if (k["hover-mode"] === "swap-letters") {
-    swap = (e) => {
-      const cell = e.currentTarget;
-      const i = cells.indexOf(cell), j = (i + 1) % cells.length;
-      const a = cells[i].querySelector(".hlk-glyph"), b = cells[j].querySelector(".hlk-glyph");
-      if (a && b) [a.textContent, b.textContent] = [b.textContent, a.textContent];
-    };
-    cells.forEach((c) => c.addEventListener("pointerenter", swap));
-  }
-
-  const rz = () => apply();
-  window.addEventListener("resize", rz);
-
-  const handle = {
-    update(next = {}) { Object.assign(k, next); apply(); return { ...k }; },
-    destroy() {
-      window.removeEventListener("resize", rz); io.disconnect();
-      cells.forEach((c) => {
-        c.querySelectorAll(".hlk-mark").forEach((m) => m.remove());
-        c.querySelectorAll(".hlk-keyed").forEach((m) => m.remove());
-        c.style.cssText = ""; c.classList.remove("hlk-hidden", "hlk-invertible");
-      });
-      host.style.cssText = ""; host.classList.remove(cls, cls + "-debug", "hlk-wipe");
-    },
-    state: () => ({ cells: cells.length, gradient: gi.length, keyed: cells.filter((c) => c.querySelector(".hlk-keyed")).length }),
-  };
-  return handle;
+  function open(c) { cells.forEach(q => { const o = q === c; q.el.classList.toggle("is-open", o); if (q.el.hasAttribute("aria-expanded")) q.el.setAttribute("aria-expanded", o); }); host.dispatchEvent(new CustomEvent("tile:open", { bubbles: true, detail: { index: c ? cells.indexOf(c) : -1, tile: c?.t || null } })); }
+  build();
+  io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen = true; host.classList.add("is-in"); io.disconnect(); } }, { threshold: .15 }); io.observe(host);
+  let w = innerWidth; const rz = () => { const c = Math.round(innerWidth <= 720 ? k["phone-columns"] : k.columns); if (innerWidth !== w && c !== cols) build(); w = innerWidth; }; addEventListener("resize", rz);
+  return { get cells() { return cells; }, open(i) { open(cells[i] || null); }, replay() { host.classList.remove("is-in"); void host.offsetWidth; host.classList.add("is-in"); }, update(next = {}) { const r = "reveal" in next && next.reveal !== k.reveal; Object.assign(k, next); build(); if (r) this.replay(); }, destroy() { ac.abort(); clearInterval(timer); io.disconnect(); removeEventListener("resize", rz); host.replaceChildren(...given.map(g => g.el)); host.classList.remove(cls, "is-in"); host.removeAttribute("style"); } };
 }

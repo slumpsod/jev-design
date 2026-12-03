@@ -35,25 +35,21 @@ how: |
 knobs:
   - name: progress-owner
     type: enum
-    options: [chapter-tween, scroll-block, section-palette-scrub, external-data]
-    default: chapter-tween
-    effect: which single driver produces the 0-to-1 value everything else reads
+    options: ["chapter-tween", "scroll", "element", "manual"]
+    default: "chapter-tween"
+    effect: "whose number is read"
   - name: consumers
     type: string
     default: [shader-uniform, css-vars, dom-colour]
     effect: which layers the one value drives; adding or dropping one is the whole customisation of this feature
-  - name: shader-uniform-name
-    type: string
-    default: uColorMix
-    effect: the uniform name the material patch expects, so a design can rename it
   - name: css-var-names
     type: string
     default: [--bg, --ink, --line]
     effect: the custom properties written on the root; naming them keeps the feature portable across templates
   - name: dom-targets
-    type: string
-    default: a selector list of the elements whose colour must invert (wordmark, nav labels, section rules)
-    effect: which HTML elements join the inversion; anything not listed keeps its own colour
+    type: selector
+    default: ""
+    effect: "elements whose colour is written directly"
   - name: colour-from
     type: color
     default: ["#000000", "#ffffff"]
@@ -64,28 +60,19 @@ knobs:
     effect: ground and ink at progress 1; the study pair is off-white with near-black, not white with black
   - name: interpolation-space
     type: enum
-    options: [srgb, perceptual, hue-preserving]
-    default: perceptual
-    effect: perceptual keeps the mid-cross from going muddy or neon; srgb is cheapest and fine when the two grounds are far apart in lightness
+    options: ["perceptual", "linear", "srgb"]
+    default: "perceptual"
+    effect: "how colours are mixed; perceptual is OKLab"
   - name: mid-cross-guard
     type: enum
     options: [hold-contrast, hard-swap-ink, none]
     default: hold-contrast
     effect: how to keep text readable while ground and ink pass each other; hard-swap picks one progress point where ink jumps
-  - name: hard-swap-at
-    type: number
-    default: 0.45
-    range: [0, 1]
-    effect: the progress at which the ink colour jumps when the guard is hard-swap
   - name: contrast-floor
     type: number
-    default: 3
-    range: [1, 7]
-    effect: the minimum contrast ratio ink must keep against the moving ground; the guard enforces it
-  - name: apply-per-frame
-    type: bool
-    default: true
-    effect: write every consumer each frame (never a tear) versus writing only when the value changes (cheaper, occasionally one frame late)
+    default: 4.5
+    range: [1, 12]
+    effect: "ratio the ink keeps against the ground all the way"
   - name: snap-ends
     type: number
     default: 0.02
@@ -96,32 +83,49 @@ knobs:
     options: [colour-only, colour-plus-geometry, colour-plus-filters]
     default: colour-plus-geometry
     effect: whether the same value also feeds a morph progress, an offset or a filter mix - the reason this feature exists
-  - name: css-is-source
-    type: bool
-    default: false
-    effect: read the computed CSS value into JS instead of writing it, so user stylesheets and forced-colours mode keep control
   - name: section-scope
-    type: string
-    default: the handoff between two named chapters only
-    effect: whether the sync runs once at a boundary or continuously across the document
-  - name: announce
-    type: bool
-    default: false
-    effect: an aria-live note when a chapter's colours invert, for visitors who follow the text rather than the motion
-  - name: debug-outline
-    type: bool
-    default: false
-    effect: a hairline on every consumer being driven, so a desync is visible while tuning
+    type: enum
+    options: ["handoff", "whole-page"]
+    default: "handoff"
+    effect: "one handoff, or the stops spread over every chapter"
   - name: reduced-motion-mode
     type: enum
-    options: [instant-cut, half-speed-cross, none]
-    default: instant-cut
-    effect: with motion off, jump the colours together at the boundary rather than scrubbing a grey crossing
+    options: ["instant-cut", "follow-progress"]
+    default: "instant-cut"
+    effect: "with reduced motion"
   - name: at-chapter
     type: number
     default: 1
     range: [0, 11]
     effect: which chapter index owns the light ground, so the sync knows which handoff is the inversion and holds every other chapter's own colour
+  - name: scroll-source
+    type: selector
+    default: ""
+    effect: "scroller, or the element that passes through the window"
+  - name: shader-setter
+    type: string
+    default: ""
+    effect: "function(p, colours) for your own material"
+  - name: stops
+    type: string
+    default: ""
+    effect: "more than two [ground, ink, at] pairs"
+  - name: easing
+    type: enum
+    options: ["none", "smooth", "hold"]
+    default: "none"
+    effect: "how it crosses between stops"
+  - name: line-strength
+    type: number
+    default: 0.38
+    range: [0, 1]
+    effect: "how far hairlines sit from ground toward ink"
+  - name: follow
+    type: number
+    default: 0
+    range: [0, 3]
+    unit: "s"
+    effect: "seconds the colour trails the number"
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -131,4 +135,4 @@ fallbacks:
   no_webgl: keep the DOM half (CSS variables and element colours on one tween) and drop the uniform; the page still inverts as one, it just has no canvas to keep in step
 seen_in: [newmix]
 related: [section-palette-scrub, dom-hover-uniform-bridge, glyph-cloud-morph-scrub, drag-mix-point-cloud, inner-scroller-chapters]
-status: described
+status: demo

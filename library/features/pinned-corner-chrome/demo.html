@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pinned-corner-chrome - demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;62..125,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  /* "Halyard": a sailmaker's long page. The chrome is nailed to the corners for the whole drive - wordmark,
+     the order and menu pills, the next-launch card - and only its colours change, eased, as each section
+     hands the page a new palette. Switch the panel's chrome-shape to see the same identity as one bar. */
+  :root {
+    --ground: #efe9dc; --ink: #1c1d19; --accent: #e2552b; --accent-ink: #fff7ee;
+    --bg: var(--ground); --muted: color-mix(in oklab, var(--ink) 58%, var(--ground));
+    --pad: clamp(18px, 4vw, 64px);
+    --font-body: Archivo, system-ui, sans-serif; --font-display: Archivo, system-ui, sans-serif;
+  }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.55 Archivo, system-ui, sans-serif;
+         -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  .mono { font: 500 11px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .pinned-corner-chrome-wordmark { font-stretch: 112%; }
+  .pinned-corner-chrome-wordmark .l0, .pinned-corner-chrome-wordmark .l1 { font-weight: 800; }
+
+  section { position: relative; padding: calc(var(--chrome-top-band, 140px) + 4vh) var(--pad) calc(var(--chrome-bottom-band, 140px) + 4vh); }
+  .open { min-height: 100svh; box-sizing: border-box; display: grid; align-content: end; }
+  .open h1 { margin: 0; font: 800 clamp(64px, 14.5vw, 260px)/.8 Archivo, sans-serif; font-stretch: 62%; text-transform: uppercase;
+             letter-spacing: -.01em; margin-left: auto; text-align: right; }
+  .open .lede { display: flex; justify-content: flex-end; gap: 48px; margin-top: 28px; }
+  .open .lede p { max-width: 36ch; margin: 0; color: var(--muted); }
+  .open .lede .mono { margin: 4px 0 0; }
+
+  .plate { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 72px); align-items: end; min-height: 120vh; }
+  .plate figure { margin: 0; position: relative; overflow: hidden; border-radius: 4px; aspect-ratio: 4 / 5; }
+  .plate.wide figure { aspect-ratio: 16 / 10; }
+  .plate img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.06); }
+  .plate figcaption { position: absolute; left: 14px; bottom: 12px; color: #fff; mix-blend-mode: difference; }
+  .plate h2 { margin: 0 0 18px; font: 800 clamp(40px, 6vw, 108px)/.86 Archivo, sans-serif; font-stretch: 70%; text-transform: uppercase; letter-spacing: -.005em; }
+  .plate p { max-width: 40ch; color: var(--muted); margin: 0 0 14px; }
+  .plate .spec { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; margin-top: 28px; padding-top: 14px; border-top: 1px solid currentColor; }
+  .plate.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .plate.flip figure { order: 2; }
+
+  .loft { min-height: 140vh; display: grid; align-content: center; }
+  .loft .count { font: 800 clamp(120px, 30vw, 520px)/.75 Archivo, sans-serif; font-stretch: 62%; letter-spacing: -.02em; }
+  .loft p { max-width: 44ch; margin: 24px 0 0 auto; color: var(--muted); }
+
+  .order { min-height: 100svh; box-sizing: border-box; display: grid; align-content: center; justify-items: start; }
+  .order h2 { margin: 0; font: 800 clamp(48px, 9vw, 160px)/.84 Archivo, sans-serif; font-stretch: 66%; text-transform: uppercase; }
+  .order a.big { display: inline-flex; align-items: center; gap: 12px; margin-top: 32px; padding: 18px 28px; border-radius: 999px;
+                 background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; transition: transform .3s ease; }
+  .order a.big:hover { transform: translateY(-2px); }
+
+  /* the menu the pill opens: a full-height sheet over everything but the chrome */
+  .menu { position: fixed; inset: 0; z-index: 25; background: var(--ink); color: var(--ground); display: grid; align-content: center;
+          padding: 0 var(--pad); clip-path: inset(0 0 100% 0); visibility: hidden; }
+  .menu ol { list-style: none; margin: 0; padding: 0; counter-reset: m; }
+  .menu li { counter-increment: m; border-top: 1px solid color-mix(in oklab, var(--ground) 22%, transparent); }
+  .menu a { display: flex; align-items: baseline; gap: 22px; padding: 12px 0; text-decoration: none; color: inherit;
+            font: 800 clamp(40px, 7vw, 112px)/.9 Archivo, sans-serif; font-stretch: 66%; text-transform: uppercase; }
+  .menu a::before { content: "0" counter(m); font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .08em; opacity: .6; }
+  .menu a:hover { color: var(--accent); }
+  html.menu-open .pinned-corner-chrome > [data-corner] { color: var(--ground); }
+  html.menu-open .pinned-corner-chrome-info-card[data-fill="ground"] { background: var(--ink); }
+
+  @media (max-width: 860px) {
+    .plate, .plate.flip { grid-template-columns: 1fr; min-height: 0; }
+    .plate.flip figure { order: 0; }
+    .open .lede { flex-direction: column; gap: 10px; align-items: flex-end; text-align: right; }
+    .loft { min-height: 100vh; }
+  }
+</style>
+</head>
+<body>
+<section class="open" id="top" data-palette="sand">
+  <h1 data-t="h1">Cut,<br>sewn,<br>sailed.</h1>
+  <div class="lede"><p class="mono" data-t="kicker">Sail loft · est. 1987</p>
+    <p data-t="lede">Sails cut by hand on a loft floor the length of a ketch. Scroll the page: the name, the order button and the next launch stay in their corners the whole way down, and only change colour.</p></div>
+</section>
+
+<section class="plate" id="cloth" data-palette="olive">
+  <figure><img id="p1" alt=""><figcaption class="mono">Plate 01</figcaption></figure>
+  <div><p class="mono" data-t="k1">01 · Cloth</p><h2 data-t="h2a">Laid out<br>on the floor</h2>
+    <p data-t="p1">Every panel is drawn full size in chalk on the loft floor, then cut with a hot knife so the edge seals itself.</p>
+    <div class="spec mono"><span data-t="sa1">Cloth</span><span data-t="sb1">Woven polyester, 7.6 oz</span><span data-t="sa2">Seams</span><span data-t="sb2">Triple-stitched zigzag</span><span data-t="sa3">Floor</span><span data-t="sb3">23 m clear</span></div></div>
+</section>
+
+<section class="plate flip wide" id="rigging" data-palette="ink">
+  <figure><img id="p2" alt=""><figcaption class="mono">Plate 02</figcaption></figure>
+  <div><p class="mono" data-t="k2">02 · Rigging</p><h2 data-t="h2b">Fitted<br>at the mast</h2>
+    <p data-t="p2">We finish every sail on the boat it was made for: hanks, reef points and batten pockets set by eye, at the mooring.</p>
+    <div class="spec mono"><span data-t="sa4">Hanks</span><span data-t="sb4">Bronze, hand-seized</span><span data-t="sa5">Reefs</span><span data-t="sb5">Two rows</span><span data-t="sa6">Fitting</span><span data-t="sb6">On the mooring</span></div></div>
+</section>
+
+<section class="loft" id="loft" data-palette="rust">
+  <p class="mono" data-t="k3">03 · This season</p>
+  <div class="count">41</div>
+  <p data-t="p3">Forty-one sails left the loft this year: mainsails, jibs and one storm trysail that we hope is never used.</p>
+</section>
+
+<section class="plate" id="water" data-palette="fog">
+  <figure><img id="p3" alt=""><figcaption class="mono">Plate 03</figcaption></figure>
+  <div><p class="mono" data-t="k4">04 · On the water</p><h2 data-t="h2c">Then it<br>has to sail</h2>
+    <p data-t="p4">The first sea trial is ours. We take every sail out in a breeze before it is handed over, and recut what we do not like.</p></div>
+</section>
+
+<section class="order" id="order" data-palette="sand">
+  <p class="mono" data-t="k5">05 · Order</p><h2 data-t="h2d">A sail for<br>your boat</h2>
+  <a class="big" href="#top" data-t="cta">Book a measuring visit ↑</a>
+</section>
+
+<nav class="menu" id="menu" aria-label="Menu" aria-hidden="true">
+  <ol><li><a href="#cloth" data-t="m1">Cloth</a></li><li><a href="#rigging" data-t="m2">Rigging</a></li>
+      <li><a href="#loft" data-t="m3">The loft</a></li><li><a href="#water" data-t="m4">Sea trials</a></li><li><a href="#order" data-t="m5">Order</a></li></ol>
+</nav>
+
+<script type="module">
+import { knobs, photos, ready, reducedMotion, CDN } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+
+const G = await import(CDN.gsap); const gsap = G.gsap || G.default;          // GSAP 3, free incl. plugins ((c) GreenSock / Webflow)
+const html = document.documentElement;
+
+/* ---- palettes: each section hands the page its own; the chrome only reads them */
+const PAL = {
+  sand:  { ground: "#efe9dc", ink: "#1c1d19", accent: "#e2552b", "accent-ink": "#fff7ee" },
+  olive: { ground: "#3a3d2a", ink: "#f1ecd9", accent: "#e8c547", "accent-ink": "#24250f" },
+  ink:   { ground: "#111311", ink: "#e9e7df", accent: "#e2552b", "accent-ink": "#fff7ee" },
+  rust:  { ground: "#b8492a", ink: "#fff3e4", accent: "#1c1d19", "accent-ink": "#fff3e4" },
+  fog:   { ground: "#d9dfe0", ink: "#14232b", accent: "#14232b", "accent-ink": "#eef2f2" },
+};
+let current = "sand";
+function paint(name, instant) {
+  current = name; const p = PAL[name], vars = {};
+  for (const key in p) vars["--" + key] = p[key];
+  vars["--bg"] = p.ground; vars["--muted"] = `color-mix(in oklab, ${p.ink} 58%, ${p.ground})`;
+  if (instant || reducedMotion || !k.values["invert-with-section"]) { for (const v in vars) html.style.setProperty(v, vars[v]); return; }
+  gsap.to(html, { ...Object.fromEntries(Object.entries(vars).filter(([v]) => v !== "--muted")), duration: .7, ease: "power2.inOut", overwrite: true,
+    onComplete: () => html.style.setProperty("--muted", vars["--muted"]) });
+  html.style.setProperty("--muted", vars["--muted"]);
+}
+// the section crossing the middle of the window owns the palette
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target.dataset.palette !== current) paint(e.target.dataset.palette); }),
+  { rootMargin: "-50% 0px -50% 0px" });
+document.querySelectorAll("section[data-palette]").forEach(s => io.observe(s));
+
+/* ---- three languages on the same DOM: the locale codes swap labels, nothing moves */
+const T = {
+  EN: null,
+  FR: { h1: "Coupé,<br>cousu,<br>navigué.", kicker: "Voilerie · fondée en 1987", k1: "01 · Toile", h2a: "Tracée<br>au sol", k2: "02 · Gréement", h2b: "Ajustée<br>au mât",
+        k3: "03 · Cette saison", k4: "04 · Sur l'eau", h2c: "Puis elle<br>doit porter", k5: "05 · Commande", h2d: "Une voile pour<br>votre bateau", cta: "Prendre rendez-vous ↑",
+        m1: "Toile", m2: "Gréement", m3: "La voilerie", m4: "Essais", m5: "Commande",
+        lede: "Des voiles coupées à la main sur un plancher aussi long qu'un ketch. Faites défiler la page : le nom, le bouton de commande et la prochaine mise à l'eau restent dans leurs coins jusqu'en bas, et seule leur couleur change.",
+        p1: "Chaque laize est tracée en vraie grandeur à la craie sur le plancher, puis coupée au couteau chaud pour que le bord se scelle.",
+        p2: "Nous finissons chaque voile sur le bateau pour lequel elle est faite : mousquetons, bandes de ris et goussets de lattes posés à l'œil, au mouillage.",
+        p3: "Quarante et une voiles sont sorties de l'atelier cette année : grand-voiles, focs et un tourmentin que nous espérons inutile.",
+        p4: "Le premier essai en mer est pour nous. Chaque voile sort dans la brise avant d'être livrée, et nous recoupons ce qui ne nous plaît pas.",
+        sa1: "Toile", sb1: "Polyester tissé, 7,6 oz", sa2: "Coutures", sb2: "Zigzag triple", sa3: "Plancher", sb3: "23 m libres",
+        sa4: "Mousquetons", sb4: "Bronze, amarrés main", sa5: "Ris", sb5: "Deux bandes", sa6: "Ajustage", sb6: "Au mouillage" },
+  NL: { h1: "Gesneden,<br>genaaid,<br>gezeild.", kicker: "Zeilmakerij · sinds 1987", k1: "01 · Doek", h2a: "Uitgelegd<br>op de vloer", k2: "02 · Tuigage", h2b: "Gepast<br>aan de mast",
+        k3: "03 · Dit seizoen", k4: "04 · Op het water", h2c: "Dan moet<br>hij zeilen", k5: "05 · Bestellen", h2d: "Een zeil voor<br>uw boot", cta: "Plan een opmeting ↑",
+        m1: "Doek", m2: "Tuigage", m3: "De zolder", m4: "Proefvaart", m5: "Bestellen",
+        lede: "Zeilen met de hand gesneden op een zoldervloer zo lang als een kits. Scroll de pagina: de naam, de bestelknop en de volgende tewaterlating blijven de hele weg in hun hoeken, alleen hun kleur verandert.",
+        p1: "Elke baan wordt op ware grootte met krijt op de vloer getekend en dan met een heet mes gesneden, zodat de rand zichzelf dichtsmelt.",
+        p2: "We maken elk zeil af op de boot waarvoor het gemaakt is: leuvers, reefknuttels en zeillatzakken op het oog gezet, aan de boei.",
+        p3: "Eenenveertig zeilen verlieten dit jaar de zolder: grootzeilen, fokken en één stormzeil waarvan we hopen dat het nooit nodig is.",
+        p4: "De eerste proefvaart is voor ons. Elk zeil gaat de wind in voor het wordt overgedragen, en wat ons niet bevalt snijden we opnieuw.",
+        sa1: "Doek", sb1: "Geweven polyester, 7,6 oz", sa2: "Naden", sb2: "Driedubbele zigzag", sa3: "Vloer", sb3: "23 m vrij",
+        sa4: "Leuvers", sb4: "Brons, met de hand gebonden", sa5: "Reven", sb5: "Twee rijen", sa6: "Passen", sb6: "Aan de boei" },
+};
+const EN = {}; document.querySelectorAll("[data-t]").forEach(el => EN[el.dataset.t] = el.innerHTML);
+T.EN = EN;
+const PILLS = { EN: ["Order", "Menu"], FR: ["Commander", "Menu"], NL: ["Bestel", "Menu"] };
+const CARD = { EN: "Next launch", FR: "Prochaine mise à l'eau", NL: "Volgende tewaterlating" };
+let lang = "EN";
+function setLang(code) {
+  lang = code; html.lang = code.toLowerCase();
+  document.querySelectorAll("[data-t]").forEach(el => { const v = T[code][el.dataset.t]; if (v != null) el.innerHTML = v; else el.innerHTML = EN[el.dataset.t]; });
+  chrome?.update?.({ "pill-labels": { primary: PILLS[code][0], secondary: PILLS[code][1] },
+    "card-lines": { title: CARD[code], lines: ["Ketch “Ivy” · 14 Mar", "Since 1987"] },
+    ...(k.values["chrome-shape"] === "full-width-bar" ? { "bar-links": barLinks(), "locale-active": ["EN", "FR", "NL"].indexOf(code) } : {}) });
+}
+
+/* ---- the menu the secondary pill opens */
+const menu = document.getElementById("menu");
+let open = false;
+function toggleMenu(force) {
+  open = force ?? !open; html.classList.toggle("menu-open", open); menu.setAttribute("aria-hidden", String(!open));
+  document.querySelectorAll('[data-pill="secondary"]').forEach(p => p.setAttribute("aria-expanded", String(open)));
+  if (reducedMotion) { menu.style.visibility = open ? "visible" : "hidden"; menu.style.clipPath = open ? "inset(0)" : "inset(0 0 100% 0)"; return; }
+  if (open) gsap.set(menu, { visibility: "visible" });
+  gsap.to(menu, { clipPath: open ? "inset(0% 0 0% 0)" : "inset(0% 0 100% 0)", duration: .8, ease: "expo.inOut",
+    onComplete: () => { if (!open) gsap.set(menu, { visibility: "hidden" }); } });
+  if (open) gsap.fromTo("#menu li", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .8, ease: "expo.out", stagger: .05, delay: .25 });
+}
+menu.addEventListener("click", e => { if (e.target.closest("a")) toggleMenu(false); });
+addEventListener("keydown", e => { if (e.key === "Escape" && open) toggleMenu(false); });
+
+/* ---- the chrome */
+const ROUTE = "M5 28 C9 18 12 26 16 16 S24 8 29 6 M26 5 L29 6 L28 9";   // our own line art: a short sailed track
+let chrome = null;
+const barLinks = () => ["cloth", "rigging", "loft", "water", "order"].map((id, i) => ({ label: (T[lang] || EN)["m" + (i + 1)] || EN["m" + (i + 1)], href: "#" + id }));
+const k = knobs("Pinned corner chrome", {
+  "chrome-shape": { value: "corner-blocks", options: ["corner-blocks", "full-width-bar"] },
+  inset: { value: 28, min: 12, max: 64, step: 1, unit: "px" },
+  "wordmark-size": { value: 40, min: 20, max: 120, step: 1, unit: "px" },
+  "wordmark-tone": { value: "ink", options: ["ink", "muted"] },
+  "trademark-mark": { value: false },
+  "control-pair": { value: "accent-fill-plus-outline", options: ["accent-fill-plus-outline", "both-outline", "single-outline", "none"] },
+  "pill-height": { value: 36, min: 24, max: 48, step: 1, unit: "px" },
+  "min-hit-area": { value: 44, min: 24, max: 56, step: 1, unit: "px" },
+  "card-width": { value: 220, min: 120, max: 340, step: 2, unit: "px" },
+  "card-notch-size": { value: 18, min: 0, max: 60, step: 1, unit: "px" },
+  "card-rules": { value: 1, min: 0, max: 3, step: 1, unit: "rules" },
+  "accent-on-card": { value: false },
+  "card-fill": { value: "ground", options: ["transparent", "ground"] },
+  "invert-with-section": { value: true },
+  "unpin-at": { value: 1, min: 0.2, max: 1, step: 0.01, unit: "of page" },
+  "clear-band": { value: 120, min: 0, max: 320, step: 4, unit: "px" },
+  "monogram-mark": { value: "twin-strokes", options: ["twin-strokes", "notched-frame"] },
+  "bar-nav-align": { value: "far-end", options: ["far-end", "centred", "after-wordmark"] },
+  "bar-fill": { value: "page-ground-opaque", options: ["page-ground-opaque", "transparent", "blurred-glass", "hairline-bottom-rule"] },
+  "menu-label-case": { value: "uppercase", options: ["uppercase", "lowercase", "sentence-case"] },
+  "current-locale-mark": { value: "full-opacity-among-dimmed", options: ["full-opacity-among-dimmed", "underline", "caret-next-to", "none"] },
+}, async (values, changed) => {
+  if (changed === "chrome-shape" || changed === "*") { await build(values); return; }
+  if (changed === "invert-with-section") paint(current, true);
+  chrome.update({ [changed]: values[changed] });
+});
+
+async function build(v) {
+  chrome?.destroy();
+  chrome = await mount(document.body, { ...v,
+    blocks: ["wordmark", "monogram", "control-pair", "info-card"],
+    corners: { wordmark: "top-left", monogram: "top-centre", "control-pair": "top-right", "info-card": "bottom-left" },
+    wordmark: ["Halyard", "Sailworks"], "wordmark-lines": 2,
+    "pill-labels": { primary: PILLS[lang][0], secondary: PILLS[lang][1] }, "pill-links": { primary: "#order", secondary: "#menu" },
+    onPill: (name, e) => { if (name === "secondary") { e.preventDefault(); toggleMenu(); } else if (open) toggleMenu(false); },
+    "card-lines": { title: CARD[lang], lines: ["Ketch “Ivy” · 14 Mar", "Since 1987"] }, "card-mark": ROUTE,
+    "phone-hide": ["monogram"],
+    "bar-wordmark": "Halyard", "bar-links": barLinks(),
+    "corner-statement": "", "locale-codes": ["EN", "FR", "NL"], "locale-active": ["EN", "FR", "NL"].indexOf(lang),
+    onLocale: (i, code) => setLang(code),
+  });
+  document.querySelectorAll('[data-pill="secondary"]').forEach(p => { p.setAttribute("aria-controls", "menu"); p.setAttribute("aria-expanded", String(open)); });
+}
+
+const [a, b, c] = await photos({ ids: [552, 211, 457], n: 3, w: 1400, h: 1600 });
+document.getElementById("p1").src = a.src; document.getElementById("p1").alt = "A sailboat on a calm lake";
+document.getElementById("p2").src = b.src.replace("/1400/1600", "/1800/1125"); document.getElementById("p2").alt = "A boat docked in a harbour";
+document.getElementById("p3").src = c.src; document.getElementById("p3").alt = "Boats on misty water";
+paint("sand", true);
+await build(k.values);
+
+if (!reducedMotion) {
+  gsap.from(".open h1", { yPercent: 18, opacity: 0, duration: 1.4, ease: "expo.out" });
+  gsap.from(".open .lede > *", { y: 18, opacity: 0, duration: 1.1, ease: "power3.out", stagger: .08, delay: .2 });
+  gsap.from(".pinned-corner-chrome > [data-corner], .pinned-corner-chrome-bar > *", { opacity: 0, y: 10, duration: .9, ease: "power3.out", stagger: .07, delay: .35, clearProps: "transform,opacity" });
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; seen.unobserve(e.target);
+    const img = e.target.querySelector("img"); if (img) gsap.to(img, { scale: 1, duration: 1.6, ease: "expo.out" });
+    const parts = e.target.querySelectorAll("h2, p, .spec, .count, a.big"); if (parts.length) gsap.from(parts, { y: 24, opacity: 0, duration: 1, ease: "power3.out", stagger: .06 }); }), { threshold: .2 });
+  document.querySelectorAll("section:not(.open)").forEach(s => seen.observe(s));
+} else document.querySelectorAll(".plate img").forEach(i => i.style.transform = "none");
+await document.fonts.ready;
+chrome.measure?.();
+ready();
+</script>
+</body>
+</html>

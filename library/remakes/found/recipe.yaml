@@ -1,354 +1,338 @@
-# library/remakes/found/recipe.yaml - how this remake of `found` was put together, and how close it got.
 site: found
 template: one-screen-wordmark-cabinet
-model: strata:qwen3.8-flash-next-coder-iq1_m   # corrected by Claude: the worker read a leaked env variable as its name
+model: strata:qwen3.8-flash-next-coder-iq1_m
 built: 2026-12-01
-page: one-screen                        # body is one 100vw x 100dvh box; nothing scrolls
-
+page: one-screen
 fonts:
-  display: "Manrope 500 (Google Fonts)"
-  body: "Public Sans 400/500/600 (Google Fonts)"
-  hand: "Caveat 500/600 (Google Fonts), set as --font-hand for the keepsake notes"
-  stands_in_for: "the studied page's Inter (Google Fonts) for both the wordmark and the UI; our free
-    pair is a neutral grotesque in the same register, never the source's face or its brand type"
-
-palette:                                # the template's roles, unchanged from the study
-  bg: "#1129e2"
-  ink: "#ffffff"
-  ink-soft: "rgba(255,255,255,0.7)"
-  glass: "rgba(255,255,255,0.1)"
-  glass-raised: "#293fe5"
-  hairline: "#5e6eeb"
-  accent: "#ff5a5a"                   # one accent, only the LIVE dot
-  scrim: "rgba(4,6,31,0.6)"
-
-features:                                # every slot of the template, the feature that fills it, knobs as used
-  - slot: system
-    feature: viewport-scale-frame
-    knobs:
-      artboard: "2000 x 1125"
-      fit: contain
-      phone-artboard-width: 560
-      short-window-unit: cap-at-1px
-      type-floor: 13
-      edge-inset: 16
-      icon-scale-min: 0.6
-      icon-scale-max: 1.25
-      safe-area-padding: true
-  - slot: nav
-    feature: lowercase-nav-strip
-    knobs:
-      wordmark: keeps
-      glyph: folder
-      links: [home, collection, objects, field notes, the shelf, stories, colophon]
-      link-size: 22
-      link-tracking: -0.08
-      link-gap: 32
-      current-section-mark: strike-through
-      strike-thickness: 0.06
-      dim-unbuilt: true
-      mode-radio: two-options
-      mode-labels: [web, hang]
-      menu-icon: full-screen-panel
-      hide-links-under: 1100
-      icon-size: 24
-      hit-area: 40
-      anchor-marks: true
-  - slot: hover
-    feature: strike-through-link-hover
-    knobs: {mark: strike-through, thickness: 0.06, strike-colour: inherit,
-      "also-on-current": true, button-time: 0.15, tap-highlight: true, hover-persist: false,
-      targets: ".strip-link, .panel-link, .card-link, .legend-link"}
-  - slot: headline
-    feature: split-wordmark-canvas-weave
-    knobs:
-      word: keeps
-      weave-letters: [2]
-      weave-mode: one-letter
-      font-size: 350        # design units: 252 px at 1440x900, matching the studied ink height
-      line-height: 240
-      tracking: -0.1
-      indent: -0.1
-      weight: 500
-      nowrap: true
-      ghost-colour: transparent
-      upper-layer-colour: "#ffffff"
-      layer-order: weave
-      anchor-word: true
-    note: the page places the frame at left 50 percent, top 48.6 percent and pulls it up 190 units
-      rather than the studied 48, because our display face sits lower in the same line-height
-  - slot: cursor
-    feature: spider-silk-weaver
-    knobs:
-      anchor-every: 120
-      snap-distance: 70
-      max-threads: 140
-      thread-life: 90
-      silk-colour: "#eef0ff"
-      silk-alpha: 0.6
-      silk-thickness: 1
-      slack: 1.7
-      spider-size: 2.3          # the studied sprite fills the height of the wordmark
-      spider-speed: 760
-      collision: glyph-and-photo-masks
-      show-web: true
-      jump-on-click: true
-      clear-on-delete: true
-      sleep-after: 8
-      nudge-images: false
-      catch-fly: false
-      intro-delay: 0
-      intro-tie: nearest
-      hang-to-edge: true
-  - slot: hero-visual
-    feature: scattered-keepsake-cluster
-    knobs:
-      count: 5
-      tilt: 0
-      width: 280
-      gap-band: 30
-      parallax: 14
-      annotations: handwritten
-      annotation-font: 'Caveat, "Segoe Script", cursive'
-      annotation-colour: "#101010"
-      glass-cards: true
-      drop-outer-on-short: true
-      nudge-on-touch: false
-      click-opens-card: true
-      pieces: 5 pieces at 8.4vw/26.2%, 85.2vw/26.4%, 66.5vw/61.3% (glass card), 43.6vw/85.5%,
-        87.2vw/74.5% - widths 150-291 units, angles -3 to +2 degrees, one dark piece
-  - slot: gallery
-    feature: inertia-drag-archive-grid
-    knobs:
-      columns: "333fr 338fr 333fr 330fr 333fr 333fr 333fr 333fr"
-      rows: 5
-      oversize: [1.34, 1.67]
-      hairline-colour: "#5e6eeb"
-      cell-fill: "#1129e2"
-      hairline-width: 1
-      settle-time: 0.8
-      settle-easing: "cubic-bezier(.2,.8,.2,1)"
-      drag-clamp: 0.25
-      parallax-opposite-pointer: false
-      crossfade: 1
-      lift: 50
-      reveal-rotate: 8
-      scale-bump: 1.06
-      decoy-cells: true
-      page-mode: drift
-      keyboard-access: true
-      cells: 8 cells, captions [station prints, street finds, paper goods, cold tools, garden bits,
-        press offcuts, the dial, kitchen], tag "filed NN"
-    note: the layer is kept at opacity 0.58 so the hairlines stay barely there, as in the probe frames
-  - slot: card
-    feature: object-card-modal
-    knobs:
-      scrim: "rgba(4,6,31,0.6)"
-      scrim-blur: 6
-      card-width: 1360
-      card-height: 840
-      corner-radius: 20
-      rise-time: 0.5
-      rise-easing: "cubic-bezier(.2,.9,.25,1.1)"
-      art-aspect: "600 / 444"
-      filed-under-row: true
-      credit-line: true
-      keyword-row: false
-      close-button: 48
-      close-on-escape: true
-      fold-layout: true
-      open-multiple: false
-      auto-open-events: true
-  - slot: media
-    feature: live-radio-player-card
-    knobs:
-      title: keep the dial warm
-      subtitle: two streams, one at a time
-      default-station: 0
-      width: 291
-      height: 172
-      x: 7
-      y: 45.2
-      card-blur: 12
-      bar-height: 4
-      idle-bar-fill: 46
-      live-dot-colour: "#ff5a5a"
-      pulse-time: 1.6
-      flow-time: 2.4
-      transport-glyphs: full
-      autoplay: false
-      stations: [{name: "somafm metal", url: "https://ice1.somafm.com/metal-128-mp3"},
-        {name: "somafm reggae", url: "https://ice1.somafm.com/reggae-128-mp3"}]
-  - slot: footer
-    feature: keycap-hint-legend
-    knobs:
-      corner: bottom-right
-      font-size: 15
-      line-height: 1.7
-      colour: "rgba(255,255,255,0.7)"
-      keycap-background: "rgba(255,255,255,0.12)"
-      keycap-ring: "rgba(255,255,255,0.25)"
-      keycap-radius: 0.4
-      alignment: right
-      safe-area: true
-      show-after: 0.8
-      hide-under: 700
-      live-readouts: true
-      pad-width: 3
-      lines: >-
-        keycap Del, Backspace against "clear the silk"; keycap Click against "the spider pounces";
-        keycap drag against "the grid drifts"
-      touch-variant: >-
-        keycap tap against "the spider ties on"; keycap drag against "the grid drifts"
-      readouts: >-
-        live rows: "silk lines" reads spider.state.threads, "grid px" reads grid.state.x plus y,
-        zero-padded to 3
-  - slot: background
-    feature: none
-    note: one flat colour field, no background effect in the template and none in the study
-  - slot: scroll / loader / page-transition
-    feature: none
-    note: >-
-      the template fills none of these by design (body overflow hidden, the document is exactly one
-      viewport). One Lenis (lerp 0.12) plus GSAP ScrollTrigger still runs for the page, driven by
-      gsap.ticker, and GSAP does the entrance (keepsakes fade up in a stagger, the pitch blocks rise);
-      a wheel of 900px changes nothing, which is what the probe's 4_scroll/5_scroll2 frames show.
-
+  display: Manrope 500 (Google Fonts)
+  body: Public Sans 400/500/600 (Google Fonts)
+  hand: Caveat 500/600 (Google Fonts), set as --font-hand for the keepsake notes
+  stands_in_for: the studied page's Inter (Google Fonts) for both the wordmark and the UI; our free pair is a neutral grotesque in the same register, never the source's
+    face or its brand type
+palette:
+  bg: '#1129e2'
+  ink: '#ffffff'
+  ink-soft: rgba(255,255,255,0.7)
+  glass: rgba(255,255,255,0.1)
+  glass-raised: '#293fe5'
+  hairline: '#5e6eeb'
+  accent: '#ff5a5a'
+  scrim: rgba(4,6,31,0.6)
+features:
+- slot: system
+  feature: viewport-scale-frame
+  knobs:
+    artboard: 2000 x 1125
+    fit: contain
+    phone-artboard-width: 560
+    short-window-unit: cap-at-1px
+    type-floor: 13
+    edge-inset: 16
+    icon-scale-min: 0.6
+    icon-scale-max: 1.25
+    safe-area-padding: true
+- slot: nav
+  feature: lowercase-nav-strip
+  knobs:
+    wordmark: keeps
+    glyph: folder
+    links:
+    - home
+    - collection
+    - objects
+    - field notes
+    - the shelf
+    - stories
+    - colophon
+    link-size: 22
+    link-tracking: -0.08
+    link-gap: 32
+    current-section-mark: strike-through
+    strike-thickness: 0.06
+    dim-unbuilt: true
+    mode-radio: two-options
+    mode-labels:
+    - web
+    - hang
+    menu-icon: full-screen-panel
+    hide-links-under: 1100
+    icon-size: 24
+    hit-area: 40
+    anchor-marks: true
+- slot: hover
+  feature: strike-through-link-hover
+  knobs:
+    mark: strike-through
+    thickness: 0.06
+    strike-colour: inherit
+    also-on-current: true
+    button-time: 0.15
+    tap-highlight: true
+    hover-persist: false
+    targets: .strip-link, .panel-link, .card-link, .legend-link
+- slot: headline
+  feature: split-wordmark-canvas-weave
+  knobs:
+    word: keeps
+    weave-letters:
+    - 2
+    weave-mode: one-letter
+    font-size: 350
+    line-height: 240
+    tracking: -0.1
+    indent: -0.1
+    weight: 500
+    nowrap: true
+    ghost-colour: transparent
+    upper-layer-colour: '#ffffff'
+    layer-order: weave
+    anchor-word: true
+  note: the page places the frame at left 50 percent, top 48.6 percent and pulls it up 190 units rather than the studied 48, because our display face sits lower in
+    the same line-height
+- slot: cursor
+  feature: spider-silk-weaver
+  knobs:
+    anchor-every: 120
+    snap-distance: 70
+    max-threads: 140
+    thread-life: 90
+    silk-colour: '#eef0ff'
+    silk-alpha: 0.6
+    silk-thickness: 1
+    slack: 1.7
+    spider-size: 2.3
+    spider-speed: 760
+    collision: glyph-and-photo-masks
+    show-web: true
+    jump-on-click: true
+    clear-on-delete: true
+    sleep-after: 8
+    nudge-images: false
+    catch-fly: false
+    intro-delay: 0
+    intro-tie: nearest
+    hang-to-edge: true
+- slot: hero-visual
+  feature: scattered-keepsake-cluster
+  knobs:
+    count: 5
+    tilt: 0
+    width: 280
+    gap-band: 30
+    parallax: 14
+    annotations: handwritten
+    annotation-font: Caveat, "Segoe Script", cursive
+    annotation-colour: '#101010'
+    glass-cards: true
+    drop-outer-on-short: true
+    nudge-on-touch: false
+    click-opens-card: true
+    pieces: 5 pieces at 8.4vw/26.2%, 85.2vw/26.4%, 66.5vw/61.3% (glass card), 43.6vw/85.5%, 87.2vw/74.5% - widths 150-291 units, angles -3 to +2 degrees, one dark
+      piece
+- slot: gallery
+  feature: inertia-drag-archive-grid
+  knobs:
+    columns: 333fr 338fr 333fr 330fr 333fr 333fr 333fr 333fr
+    rows: 5
+    oversize:
+    - 1.34
+    - 1.67
+    hairline-colour: '#5e6eeb'
+    cell-fill: '#1129e2'
+    hairline-width: 1
+    settle-time: 0.8
+    settle-easing: cubic-bezier(.2,.8,.2,1)
+    drag-clamp: 0.25
+    parallax-opposite-pointer: false
+    crossfade: 1
+    lift: 50
+    reveal-rotate: 8
+    scale-bump: 1.06
+    decoy-cells: true
+    page-mode: drift
+    keyboard-access: true
+    cells: 8 cells, captions [station prints, street finds, paper goods, cold tools, garden bits, press offcuts, the dial, kitchen], tag "filed NN"
+  note: the layer is kept at opacity 0.58 so the hairlines stay barely there, as in the probe frames
+- slot: card
+  feature: object-card-modal
+  knobs:
+    scrim: rgba(4,6,31,0.6)
+    scrim-blur: 6
+    card-width: 1360
+    card-height: 840
+    corner-radius: 20
+    rise-time: 0.5
+    rise-easing: cubic-bezier(.2,.9,.25,1.1)
+    art-aspect: 600 / 444
+    filed-under-row: true
+    credit-line: true
+    keyword-row: false
+    close-button: 48
+    close-on-escape: true
+    fold-layout: true
+    open-multiple: false
+    auto-open-events: true
+- slot: media
+  feature: live-radio-player-card
+  knobs:
+    title: keep the dial warm
+    subtitle: two streams, one at a time
+    default-station: 0
+    width: 291
+    height: 172
+    x: 7
+    y: 45.2
+    card-blur: 12
+    bar-height: 4
+    idle-bar-fill: 46
+    live-dot-colour: '#ff5a5a'
+    pulse-time: 1.6
+    flow-time: 2.4
+    transport-glyphs: full
+    autoplay: false
+    stations:
+    - name: somafm metal
+      url: https://ice1.somafm.com/metal-128-mp3
+    - name: somafm reggae
+      url: https://ice1.somafm.com/reggae-128-mp3
+- slot: footer
+  feature: keycap-hint-legend
+  knobs:
+    corner: bottom-right
+    font-size: 15
+    line-height: 1.7
+    colour: rgba(255,255,255,0.7)
+    keycap-background: rgba(255,255,255,0.12)
+    keycap-ring: rgba(255,255,255,0.25)
+    keycap-radius: 0.4
+    alignment: right
+    safe-area: true
+    show-after: 0.8
+    hide-under: 700
+    live-readouts: true
+    pad-width: 3
+    lines: keycap Del, Backspace against "clear the silk"; keycap Click against "the spider pounces"; keycap drag against "the grid drifts"
+    touch-variant: keycap tap against "the spider ties on"; keycap drag against "the grid drifts"
+    readouts: 'live rows: "silk lines" reads spider.state.threads, "grid px" reads grid.state.x plus y, zero-padded to 3'
+- slot: cursor
+  feature: glass-dom-magnifier
+  knobs: {}
 assets:
   photos:
-    keepsakes: [23, 145, 99, 146, 104]          # kit photos(category:"object", seed:4) - picsum ids
-    archive-cells: [34, 403, 355, 99, 20, 157, 26, 104, 357, 113, 250, 63, 30, 336, 24, 23]
-    radio-art: [252, 30, 26, 99]
+    keepsakes:
+    - 23
+    - 145
+    - 99
+    - 146
+    - 104
+    archive-cells:
+    - 34
+    - 403
+    - 355
+    - 99
+    - 20
+    - 157
+    - 26
+    - 104
+    - 357
+    - 113
+    - 250
+    - 63
+    - 30
+    - 336
+    - 24
+    - 23
+    radio-art:
+    - 252
+    - 30
+    - 26
+    - 99
   models: []
   hdri: null
-  streams: [ice1.somafm.com/metal-128-mp3, ice1.somafm.com/reggae-128-mp3]
+  streams:
+  - ice1.somafm.com/metal-128-mp3
+  - ice1.somafm.com/reggae-128-mp3
   fonts: three Google Fonts links (Manrope, Public Sans, Caveat); the kit's own pair is not used
-  copy: our own - wordmark "keeps", heading "the pocket museum", line "a shelf of things I would not
-    throw out.", five handwritten notes, eight grid captions; none of the studied page's text
-
+  copy: our own - wordmark "keeps", heading "the pocket museum", line "a shelf of things I would not throw out.", five handwritten notes, eight grid captions; none
+    of the studied page's text
 fidelity:
-  - technique: cursor-following spider that weaves silk on the page
-    verdict: close
-    note: >-
-      the studied constructor numbers are the knobs we set (anchorEvery 120, snapDistance 70,
-      maxThreads 140, life 90 frames, 760 px/s, sleep after 8 s, pounce on click, Backspace clears),
-      the page marks its own anchors with data-web-anchor and its controls with data-no-spider, and at
-      1440x900 the spider fills the wordmark's height as it does in the probe. Differs three ways:
-      the sprite is drawn in code (no photographic jumping spider, no mirrored halves stepping - it does
-      step, in two code-drawn poses); our page ships the web the legend promises while the studied build
-      had its web/fly/nudge/sleep flags off and showed one hang line; and the silk dodges glyph boxes
-      plus each photo's element box rather than an alpha mask, because the kit's pictures are cross-origin.
-  - technique: the DOM re-rasterised as physical geometry for the canvas
-    verdict: close
-    note: >-
-      glyph boxes are measured per character with Range and measureText for the wordmark, the nav row,
-      the pitch blocks and the grid captions, and that obstacle index is what bends the silk (bend points
-      clamped in the viewport, at most two bends a line). What is missing is the photographic half of it:
-      drawImage plus getImageData alpha masks only work on CORS-clean images, so the mask read falls back
-      to the element box for picsum photos - the module now says so instead of throwing.
-  - technique: magnifier that photographs the DOM, refracted in three.js
-    verdict: missing
-    note: >-
-      glass-dom-magnifier is still a description with no feature.js, and the kit has no DOM snapshotter
-      (html2canvas is not in its CDN set), so nothing refracts a live photograph of the page. The header
-      keeps the studied two-option pill, but its two options are two real states of the silk module
-      (web, hang) rather than a mode we have not built.
-  - technique: one Figma frame scaled to any viewport by a single variable
-    verdict: match
-    note: >-
-      viewport-scale-frame writes --u (0.72px at 1440x900 against the 2000x1125 artboard), the type and
-      inset floors, the icon clamp, the safe-area paddings and the portrait / short-window classes; the
-      wordmark's ink lands at y 301..~540 px against the probe's 301..496 (no descenders in the studied
-      word), x 437..979 against 428..979 - within a few px - and the object/heading/legend positions land in
-      the same cells of a 48x24 occupancy map of the probe frame after two tuning rounds.
-  - technique: folder grid that drags with inertia
-    verdict: close
-    note: >-
-      same 8 fractional columns (two off-values kept so the rhythm is not machine-cut) over 5 rows, hairlines
-      made by 1px gap and padding with the grid's own colour behind page-colour cells, one transform driven
-      by --gx/--gy, transition off while dragging and 0.8s cubic-bezier(.2,.8,.2,1) on release with the
-      release velocity carried a little further; cells crossfade folder cover to object through --p (an @property
-      so it can ease) with lift, rotate and a 1.06 bump. Differs: the studied grid's exact parking
-      (133.3vw x 166.7dvh at -16.65vw/-33.3dvh) needed a new [x, y] form of the oversize knob, only 8 cells
-      carry pictures instead of a full cabinet of them, and the throw-and-ease was read off CSS - it was
-      never observed moving on the source.
-  - technique: live radio pretending to be a player card
-    verdict: close
-    note: >-
-      291 by 172 units at the left inset and top 45.2 percent, glass fill 10 percent white with blur 12
-      and an inset hairline ring, LIVE tag with a pulsing dot in the single accent colour on 1.6s, a
-      flowing track bar on 2.4s, transport row and a station line; it is the only accent on the page.
-      Differs: our two streams are different Soma FM endpoints than the studied three, the marks are our
-      own inline SVG rather than Spotify's glyphs, and the artwork squares are kit photos. The stream is
-      only requested after a press, so the probe-equivalent load has no audio request at all.
-
+- technique: cursor-following spider that weaves silk on the page
+  verdict: partial
+  note: 'the studied constructor numbers are the knobs we set (anchorEvery 120, snapDistance 70, maxThreads 140, life 90 frames, 760 px/s, sleep after 8 s, pounce
+    on click, Backspace clears), the page marks its own anchors with data-web-anchor and its controls with data-no-spider, and at 1440x900 the spider fills the wordmark''s
+    height as it does in the probe. Differs three ways: the sprite is drawn in code (no photographic jumping spider, no mirrored halves stepping - it does step, in
+    two code-drawn poses); our page ships the web the legend promises while the studied build had its web/fly/nudge/sleep flags off and showed one hang line; and
+    the silk dodges glyph boxes plus each photo''s element box rather than an alpha mask, because the kit''s pictures are cross-origin. Quality pass 2026-12-01: the
+    spider is now a three.js model built in code (sprite 3d, the default). It has a fuzz-textured two-part body, clearcoat eyes, and eight IK legs stepping in a tetrapod
+    gait, rendered top-down and stamped onto the silk layer. Before, it was a flat 2D drawing. It still is not a photographed spider, so the read is close, not a
+    match. Fidelity round 2026-12-02: a furry modelled spider walks over everything and strings sagging silk from letter to letter and to the objects. It is modelled,
+    not the studied photographic creature; there is no fly.'
+- technique: the DOM re-rasterised as physical geometry for the canvas
+  verdict: close
+  note: 'Glyph boxes are measured per character with Range and measureText for the wordmark, the nav row, the pitch blocks and the grid captions; that obstacle index
+    bends the silk (bend points clamped in the viewport, at most two bends a line). The keepsakes are now CC0 cut-out objects (transparent WebP renders of Poly Haven
+    photoscans, served same-origin from library/assets/cutouts), so their alpha is readable. The picsum photos elsewhere still fall back to the element box. Fidelity
+    round 2026-12-02: silk ties to ink edges measured per glyph and to the cut-outs'' own alpha; the studied page''s annotations are not remade.'
+- technique: magnifier that photographs the DOM, refracted in three.js
+  verdict: close
+  note: 'Quality pass 2026-12-01: glass-dom-magnifier is built and on the page. The header pill''s second option (lens) swaps the spider for it. It rasterises the
+    page with html2canvas 1.4.1 (MIT, the studied build''s snapshotter) with a DOM painter as a fallback, and pushes the snapshot through a three.js signed-distance
+    glass adapted from codrops/LookbookHoverEffects (MIT). The edge bends, the colour fringe moves the sample point, the rim is a fresnel ring with a fine hairline,
+    and live layers redraw on top. Differs: the studied lens''s exact radius, power and fringe were read from code, never measured on screen, so ours (radius 120,
+    magnification 1.55, aberration 0.01) are a judged fit.'
+- technique: one Figma frame scaled to any viewport by a single variable
+  verdict: match
+  note: viewport-scale-frame writes --u (0.72px at 1440x900 against the 2000x1125 artboard), the type and inset floors, the icon clamp, the safe-area paddings and
+    the portrait / short-window classes; the wordmark's ink lands at y 301..~540 px against the probe's 301..496 (no descenders in the studied word), x 437..979 against
+    428..979 - within a few px - and the object/heading/legend positions land in the same cells of a 48x24 occupancy map of the probe frame after two tuning rounds.
+- technique: folder grid that drags with inertia
+  verdict: close
+  note: 'same 8 fractional columns (two off-values kept so the rhythm is not machine-cut) over 5 rows, hairlines made by 1px gap and padding with the grid''s own
+    colour behind page-colour cells, one transform driven by --gx/--gy, transition off while dragging and 0.8s cubic-bezier(.2,.8,.2,1) on release with the release
+    velocity carried a little further; cells crossfade folder cover to object through --p (an @property so it can ease) with lift, rotate and a 1.06 bump. Differs:
+    the studied grid''s exact parking (133.3vw x 166.7dvh at -16.65vw/-33.3dvh) needed a new [x, y] form of the oversize knob, only 8 cells carry pictures instead
+    of a full cabinet of them, and the throw-and-ease was read off CSS - it was never observed moving on the source.'
+- technique: live radio pretending to be a player card
+  verdict: close
+  note: '291 by 172 units at the left inset and top 45.2 percent, glass fill 10 percent white with blur 12 and an inset hairline ring, LIVE tag with a pulsing dot
+    in the single accent colour on 1.6s, a flowing track bar on 2.4s, transport row and a station line; it is the only accent on the page. Differs: our two streams
+    are different Soma FM endpoints than the studied three, the marks are our own inline SVG rather than Spotify''s glyphs, and the artwork squares are kit photos.
+    The stream is only requested after a press, so the probe-equivalent load has no audio request at all.'
 gaps:
-  - >-
-    glass-dom-magnifier still has no feature.js, and it needs a DOM snapshotter with it - the kit has
-    no html2canvas or equivalent - so "the page photographs itself and a lens refracts it" is the one
-    technique this library cannot yet remake.
-  - >-
-    the photo catalogue has no die-cut object shots (subject on white, then cut out). Every keepsake here
-    is a rectangle with a radius and a shadow, which reads heavier than the studied cut-outs around the
-    word.
-  - >-
-    no sprite or asset slot for a cursor creature, so the spider can only be code-drawn and never
-    photographs like the studied one.
-  - >-
-    collision needs a per-image CORS rule (or the kit should serve CORS-clean photos) so the silk can dodge
-    alpha masks instead of falling back to each picture's element box.
-  - >-
-    the archive grid has no notion of a folder cover that is not a photo - the studied ones are illustrated
-    manila covers - and cells take an image URL for both halves.
-  - >-
-    no knob keeps the grid's hairlines barely-there on their own; the remake sets the layer's opacity in
-    site.css (a page-level choice, but the feature could own it).
-
+- cut-out objects exist now (28 CC0 Poly Haven photoscans in assets/cutouts, picked by tag through kit cutouts()) and the keepsakes use them; the set is small, so
+  a page that wants a specific keepsake may not find it.
+- the spider-silk-weaver sprite knob takes 3d, drawn, or an image URL, but the library holds no photographed, rigged spider, so the studied photographic creature
+  is still out of reach.
+- collision needs a per-image CORS rule (or the kit should serve CORS-clean photos) so the silk can dodge alpha masks instead of falling back to each picture's element
+  box.
+- the archive grid has no notion of a folder cover that is not a photo - the studied ones are illustrated manila covers - and cells take an image URL for both halves.
+- no knob keeps the grid's hairlines barely-there on their own; the remake sets the layer's opacity in site.css (a page-level choice, but the feature could own it).
 notes:
-  - >-
-    library/features/spider-silk-weaver now ships feature.js and feature.css, and its demo.html imports
-    the module instead of inlining the effect (all five checker runs still pass). Two new knobs, intro-tie
-    (farthest or nearest - the remake uses nearest so the spider stays over the word instead of walking
-    to a corner nav link) and hang-to-edge (true ties the hang line to the viewport top edge, which is
-    what the probe shows). photoMask now catches the cross-origin taint and degrades to the element box
-    rather than throwing.
-  - >-
-    library/features/inertia-drag-archive-grid - oversize now accepts [x, y] (the studied parking is 133.3
-    by 166.7 of the window), new knobs cells and click-opens-card, cells are appended now (they were built
-    and dropped), and --p is an @property so the folder-to-object crossfade eases.
-  - >-
-    library/features/lowercase-nav-strip - new knobs wordmark, glyph, mode-labels and anchor-marks (the
-    row is built from them), and the handle now returns el so a page can listen for mode-change.
-  - >-
-    library/features/strike-through-link-hover - the generated rules used to append the pseudo-element to
-    only the last selector of a comma group, which left the links themselves absolute and collapsed the
-    header row; every target now gets its own ::after. That fix is the single biggest reason the header
-    reads correctly in this remake.
-  - >-
-    library/features/scattered-keepsake-cluster - notes sit on the photo with a legibility halo and a
-    per-piece dark flag, the hand layer reads --font-hand from the page, new knobs annotations and
-    click-opens-card, and pieces are appended.
-  - >-
-    library/features/split-wordmark-canvas-weave - the metric variables are now copied to the upper layer
-    (they lived only on the lower one, which is why the woven letter shrank to page size); new knobs word,
-    font-family, anchor-word. keycap-hint-legend (readouts, live rows), live-radio-player-card (autoplay,
-    placement) and object-card-modal (card-fill, card-ink, auto-open-events) got the same kind of fix.
-  - >-
-    assumptions, stated - one screen with no scroll page (Lenis is mounted but the document never moves,
-    so 4_scroll equals 1_load as in the probe); the cursor mode is silk with two honest radio states,
-    web and hang, because the lens is not built; the pill's labels are ours; photos and streams come from
-    the kit and from public Soma FM endpoints, never from the source page; copy, word and colours are ours
-    in the same lengths and rhythm. The checker screenshots in workspace/demos/remakes__found__index/ were
-    compared to workspace/probe/found/ twice with 48x24 occupancy maps plus wordmark ink bounding boxes.
-  - >-
-    the page is a self-contained page - site.js vendors the feature modules (code verbatim from
-    library/features/<id>/feature.js, minus the kit import line and the two export keywords) and carries
-    copies of the kit's CDN table, photo picker and reduced-motion consts. That is the library/builds idiom
-    (library/builds/halden/site.js does the same) and it is forced, not stylistic: Chrome refuses to fetch a
-    module script from a file:// page ("cross origin requests are only supported for protocol schemes: http,
-    data, chrome-extension, https"), so a page that imports library/features/<id>/feature.js as a module throws
-    two console errors when opened directly, and index.html is opened directly as often as it is served. The
-    module files stay the source of truth, each vendored block says which file it came from, and the page
-    passes both ways - tools/check_demo.py over the project's http server (catalogue fetched) and a direct
-    file:// open (the catalogue is inlined as CATALOG_MIN, the catalogue's 23 object entries in catalogue
-    order, so the same photos are picked for the same seeds and no request is even attempted).
+- library/features/spider-silk-weaver now ships feature.js and feature.css, and its demo.html imports the module instead of inlining the effect (all five checker
+  runs still pass). Two new knobs, intro-tie (farthest or nearest - the remake uses nearest so the spider stays over the word instead of walking to a corner nav link)
+  and hang-to-edge (true ties the hang line to the viewport top edge, which is what the probe shows). photoMask now catches the cross-origin taint and degrades to
+  the element box rather than throwing.
+- library/features/inertia-drag-archive-grid - oversize now accepts [x, y] (the studied parking is 133.3 by 166.7 of the window), new knobs cells and click-opens-card,
+  cells are appended now (they were built and dropped), and --p is an @property so the folder-to-object crossfade eases.
+- library/features/lowercase-nav-strip - new knobs wordmark, glyph, mode-labels and anchor-marks (the row is built from them), and the handle now returns el so a
+  page can listen for mode-change.
+- library/features/strike-through-link-hover - the generated rules used to append the pseudo-element to only the last selector of a comma group, which left the links
+  themselves absolute and collapsed the header row; every target now gets its own ::after. That fix is the single biggest reason the header reads correctly in this
+  remake.
+- library/features/scattered-keepsake-cluster - notes sit on the photo with a legibility halo and a per-piece dark flag, the hand layer reads --font-hand from the
+  page, new knobs annotations and click-opens-card, and pieces are appended.
+- library/features/split-wordmark-canvas-weave - the metric variables are now copied to the upper layer (they lived only on the lower one, which is why the woven
+  letter shrank to page size); new knobs word, font-family, anchor-word. keycap-hint-legend (readouts, live rows), live-radio-player-card (autoplay, placement) and
+  object-card-modal (card-fill, card-ink, auto-open-events) got the same kind of fix.
+- assumptions, stated - one screen with no scroll page (Lenis is mounted but the document never moves, so 4_scroll equals 1_load as in the probe); the cursor mode
+  is silk with two honest radio states, web and hang, because the lens is not built; the pill's labels are ours; photos and streams come from the kit and from public
+  Soma FM endpoints, never from the source page; copy, word and colours are ours in the same lengths and rhythm. The checker screenshots in workspace/demos/remakes__found__index/
+  were compared to workspace/probe/found/ twice with 48x24 occupancy maps plus wordmark ink bounding boxes.
+- 'the page is a self-contained page - site.js vendors the feature modules (code verbatim from library/features/<id>/feature.js, minus the kit import line and the
+  two export keywords) and carries copies of the kit''s CDN table, photo picker and reduced-motion consts. That is the library/builds idiom (library/builds/halden/site.js
+  does the same) and it is forced, not stylistic: Chrome refuses to fetch a module script from a file:// page ("cross origin requests are only supported for protocol
+  schemes: http, data, chrome-extension, https"), so a page that imports library/features/<id>/feature.js as a module throws two console errors when opened directly,
+  and index.html is opened directly as often as it is served. The module files stay the source of truth, each vendored block says which file it came from, and the
+  page passes both ways - tools/check_demo.py over the project''s http server (catalogue fetched) and a direct file:// open (the catalogue is inlined as CATALOG_MIN,
+  the catalogue''s 23 object entries in catalogue order, so the same photos are picked for the same seeds and no request is even attempted).'
+reworked: '2026-12-02 quality pass, fidelity round: site.js CONFIG is the current set of knobs; verdicts reread against the reference shots.'

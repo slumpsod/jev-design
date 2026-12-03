@@ -26,14 +26,15 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 .stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
 
 /* ---------- layer stack (the studied page: content 1, grid 2, cursor canvas 60, pill 72, modal 95) ---- */
-.archive-grid { z-index: 2; opacity: .58; }
+.archive-grid { z-index: 2; opacity: 0; visibility: hidden; }
+/* the archive is a drawer: the field stays one clean blue until "the shelf" opens it (site.js, GSAP) */
 .keepsake-cluster { z-index: 3; }
 .radio-card { z-index: 4; }
 .nav-strip { z-index: 5; }
 .pitch { z-index: 6; }
 .wcv-frame { z-index: 40; }              /* the word sits under the silk canvas, over the grid */
 .wcv-over-wrap { z-index: 66; }
-.spider-silk-weaver-canvas { z-index: 60; }
+.spider-silk-weaver-canvas { z-index: 60; } .spider-silk-weaver-top { z-index: 70; }
 .keycap-legend { z-index: 72; }
 .card-scrim { z-index: 90; }
 .object-card { z-index: 95; }
@@ -68,18 +69,18 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 .pitch-w2 { display: inline-block; }
 
 .scroll-nudge {
-  position: absolute; left: 47.4vw; top: 77.2dvh; margin: 0;
-  font-size: calc(34 * var(--u)); color: var(--ink);
+  position: absolute; left: calc(50% - 8 * var(--u)); top: 72dvh; margin: 0;
+  width: calc(16 * var(--u)); height: calc(90 * var(--u)); color: var(--ink);
   animation: nudge 2.6s cubic-bezier(.4, 0, .2, 1) infinite;
 }
 @keyframes nudge { 0%, 100% { transform: translateY(-6%); } 50% { transform: translateY(8%); } }
 
 /* phone (portrait) and short windows: the composition restacks, the studied rules re-declared */
-@media (max-aspect-ratio: 1/1) {
-  .pitch-heading { top: 52dvh; font-size: calc(96 * var(--u)); }
-  .pitch-line { top: 66dvh; }
+@media (max-aspect-ratio: 1/1) {      /* a phone: objects up top, the word, the pitch, then the dial and one object */
+  .pitch-heading { top: 55dvh; font-size: calc(96 * var(--u)); line-height: calc(92 * var(--u)); white-space: normal; }
+  .pitch-line { top: 72dvh; white-space: normal; }
+  .radio-card { top: 77dvh !important; left: var(--u-edge, 16px) !important; }   /* the module places it by inline style */
   .scroll-nudge { display: none; }
-  .archive-grid { opacity: .34; }
 }
 @media (max-height: 560px) {
   .pitch-heading { top: 30dvh; }
@@ -89,3 +90,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body);
 @media (prefers-reduced-motion: reduce) {
   .scroll-nudge { animation: none; }
 }
+
+/* the header's right end sits together, as on the studied bar */
+.nav-strip[data-end="spread"] .strip-end { display: flex; align-items: center; gap: 24px; } .keycap-legend { font-size: 14px; }
+.pitch-heading { font-weight: 400; }

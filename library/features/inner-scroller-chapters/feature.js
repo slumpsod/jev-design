@@ -18,18 +18,18 @@
 import { CDN, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "chapter-count": 5,
   "scroller-inset-top": 72,             // px; 80px at the desktop breakpoint (set in the feature CSS)
-  "chapter-fit": "one-viewport",        // | taller-than-viewport | per-chapter
+  "chapter-fit": "per-chapter",         // per-chapter: a chapter taller than the screen scrolls inside before the
+                                        //   next handoff (or mark one data-chapter-fit="tall") | one-viewport
   "handoff-duration": 0.9,
   "handoff-easing": "power3.out",
   "panel-enter": "slide-up",            // | fade-only | wipe-in | scale-up
-  "hero-wipe": "inset-open",            // | inset-close | none
+  "hero-wipe": "wipe-from-left",        // | wipe-from-bottom | iris | none
   "hero-wipe-edge": 60,                 // percent the inset edge travels before the last hard uncover
   "wheel-sensitivity": 1,
   "chevron-affordance": true,
   "chevron-hit-area": 56,
-  "chevron-position": "bottom-centre",
+  "chevron-position": "bottom-centre",  // | bottom-left | bottom-right
   "busy-lock": true,
   "reverse-on-up": true,
   "step-keys": ["ArrowDown/PageDown next", "ArrowUp/PageUp previous", "Enter on the focused chevron"],
@@ -39,11 +39,15 @@ export const defaults = {
   "preload-next": true,
   "overscroll-contain": true,
   "scrollbar-visible": false,
-  "touch-step": "both",
   "park-other-scenes": true,
   "reduced-motion": "instant-swap",
   "phone-chapter-fit": "allow-overflow",
-  lenis: null,                          // the page's one Lenis instance, or null to use the fallback emitter
+  lenis: null,                          // kept for older pages; the box is driven by this feature now
+  "staging": "stepped",                 // stepped: one wheel gesture = one chapter, tall chapters glide inside |
+                                        //   native: the browser scrolls the box and the handoff follows (phones always)
+  "step-threshold": 40,                 // px of wheel delta in one gesture before a step
+  "glide": 9,                           // how quickly a tall chapter's scroll catches up with the wheel (1/s)
+  "opaque-panels": true,                // each chapter after the first paints its own ground, so none shows through
 };
 
 export async function mount(root, knobs = {}) {
@@ -83,7 +87,9 @@ export async function mount(root, knobs = {}) {
 
   // ---- the step control at the bottom edge: furniture and control at once
   let chevron = null;
-  if (k["chevron-affordance"]) {
+  function makeChevron() {
+    if (!k["chevron-affordance"]) { chevron?.remove(); chevron = null; return; }
+    if (chevron) { chevron.dataset.at = k["chevron-position"]; chevron.style.setProperty("--hit", k["chevron-hit-area"] + "px"); return; }
     chevron = document.createElement("button");
     chevron.className = "inner-scroller-chapters-chevron";
     chevron.type = "button";
@@ -92,164 +98,158 @@ export async function mount(root, knobs = {}) {
       + `fill="none" stroke="currentColor" stroke-width="1.3"/></svg>`;
     host.appendChild(chevron);
     chevron.style.setProperty("--hit", k["chevron-hit-area"] + "px");
-    chevron.style.touchAction = "pan-y";
+    chevron.dataset.at = k["chevron-position"];
+    chevron.addEventListener("click", () => goTo(state.index + 1));
   }
+  makeChevron();
 
-  const stepH = () => Math.max(1, box.clientHeight);
-  const maxPos = () => Math.max(0, (chapters.length - 1) * stepH());
+  // ---- geometry. A chapter is a screen (sticky, one viewport) or tall (its own content height, scrolled through
+  //      inside the box before the next handoff). Chapters keep their flow space, so tops add up.
+  const vh = () => Math.max(1, box.clientHeight);
+  const isTall = (c) => c.dataset.chapterFit === "tall"
+    || (k["chapter-fit"] !== "one-viewport" && c.querySelector("[data-stage]").scrollHeight > vh() + 24)
+    || (coarsePointer && k["phone-chapter-fit"] === "allow-overflow" && c.querySelector("[data-stage]").scrollHeight > vh() + 24);
+  let tops = [];
+  const layout = () => {
+    box.style.setProperty("--box-h", box.clientHeight + "px");      // a screen is exactly the box, whatever the bar
+    chapters.forEach((c) => c.classList.toggle("is-tall", isTall(c)));
+    tops = []; let y = 0;
+    chapters.forEach((c) => { tops.push(y); y += c.offsetHeight; });
+  };
+  const range = (i) => {                    // a few px of rounding never make a screen scroll inside itself
+    const over = (chapters[i]?.offsetHeight || 0) - vh();
+    return [tops[i] ?? 0, (tops[i] ?? 0) + (over > 24 ? over : 0)];
+  };
+  const indexAt = (y) => { let i = 0; for (let j = 0; j < tops.length; j++) if (tops[j] <= y + 1) i = j; return i; };
+  if (k["opaque-panels"]) box.dataset.opaque = "";
+  layout();
 
-  // ---- the wheel/touch feed. The document never scrolls, so the inner box is the scroller: we let the
-  //      browser move it (native wheel and touch on an overflow-y box) and only *measure* the deltas, in the
-  //      shape the lenis wheel/touch emitter uses (MIT) - LINE_HEIGHT delta multipliers plus touch bookkeeping -
-  //      so other features can read the velocity and this feature can decide when a chapter boundary is crossed.
-  let lenis = k.lenis || window.lenis || null, vs = null;
-  {
-    const LINE_HEIGHT = 100 / 6;
-    const feed = { velocity: 0, lastY: box.scrollTop, t: performance.now(), touch: null };
-    window.jevScroll = feed;
-    const onWheel = (e) => {
-      const mult = e.deltaMode === 1 ? LINE_HEIGHT : e.deltaMode === 2 ? stepH() : 1;
-      const now = performance.now();
-      const dt = Math.max(1, now - feed.t) / 1000;
-      feed.velocity = (e.deltaY * mult) / dt * 0.5 + feed.velocity * 0.5;
-      feed.t = now;
-    };
-    const onTouchStart = (e) => { feed.touch = { y: e.touches[0].clientY }; };
-    const onTouchMove = (e) => {
-      if (!feed.touch) return;
-      const y = e.touches[0].clientY;
-      feed.velocity = (feed.touch.y - y) * Math.max(1, k["wheel-sensitivity"]);
-      feed.touch.y = y;
-    };
-    const onTouchEnd = () => { feed.touch = null; };
-    box.addEventListener("wheel", onWheel, { passive: true });
-    box.addEventListener("touchstart", onTouchStart, { passive: true });
-    box.addEventListener("touchmove", onTouchMove, { passive: true });
-    box.addEventListener("touchend", onTouchEnd);
-    vs = { destroy() {
-      box.removeEventListener("wheel", onWheel); box.removeEventListener("touchstart", onTouchStart);
-      box.removeEventListener("touchmove", onTouchMove); box.removeEventListener("touchend", onTouchEnd);
-    } };
-  }
+  // ---- velocity for other features (the lenis wheel/touch emitter shape, MIT: LINE_HEIGHT multipliers + touch
+  //      bookkeeping). Stepped mode also owns the wheel: one gesture is one chapter, tall chapters scroll inside.
+  const LINE_HEIGHT = 100 / 6;
+  const feed = { velocity: 0, t: performance.now(), touch: null };
+  window.jevScroll = feed;
+  const stepped = k.staging === "stepped" && !coarsePointer;
+  let target = 0, cur = 0, tween = null, acc = 0, accT = 0;
+  const state = { index: 0, from: 0, to: 0, progress: 1, dir: 1, busy: false, tl: null, ready: false };
 
-  // ---- handoff: one timeline, one ratio
-  const state = { index: 0, from: 0, to: 0, progress: 0, dir: 1, busy: false, tl: null, ready: false };
-  // The hero layer carries the first chapter. progress 0 = the hero whole and the page in its
-  // dark resting colours; progress 1 = the hero eaten away by the inset and the next chapter landed.
-  // The same number drives the cloud morph and the colour sync, so a scroll back unmakes the
-  // move along the identical path.
-  const heroClip = (p) => {
+  const onWheel = (e) => {
+    const mult = e.deltaMode === 1 ? LINE_HEIGHT : e.deltaMode === 2 ? vh() : 1;
+    const d = e.deltaY * mult * k["wheel-sensitivity"];
+    const now = performance.now();
+    feed.velocity = d / (Math.max(1, now - feed.t) / 1000) * 0.5 + feed.velocity * 0.5; feed.t = now;
+    if (!stepped) return;
+    e.preventDefault();
+    if (state.busy) return;
+    const i = indexAt(target), [a, b] = range(i);
+    if (b > a) {                                       // a tall chapter: travel inside it until an end is reached
+      const nt = target + d;
+      if ((d > 0 && target < b - 0.5) || (d < 0 && target > a + 0.5)) { target = clamp(nt, a, b); acc = 0; return; }
+    }
+    if (now - accT > 220) acc = 0;                     // a pause starts a new gesture
+    accT = now; acc += d;
+    if (Math.abs(acc) >= k["step-threshold"]) { const s = Math.sign(acc); acc = 0; if (s > 0 || k["reverse-on-up"]) goTo(i + s); }
+  };
+  const onTouchStart = (e) => { feed.touch = { y: e.touches[0].clientY }; };
+  const onTouchMove = (e) => {
+    if (!feed.touch) return;
+    const y = e.touches[0].clientY;
+    feed.velocity = (feed.touch.y - y) * Math.max(1, k["wheel-sensitivity"]); feed.touch.y = y;
+  };
+  const onTouchEnd = () => { feed.touch = null; };
+  // stepped: the whole window drives the chapters (the bar and the hero sit outside the box); native: the box only
+  const wheelHost = stepped ? window : box;
+  wheelHost.addEventListener("wheel", onWheel, { passive: !stepped });
+  box.addEventListener("touchstart", onTouchStart, { passive: true });
+  box.addEventListener("touchmove", onTouchMove, { passive: true });
+  box.addEventListener("touchend", onTouchEnd);
+  if (stepped) box.style.overflowY = "hidden";         // the box is driven, not dragged: no native fling past a chapter
+
+  // ---- the hero wipe. `amount` is how far the page has left the hero (0 = whole, 1 = gone).
+  const heroClip = (amount) => {
     if (!hero) return;
     if (k["hero-wipe"] === "none") { hero.style.clipPath = "none"; hero.style.visibility = "visible"; return; }
-    const e = clamp(p, 0, 1);
-    const edge = clamp(k["hero-wipe-edge"], 0, 100) / 100;
-    // the wipe covers `edge` of its distance on the first 70% of the progress and closes the
-    // remaining distance in the last 30%, so the reveal leads and the incoming panel lands with it
-    const x = 100 * (edge * (e / 0.7) + (1 - edge) * clamp((e - 0.7) / 0.3, 0, 1));
-    const W = Math.min(100, Math.max(0, x));
-    hero.style.clipPath = k["hero-wipe"] === "wipe-from-left" ? `inset(0 0 0 ${W}%)`
-      : k["hero-wipe"] === "wipe-from-bottom" ? `inset(0 0 ${W}% 0)`
-      : k["hero-wipe"] === "iris" ? `inset(${W / 2}% ${W / 2}% 0 ${W / 2}%)`
+    const e = clamp(amount, 0, 1), edge = clamp(k["hero-wipe-edge"], 0, 100) / 100;
+    // the edge covers `edge` of its travel in the first 70% and the rest in the last 30%: the reveal leads
+    const W = clamp(100 * (edge * Math.min(1, e / 0.7) + (1 - edge) * clamp((e - 0.7) / 0.3, 0, 1)), 0, 100);
+    hero.style.clipPath = k["hero-wipe"] === "wipe-from-bottom" ? `inset(0 0 ${W}% 0)`
+      : k["hero-wipe"] === "iris" ? `inset(${W / 2}% ${W / 2}% ${W / 2}% ${W / 2}%)`
       : `inset(0 0 0 ${W}%)`;
     hero.style.visibility = e >= 0.999 ? "hidden" : "visible";
   };
+  const heroAmount = () => state.to === 0 && state.from !== 0 ? 1 - state.progress
+    : state.from === 0 && state.to !== 0 ? state.progress : (state.index > 0 ? 1 : 0);
   const stageOf = (i) => chapters[i]?.querySelector("[data-stage]") || chapters[i];
-  if (hero) { hero.style.clipPath = "inset(0 0 0 0%)"; hero.style.visibility = "visible"; }
 
-  // One timeline per step, always written forwards; a step back plays the SAME timeline backwards
-  // (a reversed tween, as the studied page does it), so progress runs 1 -> 0 and the morph, the
-  // colour and the wipe all retrace themselves.
-  const buildTimeline = (to, dir) => {
+  // ---- the handoff timeline: always played forwards, so `progress` reads "how far from -> to has gone".
+  //      The panel itself travels with the box (it is sticky, opaque, and rises over the last one); the timeline
+  //      lifts the incoming chapter's content in and carries the ratio the morph, the colour and the wipe read.
+  const buildTimeline = (to) => {
     const tl = gsap.timeline({ paused: true });
-    const inn = stageOf(to);
-    const dur = Math.max(0.15, k["handoff-duration"]);
-    const instant = k["reduced-motion"] === "instant-swap" || reducedMotion;
-    if (instant) {                                   // chapters still change, they simply do not travel
-      gsap.set(inn, { yPercent: 0, autoAlpha: 1, scale: 1 });
-      tl.to({}, { duration: 0.12 });
-    } else {
-      gsap.set(inn, { yPercent: k["panel-enter"] === "fade-only" ? 0 : 100,
-        autoAlpha: k["panel-enter"] === "fade-only" ? 0 : 1 });
-      if (k["panel-enter"] === "slide-up")
-        tl.fromTo(inn, { yPercent: 100 }, { yPercent: 0, duration: dur, ease: k["handoff-easing"] }, 0);
-      else if (k["panel-enter"] === "fade-only")
-        tl.fromTo(inn, { autoAlpha: 0 }, { autoAlpha: 1, duration: dur * 0.7, ease: k["handoff-easing"] }, 0);
-      else if (k["panel-enter"] === "scale-up")
-        tl.fromTo(inn, { yPercent: 0, scale: 1.06 }, { yPercent: 0, scale: 1, duration: dur, ease: k["handoff-easing"] }, 0);
-      else
-        tl.fromTo(inn, { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0% 0 0)", duration: dur, ease: k["handoff-easing"] }, 0);
-      tl.to({}, { duration: dur }, 0);               // the ratio track: morph, colour and hero wipe read it
-      if (dir < 0) { tl.progress(1); tl.timeScale(-1); }
-    }
-    tl.eventCallback("onUpdate", () => {
-      state.progress = tl.progress();
-      heroClip(tl.progress());
-    });
+    const inn = stageOf(to), dur = Math.max(0.15, k["handoff-duration"]);
+    const instant = k["reduced-motion"] === "instant-swap" && reducedMotion;
+    if (!instant && state.dir > 0) {
+      const from = k["panel-enter"] === "fade-only" ? { autoAlpha: 0 }
+        : k["panel-enter"] === "scale-up" ? { autoAlpha: 0, scale: 1.04 }
+        : k["panel-enter"] === "wipe-in" ? { clipPath: "inset(0 100% 0 0)" }
+        : { autoAlpha: 0, y: Math.min(80, vh() * 0.08) };
+      const toV = k["panel-enter"] === "wipe-in" ? { clipPath: "inset(0 0% 0 0)" } : { autoAlpha: 1, y: 0, scale: 1 };
+      tl.fromTo(inn, from, { ...toV, duration: dur, ease: k["handoff-easing"], clearProps: "transform,clipPath" }, dur * 0.25);
+    } else gsap.set(inn, { autoAlpha: 1, y: 0, scale: 1, clearProps: "transform,clipPath" });
+    tl.to({}, { duration: instant ? 0.12 : dur }, 0);      // the ratio track
+    tl.eventCallback("onUpdate", () => { state.progress = tl.progress(); heroClip(heroAmount()); publish(false); });
     return tl;
   };
-
-  const goTo = (to, instant = false) => {
-    to = clamp(to, 0, chapters.length - 1);
-    if (to === state.index && state.ready) return;
-    const y = to * stepH();
-    if (instant) {
-      box.scrollTop = y; if (lenis) { lenis.scrollTo(y, { immediate: true }); }
-      return;
-    }
-    if (k["busy-lock"] && state.busy) return;
-    state.from = state.index; state.to = to; state.dir = Math.sign(to - state.index) || 1;
-    state.busy = true;
-    if (state.tl) state.tl.kill();
-    state.tl = buildTimeline(to, state.dir);
-    const move = () => {
-      if (lenis && typeof lenis.scrollTo === "function") {
-        lenis.scrollTo(y, { duration: Math.max(0.2, k["handoff-duration"]) * 1.05,
-          easing: (t) => 1 - Math.pow(1 - t, 3) });
-      } else {                                   // no Lenis: one eased write of the box position
-        const from = box.scrollTop, span = y - from, d = Math.max(0.2, k["handoff-duration"]) * 1000;
-        const t0 = performance.now();
-        const walk = (now) => {
-          const p = clamp((now - t0) / d, 0, 1), e = 1 - Math.pow(1 - p, 3);
-          box.scrollTop = from + span * e;
-          if (p < 1) requestAnimationFrame(walk);
-        };
-        requestAnimationFrame(walk);
-      }
-    };
-    move();
-    state.tl.eventCallback("onComplete", () => {
-      state.busy = false; state.index = to; state.progress = state.dir < 0 ? 0 : 1;
-      heroClip(state.progress);
-      publish();
-    });
+  const startHandoff = (from, to) => {
+    state.tl?.kill();
+    state.from = from; state.to = to; state.dir = Math.sign(to - from) || 1; state.index = to; state.progress = 0;
+    state.tl = buildTimeline(to);
+    state.tl.eventCallback("onComplete", () => { state.progress = 1; heroClip(heroAmount()); publish(true); });
     state.tl.play();
   };
 
-  const publish = () => {
-    const j = window.jevChapters = Object.assign(window.jevChapters || {}, {
-      count: chapters.length, index: state.index, from: state.from, to: state.to,
-      progress: state.progress, direction: state.dir, scroller: box, hero: hero, goTo,
-    });
-    document.body.dataset.chapter = String(state.index);
-    chapters[state.index]?.setAttribute("aria-hidden", "false");
-    if (k["announce-chapter"]) {
-      const name = chapters[state.index]?.dataset.chapterName || chapters[state.index]?.getAttribute("aria-label")
-        || `chapter ${state.index + 1}`;
-      if (state.live) state.live.textContent = name;
+  // ---- moving the box. Stepped: an eased glide to the chapter's entry edge (its top going down, its bottom going
+  //      up when it is tall), busy until it lands. Native (phones): the browser scrolls and the watch hands off.
+  const goTo = (to, instant = false) => {
+    layout();
+    to = clamp(to, 0, chapters.length - 1);
+    if (to === state.index && state.ready && !instant) return;
+    const [a, b] = range(to), dest = to < state.index ? b : a;
+    if (instant || !stepped) {
+      if (instant) { target = cur = dest; box.scrollTop = dest; startHandoff(state.index, to); state.tl.progress(1); return; }
+      const from = box.scrollTop, span = dest - from, d = Math.max(0.2, k["handoff-duration"]) * 1000, t0 = performance.now();
+      const walk = (now) => { const p = clamp((now - t0) / d, 0, 1); box.scrollTop = from + span * (1 - Math.pow(1 - p, 3));
+        if (p < 1) requestAnimationFrame(walk); };
+      requestAnimationFrame(walk);
+      return;
     }
+    if (k["busy-lock"] && state.busy) return;
+    state.busy = true;
+    tween?.kill();
+    const o = { y: cur }, dur = reducedMotion ? 0.01 : Math.max(0.2, k["handoff-duration"]) * 1.1;
+    startHandoff(state.index, to);
+    tween = gsap.to(o, { y: dest, duration: dur, ease: k["handoff-easing"],
+      onUpdate: () => { cur = target = o.y; box.scrollTop = cur; },
+      onComplete: () => { tween = null; target = cur = dest; state.busy = false; } });
+  };
+
+  const publish = (settled) => {
+    window.jevChapters = Object.assign(window.jevChapters || {}, {
+      count: chapters.length, index: state.index, from: state.from, to: state.to,
+      progress: state.progress, direction: state.dir, scroller: box, hero, goTo,
+    });
+    if (!settled) return;
+    document.body.dataset.chapter = String(state.index);
+    chapters.forEach((c, i) => { if (stepped) c.inert = i !== state.index; });      // what is not on stage cannot be tabbed into
+    if (k["announce-chapter"] && state.live) state.live.textContent = chapters[state.index]?.dataset.chapterName
+      || chapters[state.index]?.getAttribute("aria-label") || `chapter ${state.index + 1}`;
+    if (chevron) chevron.style.opacity = state.index >= chapters.length - 1 ? "0" : "";
     if (k["park-other-scenes"]) {
       const cloud = window.jevCloud?.api;
       if (cloud) (state.index > 0 ? cloud.park() : cloud.resume());
-      document.dispatchEvent(new CustomEvent("jev:chapter", { detail: { index: state.index, name: chapters[state.index]?.dataset.chapterName || "" } }));
     }
-    if (k["preload-next"]) {
-      const nx = chapters[state.index + 1];
-      nx?.querySelectorAll?.("img,video").forEach((m) => {
-        if (m.tagName === "IMG" && !m.complete) m.decoding = "async", m.loading = "lazy";
-        if (m.tagName === "VIDEO" && m.preload !== "auto") m.preload = "auto", m.load?.();
-      });
-    }
+    document.dispatchEvent(new CustomEvent("jev:chapter", { detail: { index: state.index, name: chapters[state.index]?.dataset.chapterName || "" } }));
+    if (k["preload-next"]) chapters[state.index + 1]?.querySelectorAll?.("img[loading=lazy]").forEach((m) => { m.loading = "eager"; });
   };
 
   let live = null;
@@ -261,70 +261,60 @@ export async function mount(root, knobs = {}) {
     state.live = live;
   }
 
-  // ---- step keys and the chevron
-  const keyMap = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, Enter: 1 };
+  // ---- step keys and the chevron. In a tall chapter the arrow keys read it first, a screen at a time.
+  const keyMap = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, " ": 1 };
   const onKey = (e) => {
-    if (!k["step-keys"].length) return;
+    if (!k["step-keys"].length || e.target?.closest?.("input,textarea,select,[contenteditable]")) return;
     const step = keyMap[e.key];
     if (!step) return;
-    if (e.target?.classList?.contains("inner-scroller-chapters-chevron") && e.key !== "Enter") return;
-    goTo(state.index + step);
     e.preventDefault();
+    if (stepped && !state.busy) {
+      const [a, b] = range(state.index);
+      if (b > a && ((step > 0 && target < b - 0.5) || (step < 0 && target > a + 0.5))) {
+        target = clamp(target + step * vh() * 0.8, a, b); return;
+      }
+    }
+    goTo(state.index + step);
   };
   window.addEventListener("keydown", onKey);
-  const onChevron = () => { if (chevron) goTo(state.index + 1); };
-  chevron?.addEventListener("click", onChevron);
+  const onResize = () => { layout(); const [a, b] = range(state.index); target = cur = clamp(cur, a, b); box.scrollTop = cur; };
+  addEventListener("resize", onResize);
 
-  // ---- deep link: a hash per chapter so a shared URL can open a page already at chapter 3
-  if (k["deep-link"]) {
-    const m = location.hash.match(/^#chapter-?(\d+)$/);
-    if (m) goTo(Math.round(+m[1]) - 1, true);
-  }
-
-  // ---- the boundary watch: the box reports where it is, the feature decides when a chapter changes
-  let raf = 0, prevY = 0, prevT = performance.now();
-  const watch = (now) => {
-    raf = requestAnimationFrame(watch);
-    const y = box.scrollTop;
-    const i = Math.round(y / stepH());
-    if (i !== state.index && (!k["busy-lock"] || !state.busy)) {
-      if (state.tl) state.tl.kill();
-      state.tl = buildTimeline(i, Math.sign(y - prevY) || 1);
-      state.from = state.index; state.to = i; state.dir = Math.sign(y - prevY) || 1;
-      state.index = i;
-      state.tl.eventCallback("onComplete", () => {
-        state.progress = state.dir < 0 ? 0 : 1; heroClip(state.progress); publish();
-      });
-      state.tl.play();
-    } else if (state.tl && state.tl.isActive()) {           // a finished timeline must not keep
-      state.progress = state.tl.progress();                 // rewriting the page ratio every frame
-      heroClip(state.tl.progress());
-    }
-    prevY = y; prevT = now;
-    if (!state.ready && y > 0) {                       // hide-until-ready: reveal with the first handoff
-      state.ready = true;
-      box.style.visibility = "visible";
+  // ---- the frame loop: stepped mode eases the box toward its target (tall chapters glide); native mode watches
+  //      where the reader has scrolled and starts the handoff when a chapter boundary is crossed
+  let raf = 0, last = performance.now();
+  const loop = (now) => {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (stepped) {
+      if (!tween && Math.abs(target - cur) > 0.3) {
+        cur += (target - cur) * (1 - Math.exp(-dt * (reducedMotion ? 60 : k["glide"])));
+        box.scrollTop = cur;
+      }
+    } else {
+      const i = indexAt(box.scrollTop + vh() * 0.35);
+      if (i !== state.index) startHandoff(state.index, i);
     }
   };
-  if (k["hide-until-ready"]) box.style.visibility = "hidden";
-  else box.style.visibility = "visible";
-  // The intro reveals chapter 0's panel only. The hero wipe belongs to the FIRST handoff the
-  // reader makes, not to the intro: progress stays 0, so the hero layer (the point-cloud hero)
-  // is whole and the page is in its dark resting colours while the loader hands over.
+
+  // ---- deep link: a hash per chapter, so a shared URL can open the page already at chapter 3
+  if (k["deep-link"]) {
+    const m = location.hash.match(/^#chapter-?(\d+)$/);
+    if (m) requestAnimationFrame(() => goTo(Math.round(+m[1]) - 1, true));
+  }
+
+  // ---- the intro reveals chapter 0's panel only; the hero wipe belongs to the reader's first handoff
+  box.style.visibility = k["hide-until-ready"] ? "hidden" : "visible";
   requestAnimationFrame(() => {
-    state.progress = 0; heroClip(0);
+    layout(); heroClip(0);
+    const done = () => { state.ready = true; box.style.visibility = "visible"; publish(true); };
     if (k["hide-until-ready"] && !reducedMotion) {
-      const tl = gsap.timeline({ paused: true });
-      tl.fromTo(stageOf(0), { autoAlpha: 0 },
-        { autoAlpha: 1, duration: Math.max(0.2, k["handoff-duration"] * 0.55), ease: k["handoff-easing"] }, 0);
-      tl.to({}, { duration: Math.max(0.2, k["handoff-duration"] * 0.55) }, 0);
-      tl.eventCallback("onComplete", () => {
-        state.ready = true; box.style.visibility = "visible"; state.progress = 0; heroClip(0); publish();
-      });
-      tl.play();
-    } else { state.ready = true; box.style.visibility = "visible"; heroClip(0); publish(); }
+      box.style.visibility = "visible";
+      gsap.fromTo(stageOf(0), { autoAlpha: 0 }, { autoAlpha: 1, duration: Math.max(0.2, k["handoff-duration"] * 0.55),
+        ease: k["handoff-easing"], onComplete: done });
+    } else done();
   });
-  raf = requestAnimationFrame(watch);
+  raf = requestAnimationFrame(loop);
 
   const api = {
     state: "ready",
@@ -337,21 +327,22 @@ export async function mount(root, knobs = {}) {
     update(next) {
       Object.assign(k, next);
       box.style.setProperty("--inset-top", k["scroller-inset-top"] + "px");
-      if (chevron) chevron.style.setProperty("--hit", k["chevron-hit-area"] + "px");
-      if (k["chevron-affordance"] && !chevron) { /* rebuilt on remount */ }
+      makeChevron(); box.style.overscrollBehaviorY = k["overscroll-contain"] ? "contain" : ""; box.style.scrollbarWidth = k["scrollbar-visible"] ? "" : "none"; box.toggleAttribute("data-opaque", !!k["opaque-panels"]); onResize(); heroClip(heroAmount());
     },
     destroy() {
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKey);
       chevron?.remove(); live?.remove();
-      vs?.destroy?.();
+      removeEventListener("resize", onResize); tween?.kill();
+      wheelHost.removeEventListener("wheel", onWheel); box.removeEventListener("touchstart", onTouchStart);
+      box.removeEventListener("touchmove", onTouchMove); box.removeEventListener("touchend", onTouchEnd);
       state.tl?.kill();
       chapters.forEach((c) => host.appendChild(c));
       box.remove();
       window.jevChapters = null;
     },
   };
-  window.jevChapters = { count: chapters.length, index: state.index, progress: 0, scroller: box, hero, goTo };
+  window.jevChapters = { count: chapters.length, index: 0, from: 0, to: 0, progress: 1, scroller: box, hero, goTo };
   return api;
 }
 

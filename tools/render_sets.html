@@ -1,0 +1,97 @@
+<!doctype html><meta charset="utf-8">
+<!-- Path-traces small still lifes (our own geometry plus CC0 models and textures) to transparent stills; driven by tools/render_sets.py. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
+<style>body{margin:0}</style>
+<script type="module">
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { WebGLPathTracer } from "three-gpu-pathtracer";
+const tex = (u, srgb, rx = 1, ry = 1) => new T.TextureLoader().loadAsync(u).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = T.SRGBColorSpace; return t; });
+const M = (c, r = .5, m = 0, x = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: r, metalness: m, ...x });
+const box = (w, h, d, r, mat, x = 0, y = 0, z = 0) => { const o = new T.Mesh(new RoundedBoxGeometry(w, h, d, 5, Math.min(r, w / 2, h / 2, d / 2)), mat); o.position.set(x, y, z); return o; };
+const cyl = (r, h, mat, x = 0, y = 0, z = 0, s = 48) => { const o = new T.Mesh(new T.CylinderGeometry(r, r, h, s), mat); o.position.set(x, y, z); return o; };
+const label = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+function rr(w, h, r, cx = 0, cy = 0, P = T.Shape) { const s = new P(), x = cx - w / 2, y = cy - h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; }
+const frame = (w, h, r, w2, h2, r2, cy, depth, bev, mat) => { const s = rr(w, h, r); s.holes.push(rr(w2, h2, r2, 0, cy, T.Path)); return new T.Mesh(new T.ExtrudeGeometry(s, { depth, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 5, curveSegments: 24 }), mat); };
+
+// a picture-tube monitor, front on: shell, sloped bezel, bulged glass, badge strip
+function monitor() {
+  const g = new T.Group(), shell = M("#1a1a1b", .46, 0, { clearcoat: .15, clearcoatRoughness: .5 }), dark = M("#0b0b0c", .55), W = 5, H = 4.2, sw = 3.7, sh = 2.75, cy = .22;
+  const f = frame(W, H, .1, 4.56, 3.42, .08, cy, .5, .045, shell); f.position.z = -.5; g.add(f, box(W - .1, H - .1, 2.6, .12, shell, 0, 0, -2.05));
+  const w1 = 4.6, h1 = 3.46, z1 = .02, w2 = 3.98, h2 = 3.02, z2 = -.34, P = [[-w1, -h1, z1], [w1, -h1, z1], [w1, h1, z1], [-w1, h1, z1], [-w2, -h2, z2], [w2, -h2, z2], [w2, h2, z2], [-w2, h2, z2]].map(p => [p[0] / 2, p[1] / 2 + cy, p[2]]), v = [];
+  for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0]]) v.push(...P[a], ...P[b], ...P[b + 4], ...P[a], ...P[b + 4], ...P[a + 4]);
+  const q = new T.BufferGeometry(); q.setAttribute("position", new T.Float32BufferAttribute(v, 3)); q.setAttribute("uv", new T.Float32BufferAttribute(new Array(v.length / 3 * 2).fill(0), 2)); q.computeVertexNormals(); const sl = M("#161617", .5); sl.side = T.DoubleSide; g.add(new T.Mesh(q, sl));
+  const ring = frame(4.02, 3.06, .1, sw, sh, .28, 0, .03, .025, M("#0e0e0f", .42)); ring.position.set(0, cy, -.4); g.add(ring);
+  const pg = new T.PlaneGeometry(sw + .16, sh + .16, 60, 48), p = pg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / sw * 2, y = p.getY(i) / sh * 2; p.setZ(i, .17 * (1 - x * x * .6 - y * y * .5)); } pg.computeVertexNormals(); const gl = new T.Mesh(pg, M("#1d1f1e", .12, 0, { clearcoat: 1, clearcoatRoughness: .04 })); gl.position.set(0, cy, -.5); g.add(gl);
+  const line = new T.Mesh(new T.BoxGeometry(W - .06, .015, .02), dark); line.position.set(0, -1.6, .05); g.add(line);
+  const badge = label(512, 96, (c, w, h) => { c.fillStyle = "#101010"; c.fillRect(0, 0, w, h); c.fillStyle = "#8f9294"; c.font = "700 58px Arial"; c.textBaseline = "middle"; c.fillText("TUBE  14", 30, h / 2 + 4); }), b = new T.Mesh(new T.PlaneGeometry(.9, .17), M("#fff", .4, .3, { map: badge })); b.position.set(-1.9, -1.85, .052); g.add(b);
+  g.add(box(.12, .12, .06, .02, M("#77797a", .3, .6), 2.2, -1.88, .06), box(W - .7, .22, 2.4, .04, dark, 0, -H / 2 - .1, -1.4)); return g;
+}
+function tape(title) {               // a broadcast cassette in its clear box
+  const g = new T.Group(), w = 1.75, h = 1.16, d = .34; g.add(box(w, h, d, .07, M("#c4c7c3", .16, 0, { transparent: true, opacity: .4, clearcoat: 1 })), box(w - .16, h - .14, d - .12, .04, M("#8b8c88", .5)));
+  for (const x of [-.42, .42]) { const o = cyl(.4, d - .08, M("#2a1712", .35), x, .03, 0); o.rotation.x = Math.PI / 2; const k = cyl(.13, d - .06, M("#e8e5da", .4), x, .03, 0); k.rotation.x = Math.PI / 2; g.add(o, k); }
+  if (title) { const l = label(1024, 300, (c, w, h) => { c.fillStyle = "#e9e6dd"; c.fillRect(0, 0, w, h); c.fillStyle = "#111"; c.fillRect(w * .54, 0, w * .46, h); c.fillStyle = "#ff6a1a"; c.fillRect(w * .54, h * .8, w * .46, h * .2); c.fillStyle = "#222"; c.font = "italic 600 74px 'Segoe Print',cursive"; c.fillText(title[0], 40, 125); c.fillText(title[1], 40, 235); c.fillStyle = "#fff"; c.font = "800 140px Arial"; c.fillText(title[2], w * .57, 175); }), m = new T.Mesh(new T.PlaneGeometry(1.3, .38), M("#fff", .5, 0, { map: l })); m.position.set(0, -.2, d / 2 + .006); g.add(m); }
+  return g;
+}
+async function wood(rx, ry) { const [a, n, r] = await Promise.all([tex("/workspace/tex/wood_diff.jpg", true, rx, ry), tex("/workspace/tex/wood_nor.jpg", false, rx, ry), tex("/workspace/tex/wood_rough.jpg", false, rx, ry)]); return M("#ffffff", .9, 0, { map: a, normalMap: n, roughnessMap: r, clearcoat: .5, clearcoatRoughness: .25 }); }
+async function model(u, size) { const g = (await new GLTFLoader().loadAsync(u)).scene, b = new T.Box3().setFromObject(g), c = b.getCenter(new T.Vector3()), s = size / b.getSize(new T.Vector3()).x; g.traverse(m => { if (!m.isMesh) return; const q = m.material; q.side = T.DoubleSide; if (q.transmission > 0 || (q.transparent && /glass|lens/i.test(q.name || ""))) { q.map = null; q.transmission = 0; q.color.set("#fff"); q.transparent = true; q.opacity = .16; q.roughness = .03; } }); g.position.set(-c.x, -b.min.y, -c.z); const o = new T.Group(); o.add(g); o.scale.setScalar(s); return o; }
+const area = (s, c, i, w, h, p, at) => { const l = new T.RectAreaLight(c, i, w, h); l.position.set(...p); l.lookAt(...at); s.add(l); };
+const CAM = "/library/assets/models/Camera_01/Camera_01_1k.gltf", LAP = "/library/assets/models/classic_laptop/classic_laptop_1k.gltf";
+const SETS = {
+  async desk(S) {                     // front on, the desk's front edge along the bottom
+    S.add(box(11.4, .36, 4.3, .03, await wood(2.2, 1), 0, -.18, -.2)); for (const x of [-5.72, 5.72]) S.add(box(.06, .42, .5, .02, M("#c9ccce", .25, 1), x, -.2, 1.6));
+    const m = monitor(); m.position.set(0, 2.32, .25); S.add(m);
+    const cam = await model(CAM, 2.5); cam.rotation.y = .5; cam.position.set(-3.85, 0, .6); S.add(cam);
+    const t1 = tape(); t1.rotation.set(-Math.PI / 2, 0, -.12); t1.position.set(3.65, .18, .75); const t2 = tape(["night reel", "part 04", "197"]); t2.position.set(3.7, .95, .6); t2.rotation.set(-.06, -.22, .02); S.add(t1, t2);
+    area(S, "#ffffff", 5.5, 5, 3, [-5, 7, 6], [0, 1.5, 0]); area(S, "#dfe9ff", 4.5, 2, 6, [8, 4, 3], [1, 1, 0]); area(S, "#1fd39a", 6, 11, 5, [0, 3.4, -5], [0, 2.4, 0]); area(S, "#fff3e4", 5, 9, 3, [0, 9.5, 8], [0, 1, 0]); area(S, "#ffffff", 6, 1.5, 5, [-9, 2.5, 4], [-2, 1, 0]);
+    return { pos: [0, 2.75, 18.5], at: [0, 2.35, 0], fov: 22, w: 2400, h: 1200, exposure: 2.1 };
+  },
+  async shelf(S) {                    // a laptop on a rod shelf, two lit tiles below
+    const W = await wood(1.4, .7), st = M("#e4e6e8", .16, 1); for (const y of [0, -2.15]) { S.add(box(5.6, .2, 2.7, .03, W, 0, y, 0)); for (const x of [-2.55, 2.55]) S.add(box(.5, .26, .06, .03, st, x, y, 1.37)); }
+    for (const x of [-2.86, 2.86]) for (const z of [-1.3, 1.3]) for (const k of [-.06, .06]) S.add(cyl(.035, 3.9, st, x + k, -1.25, z));
+    const lap = await model(LAP, 3.6); lap.position.set(0, .1, -.05); S.add(lap);
+    for (const [x, c] of [[-1.25, "#8a6bff"], [1.25, "#f2f4ff"]]) {
+      const g = new T.Group(), e = M("#000", .4); e.emissive = new T.Color(c); e.emissiveIntensity = 1.3; g.add(box(1.4, 1.4, .62, .3, M("#121214", .3, 0, { clearcoat: 1 }))); const r = frame(1.2, 1.2, .26, 1.06, 1.06, .21, 0, .03, 0, e); r.position.z = .3; g.add(r);
+      if (c === "#8a6bff") for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, k = box(.2, .2, .06, .05, e, Math.cos(a) * .27, Math.sin(a) * .27, .33); k.rotation.z = a; g.add(k); } else for (const [y, w] of [[.2, .52], [0, .62], [-.2, .36]]) g.add(box(w, .1, .06, .04, e, (w - .62) / 2, y, .33));
+      g.position.set(x, -1.35, .45); g.rotation.y = -.12 * Math.sign(x); S.add(g);
+    }
+    area(S, "#ffffff", 8, 5, 3, [-5, 6, 6], [0, -.5, 0]); area(S, "#cfd6ff", 8, 2, 6, [7, 2, 3], [0, -1, 0]); area(S, "#7f78ff", 9, 5, 3, [0, 2.5, -4], [0, 1, 0]);
+    return { pos: [-2.2, 1.9, 14], at: [0, -.35, 0], fov: 28, w: 1600, h: 1600, exposure: 1.5 };
+  },
+};
+// a crinkled foil pouch with something letter-shaped pressed against it from inside; it sways through one loop
+function foil(S, word) {
+  const g = new T.Group(), W = 5.6, H = 5.5, N = 420, cv = document.createElement("canvas"); cv.width = cv.height = 512; const c = cv.getContext("2d"); c.fillStyle = "#000"; c.fillRect(0, 0, 512, 512); c.fillStyle = "#fff"; c.font = "900 200px Arial Black, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.filter = "blur(11px)";
+  word.forEach((row, y) => [...row].forEach((ch, x) => { c.save(); c.translate(512 * (x + .5 + .12) / (row.length + .24), 512 * (y + .5) / word.length + 6); c.rotate(Math.sin(x * 3 + y * 5) * .22); c.fillText(ch, 0, 0); c.restore(); })); const d = c.getImageData(0, 0, 512, 512).data, hm = (u, v) => d[(Math.min(511, v * 512 | 0) * 512 + Math.min(511, u * 512 | 0)) * 4] / 255;
+  const hs = (x, y) => { const q = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return q - Math.floor(q); }, ns = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, h = y - j, a = f * f * (3 - 2 * f), b = h * h * (3 - 2 * h); return (hs(i, j) * (1 - a) + hs(i + 1, j) * a) * (1 - b) + (hs(i, j + 1) * (1 - a) + hs(i + 1, j + 1) * a) * b; };
+  const ridge = (x, y) => 1 - Math.abs(ns(x, y) * 2 - 1), geo = new T.PlaneGeometry(W - .5, H - 1.75, N, N), P = geo.attributes.position, uv = geo.attributes.uv;
+  const n1 = N + 1; let Z = new Float32Array(P.count), E = new Float32Array(P.count); const blur = (A, r) => { for (const st of [1, n1]) { const B = new Float32Array(A.length); for (let i = 0; i < A.length; i++) { let t = 0, c = 0; const line = st === 1 ? i - i % n1 : i % n1; for (let k = -r; k <= r; k++) { const q = (st === 1 ? i % n1 : Math.floor(i / n1)) + k; if (q >= 0 && q < n1) { t += A[line + q * st]; c++; } } B[i] = t / c; } A = B; } return A; };
+  const L = new Float32Array(P.count); for (let i = 0; i < P.count; i++) L[i] = hm(uv.getX(i), 1 - uv.getY(i)); let Ls = blur(blur(blur(L, 5), 5), 4);
+  for (let i = 0; i < P.count; i++) { const u = uv.getX(i), v = 1 - uv.getY(i), m = Math.min(u, 1 - u, v, 1 - v), wx = ns(u * 4 + 9, v * 4) * 1.6, wy = ns(u * 4, v * 4 + 4) * 1.6, r = Math.atan2(v - .5, u - .5); E[i] = Math.min(1, m * 10); Z[i] = .06 + .42 * Ls[i] + .2 * ns(u * 6 + wx, v * 6 + wy) + .06 * ridge(u * 8 + wx * 2, v * 8 + wy * 2) + (1 - Math.min(1, m * 4.5)) * .06 * Math.sin(r * 44 + ns(u * 6, v * 6) * 8); }
+  Z = blur(blur(blur(Z, 3), 3), 2); for (let i = 0; i < P.count; i++) P.setZ(i, E[i] * Z[i]);
+  geo.computeVertexNormals(); const f = new T.Mesh(geo, M("#a8a8aa", .16, 1)); f.position.set(0, -.5, .03); g.add(f);
+  const back = M("#7f7f80", .42, .55), sh = rr(W, H, .07); const hole = new T.Path(); hole.absellipse(0, H / 2 - .34, .26, .075, 0, Math.PI * 2); sh.holes.push(hole, (() => { const q = new T.Path(); q.absellipse(0, H / 2 - .25, .07, .09, 0, Math.PI * 2); return q; })() ); sh.holes.pop();
+  const b = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 3, curveSegments: 32 }), back); b.position.z = -.04; g.add(b);
+  for (let i = 0; i < 7; i++) { const z = new T.Mesh(new T.CapsuleGeometry(.045, W - .12, 4, 12), M("#a6a6a8", .3, .8)); z.rotation.z = Math.PI / 2; z.position.set(0, H / 2 - .62 - i * .105, .03); g.add(z); }
+  const fr = frame(W - .04, H - 1.3, .05, W - .55, H - 1.8, .05, 0, .05, .012, M("#737375", .4, .5)); fr.position.set(0, -.5, 0); g.add(fr); S.add(g); return g;
+}
+SETS.pouch = async (S) => { const g = foil(S, ["OVER", "TYPE"]); area(S, "#fff", 2.2, 3, 9, [-6, 3, 5], [0, 0, 0]); area(S, "#fff", 1.6, 2, 9, [6, -1, 5], [0, 0, 0]); return { pos: [0, 0, 15], at: [0, 0, 0], fov: 25, w: 900, h: 900, exposure: 1.05, soft: true, pose: t => { const a = t * Math.PI * 2; g.rotation.set(.06 + .05 * Math.sin(a + 1), -.36 + .26 * Math.sin(a), .03 * Math.sin(a + 2)); } }; };
+// a script letter bent out of one ribbon, turning round
+SETS.letter = async (S) => { const pts = [[.95, 1.25], [.2, 1.5], [-.75, 1.0], [-1.15, 0], [-.85, -1.0], [-.1, -1.25], [.6, -.6], [.95, .5], [1.05, 1.35], [.95, .4], [.85, -.7], [1.05, -1.3], [1.5, -1.25], [1.95, -.6]].map(([x, y], i) => new T.Vector3(x, y, Math.sin(i * .9) * .22)), tg = new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, "centripetal"), 400, .2, 32), g = new T.Group(); g.add(new T.Mesh(tg, M("#0b0b0c", .18, 0, { clearcoat: 1, clearcoatRoughness: .06 }))); for (const p of [pts[0], pts.at(-1)]) { const o = new T.Mesh(new T.SphereGeometry(.2, 32, 24), M("#0b0b0c", .18, 0, { clearcoat: 1, clearcoatRoughness: .06 })); o.position.copy(p); g.add(o); } g.children.forEach(o => { o.position.x -= .35; }); g.scale.set(1, 1.2, 1.6); S.add(g); area(S, "#fff", 8, 2, 7, [-6, 2, 4], [0, 0, 0]); area(S, "#fff", 6, 1, 7, [6, 1, 3], [0, 0, 0]); area(S, "#ffd9ee", 4, 7, 2, [0, 6, 3], [0, 0, 0]); return { pos: [0, .2, 12], at: [0, 0, 0], fov: 24, w: 640, h: 640, exposure: 1, pose: t => { g.rotation.y = t * Math.PI * 2 - .4; g.rotation.x = .1; } }; };
+function stage(S, v) { const R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R.setSize(v.w, v.h); R.setClearColor(0, 0); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = v.exposure || 1.1; document.body.append(R.domElement); const ec = new T.DataTexture(new Float32Array(64 * 32 * 4), 64, 32, T.RGBAFormat, T.FloatType); for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) { const s = v.soft ? .16 + .5 * Math.pow(.5 + .5 * Math.sin(x / 64 * Math.PI * 10 + Math.sin(y * .5) * 1.2), 2) + .4 * (y / 31) : .035 + .06 * (y / 31) ** 2 + (x % 32 > 5 && x % 32 < 9 && y > 14 && y < 28 ? 1.6 : 0); ec.image.data.set([s, s, s * 1.04, 1], (y * 64 + x) * 4); } ec.mapping = T.EquirectangularReflectionMapping; ec.needsUpdate = true; S.environment = ec; return R; }
+function tracer(R) { const p = new WebGLPathTracer(R); p.tiles.set(2, 2); p.bounces = 6; p.filterGlossyFactor = .4; p.minSamples = 0; p.fadeDuration = 0; p.renderDelay = 0; p.rasterizeScene = false; return p; }
+window.frames = async (id, n, samples) => {
+  const S = new T.Scene(), v = await SETS[id](S), c = new T.PerspectiveCamera(v.fov, v.w / v.h, .1, 200); c.position.set(...v.pos); c.lookAt(...v.at); c.updateMatrixWorld(); const R = stage(S, v), p = tracer(R);
+  for (let i = 0; i < n; i++) { v.pose(i / n); S.updateMatrixWorld(true); p.setScene(S, c); while (p.samples < samples) { p.renderSample(); await new Promise(r => setTimeout(r, 0)); } await window.saveFrame(i, R.domElement.toDataURL("image/png")); }
+};
+window.render = async (id, samples) => {
+  const S = new T.Scene(), v = await SETS[id](S), c = new T.PerspectiveCamera(v.fov, v.w / v.h, .1, 200); c.position.set(...v.pos); c.lookAt(...v.at); c.updateMatrixWorld();
+  const R = stage(S, v), p = tracer(R); p.setScene(S, c);
+  const t0 = performance.now(); while (p.samples < samples && performance.now() - t0 < 500000) { p.renderSample(); await new Promise(r => setTimeout(r, 0)); }
+  const pr = (x, y, z) => { const k = new T.Vector3(x, y, z).project(c); return [(k.x + 1) * 50, (1 - k.y) * 50].map(n => +n.toFixed(2)); };
+  const scr = id === "desk" ? [[-1.85, 1.375], [1.85, 1.375], [1.85, -1.375], [-1.85, -1.375]].map(([x, y]) => pr(x, 2.54 + y, -.17)) : null; // the tube's corners, for device-screen-loop
+  return { url: R.domElement.toDataURL("image/png"), w: v.w, h: v.h, samples: p.samples, screen: scr, s: (performance.now() - t0) / 1000 };
+};
+window.__ready = true;
+</script>

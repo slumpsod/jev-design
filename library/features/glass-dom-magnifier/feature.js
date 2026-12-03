@@ -107,6 +107,7 @@ function paintPage(canvas, scope, scale, alpha = false) {
   }
   for (const img of document.images) {
     if (img.classList && (img.classList.contains(CANVAS_CLASS))) continue;
+    if (root !== document.body && !root.contains(img)) continue;    // a layer paints only its own pictures
     const r = img.getBoundingClientRect();
     if (!inView(r) || !img.naturalWidth) continue;
     try { ctx.drawImage(img, r.left, r.top, r.width, r.height); } catch {}
@@ -204,7 +205,7 @@ float shapeG(vec2 q, out vec2 outward) {
   vec2 grad = sign(q) * pow(a, vec2(uRound - 1.0)) * pow(g, 1.0 - uRound) / R;
   float l = max(length(grad), 1e-5);
   outward = grad / l;
-  return (g - 1.0) * R / l;
+  return (g - 1.0) / l;          // grad is per px already (|grad| ~ 1/R): this is the distance in px
 }
 
 uniform float uHasLive;
@@ -249,9 +250,10 @@ vec3 lensColor(vec2 q, vec2 outward, float rho) {
   vec2 base = uCenter + (q - uCenter) / uMag + bend;
   float fr = uCA * uRadius * (0.35 + 0.65 * rho);
   vec3 c;
-  c.r = page(base, uSnapShift, outward * fr).r;
+  // the fringe is an offset in css px, so it moves the sample point, never the uv directly
+  c.r = page(base + outward * fr, uSnapShift, vec2(0.0)).r;
   c.g = page(base, uSnapShift, vec2(0.0)).g;
-  c.b = page(base, uSnapShift, -outward * fr).b;
+  c.b = page(base - outward * fr, uSnapShift, vec2(0.0)).b;
   return c;
 }
 
@@ -274,7 +276,7 @@ void main() {
   if (inside > 0.002) {
     int n = int(uSamples + 0.5);
     vec3 acc = vec3(0.0);
-    float jr = 0.045 * R * clamp(0.25 + uThickness, 0.25, 4.0);
+    float jr = 0.008 * R * clamp(0.25 + uThickness, 0.25, 4.0);   // a soft sub-pixel spread, not visible ghosts
     for (int i = 0; i < 16; i++) {
       if (i >= n) break;
       float t = (n <= 1) ? 0.0 : float(i) / float(n - 1);
@@ -294,13 +296,13 @@ void main() {
     // the rim catches light: fresnel from the dome normal, plus a thin edge line
     float fres = pow(clamp(rho, 0.0, 1.0), 2.2);
     // a solid hairline just inside the rim, and a soft glow that grows towards it
-    float hair = 1.0 - smoothstep(-1.0 * aa, -2.6 * aa, abs(sd + 1.6 * aa));
+    float hair = 1.0 - smoothstep(0.5 * aa, 1.6 * aa, abs(sd + 1.6 * aa));   // edges in order: GLSL leaves e0 >= e1 undefined
     float ring = smoothstep(-0.35, -0.02, sd / (R * 0.35));
     // a specular sweep across the dome: light from above-left
     float slopeR = clamp(uThickness * 0.34 * rho / sqrt(max(1e-3, 1.0 - rho * rho)), 0.0, 1.5);
     vec3 Nr = normalize(vec3(outward * slopeR, 1.0));
     float sweep = pow(max(dot(Nr, normalize(vec3(-0.45, 0.62, 0.66))), 0.0), 26.0);
-    col += uEnvAmt * (0.85 * fres * ring + 1.35 * hair + 0.75 * sweep);
+    col += uEnvAmt * (0.42 * fres * ring + 0.8 * hair + 0.6 * sweep);
     alpha = inside;
   }
 
@@ -503,11 +505,12 @@ const shapeKind = () => (k.shape === "rounded-square" ? 4.2 : k.shape === "blob"
     snapScroll = window.scrollY;
     state.snapCanvas = snapCanvas;
     state.snapreg = snapReg.slice(); state.snapsize = [snapCanvas.width, snapCanvas.height]; state.snapscroll = snapScroll;
-    if (!snapTex) {
-      snapTex = new THREE.CanvasTexture(snapCanvas);
-      snapTex.minFilter = THREE.LinearFilter; snapTex.magFilter = THREE.LinearFilter;
-      snapTex.wrapS = snapTex.wrapT = THREE.ClampToEdgeWrapping;
-    } else { snapTex.image = snapCanvas; snapTex.needsUpdate = true; }
+    // a fresh texture per snapshot: three allocates immutable storage, so a new canvas (often a new size)
+    // cannot be poured into the old one ("glTexStorage2D: Texture is immutable")
+    snapTex?.dispose();
+    snapTex = new THREE.CanvasTexture(snapCanvas);
+    snapTex.minFilter = THREE.LinearFilter; snapTex.magFilter = THREE.LinearFilter;
+    snapTex.wrapS = snapTex.wrapT = THREE.ClampToEdgeWrapping;
     uniforms.uSnap.value = snapTex;
     uniforms.uSnapReg.value.set(snapReg[0], snapReg[1], snapReg[2], snapReg[3]);
   }
@@ -526,11 +529,10 @@ const shapeKind = () => (k.shape === "rounded-square" ? 4.2 : k.shape === "blob"
     liveCanvas = g.canvas;
     liveReg = [r.left, r.top, r.width || 1, r.height || 1];
     liveScroll = window.scrollY;
-    if (!liveTex) {
-      liveTex = new THREE.CanvasTexture(liveCanvas);
-      liveTex.minFilter = THREE.LinearFilter; liveTex.magFilter = THREE.LinearFilter;
-      liveTex.wrapS = liveTex.wrapT = THREE.ClampToEdgeWrapping;
-    } else { liveTex.image = liveCanvas; liveTex.needsUpdate = true; }
+    liveTex?.dispose();
+    liveTex = new THREE.CanvasTexture(liveCanvas);
+    liveTex.minFilter = THREE.LinearFilter; liveTex.magFilter = THREE.LinearFilter;
+    liveTex.wrapS = liveTex.wrapT = THREE.ClampToEdgeWrapping;
     uniforms.uLive.value = liveTex;
     uniforms.uHasLive.value = 1;
     uniforms.uLiveReg.value.set(liveReg[0], liveReg[1], liveReg[2], liveReg[3]);
@@ -747,7 +749,7 @@ const shapeKind = () => (k.shape === "rounded-square" ? 4.2 : k.shape === "blob"
       quad.material.dispose(); quad.geometry.dispose();
       shellGeo?.dispose(); shellMat.dispose();
       snapTex?.dispose(); liveTex?.dispose(); pmrem?.dispose(); envTex?.dispose?.();
-      renderer.dispose();
+      renderer.dispose(); renderer.forceContextLoss();     // a mode toggle must not leak WebGL contexts
       canvas.remove(); pill?.remove();
     },
   };

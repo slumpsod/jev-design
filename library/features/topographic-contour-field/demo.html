@@ -2,56 +2,54 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>topographic-contour-field &mdash; demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>topographic-contour-field: The Long Way Round, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --ground: #f4f4ed; --ink: #111112; }
-  html, body { height: 100%; }
-  body { margin: 0; background: var(--ground); color: var(--ink); position: relative;
-    font-family: "Public Sans", "IBM Plex Sans", system-ui, sans-serif; }
-  .drive { position: relative; z-index: 1; }
-  .drive section { min-height: 100vh; display: grid; align-content: end; padding: clamp(20px, 6vw, 72px); }
-  h1 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 800; text-transform: uppercase;
-       margin: 0; line-height: .92; letter-spacing: -.02em; }
-  p.meta { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .72; margin-top: 8px; }
+:root { --in: clamp(16px, 2.4vw, 44px); --ink: #20261b; --red: #d6402b; }
+html, body { background: #f1f0e2; color: var(--ink); }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+main { position: relative; z-index: 1; }
+.bar { position: absolute; inset: var(--in) var(--in) auto; display: flex; justify-content: space-between; }
+.open { position: relative; min-height: 100svh; padding: var(--in); display: grid; align-content: end; }
+h1 { margin: 0; font: 600 clamp(60px, 13.2vw, 270px)/.82 var(--font-display); letter-spacing: -.045em; word-spacing: .08em; }
+.open p { position: absolute; right: var(--in); top: 24svh; width: 19em; margin: 0; }
+.spot { position: absolute; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--red); } .spot::before { content: ""; display: inline-block; width: 0; border: 5px solid transparent; border-bottom: 9px solid var(--red); border-top: 0; margin-right: 6px; }
+.walk { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 20px; padding: 22vh var(--in) 0; align-items: end; }
+.walk figure { margin: 0; grid-column: 1 / 8; overflow: clip; background: #cfd3bd; } .walk img { display: block; width: 100%; aspect-ratio: 3/2; object-fit: cover; }
+.walk div { grid-column: 9 / -1; } .walk:nth-of-type(odd) figure { grid-column: 6 / -1; order: 2; } .walk:nth-of-type(odd) div { grid-column: 1 / 5; order: 1; }
+h2 { margin: 0 0 .35em; font: 600 clamp(34px, 4vw, 78px)/.94 var(--font-display); letter-spacing: -.04em; text-wrap: balance; }
+.walk p { margin: 0; max-width: 25em; } .walk svg { display: block; width: 100%; margin-top: 2.4em; overflow: visible; } .walk dl { display: flex; gap: 2em; margin: 1em 0 0; font-variant-numeric: tabular-nums; } dt { display: none; } dd { margin: 0; }
+.end { min-height: 90svh; padding: 24vh var(--in) var(--in); display: flex; align-items: end; justify-content: space-between; gap: 30px; } .end a { font: 600 clamp(44px, 8vw, 160px)/.9 var(--font-display); letter-spacing: -.05em; color: inherit; text-decoration-color: var(--red); text-decoration-thickness: .05em; text-underline-offset: .1em; }
+@media (max-width: 700px) { .walk figure, .walk div, .walk:nth-of-type(odd) figure, .walk:nth-of-type(odd) div { grid-column: 1 / -1; order: 0; } .walk div { padding-top: 24px; } h1 { font-size: 19vw; } .open p { right: auto; left: var(--in); top: 18svh; } .bar span:last-child, .spot { display: none; } .end { flex-direction: column; align-items: start; justify-content: end; } }
 </style>
 </head>
 <body>
-<div class="drive">
-  <section>
-    <h1>Contour<br>Ground</h1>
-    <p class="meta">scroll, then resize: one layer carries the whole page</p>
-  </section>
-  <section>
-    <p class="meta">the same field, three sections down &mdash; parallax drifts against the scrollbar</p>
-  </section>
-</div>
+<main id="top">
+  <section class="open"><div class="bar"><span>The Long Way Round</span><span>Guided walks, slow ones, since 1988</span></div>
+    <p>Six people, one guide and a flask. We take the path the sheep take, and we are always back after dark.</p>
+    <span class="spot" style="left:31%;top:38%">614</span><span class="spot" style="left:58%;top:57%">488</span><span class="spot" style="left:12%;top:21%">702</span>
+    <h1>The long<br>way round</h1></section>
+</main>
 <script type="module">
-import { knobs, ready } from "../../demo-kit/kit.js";
-import * as F from "./feature.js";
-
-let h = null;
-const k = knobs("Topographic contour field", {
-  "ground-colour":    { value: "#f4f4ed", type: "color" },
-  "line-colour":      { value: "#c9c9b6", type: "color" },
-  "outline-colour":   { value: "#cbcbb9", type: "color" },
-  "line-threshold":   { value: 0.000005, min: 0.000001, max: 0.002, step: 0.000001 },
-  "line-weight-px":   { value: 1, min: 0.5, max: 4, step: 0.1, unit: "px" },
-  "contour-frequency":{ value: 1.0, min: 0.2, max: 4, step: 0.05 },
-  "blob-threshold":   { value: 0.35, min: 0, max: 0.9, step: 0.01 },
-  parallax:           { value: 0.06, min: 0, max: 0.4, step: 0.005 },
-  "reveal-size":      { value: 0.35, min: 0, max: 1, step: 0.01 },
-  "blob-fill":        { value: true },
-  "reveal-wipe":      { value: true },
-  "drive-mask-channel": { value: false },
-  "contrast-guard":   { value: true },
-  density:            { value: "normal", options: ["sparse", "normal", "dense"] },
-  "noise-source":     { value: "baked-texture", options: ["baked-texture", "runtime-value-noise", "supplied-image"] },
-}, () => { if (h) h.update(k.values); });
-
-h = await F.mount(document.body, { ...k.values });
+import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const D = [["Three passes and a pub", "Up before the sun gets over the ridge, then down into every valley it lights. The pub is the third one.", "24 km", "1,310 m up", "Tuesdays", [2, 3, 7, 12, 15, 11, 6, 5, 10, 17, 20, 13, 8, 9, 14, 18, 12, 5, 3]], ["The fog walk", "We go because there is fog. You will see eleven metres of it at a time and it is the best one we do.", "11 km", "420 m up", "When it comes", [4, 5, 6, 6, 8, 9, 11, 12, 12, 13, 12, 10, 9, 9, 7, 6, 5, 4, 4]], ["Behind the lake", "Everyone photographs the front. There is a back, with a boat house, a cold swim and no signal at all.", "17 km", "690 m up", "Saturdays", [3, 3, 4, 8, 13, 16, 14, 10, 6, 3, 2, 2, 5, 9, 12, 11, 7, 4, 3]]];
+const imgs = await photos({ ids: [931, 735, 575], n: 3, w: 1500, h: 1000 }), main = document.querySelector("main");
+D.forEach(([t, c, a, b, d, e], i) => { const n = e.length - 1, pts = e.map((v, j) => [j / n * 400, 64 - v * 3]); let path = `M${pts[0]}`; for (let j = 1; j < pts.length; j++) { const m = (pts[j - 1][0] + pts[j][0]) / 2; path += ` C${m},${pts[j - 1][1]} ${m},${pts[j][1]} ${pts[j]}`; }
+  main.insertAdjacentHTML("beforeend", `<section class="walk"><figure><img src="${imgs[i].src}" alt="${imgs[i].subject || t}"></figure><div><h2>${t}</h2><p>${c}</p><svg viewBox="0 0 400 66" aria-hidden="true"><path d="${path}" fill="none" stroke="#d6402b" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 65H400" stroke="currentColor" stroke-opacity=".35"/></svg><dl><dt>Length</dt><dd>${a}</dd><dt>Climb</dt><dd>${b}</dd><dt>Goes</dt><dd>${d}</dd></dl></div></section>`); });
+main.insertAdjacentHTML("beforeend", `<section class="end"><a href="mailto:boots@longway.test">Bring boots</a><span>boots@longway.test</span></section>`);
+const K = knobs("Topographic contour field", {
+  "ground-colour": { value: "#f1f0e2", type: "color" }, "line-colour": { value: "#d9b78c", type: "color" }, "outline-colour": { value: "#dfe7cb", type: "color" },
+  "line-weight-px": { value: 1, min: 0.5, max: 4, step: 0.1, unit: "px" }, "index-every": { value: 5, min: 0, max: 8, step: 1 }, "index-weight": { value: 2.2, min: 1, max: 5, step: 0.1 },
+  "contour-frequency": { value: 0.95, min: 0.2, max: 4, step: 0.05 }, "density": { value: "dense", options: ["sparse", "normal", "dense"] }, "smoothness": { value: 0.82, min: 0, max: 1, step: 0.01 }, "noise-source": { value: "runtime-simplex", options: ["runtime-simplex", "baked-texture"] },
+  "blob-fill": { value: true }, "blob-threshold": { value: 0.5, min: 0, max: 0.9, step: 0.01 }, "parallax": { value: 0.25, min: 0, max: 0.6, step: 0.01 }, "drift": { value: 0.6, min: 0, max: 4, step: 0.1 },
+  "pointer-lift": { value: 2.2, min: 0, max: 6, step: 0.1 }, "pointer-radius": { value: 0.26, min: 0.05, max: 0.8, step: 0.01 }, "reveal-wipe": { value: true }, "reveal-size": { value: 0.35, min: 0, max: 1, step: 0.01 }, "contrast-guard": { value: true }, "line-threshold": { value: 0.000005, min: 0.000001, max: 0.002, step: 0.000001 }, "drive-mask-channel": { value: false },
+}, v => f.update(v));
+const f = await mount(document.body, { ...K.values });
+window.demo = f;
 ready();
 </script>
 </body>

@@ -46,15 +46,14 @@ how: |
 knobs:
   - name: columns
     type: number
-    default: 3
-    range: [2, 6]
-    effect: how many letters sit across the plate; 2 is the phone setting and also the
-      poster setting
+    default: 6
+    range: [2, 10]
+    effect: "cells in a row"
   - name: rows
     type: number
-    default: 2
-    range: [1, 8]
-    effect: the plate's length; 6 by 4 or more is a real A to Z, 2 by 3 is a teaser
+    default: 0
+    range: [0, 6]
+    effect: "0 shows every tile"
   - name: cell-ratio
     type: string
     default: 1 / 1
@@ -72,16 +71,14 @@ knobs:
     effect: what the grid is drawn in
   - name: hairline-style
     type: enum
-    options: [solid, dashed, mixed, none]
-    default: solid
-    effect: mixed makes the outer frame solid and one interior divider dashed, which is
-      how the studied spread uses dashes without turning the plate into a doodle
+    options: ["solid", "dashed", "none"]
+    default: "solid"
+    effect: "the rules"
   - name: fill-pattern
     type: enum
-    options: [checker, authored-list, all-paper, all-ink, one-accent]
-    default: checker
-    effect: how paper and ink alternate; authored-list reads a short map (L is a paper
-      cell, D an ink one) so a design can place the dark cells deliberately
+    options: ["all-paper", "checker", "all-ink", "one-accent", "authored-list"]
+    default: "all-paper"
+    effect: "which cells are paper or ink"
   - name: fill-pattern-list
     type: string
     default: LDDLDD for a 3 by 2 plate
@@ -117,38 +114,21 @@ knobs:
     range: [100, 900]
     effect: heavy enough that the cell reads as a letterform, light enough that the hairline
       rules still read as rules
-  - name: keyed-clips
-    type: image-list
-    default: one square alpha clip per lettered tile, from the keyed alpha video feature
-    effect: which tiles move
-  - name: keyed-mode
-    type: enum
-    options: [none, all-tiles, alternating, one-per-row]
-    default: alternating
-    effect: the mix of moving and set letters; alternating is what keeps a grid of loops
-      from feeling like a video wall
   - name: crosshair-marks
     type: bool
     default: true
     effect: the registration mark that says this is a printed plate
   - name: crosshair-size
     type: number
-    default: 60
-    range: [12, 140]
-    unit: px
-    effect: the studied mark is about 60 px across a cell, far larger than a page-wide
-      mark field uses, which is why this is a separate dial
+    default: 11
+    range: [4, 40]
+    unit: "px"
+    effect: "size of the joints"
   - name: crosshair-corner
     type: enum
-    options: [top-left, top-right, both, all-corners, none]
-    default: both
-    effect: where the mark sits in the cell; both corners of the gradient card is what the
-      studied spread shows
-  - name: gradient-cells
-    type: number
-    default: 1
-    range: [0, 4]
-    effect: how many cells become cards; two on one plate already competes with the grid
+    options: ["joints", "none"]
+    default: "joints"
+    effect: "where they sit"
   - name: gradient-top
     type: color
     default: "#FFE3F2"
@@ -164,34 +144,16 @@ knobs:
     range: [0, 360]
     unit: degrees
     effect: the direction of the two stops; straight down is what the studied card does
-  - name: card-span
-    type: number
-    default: 1
-    range: [1, 2]
-    unit: cells
-    effect: how big the card is; 2 turns it into the section's hero and reflows the grid
-  - name: card-letter-face
-    type: font
-    default: a script face, set much larger than the grid's own letters
-    effect: the contrast inside the card is type against type, not an image
-  - name: tint-on-ink
-    type: enum
-    options: [none, tint-to-paper, tint-to-ink, separate-cut]
-    default: tint-to-paper
-    effect: what a keyed clip does on a dark cell; the source's own answer is not recorded,
-      so treat all four as our options
   - name: reveal
     type: enum
-    options: [none, rows, cells-stagger, wipe]
-    default: none
-    effect: the plate can simply be there; cells-stagger is a suggestion, not something the
-      studied page was seen doing
+    options: ["rules-then-glyphs", "cells-stagger", "wipe", "none"]
+    default: "rules-then-glyphs"
+    effect: "how the plate arrives"
   - name: hover-mode
     type: enum
-    options: [none, invert-cell, swap-letters]
-    default: none
-    effect: the studied page has no hover behaviour at all, so the plate stays flat unless
-      a design asks for one
+    options: ["invert-cell", "accent-cell", "metrics", "none"]
+    default: "invert-cell"
+    effect: "what a lit cell does"
   - name: gap
     type: number
     default: 0
@@ -204,6 +166,60 @@ knobs:
     default: 2
     range: [1, 3]
     effect: the phone setting, with the card spanning the full width and the marks dropped
+  - name: tiles
+    type: string
+    default: "[]"
+    effect: "letter, label, image, href and fill per cell"
+  - name: accent-colour
+    type: color
+    default: "#9eff00"
+    effect: "accent cells and the accent hover"
+  - name: letter-y
+    type: number
+    default: 0
+    range: [-30, 30]
+    unit: "%"
+    effect: "nudge for faces that sit high or low"
+  - name: letter-case
+    type: enum
+    options: ["as-set", "upper", "lower"]
+    default: "as-set"
+    effect: "case of the glyphs"
+  - name: label-size
+    type: number
+    default: 14
+    range: [10, 24]
+    unit: "px"
+    effect: "caption size"
+  - name: object-size
+    type: number
+    default: 120
+    range: [40, 200]
+    unit: "%"
+    effect: "how far a cell's picture grows past it"
+  - name: object-mode
+    type: enum
+    options: ["on-hover", "always", "with-letter", "none"]
+    default: "on-hover"
+    effect: "when a picture is shown"
+  - name: object-tilt
+    type: number
+    default: 8
+    range: [0, 40]
+    unit: "deg"
+    effect: "lean toward the pointer"
+  - name: reveal-seconds
+    type: number
+    default: 1.1
+    range: [0.2, 4]
+    unit: "s"
+    effect: "length of the arrival"
+  - name: auto-cycle
+    type: number
+    default: 0
+    range: [0, 6]
+    unit: "s"
+    effect: "an idle plate opens its picture cells in turn; 0 never"
 needs: []
 cost: medium
 fallbacks:
@@ -215,4 +231,4 @@ fallbacks:
     video feature's own fallbacks; the grid, the rules and the card are pure CSS
 seen_in: [wixtransparent]
 related: [notched-corner-card-grid, inertia-drag-archive-grid, crosshair-mark-field, keyed-alpha-video, index-code-rule-strip, clip-path-wipe-reveal]
-status: described
+status: demo

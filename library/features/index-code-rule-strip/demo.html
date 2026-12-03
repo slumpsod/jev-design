@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>index-code-rule-strip: Plain Survey, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --in: clamp(16px, 2.4vw, 44px); --paper: #dfe3e0; --ink: #171b19; }
+html, body { background: var(--paper); color: var(--ink); overflow-x: clip; }
+body { font: 500 clamp(16px, 1.15vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+header { min-height: 100svh; padding: var(--in); display: grid; grid-template-rows: auto 1fr auto; }
+h1 { margin: 0; align-self: end; font: 600 clamp(64px, 15.2vw, 310px)/.8 var(--font-display); letter-spacing: -.05em; padding-bottom: .14em; }
+header p { margin: 4vh 0 0 50%; max-width: 22em; }
+section { padding: 0 var(--in); margin-top: 18vh; } section figure { margin: 0; overflow: clip; background: #b9c0bc; } section img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+section.pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2vw, 32px); } section.pair img { aspect-ratio: 4/5; } section.pair article:last-child { margin-top: 16vh; }
+section p { max-width: 24em; margin: 1.2em 0 0; }
+.dark { background: #1d2b4f; color: #f0ede2; padding: 10vh var(--in) var(--in); margin-top: 18vh; min-height: 80svh; display: grid; align-content: space-between; gap: 8vh; } .dark h2 { margin: 0; font: 600 clamp(48px, 9vw, 190px)/.86 var(--font-display); letter-spacing: -.045em; }
+@media (max-width: 700px) { section.pair { grid-template-columns: 1fr; } section.pair article:last-child { margin-top: 8vh; } header p { margin-left: 20%; } }
+</style>
+</head>
+<body>
+<header><div data-index-row data-codes="Plain Survey | Sheet {n} | {date} | {seconds} | {scroll}% read"></div><h1>Level<br>ground</h1><div data-index-row data-codes="52.4° N | 0.6° E | 4 m above the sea | {vw} px across"></div><p>Eleven photographs of land that does not go up. We walked it with a spirit level and a thermos.</p></header>
+<section><figure><img alt=""></figure><div data-index-row data-codes="Plate {n} | Before the fog lifts | f/8, 1/250 | 06:42"></div><p>Level for nineteen kilometres. We met one tractor, and it waved.</p></section>
+<section class="pair"><article><figure><img alt=""></figure><div data-index-row data-codes="Plate {n} | Every row, ruled | 07:15"></div></article><article><figure><img alt=""></figure><div data-index-row data-codes="Plate {n} | The path east | 09:30"></div><p>It looks as if it bends. We checked.</p></article></section>
+<section><figure><img alt=""></figure><div data-index-row data-codes="Plate {n} | The far edge | f/11, 1/125 | 17:58"></div></section>
+<footer class="dark"><h2>The book is flat too.</h2><div data-index-row data-codes="Plain Survey | 96 pages | {year} | You have read {scroll}%"></div></footer>
+<script type="module">
+import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const shots = await photos({ n: 4, tags: ["field", "fields", "farmland", "plain", "horizon", "prairie"], w: 1700, h: 1300 }); document.querySelectorAll("img").forEach((im, i) => { im.src = shots[i].src; im.alt = shots[i].subject || "Flat land"; });
+const K = knobs("Index code rule strip", {
+  "font-size": { value: 16, min: 9, max: 30, step: 1, unit: "px" }, "weight": { value: 500, min: 300, max: 800, step: 100 }, "tracking": { value: 0, min: -0.04, max: 0.3, step: 0.01, unit: "em" }, "case": { value: "none", options: ["none", "upper", "lower"] }, "figures": { value: "tabular", options: ["tabular", "proportional"] }, "opacity": { value: 1, min: 0.2, max: 1, step: 0.05 },
+  "align": { value: "spread-edges", options: ["spread-edges", "columns", "left-edge", "centred"] }, "item-gap": { value: 24, min: 4, max: 90, step: 1, unit: "px" }, "separator-glyph": { value: "none", options: ["none", "square", "slash", "dot", "rule"] }, "item-count": { value: 0, min: 0, max: 6, step: 1 }, "accent-item": { value: 0, min: -1, max: 4, step: 1 }, "accent-colour": { value: "#e2471c", type: "color" },
+  "rule-above": { value: true }, "rule-below": { value: false }, "rule-width": { value: 1, min: 0.5, max: 10, step: 0.5, unit: "px" }, "rule-style": { value: "solid", options: ["solid", "dashed"] }, "dash-length": { value: 2, min: 1, max: 30, step: 1, unit: "px" }, "dash-gap": { value: 4, min: 1, max: 30, step: 1, unit: "px" }, "pad": { value: 0.7, min: 0, max: 3, step: 0.1, unit: "em" },
+  "live-figures": { value: "roll", options: ["roll", "cut"] }, "reveal": { value: "rule-then-set", options: ["rule-then-set", "fade", "none"] }, "reveal-seconds": { value: 1, min: 0.2, max: 3, step: 0.1, unit: "s" }, "pad-number": { value: 3, min: 1, max: 5, step: 1 }, "phone-items": { value: 2, min: 1, max: 4, step: 1 },
+}, v => strip.update(v));
+const strip = await mount(document.body, { ...K.values });
+window.demo = strip;
+ready();
+</script>
+</body>
+</html>

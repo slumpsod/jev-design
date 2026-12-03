@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>scroll-visibility-render-gate: Nine Engines, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #ece7dc; color: #14120f; }
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
+header { padding: 26px clamp(16px, 2.4vw, 40px) 5vh; } h1 { font: 700 clamp(72px, 15.4vw, 260px)/.84 var(--font-display); letter-spacing: -.035em; word-spacing: .06em; margin: 9vh 0 4vh; } header p { max-width: 27em; margin: 0; }
+.rows { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(12px, 1.4vw, 24px); padding: 0 clamp(16px, 2.4vw, 40px) 22vh; }
+.sc { position: relative; overflow: clip; margin: 0; } .sc canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .sc figcaption { position: absolute; left: 18px; top: 14px; font: 700 clamp(20px, 2vw, 32px)/1 var(--font-display); color: var(--i); background: inherit; padding: 5px 8px; margin: -5px -8px; z-index: 1; } .sc figcaption { background: var(--g); }
+.sc:nth-child(1) { grid-column: 1 / 9; aspect-ratio: 16/10; } .sc:nth-child(2) { grid-column: 9 / 13; } .sc:nth-child(3) { grid-column: 1 / 5; aspect-ratio: 4/5; } .sc:nth-child(4) { grid-column: 5 / 13; } .sc:nth-child(5) { grid-column: 1 / 13; aspect-ratio: 21/9; } .sc:nth-child(6) { grid-column: 1 / 7; aspect-ratio: 1; } .sc:nth-child(7) { grid-column: 7 / 13; } .sc:nth-child(8) { grid-column: 1 / 6; aspect-ratio: 4/5; } .sc:nth-child(9) { grid-column: 6 / 13; }
+.board { position: fixed; left: clamp(16px, 2.4vw, 40px); bottom: 20px; z-index: 20; display: flex; align-items: center; gap: 14px; background: #14120f; color: #ece7dc; padding: 12px 16px; border-radius: 4px; font-size: 15px; font-variant-numeric: tabular-nums; } .lamps { display: flex; gap: 6px; } .lamps i { width: 13px; height: 13px; border-radius: 50%; background: #3a362f; transition: background .25s; } .lamps i.on { background: #ffb31a; }
+@media (max-width: 700px) { .rows { display: block; } .sc { aspect-ratio: 4/5 !important; margin-bottom: 14px; } .board { right: 16px; justify-content: space-between; } }
+</style>
+</head>
+<body>
+<header><h1>Nine Engines</h1><p>All nine are always on show. Only the ones in front of you are running; the rest hold their last frame until you come back.</p></header>
+<main class="rows"></main>
+<div class="board" role="status" aria-live="off"><span class="lamps"></span><span data-n></span></div>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const TAU = Math.PI * 2, rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(91);
+/* every engine is (ctx, width, height, time, dt, its own memory) */
+const E = [
+  ["Loom", "#1233d6", "#f7d6e6", (c, w, h, t) => { c.lineWidth = Math.max(1, w / 500); c.strokeStyle = "#f7d6e6"; for (let i = 0; i < 46; i++) { c.beginPath(); for (let x = 0; x <= w; x += w / 70) { const n = x / w, y = h * (.14 + .78 * i / 45) + Math.sin(n * 7 + t * .8 + i * .21) * h * .045 * Math.sin(n * Math.PI) + Math.sin(n * 23 - t * 1.4 + i * .5) * h * .012; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } }],
+  ["Orrery", "#ffb31a", "#14120f", (c, w, h, t) => { const R = Math.min(w, h) * .44; c.translate(w / 2, h * .54); c.strokeStyle = c.fillStyle = "#14120f"; c.lineWidth = 1.5; for (let i = 1; i < 7; i++) { const r = R * i / 6, a = t * 1.6 / Math.sqrt(i) + i; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, R * (.02 + .012 * (i * 3 % 5)), 0, TAU); c.fill(); } c.fillStyle = "#e5342b"; c.beginPath(); c.arc(0, 0, R * .08, 0, TAU); c.fill(); }],
+  ["Seedhead", "#e5342b", "#ffe9c9", (c, w, h, t) => { c.translate(w / 2, h * .53); c.fillStyle = "#ffe9c9"; const s = Math.min(w, h) * .0225, g = 2.39996 + Math.sin(t * .12) * .012; for (let i = 1; i < 420; i++) { const r = s * Math.sqrt(i), a = i * g + t * .12, d = s * .2 + s * .3 * (Math.sin(i * .05 - t * 2) * .5 + .5); c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, d, 0, TAU); c.fill(); } }],
+  ["Tide table", "#0f4a3c", "#c8f2d0", (c, w, h, t) => { const n = 60, g = w / n; c.fillStyle = "#c8f2d0"; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const v = Math.sin(i * .16 + t + j * .9) * .5 + Math.sin(i * .07 - t * .6 + j) * .5, b = h * .19 * (v * .5 + .55); c.fillRect(i * g + g * .2, h * (.31 + j * .21) - b / 2, g * .6, b); } }],
+  ["Slow river", "#14120f", "#ffb31a", (c, w, h, t, dt, m) => { m.p ||= Array.from({ length: 900 }, () => [rnd(), rnd(), rnd()]); c.fillStyle = "#14120f"; c.fillRect(0, 0, w, h); for (const p of m.p) { const a = Math.sin(p[0] * 7 + t * .2) + Math.cos(p[1] * 9 - t * .15), sp = .12 + p[2] * .2, l = .03 + p[2] * .05; p[0] += dt * sp; p[1] += Math.sin(a * 2) * dt * .05; if (p[0] > 1.1) { p[0] = -.1; p[1] = rnd(); } c.strokeStyle = p[2] > .93 ? "#e5342b" : p[2] > .5 ? "#ffb31a" : "#8a6a2a"; c.lineWidth = 1 + p[2] * 2.4; c.beginPath(); c.moveTo(p[0] * w, p[1] * h); c.lineTo((p[0] - l) * w, (p[1] - Math.sin(a * 2) * l * .3) * h); c.stroke(); } }],
+  ["Moire", "#f7d6e6", "#1233d6", (c, w, h, t) => { c.strokeStyle = "#1233d6"; c.lineWidth = Math.max(1, w / 260); for (let k = 0; k < 2; k++) for (let r = w * .02; r < w * .8; r += w * .019) { c.beginPath(); c.arc(w * (.5 + (k ? 1 : -1) * .13 * Math.sin(t * .5)), h * (.53 + (k ? 1 : -1) * .06 * Math.cos(t * .37)), r, 0, TAU); c.stroke(); } }],
+  ["Drawing arm", "#ece0c4", "#14120f", (c, w, h, t) => { c.translate(w / 2, h * .53); c.strokeStyle = "#14120f"; const R = Math.min(w, h) * .4, f = x => [(Math.sin(x * 3 + t * .1) * .55 + Math.sin(x * 7.01) * .42) * R, (Math.cos(x * 2) * .55 + Math.cos(x * 5 + t * .13) * .42) * R]; c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i < 1400; i++) { const p = f(i * .0072); i ? c.lineTo(...p) : c.moveTo(...p); } c.stroke(); const q = f(t * .9); c.fillStyle = "#e5342b"; c.beginPath(); c.arc(...q, R * .035, 0, TAU); c.fill(); }],
+  ["Pendulums", "#3b1d5e", "#ff9d7a", (c, w, h, t) => { c.strokeStyle = "#ff9d7a"; c.fillStyle = "#ff9d7a"; for (let i = 0; i < 15; i++) { const l = h * (.24 + i * .043), a = Math.cos(t * (2.5 - i * .075)) * .42, x = w / 2 + Math.sin(a) * l, y = h * .06 + Math.cos(a) * l; c.globalAlpha = .35; c.lineWidth = 1; c.beginPath(); c.moveTo(w / 2, h * .06); c.lineTo(x, y); c.stroke(); c.globalAlpha = 1; c.beginPath(); c.arc(x, y, w * .022, 0, TAU); c.fill(); } }],
+  ["Tiles turning", "#b7d7ff", "#14120f", (c, w, h, t) => { const n = 9, s = w / n; for (let i = 0; i < n; i++) for (let j = -1; j < h / s; j++) { const e = (t * .5 - (i + j) * .06) % 1, p = e < 0 ? e + 1 : e, a = (Math.floor(t * .5 - (i + j) * .06) + (p < .35 ? 1 - Math.pow(1 - p / .35, 4) : 1)) * Math.PI / 2; c.save(); c.translate((i + .5) * s, (j + .5) * s); c.rotate(a + (i * 7 + j * 3) % 4 * Math.PI / 2); c.fillStyle = (i + j) % 2 ? "#e5342b" : "#1233d6"; c.beginPath(); c.moveTo(-s * .5, -s * .5); c.arc(-s * .5, -s * .5, s, 0, Math.PI / 2); c.fill(); c.restore(); } }],
+];
+const rows = document.querySelector(".rows"), lamps = document.querySelector(".lamps"), out = document.querySelector("[data-n]");
+E.forEach(([name, bg, ink], i) => { const f = document.createElement("figure"); f.className = "sc"; f.dataset.glScene = "e" + i; f.style.cssText = `--g:${bg};background:${bg};--i:${ink}`; f.innerHTML = `<canvas role="img" aria-label="${name}, a moving drawing"></canvas><figcaption>${name}</figcaption>`; rows.append(f); lamps.append(document.createElement("i")); });
+const K = knobs("Render gate", {
+  "pad-viewport": { value: 0.1, min: 0, max: 2, step: 0.05 }, "frame-throttle": { value: 60, min: 0, max: 60, step: 5, unit: "fps" }, "far-throttle": { value: 0, min: 0, max: 30, step: 1, unit: "fps" }, "max-live": { value: 0, min: 0, max: 9, step: 1 }, "create-on-visible": { value: true }, "dispose-after": { value: 0, min: 0, max: 20, step: 1, unit: "s" }, "poster-when-off": { value: "last-frame", options: ["last-frame", "hide", "poster"] }, "pause-when-hidden": { value: true }, "pause-while-flinging": { value: false }, "fling-speed": { value: 4, min: 1, max: 12, step: 0.5 }, "reduced-motion": { value: "single-frame", options: ["single-frame", "run"] }, "light-build-fallback": { value: false }, "debug-badge": { value: false },
+}, v => gate.update(v));
+const gate = await mount(document.body, { ...K.values });
+E.forEach(([, bg, , draw], i) => { let cv, c, W = 0, H = 0, clock = 3 + i, dpr, mem = {}; gate.claim("e" + i, {
+  init(el, { light }) { cv = el.querySelector("canvas"); c = cv.getContext("2d"); dpr = light ? 1 : Math.min(2, devicePixelRatio); },
+  resize(el, b) { W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; },
+  draw(dt) { clock += dt; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.save(); draw(c, W, H, clock, dt, mem); c.restore(); },
+  poster() { c?.setTransform(1, 0, 0, 1, 0, 0); c?.clearRect(0, 0, cv.width, cv.height); },
+  dispose() { if (cv) { cv.width = cv.height = 0; } mem = {}; },
+}); });
+setInterval(() => { document.querySelectorAll(".sc").forEach((s, i) => lamps.children[i].classList.toggle("on", s.hasAttribute("data-drawing"))); out.textContent = `${gate.stats.live} of 9 running, ${Math.round(gate.stats.skipped / Math.max(1, gate.stats.skipped + gate.stats.drawn) * 100)}% of frames not drawn`; }, 200);
+window.demo = gate;
+ready();
+</script>
+</body>
+</html>

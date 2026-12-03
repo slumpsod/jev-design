@@ -51,8 +51,8 @@
   /* ---------------------------------------------------------------- masthead */
   .masthead {
     position: sticky; top: 0; z-index: 60;
-    display: flex; align-items: center; gap: calc(var(--u) * 3);
-    padding: calc(var(--u) * 1.5) var(--pad);
+    display: flex; align-items: center; gap: 2em;
+    padding: 14px var(--pad);
     border-bottom: var(--rule);
     background: linear-gradient(var(--field) 62%, rgba(17, 41, 226, 0));
     font-size: var(--t-label);
@@ -60,7 +60,7 @@
   .brand { display: inline-flex; align-items: baseline; gap: .5em; font-weight: 600;
     text-transform: lowercase; letter-spacing: -.04em; }
   .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
-  .nav { display: flex; flex: 1 1 auto; justify-content: center; gap: calc(var(--u) * 2.4);
+  .nav { display: flex; flex: 1 1 auto; justify-content: center; gap: 2.2em;   /* --u is the artboard unit (~0.7px): too small for a gap */
     text-transform: lowercase; letter-spacing: .04em; }
   .nav a { position: relative; padding: 6px 0; color: var(--soft); }
   .nav a::after { content: ""; position: absolute; left: 0; right: 100%; bottom: 2px; height: 1px;
@@ -163,6 +163,7 @@
 </style>
 </head>
 <body>
+<div class="veil" aria-hidden="true"></div>
 <div class="masthead">
   <span class="brand"><i class="dot"></i>the collection</span>
   <nav class="nav">
@@ -210,7 +211,7 @@
   <span>Photography from the kit's catalog (Unsplash, served by picsum.photos) - authors below.</span>
   <span id="credits"></span>
   <span><a href="#index">index</a></span>
-  <span>the collection · 14 pieces · open all day</span>
+  <span>the collection · <b id="pieceCount">44</b> pieces · open all day</span>
 </footer>
 
 <script type="module">
@@ -228,14 +229,19 @@ const face = fonts("grotesk");        // Satoshi stands in for the studied page'
 
 // --------------------------------------------------------------- the pieces (real photography)
 // Captions come from the catalog's own subject lines, so every label states what the picture shows.
-const picks = await photos({ n: 14, category: "object", tone: "mid", w: 700, h: 525 });
+// every object shot in the catalogue (44), so a 70-drawer bank shows each piece at most twice, far apart
+const picks = (await photos({ n: 44, category: "object", strict: true, w: 700, h: 525 }))
+  .filter((p, i, a) => a.findIndex(q => q.id === p.id) === i);
 const samples = await photos({ n: 3, category: "texture", tone: "mid", w: 900, h: 600 });
+// "Steaming tea cup on bed" -> "Steaming tea cup": cut the scene off at its first preposition
+const label = (t) => { const w = String(t).split(/\s+/), i = w.findIndex((x, j) => j > 0 && /^(on|in|with|at|of|by|under|near|being|parked|leaning|held|hanging)$/i.test(x));
+  const out = (i > 0 ? w.slice(0, i) : w).join(" "); return out.charAt(0).toUpperCase() + out.slice(1); };
 const pieces = picks.map((p) => ({
   id: "no." + p.id,
   object: p.src,
   alt: p.subject,
-  caption: p.subject,
-  tag: (p.tags ?? [p.category])[0],
+  caption: label(p.subject),          // the object's name: the drawer label carries no scene description
+  tag: String(p.mood || (p.tags ?? [p.category])[0]).split(",")[0].trim(),
 }));
 
 // --------------------------------------------------------------- mount the feature
@@ -251,7 +257,7 @@ const caption = Object.assign(document.createElement("div"), {
   innerHTML: `
     <p class="eyebrow">open store-room 04</p>
     <h1 class="word"><span><i>the</i></span><span><i>archive</i></span></h1>
-    <p class="lede">Fourteen pieces, filed where the donor left them. The bank of drawers behind these words is
+    <p class="lede">${picks.length} pieces, filed where the donor left them. The bank of drawers behind these words is
       one grid, built bigger than the window, and it drifts under the caption: drag it and it follows the finger,
       let go and it keeps travelling, then settles.</p>
     <p class="now" hidden>now open</p>`,
@@ -322,6 +328,7 @@ document.getElementById("ledger").innerHTML = picks.map((p, i) =>
 document.getElementById("cards").innerHTML = samples.map((p) =>
   `<figure><img src="${p.src}" alt="${p.subject}" loading="lazy" decoding="async">` +
   `<figcaption><b>${p.subject}</b> - filed flat, sample no.${p.id}. Photograph: ${p.author}</figcaption></figure>`).join("");
+document.getElementById("pieceCount").textContent = picks.length;
 document.getElementById("credits").textContent =
   "photographs: " + [...new Set(picks.concat(samples).map((p) => p.author))].join(" · ");
 

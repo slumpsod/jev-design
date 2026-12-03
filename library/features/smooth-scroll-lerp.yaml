@@ -44,19 +44,6 @@ how: |
   `overflow: hidden` or `clip`, if the viewport is under a set width, or if the user
   agent is a phone, it removes itself before attaching anything, and it honours an
   author-level escape-hatch attribute so one unusual page can scroll natively.
-  A third target is no document at all. On a page that is one WebGL scene and never
-  scrolls - body fixed at 900 px tall with `overflow: hidden`, so there is no document
-  height to chase - the same loop wraps a wheel listener bound to the canvas and eases
-  a normalised 0-to-1 progress number instead of a scroll position; the studied rig
-  wrote `this.scrollY = lerpFPS(scrollY, scrollTargetY, .1)`, i.e. a damping-constant
-  near 0.1 with no library in the way. Two consequences a page with a document never
-  has to think about. The stand-down guards have to be exempt: `overflow: hidden`
-  there is the design, not an author's own competing smoothing, so the same signal
-  means the opposite thing. And the output has to be published in the page's own
-  units - the exhibit tour, the audio ramps and the label fades all read 0-to-1
-  progress, never pixels - so `velocity-output` and `sync-observers` matter more
-  than the easing itself. That branch is what scene-timeline-scroll-rig builds on:
-  keep the easing here, put the camera there.
 knobs:
   - name: multiplier
     type: number
@@ -71,9 +58,9 @@ knobs:
     effect: a time-based variant instead of a per-frame lerp, for consistent easing at any frame rate
   - name: easing
     type: enum
-    options: [lerp, expo.out, power3.out, "cubic-bezier(.25,.9,.3,1)"]
-    default: lerp
-    effect: lerp never overshoots, which is what keeps long pages calm
+    options: ["expo.out", "power3.out", "sine.inout", "cubic-bezier(.25,.9,.3,1)"]
+    default: "expo.out"
+    effect: "the curve of the timed variant, anchor jumps and snaps"
   - name: wheel-speed
     type: number
     default: 1
@@ -81,8 +68,8 @@ knobs:
     effect: how far one notch of the wheel travels, i.e. how fast a reader covers a very tall page
   - name: touch-enabled
     type: bool
-    default: true
-    effect: smooth touch flings too; many sites turn this off because it fights native inertia
+    default: false
+    effect: "smooth touch flings too; off keeps the phone's own inertia"
   - name: snapping
     type: enum
     options: [none, near-anchors, always]
@@ -112,74 +99,40 @@ knobs:
     type: bool
     default: true
     effect: resync every scroll-trigger and observer on each eased frame so reveals match what is on screen
-  - name: anchor-jump-bypass
-    type: bool
-    default: true
-    effect: skip smoothing for in-page anchor links and route changes, which should be immediate
   - name: smoothed-target
-    type: enum
-    options: [document, inner-scrollport, single-element, virtual-progress]
-    default: document
-    effect: what the smoothing chases - the document, a scrollport box, one oversized element, or a
-      normalised 0-to-1 scene progress with no document behind it at all (the igloo case) - which is
-      the difference between a tall page, a chaptered one and a single-scene tour
-  - name: input-emitter
-    type: enum
-    options: [native-wheel, wheel-plus-touch-emitter, programmatic]
-    default: native-wheel
-    effect: where the delta comes from; a wheel plus touch emitter is what lets a page whose document never scroll still feel smoothed
-  - name: boundary-snap-at-chapters
-    type: bool
-    default: false
-    effect: add snap points at chapter boundaries so the eased position settles on a screen rather than mid-handoff
-  - name: damping-constant
-    type: number
-    default: 0.12
-    range: [0.02, 0.6]
-    effect: the hand-written decay rate, t = 1 - exp(-k * 60 * dt); lower k is a longer, more distant chase
-  - name: library-free
-    type: bool
-    default: false
-    effect: run the whole loop yourself - rAF plus window.scrollTo - instead of pulling in a smoothing library
-  - name: wheel-capture
-    type: enum
-    options: [listen, take-and-replay, passive-observer-only]
-    default: listen
-    effect: taking the wheel event (stopImmediatePropagation on trusted wheel events) is what lets a page whose document scroll is programmatic stay in control
-  - name: synthetic-scrollend
-    type: bool
-    default: false
-    effect: re-dispatch a scrollend event when the eased position settles, so listeners on the modern event still fire
-  - name: chrome-probe
-    type: bool
-    default: false
-    effect: measure the pinned header instead of trusting a CSS number - probe document.elementsFromPoint over a grid at the top of the window and write the deepest reach as scroll-padding-top
-  - name: chrome-probe-band
-    type: number
-    default: 10
-    range: [4, 30]
-    unit: percent
-    effect: how much of the window's height that grid samples; it must cover the tallest pinned bar or sticky stage
-  - name: anchor-ease-through-chrome
-    type: bool
-    default: true
-    effect: route hash jumps through the eased position so they land below the pinned bar
+    type: string
+    default: "document"
+    effect: "document, or the selector of a box that scrolls on its own"
   - name: stand-down-below
     type: number
-    default: 768
-    range: [320, 1200]
-    unit: px
-    effect: the width under which the smoothing removes itself; the studied build also stood down for phone user-agents
+    default: 0
+    range: [0, 1200]
+    unit: "px"
+    effect: "the width under which the smoothing removes itself"
   - name: stand-down-when-clipped
     type: bool
     default: true
-    effect: disable when html or body carries overflow hidden or clip, since those pages drive their
-      own scroll; a single-scene page sets this false, because there overflow hidden IS the layout
-      and the page still wants this loop - see the virtual-progress branch
+    effect: disable when html or body carries overflow hidden or clip, since those pages drive their own scroll
   - name: escape-hatch
     type: string
-    default: "a data attribute on the host element that turns smoothing off for that page"
-    effect: an author-level off switch, so one unusual page can scroll natively
+    default: "data-native-scroll"
+    effect: "an attribute on html or the host that turns smoothing off for that page"
+  - name: anchor-mode
+    type: enum
+    options: ["eased", "immediate", "native"]
+    default: "eased"
+    effect: "in-page links glide to land below the pinned bar, jump at once, or are left to the browser"
+  - name: anchor-seconds
+    type: number
+    default: 1.2
+    range: [0.4, 4]
+    unit: "s"
+    effect: "length of an anchor glide"
+  - name: snap-threshold
+    type: number
+    default: 0.28
+    range: [0.05, 0.6]
+    effect: "how much of the window near-anchors reaches"
 cost: light
 needs:
   - {lib: lenis, licence: MIT, use: install}
@@ -187,6 +140,6 @@ fallbacks:
   reduced_motion: pass the raw scroll position through with no easing (multiplier 1) and keep every scrub working, since other features read the position, not the smoothing
   touch: touch-enabled true keeps flings gentle; if it fights native inertia, set it false and the page still smooths wheel and keyboard scrolling
   no_webgl: unaffected - this is a rAF loop over a scroll value
-seen_in: [landonorris, newmix, heatbureau, igloo]
-related: [scene-timeline-scroll-rig, scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph, inner-scroller-chapters, photo-column-lateral-parallax, sticky-stage-slide-over, blob-reveal]
-status: described
+seen_in: [landonorris, newmix, heatbureau]
+related: [scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph, inner-scroller-chapters, photo-column-lateral-parallax, sticky-stage-slide-over, blob-reveal]
+status: demo

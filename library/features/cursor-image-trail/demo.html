@@ -3,68 +3,486 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cursor image trail - demo</title>
+<title>cursor image trail — demo</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="./feature.css">
 <style>
-  :root { --bg:#202020; --ink:#eeede4; --accent:#f54304; --muted:#535353; }
-  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink);
-    font-family: var(--font-body, "General Sans", system-ui, sans-serif); font-size: 15px; }
-  .stage { position: relative; min-height: 100svh; display: grid; place-items: center;
-    padding: 12vh 6vw; overflow: clip; }
-  .word { font-family: var(--font-display, "Kaushan Script", cursive); font-size: clamp(90px, 30vw, 320px);
-    line-height: .9; color: var(--ink); margin: 0; letter-spacing: -.01em; }
-  .sup { font-size: .16em; vertical-align: super; }
-  .pitch { grid-row: 3; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
-  .pitch b { color: var(--ink); font-weight: 600; }
-  .hint { position: absolute; bottom: 16px; left: 16px; font-size: 12px; color: var(--muted); }
-  .below { padding: 24vh 6vw 40vh; color: #cbcbcb; max-width: 46em; }
-  .below a { color: inherit; }
+  /* one dark gallery stage, in the source site's roles: #202020 ground, #eeede4 ink, one shout of orange */
+  :root {
+    --bg: #202020;
+    --ink: #eeede4;
+    --accent: #f54304;
+    --cool: #6ed4fb;
+    --dim: rgba(238, 237, 228, .74);
+    --faint: rgba(238, 237, 228, .48);
+    --hair: rgba(238, 237, 228, .17);
+    --u: clamp(9px, 1.1vw, 19px);
+    --tile: 150px;
+    --grain-cell: 4px;
+    --grain-a: 1;
+    --label: 12px;
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body, "Inter Tight", system-ui, sans-serif);
+    font-size: 15px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* -------------------------------------------------------------- hero */
+  .stage {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 0 calc(var(--u) * 2.4);
+  }
+  header {
+    position: sticky; top: 0; z-index: 70;
+    display: flex; align-items: center; gap: calc(var(--u) * 2);
+    flex-wrap: wrap;
+    padding: calc(var(--u) * 1.4) 0 calc(var(--u) * 1.1);
+    background: linear-gradient(var(--bg) 72%, rgba(32,32,32,0));
+    border-bottom: 1px solid var(--hair);
+  }
+  .brand { display: inline-flex; align-items: baseline; gap: 4px; font-size: var(--label);
+    text-transform: uppercase; letter-spacing: -.02em; font-weight: 600; }
+  .brand .mark { width: 13px; height: 13px; flex: 0 0 auto; }
+  nav { display: flex; gap: calc(var(--u) * 2); flex: 1 1 auto; justify-content: center; }
+  a { position: relative; color: inherit; text-decoration: none; font-size: var(--label);
+      text-transform: uppercase; letter-spacing: -.02em; padding: 4px 0; }
+  a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+      background: var(--accent); transform: scaleX(0); transform-origin: left;
+      transition: transform .42s cubic-bezier(.84, 0, .24, 1); }
+  a:hover::after, a:focus-visible::after { transform: scaleX(1); }
+  a:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+  .stamp { font-size: var(--label); color: var(--dim); letter-spacing: -.02em; white-space: nowrap; }
+
+  .hero { position: relative; display: grid; place-items: center; text-align: center;
+    min-height: 62svh; padding: calc(var(--u) * 2) 0 calc(var(--u) * 6); }
+  .meta { position: absolute; z-index: 66; left: calc(var(--u) * 2.4); bottom: calc(var(--u) * 7); max-width: 30ch;
+    text-align: left; display: grid; justify-items: start; gap: calc(var(--u) * 1.1); }
+  .kicker { font-size: var(--label); text-transform: uppercase; letter-spacing: -.02em;
+    color: var(--dim); display: flex; align-items: center; gap: 10px; }
+  .kicker .dot { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; }
+  .word {
+    position: relative; z-index: 66; margin: 0; font-family: var(--font-display, "Instrument Serif", Georgia, serif);
+    font-style: italic; font-weight: 400; line-height: .84;
+    font-size: clamp(3.4rem, 15vw, 13rem); letter-spacing: -.025em;
+  }
+  .word .sup { font-size: .12em; vertical-align: super; letter-spacing: 0; color: var(--dim); margin-left: .07em; }
+  .word .ch { display: inline-block; }
+  .pitch { max-width: 30ch; color: var(--dim); font-size: 15px; margin: 0; }
+  .cta { margin-top: 2px; }
+  .cta a { border: 1px solid var(--hair); padding: 9px 16px; border-radius: 999px;
+    background: transparent; transition: background .38s cubic-bezier(.22, 1, .36, 1), color .38s; }
+  .cta a:hover { background: var(--ink); color: var(--bg); }
+  .pin { position: relative; z-index: 66; display: block; text-align: center; padding-bottom: calc(var(--u) * 1.6);
+    font-size: clamp(13px, 1.15vw, 16px); text-transform: uppercase; letter-spacing: -.02em;
+    color: var(--ink); }
+  .pin .dim { color: var(--dim); }
+  .pin b { font-weight: inherit; color: var(--ink); letter-spacing: -.02em; }
+  .hint { font-size: 11px; color: var(--faint); letter-spacing: -.02em; text-transform: uppercase; }
+
+  /* print-sheet furniture behind everything: two hairlines and three registration marks */
+  .furniture { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .55;
+    background-image:
+      linear-gradient(to right, var(--hair) 0 1px, transparent 1px),
+      linear-gradient(to right, var(--hair) 0 1px, transparent 1px);
+    background-size: 100% 100%; background-position: calc(50% - 34vw) 0, calc(50% + 34vw) 0;
+    background-repeat: no-repeat; }
+  .furniture .m { display: none; }
+  .furniture .m::before, .furniture .m::after { content: ""; position: absolute; background: var(--ink); }
+  .furniture .m::before { left: 7px; top: 0; width: 1px; height: 15px; }
+  .furniture .m::after { top: 7px; left: 0; height: 1px; width: 15px; }
+  .furniture .m.m1 { left: 50%; top: 12vh; }
+  .furniture .m.m2 { right: 12vw; bottom: 22vh; }
+  .furniture .m.m3 { left: 8vw; top: 66vh; }
+  @media (max-width: 620px) { .furniture { background-image: none; } .furniture .m { display: none; } }
+
+  /* -------------------------------------------------------------- trail layer */
+  /* the trail's own layer and tiles come from feature.css; pressed proofs stay in the stage */
+  .press-layer { position: absolute; inset: 0; z-index: 58; pointer-events: none; }
+  .imprint { position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile);
+    box-shadow: inset 0 0 0 1px var(--accent), 0 14px 34px rgba(0,0,0,.42); }
+  .imprint img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.16) brightness(.9); }
+  #mark { display: none; }
+  body.drawn-cursor #mark { display: block; }
+  #mark { position: fixed; left: 0; top: 0; z-index: 72; pointer-events: none;
+    width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; }
+  #mark .ring { position: absolute; inset: 0; border: 1px solid var(--accent); border-radius: 50%;
+    transform: scale(.62); }
+  #mark .h, #mark .v { position: absolute; background: var(--ink); }
+  #mark .h { left: 0; right: 0; top: 50%; height: 1px; }
+  #mark .v { top: 0; bottom: 0; left: 50%; width: 1px; }
+  #mark .tag { position: absolute; left: 100%; top: 60%; font: 10px/1.4 ui-monospace, monospace;
+    color: var(--faint); letter-spacing: -.02em; white-space: nowrap; }
+
+  /* -------------------------------------------------------------- work band */
+  .band { position: relative; padding: calc(var(--u) * 2) calc(var(--u) * 2.4) calc(var(--u) * 8);
+    display: grid; grid-template-columns: 1.15fr .85fr 1fr; gap: calc(var(--u) * 1.2); align-items: end; }
+  .band h2 { grid-area: 1 / 1 / 2 / 4; margin: 0 0 calc(var(--u) * 2); font-family: var(--font-display);
+    font-style: italic; font-weight: 400; font-size: clamp(1.5rem, 3.4vw, 2.9rem); max-width: 26ch; }
+  figure { margin: 0; overflow: hidden; position: relative; }
+  figure img { display: block; width: 100%; height: 100%; object-fit: cover;
+    filter: grayscale(1) contrast(1.06) brightness(.86); transform: scale(1.04); }
+  figure:nth-child(1) { aspect-ratio: 4 / 5; }
+  figure:nth-child(2) { aspect-ratio: 1 / 1; margin-bottom: calc(var(--u) * 3); }
+  figure:nth-child(3) { aspect-ratio: 3 / 4; }
+  figcaption { font-size: 11px; color: var(--faint); letter-spacing: -.02em; text-transform: uppercase;
+    padding-top: 7px; display: flex; justify-content: space-between; gap: 10px; }
+  .shout { position: absolute; left: calc(var(--u) * 2.4); bottom: calc(var(--u) * 2); z-index: 3;
+    margin: 0; max-width: 20ch; color: var(--accent);
+    font-family: var(--font-display); font-style: italic; font-weight: 400;
+    font-size: clamp(1.5rem, 4.3vw, 3.6rem); line-height: 1.02; text-transform: lowercase; }
+
+  /* -------------------------------------------------------------- note + archive */
+  .note { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: calc(var(--u) * 5); padding: calc(var(--u) * 8) calc(var(--u) * 2.4);
+    border-top: 1px solid var(--hair); }
+  .note h3 { margin: 0 0 calc(var(--u) * 1.2); font-family: var(--font-display); font-style: italic;
+    font-weight: 400; font-size: clamp(1.3rem, 2.4vw, 2.1rem); }
+  .note p { max-width: 42ch; color: var(--dim); margin: 0 0 calc(var(--u) * 1.4); }
+  .spec { list-style: none; margin: calc(var(--u) * 2) 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 8px 18px; font: 11px/1.4 ui-monospace, monospace;
+    color: var(--faint); letter-spacing: -.02em; }
+  .archive { border-top: 1px solid var(--hair); }
+  .row { display: grid; grid-template-columns: 42px 1fr 54px auto; align-items: center;
+    gap: calc(var(--u)); padding: calc(var(--u) * 1.1) 0; border-bottom: 1px solid var(--hair);
+    position: relative; }
+  .row .num { font: 11px/1.4 ui-monospace, monospace; color: var(--faint); }
+  .row .ttl { font-family: var(--font-display); font-size: clamp(1.05rem, 1.9vw, 1.5rem);
+    font-style: italic; transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+  .row .yr { font: 11px/1.4 ui-monospace, monospace; color: var(--faint); }
+  .row .thumb { width: 74px; height: 56px; object-fit: cover; filter: grayscale(1) contrast(1.06);
+    opacity: 0; transform: scale(.7) rotate(-4deg); transition: opacity .4s, transform .5s cubic-bezier(.22,1,.36,1); }
+  .row:hover .ttl { transform: translateX(8px); }
+  .row:hover .thumb { opacity: 1; transform: scale(1) rotate(0deg); }
+  .row:hover .yr { color: var(--accent); }
+  .folder { width: 22px; height: 22px; color: var(--cool); flex: 0 0 auto; }
+
+  /* -------------------------------------------------------------- footer */
+  footer { padding: calc(var(--u) * 4) calc(var(--u) * 2.4) calc(var(--u) * 3);
+    border-top: 1px solid var(--hair); display: grid; gap: calc(var(--u) * 3);
+    grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .col { font-size: 12px; }
+  .col b { display: block; color: var(--faint); font-weight: 400; margin-bottom: 7px;
+    text-transform: uppercase; letter-spacing: -.02em; }
+  .col span { display: block; color: var(--dim); text-transform: uppercase; letter-spacing: -.02em; font-size: 12px; }
+  .col a { color: var(--dim); text-decoration: none; }
+  .col a:hover { color: var(--accent); }
+  .legal { grid-column: 1 / -1; color: var(--faint); font-size: 11px; letter-spacing: -.02em;
+    text-transform: uppercase; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .credits { grid-column: 1 / -1; margin: 0; color: var(--faint); font-size: 11px; line-height: 1.6;
+    max-width: 96ch; }
+  .credits a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--hair); }
+
+  /* -------------------------------------------------------------- veil + reduced */
+  #veil { position: fixed; inset: 0; z-index: 9000; background: var(--bg); display: grid;
+    place-items: center; }
+  #veil .line { font: 11px/1.4 ui-monospace, monospace; color: var(--dim); text-transform: uppercase;
+    letter-spacing: -.02em; }
+  @media (max-width: 900px) {
+    .band { grid-template-columns: 1fr 1fr; }
+    .band figure:nth-child(3) { display: none; }
+    .band h2 { grid-area: 1 / 1 / 2 / 3; }
+    .note { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 34px 1fr 48px auto; }
+  }
+  @media (max-width: 620px) {
+    :root { --label: 11px; --tile: 104px; }
+    .stage { padding: 0 16px; }
+    header { gap: 12px; }
+    nav { order: 3; width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 14px; }
+    .word { font-size: 19vw; }
+    .hero { min-height: 0; }
+    .meta { position: static; max-width: 34ch; margin-top: calc(var(--u) * 2); }
+    .band { grid-template-columns: 1fr; }
+    .band h2 { grid-area: auto; }
+    .band figure:nth-child(2) { display: none; }
+    .shout { position: static; margin-top: 14px; max-width: 24ch; }
+    footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row { grid-template-columns: 30px 1fr 40px auto; }
+  }
+  /* small parts */
+  .brand .sup { font-size: .78em; vertical-align: super; }
+  .hint { display: block; margin-top: 2px; }
+  .cta a { display: inline-block; text-decoration: none; }
+  code { font: 12px/1.5 ui-monospace, monospace; color: var(--dim); }
+  .col a { display: block; padding: 2px 0; }
+  .credits a { border-bottom: none; }
+  .arhead { display: flex; align-items: center; gap: 10px; margin-bottom: calc(var(--u) * 1.2); }
+  .arhead .stamp { margin-left: 4px; }
+  .row { text-decoration: none; color: inherit; }
+  .row:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  #mark .tag { left: calc(100% + 6px); }
+  @media (prefers-reduced-motion: reduce) { a::after { transition: none; } .row .thumb { transition: none; } }
 </style>
 </head>
 <body>
-  <section class="stage">
-    <p class="word">mark<span class="sup">tm</span></p>
-    <p class="pitch">we are a <b>full-service design studio</b></p>
-    <p class="hint">move the pointer across the stage - it drags a ribbon of photographs. Below the stage the real cursor returns.</p>
-  </section>
-  <section class="below">
-    <p>The module hides the cursor inside the stage only, and parks the tile pool when the stage leaves the viewport
-      (scroll down and back up to see it restart). Tiles are real &lt;img&gt; elements: try
-      <a href="#x">a link</a> here, which keeps a native pointer.</p>
-  </section>
-<script type="module">
-import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
-import * as trail from "./feature.js";
 
-fonts("studio");
-const IDS = [137, 444, 344, 361, 823, 64, 356, 603, 265, 225, 358, 782];
-const pics = (await photos({ n: 12, w: 360, h: 360, tone: "dark" })).map(p => p.src);
+<div id="veil"><div class="line">proof press · loading 12 plates</div></div>
+
+<div class="stage">
+  <header data-trail-chrome>
+    <span class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 L12 3 L21 21 Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>
+      Proof&nbsp;Press <span class="sup">™</span>
+    </span>
+    <nav>
+      <a href="#work">Work</a>
+      <a href="#archive">Archive</a>
+      <a href="#studio">Studio</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <span class="stamp">©2026 · <span id="presses">0</span> proofs pressed</span>
+  </header>
+
+  <div class="hero">
+    <span class="kicker"><i class="dot"></i> cursor image trail — move the pointer</span>
+    <h1 class="word">proofs<span class="sup">™</span></h1>
+    <div class="meta">
+      <p class="pitch">Twelve photographs, thirty-two plates: the pointer prints a ribbon of
+        proofs down the page, each one springing in and developing out.</p>
+      <span class="cta"><a href="#archive" id="cta">press a proof</a></span>
+      <span class="hint">click to imprint a proof · x clears them · knobs top right</span>
+    </div>
+  </div>
+
+  <div class="pin"><span class="dim">every image here</span> <b>was printed by the pointer</b></div>
+  <div class="press-layer" id="press-layer" aria-hidden="true"></div>
+</div>
+
+<section class="band" id="work">
+  <h2>The proofs, pulled off the press</h2>
+  <figure>
+    <img alt="" data-photo="0">
+    <figcaption><span>proof 01 · 2026</span><span>fibre b / 300 gsm</span></figcaption>
+  </figure>
+  <figure>
+    <img alt="" data-photo="1">
+    <figcaption><span>proof 02 · 2026</span><span>uv coat</span></figcaption>
+  </figure>
+  <figure>
+    <img alt="" data-photo="2">
+    <figcaption><span>proof 03 · 2026</span><span>trim 4 mm</span></figcaption>
+  </figure>
+  <p class="shout">the cursor is a brush of photographs</p>
+</section>
+
+<section class="note" id="studio">
+  <div>
+    <h3>How the ribbon is made</h3>
+    <p>The cursor is switched off and a pool of plates is parked under the page. A trailing
+      position chases the pointer with a fixed share of the gap per second, so the weight of
+      the ribbon survives any refresh rate; a new plate is stamped every stretch of pointer
+      travel — measured in pixels, never in milliseconds — and springs in from the deflated
+      scale, then develops out: opacity, scale and blur, on the same cubic-bezier the press uses.</p>
+    <p>Because there are more plates than pictures, a photograph is never taken back while it is
+      still showing, however fast the mouse is flicked. Everything is real <code>&lt;img&gt;</code>
+      elements and real timelines: no canvas, no shader, nothing to fall back to.</p>
+    <ul class="spec">
+      <li>spacing 84 px</li><li>pool 32 plates</li><li>visible 0.9 s</li>
+      <li>spring 380 / 32</li><li>out 0.4 s · cubic-bezier(.84, 0, .24, 1)</li>
+    </ul>
+  </div>
+  <div>
+    <div class="arhead">
+      <svg class="folder" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6 h7 l2 2.5 h11 V19 H2 Z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      <span class="stamp">archive — 2026 · 5 editions</span>
+    </div>
+    <div class="archive" id="archive">
+      <a class="row" href="#archive"><span class="num">01</span><span class="ttl">Halftone Field</span><span class="yr">2026</span><img class="thumb" alt="" data-photo="3"></a>
+      <a class="row" href="#archive"><span class="num">02</span><span class="ttl">Ribbon Press</span><span class="yr">2025</span><img class="thumb" alt="" data-photo="4"></a>
+      <a class="row" href="#archive"><span class="num">03</span><span class="ttl">Night Proof</span><span class="yr">2025</span><img class="thumb" alt="" data-photo="5"></a>
+      <a class="row" href="#archive"><span class="num">04</span><span class="ttl">Studio Bindery</span><span class="yr">2024</span><img class="thumb" alt="" data-photo="6"></a>
+      <a class="row" href="#archive"><span class="num">05</span><span class="ttl">Contact Sheet №4</span><span class="yr">2024</span><img class="thumb" alt="" data-photo="7"></a>
+    </div>
+  </div>
+</section>
+
+<footer id="contact">
+  <div class="col"><b>index</b><a href="#work">Work</a><a href="#archive">Archive</a><a href="#studio">Studio</a></div>
+  <div class="col"><b>press</b><span>Hand-set · letterpress</span><span>Editions of twelve</span></div>
+  <div class="col"><b>reach</b><a href="#contact">Are.na</a><a href="#contact">Journal</a><a href="#contact">Newsletter</a></div>
+  <div class="col"><b>location</b><span>Rotterdam, NL</span><span>51.9°N 4.5°E</span></div>
+  <div class="legal"><span>©2026 Proof Press. All rights reserved.</span><span>no cookies · no tracking</span></div>
+  <p class="credits" id="credits">Photographs: —</p>
+</footer>
+
+<div class="furniture" aria-hidden="true"><i class="m m1"></i><i class="m m2"></i><i class="m m3"></i></div>
+<div id="mark"><i class="ring"></i><i class="h"></i><i class="v"></i><i class="tag"></i></div>
+
+<script type="module">
+import { knobs, fonts, ready, reducedMotion, coarsePointer, CDN } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+
+const G = await import(CDN.gsap); const gsap = G.gsap || G.default;               // GSAP 3.15, free incl. plugins ((c) GreenSock / Webflow)
+const ST = await import(CDN.gsapPlugin("ScrollTrigger"));
+const LenisM = await import(CDN.lenis);                                            // Lenis 1.3.30, MIT ((c) darkroomengineering)
+const ScrollTrigger = ST.ScrollTrigger || ST.default;
+gsap.registerPlugin(ScrollTrigger);
+const Lenis = LenisM.default || LenisM;
+fonts("editorial");
+
+/* ------------------------------------------------------- photographs (Unsplash, served by picsum.photos) */
+const IDS = {
+  trail:   [137, 444, 344, 361, 823, 64, 356, 603, 265, 225, 358, 782],
+  band:    [11, 641, 782],
+  archive: [137, 444, 344, 361, 823]
+};
+const meta = new Map();
+for (const e of await (await fetch(new URL("../../assets/photos/picsum-list.json", import.meta.url))).json()) meta.set(Number(e.id), e);
+const photo = (id, w, h) => ({ id, src: `https://picsum.photos/id/${id}/${w}/${h}` });
+const TRAIL = IDS.trail.map(id => photo(id, 360, 360));
+await Promise.all(TRAIL.map(p => { const i = new Image(); i.decoding = "async"; i.src = p.src; return i.decode().catch(() => {}); }));
+
+/* --------------------------------------------------------------- the trail, from the feature module */
+const stage = document.querySelector(".stage");
+const mark = document.getElementById("mark");
+const ring = mark.querySelector(".ring"), tag = mark.querySelector(".tag");
+const presses = document.getElementById("presses");
+let m = null;
 
 const k = knobs("Cursor image trail", {
-  "image-count": { value: 12, min: 3, max: 24, step: 1 },
-  "spacing":     { value: 84, min: 12, max: 240, step: 1, unit: "px" },
-  "pool-size":   { value: 32, min: 8, max: 64, step: 1 },
-  "tile-size":   { value: 150, min: 60, max: 320, step: 2, unit: "px" },
-  "visible-for": { value: 900, min: 150, max: 2500, step: 10, unit: "ms" },
-  "out-duration":{ value: 400, min: 100, max: 1200, step: 10, unit: "ms" },
-  "out-scale":   { value: 0.8, min: 0.2, max: 1.4, step: 0.05 },
-  "lag":         { value: 0.1, min: 0.02, max: 0.5, step: 0.01 },
-  "blur":        { value: 4, min: 0, max: 24, step: 1, unit: "px" },
-  "tilt":        { value: 7, min: 0, max: 25, step: 1, unit: "deg" },
-  "grain":       { value: 1, min: 0, max: 10, step: 1 },
-  "hide-cursor": { value: true },
-  "trail-region":{ value: "one-layer", options: ["whole-page","one-layer","layer-minus-chrome"] },
-  "tile-assets": { value: "baked-grain-images", options: ["baked-grain-images","clean-images-plus-overlay","svg-shapes"] },
-  "z-climb":     { value: true },
+  "image-count":  { value: 12, min: 1, max: 12, step: 1, unit: "pictures" },
+  spacing:        { value: 84, min: 12, max: 240, step: 1, unit: "px" },
+  "pool-size":    { value: 32, min: 8, max: 64, step: 1, unit: "tiles" },
+  "tile-size":    { value: 150, min: 60, max: 320, step: 2, unit: "px" },
+  "visible-for":  { value: 900, min: 150, max: 2500, step: 10, unit: "ms" },
+  "out-duration": { value: 400, min: 100, max: 1200, step: 10, unit: "ms" },
+  "out-scale":    { value: 0.8, min: 0.2, max: 1.4, step: 0.05, unit: "scale" },
+  lag:            { value: 0.1, min: 0.02, max: 0.5, step: 0.01, unit: "per frame" },
+  blur:           { value: 4, min: 0, max: 24, step: 1, unit: "px" },
+  tilt:           { value: 7, min: 0, max: 25, step: 1, unit: "deg" },
+  grain:          { value: 1, min: 0, max: 10, step: 1, unit: "screen" },
+  "in-stiffness": { value: 380, min: 40, max: 900, step: 1, unit: "spring" },
+  "in-damping":   { value: 32, min: 8, max: 140, step: 1, unit: "spring" },
+  "hide-cursor":  { value: true },
+  "trail-region": { value: "one-layer", options: ["whole-page", "one-layer", "layer-minus-chrome"] },
   "park-when-offscreen": { value: true },
-}, (values) => handle.update(values));
-
-let handle = await trail.mount(document.querySelector(".stage"), {
-  ...k.values, images: pics,
-  "trail-region": k.values["trail-region"],
+  "hard-cap":     { value: 10, min: 2, max: 60, step: 1, unit: "s" },
+  "z-climb":      { value: true },
+  "tile-assets":  { value: "baked-grain-images", options: ["baked-grain-images", "clean-images-plus-overlay", "svg-shapes"] },
+}, async (values, changed) => {
+  if (!m) return;
+  if (changed === "trail-region" || changed === "park-when-offscreen" || changed === "*") { await build(values); return; }
+  m.update({ [changed]: values[changed] });
+  syncCursor();
 });
-ready();
+async function build(v) {
+  m?.destroy();
+  m = await mount(stage, { ...v, images: TRAIL,
+    onStamp: (s) => { if (!reducedMotion) tag.textContent = "plate " + String(s.index % v["image-count"] + 1).padStart(2, "0"); } });
+  syncCursor();
+}
+// the page draws its own crosshair where the native cursor is hidden
+const syncCursor = () => document.body.classList.toggle("drawn-cursor", k.values["hide-cursor"] && !reducedMotion && !coarsePointer);
+await build(k.values);
+
+// the crosshair follows the trail's own trailing point, and swells with pointer pace
+let px = 0, py = 0;
+gsap.ticker.add(() => {
+  const t = m?.state.trailing, inside = t && !stage.classList.contains("cit-outside");
+  if (!inside || !document.body.classList.contains("drawn-cursor")) { gsap.set(mark, { opacity: 0 }); return; }
+  const p = m.state.pointer, pace = Math.hypot(p.x - px, p.y - py); px = p.x; py = p.y;
+  gsap.set(mark, { x: t.x, y: t.y, opacity: 1 });
+  gsap.to(ring, { scale: 0.5 + Math.min(0.55, pace / 30), duration: 0.5, ease: "power2.out", overwrite: true });
+});
+
+/* -------------------------------------------------------- imprints: pressed proofs stay on the page */
+const imprints = []; let pressCount = 0;
+function imprint(cx, cy) {
+  const sr = stage.getBoundingClientRect();
+  const el = document.createElement("div"); el.className = "imprint";
+  const im = document.createElement("img"); im.alt = ""; im.src = TRAIL[(pressCount * 5) % TRAIL.length].src; el.appendChild(im);
+  document.getElementById("press-layer").appendChild(el);
+  imprints.push(el); if (imprints.length > 6) imprints.shift().remove();
+  gsap.fromTo(el, { x: cx - sr.left, y: cy - sr.top, xPercent: -50, yPercent: -50, opacity: 0, scale: 0.66, rotation: -4, zIndex: 20 + pressCount },
+    { opacity: 1, scale: 1, rotation: 0, duration: 0.8, ease: "expo.out" });
+  pressCount++; presses.textContent = String(pressCount);
+}
+stage.addEventListener("pointerdown", e => {
+  if (reducedMotion || e.pointerType === "touch" || e.target.closest("a, button")) return;   // the feature fades or stamps those
+  imprint(e.clientX, e.clientY);
+});
+addEventListener("keydown", e => {
+  if (e.key === "x" || e.key === "Delete") { imprints.forEach(t => t.remove()); imprints.length = 0; pressCount = 0; presses.textContent = "0"; }
+});
+
+/* ------------------------------------------------ content + credits */
+document.querySelectorAll(".band figure img").forEach((im, i) => im.setAttribute("src", photo(IDS.band[i % IDS.band.length], 900, 1125).src));
+document.querySelectorAll(".row img").forEach((im, i) => im.setAttribute("src", photo(IDS.archive[i % IDS.archive.length], 360, 360).src));
+{
+  const seen = new Set(), names = [];
+  [...IDS.trail, ...IDS.band, ...IDS.archive].forEach(id => {
+    if (seen.has(id)) return; seen.add(id);
+    const e = meta.get(id); if (e) names.push(`<a href="${e.unsplash}" target="_blank" rel="noopener">${e.author}</a>`);
+  });
+  document.getElementById("credits").innerHTML =
+    "Photographs: " + names.join(", ") + " - Unsplash originals served at picsum.photos; credits reserved to the photographers above.";
+}
+
+/* ------------------------------------------------------ scroll */
+if (!reducedMotion) {
+  const lenis = new Lenis({ duration: 1.05, wheelMultiplier: 1, touchMultiplier: 1.6 });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add(t => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+  gsap.fromTo(".band figure img", { scale: 0.9 }, {
+    scale: 1.14, duration: 1, ease: "none",
+    scrollTrigger: { trigger: ".band", start: "top bottom", end: "bottom top", scrub: 0.8 }
+  });
+  [".band h2", ".band figure", ".shout", "#studio > div", ".arhead", ".row", "footer .col"].forEach(sel => {
+    gsap.from(sel, { y: 26, opacity: 0, duration: 0.95, ease: "power3.out", stagger: 0.06,
+      scrollTrigger: { trigger: sel, start: "top 94%", once: true } });
+  });
+}
+
+/* -------------------------------------------------------- intro */
+function splitChars(el) {
+  const frag = document.createDocumentFragment();
+  [...el.childNodes].forEach(c => {
+    if (c.nodeType === 3) c.textContent.split("").forEach(ch => {
+      const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; frag.appendChild(s); });
+    else { if (!c.classList?.contains("sup")) splitChars(c); frag.appendChild(c); }
+  });
+  el.replaceChildren(frag);
+}
+splitChars(document.querySelector(".word"));
+
+if (reducedMotion) {
+  document.body.classList.add("reduced");
+  gsap.set("#veil", { opacity: 0, display: "none" });
+  ready();
+} else {
+  const tl = gsap.timeline({ onComplete: () => { ready(); sweep(); } });
+  tl.set("#veil", { transformOrigin: "bottom center" }, 0)
+    .from("header .brand", { y: 12, opacity: 0, duration: 0.7, ease: "power3.out" }, 0.10)
+    .from(".brand .sup", { opacity: 0, duration: 0.4, ease: "power1.out" }, 0.40)
+    .from("nav a", { y: 10, opacity: 0, duration: 0.6, ease: "power3.out", stagger: 0.06 }, 0.20)
+    .from("header .stamp", { opacity: 0, y: 8, duration: 0.5, ease: "power2.out" }, 0.34)
+    .from(".kicker", { opacity: 0, y: 8, duration: 0.6, ease: "power3.out" }, 0.30)
+    .from(".word .ch", { yPercent: 52, opacity: 0, duration: 1.0, ease: "expo.out", stagger: 0.045 }, 0.22)
+    .from(".word .sup", { scale: 0, opacity: 0, duration: 0.6, ease: "back.out(2)" }, 0.80)
+    .from(".pitch", { y: 16, opacity: 0, duration: 0.8, ease: "power3.out" }, 0.50)
+    .from(".cta a", { y: 14, opacity: 0, duration: 0.7, ease: "power3.out" }, 0.62)
+    .from(".hint", { opacity: 0, duration: 0.6, ease: "power1.out" }, 0.72)
+    .from(".pin", { y: 20, opacity: 0, duration: 0.8, ease: "power3.out" }, 0.55)
+    .to("#veil .line", { opacity: 0, duration: 0.35 }, 0.74)
+    .to("#veil", { scaleY: 0.0001, duration: 0.85, ease: "expo.inOut" }, 0.80)
+    .set("#veil", { display: "none" });
+  function sweep() {                       // one scripted pointer pass across the hero: the ribbon prints itself once
+    if (coarsePointer) return;             // touch runs the feature's own idle path instead
+    const w = innerWidth, h = innerHeight, o = { p: 0 };
+    m.reset(w * 0.15, h * 0.46);
+    gsap.fromTo(o, { p: 0 }, { p: 1, duration: 2.4, ease: "sine.inOut",
+      onUpdate: () => m.setPointer(w * (0.15 + 0.7 * o.p), h * (0.46 + 0.12 * Math.sin(o.p * Math.PI * 1.7))) });
+  }
+}
 </script>
 </body>
 </html>

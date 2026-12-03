@@ -2,7 +2,7 @@
 // Every effect is a library feature module, imported from library/features/<id>/feature.js and mounted with the
 // knob values in CONFIG, on the template one-screen-wordmark-cabinet. One Lenis + GSAP system for the page.
 // Served over http (tools/check_demo.py, or the library server on :8770): modules don't load from file://.
-import { CDN, photos, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { CDN, photos, cutouts, ready, reducedMotion } from "../../demo-kit/kit.js";
 import * as M_viewport_scale_frame from "../../features/viewport-scale-frame/feature.js";
 import * as M_split_wordmark_canvas_weave from "../../features/split-wordmark-canvas-weave/feature.js";
 import * as M_scattered_keepsake_cluster from "../../features/scattered-keepsake-cluster/feature.js";
@@ -32,28 +32,43 @@ const CONFIG = {
     "font-size": 350, "line-height": 240, tracking: -0.1, indent: -0.1,
     weight: 500, nowrap: true, "ghost-colour": "transparent", "upper-layer-colour": "#ffffff",
     "layer-order": "weave", "pointer-events": false, "aria-hidden-upper": true, "anchor-word": true,
+    "fit-width": 0.9,              // a phone: the word shrinks to the window instead of running off both edges
   },
   cursor: {                      // features/spider-silk-weaver, on the cursor slot (the silk mode of the pill)
     "anchor-every": 120, "snap-distance": 70, "max-threads": 140, "thread-life": 90,
-    "silk-colour": "#eef0ff", "silk-alpha": 0.6, "silk-thickness": 1, slack: 1.7,
-    "spider-size": 2.3, "spider-speed": 760,
+    "silk-colour": "#eef0ff", "silk-alpha": 0.85, "silk-thickness": 1, slack: 1.7,
+    "spider-size": matchMedia("(max-aspect-ratio: 1/1)").matches ? 2 : 2.75, lace: true, "lace-every": 46, "spider-speed": 760,
     "collision": "glyph-and-photo-masks", "show-web": true, "jump-on-click": true,
     "clear-on-delete": true, "sleep-after": 8, "nudge-images": false, "catch-fly": false,
     "intro-delay": 0, "intro-tie": "nearest", "hang-to-edge": true,
   },
   keepsakes: {                   // features/scattered-keepsake-cluster, on the hero-visual slot
-    count: 5, tilt: 0, width: 280, "gap-band": 30, parallax: 14,
-    "annotations": "handwritten", "annotation-colour": "#101010", "glass-cards": true,
-    "annotation-font": 'Caveat, "Segoe Script", cursive',
+    count: 4, tilt: 0, width: 280, "gap-band": 30, parallax: 14,
+    "annotations": "handwritten", "annotation-colour": "#16130f", "glass-cards": true,
+    "annotation-font": 'Caveat, "Segoe Script", cursive', shadow: 0.42, "hover-lift": 10, float: 4,
     "drop-outer-on-short": true, "nudge-on-touch": false, "click-opens-card": true,
+    // cut-out objects (kit cutouts(): CC0 Poly Haven photoscans) placed where the studied page puts its four
+    // keepsakes, at its sizes in design units; notes written on the objects
     pieces: [
-      { x: 8.4,  y: 26.2, w: 250, rot: -3, note: "two forks, one grudge", dark: true },
-      { x: 85.2, y: 26.4, w: 235, rot:  2, note: "it stopped for no one", dark: false },
-      { x: 66.5, y: 61.3, w: 291, kind: "card", title: "read me till it frays",
-        body: "the page I have handled the most", note: "offcut, kept anyway" },
-      { x: 43.6, y: 85.5, w: 205, rot: -2, note: "sign it before you sell it", date: "1948-2026" },
-      { x: 87.2, y: 74.5, w: 150, rot: -3, note: "cold from the shed", dark: false },
+      { id: "lightbulb_led", x: 12.2, y: 27.5, w: 150, rot: -16, kind: "cutout",
+        note: "bright idea, never used", "note-at": [50, 36], "note-rot": -8,
+        phone: { x: 5, y: 13, w: 150, rot: -12 } },
+      { id: "classic_laptop", x: 76.2, y: 29.5, w: 280, rot: 7, kind: "cutout", glass: [50, 54, 9],
+        note: "the first one that was mine", "note-at": [44, 30], "note-rot": -9, dark: true,
+        phone: { x: 47, y: 11.5, w: 290, rot: 6 } },
+      { id: "portable_cassette_player", x: 67.8, y: 61.2, w: 255, rot: -11, kind: "cutout", glass: [44, 58, -5],
+        note: "side b only", "note-at": [36, 22], "note-rot": -4, dark: true,
+        phone: { hide: true } },
+      { id: "baseball_01", x: 45.6, y: 86.5, w: 165, rot: 8, kind: "cutout",
+        note: "home run, '98", "note-at": [50, 42], "note-rot": -12,
+        phone: { x: 66, y: 77, w: 150, rot: 10 } },
     ],
+  },
+  lens: {                        // features/glass-dom-magnifier, the pill's second mode
+    "lens-radius": 120, magnification: 1.55, ior: 1.22, thickness: 1.1, "chromatic-aberration": 0.01,
+    "temporal-distortion": true, samples: 6, "camera-fov": 15, environment: new URLSearchParams(location.search).get("env") || "pmrem-studio",
+    "glass-tint": "#eef1ff", "follow-lag": 0.12, "snapshot-scope": "page", "redraw-on-top": "",
+    "lazy-decode": true, "show-hint-pill": false,   // the keycap legend names the keys instead
   },
   grid: {                        // features/inertia-drag-archive-grid, on the gallery slot
     columns: "333fr 338fr 333fr 330fr 333fr 333fr 333fr 333fr", rows: 5,
@@ -79,8 +94,8 @@ const CONFIG = {
     wordmark: "keeps", glyph: "folder",
     links: ["home", "collection", "objects", "field notes", "the shelf", "stories", "colophon"],
     "link-size": 22, "link-tracking": -0.08, "link-gap": 32,
-    "current-section-mark": "strike-through", "strike-thickness": 0.06, "dim-unbuilt": true,
-    "mode-radio": "two-options", "mode-labels": ["web", "hang"], "menu-icon": "full-screen-panel",
+    "current-section-mark": "strike-through", "strike-thickness": 0.06, "dim-unbuilt": false,
+    "mode-radio": "two-options", "mode-labels": ["silk", "lens"], "menu-icon": "full-screen-panel",
     "hide-links-under": 1100, "icon-size": 24, "hit-area": 40, "anchor-marks": true,
     hover: { mark: "strike-through", thickness: 0.06, "strike-colour": "inherit",
       "button-time": 0.15, "also-on-current": true, "tap-highlight": true, "hover-persist": false },
@@ -89,11 +104,11 @@ const CONFIG = {
     corner: "bottom-right", "font-size": 15, "line-height": 1.7, "colour": "rgba(255,255,255,0.7)",
     "keycap-background": "rgba(255,255,255,0.12)", "keycap-ring": "rgba(255,255,255,0.25)",
     "keycap-radius": 0.4, alignment: "right", "safe-area": true, "show-after": 0.8,
-    "hide-under": 700, "live-readouts": true, "pad-width": 3,
+    "hide-under": 700, "live-readouts": false, "pad-width": 3,
     lines: [
       { keys: ["Del", "Backspace"], text: "clear the silk" },
       { keys: ["Click"], text: "the spider pounces" },
-      { keys: ["drag"], text: "the grid drifts" },
+      { keys: ["the shelf"], text: "opens the drawer" },
     ],
     touch: [{ keys: ["tap"], text: "the spider ties on" }, { keys: ["drag"], text: "the grid drifts" }],
   },
@@ -112,19 +127,14 @@ const mods = {};
 mods.scale = await M_viewport_scale_frame.mount(stage, CONFIG.scale);
 
 // ---------------------------------------------------------------- our own photos, picked from the kit catalogue
-const keepPics = await photos({ n: 6, category: "object",
-  tags: ["book", "dreamcatcher", "skateboard", "tricycle", "camera", "clock", "guitar", "wagon", "forks", "mug"],
-  seed: 4, w: 620, h: 430 });
 const cellPics = await photos({ n: 16, category: "object", seed: 9, w: 520, h: 520 });
 const cardArt  = await photos({ n: 4,  category: "object", seed: 15, w: 520, h: 385 });
 
-const cfgPieces = CONFIG.keepsakes.pieces;
-cfgPieces.forEach((p, i) => {
-  const pic = keepPics[i];
-  if (p.kind !== "card" && pic) { p.src = pic.src; p.alt = pic.subject; }
-  if (p.note && p.date) p.note = `${p.note}  ${p.date}`;
+const objects = await cutouts({ ids: CONFIG.keepsakes.pieces.map(p => p.id) });
+CONFIG.keepsakes.pieces.forEach((p) => {
+  const c = objects.find(o => o.id === p.id);
+  if (c) { p.src = c.src; p.alt = c.name; }
 });
-CONFIG.keepsakes.pieces = cfgPieces;
 
 CONFIG.radio["art-images"] = cardArt.map(a => a.src);
 
@@ -159,24 +169,52 @@ mods.modal = await M_object_card_modal.mount(stage, CONFIG.modal);
 // ---------------------------------------------------------------- the cursor: silk between the page's own words
 mods.spider = await M_spider_silk_weaver.mount(stage, CONFIG.cursor);
 
-// the pill in the header switches two real states of that same module (never a mode we have not built)
+// the pill in the header switches the cursor between the studied page's two modes: silk (the spider) and
+// lens (glass-dom-magnifier: the page photographs itself and a three.js loupe refracts it). The lens and its
+// libraries (three, html2canvas) are fetched only when it is picked, as on the studied build.
+let lens = null, switching = Promise.resolve();
+const legendFor = (mode) => mode === "lens"
+  ? [{ keys: ["+", "−"], text: "a bigger or smaller lens" }, { keys: ["drag"], text: "the glass follows" },
+     { keys: ["the shelf"], text: "opens the drawer" }]
+  : CONFIG.legend.lines;
 mods.nav.setMode(0);
 mods.nav.el.addEventListener("mode-change", (e) => {
-  const hang = e.detail.mode === "hang";
-  mods.spider.update({ "show-web": !hang });
-  mods.legend.update({ lines: hang
-    ? [{ keys: ["Del", "Backspace"], text: "clear the silk" }, { keys: ["drag"], text: "the grid drifts" }]
-    : CONFIG.legend.lines });
+  const mode = e.detail.mode;
+  switching = switching.then(async () => {
+    if (mode === "lens" && !lens) {
+      mods.spider.destroy(); mods.spider = null;
+      const M = await import("../../features/glass-dom-magnifier/feature.js");
+      lens = await M.mount(stage, CONFIG.lens);
+    } else if (mode !== "lens" && lens) {
+      lens.destroy(); lens = null;
+      mods.spider = await M_spider_silk_weaver.mount(stage, CONFIG.cursor);
+    }
+    mods.legend.update({ lines: legendFor(mode) });
+  }).catch((err) => console.warn("cursor mode", err));
 });
+window.__mode = (m) => mods.nav.setMode(m);           // for the checker and the bench
 
-// live readouts: the legend shows what the silk effect is actually doing
-mods.legend.update({
-  "live-readouts": true,
-  readouts: [
-    { label: "silk lines", get: () => String(mods.spider.state.threads) },
-    { label: "grid px", get: () => String(Math.round(mods.grid.state.x + mods.grid.state.y)) },
-  ],
+// "the shelf" opens the archive drawer over the field (Esc, or "home", closes it)
+const FRONT = ".keepsake-cluster, .radio-card, .pitch, .wcv-frame, .wcv-over-wrap, .scroll-nudge";
+let drawerOpen = false;
+const setDrawer = (open) => {
+  if (open === drawerOpen) return;
+  drawerOpen = open;
+  stage.classList.toggle("drawer-open", open);
+  mods.nav.state.links.forEach((a) => a.toggleAttribute("data-current", a.textContent === (open ? "the shelf" : "home")));
+  const d = reducedMotion ? 0 : 0.7;
+  gsap.to(".archive-grid", { autoAlpha: open ? 1 : 0, duration: d, ease: "expo.out" });
+  gsap.to(FRONT, { autoAlpha: open ? 0 : 1, y: open ? -10 : 0, duration: d * 0.8, ease: "expo.out", stagger: open ? 0 : 0.03 });
+};
+mods.nav.el.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest(".strip-link");
+  if (!a) return;
+  e.preventDefault();
+  setDrawer(a.textContent === "the shelf");
 });
+addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
+
+// the legend lists keys only, as on the studied page (no live counters)
 
 // =========================================================== one scroll system, then the entrance
 const lenis = (!reducedMotion) ? new Lenis({ lerp: 0.12, wheel: { easing: (t) => t }, duration: 1.1 }) : null;

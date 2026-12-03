@@ -44,10 +44,9 @@ knobs:
     effect: the headline copy; the studied hero is one invitation over two lines
   - name: italic-on
     type: enum
-    options: [last-word, last-line, second-line, alternating-words, none]
-    default: last-word
-    effect: which part goes italic; last-word is the studied device, last-line is the loud
-      variant, none is the plain serif
+    options: ["last-word", "tail-phrase", "first-word", "last-line", "second-line", "alternating-words", "none"]
+    default: "last-word"
+    effect: "which part goes italic"
   - name: size-hero
     type: string
     default: "clamp(2.4rem, 8vw, 6rem)"
@@ -69,24 +68,22 @@ knobs:
     effect: display tracking, negative for a serif at this size
   - name: face
     type: font
-    default: "a serif with a true italic - EB Garamond, Cormorant Garamond, Newsreader, Lora"
-    effect: the display voice; a humanist serif at display size is what the studied page leans
-      on, and the italic cut is not optional
+    default: "the page's own heading face"
+    effect: "the display voice; a humanist serif with a true italic"
   - name: italic-source
     type: enum
-    options: [same-family-italic, second-family-italic, synthetic-oblique, grotesque-tail]
-    default: same-family-italic
-    effect: where the italic comes from; synthetic-oblique is flagged as a defect at display
-      size and grotesque-tail is a deliberate contrast, not a fallback
+    options: ["same-family-italic", "second-family"]
+    default: "same-family-italic"
+    effect: "where the italic comes from; never a synthetic oblique"
   - name: tail-family
     type: font
     default: "second serif for the tail word, matched to the roman's optical size"
     effect: the family used when the first has no italic
   - name: alignment
     type: enum
-    options: [centred, left-column, right-column]
-    default: centred
-    effect: how the block sits; centred over the hero picture, left on a copy column
+    options: ["centred", "left", "right"]
+    default: "centred"
+    effect: "how the block sits"
   - name: overhang
     type: bool
     default: false
@@ -108,11 +105,6 @@ knobs:
     range: [0, 300]
     unit: ms
     effect: delay between the lines arriving, so the tail word lands last
-  - name: max-lines
-    type: number
-    default: 2
-    range: [1, 4]
-    effect: how long a display line may get before the treatment stops reading as a tail
   - name: colour-role
     type: enum
     options: [ink, accent, split-ink-accent]
@@ -123,11 +115,6 @@ knobs:
     type: bool
     default: false
     effect: display lines never break mid-word
-  - name: one-accent-word-elsewhere
-    type: bool
-    default: false
-    effect: allow one other place on the page to use colour for emphasis; on by default in most
-      compositions, off when the bloom is already doing it
   - name: targets
     type: string
     default: [selector for the headings to treat; the page marks them data-headline (hero or band)]
@@ -138,6 +125,55 @@ knobs:
     range: [1, 4]
     effect: how many trailing words the tail-phrase option italicises; the studied band heading puts its final
       two-word phrase in italic
+  - name: tail-scale
+    type: number
+    default: 1
+    range: [0.5, 1.6]
+    unit: "em"
+    effect: "the tail's size against the roman"
+  - name: tail-tracking
+    type: number
+    default: 0
+    range: [-0.1, 0.1]
+    unit: "em"
+    effect: "the tail's own tracking"
+  - name: tail-shift
+    type: number
+    default: 0
+    range: [-0.3, 0.3]
+    unit: "em"
+    effect: "lifts or drops the tail off the baseline"
+  - name: tail-swash
+    type: bool
+    default: false
+    effect: "asks the face for its swash forms"
+  - name: arrival
+    type: enum
+    options: ["mask-rise", "fade", "slant-in", "none"]
+    default: "mask-rise"
+    effect: "how the lines come in"
+  - name: arrival-seconds
+    type: number
+    default: 0.95
+    range: [0.2, 3]
+    unit: "s"
+    effect: "length of one line's arrival"
+  - name: tail-delay
+    type: number
+    default: 160
+    range: [0, 800]
+    unit: "ms"
+    effect: "how long the tail waits after its line"
+  - name: hover-lean
+    type: number
+    default: 0
+    range: [0, 30]
+    unit: "deg"
+    effect: "how far the tail leans under the pointer"
+  - name: accent-colour
+    type: color
+    default: "var(--accent)"
+    effect: "the colour of a split tail"
 cost: light
 needs: []
 fallbacks:
@@ -147,4 +183,4 @@ fallbacks:
     and searchable
 seen_in: [thibaut]
 related: [perspective-lift-appear, bloom-glow-backdrop, device-screen-loop, split-accent-caption, split-wordmark-canvas-weave, scroll-direction-marquee, grid-stacked-sticky-clip]
-status: described
+status: demo

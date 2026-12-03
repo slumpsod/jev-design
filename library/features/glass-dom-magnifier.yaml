@@ -118,4 +118,14 @@ fallbacks:
   no_webgl: no lens at all - fall back to a clipped, scaled copy of the snapshot behind a CSS circle, or drop the mode from the radio
 seen_in: [found]
 related: [spider-silk-weaver, inertia-drag-archive-grid, lowercase-nav-strip]
-status: described
+notes: >-
+  Quality pass (2026-12-01): four shader bugs kept the page from ever showing through the glass.
+  The superellipse distance came back multiplied by the radius, so rim light, edge pull and the seating
+  shadow collapsed to one pixel; the rim hairline used smoothstep with its edges reversed (undefined in
+  GLSL, here 1 everywhere, a white wash over the whole lens); the chromatic fringe added css px straight
+  to uv, so red and blue sampled the clamped edge (white type came out cyan); and the refraction jitter
+  was 5 percent of the radius, which drew visible ghost copies. Also: the live-layer painter drew every
+  picture on the page into the layer, a fresh texture is made per snapshot (three's storage is
+  immutable), and destroy() releases its WebGL context so a mode toggle does not leak contexts.
+  check_demo OK on all five runs; the found remake mounts it as the pill's second mode.
+status: demo

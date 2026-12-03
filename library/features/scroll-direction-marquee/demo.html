@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scroll-direction-marquee - demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  /* "Late Shift": an open-air cinema's summer programme. A thin crawl along the bottom follows the scrollbar
+     (down runs it left, up runs it back); the programme itself is a stack of in-flow rows that tip like
+     posters under the pointer. */
+  :root {
+    --ground: #0e0d0c; --ink: #f1ede4; --dim: rgba(241,237,228,.55); --line: rgba(241,237,228,.13);
+    --accent: #ffd23f;
+    --u: clamp(8px, 1.05vw, 18px);
+    --font-body: Inter, system-ui, sans-serif;
+    --chrome-inset: 14px;
+  }
+  html, body { min-height: 100%; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 Inter, system-ui, sans-serif;
+         -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  .mono { font: 500 11px/1.35 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .dim { color: var(--dim); }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 0 calc(var(--u) * 3); }
+  a { color: inherit; text-decoration: none; }
+
+  header .wrap { display: flex; justify-content: space-between; align-items: center; padding-block: 20px; }
+  .brand { font: 400 22px/1 Anton, Impact, sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+  .brand b { color: var(--accent); font-weight: 400; }
+  nav { display: flex; gap: 2em; }
+
+  .hero { position: relative; min-height: 88vh; display: grid; align-content: end; padding-bottom: calc(var(--u) * 4); overflow: hidden; }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; filter: grayscale(.3) contrast(1.05); }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 30%, var(--ground)); }
+  .hero .wrap { position: relative; z-index: 1; width: 100%; box-sizing: border-box; }
+  h1 { margin: 0; font: 400 clamp(72px, 13vw, 240px)/.84 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .005em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero .row { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; }
+  .hero p { margin: 0; max-width: 40ch; color: var(--dim); }
+
+  /* the programme: four in-flow rows; each crawls with the scroll and tips under the pointer */
+  .programme { padding: calc(var(--u) * 6) 0 calc(var(--u) * 4); border-top: 1px solid var(--line); }
+  .programme .head { display: flex; justify-content: space-between; align-items: end; margin-bottom: calc(var(--u) * 2); }
+  .programme h2 { margin: 0; font: 400 clamp(32px, 3.4vw, 60px)/1 Anton, Impact, sans-serif; text-transform: uppercase; }
+  .rows { display: grid; gap: 0; }
+  .rows .scroll-direction-marquee { font-family: Anton, Impact, sans-serif; border-top: 1px solid var(--line); }
+  .rows .scroll-direction-marquee:nth-child(2n) { color: var(--accent); }
+  .rows .scroll-direction-marquee:last-child { border-bottom: 1px solid var(--line); }
+
+  .stills { padding: calc(var(--u) * 5) 0; }
+  .nights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 2); padding: calc(var(--u) * 5) 0 calc(var(--u) * 8); }
+  .night { border-top: 1px solid var(--line); padding-top: 14px; }
+  .night h3 { margin: 8px 0 6px; font: 400 30px/1 Anton, Impact, sans-serif; text-transform: uppercase; }
+  .night p { margin: 0; color: var(--dim); }
+  footer { display: flex; justify-content: space-between; padding: 22px 0 96px; border-top: 1px solid var(--line); }
+  .speed { position: fixed; right: 18px; bottom: 74px; z-index: 30; display: flex; gap: 10px; align-items: center;
+           padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(14,13,12,.7);
+           backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .speed i { font-style: normal; display: inline-block; transition: transform .3s ease; color: var(--accent); }
+  /* the fixed crawl gets a hairline above it */
+  body > .scroll-direction-marquee { border-top: 1px solid var(--line); background: rgba(14,13,12,.82);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); bottom: 0; color: var(--dim); }
+
+  @media (max-width: 760px) {
+    .wrap { padding: 0 18px; } nav { display: none; }
+    .nights { grid-template-columns: 1fr 1fr; }
+    .speed { bottom: 66px; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="brand">Late <b>Shift</b></span>
+  <nav class="mono"><a href="#programme">Programme</a><a href="#nights">Nights</a><a href="#">Tickets</a></nav></div></header>
+
+<section class="hero"><img id="hero-img" alt="">
+  <div class="wrap"><p class="mono dim">Open-air cinema · roof of the old depot</p>
+    <h1>Late<br><em>shift.</em></h1>
+    <div class="row"><p>Four nights of films after dark, on a screen hung between two water towers. Bring a coat; the deckchairs are on us.</p>
+      <span class="mono dim">July 18 to 21</span></div></div>
+</section>
+
+<section class="wrap programme" id="programme">
+  <div class="head"><h2>The programme</h2><span class="mono dim">Hover a title</span></div>
+  <div class="rows" id="rows"></div>
+</section>
+
+<section class="stills" aria-label="Stills from the roof"><div id="strip"></div></section>
+
+<section class="wrap nights" id="nights">
+  <div class="night"><span class="mono dim">Thu 18</span><h3>Harbour lights</h3><p>A double bill of night-shot city films. Doors at nine.</p></div>
+  <div class="night"><span class="mono dim">Fri 19</span><h3>Long way round</h3><p>Road movies, a late supper truck and a short from a local school.</p></div>
+  <div class="night"><span class="mono dim">Sat 20</span><h3>Small hours</h3><p>The all-nighter: three features, blankets provided, breakfast at six.</p></div>
+  <div class="night"><span class="mono dim">Sun 21</span><h3>Last reel</h3><p>A quiet closer with live piano under the final film.</p></div>
+</section>
+<footer class="wrap mono dim"><span>Late Shift · an open-air cinema</span><span>Photographs: Unsplash via Picsum</span></footer>
+<div class="speed mono" aria-hidden="true"><i id="arrow">←</i><span id="speed">0 px/s</span></div>
+
+<script type="module">
+import { knobs, ready, photos, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+
+const [hero] = await photos({ ids: ["158"], n: 1, w: 1800, h: 1100 });
+document.getElementById("hero-img").src = hero.src;
+const stills = await photos({ n: 8, tags: ["night", "lights", "city", "crowd"], tone: "dark", w: 480, h: 360, seed: 3 });
+
+const TITLES = ["Harbour lights", "The long way round", "Small hours", "Last reel"];
+const STRUCT = new Set(["edge", "duplicates", "band-content", "*"]);
+let ticker = null, rows = [], strip = null;
+
+// the panel drives the fixed crawl; the programme rows take every motion and hover knob from it too
+const k = knobs("Scroll-direction marquee", {
+  text: { value: "Late Shift · July 18 to 21 · roof of the old depot" },
+  separator: { value: "  ✦  " },
+  "speed-factor": { value: 0.35, min: 0, max: 1.5, step: 0.01, unit: "factor" },
+  "max-speed": { value: 220, min: 40, max: 900, step: 10, unit: "px/s" },
+  "idle-speed": { value: 40, min: 0, max: 200, step: 1, unit: "px/s" },
+  "velocity-smoothing": { value: 0.1, min: 0.01, max: 1, step: 0.01, unit: "lerp" },
+  "direction-mode": { value: "scroll-sign", options: ["scroll-sign", "always-one-way", "pointer-x-sign"] },
+  "reverse-on-up-scroll": { value: true },
+  edge: { value: "bottom-band", options: ["bottom-band", "top-band", "vertical-right-rail", "vertical-left-rail", "in-flow"] },
+  "band-height": { value: 48, min: 24, max: 160, step: 1, unit: "px" },
+  "font-size": { value: 14, min: 9, max: 120, step: 1, unit: "px" },
+  tracking: { value: 0.08, min: -0.05, max: 0.4, step: 0.01, unit: "em" },
+  case: { value: "uppercase", options: ["uppercase", "none", "lowercase"] },
+  colour: { value: "#f1ede4", type: "color" },
+  duplicates: { value: 3, min: 2, max: 8, step: 1, unit: "copies" },
+  "pause-when-offscreen": { value: true },
+  "hover-tilt": { value: 6, min: 0, max: 30, step: 0.5, unit: "deg" },
+  "hover-tilt-alternate": { value: true },
+  "hover-scale": { value: 1.08, min: 1, max: 1.5, step: 0.01, unit: "scale" },
+  "hover-duration": { value: 0.4, min: 0.1, max: 1.2, step: 0.05, unit: "s" },
+  "hover-easing": { value: "power3.out", options: ["back.out", "power3.out", "elastic.out", "power2.inOut"] },
+  "hover-gate-hover-media": { value: true },
+  "band-content": { value: "text-row", options: ["text-row", "image-row", "mixed-strip", "video-row"] },
+  "hover-z-order": { value: "hovered-on-top", options: ["hovered-on-top", "markup-order", "all-together"] },
+}, async (values, changed) => {
+  if (!ticker) return;
+  if (STRUCT.has(changed)) { await build(values); return; }
+  const shared = { [changed]: values[changed] };
+  ticker.update(shared);
+  if (!["text", "font-size", "band-height", "colour", "case", "tracking", "separator"].includes(changed))
+    rows.forEach((r, i) => r.update(changed === "speed-factor" ? { [changed]: values[changed] * (i % 2 ? -1 : 1) } : shared));
+});
+
+async function build(v) {
+  ticker?.destroy(); rows.forEach(r => r.destroy()); strip?.destroy();
+  ticker = await mount(document.body, { ...v, images: stills });
+  // the programme: big in-flow rows, alternate directions (odd rows run against the scroll)
+  const host = document.getElementById("rows");
+  rows = [];
+  for (const [i, t] of TITLES.entries()) {
+    rows.push(await mount(host, { ...v, text: t, separator: "  ·  ", edge: "in-flow", "band-content": "text-row",
+      "font-size": Math.round(Math.min(innerWidth * 0.11, 150)), "band-height": Math.round(Math.min(innerWidth * 0.12, 168)),
+      colour: null, case: "uppercase", tracking: 0.005, "reverse-on-up-scroll": v["reverse-on-up-scroll"],
+      "speed-factor": v["speed-factor"] * (i % 2 ? -1 : 1) }));
+  }
+  // a strip of stills from the roof: the same feature carrying pictures
+  strip = await mount(document.getElementById("strip"), { ...v, edge: "in-flow", "band-content": "image-row", images: stills,
+    "band-height": Math.round(Math.min(innerWidth * 0.2, 240)), "hover-tilt": 0, "hover-scale": 1, "idle-speed": 24 });
+}
+await build(k.values);
+
+// the readout: the crawl's own speed, and which way it runs
+const arrow = document.getElementById("arrow"), sp = document.getElementById("speed");
+const tick = () => {
+  const v = ticker?.speed ?? 0;
+  sp.textContent = Math.round(Math.abs(v)) + " px/s";
+  arrow.style.transform = `rotate(${v < -1 ? 180 : 0}deg)`;
+  requestAnimationFrame(tick);
+};
+tick();
+
+if (!reducedMotion) {
+  const G = await import(CDN.gsap); const gsap = G.gsap || G.default;
+  gsap.from("h1", { yPercent: 14, opacity: 0, duration: 1.3, ease: "expo.out" });
+  gsap.from(".hero .row, .hero .mono, header .wrap > *", { y: 14, opacity: 0, duration: 1, ease: "power3.out", stagger: .06, delay: .15 });
+}
+await document.fonts.ready;
+ready();
+</script>
+</body>
+</html>

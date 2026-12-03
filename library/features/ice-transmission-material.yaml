@@ -9,210 +9,214 @@ what: >-
   object reads as frozen and assembled at once; the same shell can be handed a stone
   or concrete skin for the exhibit that ends the tour.
 how: |
-  Model the subject as pieces, not as one surface: a batched or instanced set of
-  blocks, each carrying its own transform jitter and a centroid attribute, so the
-  seams between them are real gaps the light can come through and so the same
-  attributes can drive a callout overlay or a scroll displacement. Put a physical
-  material on the shell - transmission for the glass-like pass, plus roughness,
-  thickness and index of refraction to make the refraction visible rather than
-  glassy-perfect - and light it from an environment map run through the engine's
-  prefiltered-mipmap step, since transmission with no environment is a flat grey
-  blob. Transmission is the expensive part: the stock renderer re-renders the
-  scene to sample what is behind the surface. Patch the transmission stage of the
-  generated shader (replace its pars and fragment includes) so the shell samples
-  one small dedicated render target instead - the studied page used a 2x2 target
-  here, i.e. the pass is a suggestion of refraction, not a correct one - and give
-  that pass its own low resolution, since the surface is rough and the blur hides
-  the corner-cutting. Keep the patch behind a switch: on a weak device the
-  material drops to an opaque frostier look with the same maps and the scene survives.
-  The seams are the other half of the illusion, and they are emissive rather than
-  lit: write a small emissive value into the geometry's inner faces and edges
-  (per-vertex or a seam mask in the shader keyed on distance to the block edges),
-  tuned just above what the bloom pass will clip, so the light appears in the
-  gaps and nowhere else. Bloom amplifies it later in the chain (see
-  bloom-dof-post-chain) - do not try to reach the final brightness with the
-  emissive value alone, or the seams will burn when the bloom threshold moves.
-  Inside each transmissive shell, place a second mesh - a flat mark, a word, a
-  logo-like shape - at reduced scale, deliberately unreadable from the outside.
-  The refraction of that inner mesh is what sells the shell as thick: a hollow
-  cube shows nothing, an opaque one shows everything. Fog does the rest of the
-  mood: an exponential fog the same colour as the page ground, dense enough that
-  the horizon shapes dissolve into it, which is what makes the object sit in
-  weather rather than in a studio. One key light and one fill are enough;
-  directional shadows on this kind of geometry cost more than they add, and the
-  studied frames read as lit by the environment plus the seams, not by a lamp.
-  Finally, treat the skin as a per-exhibit variable. The same block geometry can
-  be handed a low-transmission stone or concrete skin - roughness up, transmission
-  near zero, seams dark and the inner glow moved to a rim - and the tour ends on
-  that variant, which is the difference between a page with one gimmick and a page
-  with a material story.
+  A dense ball is cut flat by random planes, then chipped where a noise field says so, which gives
+  flat facets with broken corners rather than a low polygon rock. MeshPhysicalMaterial does the
+  refraction and colour split; the shader patch adds frost (rougher, whiter patches), cracks (lit
+  lines from warped noise) and a bump computed from the noise itself, not from screen derivatives, so
+  it does not go blocky. A glTF inside is drawn opaque and so is bent by the ice. All lumps share one
+  lamp that is always counted, so passing from one to the next builds no shaders. Click melts the ice
+  and freezes it again (event ice:melt).
 knobs:
-  - name: block-count
-    type: number
-    default: 40
-    range: [6, 400]
-    effect: how many pieces the subject is assembled from; the seams multiply with it
-  - name: block-jitter
-    type: number
-    default: 0.06
-    range: [0, 0.4]
-    unit: world-units
-    effect: per-block offset and rotation noise, which is what stops it reading as a kit
-  - name: block-roundness
-    type: number
-    default: 0.35
-    range: [0, 1]
-    effect: how chamfered each block is; the studied blocks are soft, not cut glass
-  - name: transmission
-    type: number
-    default: 0.85
-    range: [0, 1]
-    effect: how much the shell lets its environment through
   - name: roughness
     type: number
-    default: 0.5
-    range: [0, 1]
-    effect: frosted rather than clear; the studied ice is frosted enough to hide the inner mesh
+    default: 0.1
+    range: [0.0, 1.0]
+    effect: "frosted rather than clear; the studied ice is frosted enough to hide the inner mesh"
   - name: thickness
     type: number
-    default: 1.2
-    range: [0, 5]
-    unit: world-units
-    effect: how deep the refraction runs, which darkens the far interior
-  - name: index-of-refraction
-    type: number
-    default: 1.4
-    range: [1, 2.332]
-    effect: how much the shell bends what is behind it
-  - name: attenuation-colour
-    type: color
-    default: "#C9D2DD"
-    effect: the tint light takes on passing through the mass; nearly the page ground
-  - name: environment
+    default: 2.2
+    range: [0.0, 6.0]
+    effect: "how deep the refraction runs, which darkens the far interior"
+  - name: rig
     type: string
-    default: one HDRI or EXR id from library/assets, run through the prefilter step
-    effect: without an environment the transmission pass has nothing to refract
-  - name: environment-intensity
-    type: number
-    default: 1
-    range: [0, 3]
-    effect: brightness of the reflected world on the shell
-  - name: transmission-pass-resolution
-    type: number
-    default: 2
-    range: [1, 8]
-    unit: divisor of the main render target
-    effect: the small target the shell samples (the studied rig used 2x2); smaller is cheaper
-      and blurrier, which the frost hides
-  - name: patched-transmission-pass
-    type: bool
-    default: true
-    effect: replaces the renderer's own transmission pass; false is the stock, costly path
-  - name: seam-emissive-colour
-    type: color
-    default: "#FFFFFF"
-    effect: the light leaking between blocks
-  - name: seam-width
-    type: number
-    default: 0.02
-    range: [0.002, 0.1]
-    unit: world-units
-    effect: how wide the glowing gap is
-  - name: seam-strength
-    type: number
-    default: 1.4
-    range: [0, 4]
-    effect: emissive brightness; it is only final after the bloom threshold clips it
-  - name: inner-mesh
-    type: bool
-    default: true
-    effect: a shape placed inside each shell, meant to be unreadable through the frost
-  - name: inner-mesh-scale
-    type: number
-    default: 0.55
-    range: [0.1, 0.95]
-    effect: how much of the shell the inner shape fills
-  - name: material-variant-per-exhibit
+    default: ""
+    effect: "rig"
+  - name: at
     type: string
-    default: one skin per exhibit - frosted ice for the gallery, stone for the closing object
-    effect: the tour's material story; the same blocks carry either
-  - name: stone-roughness
+    default: "[0, 0, 0]"
+    effect: "at"
+  - name: station
     type: number
-    default: 0.85
-    range: [0.4, 1]
-    effect: the closing variant; transmission drops to near zero here
-  - name: ground-plane
-    type: bool
-    default: true
-    effect: the snow-like dune the subject rests on; false leaves it floating (one exhibit did
-      float in the studied tour)
-  - name: fog-colour
+    default: -1
+    effect: "station"
+  - name: shape
+    type: enum
+    options: ["crystal", "slab", "column", "shards"]
+    default: "crystal"
+    effect: "crystal | slab | column | shards | model"
+  - name: model
+    type: string
+    default: ""
+    effect: "model"
+  - name: size
+    type: number
+    default: 1.7
+    range: [0.5, 2.4]
+    effect: "size"
+  - name: points
+    type: number
+    default: 24
+    range: [6.0, 60.0]
+    effect: "points"
+  - name: ragged
+    type: number
+    default: 0.6
+    range: [0.0, 1.4]
+    effect: "ragged"
+  - name: stretch
+    type: number
+    default: 1.25
+    range: [0.5, 2.0]
+    effect: "stretch"
+  - name: seed
+    type: number
+    default: 4
+    range: [1.0, 60.0]
+    effect: "seed"
+  - name: shard-count
+    type: number
+    default: 14
+    range: [1.0, 40.0]
+    effect: "shard count"
+  - name: shard-spread
+    type: number
+    default: 1.6
+    range: [0.5, 3.0]
+    effect: "shard spread"
+  - name: colour
     type: color
-    default: "#A0A5B1"
-    effect: exponential fog matched to the page ground so the horizon dissolves
-  - name: fog-density
+    default: "#f4f8ff"
+    effect: "colour"
+  - name: deep-colour
+    type: color
+    default: "#b9cbe4"
+    effect: "deep colour"
+  - name: depth
     type: number
-    default: 0.02
-    range: [0, 0.1]
-    effect: how far the subject can be seen before it dissolves
-  - name: key-light-intensity
+    default: 4
+    range: [0.2, 12.0]
+    effect: "depth"
+  - name: ior
+    type: number
+    default: 1.28
+    range: [1.0, 2.2]
+    effect: "ior"
+  - name: split
+    type: number
+    default: 2.5
+    range: [0.0, 12.0]
+    effect: "split"
+  - name: frost
+    type: number
+    default: 0.4
+    range: [0.0, 1.0]
+    effect: "frost"
+  - name: frost-scale
+    type: number
+    default: 1.6
+    range: [0.3, 6.0]
+    effect: "frost scale"
+  - name: cracks
+    type: number
+    default: 0.4
+    range: [0.0, 1.5]
+    effect: "cracks"
+  - name: crack-scale
     type: number
     default: 1.1
-    range: [0, 4]
-    effect: one key light is enough when the environment and seams do the rest
-  - name: cast-shadows
-    type: bool
-    default: false
-    effect: shadows on this geometry cost more than they add; the studied frames read
-      environment-lit
-  - name: cheap-skin-on-weak-devices
-    type: bool
-    default: true
-    effect: swaps to an opaque frosted skin with the same maps; pairs with low-power-capability-gate
-  - name: scratch-map
-    type: bool
-    default: true
-    effect: a faint surface map on roughness and normal so the frost is uneven, not uniform
-  - name: dome-sweep
+    range: [0.2, 4.0]
+    effect: "crack scale"
+  - name: bump
     type: number
-    default: 1.45
-    range: [0.6, 1.56]
-    unit: radians
-    effect: how far the courses climb; 1.57 is a full hemisphere, lower values squat the shell into an igloo
-  - name: dome-wall
+    default: 0.9
+    range: [0.0, 3.0]
+    effect: "bump"
+  - name: env
     type: number
-    default: 0.38
-    range: [0, 0.85]
-    effect: share of the courses laid as straight wall before the cap begins
-  - name: block-lap
+    default: 1.3
+    range: [0.0, 4.0]
+    effect: "env"
+  - name: clear-coat
+    type: number
+    default: 0.6
+    range: [0.0, 1.0]
+    effect: "clear coat"
+  - name: edges
+    type: number
+    default: 0
+    range: [0.0, 1.0]
+    effect: "edges"
+  - name: edge-colour
+    type: color
+    default: "#ffffff"
+    effect: "edges: lit lines along every cut"
+  - name: inside
+    type: string
+    default: ""
+    effect: "inside"
+  - name: inside-size
+    type: number
+    default: 0.62
+    range: [0.1, 1.0]
+    effect: "inside size"
+  - name: inside-colour
+    type: string
+    default: ""
+    effect: "inside colour"
+  - name: inside-glow
+    type: number
+    default: 0
+    effect: "inside glow"
+  - name: inside-turn
+    type: number
+    default: 0.25
+    range: [-2.0, 2.0]
+    effect: "inside turn"
+  - name: inside-rough
+    type: number
+    default: 0.6
+    effect: "inside rough"
+  - name: turn
+    type: number
+    default: 0.12
+    range: [-2.0, 2.0]
+    effect: "turn"
+  - name: follow
+    type: number
+    default: 0.35
+    range: [0.0, 1.5]
+    effect: "follow"
+  - name: bob
     type: number
     default: 0.06
-    range: [0, 0.2]
-    effect: blocks laid a hair wide and tall so the shell closes; light leaks through the emissive seam, not through sky-visible holes
-  - name: interior-shell
-    type: boolean
+    range: [0.0, 0.4]
+    effect: "bob"
+  - name: press
+    type: number
+    default: 0.08
+    range: [0.0, 0.4]
+    effect: "press"
+  - name: click
+    type: enum
+    options: ["melt", "none"]
+    default: "melt"
+    effect: "click: melt (frees what is inside, and freezes it again) | none"
+  - name: melt-time
+    type: number
+    default: 1.6
+    range: [0.2, 6.0]
+    unit: "s"
+    effect: "melt time"
+  - name: enter
+    type: bool
     default: true
-    effect: an emissive skin just inside the assembled shell, seen only through the joints
-  - name: interior-shell-strength
+    effect: "enter"
+  - name: enter-time
     type: number
-    default: 0.85
-    range: [0, 1]
-    effect: brightness of that skin; kept under 1 so bloom does not starburst it
-  - name: terrain-flat-shading
-    type: enum
-    default: smooth
-    options: [smooth, faceted]
-    effect: faceted ground reads as packed snow ridges rather than a smooth plane
-  - name: mountain-fog-blend
-    type: number
-    default: 0.5
-    range: [0, 1]
-    effect: how far the far ranges melt into the field colour; the ranges are painted, so they keep their contrast
-  - name: fog-mode
-    type: enum
-    default: exp2
-    options: [exp2, linear]
-    effect: linear keeps the subject crisp and hazes only the distance
+    default: 1.6
+    range: [0.1, 5.0]
+    unit: "s"
+    effect: "enter time"
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: KTX2Loader, licence: MIT (three.js), use: install}
@@ -225,7 +229,7 @@ fallbacks:
   no_webgl: no skin at all - hand the slot a still render of the subject in the same palette
 seen_in: [igloo]
 related: [bloom-dof-post-chain, material-chrome-morph, scroll-visibility-render-gate, low-power-capability-gate, scene-timeline-scroll-rig, geometry-readout-callouts]
-status: described
+status: demo
 notes: >-
   From the igloo entry: cube shells used a physical material with transmission, patched by
   replacing the transmission pars and fragment includes so they sample a dedicated 2x2

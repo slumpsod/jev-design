@@ -60,16 +60,6 @@ how: |
   One trap the studied page shows: its marquee still holds the builder's placeholder
   sentence in the DOM, so check your copy reaches the band you are looking at before
   tuning its speed.
-  The band has a viewport-frame shape too: the same line mounted on all four edges
-  of the window, one element per side, the text repeated about eight times so a seam is
-  never in the frame at once, and one side rotated into the page's vertical register.
-  On that page the frame is suppressed unless the window is a landscape desktop - portrait,
-  or a window taller than it is wide, drops it - because a four-sided ticker on a phone
-  crowds the copy it is meant to frame. The line doubles as a control: clicking it
-  opens a short about-the-page panel, and the panel's own dismiss mark or the page's
-  escape key closes it. Both halves need the same care: the click is a real button
-  with a keyboard route even though it looks like furniture, and the panel needs
-  focus moved into it and returned on close.
 knobs:
   - name: text
     type: string
@@ -77,8 +67,7 @@ knobs:
     effect: what the band says; the studied page's captions are in this log-like name-plus-year voice
   - name: separator
     type: string
-    default: a single glyph such as a middot, slash or em dash, with padding either side,
-      or a small filled square with a wide gap (what the wixtransparent band uses)
+    default: a single glyph such as a middot, slash or em dash, with padding either side
     effect: what joins the repeats, and how the line reads as one continuous crawl
   - name: speed-factor
     type: number
@@ -113,10 +102,9 @@ knobs:
     effect: the headline behaviour, on or off
   - name: edge
     type: enum
-    options: [top-band, bottom-band, in-flow, vertical-right-rail, vertical-left-rail]
+    options: [top-band, bottom-band, vertical-right-rail, vertical-left-rail, in-flow]
     default: bottom-band
-    effect: where the crawl lives; a vertical rail is the same maths on the other axis; in-flow makes the band a
-      divider between spreads - full width of whatever element mounts it, no fixed position, its cycle time kept
+    effect: "where the crawl lives; a vertical rail is the same maths on the other axis; in-flow is a row in the page's own flow (stack several: the hover knobs apply to those)"
   - name: band-height
     type: number
     default: 48
@@ -183,6 +171,10 @@ knobs:
     type: bool
     default: true
     effect: apply the hover state only when the device reports a real pointer, which is what keeps phone layouts clean
+  - name: images
+    type: image-list
+    default: none
+    effect: the stills an image-row or mixed-strip band carries (video-row is not built yet and falls back to stills)
   - name: band-content
     type: enum
     options: [text-row, image-row, video-row, mixed-strip]
@@ -207,12 +199,6 @@ knobs:
     unit: seconds
     effect: how long one own-clock-loop cycle takes; long enough that no repeat arrives
       as a beat you can tap along to
-  - name: repeats
-    type: number
-    default: 3
-    range: [2, 8]
-    effect: how many copies of the phrase make the row; enough to be wider than the
-      widest viewport it can appear on, so the translate loop never shows its end
   - name: band-rules
     type: bool
     default: false
@@ -231,11 +217,6 @@ knobs:
     type: color
     default: the section ground, so the band belongs to the spread it divides
     effect: the band's own background; a band on an inverted ground has to invert with it
-  - name: separator-always-visible
-    type: bool
-    default: false
-    effect: keep at least one separator glyph inside the viewport at all times, which
-      stops a band that says one long phrase from ever reading as a blank rule
   - name: hover-slow-factor
     type: number
     default: 1
@@ -258,24 +239,6 @@ knobs:
     effect: a gradient mask at each end of the band that dissolves the running type into the
       page ground; the studied component exposes this (fadeContent and fadeAlpha) but its
       captures show the line cut hard at the band ends, so 0 is the observed state
-  - name: typeface
-    type: font
-    default: a 5 by 7 dot-matrix or pixel face at 22 to 31 px, or a plain monospace if none
-    effect: the band's own voice; a pixel face at running-text size turns the crawl into
-      texture and should match the face used for nav and section labels
-  - name: frame-sides
-    type: enum
-    options: [one-edge, two-edges, all-four, opposite-pair]
-    default: one-edge
-    effect: the marquee mounted around the window rather than along one edge, which turns the crawl into a frame for the composition
-  - name: suppress-portrait
-    type: bool
-    default: false
-    effect: drop the frame when the window is portrait or taller than wide, which is the studied page's own rule
-  - name: line-is-a-button
-    type: bool
-    default: false
-    effect: the running line opens an about panel on click, with its own dismiss control; furniture that navigates needs a focus ring and a keyboard route
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -295,5 +258,5 @@ notes:
     under the pointer and fadeContent/fadeAlpha for the band ends, neither of which
     changes the recipe, so it is recorded on this feature rather than as a new one"
 seen_in: [landonorris, newmix, wixtransparent, rohith, petrillo]
-related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax, hairline-letter-tile-grid, index-code-rule-strip, object-card-modal, cursor-origin-skin-flip]
-status: described
+related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax, hairline-letter-tile-grid, index-code-rule-strip]
+status: demo

@@ -1,6 +1,7 @@
 .scroll-scrubbed-vector-artboard {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
-  --route-colour: var(--line, #999); --route-weight: 1; --playhead: 0;
+  /* the route is drawn in the page's ink, not its contour line colour: a faint ground line would vanish */
+  --route-colour: var(--route, var(--ink, #999)); --route-weight: 1; --playhead: 0;
 }
 .scroll-scrubbed-vector-artboard.is-over { z-index: 3; }
 .scroll-scrubbed-vector-artboard .route {
@@ -12,3 +13,12 @@
 .scroll-scrubbed-vector-artboard .marker { fill: var(--accent, #d2ff00); }
 .scroll-scrubbed-vector-artboard .label { fill: var(--ink); font-size: 26px; letter-spacing: .14em;
   text-transform: uppercase; font-family: var(--font-body, system-ui, sans-serif); opacity: .8; }
+.scroll-scrubbed-vector-artboard .turn line { stroke: var(--route-colour); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.scroll-scrubbed-vector-artboard .turn text { fill: var(--route-colour); font-size: 15px; letter-spacing: .08em;
+  font-family: var(--font-body, system-ui, sans-serif); font-variant-numeric: tabular-nums; }
+.scroll-scrubbed-vector-artboard .turn { opacity: .22; transition: opacity .5s cubic-bezier(.2,.8,.2,1); }
+.scroll-scrubbed-vector-artboard .turn.is-passed { opacity: .9; }
+.scroll-scrubbed-vector-artboard .turn.is-passed line { stroke: var(--accent, #d2ff00); }
+.scroll-scrubbed-vector-artboard .start rect { fill: none; stroke: var(--route-colour); stroke-width: .6px; vector-effect: non-scaling-stroke; }
+.scroll-scrubbed-vector-artboard .start rect.on { fill: var(--route-colour); }
+@media (prefers-reduced-motion: reduce) { .scroll-scrubbed-vector-artboard .turn { transition: none; } }

@@ -1,3 +1,5 @@
 /* viewport-scale-frame: the stage box the composition lives in. Everything else the
    page measures itself, in calc(N * var(--u)) and vw/dvh fractions of the artboard. */
 .viewport-scale-frame-stage { position: absolute; inset: 0; width: 100vw; height: 100dvh; overflow: hidden; }
+.vsf-guides { position: fixed; left: var(--ox); top: var(--oy); right: var(--ox); bottom: var(--oy); pointer-events: none; z-index: 90; border: 1px solid #ff2d6f; background: linear-gradient(#ff2d6f, #ff2d6f) center / 1px 100% no-repeat, linear-gradient(#ff2d6f, #ff2d6f) center / 100% 1px no-repeat; opacity: .7; }
+.vsf-guides::before { content: ""; position: absolute; inset: 0 var(--u-edge); border: dashed #ff2d6f; border-width: 0 1px; } .vsf-guides::after { content: attr(data-label); position: absolute; left: 8px; bottom: 6px; color: #ff2d6f; font: 500 13px/1 system-ui; }

@@ -1,142 +1,32 @@
 // library/features/tracked-line-word-stagger/feature.js
 //
-// One tracked line of small caps assembles over the object, word by word, after the faces and the scene
-// are ready. No library is imported: this is markup, one custom property set and a CSS transition per piece.
-//
-// Recipe (the YAML `how`): the sentence is split in the markup - one span per word or phrase, punctuation
-// attached to its own word - the paragraph absolutely positioned across the page (inset-x 0), centred, at
-// `line-top`, with pointer-events none and a z-index above the WebGL layer so it can never swallow a tap meant
-// for the scene. Each span starts at opacity 0 and one offset below, and rides the page's easing on a per-piece
-// delay of `reveal-stagger`.
+// A line of words assembles piece by piece over whatever is behind it. Pieces can rise, come out of blur, drop in from
+// wide tracking, or be typed; they wait for the fonts and, if you like, for an event (a scene that has finished loading).
+// Screen readers get the sentence whole. No library. Described in library/sources/sites/rolfjensen.yaml (study only).
 import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  words: "",                                // "one, two, three" - used when the page has no markup to split
-  "description-line": "",                   // one sentence-case line of what the site is, under the tracked line
-  "split-mode": "word",                     // | phrase | line | char
-  size: 16,
-  tracking: 0.1,
-  case: "uppercase",                        // | none
-  "colour-role": "#C8C8C8",
-  "line-top": "50%",                        // where the line sits against the stage
-  "overlap-hero": true,
-  "reveal-duration": 700,
-  "reveal-stagger": 80,
-  "reveal-offset": 8,
-  "reveal-trigger": "both",                 // | fonts-ready | scene-ready | timer
-  "pointer-events": false,
-  "keep-on-wrap": true,
-  "word-scrim": false,                      // a soft ground behind each word, so the line holds against the object
-  "word-scrim-colour": "rgba(12, 12, 12, 0.72)",
+  "lines": [],                       // strings; empty keeps the host's own text
+  "split": "word",                   // word | char | line
+  "arrival": "rise",                 // rise | blur | track | mask | type | fall
+  "size": 17, "weight": 400, "font": "inherit", "tracking": 0, "case": "none", "line-height": 1.5, "colour": "inherit",
+  "duration": 0.9, "stagger": 0.07, "offset": 14, "blur": 12, "track-from": 0.8,
+  "order": "forward",                // forward | backward | centre-out | random
+  "start": "in-view",                // in-view | event | now | manual
+  "start-event": "hero:ready", "delay": 0, "max-wait": 3,
+  "leave": false,                    // goes again when it leaves the window
+  "line-pause": 0.12,
+  "rotate-every": 0,                 // s; with more than one group (lines separated by "|"), changes to the next one
 };
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const CL = "jevtc";
-  root.classList.add(CL + "-root");
-
-  let line = root.querySelector("." + CL + "-line");
-  let desc = root.querySelector("." + CL + "-desc");
-  if (!line) {                                          // nothing in the markup: the module builds from its knobs
-    line = document.createElement("p");
-    line.className = CL + "-line";
-    root.appendChild(line);
-  }
-  if (k["description-line"] && !desc) {
-    desc = document.createElement("p");
-    desc.className = CL + "-desc";
-    line.insertAdjacentElement("afterEnd", desc);
-  }
-
-  const pieces = (() => {
-    if (k.words) {
-      if (k["split-mode"] === "char") return [...k.words.replace(/\s+/g, "")];
-      if (k["split-mode"] === "line") return [k.words];
-      const byPhrase = k.words.split(/\|/).map((s) => s.trim()).filter(Boolean);
-      if (k["split-mode"] === "phrase") return byPhrase;
-      return k.words.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
-    }
-    const mode = k["split-mode"];
-    if (mode === "char") {
-      const out = [];
-      for (const w of [...line.querySelectorAll("span")]) out.push(...[...w.textContent]);
-      return out;
-    }
-    return [...line.querySelectorAll("span")].filter((s) => !s.closest("." + CL + "-desc"));
-  })();
-
-  if (desc) desc.textContent = k["description-line"];
-  if (pieces.length && k.words && ![...line.children].length) {
-    for (const w of pieces) {
-      const s = document.createElement("span");
-      s.textContent = w;
-      line.appendChild(s);
-    }
-  }
-  const spans = k.words && ![...line.querySelectorAll("span")].length ? [] : [...line.querySelectorAll("span")];
-  const units = (spans.length && k["split-mode"] !== "char") ? spans
-    : (k["split-mode"] === "char" ? pieces : spans);
-
-  root.style.setProperty("--jevtc-size", k.size + "px");
-  root.style.setProperty("--jevtc-tracking", k.tracking + "em");
-  root.style.setProperty("--jevtc-top", String(k["line-top"]));
-  root.style.setProperty("--jevtc-colour", k["colour-role"]);
-  root.style.setProperty("--jevtc-case", k.case === "uppercase" ? "uppercase" : "none");
-  root.style.setProperty("--jevtc-rise", k["reveal-offset"] + "px");
-  root.style.setProperty("--jevtc-dur", k["reveal-duration"] + "ms");
-  root.style.setProperty("--jevtc-stagger", k["reveal-stagger"] + "ms");
-  root.style.setProperty("--jevtc-pe", k["pointer-events"] ? "auto" : "none");
-  if (k["keep-on-wrap"]) root.classList.add(CL + "-wrap");
-  root.style.setProperty("--jevtc-scrim", k["word-scrim"] ? k["word-scrim-colour"] : "transparent");
-  if (k["word-scrim"]) root.classList.add(CL + "-scrim");
-  if (!k["overlap-hero"]) line.classList.add(CL + "-inflow");
-
-  units.forEach((s, i) => {
-    s.style.transitionDelay = (i * k["reveal-stagger"]) + "ms";
-    s.classList.add(CL + "-piece");
-  });
-
-  let done = false;
-  const show = () => {
-    if (done) return;
-    done = true;
-    line.classList.add(CL + "-ready");
-    if (desc) desc.classList.add(CL + "-ready");
-  };
-
-  const wantFonts = k["reveal-trigger"] === "fonts-ready" || k["reveal-trigger"] === "both";
-  const wantScene = k["reveal-trigger"] === "scene-ready" || k["reveal-trigger"] === "both";
-  if (k["reveal-trigger"] === "timer") setTimeout(show, Math.max(400, k["reveal-duration"]));
-  const ready = { fonts: !wantFonts, scene: !wantScene };
-  const check = () => { if (ready.fonts && ready.scene) show(); };
-  if (wantFonts) (document.fonts?.ready || Promise.resolve()).then(() => { ready.fonts = true; check(); }).catch(() => { ready.fonts = true; check(); });
-  if (wantScene) {
-    if (window.__splashHeroReady) ready.scene = true;
-    else {
-      root.addEventListener("hero:ready", () => { ready.scene = true; check(); }, { once: true });
-      document.addEventListener("stage:ready", () => { ready.scene = true; check(); }, { once: true });
-      setTimeout(() => { ready.scene = true; check(); }, 4000);   // the stage never owes this feature its life
-    }
-  }
-  check();
-  if (reducedMotion) show();                  // the line is simply there; only the assembling goes away
-
-  return {
-    update(n) {
-      const kk = { ...defaults, ...n };
-      Object.assign(k, kk);
-      const st = root.style;
-      st.setProperty("--jevtc-size", k.size + "px"); st.setProperty("--jevtc-tracking", k.tracking + "em");
-      st.setProperty("--jevtc-colour", k["colour-role"]); st.setProperty("--jevtc-rise", k["reveal-offset"] + "px");
-      st.setProperty("--jevtc-dur", k["reveal-duration"] + "ms"); st.setProperty("--jevtc-stagger", k["reveal-stagger"] + "ms");
-      st.setProperty("--jevtc-top", String(k["line-top"]));
-      units.forEach((s, i) => { s.style.transitionDelay = (i * k["reveal-stagger"]) + "ms"; });
-    },
-    destroy() {
-      units.forEach((s) => s.classList.remove(CL + "-piece"));
-      line.classList.remove(CL + "-ready");
-      line.remove();
-      desc?.remove();
-    },
-  };
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body, own = host.textContent.trim().split(/\n+/).map(s => s.trim()).filter(Boolean), box = document.createElement("div"), ac = new AbortController(); box.className = "tracked-line"; host.textContent = ""; host.append(box); let anims = [], sig = "", gi = 0, timer = 0, rot = 0, shown = false, started = false, dead = false, io = null;
+  const groups = () => { const L = k.lines.length ? k.lines : own, g = [[]]; L.forEach(s => s === "|" ? g.push([]) : g.at(-1).push(s)); return g; };
+  function build() { const G = groups(), L = G[gi % G.length], s = JSON.stringify([L, k.split]); if (s === sig) return; sig = s; box.replaceChildren(...L.map(t => { const p = document.createElement("p"), sr = document.createElement("span"), vis = document.createElement("span"); sr.className = "tracked-sr"; sr.textContent = t; vis.setAttribute("aria-hidden", "true"); vis.className = "tracked-vis"; (k.split === "line" ? [t] : t.split(" ")).forEach((w, i) => { if (i) vis.append(" "); const word = document.createElement("span"); word.className = "tracked-word"; (k.split === "char" ? [...w] : [w]).forEach(c => { const a = document.createElement("span"), b = document.createElement("span"); a.className = "tracked-clip"; b.className = "tracked-bit"; b.textContent = c; a.append(b); word.append(a); }); vis.append(word); }); p.append(sr, vis); return p; })); }
+  function style() { const S = box.style; S.setProperty("--tl-s", `clamp(${Math.min(16, k.size)}px, ${(k.size / 14.4).toFixed(3)}vw, ${k.size * 1.4}px)`); S.setProperty("--tl-w", k.weight); S.setProperty("--tl-f", k.font); S.setProperty("--tl-t", k.tracking + "em"); S.setProperty("--tl-lh", k["line-height"]); S.color = k.colour; S.textTransform = k.case; box.classList.toggle("is-mask", k.arrival === "mask"); }
+  const FROM = () => ({ rise: { opacity: 0, translate: `0 ${k.offset}px` }, fall: { opacity: 0, translate: `0 ${-k.offset * 2}px`, rotate: "-8deg" }, blur: { opacity: 0, filter: `blur(${k.blur}px)`, scale: 1.1 }, track: { opacity: 0, letterSpacing: k["track-from"] + "em" }, mask: { translate: "0 110%" }, type: { opacity: 0 } })[k.arrival] || { opacity: 0 };
+  function play(out) { anims.forEach(a => a.cancel()); anims = []; box.style.visibility = "visible"; const lines = [...box.children]; let base = 0; lines.forEach(p => { const b = [...p.querySelectorAll(".tracked-bit")], n = b.length, idx = i => k.order === "backward" ? n - 1 - i : k.order === "centre-out" ? Math.abs(i - (n - 1) / 2) : k.order === "random" ? ((i * 7919) % n) : i; b.forEach((e, i) => { const f = FROM(), to = { opacity: 1, translate: "0 0", filter: "blur(0px)", scale: 1, rotate: "0deg", letterSpacing: k.tracking + "em" }, t = Object.fromEntries(Object.keys(f).map(q => [q, to[q]])), dl = base + idx(i) * k.stagger; anims.push(e.animate(reducedMotion ? [{ opacity: out ? 1 : 0 }, { opacity: out ? 0 : 1 }] : out ? [t, k.arrival === "mask" ? { translate: "0 -110%" } : f] : [f, t], { duration: k.arrival === "type" ? 1 : (reducedMotion ? .3 : out ? k.duration * .5 : k.duration) * 1000, delay: (reducedMotion ? 0 : out ? dl * .4 : dl) * 1000, easing: out ? "cubic-bezier(.5,0,.9,.4)" : "cubic-bezier(.16,1,.3,1)", fill: "both" })); }); base += n * k.stagger * .55 + k["line-pause"]; }); shown = !out; return Promise.all(anims.map(a => a.finished)).catch(() => {}); }
+  function begin() { if (started || dead) return; started = true; clearTimeout(timer); timer = setTimeout(() => { if (!dead) { play(false); spin(); } }, k.delay * 1000); } function spin() { clearInterval(rot); if (k["rotate-every"] > 0 && groups().length > 1) rot = setInterval(async () => { if (document.hidden) return; await play(true); if (dead) return; gi++; build(); play(false); }, Math.max(1, k["rotate-every"]) * 1000); }
+  async function arm() { started = false; box.style.visibility = "hidden"; clearTimeout(timer); io?.disconnect(); await document.fonts.ready; if (dead) return; if (k.start === "now") begin(); else if (k.start === "event") { document.addEventListener(k["start-event"], begin, { signal: ac.signal, once: true }); timer = setTimeout(begin, k["max-wait"] * 1000); } else if (k.start === "in-view") { io = new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!started) begin(); else if (!shown) play(false); } else if (k.leave && shown) play(true); }, { threshold: .3 }); io.observe(box); } }
+  build(); style(); arm();
+  return { update(n) { Object.assign(k, n); build(); style(); arm(); }, play: () => { started = true; return play(false); }, out: () => play(true), destroy() { dead = true; clearTimeout(timer); clearInterval(rot); ac.abort(); io?.disconnect(); anims.forEach(a => a.cancel()); box.remove(); host.textContent = own.join("\n"); } };
 }

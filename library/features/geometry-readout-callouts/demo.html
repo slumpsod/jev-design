@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>geometry-readout-callouts: Survey, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../geometry-readout-callouts/feature.css">
+<link rel="stylesheet" href="../msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../muted-ambient-scroll-audio/feature.css">
+<style>
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; } html, body { overflow: hidden; } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+main > p.top { position: absolute; left: clamp(16px, 2.4vw, 40px); right: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; } h1 { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; }
+html, body { background: #0b5cff; color: #ffffff; } main > .scroll-rig { z-index: 0; } h1 { z-index: 1; left: 50%; top: 12%; translate: -50% -50%; font: 800 clamp(64px, 15vw, 300px)/.74 var(--font-display); letter-spacing: -.06em; }
+@media (max-width: 700px) { main > p.top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><p class="top"><span>Survey, a horse measured for no reason</span><span>Move near the points</span></p></main>
+<script type="module">
+import { knobs, fonts, asset, MODELS, ready } from "../../demo-kit/kit.js";
+import { mount as rig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const g = await rig(main, { stations: [{ pos: [0, 0.5, 8.4], look: [0, 0, 0], fov: 34 }], background: "#0b5cff", environment: "studio", "env-intensity": 0.5, "look-x": 0.5, "look-y": 0.2, "portrait-pull": 2.1 }), T = g.T, { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js"), { MeshSurfaceSampler } = await import("three/addons/math/MeshSurfaceSampler.js");
+main.setAttribute("aria-label", "A horse statue with measured points and labels"); const o = await new GLTFLoader().loadAsync(asset(MODELS.horse)), w = new T.Group(), b = new T.Box3().setFromObject(o.scene), z = 3.5 / b.getSize(new T.Vector3()).y, c = b.getCenter(new T.Vector3()); o.scene.position.set(-c.x, -c.y, -c.z); w.add(o.scene); w.scale.setScalar(z); g.scene.add(w); const mat = new T.MeshStandardMaterial({ color: "#1746b8", roughness: 0.5 }), P = []; const l = new T.DirectionalLight(0xffffff, 2); l.position.set(3, 4, 5); g.scene.add(l); w.updateMatrixWorld(true);
+w.traverse(e => { if (!e.isMesh) return; e.material = mat; const s = new MeshSurfaceSampler(e).build(); for (let i = 0; i < 90; i++) { const v = new T.Vector3(); s.sample(v); P.push([e, v]); } }); g.onFrame((dt, t) => { w.rotation.y = -0.5 + Math.sin(t * 0.25) * 0.5; });
+const on = (x, y, zz) => () => w.localToWorld(new T.Vector3(x, y, zz).divideScalar(z));
+const K = knobs("Geometry readout callouts", {
+  "point-cap": { value: 60, min: 4, max: 160, step: 2 }, "links": { value: 2, min: 0, max: 5, step: 1 }, "link-length": { value: 0.9, min: 0.1, max: 4, step: 0.05 }, "line": { value: 1, min: 0.5, max: 4, step: 0.5, unit: "px" }, "line-opacity": { value: 0.6, min: 0, max: 1, step: 0.05 }, "colour": { value: "#ffffff", type: "color" }, "mark": { value: "plus", options: ["plus", "dot", "square", "none"] }, "mark-size": { value: 9, min: 2, max: 30, step: 1, unit: "px" }, "numbers": { value: 0.5, min: 0, max: 1, step: 0.05 }, "number": { value: "height", options: ["height", "distance", "gap", "angle"] }, "number-size": { value: 14, min: 14, max: 28, step: 1, unit: "px" }, "digits": { value: 2, min: 1, max: 4, step: 1 }, "hide-behind": { value: 0.25, min: 0, max: 1, step: 0.05 }, "pointer-reach": { value: 190, min: 0, max: 500, step: 10, unit: "px" }, "pointer-lines": { value: 6, min: 0, max: 16, step: 1 }, "label-size": { value: 20, min: 14, max: 36, step: 1, unit: "px" }, "label-gap": { value: 150, min: 20, max: 320, step: 5, unit: "px" }, "label-rise": { value: 60, min: -200, max: 200, step: 5, unit: "px" }, "label-edge": { value: 24, min: 0, max: 120, step: 4, unit: "px" }, "leader": { value: "elbow", options: ["elbow", "straight", "curve"] }, "type-speed": { value: 45, min: 0, max: 200, step: 5 }, "refresh": { value: 6, min: 0.5, max: 30, step: 0.5 }, "fade": { value: 0.5, min: 0.02, max: 3, step: 0.05, unit: "s" }, "glow": { value: 0, min: 0, max: 30, step: 1, unit: "px" }
+}, v => { api.update(v); });
+const labels = [{ at: on(0.3, 1.4, 0.4), side: "right", rise: 70, lines: ["EARS", () => `${(w.rotation.y * 57.3).toFixed(1)} deg to camera`] }, { at: on(-0.2, 0.2, 0.3), side: "left", rise: 20, lines: ["TORSO", "Mostly legs below this"] }, { at: on(0.1, -1.3, 0.2), side: "right", rise: -10, lines: ["LEGS", () => `Horses: ${1}`, "Legs: several"] }];
+const api = await mount(null, { ...K.values, ...(innerWidth < 700 ? { "label-size": 15, "label-gap": 40, "label-rise": 90 } : {}), rig: g, labels, points: () => P.map(([e, v]) => e.localToWorld(v.clone())) });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

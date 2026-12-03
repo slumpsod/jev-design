@@ -1,10 +1,7 @@
-.dom-hover-uniform-bridge-soft {
-  position: fixed; inset: 0; z-index: 5; pointer-events: none;
-  --hx: 50vw; --hy: 50vh;
-  background: radial-gradient(circle var(--hover-r, 240px) at var(--hx) var(--hy),
-    var(--hover-fill, transparent) 0%, transparent 72%);
-  opacity: var(--hover-o, 0);
-}
-/* local feedback so the control itself still reads as interactive even though the canvas answers */
-[data-hover-uniform].hoval, [data-gl-hover].hoval { outline: 1px solid var(--hover-fill, currentColor); outline-offset: 3px; }
-[data-hover-uniform].hoval:focus-visible, [data-gl-hover].hoval:focus-visible { outline: 2px solid var(--accent, #d2ff00); }
+/* library/features/dom-hover-uniform-bridge/feature.css - the control's own cue while the field answers for it */
+[data-dhub] :is([data-hover-uniform], [data-gl-hover]) { transition: opacity .3s cubic-bezier(.22, .68, .36, 1), outline-color .3s; }
+[data-dhub="border-step"] .dhub-on { outline: 1px solid currentColor; outline-offset: 4px; }
+[data-dhub="underline"] .dhub-on { text-decoration: underline; text-underline-offset: .12em; text-decoration-thickness: .04em; }
+[data-dhub="alpha-step"]:has(.dhub-on) :is([data-hover-uniform], [data-gl-hover]):not(.dhub-on) { opacity: .28; }
+[data-dhub] :is([data-hover-uniform], [data-gl-hover]):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.dhub-plane { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; }

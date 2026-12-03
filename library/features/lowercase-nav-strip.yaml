@@ -62,6 +62,15 @@ knobs:
     range: [0.02, 0.12]
     unit: em
     effect: hairline weight of the strike
+  - name: current
+    type: number
+    default: 0
+    range: [0, 9]
+    effect: which link carries the current mark at load; the page can move it with setCurrent
+  - name: track-sections
+    type: bool
+    default: true
+    effect: the mark moves to whichever linked section is crossing the middle of the window
   - name: dim-unbuilt
     type: bool
     default: true
@@ -75,17 +84,44 @@ knobs:
     type: string
     default: "fill 10 percent white, blur 8px, 1px ring at 30 percent, radius 999px"
     effect: the glass treatment of the pill
+  - name: pill-fill
+    type: number
+    default: 0.1
+    range: [0, 0.4]
+    unit: alpha
+    effect: the glass pill's white fill (pill-style, as numbers)
+  - name: pill-blur
+    type: number
+    default: 8
+    range: [0, 24]
+    unit: px
+    effect: the pill's backdrop blur
+  - name: pill-ring
+    type: number
+    default: 0.3
+    range: [0, 0.8]
+    unit: alpha
+    effect: the pill's 1px inset ring
+  - name: search
+    type: enum
+    options: [find-on-page, event, none]
+    default: find-on-page
+    effect: what the search icon does - a glass field that lists this page's headings and jumps to one, or only a search-open event for the page's own search
+  - name: position
+    type: enum
+    options: [absolute, fixed, sticky]
+    default: absolute
+    effect: absolute sits in its stage (a one-screen composition); fixed pins it to the window for a long page
   - name: menu-icon
     type: enum
     options: [full-screen-panel, dropdown, none]
     default: full-screen-panel
-    effect: how the menu opens; panel alpha 0.86 of the page colour with a blur. "none" drops the button entirely,
-      which is what a composition with no menu (a drawn-prop page, a one-page portfolio) needs
-  - name: search-icon
+    effect: how the menu opens; panel alpha 0.86 of the page colour with a blur
+  - name: end-layout
     type: enum
-    options: [magnifier, none]
-    default: magnifier
-    effect: the search button at the right of the row; "none" drops it, so the row can be a pair of links only
+    options: [spread, grouped]
+    default: spread
+    effect: spread gives the mode pill, search and menu each a share of the row, as on the studied page; grouped sets them together at the right
   - name: hide-links-under
     type: number
     default: 1100
@@ -129,6 +165,10 @@ knobs:
     type: bool
     default: true
     effect: mark the links and the word as cursor-effect anchors and the controls off-limits
+notes: >-
+  dim-unbuilt dims links whose target is not on the page (it used to dim every link but the first), and
+  the current link is never dimmed. The menu icon builds its panel (the links large, on the page colour at
+  0.86 with a blur) or a dropdown; the search icon finds headings on the page unless set to event.
 needs: []
 cost: light
 fallbacks:
@@ -143,4 +183,4 @@ fallbacks:
   no_webgl: drop any WebGL-only option from the mode radio
 seen_in: [found]
 related: [strike-through-link-hover, keycap-hint-legend, spider-silk-weaver, glass-dom-magnifier]
-status: described
+status: demo

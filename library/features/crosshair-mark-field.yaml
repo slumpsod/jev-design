@@ -28,30 +28,6 @@ how: |
   the page: it inherits the cell's ink (paper strokes on an ink ground), scales with
   the cell when the grid reflows, and drops out on phones the same way the page field
   does. Same draw either way - only the anchor and the size differ.
-  A third placement is a lattice rather than a scatter: the marks on a fixed spacing
-  covering the whole ground, regular enough to read as a sheet of graph paper and faded
-  out toward the window edges so the composition keeps its air. Seen in one igloo
-  scroll frame as an even field of tiny plus marks behind the exhibit, dimmer at the
-  corners. Note what is and is not known about it: the marks are clearly there in the
-  frame, but the site entry never lists a mark field, so whether they are a page layer
-  or painted inside the scene - and whether they move with the camera - is a guess.
-  Treat the lattice as the safe option it always is: fixed spacing, one ink at partial
-  alpha, `pointer-events: none`, below the subject, and dropped under the phone
-  breakpoint like the rest of the furniture. Two extra knobs carry it - the spacing
-  (which is what makes it a lattice instead of a scatter) and an edge fade, since a
-  lattice with hard edges reads as a texture and one that dissolves reads as ground.
-  The field can also run as a full lattice under everything at once, which is the
-  petrillo setting: small marks on a regular step across the whole window - about 150 px
-  horizontally by 220 px vertically on its 2000 px artboard - sitting under the hero object,
-  the edge strips and the oversized corner numerals together, so the page reads as one
-  printed sheet carrying several fixtures rather than as a sheet with decoration on it.
-  Two things change when the marks are a grid instead of a scatter. Spacing becomes the
-  design variable in place of placement, and the marks have to survive a page that flips
-  its own colours: the studied page draws dark dots on its saturated field and accent
-  plus marks on its near-black chapters, so the glyph as well as the colour is read from
-  the current skin. Keep the layer behind everything and pointer-events none - on a page
-  whose hero can be dragged and whose links raise a whole-page colour flip, a mark layer
-  that intercepts one click costs the composition its best gesture.
 knobs:
   - name: field-colour
     type: color
@@ -82,21 +58,14 @@ knobs:
     effect: hairline weight, held at 1 px even on high-dpi screens
   - name: placement
     type: enum
-    options: [hand-placed, edge-grid, seeded-random, cell-corners, lattice]
-    default: hand-placed
-    effect: hand placement is what makes the marks sit in the empty space instead of on top of the hero;
-      cell-corners anchors one mark to a layout cell's corner (the wixtransparent plate of
-      letter tiles) instead of scattering a field over the page
-  - name: placement-units
-    type: enum
-    options: [viewport-percent, design-units, fixed-px]
-    default: viewport-percent
-    effect: viewport units keep the marks put on any window; design units tie them to a scaled artboard
+    options: ["hand-placed", "grid", "staggered", "seeded-random", "corners"]
+    default: "hand-placed"
+    effect: "how the marks are laid out"
   - name: mark-glyph
     type: enum
-    options: [plus, tick, dot, bracket, diagonal, none]
-    default: plus
-    effect: the registration mark itself; ticks and brackets read as crop marks instead
+    options: ["plus", "cross", "tick", "dot", "ring", "target", "bracket", "none"]
+    default: "plus"
+    effect: "the mark"
   - name: seed
     type: string
     default: "sheet-04"
@@ -127,51 +96,70 @@ knobs:
     effect: below this width the marks are dropped, as the studied page did
   - name: layer-order
     type: enum
-    options: [behind-content, behind-hero-above-field, above-field-only]
-    default: behind-content
-    effect: marks must never sit over type or the index panel
-  - name: cell-mark-size
+    options: ["behind-content", "behind-hero-above-field", "above-field-only", "on-top"]
+    default: "behind-content"
+    effect: "stacking"
+  - name: margin
     type: number
-    default: 60
-    range: [12, 140]
-    unit: px
-    effect: our addition; the mark size when placement is cell-corners, since a plate of
-      letter tiles needs a mark far larger than a page field's 14 px
-  - name: mark-corner
+    default: 0.04
+    range: [0, 0.2]
+    effect: "share of the field kept clear"
+  - name: react
     type: enum
-    options: [top-left, top-right, both, none]
-    default: both
-    effect: our addition; which corners of the cell carry a mark - the studied gradient card
-      carries its top pair, and a tile grid usually wants one
-  - name: lattice-spacing
+    options: ["none", "turn", "push", "pull", "swell", "comb"]
+    default: "none"
+    effect: "answer to the pointer"
+  - name: reach
     type: number
-    default: 72
-    range: [24, 240]
-    unit: px
-    effect: the fixed step of the lattice placement; regular spacing is what makes it read as
-      ground rather than as scatter
-  - name: lattice-edge-fade
+    default: 280
+    range: [20, 1000]
+    unit: "px"
+    effect: "how far it is felt"
+  - name: react-amount
     type: number
-    default: 0.35
-    range: [0, 0.8]
-    effect: how far in from each window edge the lattice dissolves; 0 leaves hard cut edges
-  - name: invert-with-ground
-    type: bool
-    default: true
-    effect: our addition; when a section flips to an ink ground the marks redraw in the
-      paper colour, which is what the studied dark spread needs
-  - name: lattice-cells
-    type: string
-    default: "150 px x 222 px on the studied artboard, set in unit tokens"
-    effect: a lattice wants different steps on each axis; a square cell on a wide window reads as graph paper
-  - name: glyph-per-skin
+    default: 1
+    range: [0, 2]
+    effect: "how strongly"
+  - name: click-ripple
     type: bool
     default: false
-    effect: the mark shape can change with the page's colour state as well as its colour - plus marks on a dark ground, dots on a saturated one is the studied pairing
-  - name: under-everything
-    type: bool
-    default: true
-    effect: one lattice layer beneath all fixtures rather than a field per section, which is what keeps a flipping page coherent
+    effect: "a press sends a wave through"
+  - name: stiffness
+    type: number
+    default: 120
+    range: [10, 400]
+    effect: "spring"
+  - name: damping
+    type: number
+    default: 13
+    range: [1, 40]
+    effect: "low overshoots"
+  - name: frame
+    type: string
+    default: ""
+    effect: "selector: four marks leave to frame the one pointed at or focused"
+  - name: frame-gap
+    type: number
+    default: 14
+    range: [0, 60]
+    unit: "px"
+    effect: "space round it"
+  - name: frame-size
+    type: number
+    default: 26
+    range: [6, 120]
+    unit: "px"
+    effect: "size of those four"
+  - name: frame-colour
+    type: color
+    default: ""
+    effect: "their ink"
+  - name: breathe
+    type: number
+    default: 0
+    range: [0, 20]
+    unit: "px"
+    effect: "idle drift"
 cost: light
 needs: []
 fallbacks:
@@ -218,13 +206,7 @@ notes:
     knobs were added when wixtransparent was split into parts, after this feature's demo was
     verified; the demo does not exercise them yet, so status stays at demo and they should be
     re-checked with check_demo.py before the feature is called verified again."
-  - "the lattice placement plus the lattice-spacing and lattice-edge-fade knobs were added when
-    igloo was split into parts, and the demo does not exercise them. The lattice itself is a
-    hedge: an evenly spaced field of tiny marks is visible behind the exhibit in the 4_scroll
-    probe frame and fades toward the window edges, but the site entry lists no mark field, so
-    whether it is a DOM layer or drawn inside the scene - and whether it parallaxes with the
-    camera - is unverified."
 
-seen_in: [laxspace, wixtransparent, igloo, petrillo]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip, tilt-parallax-planes, cursor-origin-skin-flip, inner-scroller-chapters]
+seen_in: [laxspace, wixtransparent, petrillo]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip]
 status: demo

@@ -34,92 +34,116 @@ how: |
 knobs:
   - name: message
     type: string
-    default: >-
-      EMAIL COPIED TO CLIPBOARD - the stand-in for a "{what} {done}" template
-    effect: what the plate states
-  - name: message-variants
-    type: string
-    default: one line per outcome (copied, saved, denied)
-    effect: how the toast answers failure as well as success
-  - name: plate-colour
-    type: color
-    default: "rgba(8, 8, 10, 0.78)"
-    effect: how much of the page shows through
-  - name: plate-blur
-    type: number
-    default: 8
-    range: [0, 24]
-    unit: px
-    effect: how soft the page behind the plate is
-  - name: plate-duration
-    type: number
-    default: 320
-    range: [80, 1200]
-    unit: ms
-    effect: the plate's fade in and out
-  - name: message-duration
-    type: number
-    default: 380
-    range: [80, 1200]
-    unit: ms
-    effect: the message's fade and grow
-  - name: start-scale
-    type: number
-    default: 0.92
-    range: [0.6, 1.1]
-    effect: how much the message grows as it lands
-  - name: easing
-    type: string
-    default: cubic-bezier(0.16, 1, 0.3, 1)
-    effect: the curve every part of the toast shares
+    default: "Copied"
+    effect: "what the plate states"
   - name: hold
     type: number
-    default: 1400
-    range: [400, 6000]
-    unit: ms
-    effect: how long the plate stays before clearing (the hold length was not read from the source - our default)
-  - name: stretch
-    type: enum
-    options: [full-bleed-textlength, natural, capped]
-    default: full-bleed-textlength
-    effect: whether the sentence is forced across the window or set at its own width
-  - name: viewbox
-    type: string
-    default: "1000 x 110"
-    effect: the drawing box the text is stretched inside
-  - name: text-size
-    type: number
-    default: 96
-    range: [40, 200]
-    unit: svg-units
-    effect: the size of the drawn line
+    default: 1.3
+    range: [0.2, 6.0]
+    unit: "s"
+    effect: "how long the plate stays before clearing (the hold length was not read from the source - our default)"
   - name: font
-    type: font
-    default: the page's monospace
-    effect: the register of the statement; a grotesque makes it a headline instead
+    type: string
+    default: "inherit"
+    effect: "the register of the statement; a grotesque makes it a headline instead"
   - name: tracking
     type: number
-    default: 0.04
-    range: [0, 0.3]
-    unit: em
-    effect: air inside the stretched line
-  - name: fill
+    default: -0.05
+    range: [-0.1, 0.3]
+    unit: "em"
+    effect: "air inside the stretched line"
+  - name: triggers
+    type: selector
+    default: "[data-toast]"
+    effect: "anything matching opens it; the attribute's value is the message"
+  - name: undo-label
+    type: enum
+    options: ["Put it back", ""]
+    default: ""
+    effect: "a word here adds an undo button"
+  - name: enter
+    type: enum
+    options: ["from-press", "blind", "drop", "fade"]
+    default: "from-press"
+    effect: "from-press | blind | drop | fade"
+  - name: enter-time
+    type: number
+    default: 0.6
+    range: [0.1, 3.0]
+    unit: "s"
+    effect: "enter time"
+  - name: leave-time
+    type: number
+    default: 0.45
+    range: [0.1, 2.0]
+    unit: "s"
+    effect: "leave time"
+  - name: plate
     type: color
-    default: "#F9F9F9"
-    effect: the ink of the drawn line
-  - name: announce
+    default: "#ff4a1c"
+    effect: "plate"
+  - name: ink
+    type: color
+    default: "#140500"
+    effect: "ink"
+  - name: strength
+    type: number
+    default: 1
+    range: [0.2, 1.0]
+    effect: "strength"
+  - name: blur
+    type: number
+    default: 0
+    range: [0.0, 40.0]
+    unit: "px"
+    effect: "blur"
+  - name: weight
+    type: number
+    default: 800
+    range: [400.0, 800.0]
+    effect: "weight"
+  - name: case
+    type: enum
+    options: ["none", "uppercase", "lowercase"]
+    default: "none"
+    effect: "case"
+  - name: fill-width
+    type: number
+    default: 0.97
+    range: [0.3, 1.0]
+    effect: "fill width"
+  - name: max-height
+    type: number
+    default: 0.8
+    range: [0.1, 1.2]
+    effect: "max height"
+  - name: letters
+    type: enum
+    options: ["spring", "rise", "none"]
+    default: "spring"
+    effect: "spring | rise | none"
+  - name: letter-stagger
+    type: number
+    default: 0.018
+    range: [0.0, 0.15]
+    unit: "s"
+    effect: "letter stagger"
+  - name: progress
     type: bool
     default: true
-    effect: whether the message is spoken by assistive tech
-  - name: stacking
-    type: enum
-    options: [one-at-a-time, replace, queue]
-    default: one-at-a-time
-    effect: what a second action does while a plate is still up
-  - name: triggers
-    type: string
-    default: clipboard copy, save, mark-as-done
-    effect: which controls are allowed to raise a plate
+    effect: "a hairline runs out with the hold"
+  - name: pause-on-hover
+    type: bool
+    default: true
+    effect: "pause on hover"
+  - name: dismiss
+    type: bool
+    default: true
+    effect: "dismiss"
+  - name: queue
+    type: bool
+    default: true
+    effect: "queue"
 cost: light
 needs: []
 fallbacks:
@@ -132,4 +156,4 @@ fallbacks:
   no_webgl: unaffected - this is DOM and one SVG
 seen_in: [rolfjensen]
 related: [keycap-hint-legend, mono-nav-dot-strip, blend-difference-row-wipe, intro-veil-collapse]
-status: described
+status: demo

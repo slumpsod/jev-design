@@ -1,18 +1,3 @@
-
-/* library/features/crosshair-mark-field/feature.css - the marks live on their own layer: ink at partial alpha,
-   never a second hue, so the page's only colour stays whatever the hero prints. */
-.crosshair-mark-field {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: var(--mark, rgba(0, 0, 0, .5));
-  opacity: var(--mark-opacity, .5);
-  z-index: 1;
-}
-.crosshair-mark-field.behind-hero { z-index: 0; }        /* the field, under the hero layer */
-.crosshair-mark-field svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.crosshair-mark-field .mark { stroke: currentColor; fill: none;  }
-.crosshair-mark-field .mark--dot { fill: currentColor; stroke: none; }
-/* the pointer-reactive variant reads these two vars, written per mark by the module */
-.crosshair-mark-field .mark { transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s linear; }
-@media (prefers-reduced-motion: reduce) { .crosshair-mark-field .mark { transition: none; } }
+/* library/features/crosshair-mark-field/feature.css - the marks' own layer. */
+.crosshair-mark-field { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: clip; } .crosshair-mark-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.crosshair-mark-field.behind-hero { z-index: 0; } .crosshair-mark-field.on-top { z-index: 50; }

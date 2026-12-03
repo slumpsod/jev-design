@@ -1,185 +1,86 @@
 // library/features/glyph-cloud-morph-scrub/feature.js
-//
-// One cloud of points holding two arrangements at once - a mark and a word - slid between them by a single
-// scroll value. Points travel from the mark's outline to the lettering with a small per-particle lag and
-// a whole-letter jitter, the same value can flip the cloud's colour, and scrolling back unmorphs along
-// the identical path.
-//
-// Our own build of the technique described in library/sources/sites/newmix.yaml (study only - none of that
-//   site's hard-coded path arrays, code, copy or fonts are used; the outlines here are sampled by us from
-//   whatever text and mark the design hands in).
-// Sampling is shared with the cloud it drives: import { sampleText, samplePath } from the drag cloud, so a
-//   fix to the sampler reaches both. Requires window.jevCloud (mount the drag cloud first); it writes the
-//   cloud's homes each frame and reads the ratio from window.jevChapters.
-import { sampleText, samplePath } from "../drag-mix-point-cloud/feature.js";
-import { reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// One cloud of points holds several arrangements (words, marks, cut-out pictures with their own colours) and one scroll
+// value slides it from each to the next. Points leave in an order, bow on the way, and carry their colour across.
+// Scrolling back takes the same road. Drives the homes of drag-mix-point-cloud, so the hand still stirs it throughout.
+// Our own build of the technique read in library/sources/sites/newmix.yaml (study only). No library of its own.
+import { sampleText, samplePath, sampleImage, fitLayout } from "../drag-mix-point-cloud/feature.js";
+import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
-  "mark-source": null,                  // authored SVG path data (our own mark) for arrangement A
-  "mark-view-box": [0, 0, 34, 34],
-  "word-text": "objects",               // the thing the mark becomes: one or two short words
-  "word-lines": 1,
-  "word-tracking": -0.02,
-  "sample-step": 4,
-  "sample-mode": "outline-plus-fill",   // | outline | fill
-  "fill-density": 0.35,
-  "fonts-ready-gate": true,
-  "progress-source": "chapter-tween",   // | scrub | manual
-  "scrub-range": [0, 1],
-  "morph-easing": "power3.out",
-  "per-particle-lag": 0.06,             // fraction of the travel each particle may trail by
-  "letter-jitter-px": 6,                // whole letters offset, not individual dots
-  "travel-arc": "straight",             // | sine | swirl
-  "travel-stagger-order": "random",     // | left-to-right | centre-out
-  "colour-mix-linked": true,
-  "hard-cut-at": 0.5,
-  "reverse-on-scroll-up": true,
-  "settled-then-physics": true,
-  "poster-frame": null,                 // a still of the finished arrangement, for the light build
-  "alt-text": "",                       // the cloud is decorative type; the word has to exist as text
-  "point-count-share": 1,
-  "phone-sampling": "coarser",          // | poster
-  "word-width": 60,                     // percent of the viewport width the word is sized to
+  cloud: null,                          // the mounted drag-mix-point-cloud; empty = window.jevCloud.api
+  shapes: [],                           // [{ text | path | src, width, height, x, y, colour, weight, font }] sizes and offsets in percent of the stage
+  "word-text": "objects", "mark-source": null, "mark-view-box": [0, 0, 34, 34], // the short form: what the cloud holds now, or a mark, then a word
+  "word-width": 60, "word-tracking": -0.02, "word-leading": 0.8,
+  "sample-step": 3, "fill-density": 1, "sample-mode": "outline-plus-fill", // | outline | fill
+  "progress-source": "sections",        // | chapter-tween (inner-scroller-chapters) | manual
+  sections: "[data-cloud-shape]",       // one element per shape, in order, when sections drive it
+  "hold": 0.35,                         // share of the distance between two sections a finished shape is held for
   "at-chapter": 1,
+  "scrub-lag": 0.18,                    // seconds the cloud trails the scrollbar
+  "morph-easing": "power2.in-out",      // | power3.out | sine.in-out | none
+  "per-particle-lag": 0.45,             // share of the journey a point may start late by
+  "travel-stagger-order": "random",     // | left-to-right | top-down | centre-out
+  "travel-arc": "bow",                  // | straight | swirl | scatter
+  "travel-spread": 90,                  // px the arc bows by
+  "travel-map": "ordered",              // neighbours travel together | random: every point crosses the others
+  "colour-mix-linked": true,            // also drives the cloud's own two-colour mix
+  "hard-cut-at": 0.5,                   // reduced motion: where the next shape simply takes over
+  "point-count-share": 1,               // the rest keep their first place
+  "phone-sampling": "coarser",          // | same
+  "alt-text": "", "poster-frame": null,
 };
-
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const EASES = {
-  "power3.out": (p) => 1 - Math.pow(1 - p, 3),
-  "power2.out": (p) => 1 - Math.pow(1 - p, 2),
-  "power4.out": (p) => 1 - Math.pow(1 - p, 4),
-  "sine.in-out": (p) => Math.sin((p - 0.5) * Math.PI) * 0.5 + 0.5,
-  "none": (p) => p,
-};
-const easeFor = (name) => EASES[name] || EASES["power3.out"];
+const EASE = { "power2.in-out": p => p < .5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2, "power3.out": p => 1 - (1 - p) ** 3, "power2.out": p => 1 - (1 - p) ** 2, "power4.out": p => 1 - (1 - p) ** 4, "sine.in-out": p => .5 - Math.cos(p * Math.PI) / 2, none: p => p };
+const rgb = h => { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const cloud = window.jevCloud?.api, fields = window.jevCloud?.fields;
-  if (!cloud || !fields) {                            // no cloud to drive: publish the alt text and stop
-    const host = root && root.nodeType === 1 ? root : document.body;
-    const note = document.createElement("p");
-    note.className = "glyph-cloud-morph-scrub-poster";
-    note.textContent = k["alt-text"] || k["word-text"];
-    if (k["poster-frame"]) note.style.setProperty("--poster", `url(${k["poster-frame"]})`);
-    host.appendChild(note);
-    return { update: () => {}, destroy: () => note.remove(), state: "no-cloud" };
+  const k = { ...defaults, ...knobs }, host = root?.nodeType === 1 ? root : document.body, cloud = k.cloud || window.jevCloud?.api;
+  let alt = null; if (k["alt-text"]) { alt = document.createElement("p"); alt.className = "gcms-alt"; alt.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0"; alt.textContent = k["alt-text"]; host.append(alt); }
+  if (!cloud?.fields) { const note = document.createElement("p"); note.textContent = k["alt-text"] || k["word-text"]; if (k["poster-frame"]) { const im = new Image(); im.src = k["poster-frame"]; im.alt = note.textContent; note.replaceChildren(im); } host.append(note); alt?.remove(); return { state: "no-cloud", update() {}, setProgress() {}, destroy: () => note.remove() }; }
+  const cache = new Map(); let stages = [], pos = 0, manual = 0, last = -1, off = null, dead = false;
+  async function sample(s) {
+    const key = JSON.stringify([s.text, s.path, s.src, s.weight, s.font, k["sample-step"], k["fill-density"], k["sample-mode"], k["word-tracking"], k["word-leading"], innerWidth < 700]); if (cache.has(key)) return cache.get(key);
+    const step = k["sample-step"] * (innerWidth < 700 && k["phone-sampling"] === "coarser" ? 1.5 : 1) | 0 || 1, fill = k["sample-mode"] === "outline" ? 0 : k["sample-mode"] === "fill" ? 1 : k["fill-density"];
+    const r = s.src ? await sampleImage({ src: s.src, step, fill, size: 560 }) : s.path ? samplePath({ d: s.path, step, fill, size: 520, viewBox: s.viewBox || k["mark-view-box"] }) : await sampleText({ text: s.text, step, fill, size: 460, weight: s.weight || 700, font: s.font || "", tracking: k["word-tracking"], leading: k["word-leading"] });
+    cache.set(key, r); return r;
   }
-
-  // ---- sample the two arrangements (A may already be set by the page; the mark is optional here)
-  const phone = window.innerWidth < 700;
-  const step = phone && k["phone-sampling"] === "coarser" ? k["sample-step"] * 2 : k["sample-step"];
-  if (k["fonts-ready-gate"] && document.fonts) { try { await document.fonts.ready; } catch (e) {} }
-  const fit = (arr, targetW) => {                      // scale sampled points to the design's word width
-    let min = Infinity, max = -Infinity;
-    for (let i = 0; i < arr.length; i += 2) { min = Math.min(min, arr[i]); max = Math.max(max, arr[i]); }
-    const w = Math.max(1, max - min), s = targetW / w;
-    const cx = (min + max) / 2;
-    for (let i = 0; i < arr.length; i += 2) { arr[i] = (arr[i] - cx) * s; arr[i + 1] *= s; }
-    return { min: min * s, max: max * s, w: targetW };
-  };
-  const fillD = k["sample-mode"] === "outline" ? 0 : k["sample-mode"] === "fill" ? 1 : k["fill-density"];
-
-  const sampleB = async () => {
-    const rows = String(k["word-text"]).split("\n").slice(0, Math.max(1, k["word-lines"]));
-    const size = Math.round(Math.min(window.innerHeight * 0.5, window.innerWidth * 0.6));
-    const s = await sampleText({ text: rows, tracking: k["word-tracking"], step, fill: fillD, size, lines: k["word-lines"] });
-    fit(s.positions, window.innerWidth * clamp(k["word-width"], 10, 95) / 100);
-    return s.positions;
-  };
-  const A = k["mark-source"] ? (() => {
-    const s = samplePath({ d: k["mark-source"], step, fill: fillD, size: 340, viewBox: k["mark-view-box"] || [0, 0, 34, 34] });
-    fit(s.positions, window.innerWidth * 0.16);
-    return s.positions;
-  })() : null;
-
-  const B = await sampleB();
-  if (A) cloud.setLayout("A", A);
-  cloud.setLayout("B", B);
-
-  // ---- whole-letter jitter buckets: the sampled x range is split by letter count, offsets are authored per
-  //     bucket so a letter moves as one piece rather than dissolving into dust
-  const letters = Math.max(1, String(k["word-text"]).replace(/\s|\n/g, "").length);
-  const bx = (() => { let min = Infinity, max = -Infinity; for (let i = 0; i < B.length; i += 2) { min = Math.min(min, B[i]); max = Math.max(max, B[i]); } return [min, max]; })();
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const jitX = [], jitY = [];
-  for (let i = 0; i < letters; i++) { jitX.push((rnd() - 0.5) * 2 * k["letter-jitter-px"]); jitY.push((rnd() - 0.5) * 2 * k["letter-jitter-px"] * 0.6); }
-  const bucketOf = (x) => clamp(Math.floor((x - bx[0]) / Math.max(1e-3, (bx[1] - bx[0]) / letters)), 0, letters - 1);
-
-  // ---- the ratio
-  const ease = easeFor(k["morph-easing"]);
-  const share = clamp(k["point-count-share"], 0.1, 1);
-  const f = fields;
-  const progress = () => {
-    if (k["progress-source"] === "manual") return api?.manual ?? 0;
-    const j = window.jevChapters;
-    if (!j) return 0;
-    const at = k["at-chapter"];
-    let p = 0;
-    if (j.to === at && j.from !== at) p = j.progress;
-    else if (j.from === at && j.to !== at) p = k["reverse-on-scroll-up"] ? 1 - j.progress : 1;
-    else p = j.index >= at ? 1 : 0;
-    const [a, b] = k["scrub-range"];
-    p = clamp((p - a) / Math.max(0.001, b - a), 0, 1);
-    if (reducedMotion) p = p >= k["hard-cut-at"] ? 1 : 0;
-    return p;
-  };
-
-  const order = k["travel-stagger-order"];
-  const off = (p) => {
-    const e = ease(p);
-    for (let i = 0; i < f.count; i++) {
-      if (i >= f.count * share) continue;             // the ambient remainder keeps its arrival shape
-      const lag = clamp(e * (1 + k["per-particle-lag"]) - f.n[i] * k["per-particle-lag"], 0, 1);
-      const t = k["per-particle-lag"] > 0 && order === "left-to-right"
-        ? clamp(e * (1 + k["per-particle-lag"]) - (f.ax[i] - bx[0]) / Math.max(1, bx[1] - bx[0]) * k["per-particle-lag"], 0, 1)
-        : k["per-particle-lag"] > 0 && order === "centre-out"
-          ? clamp(e * (1 + k["per-particle-lag"]) - Math.abs(f.ax[i]) / Math.max(1, bx[1]) * k["per-particle-lag"], 0, 1)
-          : lag;
-      const g = ease(t);
-      const bk = bucketOf(f.bx[i]);
-      let ax = 0, ay = 0;
-      if (k["travel-arc"] === "sine") ay = Math.sin(Math.PI * g) * -22;
-      else if (k["travel-arc"] === "swirl") { const a = Math.PI * g; ax = Math.cos(a) * 30 * (1 - g); ay = Math.sin(a) * -34 * (1 - g); }
-      f.hx[i] = f.ax[i] + (f.bx[i] + jitX[bk] + ax - f.ax[i]) * g;
-      f.hy[i] = f.ay[i] + (f.by[i] + jitY[bk] + ay - f.ay[i]) * g;
+  function seat(pos, colours, flat) { // one seat per point, spread evenly over the sample, in an order neighbours share
+    const N = cloud.fields.count, m = pos.length / 2, at = new Uint32Array(N); let g = Math.max(1, Math.floor(m * .6180339)); const gcd = (a, b) => b ? gcd(b, a % b) : a; while (gcd(g, m) !== 1) g++;
+    for (let i = 0; i < N; i++) at[i] = i * g % m;
+    if (k["travel-map"] === "ordered") { let a = Infinity, b = -Infinity; for (let i = 0; i < pos.length; i += 2) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); } const col = i => Math.floor((pos[i * 2] - a) / Math.max(1, b - a) * 40); at.sort((p, q) => col(p) - col(q) || pos[p * 2 + 1] - pos[q * 2 + 1]); }
+    const x = new Float32Array(N), y = new Float32Array(N), c = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const j = at[i], z = N > m ? 1.8 : 0; x[i] = pos[j * 2] + (Math.random() - .5) * z; y[i] = pos[j * 2 + 1] + (Math.random() - .5) * z; if (colours) c.set([colours[j * 3], colours[j * 3 + 1], colours[j * 3 + 2]], i * 3); else if (flat) c.set(flat, i * 3); }
+    return { x, y, c: colours || flat ? c : null };
+  }
+  async function build() {
+    const W = cloud.width, H = cloud.height, f = cloud.fields, list = k.shapes.length ? k.shapes : [k["mark-source"] ? { path: k["mark-source"], width: 18 } : { current: true }, { text: k["word-text"], width: k["word-width"] }], out = [];
+    for (const s of list) {
+      if (s.current) { out.push({ x: f.ax.slice(), y: f.ay.slice(), c: null }); continue; }
+      const raw = await sample(s); if (dead) return; const fit = fitLayout({ positions: raw.positions.slice() }, { w: W * (s.width ?? k["word-width"]) / 100, h: H * (s.height ?? 70) / 100, x: W * (s.x || 0) / 100, y: H * (s.y || 0) / 100 });
+      out.push(seat(fit.positions, raw.colours, s.colour ? rgb(s.colour) : null));
     }
-  };
-
-  let raf = 0;
-  const tick = () => {
-    raf = requestAnimationFrame(tick);
-    const p = progress();
-    off(p);
-    if (k["colour-mix-linked"] && !window.jevSync) cloud.setColourMix(p);
-  };
-  raf = requestAnimationFrame(tick);
-
-  const onResize = () => {                       // resize-remap: re-sample the outlines (the correct path)
-    if (k["resize-remap"] === "resample") {
-      sampleB().then((arr) => {
-        cloud.setLayout("B", arr);
-        bx[0] = Infinity; bx[1] = -Infinity;
-        for (let i = 0; i < arr.length; i += 2) { bx[0] = Math.min(bx[0], arr[i]); bx[1] = Math.max(bx[1], arr[i]); }
-      });
+    stages = out; if (stages[0].c) cloud.setLayout("A", (() => { const a = new Float32Array(f.count * 2); for (let i = 0; i < f.count; i++) { a[i * 2] = stages[0].x[i]; a[i * 2 + 1] = stages[0].y[i]; } return a; })(), stages[0].c); last = -1;
+  }
+  function target() {
+    const n = stages.length - 1; if (n < 1) return 0;
+    if (k["progress-source"] === "manual") return manual * n;
+    if (k["progress-source"] === "chapter-tween") { const j = window.jevChapters, at = k["at-chapter"]; if (!j) return 0; return j.to === at && j.from !== at ? j.progress : j.from === at && j.to !== at ? j.to > at ? 1 : 1 - j.progress : j.index >= at ? 1 : 0; }
+    const els = [...document.querySelectorAll(k.sections)]; if (els.length < 2) return 0; const mid = innerHeight / 2, c = els.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+    if (mid <= c[0]) return 0; for (let i = 0; i < c.length - 1; i++) if (mid < c[i + 1]) { const p = (mid - c[i]) / (c[i + 1] - c[i]), h = clamp(k.hold, 0, .95) / 2; return Math.min(n, i + clamp((p - h) / (1 - h * 2), 0, 1)); } return n;
+  }
+  function drive(t, dt, f) {
+    if (!stages.length) return; if (stages[0].x.length !== f.count) { build(); return; } const g = target(), slow = k["progress-source"] === "chapter-tween" || reducedMotion ? 0 : k["scrub-lag"]; pos += (g - pos) * (slow > 0 ? 1 - Math.exp(-dt / slow) : 1); if (Math.abs(g - pos) < .0004) pos = g;
+    if (k["colour-mix-linked"] && !window.jevSync) cloud.setColourMix(clamp(pos / Math.max(1, stages.length - 1), 0, 1));
+    if (pos === last) return; last = pos; const n = stages.length - 1, i0 = Math.min(Math.max(0, n - 1), Math.floor(pos)), A = stages[i0], B = stages[Math.min(n, i0 + 1)]; let p = pos - i0; if (reducedMotion) p = p >= k["hard-cut-at"] ? 1 : 0;
+    const e = EASE[k["morph-easing"]] || EASE.none, lag = clamp(k["per-particle-lag"], 0, .95), order = k["travel-stagger-order"], arc = k["travel-arc"], sp = k["travel-spread"], W = cloud.width, H = cloud.height, N = Math.round(f.count * clamp(k["point-count-share"], .05, 1));
+    for (let i = 0; i < N; i++) {
+      const late = order === "left-to-right" ? clamp(A.x[i] / W + .5, 0, 1) : order === "top-down" ? clamp(A.y[i] / H + .5, 0, 1) : order === "centre-out" ? clamp(Math.hypot(A.x[i], A.y[i]) / (W * .4), 0, 1) : f.n[i], q = e(clamp((p - late * lag) / (1 - lag), 0, 1)), dx = B.x[i] - A.x[i], dy = B.y[i] - A.y[i]; let x = A.x[i] + dx * q, y = A.y[i] + dy * q;
+      if (arc !== "straight" && q > 0 && q < 1) { const b = Math.sin(q * Math.PI) * sp, r = f.n[i] * 2 - 1; if (arc === "bow") { const l = Math.hypot(dx, dy) || 1; x += -dy / l * b * r; y += dx / l * b * r; } else if (arc === "swirl") { const a = q * 6.2832 + f.n[i] * .6; x += Math.cos(a) * b - 0; y += Math.sin(a) * b; } else { x += Math.cos(f.n[i] * 628) * b; y += Math.sin(f.n[i] * 628) * b; } }
+      f.hx[i] = x; f.hy[i] = y; if (A.c && B.c) for (let c = 0; c < 3; c++) f.col[i * 3 + c] = A.c[i * 3 + c] + (B.c[i * 3 + c] - A.c[i * 3 + c]) * q;
     }
-  };
-  if (k["resize-remap"] === "resample") { window.addEventListener("resize", onResize); }
-
-  const api = {
-    state: "ready",
-    value: () => (window.jevChapters ? (window.jevChapters.index >= k["at-chapter"] ? 1 : 0) : 0),
-    manual: null,
-    update(next) { Object.assign(k, next); },
-    setProgress(p) { api.manual = clamp(p, 0, 1); },
-    destroy() {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
-      for (let i = 0; i < f.count; i++) { f.hx[i] = f.ax[i]; f.hy[i] = f.ay[i]; }   // hand the homes back
-      window.jevCloud?.api?.setLayout?.("B", new Float32Array(f.count * 2));
-    },
-  };
-  window.jevMorph = api;
-  return api;
+    if (A.c && B.c) f.colDirty = true; host.dispatchEvent(new CustomEvent("cloud:shape", { bubbles: true, detail: { position: pos, index: Math.round(pos) } }));
+  }
+  let rz = 0; const onResize = () => { clearTimeout(rz); rz = setTimeout(build, 180); }; addEventListener("resize", onResize);
+  await build(); pos = target(); off = cloud.onFrame(drive);
+  const api = { state: "ready", get position() { return pos; }, setProgress(p) { manual = clamp(p, 0, 1); }, async update(next = {}) { const rebuild = ["shapes", "word-text", "mark-source", "word-width", "word-tracking", "word-leading", "sample-step", "fill-density", "sample-mode", "travel-map"].some(n => n in next && String(next[n]) !== String(k[n])); Object.assign(k, next); if (rebuild) await build(); last = -1; }, destroy() { dead = true; off?.(); removeEventListener("resize", onResize); alt?.remove(); const f = cloud.fields; if (f) { f.hx.set(f.ax); f.hy.set(f.ay); } } };
+  window.jevMorph = api; return api;
 }

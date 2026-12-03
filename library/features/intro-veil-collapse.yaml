@@ -41,16 +41,6 @@ how: |
   entrance. A flat hold is a design risk - a black screen with no signal reads as a broken
   page if the wait is long - so keep the hold under about 1.5 seconds, or put one quiet
   mark back on the plate.
-  The same gate without the performance: on the petrillo study the plate carries no line
-  at all and never collapses into a rule - it simply covers the stage and is removed,
-  held until the hero's own opening move (a hand sweeping up from one turn short of its
-  true angle) is ready to run. A failsafe timer, about 4 s on that page, releases the
-  hold if the entrance never fires, which is the whole reason a flat plate is not a
-  design risk: the plate may hold as long as the assets need, but the page admits defeat
-  at a fixed moment. Two rules. Whatever gates the veil should be the same signal that
-  starts the entrance, one gate with two consumers, so the page cannot reveal a hero
-  that has not begun; and a removed veil has to leave the hit-test, not stay as a
-  transparent layer over an object the visitor is meant to grab.
 knobs:
   - name: veil-colour
     type: color
@@ -84,15 +74,14 @@ knobs:
     effect: how long the veil sits before it starts collapsing (studied delay was 3 s)
   - name: collapse-time
     type: number
-    default: 0.6
-    range: [0.2, 2]
-    unit: seconds
-    effect: length of the band-to-zero wipe (our suggested default, not read from the source)
+    default: 0.9
+    range: [0.1, 5]
+    unit: "s"
+    effect: "whole collapse"
   - name: collapse-easing
-    type: enum
-    options: [ease-in, ease-in-out, "cubic-bezier(.7,0,.3,1)"]
-    default: "cubic-bezier(.7,0,.3,1)"
-    effect: a slow start and a fast exit makes the wipe feel sucked away rather than slid
+    type: string
+    default: "cubic-bezier(.7,0,.2,1)"
+    effect: "pace"
   - name: band-height
     type: number
     default: 40
@@ -101,91 +90,105 @@ knobs:
     effect: the intermediate band the veil becomes before it disappears (studied 40 px)
   - name: band-anchor
     type: enum
-    options: [bottom-centre, bottom-left, bottom-right, top-centre]
-    default: bottom-centre
-    effect: where the veil lands, which should be where the page rule already lives
+    options: ["bottom-centre", "bottom-left", "bottom-right", "top-centre", "centre"]
+    default: "bottom-centre"
+    effect: "where the band sits"
   - name: hands-off-to-rule
     type: bool
     default: true
-    effect: share the band with the footer rule so the veil can later expand into an index panel
+    effect: "leaves a rule"
   - name: reveal-at
     type: number
-    default: 0.6
+    default: 0.4
     range: [0, 1]
-    effect: fraction of the collapse at which the scene is let in, so the page appears through the closing band
+    effect: "when the page may arrive"
   - name: replay-on-route
     type: bool
     default: false
-    effect: replay the veil between pages; on a one-screen page it is used once
+    effect: "again on back and forward"
   - name: once-per-visit
     type: bool
     default: true
-    effect: our addition; a returning visitor goes straight to the scene rather than the veil again
-  - name: brand-mark
-    type: image-list
-    default: none
-    effect: a monogram or logo plate centred above the label, used by the accent-field variant (landonorris; not mounted by the demo yet)
-  - name: field-mode
-    type: enum
-    options: [inverse-of-page, brand-accent]
-    default: inverse-of-page
-    effect: whether the veil is the page's ink or the page's accent colour, the landonorris variant being a saturated lime field
-  - name: side-bars
-    type: bool
-    default: false
-    effect: opaque bars inset at the left and right edges of the veil, so the plate reads as a screen inside the window (landonorris variant)
-  - name: side-bar-width
-    type: number
-    default: 48
-    range: [8, 200]
-    unit: px
-    effect: the inset of those bars; wide enough to read as a frame, not as a margin
+    effect: "later views only fade"
   - name: gate-on-assets
     type: bool
-    default: true
-    effect: hold the veil until the hero scene reports ready rather than on a fixed timer, which is how a heavy WebGL page avoids collapsing early
-  - name: label-less-veil
+    default: false
+    effect: "wait for images and fonts"
+  - name: hide-label
     type: bool
     default: false
-    effect: the spare variant - the plate is the page ground with no mark and no line at all, just a held frame while the hero builds
-  - name: veil-is-page-ground
-    type: bool
-    default: false
-    effect: use the page background colour for the veil instead of a separate plate colour, so the veil has no edge and cannot be seen as a panel
-  - name: gate-on-fonts
-    type: bool
-    default: false
-    effect: also wait for the display face to finish loading, which a glyph-sampled hero requires before its geometry can be built correctly
-  - name: fonts-hold-delay
+    effect: "no words"
+  - name: label-case
+    type: enum
+    options: ["upper", "as-written"]
+    default: "upper"
+    effect: "case"
+  - name: label-font
+    type: string
+    default: "inherit"
+    effect: "family"
+  - name: label-weight
     type: number
-    default: 50
+    default: 500
+    range: [100, 900]
+    effect: "weight"
+  - name: until
+    type: string
+    default: ""
+    effect: "your own promise to wait for; handed a progress reporter"
+  - name: max-wait
+    type: number
+    default: 6
+    range: [0.5, 30]
+    unit: "s"
+    effect: "but never longer"
+  - name: progress
+    type: enum
+    options: ["none", "line", "fill"]
+    default: "none"
+    effect: "shows the wait"
+  - name: band-width
+    type: number
+    default: 0
+    range: [0, 2000]
+    unit: "px"
+    effect: "0 is full"
+  - name: band-pause
+    type: number
+    default: 0.08
+    range: [0, 3]
+    unit: "s"
+    effect: "rest as a band"
+  - name: rule-height
+    type: number
+    default: 2
+    range: [0, 80]
+    unit: "px"
+    effect: "its height"
+  - name: rule-target
+    type: selector
+    default: ""
+    effect: "lands exactly on this element"
+  - name: reveal-targets
+    type: selector
+    default: ""
+    effect: "what rises in then"
+  - name: reveal-rise
+    type: number
+    default: 40
     range: [0, 400]
-    unit: ms
-    effect: a short deliberate pause after fonts resolve, so layout and font metrics have settled before the entrance measures anything
-  - name: hide-content-layer
-    type: enum
-    options: [visibility-hidden, opacity-zero, none]
-    default: visibility-hidden
-    effect: keep the not-yet-revealed content unclickable as well as invisible, which is what stops a hidden section taking taps
-  - name: max-hold
+    unit: "px"
+    effect: "by"
+  - name: reveal-stagger
     type: number
-    default: 1.5
-    range: [0.3, 6]
-    unit: seconds
-    effect: the longest the plate may hold before the page gives up and shows itself, so a slow connection never looks like a dead page
-  - name: veil-exit
-    type: enum
-    options: [collapse-to-rule, fade-out, remove-instant, wipe-off]
-    default: collapse-to-rule
-    effect: the studied page never animated its exit at all; remove-instant is the honest setting for a page whose entrance does the performing
-  - name: reveal-on-choreography
-    type: bool
-    default: false
-    effect: release the veil when the hero's opening sequence is ready to run rather than on a timer, so the veil and the entrance read as one event
-  - name: veil-out-of-hit-test
+    default: 0.07
+    range: [0, 1]
+    unit: "s"
+    effect: "one after another"
+  - name: skippable
     type: bool
     default: true
-    effect: after the hold the plate is display none or pointer-events none, not merely transparent, or it eats the first grab on the hero
+    effect: "a press or key ends it"
 cost: light
 needs: []
 fallbacks:
@@ -193,5 +196,16 @@ fallbacks:
   touch: unchanged, and prevent taps landing during the hold by keeping pointer-events none rather than adding a tap target
   no_webgl: unaffected - pure DOM and CSS, and it is the feature that hides a WebGL hero while it decodes
 seen_in: [laxspace, landonorris, newmix, petrillo]
-related: [footer-rule-index-drawer, one-shot-glitch-pass, glyph-cloud-morph-scrub, inner-scroller-chapters, scroll-visibility-render-gate, live-clock-dial, webfont-text-gate]
+related: [footer-rule-index-drawer, one-shot-glitch-pass, glyph-cloud-morph-scrub, inner-scroller-chapters, scroll-visibility-render-gate]
 status: demo
+notes: >-
+  The same gate without the performance: on the petrillo study the plate carries no line
+  at all and never collapses into a rule - it simply covers the stage and is removed,
+  held until the hero's own opening move (a hand sweeping up from one turn short of its
+  true angle) is ready to run. A failsafe timer, about 4 s on that page, releases the
+  hold if the entrance never fires, which is the whole reason a flat plate is not a
+  design risk: the plate may hold as long as the assets need, but the page admits defeat
+  at a fixed moment. Two rules. Whatever gates the veil should be the same signal that
+  starts the entrance, one gate with two consumers, so the page cannot reveal a hero
+  that has not begun; and a removed veil has to leave the hit-test, not stay as a
+  transparent layer over an object the visitor is meant to grab.
