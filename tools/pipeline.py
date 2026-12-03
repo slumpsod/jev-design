@@ -1,10 +1,10 @@
 """Take studied sites through the whole library pipeline, one worker job at a time.
 
-  python tools/pipeline.py [--sites a,b] [--until HH:MM] [--worker strata] [--no-demos]
+  python tools/pipeline.py [--sites a,b] [--until HH:MM] [--worker strata] [--no-demos] [--split-only]
 
 Per site: entry (catalog_sites) -> split into template + features -> remake from library parts (writes the
 feature modules it needs) -> demos for that site's features still without one. Skips steps already done, so it
-resumes where it stopped. Stops before a step when: past --until, the worker is busy with someone else's task, or
+resumes where it stopped. --split-only: entry + split, no remake (the quality session builds the page). Stops before a step when: past --until, the worker is busy with someone else's task, or
 workspace/STOP exists (create it to stop after the current job; the pipeline deletes it). Sites go in sites.txt
 order, the ones already split first.
 """
@@ -47,6 +47,7 @@ def main():
     ap.add_argument("--until", default="")
     ap.add_argument("--worker", default="strata")
     ap.add_argument("--no-demos", action="store_true")
+    ap.add_argument("--split-only", action="store_true")
     a = ap.parse_args()
     order = [s for s, _, _ in sites()]
     if a.sites:
@@ -81,6 +82,8 @@ def main():
             if not split_done(sid):
                 print(f"{sid}: no split written, moving on", flush=True)
                 continue
+        if a.split_only:
+            continue
         if not (ROOT / f"library/remakes/{sid}/recipe.yaml").exists():
             if halt():
                 return
