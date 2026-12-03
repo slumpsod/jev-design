@@ -158,3 +158,19 @@
   .pinned-corner-chrome-panel-hide { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pinned-corner-chrome-panel-item { transition: none; } }
+
+/* corner credits (knobs: credit-lines, credit-tone-alpha, credit-links, clear-from-object). One short line per
+   bottom corner, sharing the chrome's inset so the pair reads as one fixture; the mid grey sits at half ink. */
+.pcc-credits { position: absolute; display: flex; flex-wrap: wrap; gap: .35em .9em; max-width: 46vw;
+  font-size: 12px; line-height: 1.45; letter-spacing: .01em; color: var(--pcc-credit, #8f8f8f);
+  opacity: var(--credit-alpha, .5); bottom: calc(var(--chrome-inset) + var(--credit-clear, 0px));
+  pointer-events: auto; }
+.pcc-credits-left { left: var(--chrome-inset); }
+.pcc-credits-right { right: var(--chrome-inset); text-align: right; justify-content: flex-end; }
+.pcc-credit-text, .pcc-credit-link { white-space: normal; }
+.pcc-credit-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  padding: .35em .1em; }
+.pcc-credit-link:hover { color: var(--ink, #fff); opacity: 1; }
+.pcc-credit-link:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+@media (max-width: 700px) { .pcc-credits { font-size: 12px; max-width: 78vw; } }

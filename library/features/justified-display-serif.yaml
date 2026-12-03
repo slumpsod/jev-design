@@ -1,0 +1,170 @@
+id: justified-display-serif
+name: Display serif set to a fixed measure, with one alternate glyph
+category: text
+slots: [headline, section-reveal, hero-visual]
+trigger: load
+what: >-
+  The page's one display line is set like a title page rather than a web heading: a
+  large serif over two or three lines, justified so its lines are flush on both sides
+  with hyphenation switched off, a shade under normal tracking, and one small connective
+  word swapped to a decorative alternate or an italic. The result reads as printed
+  matter at any size, and the block can carry the wordmark as easily as the headline.
+how: |
+  One heading element, its lines as spans so the copy can be re-authored per breakpoint
+  instead of being allowed to break somewhere ugly. Set text-align justify and decide
+  deliberately about the last line (text-align-last justify stretches it too, which is
+  usually right for a two-line lockup and wrong for a paragraph); hyphens none, and
+  because a justified block has to be forced flush, keep the copy short and edit it
+  rather than let the engine stretch a wide-tracked serif into gaps. Pull tracking back
+  to -0.01 to -0.02em at display sizes and keep line-height 1.05 to 1.15: serifs
+  designed for print close up as they grow, and the same value at body size would
+  smash the descenders.
+  Size it in a fixed relationship to the stage rather than to the text:
+  clamp(1.6rem, 4vw, 3.4rem) for a lockup that must stay out of the hero's way, up to
+  clamp(2.5rem, 9vw, 7rem) when the line is the page. Give it a measure in ch so the
+  block never needs to re-flow its meaning, and let the block be centred on the page
+  axis while the lines justify within it - that combination (a centred block of flush
+  lines) is what reads as a printed plate.
+  The alternate glyph is a real typographic event, not a swap of characters: use the
+  face's own stylistic set or discretionary ligature through font-feature-settings
+  ("ss01", "alt" or "dlig") on a span around the connective word. If the face has no
+  alternate, borrow a second serif for that one word at a matching optical size, or
+  fall back to the italic cut of the same face; synthesised oblique and faked
+  alternates look wrong at display sizes, which is exactly where everyone notices.
+  Wait for the face (the page's own font gate, not a timer) before painting the block,
+  because justified serif with fallback metrics re-breaks visibly when the real face
+  lands. Keep the block as text: it must be selectable and it is the page's h1.
+knobs:
+  - name: copy
+    type: string
+    default: two or three short lines, sentence case
+    effect: the display line; it doubles as the wordmark on a one-screen page
+  - name: lines
+    type: string
+    default: one span per line, so the break is authored
+    effect: which line breaks are deliberate rather than left to the engine
+  - name: size-hero
+    type: string
+    default: clamp(2.5rem, 9vw, 7rem)
+    effect: the display scale when the line is the page
+  - name: size-lockup
+    type: string
+    default: clamp(1.6rem, 4vw, 3.4rem)
+    effect: the scale when the line is a wordmark over a hero object
+  - name: measure
+    type: number
+    default: 24
+    range: [12, 48]
+    unit: ch
+    effect: the width the justified block is forced inside, which decides where it breaks
+  - name: tracking
+    type: number
+    default: -0.015
+    range: [-0.05, 0.01]
+    unit: em
+    effect: print-scale tracking for a serif at display sizes
+  - name: line-height
+    type: number
+    default: 1.08
+    range: [0.9, 1.6]
+    effect: the tight print rhythm; raise it when italic alternates overhang
+  - name: alignment
+    type: enum
+    options: [justify, flush-edge, centred]
+    default: justify
+    effect: justify is the whole device; the other two are for a window too narrow to force a measure
+  - name: last-line
+    type: enum
+    options: [natural, justify]
+    default: justify
+    effect: stretching the final line is what makes a two-line lockup a solid rectangle
+  - name: hyphens
+    type: bool
+    default: false
+    effect: on, the block holds flush by breaking words - fine for body copy, wrong at display sizes
+  - name: alternate-word
+    type: string
+    default: the connective word (to, and, of, or), one per block
+    effect: the word that gets the decorative treatment
+  - name: alternate-mode
+    type: enum
+    options: [none, stylistic-set, discretionary-ligature, italic-cut, second-family]
+    default: stylistic-set
+    effect: how the alternate is obtained; only the first two come from the face itself
+  - name: feature-settings
+    type: string
+    default: ss01 set to 1 (or dlig 1, or a named variant axis if the face is variable)
+    effect: the OpenType switch that reveals the alternate
+  - name: second-family
+    type: font
+    default: a second serif at the same optical size and weight, only for the alternate word
+    effect: the honest fall-back when the display face has no alternate
+  - name: block-alignment
+    type: enum
+    options: [centred-axis, flush-left, flush-right]
+    default: centred-axis
+    effect: how the justified block sits on the stage
+  - name: placement
+    type: enum
+    options: [top-band, above-object, below-object, side]
+    default: top-band
+    effect: where the line lives against the hero
+  - name: colour-role
+    type: color
+    default: the page's ink
+    effect: never a second colour at display sizes on a quiet stage
+  - name: weight
+    type: number
+    default: 400
+    range: [300, 700]
+    effect: one weight, and a serif at display size rarely needs help
+  - name: wait-for-fonts
+    type: bool
+    default: true
+    effect: paint the block only once the real face is present, so justification does not re-break on screen
+  - name: reveal
+    type: enum
+    options: [none, fade, per-line]
+    default: fade
+    effect: the quietest arrival for a block that is already the page's loudest thing
+  - name: mobile-copy
+    type: string
+    default: a shorter re-write of the same line for narrow windows
+    effect: a justified display line on a phone needs new copy, not a new rule
+  - name: size-mode
+    type: string
+    default: lockup
+    effect: which of size-hero / size-lockup the block uses
+  - name: rule-under
+    type: bool
+    default: "false"
+    effect: "a hairline under the last line, as a printed lockup often carries"
+  - name: rule-colour
+    type: string
+    default: (empty)
+    effect: empty means currentColor
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the block is simply present; drop the fade or the per-line reveal and change nothing
+    about the setting
+  touch: >-
+    unchanged, though the measure tightens and the mobile copy is usually needed under
+    about 500 px, where a forced-justified line starts to look like a stretched rubber band
+  no_webgl: >-
+    unaffected; if the block sat above an object, re-check its placement against whatever
+    stands in for it
+seen_in: [whitekids]
+related: [italic-tail-headline, tracked-line-word-stagger, webfont-text-gate, serif-chapter-index, split-wordmark-canvas-weave]
+notes: >-
+  The studied site's own CSS asks for text-align justify and letter-spacing -0.01em on
+  its Canela headings (the entry's `look` describes a huge justified display line at the
+  top). Its probe frames instead show a compact two-line lockup at top-centre - roughly
+  a tenth of the stage width - so the display scale is genuinely uncertain; both scales
+  are offered as knobs and the lockup scale is the default here. The alternate-glyph
+  treatment is a guess about what the rendered decorative word is (the vision read the
+  same glyph variously as "to", "2" and a reversed-E across frames, and there is no text
+  swapping code in the bundle), so treat alternate-mode as our suggestion, not an
+  observation.
+status: described

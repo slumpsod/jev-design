@@ -106,6 +106,15 @@ how: |
   award ribbon, so take the mechanics (a narrow strip pinned to a window edge, its
   short label rotated 90 degrees, its own fill in the accent) and put your own copy
   in it, or drop it.
+  The spare end of the range is a page that never scrolls and has nothing to pin: two
+  credit lines in the bottom corners, one line each, in the small grey register at about
+  half the ink's opacity, one of them a run of inline links (share, social, a typeface
+  credit). There is no wordmark block, no control pair, no info card and no unpin point -
+  the fixture is reduced to what a printed page puts in its corners - but the same rules
+  still hold: one clamped inset used by both corners so the pair reads as one fixture,
+  type small enough to be furniture, and the blocks clear of whatever the page has in
+  its middle (on an object stage, that clearance comes from the measured object width
+  rather than from a rem, so the credits cannot land on the object).
 knobs:
   - name: blocks
     type: string
@@ -502,6 +511,24 @@ knobs:
     type: bool
     default: true
     effect: letting a corner numeral be cut by the window edge is the studied look; false shrinks the numerals to fit
+  - name: credit-lines
+    type: string
+    default: one short line per bottom corner - a maker credit at one end, a run of links at the other
+    effect: the spare form of the fixture, which is what a one-screen page usually needs
+  - name: credit-tone-alpha
+    type: number
+    default: 0.5
+    range: [0.2, 1]
+    effect: credits sit half back from the ink; at full opacity they compete with the copy they are next to
+  - name: credit-links
+    type: bool
+    default: false
+    effect: whether the credit line carries real links (social, a typeface credit), in which case each one needs its own 44 px target
+  - name: clear-from-object
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: multiplied by the measured object width, the clearance the corner blocks keep from a centred object
 cost: light
 needs: []
 fallbacks:
@@ -509,8 +536,8 @@ fallbacks:
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected while the chrome is DOM; with drawn-in-scene the blocks must be rebuilt as html
     text in the page's small uppercase register, at the same corners, or the fixture disappears with the scene
-seen_in: [landonorris, newmix, heatbureau, thibaut, igloo, petrillo]
-related: [msdf-scene-type, muted-ambient-scroll-audio, scene-timeline-scroll-rig, section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, live-clock-dial, cursor-origin-skin-flip]
+seen_in: [landonorris, newmix, heatbureau, thibaut, igloo, petrillo, whitekids]
+related: [msdf-scene-type, muted-ambient-scroll-audio, scene-timeline-scroll-rig, section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, live-clock-dial, cursor-origin-skin-flip, object-bounds-css-sync, serif-chapter-index]
 notes: >-
   The igloo study is the drawn-in-scene shape, seen in three of the probe frames: a wordmark over
   three legal lines top-left (a copyright year, the company, an all-rights-reserved line), a
@@ -520,4 +547,10 @@ notes: >-
   the site's whole text layer is scene-drawn, which is why scene-hit-mirrors and ink-above-fog
   exist. The corner-roles and phone-blocks-dropped knobs are our naming of what we saw; the
   statement row count is the frame's count for one block only, not a rule.
+  The spare corner-credit form (two bottom corners, one grey line each at about half
+  ink, one of them carrying inline social and typeface links, on a document exactly
+  one viewport tall with nothing to unpin) is read in the last studied site's CSS and
+  in all five of its probe frames - it is the only chrome that page has. The credit
+  knobs and the clearance knob are our naming; the site's own grey is a mid grey at
+  half opacity.
 status: described

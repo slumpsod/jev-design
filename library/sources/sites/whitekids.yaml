@@ -1,0 +1,135 @@
+id: whitekids
+name: "How to Talk to White Kids about Racism (HTWKR, by Hello Monday)"
+url: https://howtotalktowhitekidsaboutracism.com
+kind: campaign
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - 'three.js bundled inline in the HTML (info.json globals.THREE true; canvas class "webgl2?";
+    WebGLRenderer({antialias: false, stencil: false, powerPreference: "high-performance",
+    premultipliedAlpha: PREMULTIPLIEDALPHA}), setClearColor(0), setPixelRatio(gsap.utils.clamp(1,3,devicePixelRatio)),
+    PerspectiveCamera fov 36 in a cameraWrapper Object3D'
+  - 'three/examples/jsm: loaders/GLTFLoader.js (cover_blender.glb, page_blender.glb), controls/OrbitControls;
+    MeshStandardMaterial pages with normal/bump/roughness JPGs (normal.jpg, bump.jpg, roughness_2.jpg),
+    tiled bg.jpg ground plane (RepeatWrapping, repeat 30)'
+  - 'GSAP core + Draggable + InertiaPlugin (gsap.registerPlugin) - every timeline is paused and scrubbed by
+    a progress value, never played; gsap.utils.mapRange / clamp / snap for the pointer and page maths'
+  - 'The whole app is a browserify bundle inlined in a single 1.15 MB HTML (so probe libs[] matched nothing);
+    only googletagmanager.com/gtag is an external script; TexturePacker-style atlas JSONs
+    static/images/01..08/data.json hold the 8 page artworks split into layers'
+  - 'DOM stage driven by JS-written CSS custom props on :root (--window-height, --window-ui-offset,
+    --bookPixelWidth); html/body height: var(--window-height) with overflow: hidden'
+look: >-
+  A pure-black 100vh stage with one photoreal hardcover book floating dead centre under a soft
+  top light; all the type is DOM around it - a huge justified Canela headline at the top, an
+  outlined oval "Open book" button under the book, a dedication block below, hairline grey
+  credits in the corners. Palette is black/off-white only (#000 stage, #fff type, #8f8f8f hairlines);
+  the single note of colour is the printed page-edge foil of the book. Mood is a printed object on
+  a dark table: quiet, editorial, one thing to poke at.
+techniques:
+  - name: "Drag to turn a 3D book: one paused GSAP timeline is the page model"
+    trigger: "drag (horizontal swipe across the stage; half-screen .navArrow click zones and ArrowLeft/ArrowRight keys also jump pages)"
+    how: >-
+      three.js GLB book whose pages are meshes with morph targets. A single paused timeline
+      flipTimeline (ease "none", length pageDatas.length+1 units) holds the whole read: per page i
+      it runs fromTo(page.children[1].morphTargetInfluences, {0:0,1:1}, {0:1,1:0}, duration .5) at
+      i+.5 then the reverse at i+1, plus cover.rotation 0 -> Math.PI and bookWrapper.position.x
+      -.5 -> 0. Navigation is not scroll: an invisible .draggable div is sized
+      100*(pages+2)% wide and moved by gsap Draggable.create({type: "left", bounds: parent,
+      snap: gsap.utils.clamp(-pages-1, 0, Math.round(e/width)), onDrag/onThrowUpdate: dragUpdate}),
+      and dragUpdate maps dragged pixels to flipTimeline.progress = x/(pages+1). setCurrentPage
+      tweens that same progress with ease "power3.inOut" over 1.5s; a lastPageBookMoveTween
+      slides the book off-screen at the end.
+    seen: 'yes (canvas + THREE + the 8 atlas JSONs and GLBs are in the probe/live bundle; live DOM has
+      .draggable, .navArrow, .captions. Headless scrolling changed nothing because the stage does not scroll)'
+  - name: "Six-layer parallax print patched into MeshStandardMaterial (onBeforeCompile)"
+    trigger: "mouse (plus the page rotation as it turns)"
+    how: >-
+      exports.MeshStandardMaterialParallax extends THREE.MeshStandardMaterial and in
+      onBeforeCompile swaps #include <map_pars_fragment> and #include <map_fragment> for
+      six texture2D() reads (uniforms map..map6) alpha-mixed into diffuseColor. Each layer comes
+      from a TexturePacker frame (spriteSourceSize packed into map2Dimensions..map6Dimensions
+      vec4 uniforms) so one atlas holds the art layers, and its UV is
+      (vUv + map2Offset * moveFactorN) * (iResolution.xy / mapNDimensions.zw) - mapNDimensions.xy,
+      with per-layer moveFactor presets (Vector2(.25,.25), (.5,.5), (2,1), (1,1), (1.5,.1), (3,.1))
+      - i.e. deeper layers travel further. The render loop writes
+      material.userData.shader.uniforms.map2Offset.set(-.02 * mouseTracker.pos.xEased + ambientMove.x
+      + .1 * pageRotation, ...) every frame; a PREMULTIPLIEDALPHA branch divides by alpha
+      for iOS/Android where WebP alpha is not supported.
+    seen: 'yes in code (read in the inlined bundle); visually the dark wood backdrop and page art are
+      diagonally smeared/offset in 2_mouse.png, 3_mouse2.png and 4_scroll.png, consistent with the
+      tiled bg.jpg plane and per-layer UV offsets moving under the pointer'
+  - name: "Pointer-driven camera and light parallax on the object"
+    trigger: "mouse"
+    how: >-
+      ~/utils/MouseMoveTracker normalises the pointer from viewport centre with
+      gsap.utils.mapRange(-halfWidth+edgeMoveOffset, +halfWidth-edgeMoveOffset, -1, 1) where
+      edgeMoveOffset = .1 * min(width,height) (an edge dead zone), clamps to +-1 and re-eases it
+      with a fromCenterMove ease, also keeping distanceFromCenter. Per frame the camera's parent
+      object moves (cameraWrapper.position.y = -.2*yEased, .x = -xMoveAmount*xEased, xMoveAmount
+      tweened 0 -> .2 in the intro) while dirLight.position.x = -.2*xEased + ambientMove.x, so
+      the specular sheen on the cover slides against the camera move; LANDSCAPE_MODE
+      (dim.x > dim.y && dim.y <= 540 && dim.x <= 960) switches the camera parallax off, and touch
+      devices get only a slow ambientMove drift (ambientMoveFactor 8).
+    seen: "yes (code in the shipped bundle; the probe's mouse moves visibly re-lit/sheared the stage between 1_load.png and 2_mouse.png)"
+  - name: "Hover the Open-book button: the cover lifts, then breathes; the icon ticks through a CSS sprite"
+    trigger: "hover"
+    how: >-
+      .enterButton (thin white oval + open-book glyph + "Open book") has
+      mouseenter -> hoverBook() and mouseleave -> leaveBook(): gsap.to(cover.rotation,
+      {duration: .75, z: Math.PI/32, ease: "power4.out"}), then an always-running idle timeline
+      (gsap.timeline({repeat: -1, repeatDelay: 4, delay: 2})) nudging cover.rotation.z by
+      +.075 twice with yoyoEase, killed and restarted on each enter/leave. The glyph itself is a
+      3-frame sprite: .enterButton:before is a 21x21 pseudo-element with
+      background-size: 300% 100%, and :hover runs @keyframes bookHover {0%{background-position:0}
+      to{background-position:-300%}} with animation: bookHover .5s steps(3) infinite. Clicking it
+      plays the intro timeline (cameraWrapper z 10 -> 0, bookWrapper y/rotation from-, ground
+      material roughness -> .34 and metalness -> .7, flipTimeline progress -> 0) and sets ENTERED.
+    seen: 'partial (the oval button is in every probe frame and the code is in the bundle; the probe''s
+      synthetic mouse moves never landed on the button, so the lifted-cover frame itself is a guess)'
+  - name: "DOM captions and page index scrubbed in step with the WebGL turn"
+    trigger: "drag (timeline progress)"
+    how: >-
+      captionTimeline is a second GSAP timeline inserted into flipTimeline at position 0
+      (flipTimeline.add(captionTimeline, 0)) - each .captions .caption fades opacity 0 -> 1 at
+      t+.5 and back to 0 at t+1.25, so copy appears mid-turn and clears before the next page
+      lands. The page index is a 64px Canela h1 / .section-nav with text-align: justify and
+      letter-spacing: -.01em in a right-hand .nav-menu column whose left hairline is a
+      mix-blend-mode: darken pseudo-element; the active page gets font-style: italic and its
+      <sup> page number goes from opacity 0 to 1. JS measures the book on screen and publishes
+      --bookPixelWidth (and --window-height, --window-ui-offset) so the invisible nav hit zones are
+      placed with top: calc(50% + var(--bookPixelWidth) * .57143 * .5) - DOM UI hugging a WebGL object.
+    seen: "yes (live DOM captions: For Kids & Parents, Educate Yourself, Address Privilege, Diversify Your Heroes - the same four strings info.json reported as headings; the CSS rules are in the shipped HTML)"
+fonts:
+  - 'Canela Web (Commercial Type) - @font-face inlined as base64 woff2, weight 400 normal + italic; body font-family: "Canela Web", sans-serif'
+  - "Arial (in the probe font list only; no CSS rule for it in the page - system fallback)"
+palette:
+  - "#070708 - near-black stage sampled from the screenshots (CSS --color-bg is #000)"
+  - "#FFFFFF - headline, captions, button outline (--color-text: #fff)"
+  - "#8F8F8F - footer credits, dedication lines, resource labels (color: #8f8f8f at opacity .5)"
+  - "#B56845 - warm orange of the book's printed page edge"
+  - "#152F55 - deep blue of the page-block foil / rainbow edge"
+recipe_ideas:
+  - "scrubbed-timeline-reader: model a long-read as one paused GSAP timeline; drag pixels / (pages+1) = progress, Draggable snap = page snapping, click zones and arrow keys gsap.to() that same progress with power3.inOut"
+  - "morph-target-page-turn: ship one GLB page with flat and curved morph targets and tween influence 0->1->0 over 0.5s while rotation.z goes 0->PI - a book flip with no physics"
+  - "layered-print-parallax: onBeforeCompile on MeshStandardMaterial stacking N atlas layers with per-layer UV offset = eased pointer x * moveFactor, alpha-mixed, plus a premultiplied-alpha branch for iOS/Android"
+  - "webgl-hud-sync: on resize, measure the rendered 3D object's pixel width and write it to a CSS custom prop so DOM nav arrows, captions and wordmarks stay glued to the object"
+notes: >-
+  info.json libs is empty not because the site is plain: three.js, GSAP + Draggable + InertiaPlugin,
+  the atlas JSONs and both Canela faces are inlined inside a single 1.15 MB HTML, so the probe had no
+  external script to text-match (only gtag/GA is remote; hosts in info.json are the site + google
+  analytics). No WebGPU anywhere (0 WebGPU matches in the bundle) and no ShaderMaterial of the site's
+  own beyond the onBeforeCompile patch - the ShaderMaterial/glsl hits are three.js's own chunks. The
+  probe never scrolled anything: html/body are height: var(--window-height) with overflow: hidden and
+  the canvas stage is absolutely positioned 100vw/100vh, so the recorded page height is 900 = the
+  viewport and 4_scroll.png / 5_scroll2.png match 1_load.png; the reading gesture is a horizontal drag.
+  WebGL did render headless (book, cover art, page edges settled in all five frames) though the software
+  renderer flattens the specular sheen. The headline "to" is a decorative Canela ligature/alternate: the
+  vision reads rendered it variously as "to", "2", "Ǝ", "⊳" across frames - guess: same glyph, not
+  animated text, since no text-swap code exists. OrbitControls is required and configured (enableDamping
+  false, maxPolarAngle PI/2) but I found no loop code driving it - probably a dev rig, as are the shipped
+  dat.GUI / GSAP-marker CSS under .debug-menu. Heavy page: 1.15 MB HTML + 8 atlas JSONs + 2 GLB + bg/bump/
+  normal/roughness JPGs, with antialias false and pixelRatio clamped to 3; a WebP-support probe flips
+  premultipliedAlpha on iOS/Android. Content is 8 illustrated pages for parents plus a right-side
+  .extraResources link column and footer credits "HTWKR by Hello Monday" / "Typeface Canela by
+  Commercial type".

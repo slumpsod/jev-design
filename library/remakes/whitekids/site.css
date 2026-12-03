@@ -1,0 +1,94 @@
+/* library/remakes/whitekids/site.css
+   One screen, one object, all the type around it. The features bring their own furniture; this file is the
+   template's stage box, the page's palette and its two type registers. No rule, link or heading ever wears the
+   page's colour notes - they are printed on the object only. */
+:root {
+  --bg: #000000;            /* the stage; the studied frames sample a hair of lift off black */
+  --bg-sampled: #070708;
+  --ink: #ffffff;
+  --muted: #8f8f8f;
+  --hairline: #8f8f8f;
+  --warm: #b56845;          /* printed on the object's page edge, nowhere else */
+  --cool: #152f55;
+  --ground: #141010;
+  --font-display: "Playfair Display", "Libre Caslon Text", Georgia, serif;
+  --font-body: "Newsreader", "Source Serif 4", Georgia, serif;
+  --jds-colour: var(--ink);   /* the shared ink the display lockup, index, captions and CTA all read */
+  --inset: clamp(16px, 2.5vw, 40px);
+  --dspt-min-hit: 44px;
+}
+html, body { margin: 0; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 16px; overscroll-behavior: none; }
+
+/* the stage box: one window, absolute layers by z-index, copy that cannot eat a drag meant for the object */
+.stage {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh;
+  background: var(--bg);
+}
+.stage::after {
+  /* the vignette toward the corners the frames show around the pool of light */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(115% 95% at 50% 46%, transparent 38%, rgba(0,0,0,.55) 74%, #000 100%);
+}
+#dedication {
+  position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); pointer-events: none;
+  top: calc(var(--object-bottom, 66%) + 1.6rem);
+  width: min(30rem, 46vw); text-align: center; line-height: 1.5;
+}
+#dedication .stand + .stand { margin: 0 0 .5em; opacity: .72; }
+#dedication .stand {
+  margin: 0 0 .35em; font-family: var(--font-display); font-style: italic; font-weight: 400;
+  font-size: clamp(1rem, 1.55vw, 1.3rem); letter-spacing: -.01em; color: var(--muted);
+  opacity: .82;
+}
+#dedication .stand-by2 { margin: .1em 0 0; opacity: .5; }
+#dedication .stand-by {
+  margin: 0; font-family: var(--font-body); font-size: 12.5px; letter-spacing: .01em; color: var(--muted);
+  opacity: .62;
+}
+@media (max-width: 700px) {
+  /* Phone: the stage stops being one fixed screen. The body becomes a column and every piece of
+     module furniture is un-pinned (!important because the modules place it inline or in a fixed
+     wrapper), so the read stacks in reading order: lockup, the object, invitation, caption, index,
+     dedication, credits. */
+  html, body { height: auto !important; min-height: 100vh; overflow: visible; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 1.5rem;
+         padding: 1.3rem 1.15rem 2.6rem; text-align: center; }
+  /* order is the reading order, whatever order the modules happened to mount in */
+  .jds-block                { position: relative !important; inset: auto !important; transform: none !important; order: 0; margin: 0; }
+  .jds-block, .jds-block .jds-line { text-align: center !important; text-align-last: center !important;
+                             width: auto !important; max-width: 100%; }
+  .stage                   { position: relative !important; inset: auto !important; order: 1; width: 100%;
+                             height: auto !important; display: flex; flex-direction: column; align-items: center;
+                             gap: 1.4rem; }
+  .pinned-corner-chrome    { position: relative !important; inset: auto !important; order: 2; width: 100%;
+                             pointer-events: auto; }
+  .stage .dspt-still       { position: relative !important; inset: auto !important; order: 0; width: 100% !important;
+                             height: auto !important; max-height: 52vh; object-fit: contain; }
+  .stage .dspt-canvas      { position: relative !important; inset: auto !important; order: 0; width: 100% !important; height: 52vh; }
+  .stage .cta-oval         { position: relative !important; inset: auto !important; transform: none !important; order: 1; min-height: 48px; }
+  .stage .psc-band         { position: relative !important; inset: auto !important; transform: none !important; order: 2; width: 100% !important; }
+  .stage .sc-index         { position: relative !important; inset: auto !important; transform: none !important; order: 3;
+                             width: auto !important; max-width: 100%; }
+  .stage .sc-index .sc-rule { display: none; }
+  #dedication              { position: relative !important; inset: auto !important; transform: none !important; order: 4; width: 100%; }
+  #dedication .stand      { font-size: 17px; }
+  #dedication .stand-by2  { margin: .1em 0 0; opacity: .5; }
+  #dedication .stand-by   { font-size: var(--type-floor, 13px); }
+  .pcc-credits, .pcc-credits * { position: relative !important; inset: auto !important; }
+  .key-hint               { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* the read still turns, one page per gesture, without the scrub or the fly-in */
+  .dspt-still { transition: none; }
+}
+#needs-http {
+  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 99;
+  padding: .8rem 1rem; background: #111; color: #fff; font: 14px/1.5 ui-monospace, monospace;
+}
+
+/* the keyboard hint the template offers as an arrow glyph pair, in the small register, centred under the CTA */
+.key-hint { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); pointer-events: none;
+  top: calc(50% + var(--object-height, 20rem) * .475 + 3.4rem); font-size: 12px; letter-spacing: .5em; color: var(--muted);
+  opacity: .55; }

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fair-Start Guide &mdash; a one-screen object reader, rebuilt from Jev Design library parts</title>
+<meta name="description" content="One black stage, one photoreal book you swipe open: a campaign page rebuilt from library template and feature modules only.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- A high-contrast, slightly flared print serif (Canela is licensed and not used) at display size, the same
+     serif register at text size, and one true italic cut: the index and the connective word both need it. -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<!-- three.js addons import "three" by name; the kit pins the build every feature uses. -->
+<script type="importmap">
+{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"
+}}
+</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/bloom-glow-backdrop/feature.css">
+<link rel="stylesheet" href="../../features/drag-scrub-page-turn/feature.css">
+<link rel="stylesheet" href="../../features/pinned-corner-chrome/feature.css">
+<link rel="stylesheet" href="site.css">
+<noscript><p>Talking With Kids About What Is Fair. One black stage, one book: swipe sideways to turn its pages.
+Chapters: Start Where They Ask, Name What You See, Explain the Rules, Share the Load, Keep the Door Open, Say It
+Again. The read also answers ArrowLeft and ArrowRight. Fair-Start Guide, by the Common Kitchen Project.</p></noscript>
+</head>
+<body>
+<!-- one-screen stage: the document is exactly one viewport tall and cannot scroll (the template's stage box) -->
+<div class="stage" id="stage">
+  <!-- the dedication, the page's own copy, sits in the clear band the object leaves under it -->
+  <div class="dedication" id="dedication">
+    <p class="stand">For the families who would rather practise than lecture.</p>
+    <p class="stand">and the teachers who arrive after them.</p>
+    <p class="stand-by">The Common Kitchen Project &mdash; twelve pages, one book, no sign-up.</p>
+    <p class="stand-by2">Set in a print serif, offset on uncoated stock.</p>
+  </div>
+</div>
+<script>
+/* This page is a module graph: site.js imports ../../demo-kit/kit.js and the feature modules, so a browser
+   only loads it over http. Opened straight from the filesystem the browser blocks the script - instead of
+   failing silently the page says what to run, and no request is attempted. */
+if (location.protocol === "file:") {
+  addEventListener("DOMContentLoaded", () => {
+    const n = document.createElement("div");
+    n.id = "needs-http";
+    n.setAttribute("role", "alert");
+    n.textContent = "Served over http only: this page imports the demo kit and the feature modules. From the project root:  python tools/check_demo.py --serve   then open http://127.0.0.1:8770/remakes/whitekids/index.html";
+    document.body.appendChild(n);
+  });
+} else {
+  const s = document.createElement("script");
+  s.type = "module";
+  s.src = "site.js";
+  document.head.appendChild(s);
+}
+</script>
+</body>
+</html>

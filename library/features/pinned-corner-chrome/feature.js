@@ -277,6 +277,42 @@ export async function mount(root, knobs = {}) {
   addEventListener("scroll", onScroll, { passive: true });
 
   if (!k["invert-with-section"] || reducedMotion) wrap.dataset.static = "1";   // colours stop tweening, they just set
+  // ---- corner credits: the footer register the template asks for. One short line per bottom corner - a maker
+  // ---- credit at one end, a run of small real links at the other - in the page's mid grey at half ink.
+  if (k["credit-lines"]) {
+    const spec = typeof k["credit-lines"] === "string" ? { left: k["credit-lines"], right: "" }
+      : Array.isArray(k["credit-lines"]) ? { left: k["credit-lines"][0], right: k["credit-lines"][1] }
+      : k["credit-lines"];
+    for (const side of ["left", "right"]) {
+      const content = spec[side];
+      if (!content) continue;
+      const box = document.createElement("div");
+      box.className = "pcc-credits pcc-credits-" + side;
+      const items = Array.isArray(content) ? content : [content];
+      items.forEach((item, i) => {
+        if (i) box.appendChild(document.createTextNode(" "));
+        if (item && typeof item === "object") {
+          const a = document.createElement("a");
+          a.className = "pcc-credit-link";
+          a.href = item.href || "#";
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = item.label || item.text || "";
+          box.appendChild(a);
+        } else {
+          const span = document.createElement("span");
+          span.className = "pcc-credit-text";
+          span.textContent = String(item);
+          box.appendChild(span);
+        }
+      });
+      box.style.setProperty("--credit-alpha", String(k["credit-tone-alpha"]));
+      box.style.setProperty("--credit-side", side);
+      if (k["clear-from-object"]) box.style.setProperty("--credit-clear", k["clear-from-object"] + "px");
+      wrap.appendChild(box);
+    }
+  }
+
   const handle = {
     blocks: els, wrap, setCard,
     update(next) {

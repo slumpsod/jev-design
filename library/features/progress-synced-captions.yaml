@@ -1,0 +1,164 @@
+id: progress-synced-captions
+name: Copy that fades in and out on the page-turn clock
+category: text
+slots: [section-reveal, hero-visual, gallery]
+trigger: drag
+what: >-
+  The words for each spread arrive on the same clock as the object's turn: a caption
+  appears while a page is mid-flip and has cleared before the next page lands, so the
+  copy reads as commentary on the picture rather than as a block the visitor scrolls
+  past. Scrub the input backwards and the same caption fades back in, because the clock
+  is a scrubbed timeline and not an animation.
+how: |
+  Do not time the captions, nest them. Build a second timeline of the captions and
+  insert it into the master progress timeline at position 0 (master.add(captions, 0)),
+  so the caption clock is literally the page clock and one number drives both. For
+  caption i at page time t, tween its opacity 0 -> 1 starting at t + 0.5 and 1 -> 0
+  ending at t + 1.25 - i.e. it appears halfway through the page's own turn and clears
+  a quarter of a page before that page settles. Those two fractions are the design:
+  bring them together and the copy competes with the flip, separate them and a page
+  sits empty for too long.
+  Keep every caption in the DOM (real text in absolutely-positioned blocks over the
+  stage, pointer-events none, above the canvas in z-order), so it stays selectable,
+  searchable, styled by the page's type roles, and reachable by assistive tech. Place
+  the band clear of the object - under it, or on the side the object's own geometry
+  leaves empty - and derive that distance from the measured object width custom property
+  so the band follows the model when the window changes. One caption per page, one
+  heading and one short paragraph per caption; the copy is authored per page, not
+  generated.
+  For accessibility, do the same thing in two ways: hide inactive captions from
+  screen readers (aria-hidden on the ones at opacity 0) and put the active heading text
+  in a polite live region, so a non-visual visitor hears the read advance one step per
+  page instead of a burst of fades. On reduced motion, cut the fades and swap the
+  active caption instantly - the sync itself is not the motion, the timing is.
+  Because the source of truth is a scrubbed timeline, all of this survives backwards
+  input for free: dragging the previous page back replays the fades in reverse, and
+  the click zones and arrow keys - which tween that same progress - bring the right
+  caption with them.
+knobs:
+  - name: captions
+    type: string
+    default: one short heading plus one short line per page
+    effect: the copy each spread carries
+  - name: appear-point
+    type: number
+    default: 0.5
+    range: [0, 1]
+    unit: page-units
+    effect: where inside a page's turn the caption starts arriving
+  - name: clear-point
+    type: number
+    default: 1.25
+    range: [0.5, 2.5]
+    unit: page-units
+    effect: when the caption is fully gone, in the same units, past the point the page lands
+  - name: overlap
+    type: bool
+    default: false
+    effect: on, the next caption starts before the last one clears, which reads as one running argument
+  - name: dwell
+    type: number
+    default: 0.25
+    range: [0, 3]
+    unit: page-units
+    effect: how long a caption holds at full opacity between arriving and clearing
+  - name: peak-opacity
+    type: number
+    default: 1
+    range: [0.4, 1]
+    effect: some pages want the commentary a shade under the object
+  - name: rise-offset
+    type: number
+    default: 0
+    range: [0, 24]
+    unit: px
+    effect: a small settle as it arrives; 0 keeps it a pure fade, which is the quiet option
+  - name: blur-out
+    type: number
+    default: 0
+    range: [0, 6]
+    unit: px
+    effect: optional defocus on the way out; keep it under 3 px or the copy reads as an error
+  - name: placement
+    type: enum
+    options: [below-object, left-of-object, right-of-object, upper-band]
+    default: below-object
+    effect: which clear space of the stage the band uses
+  - name: offset-from-object
+    type: number
+    default: 0.5
+    range: [0, 1.4]
+    effect: multiplied by the measured object width to place the band just off the model
+  - name: measure
+    type: number
+    default: 34
+    range: [18, 60]
+    unit: ch
+    effect: the caption's line length, which on a one-screen stage is a fixed authored value
+  - name: heading-size
+    type: number
+    default: 20
+    range: [14, 40]
+    unit: px
+    effect: the caption heading; it is a chapter voice, not the page's display line
+  - name: body-size
+    type: number
+    default: 16
+    range: [12, 22]
+    unit: px
+    effect: the caption body, with a 13 px floor on phones
+  - name: colour-role
+    type: color
+    default: the page's ink, with the heading at full ink and the body at ink over a scrim if it crosses the object
+    effect: how the copy separates from the picture
+  - name: scrim
+    type: bool
+    default: false
+    effect: a soft ground behind the band where it overlaps the object
+  - name: pointer-events
+    type: bool
+    default: false
+    effect: the band must never eat a drag or a click meant for the stage
+  - name: announce
+    type: bool
+    default: true
+    effect: put the active caption's heading in a polite live region, aria-hidden the rest
+  - name: scrub-back
+    type: bool
+    default: true
+    effect: whether backwards input replays the fades, or the captions simply track the active page
+  - name: reveal-only-once
+    type: bool
+    default: false
+    effect: on, a caption fades in the first time its page is seen and then only tracks active state
+  - name: page-number-mark
+    type: bool
+    default: false
+    effect: a small numeral beside the caption, useful when the read is long enough to lose place
+  - name: from
+    type: string
+    default: (none)
+    effect: a scene handle whose progress is read every frame; with no host the module keeps its own clock
+cost: light
+needs:
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
+fallbacks:
+  reduced_motion: >-
+    no fades at all; show only the active page's caption and swap it instantly on a page
+    change, keeping the same one-caption-per-page discipline
+  touch: >-
+    unchanged, since the captions follow the page value and not the pointer; verify the
+    band's placement against the touch version of the drag gesture, which starts lower on
+    the screen
+  no_webgl: >-
+    unchanged - this is DOM copy; it moves to sit beside the still or the cross-faded
+    page renders
+seen_in: [whitekids]
+related: [drag-scrub-page-turn, object-bounds-css-sync, serif-chapter-index, tracked-line-word-stagger, split-accent-caption, scroll-direction-marquee, geometry-readout-callouts]
+notes: >-
+  The two timing fractions (0.5 and 1.25 page units), inserting the caption timeline at
+  position 0 of the reader timeline, and the caption strings are all read from the studied
+  site's bundle and DOM. The four caption headings the site uses were also reported as the
+  page's own h-level headings by the probe, which is why this feature asks for real
+  headings rather than styled spans. dwell, blur-out and the live-region behaviour are ours.
+status: described

@@ -30,6 +30,15 @@ how: |
   stands the whole scene down on a phone. Same flag, same once-on-load rule, two different
   light answers - a cheaper model, or no scene at all - which is why the feature carries
   a light-answer knob.
+  A third answer, on a page that is heavy everywhere: keep the scene and cut the renderer
+  instead. Antialias off on a dark stage, device-pixel-ratio clamped between 1 and 3 rather
+  than left at the display's own, one alpha-format probe (does this browser composite
+  WebP alpha correctly?) that decides a material's premultiplied-alpha branch on iOS and
+  Android, and a window-shape rule that turns the pointer-driven camera parallax off in
+  a short landscape window instead of dropping the object. None of this needs the
+  device-memory checks - it is chosen from the renderer and the window, not from the
+  hardware report - which is why the gate carries renderer settings as knobs and not only
+  a light-mode switch.
 knobs:
   - name: memory-floor
     type: number
@@ -82,12 +91,42 @@ knobs:
     range: [0, 900]
     unit: px
     effect: window width below which the studied page also dropped the page furniture, kept here as a matching breakpoint
+  - name: renderer-antialias
+    type: bool
+    default: false
+    effect: off on a dark stage, where the edges are soft anyway - the cheapest saving the page can make
+  - name: pixel-ratio-clamp
+    type: string
+    default: between 1 and 3, applied to the renderer's own pixel-ratio call
+    effect: a 3x display is allowed to render at 3x, a 5x phone is not; clamp rather than cap at 1, or a retina stage goes soft
+  - name: alpha-format-probe
+    type: bool
+    default: false
+    effect: test whether this browser composites WebP alpha correctly, and flip the premultiplied-alpha branch of the materials on mobile from the result
+  - name: window-shape-rules
+    type: string
+    default: named window shapes (a short landscape band, a tall narrow phone) that each switch a named part off rather than dropping the scene
+    effect: the shape gate, distinct from the device gate - the same device can be in either shape
+  - name: scene-kept
+    type: enum
+    options: [model-swap, renderer-settings, no-scene]
+    default: renderer-settings
+    effect: which of the three light answers the gate takes; renderer-settings keeps the object and spends less on it
 cost: light
 needs: []
 fallbacks:
   reduced_motion: an independent switch; the gate is about capability, so still run it and drop animation separately
   touch: the coarse-pointer check is the touch branch, so this feature is how a touch build gets chosen honestly
   no_webgl: the gate must answer first, and with no WebGL it picks the light mode rather than failing, which is its whole purpose
-seen_in: [laxspace, rolfjensen]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate]
+seen_in: [laxspace, rolfjensen, whitekids]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate, drag-scrub-page-turn, object-bounds-css-sync]
+notes: >-
+  The third answer (keep the scene, cut the renderer) is read in the third studied site's
+  bundle - antialias false, pixel-ratio clamped with gsap.utils.clamp between 1 and 3,
+  a WebP-alpha support probe that flips a premultiplied-alpha flag on iOS and Android, and
+  a named short-landscape window rule that switches the camera parallax off; that site
+  also ships the whole app inline in one HTML file, which is packaging and is not
+  offered as a knob. This feature has a working demo and `feature.js` for the device
+  checks; the four renderer and shape knobs above are described for a worker to mount
+  and are not in that file yet.
 status: demo

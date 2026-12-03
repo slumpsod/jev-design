@@ -1,7 +1,7 @@
 id: pointer-steered-glb-hero
 name: Pointer-steered 3D object with idle drift
 category: 3d
-slots: [hero-visual]
+slots: [hero-visual, system]
 trigger: mouse
 what: >-
   The hero is one 3D object that faces the pointer. Moving the mouse turns it within a
@@ -34,6 +34,19 @@ how: |
   drive the same two fractions from its own position plus device tilt (the orientation
   events mapped into the same ref), so a phone can steer the object the way a mouse does
   without anyone having to touch the pixels of the model.
+  Variant seen on a one-screen object stage: the object never turns, the camera and the
+  key light do. Normalise the pointer from the viewport centre with a dead zone about
+  0.1 of the shorter window side wide, so a pointer resting near the frame leaves the
+  scene absolutely still, clamp the result to -1 to 1 and ease that pair once per frame.
+  Then move the camera's parent by about 0.2 model units on x and y with that pair, and
+  move the directional light by roughly the same amount in the opposite direction, so
+  the specular sheen travels against the camera - that opposition is what makes an
+  object read as lit on a surface rather than as a decal. Tween the camera's own
+  amplitude from 0 up to that 0.2 during the intro, so the object arrives with a
+  little travel in it. On touch devices drop the pointer term entirely and keep only a
+  slow ambient drift (about 8 s a cycle); in a short landscape window, switch the rig
+  off, because the pointer's horizontal range is enormous there and the object starts
+  to swim. Same listener, same two numbers, one more consumer.
 knobs:
   - name: model
     type: string
@@ -171,6 +184,55 @@ knobs:
     type: color
     default: null
     effect: a colour multiplied into the painted material, so the object can join the page's grey register without re-texturing it
+  - name: steer-target
+    type: enum
+    options: [object, camera, both]
+    default: object
+    effect: whether the model turns toward the pointer or the camera moves around a fixed object; a centred object that must not drift off the page axis takes camera
+  - name: camera-shift
+    type: number
+    default: 0.2
+    range: [0, 1]
+    unit: model-units
+    effect: how far the camera parent travels on each axis in camera mode
+  - name: light-parallax
+    type: bool
+    default: false
+    effect: on, the key light moves against the camera by roughly the same amount, so the sheen slides and the object reads as lit
+  - name: light-shift
+    type: number
+    default: 0.2
+    range: [0, 1]
+    unit: model-units
+    effect: the light's travel, and the sign is deliberately the opposite of the camera's
+  - name: pointer-edge-dead-zone
+    type: number
+    default: 0.1
+    range: [0, 0.4]
+    effect: how near the window edge the pointer can be before anything moves, measured off the shorter window side
+  - name: pointer-normalise
+    type: enum
+    options: [viewport-fraction, centre-eased, diagonal]
+    default: centre-eased
+    effect: how the pointer becomes a pair of -1 to 1 numbers; centre-eased is what makes a resting pointer rest
+  - name: distance-from-centre
+    type: bool
+    default: false
+    effect: also publish how far the pointer is from the centre, which is what a caption or a glow elsewhere can read
+  - name: ambient-drift-cycle
+    type: number
+    default: 8
+    range: [2, 40]
+    unit: s
+    effect: the touch build's slow drift period, the only motion left when there is no pointer
+  - name: intro-amplitude-ramp
+    type: bool
+    default: false
+    effect: on, the camera's travel ramps from 0 to its full amount during the intro, so the object arrives with travel in it
+  - name: short-landscape-off
+    type: bool
+    default: false
+    effect: short wide windows (the studied rule was under about 540 px tall and under 960 wide) stop the camera parallax, where it otherwise makes the object swim
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: "@react-three/fiber", licence: MIT, use: optional}
@@ -185,22 +247,13 @@ fallbacks:
   no_webgl: >-
     a still render or a short silent loop of the same camera move, inside the same oversized
     container with the same fade, so the composition survives without the steering
-seen_in: [rolfjensen]
-related: [keyed-alpha-video, click-ripple-wobble, material-chrome-morph, spark-arc-burst, low-power-capability-gate, scroll-visibility-render-gate, drag-mix-point-cloud]
-needs:
-  - {lib: three.js, licence: MIT, use: install}
-  - {lib: "@react-three/fiber", licence: MIT, use: optional}
-cost: heavy
-fallbacks:
-  reduced_motion: >-
-    hold one authored angle, no pointer tracking, and if the page still needs a sign of
-    life, one breathing cycle over about 20 seconds; otherwise drop to the still render
-  touch: >-
-    the hotspot-plus-tilt pointer map is the touch path; drop idle spin if a resting finger
-    makes the drift read as a bug, and keep the hide control as a plain button
-  no_webgl: >-
-    a still render or a short silent loop of the same camera move, inside the same oversized
-    container with the same fade, so the composition survives without the steering
-seen_in: [rolfjensen]
-related: [keyed-alpha-video, click-ripple-wobble, material-chrome-morph, spark-arc-burst, low-power-capability-gate, scroll-visibility-render-gate, drag-mix-point-cloud]
+seen_in: [rolfjensen, whitekids]
+related: [keyed-alpha-video, click-ripple-wobble, material-chrome-morph, spark-arc-burst, low-power-capability-gate, scroll-visibility-render-gate, drag-mix-point-cloud, drag-scrub-page-turn, object-bounds-css-sync, layered-print-parallax, tilt-parallax-planes]
+notes: >-
+  The camera-rig variant (camera parent and key light moving off one eased, dead-zoned
+  pointer pair; a slow ambient drift on touch; parallax off in short landscape windows) is
+  read in the second studied site's bundle and in the difference between its probe frames,
+  never as an object turn. This file's existing `feature.js` mounts the object-steering
+  build; the steer-target, camera-shift, light-parallax and short-landscape-off knobs above
+  are described for a worker to implement and are not mounted in that file yet.
 status: described

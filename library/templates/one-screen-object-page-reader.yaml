@@ -1,0 +1,245 @@
+id: one-screen-object-page-reader
+name: One-screen object page reader
+kind: campaign
+based_on: [whitekids]
+licence_note: our own composition after studying whitekids (study only - none of its code, copy, images, 3D assets, fonts or typeface are used)
+summary: >-
+  One screen, pure black, one photoreal object dead centre under a soft top light - and the
+  whole read inside that object: the visitor swipes sideways to turn its pages, and every
+  word is DOM around it. A serif lockup at the top, a standing chapter index down one
+  side, commentary that arrives mid-turn, one hairline-outlined oval inviting the first
+  turn, and hairline credits in the bottom corners. Black and off-white only; the single
+  note of colour is printed on the object itself. It suits a campaign, a small press, a
+  manual or a cause that wants to hand the visitor one printed thing to open rather than
+  a long page to scroll.
+page: one-screen
+structure:
+  - section: stage
+    layout: >-
+      the document is exactly one viewport tall and cannot scroll - html and body take
+      their height from a variable the app writes on the root, overflow hidden - and one
+      WebGL canvas is absolutely positioned 100vw by 100vh over it. Antialias off, pixel
+      ratio clamped, clear colour black. Layer order is z-index only: scene below, then
+      the DOM furniture above it, with the copy carrying pointer-events none so it can
+      never eat a drag meant for the stage
+    content: >-
+      black, one soft pool of light around the object, a tiled floor plane with visible
+      grain, and nothing else; a vignette toward the corners. The only colour on the page
+      is what is printed on the object, so a DOM stand-in for the pool is a glow and not
+      a gradient
+    slots: {background: bloom-glow-backdrop}
+  - section: wordmark
+    layout: >-
+      one display-serif block in the top band, centred on the page axis, its own lines
+      justified against a fixed measure; the studied frames hold it to about a tenth of
+      the stage width, which leaves a wide clear band under it for the object
+    content: >-
+      the title of the read in two or three short lines, doubling as the wordmark; one
+      small connective word may carry the face's decorative alternate, and nothing else
+      on this line is emphasised
+    slots: {headline: justified-display-serif}
+  - section: object
+    layout: >-
+      the model holds about 0.38 to 0.46 of the stage width and sits a touch above the
+      vertical middle (the probe frames put its centre at about 0.47 of the height); a
+      long lens (fov about 36) flattens it, and the assembly is allowed to slide half a
+      width sideways while a page turns and to leave the frame entirely at the end of the
+      read
+    content: >-
+      one photoreal object carrying the whole read - a book, a bound manual, a folded
+      leaflet, a stack of plates - with per-page geometry that lifts from flat to curved
+      and back, a cover that swings open once, and a tiled ground it sits on; the page
+      edges are where the page's single note of colour lives
+    slots: {hero-visual: drag-scrub-page-turn}
+  - section: printed-art
+    layout: >-
+      not a band of the page: the same object with its artwork built from several
+      transparent art plates inside the material itself, one texture holding them and a
+      per-layer offset driven by the same eased pointer pair the camera reads
+    content: >-
+      the illustration on the surface, in plates that travel at different rates (the
+      deepest an order of magnitude further than the front), sliding during a page turn
+      as well as under the pointer, so the print has depth under the light that is
+      already falling on it
+    slots: {card: layered-print-parallax}
+  - section: pointer-parallax
+    layout: >-
+      also not a band - the camera's parent and the key light. One normalised, dead-zoned
+      pointer pair, eased once per frame, moves the camera by roughly 0.2 model units and
+      the light by the same amount the other way, so the sheen travels against the view
+    content: >-
+      an object that is lit rather than pasted on: it re-answers as the pointer moves
+      anywhere in the window, stays completely still when the pointer rests near an edge,
+      keeps a slow ambient drift on touch, and gives up the camera move in a short
+      landscape window where the pointer's range is enormous
+    slots: {system: pointer-steered-glb-hero}
+  - section: invitation
+    layout: >-
+      one hairline-outlined oval below the object, placed from the measured object width
+      rather than a fixed rem, so it stays under the thing it asks the visitor to open;
+      an icon frame strip beside the words, and the words in the page's body register
+    content: >-
+      the page's single imperative - two words naming what can be opened. Hovering lifts
+      a real part of the model a few degrees and starts a slow breath in it, the icon
+      ticks through its frames, and the click runs the one fly-in (camera in, object
+      settling, ground polishing up) that hands over the first page; it never runs again
+    slots: {hover: oval-cta-hover-lift}
+  - section: captions
+    layout: >-
+      one band of DOM copy in the clear space the object leaves - under it, or to the
+      side where the geometry is empty - placed from the same measured object width, one
+      caption visible at a time
+    content: >-
+      one chapter line and one short paragraph per page, arriving halfway through a page's
+      own turn and clearing before that page lands, so the words read as commentary on
+      what is being turned; the band follows the reader backwards as well as forwards
+    slots: {section-reveal: progress-synced-captions}
+  - section: chapter-index
+    layout: >-
+      a narrow standing column at one edge of the stage, about a fifth of its width, with
+      a single 1 px hairline on its inner edge blended into the ground rather than
+      drawn over it
+    content: >-
+      the read's chapter names set large in the display serif and justified against the
+      column; the current one in true italic with a superscript number fading in, the
+      rest roman and a shade back; every name is a control that jumps the reader with the
+      reader's own jump ease
+    slots: {nav: serif-chapter-index}
+  - section: dedication-and-credits
+    layout: >-
+      a short centred block under the object in the body register, and one line in each
+      bottom corner at a clamped inset, both corners sharing the same inset so the pair
+      reads as one fixture
+    content: >-
+      the personal or institutional block (a dedication, a stand, a single line of
+      standing), then the credits - who made it at one corner, a small run of real links
+      at the other (share, social, a typeface credit), in a mid grey at about half ink
+    slots: {footer: pinned-corner-chrome}
+system: [object-bounds-css-sync, low-power-capability-gate]
+type:
+  display:
+    style: >-
+      a high-contrast, slightly flared print serif at display scale (the studied face is a
+      licensed commercial one and is not used); roman everywhere, true italic reserved for
+      the active chapter name, one decorative alternate on a connective word, and
+      justification doing most of the work - this is title-page setting, not heading setting
+    size: >-
+      the top lockup at clamp(1.6rem, 4vw, 3.4rem), which is what the probe frames show;
+      a plate option at clamp(2.5rem, 9vw, 7rem) when the line is meant to be the page;
+      the chapter index at clamp(1.75rem, 5vw, 4rem), the studied value being 64 px
+    free_fonts: ["Playfair Display", "Libre Caslon Text", "Newsreader", "Source Serif 4", "Fraunces", "Cormorant Garamond", "EB Garamond"]
+  body:
+    style: >-
+      the same serif at text size - the studied page set its body copy in the display
+      face, and that is the quiet answer - sentence case, one weight, emphasis by size and
+      position only; a neutral grotesque only if the copy outgrows a page
+    size: "16 to 18px for captions and the dedication block, 12 to 14px for labels and credits, 13px floor on phones"
+    free_fonts: ["Newsreader", "Source Serif 4", "Libre Caslon Text", "EB Garamond", "General Sans (Fontshare)", "Public Sans"]
+  details: >-
+    two registers and nothing between them. Display serif with tracking around -0.01 to
+    -0.02em and line-height 1.05 to 1.15; the small register is a mid grey at about half
+    the ink's opacity at 11 to 12px for credits, superscript page numbers in tabular
+    figures, and italics only ever from a real italic cut - at 64 px a synthesised oblique
+    is visible from across the room. No uppercase tracked furniture here: this page's
+    register is printed matter, not a control panel.
+palette:
+  bg: "#000000"
+  bg-sampled: "#070708"
+  ink: "#FFFFFF"
+  muted: "#8F8F8F"
+  hairline: "#8F8F8F"
+  accent-warm: "#B56845"
+  accent-cool: "#152F55"
+  ground: "#141010"
+  note: >-
+    one ink family in two strengths and no third: the two accent values come from the
+    printed page edge of the studied object and live only on the object, never on a rule,
+    a link or a heading. Grey is used at about half opacity, so keep both - the value and
+    the alpha - when the credits are set
+grid: >-
+  No column grid. One stage box exactly the window, absolute layers by z-index, and DOM
+  furniture placed from two numbers the app publishes on the root: the measured on-screen
+  width of the object and the stage's own height (calc(50% + var(--object-width) * ratio
+  * .5) is how the studied page sat its invisible nav zones just under the book). Edge
+  insets clamp(16px, 2.5vw, 40px) plus safe-area padding on phones; the chapter column
+  takes a fifth of the stage and the object holds under half of it.
+motion:
+  scroll: none
+  page-transition: none
+  easing: >-
+    the split is the whole feel. A drag is 1:1 with no easing at all - the model tracks
+    the pointer exactly - and a released drag snaps to the nearest page, so a gesture
+    always ends on a page. Every discrete jump (the two half-screen zones, the arrow
+    keys, an index click) tweens that same progress on power3.inOut over about 1.5 s.
+    A hover answer is power4.out over 750 ms, then a breath at delay 2 s, repeatDelay
+    4 s. The camera and light parallax uses no easing either, only damping off one
+    eased pointer pair, and the DOM fades are 500 to 700 ms on a soft out-curve.
+knobs:
+  - {name: palette, effect: swap the roles above; bg and ink carry the whole stage, and the two accents are only ever printed on the object}
+  - {name: object, effect: the model the read lives in - book, bound manual, folded leaflet, stack of plates, portfolio folio - with one flat and one curved morph target per page}
+  - {name: page-count, effect: how many turns the read has; it also sets the drag surface's width, the timeline length and the chapter index's row count}
+  - {name: read-input, options: [drag-only, drag-plus-zones-plus-keys, zones-only, keys-only], effect: how the visitor advances and what a touch or reduced-motion build gets}
+  - {name: entry-cta, options: [oval-outline, plain-text-link, already-entered], effect: the page's one invitation, or none when the read opens on load}
+  - {name: display-scale, options: [lockup, plate], effect: whether the top serif line is a wordmark or the page's headline - the study's CSS asks for a huge justified line, its own frames show a small one, so both are offered}
+  - {name: chapter-index, options: [side-column, horizontal-strip, numbers-only, off], effect: where the standing index lives, and when it gives up its column}
+  - {name: captions, options: [mid-turn, held-until-next-page, off], effect: how the commentary shares the turn clock}
+  - {name: parallax-level, options: [off, ambient-only, pointer-full], effect: how much the camera, the light and the printed plates move; the capability and window-shape gates choose among these}
+  - {name: colour-note, options: [printed-page-edge, one-hairline-rule, none], effect: where the page's single note of colour is allowed to be}
+  - {name: stage-height, effect: the variable that locks the document to one viewport; raise it to let the page scroll if the copy genuinely needs room}
+  - {name: key-hint, options: [none, keycap-row, arrow-glyph-pair], effect: whether the arrow-key path is announced at all}
+  - {name: dedication, options: [block, single-line, off], effect: the personal block under the object - on a campaign this becomes a stand or a donor line, on a portfolio a single sentence}
+  - {name: density, options: [airy, normal, tight], effect: how close the furniture may come to the object, measured off its own width}
+  - {name: end-of-read, options: [slide-off, hold-last-page, loop-to-cover], effect: what happens after the last page turns}
+responsive: >-
+  Under about 700 px the chapter column cannot stay a 64 px justified column: it becomes a
+  horizontal strip under the object at 20 px with the numbers inline, and the standing
+  hairline moves to the strip's top edge. The wordmark takes its mobile copy and its lockup
+  scale, the oval invitation grows to a 48 px minimum with the drag surface still full-bleed,
+  the object grows toward 0.7 of the window width so it keeps its presence, and the
+  dedication block drops to two lines. Touch and weak devices take the gate's light answer
+  - a still of the object with the same page turns cross-fading, no camera parallax, no
+  layered print - and a short landscape window drops the camera parallax on its own even
+  on a capable device. Phone credits keep the same clamped inset plus safe-area padding.
+variants:
+  - >-
+    The same composition as a portfolio or a studio index: the object is a bound folio,
+    the chapter names are project names, the captions are one-line project notes, and the
+    index column links straight to a project - nothing but the copy and the object change,
+    which is why this is a variant and not a second template.
+  - >-
+    The instruction variant: a manual, a set of instructions, a product register. The
+    object is a bound booklet, the plates are diagrams rather than illustration, the
+    single note of colour becomes the safety or brand colour printed on the page edge,
+    and the chapter index carries numbered sections. parallax-level drops to ambient-only
+    and printed-art layer-count to three, because the diagram has to stay legible.
+  - >-
+    The scroll-out variant, which breaks the composition on purpose: raise stage-height
+    until the document scrolls, keep the drag-scrubbed object as the hero and put the
+    captions in the document flow instead of on the turn clock - that is a different
+    template (any of the chaptered editorial templates), noted here only so the split is
+    deliberate.
+notes: >-
+  What was seen is narrow and should be read as such. All five probe frames are the same
+  one-viewport frame - the recorded page height is exactly the viewport, and the two
+  "scroll" frames match the load frame, because the stage never scrolls: the reading
+  gesture is a horizontal drag. The frames show the object centred with its cover art, the
+  oval invitation with its icon and label, the centred dedication block and the two corner
+  credit lines, and the mouse frames differ from the load frame in a re-lit, diagonally
+  sheared stage, which is consistent with the camera, light and layer parallax. Never
+  seen rendered: the chapter index, the captions, the invisible nav hit zones, the page
+  turn itself, and the hover lift - the probe never clicked the oval, and those parts were
+  read in the site's own CSS, DOM and inlined bundle instead. Treat the index, the caption
+  timings and the cover-lift as reconstruction from code, described here at the values the
+  code states. Two further uncertainties, marked as guesses in the features: the top
+  serif block's true scale (the entry reads a huge justified headline in the CSS, the frames
+  show a compact centred lockup, so display-scale is a knob rather than a fact) and the
+  decorative glyph inside the title (read variously by the vision across frames, with no
+  text-swapping code in the bundle, so a stylistic alternate is the likelier explanation).
+  The site also has a right-hand resources link column in its live DOM, seen nowhere in the
+  frames; it is not part of this composition, and the index column above is not the same
+  thing. No loader: the fly-in is armed by the invitation click, so this template carries
+  no loader slot by design. The source ships the whole app inline in one large HTML file
+  with two models, an atlas per page and a normal, bump and roughness map each - that is
+  packaging, not composition, and it is deliberately not a knob here; what this template
+  asks of a build is the light answer of low-power-capability-gate instead.
+status: described
