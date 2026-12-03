@@ -1,0 +1,191 @@
+id: perspective-wire-grid
+name: A hairline wireframe grid receding to a horizon
+category: background
+slots: [background]
+trigger: load
+what: >-
+  The page ground is not flat: it carries a wireframe grid laid down in
+  perspective, its lines receding to a horizon somewhere behind the subject,
+  drawn in hairlines one step lighter than the ground and fading out before
+  they reach the edge. It is the cheapest thing that turns "a colour with
+  objects on it" into "a room", and it says the scene has a floor, a distance
+  and a camera - which is why it usually goes under a carousel or a plinth
+  rather than under flat copy.
+how: |
+  One full-window quad, drawn first, holding nothing but a procedural grid
+  - never a stack of line-segment meshes, which is what makes the same idea
+  cost 2000 draw calls. In the fragment stage, take the quad's own world or
+  screen position and use it as a coordinate system: grid = fract(p / cell)
+  and draw where either coordinate sits within a line width of a cell edge.
+  Line width must be computed from the derivative of the coordinate (fwidth
+  in GLSL, or an analytic equivalent) so the line stays one device pixel at
+  every depth: a fixed width makes near lines heavy and far lines vanish.
+
+  Perspective comes free from the camera if the quad is a real ground plane:
+  a plane of generous extent (much wider than the visible frame, so no corner
+  ever runs out of grid), tilted away from the camera by 70 to 80 degrees,
+  positioned a little below the subject so its far edge crosses the middle of
+  the frame. The horizon is then the plane's own vanishing line; where it
+  converges, fade the line colour toward the ground colour over the last 20
+  to 35 percent of its depth, otherwise the convergence turns to mush and
+  the far edge shows a hard seam. A second fade, radial, kills the corners:
+  opacity multiplied down to 0 by about 0.9 of the window's half-diagonal,
+  so the grid dissolves into the flat page instead of ending - the difference
+  between a printed diagram and an environment is almost entirely this
+  falloff.
+
+  Two line families, one shader. The studied look is a crossed grid (both
+  directions), which reads as a floor. A single-direction set of lines reads
+  as a wall or a curtain, and crossed lines at two different spacings (a
+  coarse grid plus a finer one at a third the opacity) reads as a technical
+  drawing. Ship the choice as one enum. Where lines cross, an optional
+  slightly brighter mark (a 2 px plus or a dot at intersections, on at low
+  opacity, only within a radius around the centre) is what makes the grid
+  feel measured rather than wallpapered - see crosshair-mark-field for the
+  same device on a flat page.
+
+  Colour is a step, not a hue: line colour equals ground colour lightened by
+  one perceptual step (about 6 to 12 percent in lightness), never a saturated
+  accent - a coloured grid competes with the pictures sitting in front of it.
+  Keep the grid's maximum opacity well under 1 (0.2 to 0.5 at its nearest
+  point) so contrast of everything on top is measured against the ground,
+  not against the lines.
+
+  Motion. The grid should share the page's velocity number (velocity-bend-
+  planes applies the same uniforms to this mesh, which is what makes the
+  grid bow outward when the rig is spun - the effect that makes a still
+  frame read as a moving one). A very slow constant drift of the cell phase
+  (a fraction of a cell per second) is the alternative when nothing else
+  moves; at most one of the two, and neither under reduced motion.
+
+  Without WebGL: the same ground is a CSS repeating-linear-gradient pair on a
+  pseudo-element, transformed with rotateX(60 degrees) and masked with a
+  linear-gradient toward the horizon. It is not as crisp at the far end
+  (browsers resample the transform rather than re-deriving the line width),
+  so keep the cell size large there and drop the intersection marks.
+knobs:
+  - name: ground-colour
+    type: color
+    default: the page background
+    effect: the field the grid is drawn on; the grid and the page must be one colour or the seam shows
+  - name: line-colour
+    type: color
+    default: ground colour lightened by about 8 percent
+    effect: the hairline colour - a step, not an accent
+  - name: line-weight
+    type: number
+    default: 1
+    range: [0.6, 2.5]
+    unit: device-px
+    effect: line thickness, derived from screen derivatives so it stays a hairline at depth
+  - name: cell-size
+    type: number
+    default: 120
+    range: [30, 400]
+    unit: scene-units
+    effect: grid spacing on the floor; read it against the panel width of whatever stands on it
+  - name: grid-style
+    type: enum
+    default: crossed
+    options: [crossed, one-way, crossed-two-scales]
+    effect: floor, wall, or technical drawing
+  - name: fine-grid-opacity
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: the opacity of the second, finer scale when grid-style is crossed-two-scales
+  - name: extent
+    type: number
+    default: 40
+    range: [10, 200]
+    effect: how far the plane reaches beyond the frame, in cell counts; too small and the corners run out of grid
+  - name: tilt
+    type: number
+    default: 76
+    range: [50, 88]
+    unit: deg
+    effect: how far the plane leans away; more tilt pushes the horizon up and flattens the cells
+  - name: plane-height
+    type: number
+    default: -260
+    unit: px
+    effect: where the grid sits relative to the subject, i.e. whether the objects stand on it or float above it
+  - name: horizon-fade
+    type: number
+    default: 0.28
+    range: [0, 0.8]
+    effect: how much of the depth fades into the ground colour before the vanishing line
+  - name: edge-fade-radius
+    type: number
+    default: 0.85
+    range: [0.3, 1.5]
+    effect: where the radial fade to nothing starts, as a fraction of the half-diagonal; the difference between a diagram and an environment
+  - name: max-opacity
+    type: number
+    default: 0.35
+    range: [0.05, 1]
+    effect: how visible the nearest lines are; the control for keeping copy on top of it legible
+  - name: intersection-marks
+    type: enum
+    default: none
+    options: [none, plus, dot]
+    effect: a small mark where lines cross, for a measured rather than decorative grid
+  - name: mark-size
+    type: number
+    default: 6
+    range: [2, 20]
+    unit: px
+    effect: the size of those marks
+  - name: mark-radius
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how far from the centre the marks survive, so they thin out toward the edges
+  - name: bend-linked
+    type: bool
+    default: true
+    effect: whether the grid shares the scene's velocity bend (see velocity-bend-planes) - the bowing backdrop
+  - name: phase-drift
+    type: number
+    default: 0
+    range: [0, 0.4]
+    unit: cells/s
+    effect: an optional slow travel of the grid under a still scene
+  - name: vignette-under-subject
+    type: bool
+    default: false
+    effect: darken or lighten the ground immediately under the subject so it reads as standing on something
+  - name: css-fallback
+    type: enum
+    default: gradients
+    options: [gradients, image, none]
+    effect: what the no-WebGL page gets; two repeating gradients on a rotateX plane is close enough at large cell sizes
+needs:
+  - {lib: three.js, licence: MIT}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the grid is static (no phase drift, no bend), which is the whole point of
+    the feature anyway; keep drawing it, since it is not motion, and it costs
+    one quad.
+  touch: >-
+    unchanged, with cell size raised and max-opacity checked: on a phone
+    window the far convergence crowds the middle of the frame and can read as
+    texture behind small type.
+  no_webgl: >-
+    the CSS variant, or a flat ground. Never a photographic grid image - it
+    resamples badly and pins the palette to one colour.
+seen_in: [k95]
+related: [velocity-bend-planes, ring-spiral-card-carousel, crosshair-mark-field,
+  topographic-contour-field, dot-dome-ground, bloom-glow-backdrop]
+status: described
+notes: >-
+  Seen in the k95 probe frames (a deep blue field carrying a lighter blue
+  wireframe grid receding to a horizon, and grid lines visibly arched across
+  the canvas in the later frames) and named in the entry as the backdrop that
+  bows with the wheel. The implementation was not read - the studied site
+  may well build this ground differently - so this is a description of how to
+  get that look cheaply, and every number in it is ours, not the site's.
+  Whether the studied grid is one plane with a procedural shader or a mesh of
+  line geometry is unverified; the bowing is the entry's read, the hairline
+  derivation is ours.

@@ -37,6 +37,17 @@ how: |
   scroll instead of the whole scene being replaced. On a very wide window the answer is
   fewer pixels, not a lighter build - keep the three settings as knobs the heavy feature
   reads, and let this gate write them.
+  The same gate has to cover the cheap furniture too, not only the heavy
+  scenes. On the one-screen carousel study the reduced-motion and coarse-
+  pointer paths switched off three things at once - the blended cursor element,
+  the wheel-driven spin and the distortion shaders - because those are what
+  make that page feel alive together. A page that keeps its trembling overlay
+  while losing its cursor, or that keeps spinning while its surfaces go rigid,
+  reads as broken rather than as calmed. Name such a set in heavy-features and
+  drop the set in one decision (see drop-as-group), and hand the replaced route
+  back to the page: a one-screen page with its spin removed needs a real list
+  of works, which is a composition question and belongs in its gaps list.
+
 knobs:
   - name: memory-floor
     type: number
@@ -91,6 +102,10 @@ knobs:
     type: bool
     default: true
     effect: "the data saver counts"
+  - name: drop-as-group
+    type: bool
+    default: false
+    effect: when true, every entry in heavy-features that shares a light-mode switch is decided at once instead of feature by feature - what the carousel study did with its cursor, spin and shaders together
   - name: reduced-motion
     type: bool
     default: false
@@ -157,7 +172,7 @@ fallbacks:
   reduced_motion: an independent switch; the gate is about capability, so still run it and drop animation separately
   touch: the coarse-pointer check is the touch branch, so this feature is how a touch build gets chosen honestly
   no_webgl: the gate must answer first, and with no WebGL it picks the light mode rather than failing, which is its whole purpose
-seen_in: [laxspace, rolfjensen, noomo]
+seen_in: [laxspace, rolfjensen, noomo, k95]
 related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate, fixed-stage-scrub-playhead, rigid-body-collision-swarm]
 status: demo
 notes: >-
@@ -167,3 +182,7 @@ notes: >-
   ScrollTrigger enter/leave callbacks on a 876 KB entry chunk. The 2560 threshold and
   both ratios are the source's numbers; the rest of this gate's defaults stay the ones
   set when it was first written.
+  Added from the k95 study: its reduced-motion and coarse-pointer paths dropped the
+  blended cursor, the wheel spin and the shaders together (the entry records the
+  same three being dropped for prefers-reduced-motion and hover: none), which is the
+  grouped decision above; nothing else about that page was measured as a light build.

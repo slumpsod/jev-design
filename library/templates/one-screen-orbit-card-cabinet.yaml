@@ -1,0 +1,298 @@
+id: one-screen-orbit-card-cabinet
+name: One-screen orbit card cabinet
+kind: portfolio
+based_on: [k95]
+licence_note: >-
+  our own composition after studying k95 (study only - none of its code, copy,
+  images, 3D assets, fonts, logos or brand marks are used here, and every
+  number below that is not a measurement or a code read is ours)
+summary: >-
+  One cobalt window that never scrolls, holding a cylinder of tilted project
+  cards turning slowly around a chrome centrepiece over a hairline wireframe
+  ground. The wheel spins the rig instead of the page, one labelled pill in
+  the header re-forms the same cards from a ring into a spiral, pointing at a
+  card grows it, tints it and prints its name in a pill at the pointer, and
+  the whole frame is bordered by nine small hairline words - a top row of
+  nav, a bottom row of readouts, one of them a live count of the work on
+  screen. Suits a studio or an archive that wants its output met as one object
+  rather than scrolled as a list; it needs real pictures, a strong single
+  colour and a person who will accept that navigation means turning a rig.
+page: one-screen
+structure:
+  - section: canvas-shell
+    layout: >-
+      the document is exactly one window tall (html and body at 100dvh with
+      overflow hidden; the studied page measured 900 px tall in the probe and
+      never moved), and one WebGL canvas fills it. There is no scrollbar and
+      no page grid: one CSS unit equal to 1 percent of the window height is
+      written on resize and the furniture is placed from it, while the cabinet
+      keeps its radius from the smaller window dimension. Z order is the
+      whole layout: ground grid at the back, then the panels and the centrepiece
+      in one scene pass, then the DOM chrome, then an optional full-window
+      overlay canvas (the studied one sat at z-index 32 with pointer-events
+      none), then the blended cursor element on top of everything
+    content: >-
+      nothing reads here in words. What the page states in text is the works
+      themselves - title, category, date, route - held in one data row per work
+      and repeated in a hidden html list, so the copy exists for search, for
+      keyboard users and for screen readers while the screen stays wordless
+    slots: {system: low-power-capability-gate, scroll: gesture-orbit-camera}
+  - section: work-cabinet
+    layout: >-
+      the cylinder is centred in the window with its axis vertical, its radius
+      about 0.42 of the smaller window dimension and its panels sized from
+      that radius rather than from the viewport, so the rig keeps its
+      proportions in a phone window. Two bands are kept clear of panels: a
+      top band the height of the chrome row plus 16 px, and a bottom band
+      about 3rem tall - the studied frames put cards behind the footer words
+      but never over them. The centrepiece stands at the origin and is the
+      one opaque object in the frame; the ground grid passes under it, so the
+      rig reads as standing in a room rather than floating on a swatch
+    content: >-
+      12 to 30 works as unlit picture panels (400 to 800 px on the long edge),
+      one solid model or an extruded monogram in the middle, and two states
+      of the same set: one turn of a flat ring, or about 1.35 turns of a
+      rising spiral. Captions never live in 3D - the picture is the caption
+    slots: {hero-visual: ring-spiral-card-carousel, background: perspective-wire-grid,
+      card: shared-chrome-env-material, hover: raycast-card-hover-label,
+      cursor: blend-difference-dot-cursor}
+  - section: header-row
+    layout: >-
+      one hairline row, plate-less, at a 24 px inset from the top edge and
+      12 to 14 px type: wordmark at the left, then the state pill (two
+      short uppercase words in a hairline-outlined capsule, sitting between
+      the wordmark and the menu rather than at the end), then three or four
+      short menu labels, then the locale codes at the right with the current
+      one at full opacity. Under 1300 px the state pill leaves the row and
+      moves to the lower left (that much is recorded in the study); everything
+      else below that breakpoint is our design
+    content: >-
+      wordmark, the two state words, three or four section names, two
+      language codes - eight items at most on one line, and each label has to
+      survive as a real link, not as lettering
+    slots: {nav: pinned-corner-chrome, hover: per-char-nav-roll}
+  - section: footer-row
+    layout: >-
+      three separate readouts on one baseline at the same 24 px inset, all the
+      same size: a one-line descriptor of what the studio does at the left,
+      a live count in the middle of the form "n / total works", and a
+      copyright year at the right. Tabular figures, because the middle item
+      changes and the row must not shift
+    content: >-
+      the descriptor, the counter, the year, and optionally the same © mark
+      the top row uses; no links here unless one of them is a real route
+    slots: {footer: pinned-corner-chrome}
+  - section: works-index
+    layout: >-
+    layout: >-
+      an optional list of the same works in narrow hairline-ruled columns, opened
+      by the state pill's secondary action or by keyboard focus, hanging from the
+      footer row as a panel rather than standing as its own band (the feature fills
+      a footer or nav slot, not a gallery one); on a phone this becomes the primary
+      route to the work rather than an alternative to it, and then it may take up
+      most of the window height and scroll inside itself
+    content: >-
+      every work's title, category and route, in the order the rig holds them,
+      plus the same n / total figure the footer prints
+    slots: {footer: bracketed-label-columns}
+  - section: surface-overlay
+    layout: >-
+      a full-window canvas above the pictures and under the chrome, sized to
+      the viewport at a capped pixel ratio, pointer-events none, painted only
+      while a gesture is live and settling for a few hundred milliseconds
+      afterwards; and the same velocity number driving the bend of the panels
+      and of the ground grid inside the scene
+    content: >-
+      nothing of its own - this section is the page's readout of speed
+    slots: {system: scroll-velocity-rgb-wave}
+system:
+  - low-power-capability-gate
+  - velocity-bend-planes
+  - shared-chrome-env-material
+  - scroll-velocity-rgb-wave
+unfilled-slots:
+  loader: >-
+    none is specified, deliberately: the study's probe skipped the site's own
+    boot loader (that loader stands down under automation and under reduced
+    motion), so it was never seen. The cabinet's staggered panel arrival is
+    the entrance; a design that wants more should add a loader rather than
+    assume this composition has one.
+  page-transition: >-
+    not observed. The studied click emits an open-project event and the probe
+    never saw where it goes, so a route to a project page is outside what
+    was studied; clip-path-wipe-reveal or one-shot-glitch-pass would fit the
+    slot, and either would be our invention.
+  section-reveal: >-
+    there are no sections to reveal - one screen, one scene. The per-panel
+    entrance stagger inside the carousel is the only reveal this composition
+    has, and it belongs to ring-spiral-card-carousel.
+  media: >-
+    no video element of any kind was found in the probe (its video list was
+    empty), so the panels are still pictures. If a design wants moving panels,
+    device-screen-loop is the nearest fill and would be our addition, at the
+    cost of the scene's budget.
+  gallery: >-
+    the works live as a rig, not as a grid, so nothing fills the gallery slot while
+    the scene is running. The one list is bracketed-label-columns, which fills a
+    footer or nav slot; a design that wants a real gallery on this page should add a
+    plain html gallery section and let one of the gallery features fill it.
+
+type:
+  display:
+    style: >-
+      there is no display face, and that is the design. The loudest letters
+      anywhere in the studied page are about 35 px of the same sans the menu
+      uses; the studied face is one variable family with a weight axis from
+      100 to 900, which is what lets weight do the work a second face would
+      otherwise do. If a headline is added, keep it the same family at weight
+      700 to 900, tight tracking, and never let it exceed about a third of
+      the window width - the cabinet, not the type, is the subject
+    size: >-
+      nothing larger than 35 px in the studied page: a clamp(1.5rem, 2.6vw,
+      2.2rem) for any added headline, and 14 to 18 px for the wordmark; the
+      scene does the scale, so type that shouts here is a mistake
+    free_fonts: ["Archivo (Google Fonts, variable weight)", "Space Grotesk
+      (Google Fonts, variable)", "Manrope (Google Fonts, variable)", "Inter
+      Tight (Google Fonts, variable)", "Clash Sans (Fontshare)", "General
+      Sans (Fontshare)"]
+  body:
+    style: >-
+      the same family one weight down (about 400), sentence case, for the
+      works index and the label pill, where lines have to be read rather
+      than glanced at; leading 1.4 there, since the visible chrome is micro
+      type and the hidden list is prose
+    size: >-
+      14 to 16 px with leading 1.4 and tracking -0.01em; the label pill runs
+      12 px uppercase at -0.02em over two lines
+    free_fonts: ["IBM Plex Sans (Google Fonts)", "Inter Tight (Google Fonts)",
+      "Archivo (Google Fonts)", "Source Sans 3 (Google Fonts)", "Manrope
+      (Google Fonts)"]
+  details: >-
+    one family, three weights (300 or 400 for body, 400 for chrome, 700 to
+    900 for anything that has to stand out); uppercase micro labels at 12 to
+    14 px with tracking from -0.02em on links up to about 0.06em on the
+    footer readouts; tabular figures for the counter; no rules, no boxes, no
+    italics; one 12 px dot as the only active marker; descenders are a live
+    concern because the nav labels roll letter by letter inside a one-em
+    window, which is why the studied row is uppercase
+palette:
+  bg: "#1500e1"            # the cobalt ground, page and scene at once
+  bg-deep: "#1100b8"       # the deeper step of the same ground, for shaded faces and the far grid
+  ink: "#ffffff"           # every word on the page, on both rows and in the pill
+  grid-line: "#220bff"     # ours, not the site's: bg lightened by about 8 percent, so the grid is a whisper (1.21 to 1 against the ground)
+  accent-warm: "#f04010"   # the poster note; it lives inside the pictures and in the active dot, never as body text
+  accent-blend: derived    # the lime-yellow the cursor reads is what white becomes under difference blend on this cobalt (255-channel = #eaff1e); do not paste it as an ink - set the cursor white and let the ground mix it
+  core: none               # the centrepiece has no flat colour; tune env-source and env-intensity instead of a hex
+  scrim: "#000000cc"       # the label pill's plate, ours, so 12 px type survives over a picture
+  contrast-note: >-
+    measured (WCAG ratios, sRGB): #ffffff on #1500e1 is 9.91 to 1 and on
+    #1100b8 is 12.24 to 1, so the hairline chrome is comfortably legible at
+    12 px. #f04010 on #1500e1 is 2.57 to 1 - below even the 3:1 large-text
+    bar - so the warm accent is artwork, a dot and a card, never a word or a
+    focus ring. #f04010 on #ffffff is 3.85 to 1, which passes only for large
+    text, so at 12 px it fails. #eaff1e on #1500e1 is 8.88 to 1, which is
+    why the blended cursor stays visible. The two traps: a white cursor dot
+    passing over small light type inverts it for an instant, and a white label
+    pill without the scrim over a bright card is unreadable - measure the pill
+    against the picture behind it, not against the ground.
+grid: >-
+  no html grid. One CSS unit equal to innerHeight / 100 written on resize,
+  from which the rows are pinned (calc(var(--vh) * 24 - 24 px) style insets
+  of 24 px) and the state pill is placed in the header row; the cabinet's
+  radius is min(vw, vh) * 0.42 and its panel size follows the radius, so
+  the rig scales while type does not; two clear bands (header row height
+  plus 16 px, footer 3rem) hold panels off the words; hit areas for chrome
+  labels are 32 px tall and 44 px on touch even when the letters are 12;
+  safe-area insets on phones
+motion:
+  scroll: gesture-orbit-camera
+  easing: >-
+    three clocks, and they must not be mixed. (1) the rig: a wheel accumulator
+    of about 0.005 radians per pixel of delta with a coast decay of about 0.96,
+    so a flick keeps turning for a beat, plus a 0.02 to 0.08 deg/s idle drift;
+    a second clamped accumulator (about 0.004 gain, ceiling plus or minus 2,
+    decay about 0.9) feeds the bend of the panels and the ground and the
+    distortion overlay, so speed has one source. (2) state changes: the ring-
+    to-spiral morph is one eased tween of a single factor over 0.9 to 1.4 s,
+    ease in-out, never a spring, because the panels pass each other. (3) the
+    micro furniture: 360 to 400 ms per character with a 40 ms stagger on the
+    nav roll, 200 ms for the cursor dot becoming a ring, per-frame easing
+    (about 0.12) on the hovered panel's scale. The chrome itself has no
+    motion: nothing slides, nothing fades in, and that stillness is what
+    makes the spinning rig read as deliberate.
+  page-transition: none
+  overlay: scroll-velocity-rgb-wave
+knobs:
+  - {name: cabinet-state, options: [ring, spiral], effect: which of the two shapes the page opens in; ring shows the whole set at once, spiral climbs and overlaps, and spiral is the better phone default}
+  - {name: works-shown, options: [8, 12, 20, 30], effect: how many panels stand on the rig; keep the footer counter's n / total honest to this number}
+  - {name: core, options: [chrome-model, extruded-monogram, none], effect: what stands in the middle; the monogram costs a tenth of a model and reads the same, none leaves the ring alone}
+  - {name: ground, options: [wire-grid, flat, gradient], effect: wire-grid is the studied look and gives the rig a floor; flat is the cheap build, gradient is our invention}
+  - {name: interaction, options: [full, hover-only, static], effect: full is spin plus hover plus labels; hover-only is the reduced-motion-with-WebGL answer and needs the state pill to do the travel; static is the no-WebGL route and must show the works index}
+  - {name: distortion, options: [off, on-move, always], effect: on-move is the studied intent - a readout of speed - and always is a permanent tremor; off is the reduced-motion and touch answer}
+  - {name: bend, options: [panels-and-ground, panels-only, off], effect: how far the velocity bend reaches; panels-and-ground is what makes a still frame read as a moving one}
+  - {name: cursor, options: [blend-dot-plus-native, blend-dot-only, native], effect: blend-dot-plus-native is what the studied page shipped (its body cursor stayed auto); dot-only hides the native cursor and puts the whole burden on one div}
+  - {name: chrome-type, options: [uppercase-micro, sentence-micro], effect: uppercase rolls cleanly letter by letter and has no descenders; sentence case is friendlier and needs the nav roll's window height checked}
+  - {name: density, options: [airy, normal, tight], effect: arc share, radius, panel size and how many works are shown together}
+  - {name: section-order, effect: the cabinet and the two chrome rows are fixed; the works index may sit before the footer row or open on demand, and the surface overlay may be dropped; nothing else reorders}
+  - {name: caption-mode, options: [pill-at-pointer, pinned-corner, none], effect: pointer-following is the studied behaviour, pinned-corner is the touch answer}
+  - {name: entrance, options: [staggered, fade, none], effect: staggered per panel is what the studied code did; the chrome arrives with the first paint and does not animate}
+responsive: >-
+  only one breakpoint was observed in the study (under about 1300 px the
+  state pill leaves the top-centre of the header row and moves to the lower
+  left), and no phone frame was probed, so everything under that is our
+  design. Under 1300 px: the pill relocates, the header row drops to three
+  menu labels, and the cabinet's radius stops tracking height and starts
+  tracking width. Under about 700 px: the cabinet opens in the spiral state
+  (a single-turn ring puts half the work off a phone window), 8 to 12 panels
+  stand on the rig, panels grow relative to the radius so the pictures stay
+  readable, the footer count moves to its own line above the descriptor,
+  hit areas go to 44 px, the cursor element and the surface overlay are dropped
+  for coarse pointers, and the works index becomes the primary route to the
+  work rather than a hidden alternative. If type will not fit, drop panels
+  and words - never shrink type below 12 px.
+variants:
+  - >-
+    Flat archive, same furniture: the ring is replaced by a scroll-scrub-spring-scale
+    gallery and the hover label by hover-variant-swap-card, keeping the cobalt ground,
+    the hairline rows and the counter. This is what the composition becomes when a
+    client cannot fund WebGL; this variant is ours, the source's project pages were
+    routes we never saw.
+  - >-
+    Pair of rigs on one screen: two cylinders side by side on one ground (say
+    selected works on the left, all works on the right), each with its own state
+    and shape, sharing one velocity number, so the header row names the two
+    cabinets instead of sections. Ours.
+  - >-
+    The state pill as a live control: instead of two shapes, it opens the
+    on-page-tuning-pill sliders and the visitor re-skins the scene (bend, radius,
+    tint, count) while it turns. The page gains an instrument and loses the
+    surprise of the morph - ours as well.
+
+notes: >-
+  From the k95 study and its five probe frames. Seen: a page exactly one window
+  tall that never scrolls (document 900 px, and the two scroll frames differ only
+  in the scene); a ring of tilted picture panels around a chrome centrepiece and,
+  in another frame, the same panels on a rising spiral; a blue wireframe ground
+  grid that is visibly arched in the later frames; a dark capsule at the pointer
+  printing two short lines ("July 01" over "Type Design"); one portrait card clearly
+  larger than its own thumbnail elsewhere in the frame; a yellow dot cursor left
+  of centre; a hairline top row (wordmark, a two-word state pill, ALL WORKS /
+  STUDIO / CONTACT, two language codes) and a bottom row (a descriptor, "12 / 20
+  selected Works", a copyright year). The probe recorded one cursor element, the
+  body cursor as auto, a 1440x900 WebGL canvas, a second canvas left at its
+  default 300x150 and never painted, and no video at all. Read in code per the
+  entry, not seen rendered: the factor-driven placement (a stored ring angle,
+  spiral angle and spiral height per panel), the two wheel accumulators, the
+  patched material's single overlay uniform, and the per-character nav roll at
+  40 ms per letter - the roll's animation is not in any frame. Marked as guesses
+  here rather than facts: whether the site's own distort canvas ever painted on
+  a real visit (the entry calls it a guess); what the pill reads in the first
+  frame (the entry itself thinks it is a state label); where a clicked project
+  goes; every phone layout below 1300 px; the label pill's plate colour and
+  frost; the grid's line colour; and all sizes, times and easings that are not
+  the 12 px dot, the 15/45 px cursor pair, the 40 ms stagger, the roughly
+  0.005 / 0.004 accumulators or the 2 clamp on the velocity. kind=portfolio and
+  the studio framing come from the entry's own assumption, stated there as an
+  assumption, which is why this template says "studio or archive" rather than
+  naming a business.
+status: described

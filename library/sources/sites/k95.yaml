@@ -1,0 +1,111 @@
+id: k95
+name: "Studio K95"
+url: https://k95.it/en
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - nuxt/vue (chunked /_nuxt build)
+  - three.js r183 (WebGLRenderer; canvas data-engine attr)
+  - gsap 3.14.2 + ScrollTrigger (one 70 KB chunk)
+  - lenis (html class lenis; animatedScroll/setScroll API)
+  - GLTFLoader + PMREMGenerator for the chrome model
+look: >-
+  One full-viewport cobalt stage (page height = viewport, nothing to scroll): a
+  three.js cylinder of tilted project-thumbnail cards arcing around a chrome
+  sculpture, with hairline white uppercase UI (nav, glass pill, footer
+  counter "12 / 20 selected Works") floating over it. Type is a single
+  self-hosted variable sans ("adaptive", wght 100-900) at 14-35px steps,
+  uppercase and tight; palette is saturated cobalt with white, one orange/red
+  poster note and a lime dot that is really the blend-mode cursor.
+techniques:
+  - name: "ring <-> spiral card carousel on a cylinder"
+    trigger: click (RINGS / SPIRAL glass pill) + wheel to spin it
+    how: >-
+      three.js CylinderScene (home page): each work is a subdivided PlaneGeometry
+      panel whose userData carries thetaRing, thetaSpiral, ySpiral; the pill
+      sets a 0-1 morph factor and every panel is re-placed with
+      x=cos(theta)*radius, z=sin(theta)*radius, y=ySpiral*factor, so the same
+      set re-forms from a flat ring into a climbing helix; a GLTF
+      (/3d/rosa.glb, 548 KB, MeshPhysicalMaterial + PMREMGenerator) sits in
+      the middle. Staggered entranceDelay per panel on load.
+    seen: "yes (ring form in 5_scroll2/live render, spiral form in 2_mouse; code read)"
+  - name: "velocity-driven bend + idle wave on the card planes"
+    trigger: wheel / touch drag / mouse
+    how: >-
+      Custom ShaderMaterial on the panels with uBendH (arch from spin
+      velocity) and uBendV (arch from scroll velocity), uTime + per-panel
+      uPhase for a slow idle wave, uDepthStrength 0.22; wheel deltaY feeds
+      two accumulators (spin -= deltaY*0.005, velocity += deltaY*0.004,
+      clamped +-2) and a CPU-side "_sailCoeff" vertex attribute writes
+      position.z per panel. Wheel works even though the document never
+      scrolls - the grid backdrop bows with it.
+    seen: "yes (cards and backdrop visibly arched/warped across the screenshots)"
+  - name: "raycast hover -> project label pill -> open project"
+    trigger: mouse hover / click
+    how: >-
+      Raycaster.setFromCamera on click, cards ease to targetScale (userData
+      baseScale) and their MeshBasicMaterial is patched with onBeforeCompile:
+      uniform uOverlayStr lerps the map_fragment from luminance-grey to
+      uOverlayColor; a DOM .project-label (position:fixed, follows the
+      pointer) prints title / category ("Infectious Diseases / Editorial",
+      "July 01 / Type Design"); the click emits open-project.
+    seen: yes
+  - name: "difference-blend dot cursor"
+    trigger: mouse
+    how: >-
+      One fixed 15px white div (#app-cursor, mix-blend-mode:difference, z-
+      index 2147483647) translated with translate3d to the pointer; .is-
+      hovering swaps it to a 45px transparent ring with a white border. Over
+      cobalt #1500e1 the difference blend turns the dot lime-yellow, which is
+      the only accent "colour" in the scene.
+    seen: "yes (yellow dot left of centre in 1_load and 3_mouse2)"
+  - name: "scroll-velocity wave + RGB-shift over a full-screen texture"
+    trigger: scroll
+    how: >-
+      App-wide <canvas id="distort-canvas" data-distort-canvas="global">
+      (three.js ShaderMaterial, z-index 32, pointer-events none) draws the
+      page's image layer with a sine displacement anchored in viewport
+      Y, amplitude gated by lenis scroll velocity, plus UV parallax, per-
+      channel rgbShift and a purple tint; the shader comments call it a port
+      of mooh.dev's WebGLImageMaterial. Nulled on prefers-reduced-motion
+      and on touch (hover: none).
+    seen: "guess (canvas is in the probe at its default 300x150, never painted; code read)"
+  - name: "per-character nav roll with staggered delay"
+    trigger: hover
+    how: >-
+      Pure DOM: every nav letter is wrapped in .nav__link-char (height 1em,
+      overflow hidden) with char-top and char-bot stacked; on hover char-top
+      leaves (translateY(-100%)) and char-bot enters, transition-delay
+      calc(var(--i)*40ms) per character; the active link pops a 12px dot with
+      transform: scale(0 -> 1).
+    seen: "yes (rules read in the live entry CSS; animation not captured in a frame)"
+fonts:
+  - adaptive (self-hosted variable woff2; weight axis 100 900)
+  - system-ui / Arial fallback
+palette: ["#1500e1", "#1100b8", "#ffffff", "#f04010", "#eaff1e"]
+recipe_ideas:
+  - "Cylinder work carousel: N image planes on a radius, one morph factor lerping ring -> helix, wheel deltaY spinning it while the page itself never scrolls."
+  - "Velocity-reactive plane shader: uBendV/uBendH from normalised scroll and spin velocity, per-panel phase for an idle wave, +-2 clamps so it never overshoots."
+  - "Raycast image cards: hover scales the plane, a patched material desaturates then tints it, and a fixed DOM pill next to the cursor prints title / category."
+  - "Difference-blend cursor dot that grows into a hollow ring, plus staggered per-character link rolls (delay: index * 40ms)."
+notes: >-
+  Home is one 100vh stage: document height 900 in the probe, wheel is
+  hijacked into scene rotation (deltaY accumulators), so the scroll frames
+  differ only in the scene. The WebGL scene did render headless (1440x900
+  canvas, class "webgl is-revealed"), so these screenshots are trustworthy;
+  the app's distort-canvas stayed at its default 300x150 and idle, and the
+  boot-loader was skipped (the boot script sets data-skip-loader when
+  navigator.webdriver or a lighthouse UA is seen, and on reduced motion).
+  info.json libs need care: three/gsap/lenis are genuine (three r183 per the
+  canvas data-engine attr, GSAP 3.14.2 + ScrollTrigger in one 70 KB chunk,
+  Lenis via its animatedScroll/setScroll API), but no WebGPU renderer is
+  used - "webgpu" is only the WebGPUCoordinateSystem enum in the three build
+  - and there is no curtains.js: the GLSL is their own ShaderMaterial /
+  onBeforeCompile patches. ~41 webp/jpg thumbnails on cdn.k95.it + a 548 KB
+  rosa.glb; nav is a client-side store (payload projects-home-en). Under
+  1300px the RINGS/SPIRAL pill moves from top-centre to bottom-left, and
+  prefers-reduced-motion / coarse pointers drop the cursor, spin and shaders.
+  Assumptions: kind=portfolio and name from <title> "Studio K95" + h1
+  "K95 — Brand & Digital Design Studio"; the pill I read as "SCROLL" in
+  1_load is most likely a project-label pill (label text changes per hover).

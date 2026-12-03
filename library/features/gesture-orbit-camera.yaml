@@ -43,6 +43,17 @@ how: |
   must not lose, clamp the angle to a range and reverse at the ends - both are
   knobs here, and the bounded version needs an ease-out at the limits so the
   camera does not bounce.
+  The same accumulator can turn the scene instead of the camera. On the one-
+  screen carousel study the camera never moves at all: the wheel's angle drives
+  a rig of image panels standing on a cylinder, and the camera is framed once
+  from the viewport. Two things follow. Publish a second number alongside the
+  angle - the same accumulator before it is integrated, normalised, clamped to
+  plus or minus 2 and decayed about 0.9 per frame - because on that page the
+  surfaces bend with speed (velocity-bend-planes and scroll-velocity-rgb-wave
+  read that scalar, not the angle, and the html furniture reads it too). And
+  keep the debounced "is moving" flag, which is what lets that page decide its
+  distortion overlay exists only while a gesture is live. Which thing turns is
+  a knob rather than a fork - the camera, the rig, or both at different rates.
 knobs:
   - name: sensitivity-divisor
     type: number
@@ -138,6 +149,19 @@ knobs:
     default: centre
     options: [centre, studied-raw, none]
     effect: where the view points as the camera rides the circle - centre looks at the arena and rolls with the swing (bounded by bank-max, the field keeps its centre), studied-raw writes rotation.x = -a as the entry read it (the two rates in the position formula do not share a circle, so the view drifts off the tangent and the field can leave the frame), none is a fixed diorama view
+  - name: turn-target
+    type: enum
+    default: camera
+    options: [camera, scene-rig, both]
+    effect: what the accumulated angle drives - the camera walking its circle, a rig of objects turning in front of a fixed camera, or both at different rates; scene-rig is the one-screen carousel answer
+  - name: velocity-output
+    type: string
+    default: none
+    effect: name of the second, normalised velocity number published to the DOM as an attribute and a CSS variable, for the features that bend or distort with speed; the carousel study ran two accumulators, one for the turn and one for the bend
+  - name: fixed-camera-framing
+    type: bool
+    default: false
+    effect: with turn-target at scene-rig, frame the camera once from the viewport and leave it still, so the whole gesture budget goes into the rig
 fallbacks:
   reduced_motion: >-
     the camera holds the load framing and does not bank; the rig stays mounted
@@ -156,10 +180,11 @@ fallbacks:
     or the page falls back to an ordinary scrolling document and drops the rig
     - state which, because a page with no navigation at all is worse than a
     plainer one.
-seen_in: [twomuch]
+seen_in: [twomuch, k95]
 related: [scene-timeline-scroll-rig, zero-g-physics-collage, pointer-shove-bodies,
   pointer-steered-glb-hero, keyboard-steered-scene, smooth-scroll-lerp,
-  scroll-visibility-render-gate, pinned-corner-chrome]
+  scroll-visibility-render-gate, pinned-corner-chrome, velocity-bend-planes,
+  ring-spiral-card-carousel, scroll-velocity-rgb-wave]
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: light
@@ -176,3 +201,11 @@ notes: >-
   which drives a scripted camera timeline from a 0-to-1 progress number; this one
   has no timeline - it is an endless, gesture-steered circle - which is why it is
   a separate module.
+  Added later from the k95 study: a one-screen page whose wheel drives a rig
+  of panels rather than a camera, with a second clamped accumulator (gain
+  about 0.004, ceiling plus or minus 2) feeding the bend and distortion shaders
+  and the DOM furniture. That study's turn gain is about 0.005 radians per
+  pixel of wheel, its camera stays fixed and framed from the viewport; the
+  800-divisor power formula above stays twomuch's. The k95 study also shows
+  the debounced idle flag matters most on a page with no scroll at all - it is
+  the only signal such a page has that the visitor stopped.

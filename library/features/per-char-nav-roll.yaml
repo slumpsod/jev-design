@@ -1,0 +1,191 @@
+id: per-char-nav-roll
+name: Nav labels that roll letter by letter on hover
+category: navigation
+slots: [nav, hover, section-reveal]
+trigger: hover
+what: >-
+  Hovering a menu word does not underline it or recolour it: each letter slides
+  up out of its own one-line window while a second copy of itself rises in
+  underneath, and the letters do it one after another from left to right, about
+  40 ms apart, so the word behaves like a small machine rather than a link. The
+  current or hovered item also pops a small dot beside it. Cheap, pure DOM, and
+  it makes an uppercase micro menu feel designed.
+how: |
+  Structure per label, not per word. Wrap every character in a span with a
+  height of exactly 1 em and overflow hidden - that window is what makes the
+  movement read as a roll rather than a slide - and put two copies of the
+  character inside it: the resting one in normal flow, and a second one
+  stacked behind it, pre-moved one window-height down (translateY(100%)) so
+  it is hidden and ready. Give each window the character's own index,
+  written to the element as a custom property at build time, because the
+  stagger is computed from that index: transition-delay = index times
+  about 40 ms. On hover or focus, the top copy leaves (translateY(-100%)) and
+  the bottom copy comes to 0. The pair travels the same distance in the same
+  direction: if the two copies move differently the word smears instead of
+  rolls.
+
+  Numbers that decide the feel. A stagger of 30 to 50 ms per character (the
+  studied value is 40) and a per-character move of 280 to 450 ms with an ease
+  in-out. A seven-letter label at 40 ms finishes about 0.6 s after it starts,
+  which is the moment the effect stops reading as clever and starts reading as
+  slow: cap the delay for long labels, either by rolling by word instead of
+  by letter past about ten characters, or by shortening the stagger as the
+  label grows (stagger = min(40ms, 300ms / letters)). Roll direction is a
+  knob: up (studied) reads as a word being pulled through a slot, down
+  reads as one dropping in.
+
+  The second state. Alongside the rolling label, an active marker - a 12 px
+  filled dot in the accent, placed on the label's baseline or just under it -
+  scales from 0 to 1 with the hover, on the same beat as the first letter or
+  the last. Because it is a transform, not a pseudo-element being inserted,
+  the menu never reflows. Two useful variants: the dot marks the item under
+  the pointer, or it marks the section the visitor is in (in which case it is
+  driven by the same state that drives the rest of the chrome's active
+  marking). Do both as one enum so a design can pick one.
+
+  Keep the letter windows exact. Set the window height in ems of the label's
+  own size and give the inner copies line-height 1, or descenders (g, p, y)
+  get clipped and the roll looks broken on exactly the letters that have
+  them. For the same reason, uppercase-only menus are the easy case: if the
+  design uses lowercase, decide deliberately whether the window is cap-height
+  or full-line, and set the copy's offset to match. Spaces need a window too
+  (an empty span of the right width) or the stagger jumps.
+
+  Accessibility and escape hatches, all of it cheap: the link itself keeps
+  its own aria-label with the plain word and the character spans get
+  aria-hidden, so a screen reader hears "Studio" and not "S-t-u-d-i-o";
+  :focus-visible triggers the identical roll, so keyboard users get the same
+  feedback as mouse users; a visible outline is drawn on the whole label
+  (a box around the letter windows), never on individual spans; and the
+  whole effect sits behind one flag, so a build can turn it into an
+  ordinary colour change instead of shipping a half-working version.
+knobs:
+  - name: targets
+    type: string
+    default: the nav labels, and any footer link
+    effect: which links roll; a page usually rolls its menu and leaves body links alone
+  - name: split
+    type: enum
+    default: char
+    options: [char, word, line]
+    effect: what unit rolls; word is the fast answer for long labels, line for a two-word item
+  - name: stagger
+    type: number
+    default: 40
+    range: [10, 80]
+    unit: ms
+    effect: the per-unit delay (the studied 40 ms); the number that turns the effect from a flash into a roll
+  - name: roll-time
+    type: number
+    default: 360
+    range: [150, 700]
+    unit: ms
+    effect: how long one letter travels
+  - name: roll-ease
+    type: enum
+    default: in-out
+    options: [in-out, out, linear]
+    effect: linear letters inside an eased stagger look mechanical, which is sometimes the point
+  - name: direction
+    type: enum
+    default: up
+    options: [up, down, alternate]
+    effect: up reads as pulled through a slot, down as dropped in; alternate makes a two-word label rock
+  - name: travel
+    type: number
+    default: 100
+    range: [60, 140]
+    unit: percent
+    effect: how far the copies move; under 100 the letter stops mid-roll, over 100 it arrives with a gap
+  - name: window-height
+    type: number
+    default: 1.0
+    range: [0.85, 1.25]
+    unit: em
+    effect: the clipping window; 1.0 with line-height 1 is the clean setting, more leaves descenders whole
+  - name: label-size
+    type: number
+    default: 14
+    range: [11, 18]
+    unit: px
+    effect: the menu register; the studied page ran 14 to 35 px steps of one variable sans
+  - name: label-case
+    type: enum
+    default: uppercase
+    options: [uppercase, sentence]
+    effect: uppercase has no descenders and rolls cleanly; sentence case needs the window-height knob watched
+  - name: label-tracking
+    type: number
+    default: -0.02
+    unit: em
+    effect: tight tracking keeps a rolled word the same width as its resting self
+  - name: weight-swap
+    type: number
+    default: 0
+    range: [0, 400]
+    effect: for a variable font, the weight the letters roll INTO (500 becomes 900, say) - a roll that also thickens replaces a colour change entirely
+  - name: active-dot
+    type: enum
+    default: on-hover
+    options: [on-hover, on-current, none]
+    effect: the small accent dot beside the label
+  - name: dot-size
+    type: number
+    default: 12
+    range: [6, 20]
+    unit: px
+    effect: the dot's resting diameter (the studied 12 px), reached from scale 0 rather than from a hidden element
+  - name: dot-colour
+    type: color
+    default: the page accent
+    effect: its fill; never the blended cursor colour, which changes with what is under it
+  - name: dot-place
+    type: enum
+    default: baseline-right
+    options: [baseline-right, below-centre, left-of-label]
+    effect: where the dot sits, and the reason menu widths stay put
+  - name: long-label-switch
+    type: number
+    default: 10
+    range: [4, 24]
+    effect: past this many characters the label rolls by word instead of by letter, so the effect never takes more than about 0.4 s
+  - name: hover-only
+    type: bool
+    default: false
+    effect: if false, focus-visible runs the same roll - the a11y answer, and the studied page's CSS supports it
+  - name: rest-state
+    type: enum
+    default: rest-only
+    options: [rest-only, dim-others, tint-current]
+    effect: whether the rest of the menu steps down while one label rolls, which is what makes a one-line header readable at a glance
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the roll is off and the label answers with the accent dot and, if the
+    design needs it, a colour or weight change with no transition. Never leave
+    a hover with no feedback at all, and never let the letter windows clip
+    text permanently: the resting copy must be visible without moving.
+  touch: >-
+    no hover. Tap may fire the roll once for about 400 ms before the
+    destination paints (useful because it confirms the tap hit the right
+    word), or the feature stands down; hit areas grow to at least 32 px either
+    way, which usually means padding the label rather than growing the type.
+  no_webgl: >-
+    unaffected - this is pure DOM and it is the same on a page with no scene
+    at all.
+seen_in: [k95]
+related: [tracked-line-word-stagger, mono-nav-dot-strip, lowercase-nav-strip,
+  blend-difference-row-wipe, strike-through-link-hover, pinned-corner-chrome]
+status: described
+notes: >-
+  From the k95 study, read in the live entry CSS; the animation itself was
+  not captured in any probe frame. The entry records each nav character wrapped
+  in a span one em tall with overflow hidden, two stacked copies of the
+  character, the top one leaving by translateY(-100%) on hover while the
+  bottom enters, transition-delay computed as index times 40 ms, and an
+  active link whose 12 px dot scales from 0 to 1. Seen in the frames only as
+  the resting state: a hairline white uppercase row of short labels across the
+  top of the page, and three micro labels in the footer. Our numbers, not the
+  site's: roll-time, easing, the long-label switch, the weight-swap idea, and
+  every fallback rule.

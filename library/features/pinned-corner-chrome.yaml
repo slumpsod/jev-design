@@ -90,6 +90,23 @@ how: |
   content swap that reflows. On such a page the pill is the whole chrome: nothing
   else pins, nothing un-pins, and its fills come from a theme row rather than from
   a section state, so the accent half stays the accent at every scroll position.
+  A sixth shape, on a page that never scrolls at all (the k95 study): the
+  chrome is not a card, a bar or a plate but hairline type floating over a
+  WebGL scene - one uppercase micro row across the top (a short wordmark at
+  the left, then a hairline pill holding two state words that switch the scene
+  itself rather than navigating anywhere, three or four short menu labels,
+  and a pair of locale codes at the right with one of them current), and three
+  separate readouts along the bottom: a one-line descriptor at the left, a
+  live count in the middle saying how much of the archive is on screen, and
+  a copyright year at the right. Nothing here has a fill, and nothing
+  inverts with a section (the over-fixed-stage knob is on by construction),
+  so all of its contrast comes from the one ground behind it - measure the
+  white-on-ground ratio, do not assume it. Two details hold nine small words
+  together as a frame around the scene: every item on both rows shares one
+  size and one weight (12 to 14 px from a variable face, tracking about
+  -0.02em on the labels and up to 0.06em on the uppercase readouts), and
+  both rows are pinned by the same inset.
+
 knobs:
   - name: blocks
     type: string
@@ -504,6 +521,23 @@ knobs:
     type: string
     default: "three colours from one row (studied: #68340E, #E2FF70, #FC53FF)"
     effect: "where the pill's fills come from; a switchable row means the chrome re-skins with the rest of the page"
+  - name: plate-less
+    type: bool
+    default: false
+    effect: drop every fill, card and outline so the chrome is only type - clean over a flat or saturated ground, unreliable over a photograph, which is why it is a switch and not the default
+  - name: state-pill-labels
+    type: string
+    default: two short uppercase words naming a state of the scene (the studied page named its two carousel shapes)
+    effect: a hairline pill inside the top row that changes what the scene is doing instead of navigating; see ring-spiral-card-carousel for the thing it toggles
+  - name: footer-counter
+    type: string
+    default: a short live readout of how much of the archive is showing, of the form "n / total works"
+    effect: a bottom-centre count, which is what makes a one-screen page read as complete rather than as a cut-off list; keep the figures tabular so the row does not shift when the number changes
+  - name: chrome-weight
+    type: number
+    default: 400
+    range: [100, 900]
+    effect: the single weight all chrome labels share when the face is variable; hairline type over a busy scene wants 300 to 500, and the studied face carried a full weight axis
 cost: light
 notes: >-
   The bar variant used to be named twice (bar-mode and chrome-shape) with two bar-height knobs; chrome-shape
@@ -520,11 +554,19 @@ notes: >-
   calc(var(--vh) * 50 - 50%), a hover-expanded 0px panel, label-to-value cross-fades). What was NOT
   seen there: the expanded panel at all - it measured 0px in the probe - so only its mechanism is
   evidenced, never its layout; and whether the numeral chip is a link.
+  Added from the k95 study, where the chrome is a hairline uppercase row at the
+  top (wordmark, a two-word state pill, three or four labels, locale codes) plus
+  three micro readouts along the bottom of a page exactly one window tall. Its
+  sizes are ours except the 12 px active dot; the live count and the pill
+  words are read off the frames, and the phone behaviour was not probed,
+  so the phone rules above stay our design.
 needs: []
 fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
-seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo, noomo, twomuch]
+seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo, noomo,
+  twomuch, k95]
 related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, on-page-tuning-pill, fixed-stage-scrub-playhead, ring-gauge-gate-screen, cursor-aimed-face-chips, viewport-scale-frame]
 status: demo
+

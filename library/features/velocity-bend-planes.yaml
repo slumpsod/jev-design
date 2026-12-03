@@ -1,0 +1,199 @@
+id: velocity-bend-planes
+name: Panels and backdrop that bow while you spin them
+category: 3d
+slots: [hero-visual, background, system]
+trigger: scroll
+what: >-
+  Surfaces under a spinning rig are not rigid. The picture panels and the
+  wireframe ground beneath them arch outward while the visitor turns the wheel
+  and flatten the moment it stops, while a slow, phase-shifted wave keeps every
+  panel breathing at rest. The page never actually scrolls - it is the speed of
+  the gesture that bends the geometry, so the whole frame answers a flick with
+  one soft deformation instead of N animations.
+how: |
+  Two jobs in one family of materials, driven by one shared number.
+
+  The shared number. Wheel deltaY feeds two accumulators, not one. The first
+  is the turn (see ring-spiral-card-carousel). The second is a signed speed
+  (velocity += deltaY * about 0.004) which is clamped to plus or minus 2 and
+  multiplied by roughly 0.9 every frame, so it decays instead of switching off.
+  Normalise it to -1..1 by the clamp and hand it to the shader as two uniforms:
+  one horizontal (from the turn's speed) and one vertical (from the same
+  number's raw sign and size). Clamping is the whole reason the effect never
+  destroys a layout: a violent flick saturates the bend rather than tearing
+  the picture, and the ease back to zero is what makes the settle visible.
+
+  On the panels. Each panel is a PlaneGeometry subdivided about 20 x 20 and
+  drawn with a ShaderMaterial (or a patched standard material) whose vertex
+  stage displaces position.z by an amount built from three terms: an arch
+  proportional to the normalised horizontal speed, an arch proportional to the
+  normalised vertical speed, and a slow idle wave - sin(uv * frequency +
+  uTime + uPhase) * amplitude. uPhase is unique per panel (derive it from the
+  panel's index or its angle on the ring, so neighbouring panels never pulse in
+  lockstep, which is what stops a row of pictures reading as one animated
+  banner). The depth knob in the studied build was about 0.22 of the panel size
+  - that is a good ceiling: visible at a glance, never enough to make a face
+  or a headline unreadable. Sample the texture with the original uv so the
+  picture is stretched rather than resampled, and keep the normals unchanged
+  unless the material is lit, in which case recompute them cheaply or the
+  shading will not follow the bend.
+
+  The arch shape matters more than the amount. A single sine across the panel's
+  width (zero at the edges, maximum in the middle, scaled by the speed) reads
+  as the panel being pushed; a linear ramp reads as a skew; a two-lobe sine
+  reads as paper flapping. Ship one arch-mode enum and default it to the
+  single sine. A per-panel vertex attribute multiplying the displacement (the
+  studied build carried such an attribute on the CPU side) is how some panels
+  are made stiffer than others without a second material: give each panel a
+  coefficient in its data row and multiply.
+
+  The backdrop does the same thing with a different mesh. A ground grid - a
+  plane or a set of line segments, subdivided along its depth - wearing the
+  same bend uniforms bows outward with the wheel, which is the effect that makes
+  the studied frames read as a room rather than a picture. Keep its bend
+  amplitude somewhat larger than the panels' (the grid is hairline, so it can
+  afford to move more) and let it share the same velocity source, so one
+  gesture bends everything at once. See perspective-wire-grid for the grid's
+  own construction; this feature supplies the deformation.
+
+  Cost. One extra uniform set and a subdivided plane per panel is cheap;
+  the thing to watch is tessellation. Twenty panels at 20 x 20 is 8000 verts
+  total, nothing. The same at 100 x 100 is 200 000 and the frame budget goes
+  first. Set tessellation from the panel count, and cap the total displacement
+  so a panel can never poke through the camera plane or overlap the pinned
+  corner chrome.
+
+  Wiring. Features read the eased number, not the wheel: if smooth-scroll-lerp
+  is on the page, take its velocity output; on a one-screen page that never
+  scrolls, take the carousel's own accumulator. Either way, expose the
+  normalised velocity (a data attribute or a CSS variable, as the studied
+  build did for its DOM parts) so the html furniture can also react - a pill
+  that swells by 6 percent while the scene bends is what makes one gesture
+  read as a page-wide event.
+knobs:
+  - name: depth-strength
+    type: number
+    default: 0.22
+    range: [0.0, 0.6]
+    effect: maximum displacement as a fraction of panel size; the studied value, and the point past which pictures stop reading
+  - name: bend-h
+    type: number
+    default: 1.0
+    range: [0, 2]
+    effect: how strongly horizontal turning bends the panels; 0 keeps the wave and drops the reaction
+  - name: bend-v
+    type: number
+    default: 1.0
+    range: [0, 2]
+    effect: how strongly scroll or drag speed bends them vertically
+  - name: velocity-gain
+    type: number
+    default: 0.004
+    range: [0.001, 0.02]
+    unit: per-pixel
+    effect: how much of the wheel delta enters the speed accumulator
+  - name: velocity-clamp
+    type: number
+    default: 2
+    range: [0.5, 6]
+    effect: the hard ceiling on the accumulator; this is what stops a flick overshooting
+  - name: velocity-decay
+    type: number
+    default: 0.9
+    range: [0.7, 0.99]
+    effect: how fast the bend relaxes once the wheel stops; 0.9 settles in well under a second
+  - name: arch-mode
+    type: enum
+    default: single-sine
+    options: [single-sine, linear-ramp, two-lobe, twist]
+    effect: the shape of the deformation - pushed, skewed, flapping, or wrung
+  - name: idle-amplitude
+    type: number
+    default: 0.06
+    range: [0, 0.3]
+    effect: the resting wave; this is the only motion allowed when nobody is interacting
+  - name: idle-frequency
+    type: number
+    default: 2.2
+    range: [0.3, 8]
+    effect: waves across a panel; low is a slow swell, high is a shimmer
+  - name: idle-speed
+    type: number
+    default: 0.35
+    range: [0.05, 2]
+    unit: rad/s
+    effect: how fast the idle wave travels
+  - name: per-panel-phase
+    type: enum
+    default: by-index
+    options: [by-index, by-angle, uniform, random]
+    effect: whether panels pulse together; together looks like one banner, random looks like noise
+  - name: stiffness-per-panel
+    type: string
+    default: one coefficient per panel from the same data row (1 = full bend, 0 = rigid)
+    effect: lets the hero work stay flat while its neighbours flap
+  - name: tessellation
+    type: number
+    default: 20
+    range: [2, 60]
+    effect: plane subdivisions per panel; the cost control - keep count x tessellation^2 under about 20000 vertices
+  - name: apply-to
+    type: string
+    default: [panels, ground-grid]
+    effect: which surfaces wear the bend; panels only is a calmer page, ground only is a backdrop effect
+  - name: ground-bend-strength
+    type: number
+    default: 1.4
+    range: [0, 3]
+    effect: the grid bends more than the pictures because hairlines can afford to move
+  - name: ground-grid-colour
+    type: color
+    default: one step lighter than the page ground
+    effect: the grid's line colour (see perspective-wire-grid for the rest of its look)
+  - name: velocity-output
+    type: bool
+    default: true
+    effect: publish the normalised velocity to the DOM as an attribute and a CSS variable so html furniture can react to the same gesture
+  - name: bend-readout
+    type: bool
+    default: false
+    effect: show the live velocity number in a corner while tuning; off in production
+  - name: hover-independent
+    type: bool
+    default: true
+    effect: whether a hovered panel keeps its bend or snaps flat, which makes the hovered work read as picked up
+needs:
+  - {lib: three.js, licence: MIT}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    amplitude and both bend strengths to 0 - the material can stay mounted and
+    simply be fed zeros, which is the cheapest honest answer - and the wheel
+    stops driving the scene at all (the carousel's own fallback covers that).
+    Nothing may drift on its own: the idle wave is the part most likely to
+    survive by accident, so turn it off explicitly.
+  touch: >-
+    a one-finger drag feeds the same gain with a larger divisor, and the ground
+    grid keeps a very small idle wave so the frame does not go dead between
+    taps; on coarse pointers (hover: none) the studied build dropped the
+    shaders entirely, which is the cheap option - pick one and say which.
+  no_webgl: >-
+    nothing to bend. The nearest html answer is a CSS transform on the DOM
+    cards (a small scaleY or skewX driven by the same CSS variable, clamped
+    to a few degrees) or nothing at all; do not fake it with a filter, which
+    costs more and reads worse.
+seen_in: [k95]
+related: [ring-spiral-card-carousel, perspective-wire-grid, smooth-scroll-lerp,
+  gesture-orbit-camera, scroll-velocity-rgb-wave, tilt-parallax-planes]
+status: described
+notes: >-
+  From the k95 study, where the code was read and the effect is visible: cards
+  and the blue grid are both visibly arched across the probe frames, and the
+  entry records the two accumulators (a turn at about 0.005 rad per pixel and a
+  speed at about 0.004, clamped to plus or minus 2), uniforms for a horizontal
+  bend, a vertical bend, time and a per-panel phase, and a depth strength near
+  0.22. Our numbers, not the site's: the decay (0.9), the idle amplitude,
+  frequency and speed, tessellation, the arch-mode enum and every ground-grid
+  value. The entry guesses that the app's separate full-screen distort canvas
+  never painted in the probe; that belongs to scroll-velocity-rgb-wave, not
+  here, and is noted there.

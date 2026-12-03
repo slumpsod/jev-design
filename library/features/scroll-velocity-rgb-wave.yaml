@@ -1,0 +1,207 @@
+id: scroll-velocity-rgb-wave
+name: Moving the page bends its pictures and pulls the channels apart
+category: 3d
+slots: [system, hero-visual, background, media]
+trigger: scroll
+what: >-
+  While the visitor is actually moving the page, the pictures on it are not
+  still: a fine horizontal wave runs through them, their red and green and blue
+  channels slide a few pixels against each other, and the whole thing carries
+  a slight tint. Stop moving and every picture is clean again. The distortion
+  is a readout of speed, not decoration: a slow read is pristine, a hard flick
+  is the only moment anything is disturbed.
+how: |
+  One shared number. Take the eased scroll velocity - from smooth-scroll-
+  lerp's velocity output if the page scrolls, from the rig's own accumulator
+  if it does not - normalise it to about -1..1 with a clamp, and decay it
+  each frame. Every amount below is that number times a constant. This is
+  what makes the effect a state of the page instead of an animation: nothing
+  starts, nothing loops, everything is one scalar away from zero.
+
+  The wave. In a fragment (or vertex, if the surface is tessellated) shader,
+  displace the sampled u by sin(v times frequency plus time) times amplitude,
+  where amplitude is proportional to the clamped velocity. Anchor the phase
+  in viewport Y rather than in the image's own v, so a wave crosses several
+  stacked pictures at the same height at the same moment and the page reads as
+  one disturbed surface instead of N independently wobbling boxes. Two
+  frequencies mixed (a broad one plus a finer one at half the amplitude) is
+  what keeps it from looking like a strobe.
+
+  The channels. Sample r, g, b at three slightly offset uvs - the offset
+  being velocity times an rgb-shift constant, in the direction of movement
+  rather than always horizontal, so the fringes agree with the gesture. Keep
+  it under about 4 px at the peak: past that the picture looks broken rather
+  than fast, and text next to it becomes unreadable. Two channels (r and b
+  only) is usually enough and cheaper to reason about.
+
+  The tint. One multiply or a lerp toward a single colour at an amount
+  proportional to the same velocity - on a saturated page a purple or cool
+  tint is nearly invisible at rest and reads as a change of light during
+  movement. Keep the tint strength low (0.05 to 0.15 at the peak) and the
+  tint hue derived from the palette rather than invented.
+
+  Scope, and the trap that makes this feature look fake. The studied page
+  mounted a full-window canvas above its image layer with the pointer-events
+  off and a high z-index, and in the probe that canvas was never resized from
+  its default (it measured 300 x 150 and was never painted) - so a page can
+  ship this effect switched on and doing nothing. Two rules follow. First:
+  the overlay canvas must be sized to the viewport on every resize, capped
+  at a pixel ratio of 2, with its clear colour transparent; second: an
+  overlay can only distort what it can see. A browser will not let a canvas
+  read back the DOM, so an overlay drawn above the page only distorts things
+  that are themselves already rendered into that canvas. Build it one of
+  two ways, honestly: (a) element-scoped - the shader is applied to the
+  images the page already owns in WebGL (the carousel panels, a hero still),
+  which is what the studied build's own image material was for; or (b)
+  page-scoped, in which case the images that are supposed to distort must be
+  drawn by that canvas (a small set of quads holding the same textures), not
+  left in the DOM. Choose per page and record which was chosen.
+
+  Guard the layout. Distortion must never move a picture outside the box it
+  was given: clamp the amplitude to a fraction of the element's height, and
+  if the surface is sampled beyond its edge, clamp the uv (or sample with
+  mirrored repeat if the design wants the stretched look) rather than letting
+  the border bleed. Never distort text: exclude type by keeping it out of
+  the surfaces this feature owns, or by masking it in the shader.
+
+  Switches. Enable only while the page is moving (a state flag with a
+  200 to 400 ms tail so the settle is visible), and drop it for reduced
+  motion and coarse pointers, which is what the studied page did by nulling
+  the whole canvas.
+knobs:
+  - name: scope
+    type: enum
+    default: elements
+    options: [elements, page-canvas, single-hero]
+    effect: which surfaces are distorted, and the reason the page's pictures must be WebGL-owned for the last two
+  - name: wave-amplitude
+    type: number
+    default: 6
+    range: [0, 30]
+    unit: px-at-peak
+    effect: how far the wave displaces at maximum speed; keep it under 10 percent of the picture's height
+  - name: wave-frequency
+    type: number
+    default: 2.2
+    range: [0.3, 12]
+    effect: waves across the viewport height; high is a shimmer, low is a swell
+  - name: wave-frequency-fine
+    type: number
+    default: 6.5
+    effect: the second, finer wave mixed at half amplitude
+  - name: wave-phase-anchor
+    type: enum
+    default: viewport-y
+    options: [viewport-y, element-v, time]
+    effect: viewport-y is what makes several pictures disturb as one surface
+  - name: wave-speed
+    type: number
+    default: 1.6
+    range: [0.2, 6]
+    unit: rad/s
+    effect: how fast the phase travels when nobody is moving - set 0 for a page that only disturbs during gestures
+  - name: rgb-shift
+    type: number
+    default: 3
+    range: [0, 8]
+    unit: px-at-peak
+    effect: channel separation at maximum speed; above about 4 the picture reads as broken
+  - name: channels
+    type: enum
+    default: r-b
+    options: [r-b, all-three, none]
+    effect: none leaves the wave alone, which is the cheaper and calmer half of the effect
+  - name: shift-direction
+    type: enum
+    default: along-motion
+    options: [along-motion, horizontal, radial]
+    effect: along-motion makes the fringes agree with the gesture instead of always sideways
+  - name: tint-colour
+    type: color
+    default: a cool shift of the page accent
+    effect: the colour the frame leans to while moving
+  - name: tint-strength
+    type: number
+    default: 0.08
+    range: [0, 0.4]
+    effect: the tint at peak speed; on a saturated ground a strong tint turns the page into a filter
+  - name: parallax-shift
+    type: number
+    default: 8
+    range: [0, 40]
+    unit: px
+    effect: uv parallax, so the picture slides slightly inside its frame while the wave runs
+  - name: velocity-gain
+    type: number
+    default: 1.0
+    range: [0.2, 4]
+    effect: how much of the normalised velocity reaches the amplitudes
+  - name: peak-clamp
+    type: number
+    default: 1.0
+    effect: the ceiling on the normalised velocity; this is what stops a flick from doubling everything
+  - name: settle-tail
+    type: number
+    default: 300
+    range: [0, 900]
+    unit: ms
+    effect: how long the page keeps distorting after the last movement, i.e. how visible the settle is
+  - name: enable-mode
+    type: enum
+    default: while-moving
+    options: [while-moving, always, on-scroll-only]
+    effect: while-moving is the studied intent; always is a permanent tremor and almost never right
+  - name: pixel-ratio-cap
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: the overlay's resolution cap
+  - name: canvas-fit
+    type: enum
+    default: viewport
+    options: [viewport, block]
+    effect: the canvas must be resized to the window (or to the block it belongs to); the studied one stayed at its default size and painted nothing
+  - name: mask-text
+    type: bool
+    default: true
+    effect: keep headlines out of the disturbed surfaces, by exclusion or by a shader mask
+  - name: blend-mode
+    type: enum
+    default: normal
+    options: [normal, screen, multiply]
+    effect: only for the page-canvas scope, where the overlay composites over the page
+needs:
+  - {lib: three.js, licence: MIT}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    the studied build nulled the canvas outright; do the same - amplitudes to
+    0 is fine, but do not leave a slow idle wave running, because that is
+    exactly the kind of constant motion this preference asks to remove. The
+    page must look identical to its resting state.
+  touch: >-
+    also off (hover: none / coarse pointers), since a fling on a phone produces
+    a large velocity number and the effect reads as a glitch rather than as
+    speed. If a design insists on touch, halve every amplitude and cut rgb-
+    shift to 1 or 2 px.
+  no_webgl: >-
+    the honest answer is off. A CSS filter or transform on the images during
+    scroll is possible but costs a repaint per frame on exactly the elements
+    that are already expensive; if a design wants a trace of it, a single
+    clamped transform on one hero image is acceptable, and nothing more.
+seen_in: [k95]
+related: [smooth-scroll-lerp, velocity-bend-planes, one-shot-glitch-pass,
+  grain-seam-melt, bloom-dof-post-chain, frame-time-pixel-ratio-governor]
+status: described
+notes: >-
+  From the k95 study. NOT seen rendered: the probe found the app's distort
+  canvas sitting at its default 300 x 150 and never painted, so every number
+  here is inferred from code and is ours rather than observed - the entry
+  itself marks this technique as a guess. What the code was read to do: a
+  full-window ShaderMaterial canvas above the image layer, pointer-events
+  none, displacing the sampled image with a sine anchored in viewport Y whose
+  amplitude follows the smooth-scroll velocity, plus uv parallax, per-
+  channel rgb shift and a cool tint, and nulled on reduced motion and on
+  coarse pointers. The entry notes the site's own shader comments describe
+  it as a port of another studio's image material. If a future probe paints
+  this canvas, correct the amplitudes then.

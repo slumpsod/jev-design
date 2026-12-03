@@ -1,0 +1,173 @@
+id: blend-difference-dot-cursor
+name: One blended dot that becomes a ring when it is over something
+category: cursor
+slots: [cursor]
+trigger: mouse
+what: >-
+  The cursor is a single small disc of flat white that inverts whatever it
+  passes over - on a saturated blue page it reads lime-yellow, on white it
+  reads near-black - and over anything interactive it grows into a hollow ring
+  of the same size, so the pointer itself states whether the thing under it
+  can be used. There is no trailing image, no lag and no extra colour: the
+  accent the whole page appears to have is simply what one white dot becomes
+  when it is blended against the ground.
+how: |
+  One element, absolutely fixed, one pixel-transform per frame. A plain div
+  (the studied one was about 15 px, background pure white, z-index at the
+  top of the stack, pointer-events none) updated with a translate3d to the
+  pointer's coordinates so the compositor moves it and no layout is touched.
+  mix-blend-mode: difference is the whole effect: white minus the ground, so
+  the dot is always the maximum-contrast version of the colour under it and
+  a theme change costs nothing. Because difference is defined on the composited
+  result, the element must not be trapped in its own stacking context with an
+  isolated group - keep it a direct child of the body and avoid filter,
+  opacity below 1 or will-change tricks that create isolation on ancestors.
+
+  Hover state is a class swap, not a second element: on the same div,
+  background goes transparent and a 1 px border of the same white appears,
+  while the box grows from about 15 px to about 45 px (the studied numbers
+  were 15 and 45). A ring, not a filled disc, is what says "you are over
+  something" - a bigger dot just says "the cursor is bigger". Give the growth
+  a transition of 160 to 260 ms with a slight overshoot-free ease (ease-out
+  is enough; a spring on a 15 px box reads as jitter). Drive that class from
+  whatever knows the truth: a hover flag published by the card-hover feature
+  on a canvas page, or :hover / :focus-visible on real DOM targets - wire both
+  so a keyboard tab-stop shows the ring too.
+
+  Do not remove the native cursor unless you are sure. The probe read this
+  page's body cursor as auto: the blended dot is an addition to the real
+  pointer, not a replacement, and that is the safer default for a11y and for
+  drag, text-selection and resize affordances. If the design does hide it
+  (cursor: none on the wrapper), then the dot must be guaranteed to exist
+  on every route - including the moment the first frame has not painted and
+  while a page transition runs - and text inputs must get their caret back.
+  Ship the hide as a knob, off by default.
+
+  Position it in the frame loop, not the pointer event: a page that already
+  runs a rAF (a WebGL scene, a physics loop) should read the pointer number
+  that loop maintains, which keeps the dot, the camera and the bend all on
+  the same clock. Set the dot to the pointer exactly (no easing) if the page
+  is calm, or with a small ease (0.35 to 0.6 per frame) if the design wants
+  it to feel like an object. Never ease the ring change: the ring has to be
+  under the thing it describes at the moment the click happens.
+
+  Contrast, because this is where the trick bites. Difference blending is
+  maximum contrast against a single flat colour and unpredictable over
+  photographs: over mid-grey it nearly vanishes. Test the dot over the
+  darkest and the lightest thing it will pass, and if the scene carries
+  busy pictures, keep a second line of defence - a hairline ring at all
+  times, or a small hard shadow outside the blend - so the dot never fully
+  disappears. Also check the inverse: a white difference dot passing over
+  small light text inverts that text into something unreadable for the
+  moment it covers it. Keep the dot at or under about 18 px for exactly this
+  reason, and never let the ring cover the label it is meant to accompany.
+knobs:
+  - name: dot-size
+    type: number
+    default: 15
+    range: [8, 40]
+    unit: px
+    effect: the resting dot; above about 18 px it starts covering the copy it passes over
+  - name: ring-size
+    type: number
+    default: 45
+    range: [24, 90]
+    unit: px
+    effect: how big the ring gets over something interactive
+  - name: ring-border
+    type: number
+    default: 1
+    range: [1, 3]
+    unit: px
+    effect: the ring's stroke; on a busy ground a 2 px ring survives where a hairline does not
+  - name: dot-colour
+    type: color
+    default: "#FFFFFF"
+    effect: the pre-blend colour - white is the studied choice and gives the most contrast; a coloured dot pre-blends into something nobody specified
+  - name: blend
+    type: enum
+    default: difference
+    options: [difference, exclusion, screen, multiply, none]
+    effect: exclusion is a softer, more patterned inversion; none turns the dot into an ordinary overlay and forces you to pick an accent
+  - name: follow-ease
+    type: number
+    default: 1.0
+    range: [0.2, 1.0]
+    effect: 1 is exact (the studied calm), lower values give the dot weight
+  - name: state-time
+    type: number
+    default: 200
+    range: [80, 400]
+    unit: ms
+    effect: how fast the dot becomes a ring
+  - name: state-ease
+    type: enum
+    default: ease-out
+    options: [ease-out, ease-in-out, spring-light]
+    effect: the ring should arrive without overshoot unless the page is playful everywhere
+  - name: hover-flag
+    type: enum
+    default: dom-and-canvas
+    options: [dom-and-canvas, dom-only, canvas-only]
+    effect: what drives the ring - hover or focus on DOM targets, and the is-hovering flag the card-hover feature publishes over a canvas
+  - name: hide-native-cursor
+    type: bool
+    default: false
+    effect: the studied page left the native cursor visible and added the dot; hiding it is a design decision with accessibility consequences
+  - name: click-pulse
+    type: bool
+    default: false
+    effect: a one-off ring collapse on click, which is the only place a spring on this element is worth it
+  - name: idle-hide
+    type: number
+    default: 0
+    range: [0, 5000]
+    unit: ms
+    effect: fade the dot out after this much pointer stillness (0 keeps it always on; the studied page kept it on)
+  - name: z-top
+    type: bool
+    default: true
+    effect: sits above every layer including modals and page transitions; turning it off is how you let an overlay cover the pointer honestly
+  - name: text-protected
+    type: bool
+    default: true
+    effect: when the pointer is over running body copy, shrink the dot to a hairline caret so paragraphs are never inverted under a disc
+  - name: touch-size
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: px
+    effect: for coarse pointers, 0 means the feature stands down entirely (the studied behaviour); a value sets a tap marker instead
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the dot still follows (it is a pointer, not an animation) but the dot-to-
+    ring change is instant with no transition, the idle-hide and click pulse
+    are off, and follow-ease is forced to exact. If a design prefers to stand
+    down entirely, the composition must then mark interactive things some other
+    way - underline, or the card feature's tint change.
+  touch: >-
+    hover: none - drop the element, restore the native cursor, and let the
+    card-hover feature's tap state do the work. A cursor on a phone is a
+    liability (it sits under the finger) and the studied build removed the
+    cursor for coarse pointers too.
+  no_webgl: >-
+    unaffected - this is one div. It is the cheapest feature in the
+    composition and the one that survives every downgrade.
+seen_in: [k95]
+related: [blend-difference-row-wipe, cursor-image-trail, cursor-aimed-face-chips,
+  spider-silk-weaver, raycast-card-hover-label]
+status: described
+notes: >-
+  From the k95 study, read in the live CSS and seen in the frames: one fixed
+  about 15 px white element with mix-blend-mode difference at the top of the
+  stack, translated by translate3d to the pointer, and a hover class swapping
+  it to an about 45 px transparent box with a white border. The probe recorded
+  the body cursor as auto and exactly one cursor element, so the dot adds to
+  the native pointer rather than replacing it. The lime-yellow dot visible in
+  1_load and 3_mouse2 is that white dot over the cobalt ground - the entry
+  notes it is really the blend, not an accent ink. Our additions: the text
+  guard, the idle hide, the click pulse, the touch marker and every
+  accessibility rule. The exact 15 / 45 pairing is the entry's; the 200 ms
+  state time is ours (the animation was not captured in a frame).

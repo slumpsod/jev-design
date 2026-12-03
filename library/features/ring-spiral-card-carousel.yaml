@@ -1,0 +1,290 @@
+id: ring-spiral-card-carousel
+name: Card carousel that re-forms from a ring into a spiral
+category: 3d
+slots: [hero-visual, gallery]
+trigger: scroll
+what: >-
+  The whole archive is one object. N picture panels stand on a circle around a
+  solid centrepiece, facing outward, and the wheel turns the circle instead of
+  moving the page. One 0-to-1 switch, labelled in the header as two words,
+  re-forms the same set from a flat ring into a climbing spiral around the same
+  axis: nothing is added, removed or swapped, the panels just re-place themselves.
+  Suits a studio or an archive that would rather hand over one screen of work
+  than a page of it - it costs nothing extra to build, because both states are
+  the same N meshes and one number.
+how: |
+  One WebGL canvas fills the window and the document is exactly one window
+  tall with overflow hidden, so wheel events reach the scene and never move a
+  document (see gesture-orbit-camera for that shell - it is the same removal of
+  the scrollbar, aimed at a rig of panels rather than at a camera). The camera
+  does not travel: it is set once from the viewport (distance roughly
+  2.2 to 2.5 times the ring radius, height a little above the axis, a narrow
+  field of angle so the panels look flat-sided rather than fish-eyed) and looks
+  at the origin. Everything the visitor does is a rotation or a state change.
+
+  One mesh per work: a PlaneGeometry, subdivided about 20 x 20 segments if the
+  panels are also expected to bend (velocity-bend-planes needs that tessellation
+  and costs nothing when it is not applied), carrying the work's thumbnail as
+  its map and unlit so the picture keeps exactly its own contrast. The studied
+  build had about twenty selected works and roughly forty thumbnails to choose
+  from on its CDN, so plan for 12 to 30 panels live at once; each is one draw
+  call plus one texture, which is comfortably real-time on any desktop.
+
+  The whole trick is that each panel stores two placements in its own
+  userData and none of them is a position: the angle it holds on the flat ring
+  (thetaRing), the angle it holds in the spiral (thetaSpiral), and the height
+  it reaches in the spiral (ySpiral). Every frame, position is recomputed from
+  one shared factor f: x = cos(theta) * radius, z = sin(theta) * radius,
+  y = ySpiral * f, with theta lerped between the two stored angles. Because both
+  states are derived rather than authored, switching states is free of any
+  matching, tweening of individual panels or second set of meshes, and a
+  design can change the count, the radius or the rise and both states follow.
+
+  Spacing: keep the ring evenly spread over one turn (every work visible at
+  once, the back of the ring seen through the front), and let the spiral use
+  about 1.25 to 1.6 turns so the set climbs and overlaps in depth. Each
+  panel takes a fraction of the gap to its neighbour (about 0.8 of the arc
+  at the studied density); that one number is what makes the same count
+  look airy or crowded. The whole rig gets a small tilt, -6 to -10 degrees,
+  which is what turns a flat circle into a disc seen in perspective.
+
+  The state change is one tween of f in either direction, 0.9 to 1.4 s, ease
+  in-out (a spring works but the panels pass each other and the depth order
+  flickers, so in-out is the safer default). The control that sets it is
+  visible furniture, not a hidden shortcut: a hairline two-word pill sitting
+  in the top row between the wordmark and the menu - the studied page put
+  its two state words in a glass pill there, and moved that pill to the lower
+  left below about 1300 px. Keep the words as a knob, because "RINGS /
+  SPIRAL" is a brand's vocabulary and another design's will not be.
+
+  Spin: the wheel's deltaY feeds an angle accumulator (angle -= deltaY *
+  spin-rate, about 0.005 radians per pixel) and a decaying velocity so the
+  rig keeps turning for a beat after the wheel stops (multiply by 0.96 per
+  frame). Add a very slow constant drift (0.02 to 0.08 deg/s) so the frame
+  never looks frozen; that drift is the only motion allowed to run idle.
+
+  Orientation is the make-or-read-it detail. Tangent to the circle (facing
+  outward along the radius) reads as a carousel; a billboard (always facing
+  the camera) reads as a floating scatter and loses the cylinder; the
+  common compromise is tangent plus a yaw of about 30 degrees toward the
+  camera, which stops panels at the sides going edge-on and vanishing. Make
+  all three options one enum. Depth: panels are opaque maps with depthWrite
+  on, so the far side of the ring shows through the gaps as it does on a
+  real carousel; a design that finds that messy can hide the back half
+  (kill any panel whose facing dot product with the camera vector goes under
+  zero) or ghost it at 30 percent.
+
+  Entrance is a stagger: each panel comes from 0.8 scale and 0 opacity to 1
+  and 1, delayed by its index times about 40 ms. Twenty panels at 40 ms
+  is a beat under a second, and it is what makes a set of pictures look
+  placed rather than switched on. The centrepiece (the studied one is a
+  chrome model, one 548 KB glTF wearing a prefiltered environment - see
+  shared-chrome-env-material) sits at the origin and must stay opaque: it is
+  the thing the ring reads as going around. For a design with no model, a
+  monogram extruded in the same material is the same job for a tenth of the
+  weight.
+
+  Hover, scale and the label that follows the pointer are raycast-card-hover-
+  label; the bend on the panels and on the ground grid is velocity-bend-
+  planes; the flat backdrop behind them is perspective-wire-grid. This feature
+  owns placement and state only. Do the same job for the DOM: keep a hidden
+  (or visibly shown) list of every work - title, category, link - under the
+  canvas, so the carousel is never the only way to a page.
+knobs:
+  - name: panel-count
+    type: number
+    default: 20
+    range: [6, 30]
+    effect: how many works live on the rig; the studied page showed 12 of about 20 selected works and kept a counter in the footer saying so
+  - name: panel-images
+    type: image-list
+    default: one thumbnail per work, 400 to 800 px on the long edge
+    effect: the pictures themselves, in the same data row as the labels
+  - name: panel-width
+    type: number
+    default: 300
+    unit: px
+    effect: panel width in scene units; the ring radius follows it, not the other way round
+  - name: panel-height
+    type: number
+    default: 390
+    unit: px
+    effect: panel height; 4:5 and 3:4 both read as work, 16:9 reads as video
+  - name: image-fit
+    type: enum
+    default: cover
+    options: [cover, contain, stretch]
+    effect: how the thumbnail fills the panel; contain plus a page-coloured mat is the gallery answer
+  - name: ring-radius
+    type: number
+    default: 620
+    unit: px
+    effect: radius of the cylinder; camera distance is set from this number, so changing one without the other either crops the rig or shrinks it
+  - name: arc-share
+    type: number
+    default: 0.8
+    range: [0.5, 1.0]
+    effect: how much of the arc to the next panel the panel fills - the crowding control
+  - name: steps-per-turn
+    type: number
+    default: 1.35
+    range: [0.6, 3.0]
+    effect: how far the angle travels per turn in the spiral state; above 1 the set overlaps in depth
+  - name: spiral-rise
+    type: number
+    default: 0.55
+    range: [0.0, 1.5]
+    effect: total climb of the highest panel, as a fraction of the ring diameter; 0 leaves a spiral that is really a ring
+  - name: ring-tilt
+    type: number
+    default: -8
+    unit: deg
+    effect: tilt of the whole rig, which is what makes the ring read as a disc in perspective
+  - name: state
+    type: enum
+    default: ring
+    options: [ring, spiral]
+    effect: which placement the factor is parked at; the studied frames show both
+  - name: morph-time
+    type: number
+    default: 1.1
+    range: [0.4, 2.5]
+    unit: s
+    effect: how long the rig takes to re-form; below about 0.6 the panels cross each other too fast to read
+  - name: morph-ease
+    type: enum
+    default: in-out
+    options: [in-out, spring, linear]
+    effect: spring overshoot is playful but re-orders depth; in-out is the studied-looking choice
+  - name: state-control
+    type: enum
+    default: header-pill
+    options: [header-pill, corner-toggle, none]
+    effect: the visible switch; none means the state is fixed and the design must say which one it is
+  - name: state-labels
+    type: string
+    default: two short uppercase words (the studied page used a ring word and a spiral word)
+    effect: what the two states are called; keep them single words so the pill stays one line
+  - name: spin-rate
+    type: number
+    default: 0.005
+    range: [0.001, 0.02]
+    unit: rad/px
+    effect: how much one pixel of wheel travel turns the rig
+  - name: spin-damping
+    type: number
+    default: 0.96
+    range: [0.85, 0.995]
+    effect: how long the rig coasts after the wheel stops
+  - name: idle-drift
+    type: number
+    default: 0.04
+    unit: deg/s
+    effect: the constant slow turn that keeps a still frame alive; 0 for reduced motion
+  - name: orientation
+    type: enum
+    default: tangent
+    options: [tangent, tangent-yaw, billboard]
+    effect: how a panel faces; tangent is the carousel, tangent-yaw (see next knob) rescues the side panels
+  - name: orientation-yaw
+    type: number
+    default: 30
+    range: [0, 60]
+    unit: deg
+    effect: how far a panel is turned toward the camera from tangent
+  - name: back-panels
+    type: enum
+    default: visible
+    options: [visible, hidden, ghosted]
+    effect: what the far half of the ring does; visible is the studied see-through carousel
+  - name: camera-distance
+    type: number
+    default: 1450
+    unit: px
+    effect: how far the camera stands off the axis; set it from ring-radius
+  - name: camera-height
+    type: number
+    default: 130
+    unit: px
+    effect: eye height above the axis; more height reads the ring from above and shortens the spiral
+  - name: camera-fov
+    type: number
+    default: 35
+    range: [20, 60]
+    unit: deg
+    effect: narrow keeps the panels rectangular, wide makes them lean
+  - name: entrance
+    type: enum
+    default: stagger
+    options: [stagger, fade, none]
+    effect: how the set arrives
+  - name: entrance-delay
+    type: number
+    default: 40
+    range: [0, 120]
+    unit: ms
+    effect: per-index delay of the entrance stagger
+  - name: entrance-from-scale
+    type: number
+    default: 0.8
+    effect: scale each panel starts from; below 0.5 the set looks like it is being dealt out
+  - name: core-model
+    type: image-list
+    default: one glTF at the origin (the studied one was a 548 KB chrome letter), or the wordmark extruded in the same material
+    effect: the solid object the ring goes around; empty means the ring stands alone
+  - name: core-material
+    type: enum
+    default: chrome
+    options: [chrome, matte, page-colour]
+    effect: what the centrepiece is made of; see shared-chrome-env-material
+  - name: core-spin
+    type: bool
+    default: false
+    effect: whether the centrepiece turns with the ring or stands still while it turns
+  - name: panel-material
+    type: enum
+    default: unlit
+    options: [unlit, lit]
+    effect: unlit keeps the picture's own contrast; lit lets the page light grade it
+  - name: works-list-dom
+    type: bool
+    default: true
+    effect: a parallel accessible list of every work with its link, so the canvas is never the only route
+needs:
+  - {lib: three.js, licence: MIT}
+  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)"}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    no wheel spin, no idle drift, the entrance is a single opacity fade with no
+    stagger, and the state switch cuts (or cross-fades over 200 ms) instead of
+    re-forming. The rig stays a legible static composition and the DOM list of
+    works is shown rather than hidden, because the gesture is gone.
+  touch: >-
+    a one-finger drag feeds the same accumulator with a divisor around 200 instead
+    of 0.005 per pixel, the state pill opens on tap, and hover is dropped in
+    favour of tap-to-open (raycast-card-hover-label has the same switch). On a
+    phone window the spiral state is usually the better default: a single-turn
+    ring puts half the work off-screen.
+  no_webgl: >-
+    the same N works become an ordinary gallery block - notched-corner-card-grid
+    or scroll-scrub-spring-scale, fed from the same data row - and the state
+    pill becomes a plain filter control. Name the replacement in the page,
+    because on this kind of page the carousel is the navigation.
+seen_in: [k95]
+related: [velocity-bend-planes, raycast-card-hover-label, gesture-orbit-camera,
+  perspective-wire-grid, scroll-scrub-model-morph, hover-variant-swap-card,
+  notched-corner-card-grid, scroll-scrub-spring-scale]
+status: described
+notes: >-
+  From the k95 study. Seen in the probe: a ring form (1_load, 5_scroll2 and the
+  live 1440x900 canvas render) and a spiral form around the same centrepiece
+  (2_mouse), tilted panels, a solid chrome object in the middle, and a hairline
+  pill in the top row naming two states. The entry's own read of the code is a
+  factor-driven re-placement with thetaRing / thetaSpiral / ySpiral in userData
+  and a staggered entranceDelay per panel. Our numbers, not the site's: the
+  radius, panel sizes, camera distance, arc share, morph time and every
+  entrance number - only the spin gain (about 0.005 rad per pixel) and the
+  factor idea come from the entry. The entry itself guesses that the pill it
+  read as a scroll word in 1_load is really one of these state labels, so the
+  label text is a knob rather than a spec.
