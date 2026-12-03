@@ -49,6 +49,20 @@ how: |
   that scene-side version, build it as scene-timeline-scroll-rig with
   inner-panel-scroll on; this file stays the DOM answer, and the two share only
   the progress number.
+  The same spine has a track variant, seen in the petrillo study, where there is no scrollport
+    box and no chevron at all. A fixed stage element fills the viewport, one camera element
+    carries a scale transform for the whole composition, and a track holds absolutely
+    positioned one-screen cards. Each card owns its own scroller, and the hand-off is passed
+    as a number rather than as a timeline: when the current card's scroller is at its end, the
+    leftover scroll is added to the next card's target, then a rAF loop eases each card's
+    progress toward that target with a per-frame lerp and writes translate of (1 - progress)
+    times 100 percent, so cards replace each other 1-to-1 with no snap, and a gesture
+    started mid-trip settles to whichever edge is nearer. The camera's scale is what makes
+    arriving cards grow into place instead of sliding, and the chapter's media switches on
+    once its progress crosses a threshold of a few percent, which is where
+    scroll-visibility-render-gate and muted-loop-video-block read the same number. Touch
+    gets explicit inertia because there is no scroller for the browser to own: velocity decays
+    by roughly 0.97 per frame and is flung forward on touch-end.
 knobs:
   - name: chapter-count
     type: number
@@ -174,6 +188,51 @@ knobs:
     type: string
     default: null
     effect: the page's one Lenis instance (or window.lenis); when it is bound to the scrollbox the box scrolls smoothly and the feature only steps chapters, otherwise a small wheel/touch emitter adapted from lenis (MIT) owns the position
+  - name: camera-scale
+    type: number
+    default: 1
+    range: [0.5, 1.6]
+    effect: a scale transform on the element holding the whole track, which is what makes an arriving card grow into place instead of sliding over it
+  - name: progress-lerp
+    type: number
+    default: 0.45
+    range: [0.05, 0.9]
+    effect: how fast a card's eased progress catches its target when the page drives chapters by a number instead of by a tween
+  - name: enter-travel
+    type: number
+    default: 100
+    range: [0, 120]
+    unit: percent
+    effect: how far an arriving card translates in from its own bottom edge, so 0 turns the hand-off into a cut
+  - name: per-chapter-scrollers
+    type: enum
+    options: [one-per-chapter, one-shared-box, none-driven-by-number]
+    default: one-per-chapter
+    effect: whose scroll owns the hand-off; one scroller per card lets a long chapter scroll inside itself before the next card is asked for
+  - name: settle-to-nearest
+    type: bool
+    default: true
+    effect: a gesture started mid-trip settles to whichever edge is nearer instead of replaying the hand-off
+  - name: touch-inertia-decay
+    type: number
+    default: 0.972
+    range: [0.9, 0.999]
+    effect: on a page-owned scroller, how the drag feel of a touch fling decays per frame
+  - name: touch-fling-factor
+    type: number
+    default: 18
+    range: [4, 40]
+    effect: how far a lifted finger throws the next chapter
+  - name: media-start-progress
+    type: number
+    default: 4
+    range: [0, 40]
+    unit: percent
+    effect: the chapter progress past which that chapter's clips switch on - the shared number scroll-visibility-render-gate and muted-loop-video-block read
+  - name: leftover-scroll-handoff
+    type: bool
+    default: true
+    effect: when a chapter's scroller is at its end, the remaining scroll is added to the next chapter's target, which is what removes the pause at a boundary
 cost: medium
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -182,6 +241,6 @@ fallbacks:
   reduced_motion: keep the chapter structure and the step controls, swap chapters instantly (or with a 120ms opacity change); a hidden-scrollbar box still needs its keyboard and chevron routes
   touch: a vertical drag plus the chevron button carry the page; the wheel emitter is replaced by touch deltas, and hit areas widen to 56px
   no_webgl: unchanged - this is DOM layout and one clip-path; the hero under the wipe becomes a still image or a text panel
-seen_in: [newmix, igloo]
-related: [scene-timeline-scroll-rig, smooth-scroll-lerp, clip-path-wipe-reveal, shared-progress-colour-sync, scroll-visibility-render-gate, pinned-corner-chrome, low-power-capability-gate]
+seen_in: [newmix, igloo, petrillo]
+related: [scene-timeline-scroll-rig, smooth-scroll-lerp, clip-path-wipe-reveal, shared-progress-colour-sync, scroll-visibility-render-gate, pinned-corner-chrome, low-power-capability-gate, muted-loop-video-block, cursor-origin-skin-flip, sticky-stage-slide-over]
 status: described

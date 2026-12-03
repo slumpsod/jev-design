@@ -1,0 +1,144 @@
+id: synth-oscillator-sfx
+name: Synthesised sound effects with a drag-to-set volume knob
+category: audio
+slots: [system, media]
+trigger: click
+what: >-
+  The page's sound is generated, not shipped: short ticks, rubs and impacts made from
+  oscillators on demand, so nothing downloads and the sound always matches the event that
+  caused it. One visible knob, dragged up and down, sets the level; pressing it mutes.
+  A page can be completely silent until the visitor decides otherwise.
+how: |
+  One AudioContext, created lazily on the first genuine user gesture - a browser will not
+  let you start audio any other way, and resuming from a scroll or a timer will simply fail.
+  Keep the context in a module-level singleton, and every voice in it is the same three
+  nodes: an oscillator (sine for a soft tick, triangle or square for a woody impact, a
+  briefly detuned sine for a rub) into a gain node into the destination, with an optional
+  lowpass on the impact voices so they read as a hit rather than a beep. The whole
+  vocabulary is authored as envelopes: gain starts at 0, ramps to a peak in a few
+  milliseconds, then decays exponentially to nothing over 60 to 250 ms, and the oscillator
+  is stopped at the end of that envelope so it is garbage rather than a running node.
+  Map event strength to sound: pitch and gain from the velocity that caused an impact (a
+  body landing hard is higher and louder), a short random detune so repeated hits do not
+  sound machined, and an optional pan from the event's x position so the sound sits where
+  the event happened. Cap polyphony - a physics pile of twenty bodies must not fire
+  twenty voices in one frame - with a per-voice cooldown and a maximum simultaneous count,
+  and drop the quietest events first.
+  The control is a physical affordance, not a menu item: a small chip somewhere in the
+  page's chrome that responds to a vertical drag by setting the master gain over a clamped
+  range, and to a press by muting or unmuting; it states its own state in the page's
+  small-caps register next to it, and it works by keyboard as a slider (arrow keys step
+  the value, Enter applies) with role slider and an accessible value, because a hidden
+  sound switch is a worse accessibility problem than a loud one. Idle the sound: after a
+  few seconds of no events, ramp the master gain to zero and suspend the context, and
+  suspend on a hidden tab; resume only on a real gesture. Nothing here is decorative
+  autoplay, which is the reason audio on the web gets turned off by default.
+knobs:
+  - name: voices
+    type: string
+    default: "tick, impact, rub, lock, ui-click"
+    effect: the page's sound vocabulary; each entry is one oscillator type plus one envelope
+  - name: oscillator-type
+    type: enum
+    options: [sine, triangle, square, sawtooth]
+    default: sine
+    effect: sine is a soft mechanical tick, square is the harshest and should be reserved for one event
+  - name: pitch-range
+    type: string
+    default: "120 to 900 Hz mapped from event strength"
+    effect: pitch is how a listener reads force; a narrow band sounds machined, a wide one sounds like an instrument
+  - name: attack
+    type: number
+    default: 0.004
+    range: [0.001, 0.05]
+    unit: seconds
+    effect: attack short enough that the hit feels instant
+  - name: decay
+    type: number
+    default: 0.16
+    range: [0.03, 0.8]
+    unit: seconds
+    effect: how long a voice lives; long decays turn a pile of impacts into a wash
+  - name: max-voices
+    type: number
+    default: 6
+    range: [1, 24]
+    effect: simultaneous voice cap, the difference between a physical pile and a stutter
+  - name: voice-cooldown
+    type: number
+    default: 0.05
+    range: [0, 0.5]
+    unit: seconds
+    effect: minimum gap between repeats of the same voice, so a per-frame loop cannot machine-gun it
+  - name: velocity-to-sound
+    type: bool
+    default: true
+    effect: map the causing event's speed onto pitch and gain - the reason generated sound can beat shipped sound
+  - name: random-detune
+    type: number
+    default: 6
+    range: [0, 40]
+    unit: percent
+    effect: small per-event pitch jitter so repeated hits do not sound machined
+  - name: pan-from-position
+    type: bool
+    default: false
+    effect: place the voice by the event's x position, subtle and only on headphones
+  - name: volume-knob
+    type: bool
+    default: true
+    effect: a control that is dragged vertically to set the master gain, and pressed to mute
+  - name: knob-range
+    type: string
+    default: "0 to 1 master gain, clamped, with the press-to-mute state remembered"
+    effect: the knob's travel; a knob that can only go to full volume is a toggle wearing a slider's clothes
+  - name: knob-size
+    type: number
+    default: 48
+    range: [24, 96]
+    unit: px
+    effect: the knob's hit area, which has to be a real target even when the chip looks 20 px tall
+  - name: state-label
+    type: string
+    default: "a state word in the page's small-caps register beside the knob (Sound: Off)"
+    effect: the page admits its own audio state, which is what makes a silent page discoverable
+  - name: keyboard-slider
+    type: bool
+    default: true
+    effect: arrow keys step the value, Enter applies, with role slider and a live accessible value
+  - name: start-on-gesture-only
+    type: bool
+    default: true
+    effect: the context is created and resumed only from a real gesture; not from scroll, not from a timer
+  - name: idle-seconds
+    type: number
+    default: 5
+    range: [1, 30]
+    unit: seconds
+    effect: after this much silence the master gain ramps down and the context suspends itself
+  - name: suspend-when-hidden
+    type: bool
+    default: true
+    effect: suspend the context on a hidden tab so a background page is not costing audio work
+  - name: default-muted
+    type: bool
+    default: true
+    effect: the page starts silent and says so; the knob is the visitor's yes
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    audio is not motion, but events that only exist because of animation (impacts in a pile) go
+    away with them. Keep the volume knob and one ui voice if the design still needs feedback,
+    and never replace motion feedback with sound feedback alone.
+  touch: >-
+    the knob is a drag plus a press, which is a good touch affordance; widen it to 48 px and
+    keep the state label, since there is no hover to hint with.
+  no_webgl: unaffected - Web Audio is independent of canvas; the feature simply has fewer events to fire
+    when there is no physics or scene to make sounds from.
+  no-audio-support: >-
+    where AudioContext is unavailable or blocked, keep the knob visible but disabled with its
+    state word reading Off, so the affordance never lies about working.
+seen_in: [petrillo]
+related: [muted-ambient-scroll-audio, dom-gravity-collapse, drag-jog-object, live-clock-dial, pinned-corner-chrome]
+status: described

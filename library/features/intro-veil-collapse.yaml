@@ -41,6 +41,16 @@ how: |
   entrance. A flat hold is a design risk - a black screen with no signal reads as a broken
   page if the wait is long - so keep the hold under about 1.5 seconds, or put one quiet
   mark back on the plate.
+  The same gate without the performance: on the petrillo study the plate carries no line
+  at all and never collapses into a rule - it simply covers the stage and is removed,
+  held until the hero's own opening move (a hand sweeping up from one turn short of its
+  true angle) is ready to run. A failsafe timer, about 4 s on that page, releases the
+  hold if the entrance never fires, which is the whole reason a flat plate is not a
+  design risk: the plate may hold as long as the assets need, but the page admits defeat
+  at a fixed moment. Two rules. Whatever gates the veil should be the same signal that
+  starts the entrance, one gate with two consumers, so the page cannot reveal a hero
+  that has not begun; and a removed veil has to leave the hit-test, not stay as a
+  transparent layer over an object the visitor is meant to grab.
 knobs:
   - name: veil-colour
     type: color
@@ -163,12 +173,25 @@ knobs:
     range: [0.3, 6]
     unit: seconds
     effect: the longest the plate may hold before the page gives up and shows itself, so a slow connection never looks like a dead page
+  - name: veil-exit
+    type: enum
+    options: [collapse-to-rule, fade-out, remove-instant, wipe-off]
+    default: collapse-to-rule
+    effect: the studied page never animated its exit at all; remove-instant is the honest setting for a page whose entrance does the performing
+  - name: reveal-on-choreography
+    type: bool
+    default: false
+    effect: release the veil when the hero's opening sequence is ready to run rather than on a timer, so the veil and the entrance read as one event
+  - name: veil-out-of-hit-test
+    type: bool
+    default: true
+    effect: after the hold the plate is display none or pointer-events none, not merely transparent, or it eats the first grab on the hero
 cost: light
 needs: []
 fallbacks:
   reduced_motion: fade the veil out in about 200 ms with no size animation, or show the page rule only; the label can stay as a brief title card
   touch: unchanged, and prevent taps landing during the hold by keeping pointer-events none rather than adding a tap target
   no_webgl: unaffected - pure DOM and CSS, and it is the feature that hides a WebGL hero while it decodes
-seen_in: [laxspace, landonorris, newmix]
-related: [footer-rule-index-drawer, one-shot-glitch-pass, glyph-cloud-morph-scrub, inner-scroller-chapters, scroll-visibility-render-gate]
+seen_in: [laxspace, landonorris, newmix, petrillo]
+related: [footer-rule-index-drawer, one-shot-glitch-pass, glyph-cloud-morph-scrub, inner-scroller-chapters, scroll-visibility-render-gate, live-clock-dial, webfont-text-gate]
 status: demo

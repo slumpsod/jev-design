@@ -60,6 +60,16 @@ how: |
   One trap the studied page shows: its marquee still holds the builder's placeholder
   sentence in the DOM, so check your copy reaches the band you are looking at before
   tuning its speed.
+  The band has a viewport-frame shape too: the same line mounted on all four edges
+  of the window, one element per side, the text repeated about eight times so a seam is
+  never in the frame at once, and one side rotated into the page's vertical register.
+  On that page the frame is suppressed unless the window is a landscape desktop - portrait,
+  or a window taller than it is wide, drops it - because a four-sided ticker on a phone
+  crowds the copy it is meant to frame. The line doubles as a control: clicking it
+  opens a short about-the-page panel, and the panel's own dismiss mark or the page's
+  escape key closes it. Both halves need the same care: the click is a real button
+  with a keyboard route even though it looks like furniture, and the panel needs
+  focus moved into it and returned on close.
 knobs:
   - name: text
     type: string
@@ -253,6 +263,19 @@ knobs:
     default: a 5 by 7 dot-matrix or pixel face at 22 to 31 px, or a plain monospace if none
     effect: the band's own voice; a pixel face at running-text size turns the crawl into
       texture and should match the face used for nav and section labels
+  - name: frame-sides
+    type: enum
+    options: [one-edge, two-edges, all-four, opposite-pair]
+    default: one-edge
+    effect: the marquee mounted around the window rather than along one edge, which turns the crawl into a frame for the composition
+  - name: suppress-portrait
+    type: bool
+    default: false
+    effect: drop the frame when the window is portrait or taller than wide, which is the studied page's own rule
+  - name: line-is-a-button
+    type: bool
+    default: false
+    effect: the running line opens an about panel on click, with its own dismiss control; furniture that navigates needs a focus ring and a keyboard route
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -271,6 +294,6 @@ notes:
     configured as a separator; it also exposes a hoverFactor that scales the rate down
     under the pointer and fadeContent/fadeAlpha for the band ends, neither of which
     changes the recipe, so it is recorded on this feature rather than as a new one"
-seen_in: [landonorris, newmix, wixtransparent, rohith]
-related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax, hairline-letter-tile-grid, index-code-rule-strip]
+seen_in: [landonorris, newmix, wixtransparent, rohith, petrillo]
+related: [smooth-scroll-lerp, pinned-corner-chrome, section-palette-scrub, topographic-contour-field, footer-loop-video, photo-column-lateral-parallax, hairline-letter-tile-grid, index-code-rule-strip, object-card-modal, cursor-origin-skin-flip]
 status: described

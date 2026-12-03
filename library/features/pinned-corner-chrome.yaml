@@ -90,6 +90,22 @@ how: |
   is `aria-hidden`. On a phone the block count drops rather than the size:
   fold the statement rows, keep only the first legal line, keep the audio
   control.
+  A denser variant carries an instrument rather than a wordmark: the two date numerals
+  live in the top corners and the month and day in the bottom corners at display size
+  (about half the window height), a short uppercase label sits at the top-centre over
+  the hero, a filled pill pair with two-letter codes sits top-right, and a thin
+  strip pinned to one edge carries its own short rotated label. Nothing is inset
+  equally: the numerals are pushed to the artboard corners and allowed to be cropped
+  by the window edge, while the label row and the pills keep the usual safe-area inset.
+  Two rules make this variant readable. The four numerals are one fixture and must
+  change together (same size, same weight, same tracking, and a tabular or fixed width
+  so the field does not shuffle when a digit does), and a label row at the top-centre
+  has to be measured against the hero behind it, because a centred label over a centred
+  dial collides - the studied page kept the label small and let the object own the
+  centre. The edge strip is not furniture to copy: on the studied site it is an
+  award ribbon, so take the mechanics (a narrow strip pinned to a window edge, its
+  short label rotated 90 degrees, its own fill in the accent) and put your own copy
+  in it, or drop it.
 knobs:
   - name: blocks
     type: string
@@ -468,6 +484,24 @@ knobs:
     range: [0, 3]
     effect: how many corner blocks fold under the phone breakpoint (fold statement rows, drop
       the second legal line, keep the audio control)
+  - name: edge-strip
+    type: bool
+    default: false
+    effect: a narrow strip pinned to one window edge carrying its own short rotated label; take the mechanics, never the studied site's award copy
+  - name: strip-width
+    type: number
+    default: 53
+    range: [24, 120]
+    unit: px
+    effect: the strip's width, which sets how large its rotated label may be
+  - name: numerals-as-chrome
+    type: bool
+    default: false
+    effect: the fixture is a live readout rather than a wordmark, so its width must be fixed before the digits arrive
+  - name: numeral-crop-allowed
+    type: bool
+    default: true
+    effect: letting a corner numeral be cut by the window edge is the studied look; false shrinks the numerals to fit
 cost: light
 needs: []
 fallbacks:
@@ -475,8 +509,8 @@ fallbacks:
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected while the chrome is DOM; with drawn-in-scene the blocks must be rebuilt as html
     text in the page's small uppercase register, at the same corners, or the fixture disappears with the scene
-seen_in: [landonorris, newmix, heatbureau, thibaut, igloo]
-related: [msdf-scene-type, muted-ambient-scroll-audio, scene-timeline-scroll-rig, section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear]
+seen_in: [landonorris, newmix, heatbureau, thibaut, igloo, petrillo]
+related: [msdf-scene-type, muted-ambient-scroll-audio, scene-timeline-scroll-rig, section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, live-clock-dial, cursor-origin-skin-flip]
 notes: >-
   The igloo study is the drawn-in-scene shape, seen in three of the probe frames: a wordmark over
   three legal lines top-left (a copyright year, the company, an all-rights-reserved line), a

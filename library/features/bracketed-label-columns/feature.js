@@ -20,6 +20,9 @@ export const defaults = {
   "legal-links": ["terms of service", "privacy"],
   "hover-treatment": "underline-grow", // | tone-step | strike-through | none
   "hover-rule-thickness": 1, "hit-area": 34,
+  "period-pill-row": false,   // a filled pill (a year range, a period) over each column
+  "period-pills": [],         // one short range per column; the pill row's content
+  "pill-radius": 4,           // px
   "status-dot": false, "dot-size": 8, // a marker beside one column's label (an availability or live-state cue)
   "status-dot-column": 1,
   "phone-layout": "two-by-two",     // | stack | horizontal-scroll
@@ -52,6 +55,20 @@ export async function mount(root, knobs = {}) {
   if (k["panel-top"] === "tonal-band") {
     const band = document.createElement("div"); band.className = "foot-divider"; band.setAttribute("aria-hidden", "true");
     panel.appendChild(band);
+  }
+
+  if (k["period-pill-row"]) {                        /* a row of filled period pills over the columns */
+    const row = document.createElement("div"); row.className = "foot-pill-row"; row.setAttribute("aria-hidden", "true");
+    row.style.display = "grid";
+    row.style.gridTemplateColumns = `repeat(${Math.max(1, +k.columns)}, max-content)`;
+    panel.style.setProperty("--foot-pill-radius", Math.max(0, +k["pill-radius"]) + "px");
+    const pills = Array.isArray(k["period-pills"]) ? k["period-pills"] : [];
+    for (let c = 0; c < k.columns; c++) {
+      const p = document.createElement("span"); p.className = "foot-pill";
+      p.textContent = pills[c] != null ? String(pills[c]) : String(c + 1).padStart(2, "0");
+      row.appendChild(p);
+    }
+    panel.appendChild(row);
   }
 
   const grid = document.createElement("nav"); grid.className = "foot-grid";

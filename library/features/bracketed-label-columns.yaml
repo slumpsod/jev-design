@@ -36,6 +36,18 @@ how: |
   scroll the index horizontally rather than turning the page into a long list. The
   panel is content, not chrome: it scrolls away with the document (see pinned-corner-chrome
   for the parts that stay), and it never sits under a photo band's caption.
+  The label does not have to be bracketed. The petrillo setting prints each column's
+  label as a small filled pill (accent fill, page ink inside, radius about 4 px, one
+  line of small caps) and puts one more pill above the whole row carrying the period
+  those columns cover - a year range such as 2018-2021 - so the index reads as a row of
+  tagged columns rather than as a colophon. The three roles inside each column are
+  unchanged: a name at the page's heading size, one tone-down line under it, and a
+  short list of one-or-two-word links whose only hover is an underline. Two rules
+  change with the pill: the fill now sits behind the text, so ink-on-accent contrast
+  has to be checked per pill instead of once for the page, and the radius has to stay
+  small (3 to 6 px) or the label starts reading as a button. The row of period pills
+  is also the same shape the page uses for its corner controls, which is what makes a
+  dense case-study screen feel like part of one system rather than a new layout.
 knobs:
   - name: columns
     type: number
@@ -51,6 +63,26 @@ knobs:
     options: [square, none, angle, quoted]
     default: square
     effect: literal [ ] characters in the text, so they stay in the type rhythm instead of becoming icons
+  - name: label-shape
+    type: enum
+    options: [square-brackets, filled-pill, plain-caps, bracket-plus-pill]
+    default: square-brackets
+    effect: brackets keep the label in the type rhythm; a filled accent pill makes the index louder and moves the contrast check onto the fill
+  - name: period-pill-row
+    type: bool
+    default: false
+    effect: one filled pill above the columns carrying the period or range they cover, which turns the index into a tagged row and marks where the page is
+  - name: period-pills
+    type: string
+    default: []
+    effect: an array of short ranges, one per column ("2019-23", "2024-now") - the content of the pill row; a
+      design that only wants a count gets one, two, three...
+  - name: pill-radius
+    type: number
+    default: 4
+    range: [0, 24]
+    unit: px
+    effect: keep the radius small, or a label pill reads as a control
   - name: links-per-column
     type: number
     default: 3
@@ -176,6 +208,6 @@ fallbacks:
   reduced_motion: nothing moves by design; the only animated part is an underline growing on hover, so replace it with a static underline or a tone step and keep the focus ring
   touch: hit-area padding does the work; under 640 px stack the columns or scroll the index sideways rather than making the page taller
   no_webgl: unaffected - text and a grid
-seen_in: [heatbureau]
-related: [pinned-corner-chrome, keycap-hint-legend, footer-rule-index-drawer, lowercase-nav-strip, strike-through-link-hover]
+seen_in: [heatbureau, petrillo]
+related: [pinned-corner-chrome, keycap-hint-legend, footer-rule-index-drawer, lowercase-nav-strip, strike-through-link-hover, index-code-rule-strip, muted-loop-video-block, cursor-origin-skin-flip]
 status: demo

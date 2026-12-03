@@ -40,6 +40,18 @@ how: |
   breakpoint like the rest of the furniture. Two extra knobs carry it - the spacing
   (which is what makes it a lattice instead of a scatter) and an edge fade, since a
   lattice with hard edges reads as a texture and one that dissolves reads as ground.
+  The field can also run as a full lattice under everything at once, which is the
+  petrillo setting: small marks on a regular step across the whole window - about 150 px
+  horizontally by 220 px vertically on its 2000 px artboard - sitting under the hero object,
+  the edge strips and the oversized corner numerals together, so the page reads as one
+  printed sheet carrying several fixtures rather than as a sheet with decoration on it.
+  Two things change when the marks are a grid instead of a scatter. Spacing becomes the
+  design variable in place of placement, and the marks have to survive a page that flips
+  its own colours: the studied page draws dark dots on its saturated field and accent
+  plus marks on its near-black chapters, so the glyph as well as the colour is read from
+  the current skin. Keep the layer behind everything and pointer-events none - on a page
+  whose hero can be dragged and whose links raise a whole-page colour flip, a mark layer
+  that intercepts one click costs the composition its best gesture.
 knobs:
   - name: field-colour
     type: color
@@ -148,6 +160,18 @@ knobs:
     default: true
     effect: our addition; when a section flips to an ink ground the marks redraw in the
       paper colour, which is what the studied dark spread needs
+  - name: lattice-cells
+    type: string
+    default: "150 px x 222 px on the studied artboard, set in unit tokens"
+    effect: a lattice wants different steps on each axis; a square cell on a wide window reads as graph paper
+  - name: glyph-per-skin
+    type: bool
+    default: false
+    effect: the mark shape can change with the page's colour state as well as its colour - plus marks on a dark ground, dots on a saturated one is the studied pairing
+  - name: under-everything
+    type: bool
+    default: true
+    effect: one lattice layer beneath all fixtures rather than a field per section, which is what keeps a flipping page coherent
 cost: light
 needs: []
 fallbacks:
@@ -201,6 +225,6 @@ notes:
     whether it is a DOM layer or drawn inside the scene - and whether it parallaxes with the
     camera - is unverified."
 
-seen_in: [laxspace, wixtransparent, igloo]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip]
+seen_in: [laxspace, wixtransparent, igloo, petrillo]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip, tilt-parallax-planes, cursor-origin-skin-flip, inner-scroller-chapters]
 status: demo

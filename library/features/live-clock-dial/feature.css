@@ -1,0 +1,31 @@
+/* library/features/live-clock-dial/feature.css
+   The dial is one absolutely centred box; hands are bars rotating about the dial centre; the face is one
+   blurred disc; the four corner readings are display type pinned to the artboard corners. Colour comes from the
+   page (hands read --accent, readings read --ink); size comes from the page's unit token, already baked into
+   the inline font-size the module writes. */
+.live-clock-dial-dial { position: absolute; left: 50%; top: 42%;
+  transform: translate(-50%, -50%); pointer-events: none; }
+.live-clock-dial-disc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 50% 50%, var(--clock-face, #0a0a0a) 0 55%, transparent 80%); }
+.live-clock-dial-marks { position: absolute; inset: 0; overflow: visible;
+  fill: var(--clock-ink, var(--accent, currentColor)); }
+.live-clock-dial-hand { position: absolute; left: 50%; top: 50%; border-radius: 999px;
+  background: var(--clock-ink, var(--accent, currentColor)); transform: rotate(0deg); will-change: transform; }
+.live-clock-dial-tip { position: absolute; left: 50%; bottom: -0.5em; width: 1em; height: 1em;
+  transform: translateX(-50%); border-radius: 50%; background: var(--clock-ink, var(--accent, currentColor)); }
+.live-clock-dial-hand-h { --tip: 0.62em; } .live-clock-dial-hand-m { --tip: 0.5em; }
+.live-clock-dial-hand-s { --tip: 0.44em; }
+.live-clock-dial-hand { }
+.live-clock-dial-hand .live-clock-dial-tip { width: var(--tip, 0.5em); height: var(--tip, 0.5em); bottom: calc(var(--tip, 0.5em) * -0.9); }
+
+.live-clock-dial-corner { position: absolute; margin: 0; font-weight: 900; line-height: 0.8;
+  letter-spacing: -0.045em; color: var(--ink, currentColor); white-space: nowrap; z-index: 2; }
+.live-clock-dial-corner.top-left { left: var(--cx); top: var(--cy); }
+.live-clock-dial-corner.top-right { right: var(--cx); top: var(--cy); }
+.live-clock-dial-corner.bottom-left { left: var(--cx); bottom: var(--cy); }
+.live-clock-dial-corner.bottom-right { right: var(--cx); bottom: var(--cy); }
+/* numeral-crop: a reading cropped by the edge is the studied look; always-inside steps it in past the chrome inset */
+.live-clock-dial-corner[data-crop="let-crop"] { --cx: -0.012em; --cy: -0.02em; }
+.live-clock-dial-corner[data-crop="hug-edge"] { --cx: 0px; --cy: 0px; }
+.live-clock-dial-corner[data-crop="always-inside"] { --cx: var(--chrome-inset, 24px); --cy: var(--chrome-inset, 24px); }
+@media (prefers-reduced-motion: reduce) { .live-clock-dial-hand { will-change: auto; } }
