@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>lowlight — the last hour of good light</title>
+<meta name="description" content="A fictional courier company: six crates a day from the hill orchard to the cellar door, carried by hand in the last hour of good light.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/drag-mix-point-cloud/feature.css">
+<link rel="stylesheet" href="../../features/framed-parallax-layer-stack/feature.css">
+<link rel="stylesheet" href="../../features/pointer-fluid-wake-reveal/feature.css">
+<link rel="stylesheet" href="../../features/blob-reveal/feature.css">
+<link rel="stylesheet" href="../../features/keyboard-steered-scene/feature.css">
+<link rel="stylesheet" href="../../features/scattered-keepsake-cluster/feature.css">
+<link rel="stylesheet" href="../../features/hover-variant-swap-card/feature.css">
+<link rel="stylesheet" href="../../features/viewport-scale-frame/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar" id="top" data-slot="nav">
+  <a class="wordmark" href="#hero" aria-label="lowlight, home">lowlight</a>
+  <nav class="links" aria-label="This page">
+    <a href="#window">The window</a>
+    <a href="#mist">The mist</a>
+    <a href="#plates">Plates</a>
+    <a href="#run">Play the run</a>
+    <a href="#keeps">Keepsakes</a>
+    <a href="#kit">The kit</a>
+    <a href="#terms">Terms</a>
+    <a href="#sheet">Run sheet</a>
+  </nav>
+  <p class="hours"><span>Working hours</span><b>06:40 – 21:15</b></p>
+</header>
+
+<main>
+
+  <section class="hero" id="hero" data-slot="hero-visual">
+    <h1 class="sr">lowlight</h1>
+    <div class="hero-top">
+      <div class="hero-copy">
+        <p class="strap">One barrow, one route,<br>and the last hour of good light.</p>
+        <p class="lede">Six crates a day, from the hill orchard to the cellar door. We carry them by hand, in
+          the hour when the light is still good enough to read a label. Everything else is asked for at the desk.</p>
+      </div>
+      <aside class="run-card">
+        <p class="kicker">Today's run</p>
+        <dl>
+          <div><dt>Gate opens</dt><span class="leader"></span><dd>06:40</dd></div>
+          <div><dt>Hill goes quiet</dt><span class="leader"></span><dd>19:40</dd></div>
+          <div><dt>Cancellation</dt><span class="leader"></span><dd>20:40</dd></div>
+          <div><dt>Crates carried</dt><span class="leader"></span><dd>6</dd></div>
+        </dl>
+        <p class="small">Quoted, never estimated. A run is cancelled out loud.</p>
+      </aside>
+    </div>
+    <div class="cloud-stage" id="cloud-stage" aria-hidden="true"></div>
+    <p class="cue" aria-hidden="true"><span>Drag through the word</span><span>then scroll on</span></p>
+  </section>
+
+  <section class="window" id="window" data-slot="hero-visual">
+    <div class="eyebrow"><span>01 · The gatehouse window</span><span>Frames 01–14</span></div>
+    <div class="window-copy">
+      <h2>The frame has never moved.</h2>
+      <p>Everything behind it moves, at its own speed, by how far back it is. The hill travels least; the
+        crate on the bench travels most. That is the whole of it.</p>
+      <p class="small">Touch a thing in the window and it will tell you what it is doing.</p>
+    </div>
+  </section>
+
+  <section class="statement" id="counted" data-slot="type">
+    <p class="big">Every crate that passes this window is closed by hand, and counted twice —
+      once on the bench, once in the book.</p>
+  </section>
+
+  <section class="mist" id="mist" data-slot="hero-visual">
+    <div class="eyebrow"><span>02 · What the mist keeps</span><span>Plate 07</span></div>
+    <div class="mist-copy">
+      <h2>The hill goes quiet<br>at 19:40.</h2>
+      <p>Move across the plate. Under the fog the fruit is still lit — this is the frame we send to
+        the printers, and the only one we ever retouch: the fog stays.</p>
+      <div class="modes" role="group" aria-label="What the wake uncovers">
+        <button type="button" data-mode="model" aria-pressed="true">The fruit</button>
+        <button type="button" data-mode="photo" aria-pressed="false">The plate</button>
+        <button type="button" data-mode="word" aria-pressed="false">The word</button>
+      </div>
+    </div>
+    <p class="spec" id="wake-note">Wake heals in <b id="heal">—</b><span>Fog left in the plate</span></p>
+  </section>
+
+  <section class="plates" id="plates" data-slot="gallery">
+    <div class="eyebrow"><span>03 · Plates</span><span>Six frames, one walk</span></div>
+    <div class="plate" id="plate-stage"><p class="sr">The plates, one at a time.</p></div>
+    <div class="plate-side">
+      <h2>No crop, no second take.</h2>
+      <p class="cap" id="plate-cap" aria-live="polite">The hill, at the hour the run ends.</p>
+      <button type="button" id="pour">Spill the next plate</button>
+      <ol class="index" id="plate-index">
+        <li>The hill, at the hour the run ends</li>
+        <li>Third row, going dark</li>
+        <li>The old line, still wet</li>
+        <li>The cellar door faces west</li>
+        <li>Everything the route can see</li>
+        <li>After the last crate</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="run" id="run" data-slot="hero-visual">
+    <div class="eyebrow"><span>04 · Play the run</span><span>Arrow keys, or drag</span></div>
+    <div class="run-copy">
+      <h2>Steady hands.</h2>
+      <p>Take six crates before the clock runs out. Arrow keys or W A S D, or drag a finger across the
+        stage. The statues never move; the crates do.</p>
+      <div class="hud" id="run-hud" aria-live="off"><span>0 of 6</span><b>55</b></div>
+      <p class="keys" aria-hidden="true"><span>←</span><span>↑</span><span>→</span><span>↓</span><em>or W A S D, or drag</em></p>
+      <p class="small" id="run-state">Press an arrow key, or drag across the stage, to start.</p>
+      <button type="button" id="rerun" hidden>Run it again</button>
+    </div>
+    <div class="stage" id="run-stage"></div>
+  </section>
+
+  <section class="keeps" id="keeps" data-slot="gallery">
+    <div class="eyebrow"><span>05 · What the route leaves behind</span><span>Eleven found, eight kept</span></div>
+    <div class="keeps-copy">
+      <h2>Picked up on the way.<br>Never thrown away.</h2>
+      <p>Pick one up, throw it, and it stays where you left it. Click one and it says what it is.</p>
+    </div>
+    <div class="keeps-stage" id="keeps-stage"></div>
+    <p class="sr" data-say id="keeps-say" aria-live="polite"></p>
+  </section>
+
+  <section class="kit" id="kit" data-slot="card">
+    <div class="eyebrow"><span>06 · The kit</span><span>Three pockets, nine things</span></div>
+    <h2>What goes out in the apron.</h2>
+    <p class="small">Hover, and the thing opens out. On a phone, the card nearest the middle of the window
+      opens by itself.</p>
+    <div class="cards" id="card-stage"></div>
+  </section>
+
+  <section class="terms" id="terms" data-slot="type">
+    <div class="eyebrow"><span>07 · Terms</span><span>Set down by hand, 2026</span></div>
+    <div class="lockup" id="terms-lockup"></div>
+    <div class="terms-cols">
+    <div class="terms-body">
+      <p class="side-lockup" id="terms-side"></p>
+      <p>One barrow, and no engine on the route at any hour. Six crates per run, twelve stops, and the
+        crates are returned the next morning. We do not carry anything that has to be warmed, chilled or
+        insured. A run is quoted, never estimated: if the light is gone by 20:40, the run is cancelled
+        and said so.</p>
+      <p class="small">Nothing on this page is for sale. The prices in the run sheet are the crate itself:
+        the wood, the wire and the twine, charged per crate at the gate.</p>
+    </div>
+
+    <div class="imprint" id="terms-imprint">
+      <div><b>Carriage</b><span>By hand, one barrow, both directions</span></div>
+      <div><b>Crates</b><span>Returned the morning after, counted in chalk</span></div>
+      <div><b>Hours</b><span>Never past 21:15; never before the light is good</span></div>
+      <div><b>Cancellation</b><span>Said at the gate, in the hour it was decided</span></div>
+    </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet" data-slot="section-reveal">
+    <div class="eyebrow"><span>08 · The run sheet</span><span>Autumn, 2026</span></div>
+    <h2 data-appear data-appear-group="t">The run sheet, read at the gate</h2>
+    <div class="rows" id="sheet-rows">
+      <div class="row" data-appear data-appear-group="a"><b>05:10</b><span>Gate opened; the bench is swept</span></div>
+      <div class="row" data-appear data-appear-group="a"><b>06:40</b><span>Crate one leaves the hill</span></div>
+      <div class="row" data-appear data-appear-group="a"><b>09:20</b><span>Second run; the fog is still holding</span></div>
+      <div class="row" data-appear data-appear-group="b"><b>15:00</b><span>Crates returned, counted in chalk</span></div>
+      <div class="row" data-appear data-appear-group="b"><b>19:40</b><span>The light goes on the third row</span></div>
+      <div class="row" data-appear data-appear-group="b"><b>21:15</b><span>Cellar door shut; the book closed</span></div>
+    </div>
+    <div class="crates" id="sheet-prices" data-appear data-appear-group="c">
+      <div><b>Crate, 12 kg</b><span>wood, wire, twine</span><i>14</i></div>
+      <div><b>Crate, 8 kg</b><span>the half run</span><i>9</i></div>
+      <div><b>Twine, per metre</b><span> sold at the gate</span><i>0.40</i></div>
+    </div>
+  </section>
+
+  <section class="visit" id="visit" data-slot="nav">
+    <div class="eyebrow"><span>09 · Visit</span></div>
+    <h2>Open at the gate, twice a day.</h2>
+    <p><b>Thursday and Saturday, 10:00 – 14:00.</b> The floor is level, the barrow is on the north side,
+      and the bench is not a seat. Bring nothing that can chip.</p>
+    <p class="small">Fallow Mill, upper lane. Desk: <a href="mailto:desk@lowlight.studio">desk@lowlight.studio</a></p>
+  </section>
+
+</main>
+
+<footer class="foot" id="foot" data-slot="footer">
+  <div class="foot-cols">
+    <div class="col"><b>lowlight</b><span>One barrow, one route</span><span>Fallow Mill, upper lane</span></div>
+    <div class="col"><b>Hours</b><span>Thu &amp; Sat, 10:00–14:00</span><span>Runs at 06:40 and 09:20</span></div>
+    <div class="col"><b>Desk</b><a href="mailto:desk@lowlight.studio">desk@lowlight.studio</a>
+      <a href="#sheet">The run sheet</a><a href="#terms">Terms</a></div>
+    <div class="col"><b>Plates</b><a href="#plates">Six frames, one walk</a><span>Printed at Fallow Mill</span></div>
+  </div>
+  <div class="marks-row" id="mark-row" aria-hidden="true"></div>
+  <p class="credits" id="credits">Photographs here are placeholders served from picsum.photos; the frames used on
+    this page are by <span id="credit-list"></span>. Type: <span id="font-credit"></span>. Marks and objects are
+    CC0 library assets. Motion: GSAP 3.15 and Lenis, one smooth scroll for the whole page.</p>
+  <p class="legal"><span>© 2026 lowlight — a fictional company, invented for this build</span>
+    <span>Built from the Jev Design library</span></p>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

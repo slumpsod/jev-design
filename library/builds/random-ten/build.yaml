@@ -1,0 +1,143 @@
+id: random-ten
+brief: >-
+  Ten features drawn at random (seed 20261202) had to become one finished site. The idea that makes
+  them belong: lowlight is a hand-carried crate run - six crates a day from a hill orchard to a cellar
+  door, walked in the last hour of good light. The page is the run itself, told in order: a point-cloud
+  wordmark you can stir, the gatehouse window the crates pass, what the mist keeps, the plates, the run
+  you can drive, what the route leaves behind, the kit, the terms, the run sheet. Copy, palette (paper
+  #f2ebdd to night #151210) and the type were invented for this build; the ten features each get their
+  own section or state, since three of them want the pointer and two want a canvas.
+template: custom                        # one long scroll, laid out with the slot names from docs/library-format.md;
+                                        # the library templates are one-screen compositions
+sections:
+  - {section: hero,      slots: {hero-visual: drag-mix-point-cloud, headline: none (CSS), aside: run card}}
+  - {section: window,    slots: {hero-visual: framed-parallax-layer-stack, background: inked cutouts + photos}}
+  - {section: statement, slots: {type: justified-display-serif, section-reveal: perspective-lift-appear}}
+  - {section: mist,      slots: {hero-visual: pointer-fluid-wake-reveal (three states)}}
+  - {section: plates,    slots: {gallery: blob-reveal, caption: photo caption}}
+  - {section: run,       slots: {hero-visual: keyboard-steered-scene}}
+  - {section: keepsakes, slots: {hero-visual: scattered-keepsake-cluster}}
+  - {section: kit,       slots: {card: hover-variant-swap-card}}
+  - {section: terms,     slots: {type: justified-display-serif (second lockup)}}
+  - {section: sheet,     slots: {list: perspective-lift-appear, footer: rule + photo credits}}
+  - global: shared-progress-colour-sync on <html>; viewport-scale-frame publishes --u for the keepsake wall
+features:
+  - {slot: hero-visual, feature: drag-mix-point-cloud,
+    knobs: {point-count: 14000, point-count-phone: 3600, point-size: 2.2, "size-spread": 0.35,
+      "colour-mix-uniform": true, "colour-mix-pair": ["#1d1813", "#b84a1f"], "speed-colour": "#ef7c3a",
+      "speed-tint": 0.6, "force-radius": 150, "pointer-force": 1, "hover-force": 0.45, "return-rate": 2.1,
+      modes: combined, "mode-weights": "drift 0.22, breath 0.12, wind 0", "idle-motion": true,
+      entrance: none, "touch-drag": "drag-on-hero-only", "park-when-hidden": true, "frame-rate-cap": 120},
+    how: needed-workaround, why: "the harvested word box is laid out over the canvas at its own aspect, so a
+      wide stage shrinks the letters into a band: I sized .cloud-stage to the measured 5:2 box instead of
+      fitting it, and dropped entrance to none because the checker screenshots the page the moment it is ready
+      (gather-from-noise reads as fog in that frame). The module parks itself in a single window.jevCloud global,
+      so this mount is parked while the other two canvases are on screen"}
+  - {slot: hero-visual, feature: framed-parallax-layer-stack,
+    knobs: {ratio: 1.68, hole: [9, 7, 9, 15], fit: cover, "scroll-range": 190, "look-x": 46, "look-y": 20,
+      "look-ease": 5, "depth-power": 1.15, "back-share": 0.1, oversize: 1.14, "depth-blur": 1.4,
+      "depth-shade": 0.26, "idle-drift": 0.35, hover: hop, tags: true, enter: drop, "enter-time": 0.9,
+      shadow: 0.4},
+    how: easy, why: "11 layers, inked cutouts in front of photographed hill rows; its own tag chips carry the
+      copy ('what the cat is doing'), so the section needed no extra text except a paper card I placed over the
+      frame's bottom-right corner"}
+  - {slot: background, feature: shared-progress-colour-sync,
+    knobs: {"progress-owner": scroll, consumers: ["css-vars", "dom-colour", "shader-uniform"],
+      "css-var-names": ["--bg", "--ink", "--line"], "dom-targets": ".wordmark, .cap",
+      "colour-from": ["#f2ebdd", "#1d1813"], "colour-to": ["#151210", "#f1e7d6"], "interpolation-space": oklab,
+      "mid-cross-guard": "hold-contrast", "contrast-floor": 5.2, "line-strength": 0.42, "also-drive": "colour-plus-geometry",
+      follow: 0.35, "reduced-motion-mode": "follow-progress", "section-scope": whole-page, "at-chapter": 1},
+    how: easy, why: "mounted on <html>; its 'shader-setter' hook feeds the point cloud's uMix, so the page's one
+      scroll number darkens the ground, the ink, the hairlines and the wordmark together - this is what makes
+      ten demos read as one site"}
+  - {slot: hero-visual, feature: pointer-fluid-wake-reveal,
+    knobs: {environment: "studio-hdri", "sim-resolution": 0.14, dissipation: 0.955, force: 62, "cursor-size": 74,
+      "wake-threshold": 0.11, "reveal-edge": soft-ramp, viscosity: 0.35, "pointer-ease": 0.03, "pace-ease": 0.012,
+      "rest-reveal": true, "idle-motion": auto-splat, ghost: 0.34, "ghost-colour": "#e4dccb", fit: 0.55,
+      turn: follow-pointer, "turn-range": 0.5, "subject-offset": [0.22, -0.03], "subject-text": lowlight,
+      "material-swap-event": null},
+    how: easy, why: "three states on three buttons (the apple from the model pack / the photographed plate /
+      the msdf word); a state change re-mounts rather than swapping material, so material-swap-event is left null
+      and the old mount is destroyed first"}
+  - {slot: gallery, feature: blob-reveal,
+    knobs: {"trigger-mode": click, origin: pointer, duration: 1.5, "blob-count": 7, "blob-spread": 0.58,
+      "lobe-size": 0.46, "wobble-amplitude": 0.09, "noise-octaves": 3, reseed: true, seed: 11, edge: soft,
+      "edge-size": 22, lip: 44, "picture-zoom": 1.16, greyscale: 0.08, grain: 0.05, "pixel-ratio-cap": 2},
+    how: easy, why: "six plates poured by click, one at a time, each captioned with the time it was shot; the
+      API's index() drives my counter line"}
+  - {slot: hero-visual, feature: keyboard-steered-scene,
+    knobs: {"player-size": 2.1, "pickup-size": 0.62, "pickup-count": 6, area: 12, speed: 7.5, accel: 17,
+      steer: car, grip: 4.5, camera: follow, "camera-height": 5.4, "camera-back": 8.6, "camera-fov": 44,
+      fog: 0.42, sun: 2.4, "sun-angle": 118, shadow: 0.45, "floor-colour": "#e4dccb", start: on-first-move,
+      seed: 7, bump: 1},
+    how: needed-workaround, why: "the module carries its own demo HUD and an end button, and listens for keys on
+      the window: I keep its hud for the crate count, hide the end button after the first run, and draw my own
+      keycap hint so the section does not look like a demo"}
+  - {slot: hero-visual, feature: scattered-keepsake-cluster,
+    knobs: {count: 10, draggable: true, throw: 1, bounds: 0.45, parallax: 16, float: 6, "hover-lift": 12,
+      annotations: handwritten, "annotation-colour": "#241c15", "annotation-font": "'Caveat', cursive",
+      entrance: deal, "drop-outer-on-short": true, "click-opens-card": true, "glass-cards": true,
+      "alt-text": "object name plus where it was found"},
+    how: needed-workaround, why: "pieces are placed in vw and per-stage % but the cutout PNGs carry transparent
+      padding, so the boxes are bigger than the objects: I measured every box and note in the browser and
+      re-placed the table three times before nothing was clipped by the stage or sat on another piece's note"}
+  - {slot: card, feature: hover-variant-swap-card,
+    knobs: {width: 1040, ratio: 2.5, gap: 46, radius: 24, stiffness: 330, damping: 17, mass: 1, stagger: 0.035,
+      overhang: 1, "card-scale": 1.02, "card-tilt": 4, "piece-lean": 16, "title-size": 34, "title-big": 52,
+      "title-place": bottom-left, "title-swap": roll, "accent-colour": "#f4e3c8", trigger: hover,
+      "dim-others": 0.5, "piece-shadow": 0.5},
+    how: easy, why: "the kit card wall carries the studio's three tool cards (Timekeepers, Light, Glass), each swapping through its own variants;
+      its feature.css does the layout, so it needed only my palette and type roles"}
+  - {slot: type, feature: justified-display-serif,
+    knobs: {measure: 34, "size-mode": hero, "size-hero": "clamp(1.9rem, 6vw, 4.6rem)", tracking: -0.022,
+      "line-height": 1.04, alignment: justify, "last-line": justify, "alternate-word": "that,until",
+      "alternate-mode": "italic-cut", "rule-under": true, "rule-colour": "#b84a1f", reveal: per-line,
+      "mobile-copy": "Carried by hand|across wet ground|until it is not"},
+    how: needed-workaround, why: "a justified hero block and a side lockup in the same section: the lockup needed
+      its own measure (16ch) and a size clamp, otherwise its last-line rule drew across an empty column; both
+      mounts sit in a 2-col grid of their own inside the terms section"}
+  - {slot: section-reveal, feature: perspective-lift-appear,
+    knobs: {targets: "[data-appear]", preset: lift-up, "perspective-distance": 1150, lift: 130, "phone-lift": 56,
+      origin: "50% 100%", "scale-start": 0.94, "appear-duration": 0.85, "appear-easing": expo-out, stagger: 80,
+      "band-delay-buckets": true, "gate-media-with-it": true, "disable-below-width": 0, "root-margin": 120},
+    how: easy, why: "one mount on document.body, marked up with data-appear, so the run sheet's rows stand up as
+      one band and images stay hidden until their block has arrived"}
+  - {slot: layout, feature: viewport-scale-frame,
+    knobs: {artboard: "1800 x 1100", "phone-artboard-width": 560, "edge-fraction": 0.045,
+      "short-window-unit": "cap-at-1px", "type-floor": 13, guides: false, "safe-area-padding": true,
+      "touch-swaps": true},
+    how: easy, why: "extra (not in the ten): publishes --u / --u-edge, the unit the keepsake wall is drawn in"}
+assets:
+  photos: [187, 289, 83, 227, 206, 170, 120, 517, 99]   # kit photos(), picsum placeholders, credited in the footer
+  fonts: editorial            # Instrument Serif + Inter Tight from the kit, plus Caveat for the marker notes
+  cutouts: [pocket_watch, croissant, round_spectacles, seadogs_compass, lemon, vintage_flashlight,
+    mantel_clock_01, binoculars]
+  inked: [horse, ladder, plant_small, box, boots, radio, mantel_clock_01, camera_01, hanging_lamp, cat, plant, stool]
+  models: [horse, apple, bust]   # kit MODELS, CC0 pack, for the driven run
+  clips: none
+  marks: none
+runtime: >-
+  site.js is a classic script, not a module: a browser will not let a page opened straight off disk (file://)
+  fetch a module or a local JSON across its opaque origin, so the boot asks for ../../demo-kit/kit.js and the
+  eleven feature modules with dynamic import() only when document.baseURI has an http origin, and otherwise
+  falls back to LOCAL_KIT (the same fonts/photos/cutouts/inked calls, addressed directly: picsum urls and
+  ../../assets/<pack>/<id>.webp, which a disk page may load) with every mount replaced by a no-op and a small
+  static layer that puts each section's pictures and captions in its stage. Over http nothing of that runs.
+checks: >-
+  python tools/check_demo.py --page builds/random-ten/index.html: OK, default / reduced_motion / phone all
+  ready=yes, 0 errors, 0 failed requests. Also loaded over file:// in Chromium: 0 console errors, 0 page errors,
+  0 failed requests (this was the fix requested after the first hand-over: the module script tag had been blocked
+  by CORS when the page was opened from disk).
+model: qwen3.8-flash-next-coder-iq1_m
+notes: >-
+  Written only under library/builds/random-ten/. check_demo (python tools/check_demo.py --page
+  builds/random-ten/index.html) is clean: default / reduced_motion / phone all ready=yes, 0 errors,
+  0 failed requests. Three improve-and-re-check rounds were made: the hero word's entrance (it was fog
+  in the load frame), the keepsake wall (clipping and notes under objects), the hero composition (a
+  run-card of today's hours filled the empty lower-right), the mist section's dead middle band, and
+  phone-hero height so the wordmark sits inside the first screen. Assumptions: the ten features are
+  mounted from library/features/<id>/feature.js over http, never copied into the page; no knob panel
+  (the values live in one CONFIG object at the top of site.js); every photograph is a picsum placeholder
+  from the kit catalogue and says so in the footer. The brand and all copy are invented. One risk
+  left as a guess: picsum ids were chosen from the kit catalogue by tags (fog, orchard, dusk) - the
+  pictures you get may differ from those the catalogue describes.
