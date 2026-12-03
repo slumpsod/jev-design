@@ -106,7 +106,7 @@ export async function mount(root, knobs = {}) {
     update(next) {
       Object.assign(k, next);
       if (k["govern-targets"] === "none") { targets = []; html.dataset.pixelRatioGovernor = "off"; }
-      if (k.ratio != null) { ratio = Math.min(Math.max(k.ratio, k["min-ratio"]), k["max-ratio"]); applyRatio(); }
+      if (next && next.ratio != null) { ratio = Math.min(Math.max(k.ratio, k["min-ratio"]), k["max-ratio"]); applyRatio(); }
       return ratio;
     },
     step,

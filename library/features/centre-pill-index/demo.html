@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>centre-pill-index: The night shift, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e4d8; } #p { position: fixed; inset: 0; background: center/cover no-repeat #c9c2b2; transition: opacity .5s; } #p::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0006, #0000 30%, #0000 60%, #0007); } h1 { position: fixed; left: 28px; bottom: 24px; margin: 0; z-index: 2; font: 500 clamp(40px, 6.4vw, 110px)/.9 var(--font-display); color: #fff; letter-spacing: -.03em; pointer-events: none; } p { position: fixed; left: 30px; top: 26px; margin: 0; z-index: 2; color: #fff; font: 500 17px/1.4 var(--font-body); max-width: 30ch; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="p"></div><p>Six rooms to let by the hour. Hover the bar, or press Menu.</p><h1>The long room</h1>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const K = knobs("Centre pill", { "brand": { value: "Halfhour" }, "menu": { value: "Rooms" }, "position": { value: "center", options: ["center", "top", "bottom"] }, "open-on": { value: "hover", options: ["hover", "click"] }, "width": { value: 340, min: 240, max: 560, step: 5, unit: "px" }, "height": { value: 44, min: 34, max: 72, step: 1, unit: "px" }, "radius": { value: 22, min: 0, max: 36, step: 1, unit: "px" }, "font-size": { value: 18, min: 15, max: 26, step: 1, unit: "px" }, "plate": { value: "#ffffff", type: "color" }, "accent": { value: "#ff6a3d", type: "color" }, "badge-fill": { value: "#1c1a16", type: "color" }, "ink": { value: "#1c1a16", type: "color" }, "panel-height": { value: 300, min: 120, max: 520, step: 10, unit: "px" }, "stiffness": { value: 500, min: 60, max: 1200, step: 20 }, "damping": { value: 30, min: 8, max: 80, step: 1 } }, (v) => { api.update(v); api.replay(); });
+const names = ["The long room", "North light", "Back kitchen", "The stacks", "Paint bay", "Roof hut"], ph = await photos({ n: 6, category: "interior", w: 1600, h: 1000, seed: 4 }).catch(() => []), bg = document.getElementById("p"), show = (i) => { if (ph[i]) bg.style.backgroundImage = `url("${ph[i].src}")`; document.querySelector("h1").textContent = names[i]; };
+const api = await mount(document.body, { ...K.values, rows: names.map((label, i) => ({ label, note: ["40 m2", "22 m2", "18 m2", "31 m2", "55 m2", "9 m2"][i] })), cells: [{ label: "Call", value: "020 0000" }, { label: "Keys", value: "Blue door" }], count: 6 });
+api.on((e) => { if (e.type === "look" || e.type === "pick") show(e.index); }); show(0); window.demo = api; ready();
+</script>
+</body>
+</html>

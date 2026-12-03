@@ -2,77 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- three's own addons import "three" by name (the field module loads glTF parts) -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hardcopy.Lab &mdash; one window of weightless work, a cabinet you can poke</title>
-<meta name="description" content="A one-screen remake of a zero-gravity studio portfolio: a physics field of cut-out objects and chrome parts, one pinned menu pill dead centre, and a wheel that orbits the camera instead of scrolling the page. Built only from Jev Design library parts.">
-<meta name="color-scheme" content="light">
-<!-- free type standing in for the studied site's licensed grotesque: one sturdy grotesque at one weight
-     everywhere, the loudest thing on the page being an 18 px wordmark inside a 300 px plate.
-     Archivo is the closest free face to the studied ABC Monument Grotesk (both suggestions in the template). -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>Loose.Parts: remake of a one-screen zero-gravity portfolio</title>
+<meta name="description" content="One window full of weightless objects and one short bar in the middle, rebuilt from Jev Design library parts.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Pacifico&display=swap">
 <link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/centre-pill-index/feature.css">
 <link rel="stylesheet" href="site.css">
-<!-- The library serves pages over http (tools/check_demo.py --serve, the library server on :8770): the page
-     imports its feature modules as ES modules, and a browser refuses cross-origin module loads from file://.
-     Opening this file straight off disk therefore cannot run the scene - it says so instead of showing a blank
-     frame. No module code is inlined or bundled here (that would fork the library). -->
-<noscript><link rel="stylesheet" href="site.css"></noscript>
-<script>
-  // A module import needs an origin; over file:// the browser refuses it outright. Say so, and only ask
-  // for the page module when there is an origin to import it from (nothing is inlined or bundled here).
-  if (location.protocol === "file:") {
-    addEventListener("DOMContentLoaded", () => {
-      document.documentElement.dataset.served = "file";
-      const n = document.createElement("p");
-      n.className = "serve-notice";
-      n.textContent = "This page is served over http, not opened off disk: import ../../features/<id>/feature.js needs an origin. Run `python tools/check_demo.py --serve` and open http://127.0.0.1:8770/remakes/twomuch/index.html";
-      document.body.appendChild(n);
-    });
-  } else {
-    const m = document.createElement("script");
-    m.type = "module"; m.src = "site.js";
-    document.head.appendChild(m);
-  }
-</script>
-
 </head>
 <body>
-<!-- the arena: the document is exactly one window tall and never scrolls. Everything visible is WebGL
-     (owned by the field module) plus one pill and the panel that hangs from it. -->
-<div id="arena" class="arena" aria-hidden="true"></div>
-
-<!-- the studied page kept its pitch in the document as a heading without ever drawing it on screen:
-     our own words, same length and rhythm, for readers and for search while the frame stays wordless -->
-<h1 class="sr">Hardcopy.Lab, a small studio that keeps its work loose in a physics box</h1>
-
-<nav id="pill" class="pill" aria-label="Hardcopy.Lab menu" data-chips-host>
-  <span class="behind" aria-hidden="true"></span>
-  <a class="cell wordmark" href="#index" aria-label="Hardcopy.Lab">Hardcopy.Lab</a>
-  <span class="cell numeral" aria-label="Day of the year" aria-live="off">000</span>
-  <span class="cell chips" data-chips aria-hidden="true"></span>
-  <a class="cell accent" href="#index"><span class="menu-word">Index</span><span class="colon" aria-hidden="true">:</span></a>
-</nav>
-
-<section id="index" class="panel" aria-label="Works index">
-  <div class="panel-scroll" data-chapters-scroller>
-    <div class="chapter" data-chapter-index="0"><ol class="rows"></ol></div>
-  </div>
-  <div class="contact">
-    <a class="swap" href="mailto:hello@hardcopy.lab"><span class="label">Email</span><span class="value" aria-hidden="true">hello@hardcopy.lab</span></a>
-    <a class="swap" href="https://hardcopy.lab"><span class="label">Studio</span><span class="value" aria-hidden="true">hardcopy.lab</span></a>
-  </div>
-</section>
-
-<!-- the one place the page admits what the pointer and the wheel do: the interaction is invisible until
-     the visitor tries it -->
-<p class="hint" id="hint">Hold the mouse to shove the field, release to throw it, scroll to orbit.</p>
-<p class="sr" id="a11y">This page does not scroll. Its whole screen is one weightless field of work.
-The index of projects opens from the menu pill on hover or focus.</p>
-
-<!-- the page module is added by the guard above, so an off-disk open gets the notice and no CORS refusal -->
+<main id="field" role="img" aria-label="About thirty objects drifting without gravity round a soft pale word"></main>
+<h1 class="sr">Loose.Parts</h1>
+<p class="sr">A workshop that keeps every good offcut. Hold and drag to push things about, let go to throw them, scroll or use the arrow keys to look at them from another side.</p>
+<p class="nogl" hidden>This page needs WebGL to set its objects loose. The index in the middle still works.</p>
+<script type="module" src="site.js"></script>
 </body>
 </html>

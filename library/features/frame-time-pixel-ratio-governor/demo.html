@@ -2,101 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frame-time pixel-ratio governor &mdash; feature demo</title>
-<meta name="description" content="A canvas that trades its own pixels for frames: frame deltas go into a trimmed-mean buffer, and the drawing buffer's pixel ratio steps between 0.8 and 2 while the CSS footprint holds.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>frame-time-pixel-ratio-governor: The weather holds, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <style>
-  html,body{height:100%;margin:0;background:#f7f7f7;color:#0a0a0a;font-family:"Archivo",system-ui,sans-serif}
-  .stage{position:fixed;inset:0;display:grid;place-items:center}
-  #work{width:min(760px,86vw);height:min(460px,52dvh);background:#fff;
-        box-shadow:0 1px 2px rgba(10,10,10,.12),0 0 0 1px rgba(10,10,10,.06)}
-  .readout{position:fixed;left:16px;bottom:16px;margin:0;font:500 16px/1.4 "Archivo",system-ui,sans-serif;letter-spacing:-0.02em}
-  .note{position:fixed;left:16px;top:16px;margin:0;max-width:34ch;font:500 16px/1.4 "Archivo",system-ui,sans-serif;letter-spacing:-0.02em}
-  :focus-visible{outline:2px solid #0a0a0a;outline-offset:2px}
+html, body { margin: 0; height: 100%; overflow: hidden; background: #10131c; color: #fff; } #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; } main { position: fixed; inset: 0; padding: 30px 34px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; pointer-events: none; } p { margin: 0; max-width: 34ch; font: 500 18px/1.4 var(--font-body); } output { display: block; font: 800 clamp(80px, 17vw, 300px)/.8 var(--font-display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; } small { font: 500 18px var(--font-body); font-variant-numeric: tabular-nums; } @media (max-width: 700px) { main { padding: 60px 18px 24px; } }
 </style>
 </head>
 <body>
-<div class="stage"><canvas id="work" aria-label="A dense field of arcs and hairlines whose drawing buffer slides while its size on the page holds"></canvas></div>
-<p class="note">The canvas never changes its size on the page. Watch the hairline grid: a 1 px rule drawn at a ratio of 0.8 disappears, so the demo recomputes it from the live ratio.</p>
-<p class="readout" id="readout" aria-live="polite">ratio: &mdash; &nbsp; mean frame: &mdash;</p>
-<p class="demo-label">Frame-time pixel-ratio governor</p>
+<canvas id="c"></canvas><main><p>Raise the weight. The sky gets expensive, and the canvas gives up pixels until it moves smoothly again.</p><div><output id="o">1.0</output><small id="s"></small></div></main>
 <script type="module">
-import { knobs, ready, reducedMotion } from "../../demo-kit/kit.js";
-import * as governor from "./feature.js";
-
-const canvas = document.getElementById("work");
-const readout = document.getElementById("readout");
-const html = document.documentElement;
-
-// every knob of library/features/frame-time-pixel-ratio-governor.yaml, at its YAML default
-const DEF = {
-  "buffer-size": { value: 60, min: 10, max: 240, unit: "frames" },
-  "trim-edges": { value: 2, min: 0, max: 10 },
-  "slow-bound-ms": { value: 20, min: 10, max: 50, unit: "ms" },
-  "fast-bound-ms": { value: 10, min: 3, max: 15, unit: "ms" },
-  step: { value: 0.2, min: 0.05, max: 1, unit: "ratio" },
-  "min-ratio": { value: 0.8, min: 0.3, max: 1, unit: "ratio" },
-  "max-ratio": { value: 2, min: 1, max: 3, unit: "ratio" },
-  "govern-targets": { value: "main-only", options: ["main-only", "all-canvases", "none"] },
-  "skip-first-frames": { value: 30, min: 0, max: 120, unit: "frames" },
-  cooldown: { value: 60, min: 0, max: 300, unit: "frames" },
-  "recompute-resolution-constants": { value: true },
-  "hud-attribute": { value: true },
-  "css-size-holds": { value: true },
-  workload: { value: 2600, min: 200, max: 9000, unit: "arcs" },   // what makes frames long enough to earn a drop
-};
-const values = knobs("Frame-time pixel-ratio governor", DEF, (next, changed) => {
-  part?.update(next);
-  if (changed) draw();
-}).values;
-
-// the YAML's reduced-motion pairing: with motion reduced the scene needs fewer pixels anyway, so pin the ratio
-if (reducedMotion) Object.assign(values, { "max-ratio": 1, "min-ratio": 1 });
-
-// a small offscreen canvas as the auxiliary one the YAML warns about: it is left alone by main-only
-const aux = document.createElement("canvas");
-aux.width = 150; aux.height = 150;
-aux.className = "ftprg-aux";
-
-let part = null;
-part = await governor.mount(document.body, {
-  ...values,
-  canvases: [canvas],                 // explicit targets; the aux canvas is not governed
-  onRatioChange: (r) => { hair = 1 / r; draw(); },   // the resolution-dependent constant, recomputed
-});
-
-let hair = 1;
-function draw() {
-  const r = html.dataset.pixelRatio ? Number(html.dataset.pixelRatio) : (values["min-ratio"]);
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-  ctx.lineWidth = Math.max(1, hair * r);            // one CSS hairline, in device pixels
-  ctx.strokeStyle = "rgba(10,10,10,.22)";
-  for (let x = 0; x < W; x += 28 * r) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 28 * r) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  ctx.fillStyle = "#e2ff70";
-  for (let i = 0; i < values.workload; i++) {
-    const a = i * 0.7, s = 10 + (i % 40) * 2;
-    ctx.beginPath();
-    ctx.arc(W * 0.5 + Math.cos(a) * (i % 230) * r, H * 0.5 + Math.sin(a) * (i % 170) * r, s * r, 0, 7);
-    ctx.fill();
-  }
-}
-
-let last = performance.now();
-(function loop(t) {
-  requestAnimationFrame(loop);
-  const dt = t - last; last = t;
-  governor.step?.(dt);                                // the page's clock would call this in a real page
-  if (t % 2 < 1.7) {                                  // refresh the readout a few times a second
-    const st = part.state?.();
-    readout.textContent = `ratio: ${st.ratio}  mean frame: ${st.mean} ms  changes: ${st.changes}  governed canvases: ${st.targets}`;
-  }
-  draw();
-})(performance.now());
-ready();
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal"); const c = document.getElementById("c"), gl = c.getContext("webgl", { antialias: false });
+const K = knobs("Pixel-ratio governor", { "weight": { value: 24, min: 4, max: 160, step: 2 }, "buffer-size": { value: 40, min: 10, max: 120, step: 5, unit: "frames" }, "slow-bound-ms": { value: 20, min: 8, max: 50, step: 1, unit: "ms" }, "fast-bound-ms": { value: 17.5, min: 2, max: 30, step: 0.5, unit: "ms" }, "step": { value: 0.2, min: 0.05, max: 0.5, step: 0.05 }, "min-ratio": { value: 0.3, min: 0.1, max: 1, step: 0.05 }, "max-ratio": { value: 2, min: 0.5, max: 3, step: 0.1 }, "cooldown": { value: 20, min: 0, max: 120, step: 5, unit: "frames" }, "trim-edges": { value: 2, min: 0, max: 8, step: 1 } }, (v) => api.update(v));
+const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, P = gl.createProgram();
+gl.attachShader(P, sh(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
+gl.attachShader(P, sh(gl.FRAGMENT_SHADER, "precision highp float;uniform vec2 r;uniform float t,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 u=gl_FragCoord.xy/r.y*2.2;float a=0.,w=0.;for(int i=0;i<160;i++){if(float(i)>=n)break;float k=float(i);float s=1.+mod(k,7.)*.9;a+=v(u*s*1.3+vec2(t*.05*s,k*3.1)+a*.02)/s;w+=1./s;}a/=w;float b=smoothstep(.36,.64,a);vec3 c=mix(vec3(.08,.12,.42),vec3(1.,.42,.2),b);c=mix(c,vec3(1.,.86,.62),smoothstep(.55,.72,a));gl_FragColor=vec4(c,1.);}"));
+gl.linkProgram(P); gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); const U = (n) => gl.getUniformLocation(P, n), ur = U("r"), ut = U("t"), un = U("n");
+const api = await mount(document.body, { ...K.values, canvases: [c], ratio: Math.min(devicePixelRatio, 1) }); api.update({ ratio: Math.min(devicePixelRatio, 1) }); let last = performance.now(), k = 0;
+requestAnimationFrame(function f(now) { const dt = now - last; last = now; api.step(dt); gl.viewport(0, 0, c.width, c.height); gl.uniform2f(ur, c.width, c.height); gl.uniform1f(ut, now / 1000); gl.uniform1f(un, K.values.weight); gl.drawArrays(gl.TRIANGLES, 0, 3); if (k++ % 12 === 0) { const s = api.state(); document.getElementById("o").textContent = s.ratio.toFixed(1); document.getElementById("s").textContent = `pixels per point, ${c.width} by ${c.height}, ${s.mean.toFixed(1)} ms a frame`; } requestAnimationFrame(f); });
+window.demo = api; ready();
 </script>
 </body>
 </html>

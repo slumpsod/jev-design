@@ -71,30 +71,6 @@ knobs:
     range: [2, 40]
     unit: world units
     effect: the circle the camera walks; the scene must be built around this number
-  - name: vertical-rate
-    type: number
-    default: 0.628
-    range: [0.2, 3.2]
-    effect: radians of revolution per angle unit (the studied 2 pi over 10); higher means a fuller loop per turn
-  - name: bank
-    type: bool
-    default: true
-    effect: tilt the view with the swing, which is what makes the orbit feel physical rather than mechanical
-  - name: bank-max
-    type: number
-    default: 60
-    range: [0, 90]
-    unit: deg
-    effect: how far the view may tilt when banking
-  - name: zoom-divisor
-    type: number
-    default: 4.5
-    range: [2, 12]
-    effect: how the camera frames the field for a given viewport; (w + h) / 2 divided by this
-  - name: clamp-range
-    type: string
-    default: none
-    effect: an angle range to orbit inside; none is the endless studied orbit
   - name: invert
     type: bool
     default: false
@@ -104,40 +80,47 @@ knobs:
     default: 500
     range: [100, 2000]
     effect: how long after the last gesture the page stops counting itself as scrolling
-  - name: listen-on
-    type: enum
-    default: window
-    options: [window, canvas, page-shell]
-    effect: where the gesture is captured; window is the studied one and is what makes the whole page one control
-  - name: touch-map
-    type: enum
-    default: vertical-drag
-    options: [vertical-drag, two-finger-rotate, vertical-drag-plus-pinch]
-    effect: the phone equivalent of a wheel; vertical drag needs its own sensitivity
   - name: touch-sensitivity-divisor
     type: number
     default: 600
     range: [150, 1500]
     unit: drag px per unit of power
     effect: fingers travel shorter distances than wheels, so the divisor comes down
-  - name: keyboard-keys
-    type: enum
-    default: none
-    options: [none, arrow-up-down, arrow-left-right, all-arrows]
-    effect: keys that feed the same power number, for keyboard-only visitors
-  - name: reset-on-load
+  - name: world
+    type: string
+    effect: "the collage or scene handle"
+  - name: turn-rate
+    type: number
+    default: 0.06
+    range: [0.01, 0.2]
+    effect: "radians per frame at full push"
+  - name: axis
+    type: string
+    default: "x"
+    effect: "x goes over the top, y round the side"
+  - name: bank
+    type: number
+    default: 0
+    range: [-1, 1]
+    effect: "degrees of roll while turning"
+  - name: clamp-range
+    type: number
+    default: 0
+    range: [-1, 1]
+    effect: "clamp range"
+  - name: keyboard
     type: bool
     default: true
-    effect: whether the orbit starts at the framing angle or resumes somewhere mid-swing
-  - name: debug-readout
+    effect: "arrow keys (and Space for throws) work"
+  - name: start-angle
+    type: number
+    default: 0
+    range: [-1, 1]
+    effect: "resting angle"
+  - name: drag
     type: bool
     default: false
-    effect: shows angle, power and zoom in a corner for tuning
-  - name: view-aim
-    type: enum
-    default: centre
-    options: [centre, studied-raw, none]
-    effect: where the view points as the camera rides the circle - centre looks at the arena and rolls with the swing (bounded by bank-max, the field keeps its centre), studied-raw writes rotation.x = -a as the entry read it (the two rates in the position formula do not share a circle, so the view drifts off the tangent and the field can leave the frame), none is a fixed diorama view
+    effect: "a mouse drag turns it too"
 fallbacks:
   reduced_motion: >-
     the camera holds the load framing and does not bank; the rig stays mounted
@@ -163,7 +146,7 @@ related: [scene-timeline-scroll-rig, zero-g-physics-collage, pointer-shove-bodie
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: light
-status: described
+status: demo
 notes: >-
   From the twomuch study, read in code: the clamped power formula with its 0.75
   horizontal weight and 800 divisor, the x0.98 decay, the radius-10 circle with
@@ -176,3 +159,4 @@ notes: >-
   which drives a scripted camera timeline from a 0-to-1 progress number; this one
   has no timeline - it is an endless, gesture-steered circle - which is why it is
   a separate module.
+  2026-12-03: module rewritten with its demo for the second twomuch remake; knobs the module does not read were dropped.

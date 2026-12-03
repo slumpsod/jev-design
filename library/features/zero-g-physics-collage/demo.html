@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>zero-g-physics-collage: Lost property, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #ffc845; } #f { position: fixed; inset: 0; } h1 { position: fixed; left: 28px; bottom: 22px; margin: 0; z-index: 2; pointer-events: none; font: 700 clamp(56px, 11vw, 180px)/.8 var(--font-display); letter-spacing: -.05em; color: #1b1408; } p { position: fixed; left: 32px; top: 28px; margin: 0; z-index: 2; max-width: 24ch; font: 500 18px/1.35 var(--font-body); color: #1b1408; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="f"></div><p>Platform 4, the cupboard. Everything here was left on a train and nobody has asked for it back.</p><h1>Lost<br>property</h1>
+<script type="module">
+import { knobs, fonts, ready, cutouts } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Zero-g collage", { "body-count": { value: 22, min: 4, max: 32, step: 1 }, "cutout-height": { value: 0.95, min: 0.3, max: 1.4, step: 0.05 }, "force-amplitude": { value: 0.14, min: 0, max: 1, step: 0.02 }, "force-period": { value: 10, min: 2, max: 40, step: 1, unit: "s" }, "linear-damping": { value: 0.5, min: 0, max: 0.95, step: 0.05 }, "spread": { value: 0.04, min: 0, max: 0.4, step: 0.01 }, "entrance-impulse": { value: 1.4, min: 0, max: 5, step: 0.1 }, "ring-radius": { value: 2.2, min: 1, max: 4, step: 0.05 }, "collider-scale": { value: 0.62, min: 0.3, max: 0.9, step: 0.02 }, "zoom-divisor": { value: 4.5, min: 2.5, max: 9, step: 0.1 }, "background": { value: "#ffc845", type: "color" }, "seed": { value: 3, min: 1, max: 60, step: 1 } }, (v) => api.update(v));
+const pics = await cutouts({ n: 24, tags: [] });
+const api = await mount(document.getElementById("f"), { ...K.values, "cutout-images": pics });
+document.getElementById("f").addEventListener("click", () => api.throwAll(2));
+window.demo = api; ready();
+</script>
+</body>
+</html>

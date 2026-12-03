@@ -54,16 +54,16 @@ knobs:
     effect: below about 0.6 the field stops being chrome and becomes painted plastic
   - name: roughness
     type: number
-    default: 0.2
+    default: 0.16
     range: [0.02, 0.9]
     effect: how sharp the reflections are; 0.2 is a polished surface, 0.6 a brushed one
   - name: base-colour
     type: color
-    default: "#FFFFFF"
+    default: "#ffffff"
     effect: the tint the metal wears; white keeps reflections neutral
   - name: env-image
     type: image-list
-    default: one equirectangular studio photograph
+    default: "bands"
     effect: the world the objects reflect - this is the mood control for the whole scene
   - name: env-resolution
     type: number
@@ -73,78 +73,60 @@ knobs:
     effect: the one texture cost in this recipe
   - name: env-intensity
     type: number
-    default: 1
+    default: 1.15
     range: [0.2, 3]
     effect: default reflection brightness; the studied field used 1.1 on one object
-  - name: env-intensity-per-object
-    type: string
-    default: a value per object from the same data row that carries the copy
-    effect: lets repeated objects differ without cloning the material
-  - name: env-per-object
-    type: string
-    default: none
-    effect: an optional second reflection map for a single object (the studied table could swap in its own)
-  - name: lights
-    type: number
-    default: 4
-    range: [1, 8]
-    effect: fill lights around the origin; chrome needs a few, none of them bright
-  - name: light-intensity
-    type: number
-    default: 0.1
-    range: [0, 1]
-    effect: how much the lights do at all; the reflections should win
-  - name: light-arrangement
-    type: enum
-    default: around-origin
-    options: [around-origin, three-point, single-top]
-    effect: where the bright edges land
-  - name: shadows
-    type: bool
-    default: false
-    effect: off in the studied scene; on only for a single hero object the visitor inspects
-  - name: matte-exception
-    type: bool
-    default: true
-    effect: whether the identity mark wears its own matte skin
-  - name: matte-metalness
-    type: number
-    default: 0
-    range: [0, 0.4]
-    effect: the mark should not compete with the field
   - name: matte-roughness
     type: number
-    default: 0.3
+    default: 0.82
     range: [0.05, 0.9]
     effect: its surface, softer than the metal around it
   - name: matte-env-intensity
     type: number
-    default: 0.4
+    default: 0.45
     range: [0, 1]
     effect: keeps the mark readable rather than shiny
-  - name: face-camera
-    type: enum
-    default: match-camera-x
-    options: [none, match-camera-x, match-camera-xy, full-billboard]
-    effect: which bodies keep turning to the visitor as the camera orbits
-  - name: face-camera-offset
+  - name: renderer
     type: string
-    default: "[0, 0, 0]"
-    effect: a resting angle for a facing body, so the mark is not perfectly square to the lens
-  - name: exposure
+    effect: "the WebGL renderer to prepare the reflection for"
+  - name: band-a
+    type: color
+    default: "#e2ff70"
+    effect: "first colour in the painted reflection"
+  - name: band-b
+    type: color
+    default: "#68340e"
+    effect: "second colour"
+  - name: band-c
+    type: color
+    default: "#fc53ff"
+    effect: "third colour"
+  - name: band-d
+    type: color
+    default: "#2e7d5b"
+    effect: "fourth colour"
+  - name: band-strength
+    type: number
+    default: 0.8
+    range: [0, 2.4]
+    effect: "how strongly the bands show"
+  - name: sky
+    type: color
+    default: "#f2f4f6"
+    effect: "upper half of the reflection"
+  - name: floor
+    type: color
+    default: "#4b4d50"
+    effect: "lower half of the reflection"
+  - name: clay-colour
+    type: color
+    default: "#c6c6c4"
+    effect: "colour of the plain skin"
+  - name: iridescence
     type: number
     default: 1
-    range: [0.5, 2]
-    effect: tone-mapping exposure; check the brightest object, not the ground
-  - name: anisotropy
-    type: number
-    default: 4
-    range: [1, 16]
-    effect: how well the env map holds at grazing angles
-  - name: wireframe-debug
-    type: bool
-    default: false
-    effect: shows which objects really share one material
+    range: [0, 3]
+    effect: "strength of the rainbow skin"
 fallbacks:
   reduced_motion: >-
     nothing about the material moves. The face-camera body keeps its facing
@@ -166,7 +148,7 @@ needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: KTX2Loader, licence: MIT (three.js), use: optional}
 cost: medium
-status: described
+status: demo
 notes: >-
   From the twomuch study, read in code: a single MeshStandardMaterial (white,
   metalness 1, roughness 0.2) reused by every model, one equirect JPEG with
@@ -181,3 +163,4 @@ notes: >-
   The holographic look on some objects may be a second material the entry did
   not read - that is a guess, and the per-object env knobs are how it would be
   reached.
+  2026-12-03: module rewritten with its demo for the second twomuch remake; knobs the module does not read were dropped.

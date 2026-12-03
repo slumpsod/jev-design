@@ -45,21 +45,21 @@ knobs:
   - name: shove-strength
     type: number
     default: 1
-    range: [0, 20]
+    range: [0, 4]
     effect: how hard a held drag pushes; at 1 objects nudge and slide, higher values launch them
   - name: throw-magnitude
     type: number
-    default: 15
-    range: [0, 60]
+    default: 2.4
+    range: [0, 8]
     effect: the release throw per axis (the studied value); 0 removes the throw and leaves the shove
   - name: throw-axes
     type: enum
-    default: random-all
+    default: "random-all"
     options: [random-all, planar-only, away-from-camera-only]
     effect: random-all is the studied reshuffle; planar-only keeps the collage flat and readable
   - name: press-target
     type: enum
-    default: all-bodies
+    default: "inside-radius"
     options: [all-bodies, nearest-n, inside-radius, clicked-only]
     effect: which bodies receive the force; all-bodies is the cheap studied route
   - name: nearest-n
@@ -69,59 +69,46 @@ knobs:
     effect: how many bodies the nearest-n mode picks
   - name: inside-radius
     type: number
-    default: 2
+    default: 1.3
     range: [0.5, 8]
     unit: world units
     effect: the radius of the pointer's hand when only bodies under it move
-  - name: axis-mapping
-    type: enum
-    default: camera-mapped
-    options: [camera-mapped, screen-plane]
-    effect: camera-mapped follows a banking camera; screen-plane is what to use if the camera never moves
-  - name: throw-on
-    type: enum
-    default: mouseup
-    options: [mouseup, click-anywhere, tap, keyboard-space]
-    effect: which gesture earns the throw; click-anywhere is friendlier when nobody holds the button
-  - name: press-threshold
-    type: number
-    default: 4
-    range: [0, 20]
-    unit: px
-    effect: how far the pointer must travel before a click counts as a drag
   - name: throw-cooldown
     type: number
     default: 400
     range: [0, 2000]
     unit: ms
     effect: how long before another throw is allowed, so a furious clicker does not lose the field
-  - name: seed
-    type: number
-    default: 0
-    range: [0, 9999]
-    effect: 0 for a fresh throw each click; a fixed seed makes the reshuffle reproducible for tests
   - name: cursor-affordance
     type: enum
-    default: crosshair-mark
+    default: "crosshair-mark"
     options: [crosshair-mark, grab-cursor, none]
     effect: what tells the visitor the pointer now has force; a small "+" at the cursor is what the studied page showed
+  - name: world
+    type: string
+    effect: "the collage or scene handle"
+  - name: throw-target
+    type: string
+    default: "all-bodies"
+    effect: "who is thrown on release"
   - name: shove-while-idle
-    type: bool
-    default: false
-    effect: whether the pointer pushes without the button held (fast, and easy to trigger by accident)
-  - name: skip-thin-bodies
-    type: bool
-    default: false
-    effect: leaves the smallest marks out of the sim so tiny fragments do not become confetti
-  - name: sound
-    type: enum
-    default: off
-    options: [off, on-with-pill]
-    effect: contact and throw sound behind the page's visible sound switch
-  - name: touch-invert
+    type: number
+    default: 0.15
+    range: [0, 1]
+    effect: "share of the push with no button held"
+  - name: mark-colour
+    type: color
+    default: "#0a0a0a"
+    effect: "colour of the cross"
+  - name: mark-size
+    type: number
+    default: 16
+    range: [8, 60]
+    effect: "size of the cross"
+  - name: keyboard
     type: bool
     default: true
-    effect: on touch, shove while dragging and throw on touchend, since a finger is always "pressed"
+    effect: "arrow keys (and Space for throws) work"
 fallbacks:
   reduced_motion: >-
     no continuous shove and no random throw. Keep one deliberate alternative
@@ -144,7 +131,7 @@ needs:
   - {lib: cannon-es, licence: MIT, use: install}
   - {lib: three.js, licence: MIT, use: optional}
 cost: light
-status: described
+status: demo
 notes: >-
   From the twomuch study. Read in code: a document mousedown boolean, the per-frame
   applyImpulse with the camera-pitch mapping, and a mouseup applyLocalImpulse of
@@ -155,3 +142,4 @@ notes: >-
   affordance is a knob and not a fact. Ours: the cooldown, the press threshold,
   the target modes, the seed and the touch inversion. Closest existing cousin is
   drag-jog-object, which drags one object in 2D without a physics world.
+  2026-12-03: module rewritten with its demo for the second twomuch remake; knobs the module does not read were dropped.
