@@ -1,244 +1,146 @@
-# library/remakes/whitekids/recipe.yaml
-# How this remake is put together: one template + its slots filled with library features + the knob values that
-# were tuned against workspace/probe/whitekids/. Everything is ours - our copy, our plates, free fonts.
 site: whitekids
 template: one-screen-object-page-reader
 model: qwen3.8-flash-next-coder-iq1_m
 kind: campaign
 page: one-screen
 fonts:
-  display: "Playfair Display (Google Fonts, roman + true italic)"
-  body: "Newsreader (Google Fonts, roman + true italic, optical axis)"
-  stands_in_for: "Canela Web (Commercial Type) - licensed, not used; the studied site sets body copy in the
-    display face too, so both roles here are serifs and the italic cut does the emphasis"
+  display: Caveat Brush, Caveat
+  body: Newsreader
 palette:
-  bg: "#000000"
-  bg-sampled: "#070708"
-  ink: "#FFFFFF"
-  muted: "#8F8F8F"
-  hairline: "#8F8F8F"
-  accent-warm: "#B56845"        # printed on the object's page edge and the cover rule only
-  accent-cool: "#152F55"        # printed on the page edge only
-  ground: "#12100f"
-  ink-family: "one ink in two strengths; grey carried at half alpha for credits, exactly as the study states"
+  bg: '#000000'
+  bg-sampled: '#070708'
+  ink: '#FFFFFF'
+  muted: '#8F8F8F'
+  hairline: '#8F8F8F'
+  accent-warm: '#B56845'
+  accent-cool: '#152F55'
+  ground: '#12100f'
+  ink-family: one ink in two strengths; grey carried at half alpha for credits, exactly as the study states
 features:
-  - slot: background
-    feature: bloom-glow-backdrop
-    knobs: { discs: 1, disc-colour: "#5b6572", disc-size: 48, disc-offset-y: -4, peak-alpha: 0.13, mid-stop: 0.4,
-      edge-stop: 1, shape: radial-gradient, blend: screen, grain: true, grain-strength: 0.035, grain-size: 200,
-      parallax: 0, ride-fixed: page-fixed, text-guard: none, grow-from: 0.6, grow-duration: 1.1, targets: ".stage" }
-  - slot: hero-visual
-    feature: drag-scrub-page-turn
-    knobs:
-      page-count: 5
-      object-width-fraction: 0.30           # the probe's closed object measures 0.27-0.32 of the stage width
-      object-ratio: 1.55                    # raised so the silhouette's height lands near the probe's after the roll shortens it
-      object-thickness: 0.062
-      camera-elevation: 40                  # deg: a three-quarter view of a book lying under a top light
-      object-roll: -0.22                    # the object's own tilt in the picture plane, read off the frames
-      object-yaw: 0.14                      # enough to show one side of the block
-      camera-fov: 36                        # the studied long lens
-      cover-colour: "#232326"
-      page-colour: "#efece4"
-      ground-colour: "#12100f"
-      page-edge-warm: "#B56845"
-      page-edge-cool: "#152F55"
-      flip-duration: 0.5
-      timeline-ease: none
-      cover-open-rotation: 3.1416
-      assembly-slide: 0.5
-      drag-surface-width: 400               # travel = (4-1) stage widths over (pages+1) units: ~0.43 stage/page
-      snap: nearest
-      throw-momentum: true
-      drag-axis: horizontal
-      click-zones: true
-      click-zone-min-hit: 44
-      keyboard-step: true
-      jump-duration: 1.5
-      jump-ease: power3.inOut
-      progress-smoothing: 1
-      end-slide-off: true
-      ground-plane: true
-      ground-tile-repeat: 30
-      ground-roughness: 0.34
-      ground-metalness: 0.7
-      ground-size: 26
-      ground-fade: 0.075                    # FogExp2 toward the clear colour: the field dies to black, not grey
-      pixel-ratio-cap: 2
-      renderer-antialias: false
-      clear-colour: "#070708"
-      key-intensity: 1.45
-      fill-intensity: 0.3
-      rim-intensity: 0.38
-      env-intensity: 0.1
-      exposure: 0.9
-      pointer-parallax: 0.2                 # camera units, opposite sign to the light so the sheen travels
-      light-parallax: 0.2
-      pointer-edge-dead-zone: 0.1
-      ambient-drift: true
-      ambient-drift-speed: 8
-      ignore-input-on: ".dspt-interactive,.cta-oval,.sc-btn,a,button"
-  - slot: card
-    feature: layered-print-parallax
-    knobs: { layers: 6, amplitude: 0.02, move-factors: ".25,.25 .5,.5 2,1 1,1 1.5,.1 3,.1", rotation-credit: 0.1,
-      ambient-drift: true, ambient-drift-speed: 8, blend-mode: alpha-mix, layer-order: back-to-front,
-      parallax-axes: both, edge-dead-zone: 0.1, texture-wrap: clamp, keep-material-maps: true, lighting: standard,
-      dom-fallback: true, premultiplied-alpha: false, materials: "the read's leafMaterials()", from: "the read's handles" }
-  - slot: system
-    feature: object-bounds-css-sync
-    knobs: { props: "--object-width, --object-height, --object-bottom, --object-top, --window-height, --ui-offset,
-      --object-centre-x, --object-centre-y", measure-mode: bbox-corners, include-children: true, pad: 0,
-      ratio-height-over-width: 0.57143, write-target: root, debounce: 120, re-measure-on: resize-load-font-turn,
-      stage-height-prop: true, min-object-width: 120, type-floor: 13, static-fallback: "33vw", from: "the read's handles" }
-  - slot: system
-    feature: low-power-capability-gate
-    knobs: { off-under: 700, memory-floor: 4, core-floor: 4, light-mode: still-image, report-flag: false,
-      heavy-features: "3d hero, per-frame morphs, ground sheen", mobile-ua: true, coarse-pointer: true,
-      scene-kept: renderer-settings }
-  - slot: headline
-    feature: justified-display-serif
-    knobs: { lines: "Talking With Kids|About Fairness", mobile-copy: "Talking With Kids|About Fairness",
-      size-mode: lockup, size-lockup: "clamp(1.15rem, 1.45vw, 1.55rem)", size-hero: "clamp(2.5rem, 9vw, 7rem)",
-      measure: 21, tracking: -0.015, line-height: 1.12, alignment: justify, last-line: justify, hyphens: false,
-      alternate-word: with, alternate-mode: italic-cut, feature-settings: "\"dlig\" 1", block-alignment: centred-axis,
-      placement: top-band, colour-role: inherit, weight: 400, wait-for-fonts: true, reveal: fade, rule-under: true }
-  - slot: hover
-    feature: oval-cta-hover-lift
-    knobs: { label: "open it", oval-height: 48, oval-width-mode: fixed, border-width: 1, fill: transparent,
-      hover-fill: transparent, focus-ring: 1px, icon-frames: 3, icon-size: 21, icon-cycle: 500, icon-timing: steps,
-      icon-loops: infinite, hover-target: cover, lift-angle: 0.098, lift-duration: 750, lift-ease: power4.out,
-      breath-nudges: 2, breath-angle: 0.075, breath-delay: 2, breath-repeat-delay: 4, breath-while-idle: false,
-      restart-on-hover: true, intro-fly-in: true, intro-camera-distance: 10, intro-duration: 1.8,
-      intro-ground-roughness: 0.34, intro-ground-metalness: 0.7, intro-object-drop: 0.6, arm-once: true,
-      placement: below-object, placement-offset: 0.98, min-hit-area: 44, cursor: pointer, from: "the read's handles" }
-  - slot: section-reveal
-    feature: progress-synced-captions
-    knobs: { captions: "one heading / one line, five of them, from the page's own copy", appear-point: 0.5,
-      clear-point: 1.25, dwell: 0.25, peak-opacity: 1, rise-offset: 8, blur-out: 0, placement: upper-band,
-      offset-from-object: 0.55, measure: 26, heading-size: 21, body-size: 16, colour-role: ink, scrim: false,
-      pointer-events: false, announce: true, scrub-back: true, reveal-only-once: false, page-number-mark: false,
-      from: "the read's handles" }
-  - slot: nav
-    feature: serif-chapter-index
-    knobs: { chapters: "Where They Ask|Name the Thing|Share the Load|Keep the Door|Say It Again", numbers:
-      superscript, number-style: "two digits, tabular", size: "clamp(24px, 3.4vw, 52px)", tracking: -0.012,
-      line-height: 1.06, alignment: justify, last-line: natural, hyphens: false, italic-active: true,
-      italic-source: own-italic-cut, inactive-dim: 0.55, active-marker: italic-and-number, rule: true, rule-thickness: 1,
-      rule-colour: "#8f8f8f", rule-blend: darken, placement: right-edge, column-width: 20, inset: 24, link-to-page:
-      true, hover-state: dim-up, min-hit-area: 44, current-announce: true, mobile-mode: horizontal-strip,
-      reveal: fade-in, jump-ease: power3.inOut }
-  - slot: footer
-    feature: pinned-corner-chrome
-    knobs: { blocks: [], corners: {}, inset: 24, control-pair: none, chrome-shape: corner-blocks, credit-lines:
-      "one maker line left; five links right", credit-tone-alpha: 0.5, credit-links: true, clear-from-object: 0 }
-system: [object-bounds-css-sync, low-power-capability-gate]
+- slot: hero-visual
+  feature: drag-scrub-page-turn
+  knobs:
+    page-count: 5
+    object-ratio: 1.395
+    sheen-at:
+    - 0.42
+    - 0.06
+    key-intensity: 1.5
+- slot: card
+  feature: layered-print-parallax
+  knobs:
+    layers: 4
+    amplitude: 0.012
+    plate-size: 1024
+    move-factors: -.6,-.6 .5,.5 1.2,1.2 2.2,2.2
+    rotation-credit: 0
+- slot: headline
+  feature: justified-display-serif
+  knobs:
+    lines: Talking with kids|about what is fair
+    alternate-word: with,is
+    alternate-mode: second-family
+    second-family: '"Caveat", cursive'
+    size-mode: lockup
+    size-lockup: clamp(17px, 1.42vw, 22px)
+    measure: 40
+    tracking: 0.01
+    line-height: 0.96
+    alignment: centred
+    last-line: natural
+    rule-under: true
+    block-alignment: centred-axis
+    placement: top-band
+    reveal: fade
+- slot: nav
+  feature: serif-chapter-index
+  knobs:
+    chapters: Where they ask|Name the thing|Share the load|Keep the door|Say it again
+    numbers: superscript
+    size: clamp(17px, 1.5vw, 22px)
+    line-height: 1.15
+    alignment: flush-edge
+    italic-active: true
+    inactive-dim: 0.5
+    rule: false
+    placement: right-edge
+    column-width: 13
+    inset: 24
+    min-hit-area: 36
+    mobile-mode: hide
+- slot: section-reveal
+  feature: progress-synced-captions
+  knobs:
+    captions: Where they ask / Begin with the question they already asked you, not the one you were dreading. | Name the thing / Say out loud what you both noticed.
+      Then say what you did about it. | Share the load / Fair is not the same as equal. Show the difference with the dishes. | Keep the door / Answer for twice as
+      long as they asked, and leave the last sentence open. | Say it again / The second telling is for the child who could not hear the first.
+    appear-point: 0.1
+    clear-point: 0.9
+    dwell: 0.3
+    rise-offset: 8
+    placement: below-object
+    offset-from-object: 0
+    measure: 34
+    heading-size: 24
+    body-size: 17
+- slot: hover
+  feature: oval-cta-hover-lift
+  knobs:
+    label: Open book
+    oval-height: 52
+    oval-width-mode: fixed
+    oval-style: sketch
+    icon-size: 26
+    lift-angle: 0.3
+    breath-angle: 0.05
+    intro-fly-in: false
+    arm-once: false
+    placement: none
+system: []
 assets:
-  photos:
-    - "250 (Nicola Perantoni) - vintage camera, dark tone"
-    - "403 (Sergey Zolkin) - typewriter keys, dark tone"
-    - "310 (Dominik Martin) - lit cigarette, dark tone"
-    - "225 (Vee O) - glass pitcher, dark tone"
-    - "435 (chancema) - camera in a gloved hand, dark tone"
-    - "491 (Todd Quackenbush) - hand tools on wood, dark tone"
-  photos-usage: "chosen by category: object, tone: dark, seed 11 through the kit's photos(); drawn at 0.16-0.26
-    alpha under each of the six print plates and the five leaf faces - the wash, not the picture"
-  models: []
-  hdri: null
-  environment: "three's RoomEnvironment through PMREM for the ground's sheen; no HDRI download"
-  plates: "cover, five leaf faces and six transparent art plates drawn on canvas by the page (site.js coverPlate / leafPlate / platesFor)"
-  object: "built from primitives by drag-scrub-page-turn (cover, page block, five leaves with one flat and one
-    curved morph target each, tiled ground, contact shadow) - no GLB fetched; the model-file knob stays empty"
+  inked:
+  - magnifying_glass_01
+  - megaphone
+  - croissant
+  - lightbulb_led
+  - boombox
+  note: CC0, library/assets/inked; cover and pages are drawn on canvas in site.js
 fidelity:
-  - technique: "Drag to turn a 3D book: one paused GSAP timeline is the page model"
-    verdict: close
-    note: >-
-      Our measurement of the object's own box reports 0.30-0.37 of the stage width against the probe's bright-pixel
-      blob of 0.27 x 0.55, so the framing is close but the object's aspect is a guess the probe cannot settle: the
-      entry's own text says the book lies flat under a 75-degree camera, the frames show it standing. We build it
-      standing at elevation 40 with a small roll and yaw. The model is right: of duration pages+1 scrubbed by a single number, per-page morph
-      influence fromTo over 0.5 s with the reverse at +0.5, cover 0 -> pi, assembly slide 0.5 units, half-screen
-      zones and ArrowLeft/ArrowRight tweening that same number on power3.inOut over 1.5 s, a released drag snapping
-      to the nearest page with throw momentum kept. Verified in a headless run: step(2) -> page 2, a 800 px drag
-      -> page 3, captions at 0.5 opacity mid-turn. What is not matched: the object is built from primitives, not
-      an authored GLB with the studied atlas layers, so the leaves are thin planes with a paper block under them
-      rather than a modelled book, and the headless probe never performed a drag either, so the flip was never
-      seen moving on the original.
-  - technique: "Six-layer parallax print patched into MeshStandardMaterial (onBeforeCompile)"
-    verdict: close
-    note: >-
-      Six plates in one atlas, <map_fragment> replaced with N samples, per-layer UV offset = amplitude * the same
-      eased pointer pair * the studied move factors (.25/.5/1/1/1.5/3) plus 0.1 * the page rotation, ambient
-      drift, clamp-to-plate so neighbours never bleed, alpha-mixed. What differs: our atlas is a hand-drawn side-by
-      side canvas, not a TexturePacker data.json (the atlas-json and atlas-source-size knobs are still not parsed
-      and are recorded as a gap), the plates are abstract print marks rather than an illustration split into layers,
-      and the premultiplied-alpha branch exists but was never exercised (no iOS run).
-  - technique: "Pointer-driven camera and light parallax on the object"
-    verdict: match
-    note: >-
-      One normalised pointer pair with a 10% edge dead zone, damped once per frame (no tween started in a handler),
-      camera rig moved by -0.2 units and the key light by +0.2 against it so the sheen travels, a slow ambient
-      drift when the pointer rests or on touch. The studied LANDSCAPE_MODE gate (dim.x > dim.y, dim.y <= 540,
-      dim.x <= 960) is not reproduced inside the module; the capability gate covers the phone case instead.
-  - technique: "Hover the Open-book button: the cover lifts, then breathes; the icon ticks through a CSS sprite"
-    verdict: close
-    note: >-
-      Oval (border-radius 50%, 148x48 at desktop) placed from the measured object height, hairline in ink, 21px
-      three-frame sprite run with steps(3) at 500ms, hover tweens the cover pivot 0.098 rad on power4.out over
-      750ms, an idle timeline (delay 2, repeatDelay 4, two +0.075 nudges with yoyoEase) restarted on each enter,
-      the click running one fly-in (rig in from 10 units, object settling 0.6, ground to roughness .34 metalness .7)
-      and never again. The probe never clicked the oval, so the lifted-cover frame is a reconstruction on both sides.
-  - technique: "DOM captions and page index scrubbed in step with the WebGL turn"
-    verdict: close
-    note: >-
-      Captions fade in at appear 0.5 and clear at 1.25 of each page's own unit, driven by the same progress the
-      model reads, so scrubbing backwards replays them; the index sets the active chapter in true italic with its
-      superscript number and jumps with the reader's own jump ease; both sit inside the one-viewport stage and use
-      the measured object's numbers. Differences: the studied captions are timed by a second timeline inserted into
-      the first (ours read the progress directly, which is the same clock and survives a missing host timeline), and
-      the studied page publishes its nav hit-zone tops as calc(50% + var(--bookPixelWidth) * .57143 * .5) - we carry
-      --object-height for the same ratio because the measured width doubles when the cover opens.
-  - technique: "Typography: a huge justified high-contrast serif headline, body in the same face"
-    verdict: close
-    note: >-
-      Playfair Display + Newsreader, both with real italics; the top block is a centred block of justified lines
-      (measure 21ch, tracking -0.015em, line-height 1.12, hyphens none, a hairline under the last line), one
-      connective word carrying the alternate as a true italic cut. The probe frames hold the lockup to about a
-      fifth of the stage width while the studied CSS asks for a huge justified line, so display-scale is set to
-      lockup here and the plate option is left on the knob. Canela's decorative ligature is a guess in the entry;
-      we render the connective word in italic and record the guess.
-  - technique: "Palette: black and off-white only, one note of colour printed on the object"
-    verdict: match
-    note: >-
-      #000/#070708 stage, #fff ink, #8f8f8f at half alpha for credits and dedication; #B56845 and #152F55 appear
-      only on the page edge and the cover rule - never on a rule, link or heading.
-  - technique: "The printed object: an illustrated cover and eight illustrated pages, on a tiled ground under a soft top light"
-    verdict: missing
-    note: >-
-      Our cover carries a typeset block, a wavy rule and an arrow mark; the pages carry a heading, a plate and
-      rules. The studied cover art and its eight atlas artworks are our own drawings, not reproductions. The tiled
-      ground and the soft top light are there, and the field now dies to black like the frames.
+- technique: 'The opening screen: a black rounded book under a spot, hand-lettered cover, brushed black floor, small lockup, pencil oval, dedication, credits'
+  verdict: close
+  note: The camera was solved from the reference's cover corners (residual cost 91 over eight coordinates at 1440x900) and the pair sits within a few percent by eye.
+    Lettering, copy and names are ours; the pool of light runs longer down the cover than theirs and the floor strokes are ours.
+- technique: 'Drag to turn a 3D book: one progress number is the page model'
+  verdict: close
+  note: Bound leaves bend and stack; drag, half clicks, arrow keys and the index write one number. The studied turn was never seen moving, so its bend and camera
+    are our guess.
+- technique: Six-layer parallax print patched into the page material
+  verdict: partial
+  note: Four plates per page, each travelling with the pointer. The feature had never compiled (missing uniforms, wrong uv name) and is fixed. Illustrations are our
+    CC0 inked objects, far simpler than the studied artwork.
+- technique: Pointer-driven camera and light parallax
+  verdict: close
+  note: Eased pointer moves the camera a little and the pool of light more.
+- technique: 'Hover the Open-book button: the cover lifts and breathes; the icon ticks'
+  verdict: close
+  note: The cover lifts, the icon runs three frames and the pencil oval redraws. The lifted frame was never seen on the original.
+- technique: Captions and page index in step with the turn
+  verdict: partial
+  note: They appear once the book is open. Their place on the studied site was never seen, so the layout is ours.
+- technique: 'Typography: serif body, hand-lettered title'
+  verdict: close
+  note: Newsreader for the text (the studied face is licensed), Caveat Brush and Caveat for the lettering instead of real drawn letters.
+- technique: 'Palette: black and off-white, colour only printed on the object'
+  verdict: match
+  note: Colour appears only on the page edges and the pages.
+- technique: Eight illustrated spreads
+  verdict: partial
+  note: Five spreads, each a drawn word and one inked object.
 fidelity_verdict: close
 gaps:
-  - "the one-screen contract is desktop-only in this build: nothing in the library gives a one-screen page a sane phone stack, so the remake carries a @media block that un-pins the modules' inline placement with !important. A knob (flow-mode, or stack-under on each furniture feature) would remove that need"
-  - "no book-with-morph-targets asset in library/assets/models: drag-scrub-page-turn builds the object from primitives, so the model is generic and cannot carry an authored cover's relief, foil or thickness variation"
-  - "layered-print-parallax does not parse atlas-json / atlas-source-size: the library has no packed-sprite reader, so a page cannot reuse an existing atlas the way the studied site ships eight data.json files"
-  - "no pointer-parallax feature that bolts onto an existing scene: pointer-steered-glb-hero owns its own canvas, so the read's camera and light had to be given their own parallax knobs and the template's pointer-parallax section cannot be filled by the named feature"
-  - "the LANDSCAPE_MODE window-shape rule (dim.x > dim.y, dim.y <= 540, dim.x <= 960 -> camera parallax off) is not implemented in low-power-capability-gate or in the reader"
-  - "the read is a single shared GSAP timeline with no Lenis anywhere; the template's scroll slot is none, so the library has no tested way to let a one-screen page scroll when the copy outgrows the stage (the stage-height knob is not honoured by any module)"
-  - "drag-scrub-page-turn has no knob for a real page-curl with thickness (the leaves are planes over a block) and no page-edge wear / foil pass"
+- 'no hand-lettering asset: the cover uses handwriting fonts and jittered strokes'
+- the reader draws no cast shadow from a turning leaf onto the page under it
 notes:
-  - "assumption, not observed: with no one at the terminal I chose our own campaign copy (a 'Fair-Start Guide' for the kitchen table), our own plates and our own studio name; nothing of the study's brand, copy, images, model, code or typeface is used"
-  - "feature YAMLs changed while writing the modules (knobs added so the code matches the contract):"
-  - "  drag-scrub-page-turn: object-width-fraction, object-ratio, object-thickness, camera-elevation, object-roll, object-yaw, cover-colour, page-colour, ground-colour, page-edge-warm, page-edge-cool, cover-art, page-art, key-intensity, fill-intensity, rim-intensity, exposure, env-intensity, ground-size, ground-fade, pointer-parallax, light-parallax, pointer-edge-dead-zone, ambient-drift, ambient-drift-speed, ignore-input-on; it also now exposes handles (scene, camera, rig, assembly, coverPivot, leaves, leafMaterials, groundMaterial, progress, pointer, units, page, goTo, step) so other modules mount on the SAME canvas instead of making a second one; its drag input is implemented with pointer events and a measured velocity, not gsap Draggable + InertiaPlugin, so the module has no bonus-plugin dependency"
-  - "  object-bounds-css-sync: added the 'from' handle and per-object userData.excludeMeasure (the contact shadow is not part of the measured object); it writes --object-top/--object-bottom/--object-centre-x/--object-centre-y as well"
-  - "  layered-print-parallax: added materials and from; the atlas is generated side-by-side when no layer-images are given"
-  - "  justified-display-serif: added size-mode (which of size-hero / size-lockup applies) and rule-under / rule-colour"
-  - "  progress-synced-captions: added from; opacity is read from the host progress each frame rather than inserted as a second timeline (same clock, no host dependency)"
-  - "  serif-chapter-index: custom properties are set on the nav element (the column, rule and rows all inherit them); the hairline moved to the column's inner edge; it takes on-jump / page-read callbacks and needs no motion library"
-  - "  oval-cta-hover-lift: added from and on-enter; the oval rides --object-height because the measured width doubles when the cover opens"
-  - "  pinned-corner-chrome: its YAML already listed credit-lines / credit-tone-alpha / credit-links / clear-from-object but the module never drew them - implemented, plus the credit CSS"
-  - "the seven feature YAMLs' status stays 'described': the modules have no demo.html of their own, only the remake proves them"
-  - "phone: under 700px the page stops being one fixed screen - the gate's still path plus a site.css @media block un-pins every piece of module furniture (the modules place it inline or in a fixed wrapper, so the overrides need !important) and the body becomes a flex column: lockup, object, invitation, caption, index, dedication, credits. Verified with geometry probes at 390x844 - sequential, no overlap, and the lockup's last line goes to centred so a short line is not stretched"
-  - "checker: python tools/check_demo.py --page remakes/whitekids/index.html -> OK, errors=0, failed_requests=0 on default, reduced-motion and phone runs; screenshots in workspace/demos/remakes__whitekids__index/"
-  - "comparison rounds: (1) object framing was solved analytically and missed by the tilt, so the module now converges the camera by projecting its own bounding box; (2) ground sheen + fog and the light intensities were cut after the first composite showed a mid-grey field where the original is near-black; (3) the lockup, oval, icon, cover marks and dedication rhythm were retuned against a second composite"
-  - "the template's chapter index column is not visible in the probe frames (it was read in the studied page's own CSS), so it is present here at inactive-dim 0.55 and recorded as such rather than claimed as a match"
+- '2026-12-02 quality pass: rebuilt to the reference after the first build''s grey slab, permanent chapter index and glow.'
+- The bottom credits are plain page markup; pinned-corner-chrome, bloom-glow-backdrop, low-power-capability-gate and object-bounds-css-sync are no longer used.
+reworked: '2026-12-02'

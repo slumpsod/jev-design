@@ -1,248 +1,337 @@
 id: oval-cta-hover-lift
 name: Outlined oval button that lifts the object and keeps breathing
 category: navigation
-slots: [hover, card]
+slots:
+- hover
+- card
 trigger: hover
-what: >-
-  The page's whole invitation is one hairline-outlined oval sitting under the hero object -
-  an icon, two words, nothing else. Pointing at it makes the object answer with a real
-  physical gesture (a part of the model turns a few degrees, then keeps breathing on its
-  own while the pointer stays), and the button's own icon ticks through a small frame
-  strip. Clicking it runs the one fly-in that hands the visitor the first page, and that
-  fly-in never runs again.
-how: |
-  Two machines wired to one hover. The button is DOM - a real <button> with
+what: The page's whole invitation is one hairline-outlined oval sitting under the hero object - an icon, two words, nothing else. Pointing at it makes the object
+  answer with a real physical gesture (a part of the model turns a few degrees, then keeps breathing on its own while the pointer stays), and the button's own icon
+  ticks through a small frame strip. Clicking it runs the one fly-in that hands the visitor the first page, and that fly-in never runs again.
+how: 'Two machines wired to one hover. The button is DOM - a real <button> with
+
   border-radius 999px, a 1 px ink border, a transparent fill, no background change on
+
   hover, and the label beside or under the icon; the whole thing is 40 to 56 px tall and
+
   no wider than its text plus padding, so it reads as printed rather than as chrome.
+
   Place it below the object at a distance derived from the measured object width (see
+
   object-bounds-css-sync), not from a fixed rem, so it stays under the thing it invites
-  you to open at any window size. Give it an explicit :focus-visible ring in the page's
+
+  you to open at any window size. Give it an explicit :focus-visible ring in the page''s
+
   ink, because the hover state is otherwise a whisper.
+
   The icon is a horizontal frame strip on a pseudo-element: a fixed square (the study
+
   used 21 px), background-size 300 percent 100 percent for three frames, and on hover a
+
   keyframe that slides background-position from 0 to -300 percent with
+
   animation-timing-function steps(3) over 500 ms, infinite. steps() is the whole trick
+
   - no easing between frames, so it snaps like a printed flip-book instead of sliding.
+
   The strip can be one PNG or WebP row, three frames, authored on the same canvas.
+
   The object response is a tween on the model, not a css animation, and it is keyed to
-  pointer entry, not to a css selector: on mouseenter (and on focus) tween the part's
+
+  pointer entry, not to a css selector: on mouseenter (and on focus) tween the part''s
+
   rotation by about 0.1 radians over 750 ms with a power4.out curve; on mouseleave
+
   reverse it. Alongside it, one always-running timeline (delay 2 s, repeat -1,
+
   repeatDelay 4 s) nudges the same rotation by about 0.075 radians twice with a yoyo
+
   ease - a cover that lifts, settles, then breathes - and it is killed and restarted
+
   on every enter and leave, so the breath only ever belongs to a live hover. Keeping
+
   the hover state in JS rather than css is what lets a DOM button drive 3D geometry.
-  Click runs an intro timeline once and latches it with a flag: the camera's parent
+
+  Click runs an intro timeline once and latches it with a flag: the camera''s parent
+
   travels from about 10 model units out to 0, the object settles down from a raised,
-  rotated start, the ground material's roughness goes toward 0.34 and its metalness
+
+  rotated start, the ground material''s roughness goes toward 0.34 and its metalness
+
   toward 0.7 (the surface "polishes up" as the read opens), and the reader timeline
-  moves to page 0. Everything after that first click is the reader's, not the button's.
+
+  moves to page 0. Everything after that first click is the reader''s, not the button''s.
+
+  '
 knobs:
-  - name: label
-    type: string
-    default: two words, sentence case (the study's was an invitation to open the thing)
-    effect: the button text, which is usually the page's only imperative
-  - name: oval-height
-    type: number
-    default: 48
-    range: [32, 88]
-    unit: px
-    effect: how big the invitation is; the oval is the page's only affordance
-  - name: oval-width-mode
-    type: enum
-    options: [fit-content, fixed, square]
-    default: fit-content
-    effect: fit-content keeps the outline hugging the words, which is what makes it look set rather than boxed
-  - name: border-width
-    type: number
-    default: 1
-    range: [1, 3]
-    unit: px
-    effect: the hairline of the oval
-  - name: fill
-    type: color
-    default: transparent
-    effect: a fill turns the invitation into a control; transparent keeps it a printed outline
-  - name: hover-fill
-    type: color
-    default: transparent
-    effect: whether the oval itself changes at all on hover - the object is the thing that answers
-  - name: focus-ring
-    type: string
-    default: 1 px ink outline, offset 3 px, on :focus-visible
-    effect: keyboard users need the state the mouse gets
-  - name: icon-strip
-    type: image-list
-    default: one horizontal strip, N frames side by side, on one canvas
-    effect: the icon's animation source
-  - name: icon-frames
-    type: number
-    default: 3
-    range: [2, 8]
-    effect: frames in the strip; background-size is frames * 100 percent wide
-  - name: icon-size
-    type: number
-    default: 21
-    range: [14, 48]
-    unit: px
-    effect: the pseudo-element square the strip is cropped into
-  - name: icon-cycle
-    type: number
-    default: 500
-    range: [150, 2000]
-    unit: ms
-    effect: one pass along the strip; longer than about 900 ms and the tick reads as a slide
-  - name: icon-timing
-    type: enum
-    options: [steps, linear]
-    default: steps
-    effect: steps() is what makes it flip rather than travel
-  - name: icon-loops
-    type: enum
-    options: [infinite, once-then-last, once-then-first]
-    default: infinite
-    effect: whether the tick keeps running while the pointer sits on the button
-  - name: hover-target
-    type: string
-    default: the model part named for the moving leaf of the object (a cover, a lid, a card)
-    effect: which geometry the hover turns; name it in the model, do not search for it
-  - name: lift-angle
-    type: number
-    default: 0.098
-    range: [0.02, 0.6]
-    unit: rad
-    effect: the first lift on hover (the study used pi / 32)
-  - name: lift-duration
-    type: number
-    default: 750
-    range: [200, 2000]
-    unit: ms
-    effect: how long the lift takes, on a strongly-out curve
-  - name: lift-ease
-    type: enum
-    options: [power4.out, power3.out, back.out(1.2), sine.out]
-    default: power4.out
-    effect: out-easing gives the "lifts and settles" feel; in-out looks mechanical
-  - name: breath-nudges
-    type: number
-    default: 2
-    range: [1, 4]
-    effect: how many breaths happen per cycle
-  - name: breath-angle
-    type: number
-    default: 0.075
-    range: [0.01, 0.3]
-    unit: rad
-    effect: the idle breathing amount, added on top of the hover lift
-  - name: breath-delay
-    type: number
-    default: 2
-    range: [0.5, 10]
-    unit: s
-    effect: seconds before the first breath after a hover lands
-  - name: breath-repeat-delay
-    type: number
-    default: 4
-    range: [1, 20]
-    unit: s
-    effect: seconds between breaths; long gaps are what keep it alive rather than twitchy
-  - name: breath-while-idle
-    type: bool
-    default: false
-    effect: on, the object breathes with no hover at all, which removes the reward for pointing
-  - name: restart-on-hover
-    type: bool
-    default: true
-    effect: kill and restart the breath on every enter and leave, so the cycle starts for the visitor
-  - name: intro-fly-in
-    type: bool
-    default: true
-    effect: the one camera move that opens the read, armed only by the click
-  - name: intro-camera-distance
-    type: number
-    default: 10
-    range: [1, 40]
-    unit: model-units
-    effect: where the camera starts; large values make the object arrive rather than appear
-  - name: intro-duration
-    type: number
-    default: 1.8
-    range: [0.4, 5]
-    unit: s
-    effect: the fly-in's length, shared by the object's settle and the material change
-  - name: intro-ground-roughness
-    type: number
-    default: 0.34
-    range: [0, 1]
-    effect: the surface's roughness at the end of the fly-in
-  - name: intro-ground-metalness
-    type: number
-    default: 0.7
-    range: [0, 1]
-    effect: the surface's metalness at the end; the pair is what polishes the ground as the read opens
-  - name: intro-object-drop
-    type: number
-    default: 0.6
-    range: [0, 3]
-    unit: model-units
-    effect: how far the object falls and how far it unwinds on arrival
-  - name: arm-once
-    type: bool
-    default: true
-    effect: the fly-in runs once; a second click should page, not re-enter
-  - name: placement
-    type: enum
-    options: [below-object, above-object, centred, corner]
-    default: below-object
-    effect: where the invitation sits against the object
-  - name: placement-offset
-    type: number
-    default: 0.57143
-    range: [0.2, 1.4]
-    effect: the object's height-over-width ratio times a half, used in calc() to sit the button just under it
-  - name: min-hit-area
-    type: number
-    default: 44
-    range: [24, 96]
-    unit: px
-    effect: the button's own touch target, separate from the drawn oval
-  - name: cursor
-    type: enum
-    options: [pointer, default, custom]
-    default: pointer
-    effect: the pointer's own answer to the invitation
-  - name: from
-    type: string
-    default: (none)
-    effect: "a scene handle: coverPivot for the lift, rig and ground material for the fly-in"
-  - name: on-enter
-    type: string
-    default: (none)
-    effect: a page callback fired when the invitation is clicked
+- name: label
+  type: string
+  default: two words, sentence case (the study's was an invitation to open the thing)
+  effect: the button text, which is usually the page's only imperative
+- name: oval-height
+  type: number
+  default: 48
+  range:
+  - 32
+  - 88
+  unit: px
+  effect: how big the invitation is; the oval is the page's only affordance
+- name: oval-width-mode
+  type: enum
+  options:
+  - fit-content
+  - fixed
+  - square
+  default: fit-content
+  effect: fit-content keeps the outline hugging the words, which is what makes it look set rather than boxed
+- name: border-width
+  type: number
+  default: 1
+  range:
+  - 1
+  - 3
+  unit: px
+  effect: the hairline of the oval
+- name: fill
+  type: color
+  default: transparent
+  effect: a fill turns the invitation into a control; transparent keeps it a printed outline
+- name: hover-fill
+  type: color
+  default: transparent
+  effect: whether the oval itself changes at all on hover - the object is the thing that answers
+- name: focus-ring
+  type: string
+  default: 1 px ink outline, offset 3 px, on :focus-visible
+  effect: keyboard users need the state the mouse gets
+- name: icon-strip
+  type: image-list
+  default: one horizontal strip, N frames side by side, on one canvas
+  effect: the icon's animation source
+- name: icon-frames
+  type: number
+  default: 3
+  range:
+  - 2
+  - 8
+  effect: frames in the strip; background-size is frames * 100 percent wide
+- name: icon-size
+  type: number
+  default: 21
+  range:
+  - 14
+  - 48
+  unit: px
+  effect: the pseudo-element square the strip is cropped into
+- name: icon-cycle
+  type: number
+  default: 500
+  range:
+  - 150
+  - 2000
+  unit: ms
+  effect: one pass along the strip; longer than about 900 ms and the tick reads as a slide
+- name: icon-timing
+  type: enum
+  options:
+  - steps
+  - linear
+  default: steps
+  effect: steps() is what makes it flip rather than travel
+- name: icon-loops
+  type: enum
+  options:
+  - infinite
+  - once-then-last
+  - once-then-first
+  default: infinite
+  effect: whether the tick keeps running while the pointer sits on the button
+- name: hover-target
+  type: string
+  default: the model part named for the moving leaf of the object (a cover, a lid, a card)
+  effect: which geometry the hover turns; name it in the model, do not search for it
+- name: lift-angle
+  type: number
+  default: 0.098
+  range:
+  - 0.02
+  - 0.6
+  unit: rad
+  effect: the first lift on hover (the study used pi / 32)
+- name: lift-duration
+  type: number
+  default: 750
+  range:
+  - 200
+  - 2000
+  unit: ms
+  effect: how long the lift takes, on a strongly-out curve
+- name: lift-ease
+  type: enum
+  options:
+  - power4.out
+  - power3.out
+  - back.out(1.2)
+  - sine.out
+  default: power4.out
+  effect: out-easing gives the "lifts and settles" feel; in-out looks mechanical
+- name: breath-nudges
+  type: number
+  default: 2
+  range:
+  - 1
+  - 4
+  effect: how many breaths happen per cycle
+- name: breath-angle
+  type: number
+  default: 0.075
+  range:
+  - 0.01
+  - 0.3
+  unit: rad
+  effect: the idle breathing amount, added on top of the hover lift
+- name: breath-delay
+  type: number
+  default: 2
+  range:
+  - 0.5
+  - 10
+  unit: s
+  effect: seconds before the first breath after a hover lands
+- name: breath-repeat-delay
+  type: number
+  default: 4
+  range:
+  - 1
+  - 20
+  unit: s
+  effect: seconds between breaths; long gaps are what keep it alive rather than twitchy
+- name: breath-while-idle
+  type: bool
+  default: false
+  effect: on, the object breathes with no hover at all, which removes the reward for pointing
+- name: restart-on-hover
+  type: bool
+  default: true
+  effect: kill and restart the breath on every enter and leave, so the cycle starts for the visitor
+- name: intro-fly-in
+  type: bool
+  default: true
+  effect: the one camera move that opens the read, armed only by the click
+- name: intro-camera-distance
+  type: number
+  default: 10
+  range:
+  - 1
+  - 40
+  unit: model-units
+  effect: where the camera starts; large values make the object arrive rather than appear
+- name: intro-duration
+  type: number
+  default: 1.8
+  range:
+  - 0.4
+  - 5
+  unit: s
+  effect: the fly-in's length, shared by the object's settle and the material change
+- name: intro-ground-roughness
+  type: number
+  default: 0.34
+  range:
+  - 0
+  - 1
+  effect: the surface's roughness at the end of the fly-in
+- name: intro-ground-metalness
+  type: number
+  default: 0.7
+  range:
+  - 0
+  - 1
+  effect: the surface's metalness at the end; the pair is what polishes the ground as the read opens
+- name: intro-object-drop
+  type: number
+  default: 0.6
+  range:
+  - 0
+  - 3
+  unit: model-units
+  effect: how far the object falls and how far it unwinds on arrival
+- name: arm-once
+  type: bool
+  default: true
+  effect: the fly-in runs once; a second click should page, not re-enter
+- name: placement
+  type: enum
+  options:
+  - below-object
+  - above-object
+  - centred
+  - corner
+  - none
+  default: below-object
+  effect: where the invitation sits against the object
+- name: placement-offset
+  type: number
+  default: 0.57143
+  range:
+  - 0.2
+  - 1.4
+  effect: the object's height-over-width ratio times a half, used in calc() to sit the button just under it
+- name: min-hit-area
+  type: number
+  default: 44
+  range:
+  - 24
+  - 96
+  unit: px
+  effect: the button's own touch target, separate from the drawn oval
+- name: cursor
+  type: enum
+  options:
+  - pointer
+  - default
+  - custom
+  default: pointer
+  effect: the pointer's own answer to the invitation
+- name: from
+  type: string
+  default: (none)
+  effect: 'a scene handle: coverPivot for the lift, rig and ground material for the fly-in'
+- name: on-enter
+  type: string
+  default: (none)
+  effect: a page callback fired when the invitation is clicked
+- name: oval-style
+  type: enum
+  options:
+  - hairline
+  - sketch
+  default: hairline
+  effect: a ruled ellipse, or two loose pencil ellipses that redraw on hover
 cost: light
 needs:
-  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
+- lib: gsap
+  licence: free (standard GreenSock licence; confirm before shipping)
+  use: install
 fallbacks:
-  reduced_motion: >-
-    no lift and no breath - the object holds the slightly-open state permanently so the
-    invitation is visibly answered, the icon strip holds on its last frame, and the click
-    still runs the reader without the fly-in (or with a 200 ms cross-fade)
-  touch: >-
-    hover never fires, so the button's reward has to move to the tap: run the lift on
-    click before the fly-in, keep the icon animation running from page load rather than
-    on hover, and hold the oval at a 44 px minimum with no hover-only colour state
-  no_webgl: >-
-    the button and its icon survive as-is; the lift becomes a 3 to 5 percent scale and
-    tilt on a still of the object, and the fly-in becomes a zoom-and-fade on the same still
-seen_in: [whitekids]
-related: [render-hotspot-glow, hover-variant-swap-card, object-bounds-css-sync, drag-scrub-page-turn, full-bleed-action-toast, keycap-hint-legend, low-power-capability-gate]
-notes: >-
-  The oval, its icon strip and its three-frame hover keyframes (21 px square, background-size
-  300 percent 100 percent, steps(3), 500 ms) and the hover/breath tweens (pi / 32 lift over
-  0.75 s power4.out, an always-running timeline at delay 2 repeatDelay 4 nudging rotation.z
-  by 0.075 twice with a yoyo, killed and restarted on enter and leave) are read from the
-  studied site's own CSS and bundle. The probe's synthetic pointer never landed on the button,
-  so the lifted-cover frame is reconstructed from the code rather than seen; intro-camera-distance
-  and the object-drop default are ours, the camera's 10-to-0 travel is the site's.
+  reduced_motion: no lift and no breath - the object holds the slightly-open state permanently so the invitation is visibly answered, the icon strip holds on its
+    last frame, and the click still runs the reader without the fly-in (or with a 200 ms cross-fade)
+  touch: 'hover never fires, so the button''s reward has to move to the tap: run the lift on click before the fly-in, keep the icon animation running from page load
+    rather than on hover, and hold the oval at a 44 px minimum with no hover-only colour state'
+  no_webgl: the button and its icon survive as-is; the lift becomes a 3 to 5 percent scale and tilt on a still of the object, and the fly-in becomes a zoom-and-fade
+    on the same still
+seen_in:
+- whitekids
+related:
+- render-hotspot-glow
+- hover-variant-swap-card
+- object-bounds-css-sync
+- drag-scrub-page-turn
+- full-bleed-action-toast
+- keycap-hint-legend
+- low-power-capability-gate
+notes: The oval, its icon strip and its three-frame hover keyframes (21 px square, background-size 300 percent 100 percent, steps(3), 500 ms) and the hover/breath
+  tweens (pi / 32 lift over 0.75 s power4.out, an always-running timeline at delay 2 repeatDelay 4 nudging rotation.z by 0.075 twice with a yoyo, killed and restarted
+  on enter and leave) are read from the studied site's own CSS and bundle. The probe's synthetic pointer never landed on the button, so the lifted-cover frame is
+  reconstructed from the code rather than seen; intro-camera-distance and the object-drop default are ours, the camera's 10-to-0 travel is the site's.
 status: described

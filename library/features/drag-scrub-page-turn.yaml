@@ -1,321 +1,218 @@
 id: drag-scrub-page-turn
 name: Drag-scrubbed page turn on one 3D object
 category: 3d
-slots: [hero-visual]
+slots:
+- hero-visual
 trigger: drag
-what: >-
-  The long read is an object, not a document. One model (a book, a folio, a folded sheet,
-  a stack of cards) carries every page, and the visitor turns a page by swiping sideways
-  across the stage: the page lifts off the surface, arcs over and lands flat, and the whole
-  assembly slides a fraction of its width to make room for the cover. Nothing scrolls -
-  the document is exactly one viewport tall with overflow hidden. Half-screen click zones
-  and the arrow keys jump one page at a time along the same value, and a released drag
-  snaps to the nearest page, so a gesture always ends on a page rather than mid-flip.
-how: |
-  One paused timeline is the page model; every input is just another way of writing its
-  progress. Build flipTimeline once with duration (page-count + 1) seconds, ease "none" and
-  paused: true, and never play it. For page i, at time i + 0.5, run a yoyo on that page's
-  morph influence (fromTo on the mesh's morphTargetInfluences from 0 to 1 over 0.5 s, so
-  influence goes flat -> curved -> flat across i+0.5 and i+1) while the cover's rotation
-  goes 0 -> pi and the assembly's position.x goes -0.5 -> +0.5 model units (half a
-  book-width each way, which is what makes the book "make room" for the opening cover).
-  Ship one page geometry with two morph targets - flat and curved - and animate the
-  influence rather than simulating paper; no physics, no bones.
-  The input is an invisible drag surface, not a scrollbar. Put a plain div inside the
-  stage whose width is (page-count + 2) * 100 percent of the stage, positioned so its
-  left edge can travel the stage's full width, and drive that div's left with a
-  draggable that is clamped to the parent's bounds and snapped with
-  clamp(-page-count - 1, 0, round(offset / width)). On every drag and throw update, map
-  the travelled pixels onto the timeline: progress = offset / (page-count + 1).
-  Because the timeline is scrubbed, dragging backwards replays the flip in reverse
-  for free, and a flick (throw) keeps moving after release, which is the whole feel.
-  For discrete jumps, tween that same progress value instead of the DOM: the click
-  zones (two absolutely-positioned halves of the stage, left for previous, right for
-  next, at least 44 px tall) and ArrowLeft/ArrowRight all call
-  set-page(n), which tweens progress to n / (page-count + 1) with ease
-  "power3.inOut" over about 1.5 s. One number, three inputs, one easing question per
-  gesture: a drag is 1:1 and unsmoothed, a jump is eased.
-  Hand the progress value out to the DOM rather than letting the DOM keep its own clock:
-  insert the caption timeline at position 0 of this timeline, let the chapter index read
-  the current page off the same progress, and publish the object's measured screen width
-  as a custom property (see object-bounds-css-sync) so the hit zones and copy stay
-  glued to the model at any window size. At the last page, one extra tween slides the
-  whole object off-screen and stops, which is how the read ends.
-  Costs to decide up front, not per frame: antialias off, device-pixel-ratio clamped
-  between 1 and 3 with gsap.utils.clamp, one directional light plus one soft top light,
-  tiled ground plane (RepeatWrapping, repeat about 30) so the object sits on a surface
-  instead of floating in a void, and a lighter cut of the same model for weak devices.
+what: 'The long read is one object: a bound book with rounded outer corners lying on a dark brushed floor. A swipe turns a page: the leaf bends off the block, arcs
+  over the spine and lies flat on the other side, while the camera swings from a low three-quarter view of the cover to a steep view of the open spread. Nothing scrolls.
+  Clicks on either half, the arrow keys and an index jump the same number; a released drag snaps to a spread.'
+how: 'One number, the progress (0 closed, 1..n each spread open), is written by drag, click, key or an index. Every leaf is a subdivided sheet with a top face, a
+  bottom face and a cut edge; each frame a moving leaf is re-bent on the CPU by integrating a direction angle along its width (pi times its turn, with the outer edge
+  lagging by curl times sin) and offsetting by its thickness, and its spine height blends from its place in the right stack to its place in the left. The camera tweens
+  between closed-view and open-view over the first turn. The key light is placed by mirroring the line of sight about the cover at sheen-at, so the pool of light
+  lands where it was asked and follows the pointer. Cover lift for a hover is a proxy: handles.coverPivot().rotation.x adds to the cover''s turn.'
 knobs:
-  - name: model-file
-    type: string
-    default: one GLB holding the object, its cover, its pages and the curved morph target
-    effect: the thing the visitor turns; a lighter cut can be swapped in for weak devices
-  - name: page-count
-    type: number
-    default: 6
-    range: [2, 14]
-    unit: pages
-    effect: how many turns the read has; it also sets the timeline length and the drag width
-  - name: morph-target
-    type: string
-    default: curve (one flat state plus one curved morph target per page mesh)
-    effect: which influence is tweened during a turn
-  - name: flip-duration
-    type: number
-    default: 0.5
-    range: [0.15, 1.5]
-    unit: s
-    effect: how long one page takes to lift and land, in timeline units
-  - name: timeline-ease
-    type: enum
-    options: [none, power1.inOut, sine.inOut]
-    default: none
-    effect: the scrub must be linear, or a drag feels like it is slipping off the model
-  - name: cover-open-rotation
-    type: number
-    default: 3.1416
-    range: [1.5, 6.283]
-    unit: rad
-    effect: how far the cover swings open as the first page turns
-  - name: assembly-slide
-    type: number
-    default: 0.5
-    range: [0, 1.5]
-    unit: model-units
-    effect: how far the object shifts sideways to make room for the opening cover
-  - name: drag-surface-width
-    type: number
-    default: 800
-    range: [200, 1600]
-    unit: percent
-    effect: the invisible surface's width (the studied value was (pages + 2) * 100), which sets pixels-per-page
-  - name: snap
-    type: enum
-    options: [nearest, forward, off]
-    default: nearest
-    effect: whether a released drag settles on a page centre
-  - name: throw-momentum
-    type: bool
-    default: true
-    effect: whether a flick keeps travelling after release (an inertia-equipped drag)
-  - name: drag-axis
-    type: enum
-    options: [horizontal, vertical, both]
-    default: horizontal
-    effect: which way the visitor reads; vertical suits a stack or a hanging sheet
-  - name: click-zones
-    type: bool
-    default: true
-    effect: the two invisible halves of the stage that turn one page on a tap
-  - name: click-zone-min-hit
-    type: number
-    default: 44
-    range: [24, 96]
-    unit: px
-    effect: the smallest touch target the half-screen zones get
-  - name: keyboard-step
-    type: bool
-    default: true
-    effect: ArrowLeft/ArrowRight (or the on-screen arrow pair) stepping one page
-  - name: jump-duration
-    type: number
-    default: 1.5
-    range: [0.3, 4]
-    unit: s
-    effect: how long an eased page jump takes, as opposed to a 1:1 drag
-  - name: jump-ease
-    type: enum
-    options: [power3.inOut, power2.inOut, expo.inOut, none]
-    default: power3.inOut
-    effect: the curve jumps share with the arrow keys and the chapter index links
-  - name: start-page
-    type: number
-    default: 0
-    range: [0, 13]
-    unit: pages
-    effect: where the read opens; a deep link can start the visitor inside the object
-  - name: end-slide-off
-    type: bool
-    default: true
-    effect: whether the object slides out of frame after the last page and stops
-  - name: progress-smoothing
-    type: number
-    default: 1
-    range: [0.5, 1]
-    effect: 1 means the model tracks the pointer 1:1; lower values add lag, which reads as weight
-  - name: ground-plane
-    type: bool
-    default: true
-    effect: a tiled surface under the object, which is what sells it as an object on a table
-  - name: ground-tile-repeat
-    type: number
-    default: 30
-    range: [1, 60]
-    effect: how many times the ground texture repeats; large numbers keep the grain fine
-  - name: ground-roughness
-    type: number
-    default: 0.34
-    range: [0, 1]
-    effect: how polished the surface is when the read has been entered
-  - name: ground-metalness
-    type: number
-    default: 0.7
-    range: [0, 1]
-    effect: the surface's metal response; with the roughness above it gives the sheen pool
-  - name: camera-fov
-    type: number
-    default: 36
-    range: [18, 70]
-    unit: deg
-    effect: a long lens flattens the object and stops it reading as a render preview
-  - name: pixel-ratio-cap
-    type: number
-    default: 2
-    range: [1, 3]
-    effect: the device-pixel-ratio the renderer is clamped to (the source allowed up to 3)
-  - name: renderer-antialias
-    type: bool
-    default: false
-    effect: off is a deliberate choice on a dark stage - the edges are soft anyway, and it is the cheapest saving on the page
-  - name: still-fallback
-    type: image-list
-    default: one flat render per page
-    effect: the sequence cross-faded on the same progress value when WebGL is refused
-  - name: hold-open-seconds
-    type: number
-    default: 0
-    range: [0, 20]
-    unit: s
-    effect: dwell at each page before the next turn, for a read that wants to be read
-  - name: object-width-fraction
-    type: number
-    default: 0.33
-    effect: what fraction of the stage width the closed object's projected width is; the drag width and the CSS furniture both hang off it
-  - name: object-ratio
-    type: number
-    default: 1.4
-    effect: height over width of the object in model units
-  - name: object-thickness
-    type: number
-    default: 0.05
-    effect: spine depth of the page block
-  - name: camera-elevation
-    type: number
-    default: 35
-    effect: "degrees the camera sits above the object, in [10, 80]"
-  - name: object-roll
-    type: number
-    default: 0
-    effect: radians the object tilts in the picture plane (an authored pose)
-  - name: object-yaw
-    type: number
-    default: 0
-    effect: radians that shows one side of the block
-  - name: cover-colour
-    type: string
-    default: "#2b2b2d"
-    effect: the cover's own albedo
-  - name: page-colour
-    type: string
-    default: "#efece4"
-    effect: the paper
-  - name: ground-colour
-    type: string
-    default: "#141010"
-    effect: the field the object sits on
-  - name: page-edge-warm
-    type: string
-    default: "#b56845"
-    effect: the warm note printed along the block's edge
-  - name: page-edge-cool
-    type: string
-    default: "#152f55"
-    effect: the cool note beside it
-  - name: cover-art
-    type: image-list
-    default: (none)
-    effect: plates drawn by the page onto the cover
-  - name: page-art
-    type: image-list
-    default: (none)
-    effect: one plate per leaf face
-  - name: key-intensity
-    type: number
-    default: 2.4
-    effect: the soft top light
-  - name: fill-intensity
-    type: number
-    default: 0.6
-    effect: ""
-  - name: rim-intensity
-    type: number
-    default: 0.9
-    effect: ""
-  - name: env-intensity
-    type: number
-    default: 0.4
-    effect: how much of the room environment the ground may pick up
-  - name: exposure
-    type: number
-    default: 1.0
-    effect: "tone-mapping: how bright the print reads"
-  - name: ground-size
-    type: number
-    default: 10
-    effect: the ground plane's span in model units
-  - name: ground-fade
-    type: number
-    default: 0.09
-    effect: "exponential fog toward the clear colour, so the field dies to black"
-  - name: pointer-parallax
-    type: number
-    default: 0.2
-    effect: "camera units the rig moves against the pointer, eased"
-  - name: light-parallax
-    type: number
-    default: 0.2
-    effect: "the key light's opposite travel, so the sheen travels"
-  - name: pointer-edge-dead-zone
-    type: number
-    default: 0.1
-    effect: fraction of the stage the pointer must cross before anything moves
-  - name: ambient-drift
-    type: bool
-    default: "true"
-    effect: the pointer-less sine drift
-  - name: ambient-drift-speed
-    type: number
-    default: 8
-    effect: seconds of the drift cycle
-  - name: ignore-input-on
-    type: string
-    default: (none)
-    effect: controls that must keep their own click
+- name: page-count
+  type: number
+  default: 5
+  effect: spreads in the read; the cover and all but one of them are leaves that turn
+- name: cover-art
+  type: list
+  default: []
+  effect: one canvas or url printed on the front board
+- name: page-art
+  type: list
+  default: []
+  effect: right-hand page of each spread
+- name: left-art
+  type: list
+  default: []
+  effect: left-hand page of each spread, the first being the inside of the cover
+- name: object-ratio
+  type: number
+  default: 1.395
+  effect: page height over width
+- name: leaf-thickness
+  type: number
+  default: 0.0078
+  effect: thickness of one leaf, in page widths
+- name: corner-radius
+  type: number
+  default: 0.1
+  effect: the two outer corners, in page widths
+- name: curl
+  type: number
+  default: 1.5
+  effect: how far the outer edge lags the spine mid-turn, in rad
+- name: cover-colour
+  type: string
+  default: '#0e1217'
+  effect: board colour where there is no art
+- name: page-colour
+  type: string
+  default: '#ece7dc'
+  effect: paper where there is no art
+- name: edge-colours
+  type: list
+  default:
+  - '#b8714a'
+  - '#e6dcc8'
+  - '#152f55'
+  - '#c98a5e'
+  - '#e9e2d2'
+  - '#2b4a78'
+  effect: the cut edge of each leaf, front to back
+- name: cover-roughness
+  type: number
+  default: 0.33
+  effect: how tight the pool of light on the cover is
+- name: cover-sheen
+  type: number
+  default: 0.3
+  effect: strength of that pool
+- name: print-glow
+  type: number
+  default: 1
+  effect: how much of its own value the cover print keeps in the dark
+- name: floor-texture
+  type: string
+  default: brushed
+  effect: brushed or none
+- name: floor-colour
+  type: string
+  default: '#2b2c2e'
+  effect: the floor under the strokes
+- name: closed-view
+  type: object
+  default:
+    distance: 4.17
+    elevation: 32.1
+    yaw: 18
+    shift-y: -0.062
+  effect: camera distance, elevation, yaw and vertical shift for the closed book
+- name: open-view
+  type: object
+  default:
+    distance: 3.55
+    elevation: 66
+    yaw: 0
+    shift-y: 0
+  effect: the same for the open book; the read tweens between them
+- name: narrow-scale
+  type: number
+  default: 1.12
+  effect: how far a portrait stage pulls the camera back
+- name: camera-fov
+  type: number
+  default: 36
+  effect: lens
+- name: sheen-at
+  type: list
+  default:
+  - 0.5
+  - 0.07
+  effect: where the light's reflection sits on the closed cover
+- name: key-intensity
+  type: number
+  default: 1.5
+  effect: light on the closed book
+- name: open-intensity
+  type: number
+  default: 3
+  effect: light once the paper is up
+- name: fill-intensity
+  type: number
+  default: 0.25
+  effect: sky fill
+- name: exposure
+  type: number
+  default: 1
+  effect: tone-mapping exposure
+- name: flip-duration
+  type: number
+  default: 0.9
+  effect: seconds for one click or key step
+- name: jump-duration
+  type: number
+  default: 1.5
+  effect: seconds for an index jump
+- name: jump-ease
+  type: string
+  default: power3.inOut
+  effect: the curve jumps share
+- name: drag-surface-width
+  type: number
+  default: 0.45
+  effect: stage widths of travel that turn one page
+- name: snap
+  type: bool
+  default: true
+  effect: a released drag settles on a spread
+- name: throw-momentum
+  type: bool
+  default: true
+  effect: a flick may carry to the next spread
+- name: click-zones
+  type: bool
+  default: true
+  effect: a click on the right half steps on, the left half steps back; any click opens a closed book
+- name: keyboard-step
+  type: bool
+  default: true
+  effect: arrow keys step
+- name: ignore-input-on
+  type: string
+  default: .dspt-interactive,a,button
+  effect: controls that keep their own clicks
+- name: pointer-parallax
+  type: number
+  default: 0.12
+  effect: camera travel with the eased pointer, in page widths
+- name: light-parallax
+  type: number
+  default: 0.35
+  effect: how far the pool of light follows the pointer
+- name: ambient-drift
+  type: bool
+  default: true
+  effect: a slow sway when the pointer rests
+- name: pixel-ratio-cap
+  type: number
+  default: 2
+  effect: renderer pixel ratio clamp
+- name: clear-colour
+  type: string
+  default: '#000000'
+  effect: behind everything
 cost: heavy
 needs:
-  - {lib: three.js, licence: MIT, use: install}
-  - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
-  - {lib: "gsap Draggable + InertiaPlugin", licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
+- lib: three.js
+  licence: MIT
+  use: install
+- lib: gsap
+  licence: free (standard GreenSock licence; confirm before shipping)
+  use: install
 fallbacks:
-  reduced_motion: >-
-    no scrubbing and no flips: show page one flat, and let the click zones, the arrow keys
-    and the chapter index swap the page instantly (a cross-fade of no more than 200 ms at
-    most), keeping the same one-page-per-gesture model
-  touch: >-
-    the drag surface is the primary path - a horizontal swipe works better than the click
-    zones, so raise the zones to at least 48 px and add a small arrow pair near the object;
-    drop throw-momentum if a resting finger leaves the read between pages
-  no_webgl: >-
-    cross-fade the still renders on the same progress value, inside the same locked
-    one-viewport stage, so the read still advances page by page and every DOM part keeps
-    working unchanged
-seen_in: [whitekids]
-related: [progress-synced-captions, object-bounds-css-sync, serif-chapter-index, oval-cta-hover-lift, layered-print-parallax, pointer-steered-glb-hero, scene-timeline-scroll-rig, inner-scroller-chapters, low-power-capability-gate, keycap-hint-legend]
-notes: >-
-  Everything in `how` is read from the studied site's own inlined bundle (timeline lengths
-  .5 and 1 unit per page, the (pages + 2) * 100 percent drag div, the clamp/round snap,
-  power3.inOut over 1.5 s, the last-page slide-off) plus its CSS custom properties; the
-  headless probe could not perform a drag, so the flip itself was never seen moving. The
-  page numbers, morph-target name and hold-open-seconds default are ours - the source names
-  none of them.
+  reduced_motion: 'no scrubbing and no flips: show page one flat, and let the click zones, the arrow keys and the chapter index swap the page instantly (a cross-fade
+    of no more than 200 ms at most), keeping the same one-page-per-gesture model'
+  touch: the drag surface is the primary path - a horizontal swipe works better than the click zones, so raise the zones to at least 48 px and add a small arrow pair
+    near the object; drop throw-momentum if a resting finger leaves the read between pages
+  no_webgl: cross-fade the still renders on the same progress value, inside the same locked one-viewport stage, so the read still advances page by page and every
+    DOM part keeps working unchanged
+seen_in:
+- whitekids
+related:
+- progress-synced-captions
+- object-bounds-css-sync
+- serif-chapter-index
+- oval-cta-hover-lift
+- layered-print-parallax
+- pointer-steered-glb-hero
+- scene-timeline-scroll-rig
+- inner-scroller-chapters
+- low-power-capability-gate
+- keycap-hint-legend
+notes: 'Rewritten 2026-12-02 (quality pass): before, the book was a sheared slab with flat planes and hard corners. The geometry, bend and camera numbers are ours;
+  the closed-view numbers were solved from the reference frame''s cover corners. The studied read''s own page turn was never seen moving.'
 status: described

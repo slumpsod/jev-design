@@ -1,16 +1,3 @@
-/* library/features/drag-scrub-page-turn/feature.css
-   The stage itself belongs to the page (one viewport tall, overflow hidden, position: relative);
-   everything below is the module's own furniture. */
+/* library/features/drag-scrub-page-turn/feature.css - the stage belongs to the page; this is the book's own layer */
 .dspt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
-.dspt-still  { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-               z-index: 0; pointer-events: none; }
-.dspt-zone-left, .dspt-zone-right {
-  position: absolute; top: 0; bottom: 0; width: 50%; z-index: 1; background: transparent; border: 0;
-  /* the smallest honest hit area; the page may raise it on touch */
-  min-width: var(--dspt-min-hit, 44px);
-}
-.dspt-zone-left { left: 0; }
-.dspt-zone-right { right: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .dspt-still { transition: none; }
-}
+.dspt-still { position: absolute; inset: 20% 30%; width: 40%; height: 60%; object-fit: contain; z-index: 0; pointer-events: none; }

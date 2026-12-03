@@ -21,7 +21,7 @@ export const defaults = {
   alignment: "justify",            // | flush-edge | centred
   "last-line": "justify",          // | natural
   hyphens: false,
-  "alternate-word": "",            // the connective word to carry the alternate, one per block
+  "alternate-word": "",            // the connective word to carry the alternate, one or several, comma separated
   "alternate-mode": "stylistic-set",  // | discretionary-ligature | italic-cut | second-family | none
   "feature-settings": '"ss01" 1',  // or '"dlig" 1', or a named variant axis
   "second-family": "",             // a second serif at the same optical size, only for the alternate
@@ -50,11 +50,11 @@ export async function mount(root, knobs = {}) {
   srcLines.forEach((line, i) => {
     const s = document.createElement("span");
     s.className = "jds-line";
-    const alt = String(k["alternate-word"] || "").toLowerCase();
-    if (alt && k["alternate-mode"] !== "none") {
+    const alt = String(k["alternate-word"] || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
+    if (alt.length && k["alternate-mode"] !== "none") {
       // split the line into words so only the connective one carries the alternate
       line.split(/(\s+)/).forEach((w) => {
-        if (w.toLowerCase().replace(/[^a-z']/g, "") === alt) {
+        if (alt.includes(w.toLowerCase().replace(/[^a-z']/g, "")) && w.trim()) {
           const em = document.createElement("span");
           em.className = "jds-alt";
           em.textContent = w;
@@ -75,7 +75,7 @@ export async function mount(root, knobs = {}) {
   s.setProperty("--jds-colour", k["colour-role"] === "inherit" ? "inherit" : k["colour-role"]);
   s.setProperty("--jds-block-align", k["block-alignment"]);
   s.setProperty("--jds-alt-family", k["second-family"] || "inherit");
-  document.body.appendChild(el);
+  host.appendChild(el);
   const place = document.createElement("style");
   place.textContent = `
 .jds-block {
@@ -84,7 +84,7 @@ export async function mount(root, knobs = {}) {
   font-size: ${k["size-mode"] === "hero" ? k["size-hero"] : k["size-lockup"]};
   letter-spacing: ${k.tracking}em; line-height: ${k["line-height"]};
   max-width: ${k.measure}ch;
-  text-align: ${k.alignment}; text-align-last: ${k["last-line"] === "justify" && k.alignment === "justify" ? "justify" : "auto"};
+  text-align: ${{ centred: "center", "flush-edge": "left" }[k.alignment] || k.alignment}; text-align-last: ${k["last-line"] === "justify" && k.alignment === "justify" ? "justify" : "auto"};
   hyphens: ${k.hyphens ? "auto" : "none"};
   font-feature-settings: ${/^\s*$/.test(k["feature-settings"]) ? "inherit" : k["feature-settings"]};
   transform: translateX(-50%); left: 50%;

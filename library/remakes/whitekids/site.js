@@ -1,284 +1,84 @@
 // library/remakes/whitekids/site.js
-// One black stage, one photoreal book, the whole read inside it: swipe sideways and its pages turn.
-// Everything here is library parts - the one-screen-object-page-reader template, the feature modules it names,
-// knob values tuned against workspace/probe/whitekids/, our own copy and our own printed plates. One GSAP
-// system drives the page (the read's paused timeline and the fades); this page does not scroll by design.
-import { CDN, photos, ready, reducedMotion, coarsePointer } from "../../demo-kit/kit.js";
+// One black stage, one bound book, the whole read inside it (template one-screen-object-page-reader). The page owns its
+// copy, its drawn lettering and its printed pages; the book, the captions, the index and the oval are library features.
+import { inked, ready, coarsePointer } from "../../demo-kit/kit.js";
+const F = (id) => import(`../../features/${id}/feature.js`);
+const $ = (s) => document.querySelector(s);
 
-const gate = await import("../../features/low-power-capability-gate/feature.js");
-const glow = await import("../../features/bloom-glow-backdrop/feature.js");
-const reader = await import("../../features/drag-scrub-page-turn/feature.js");
-const bounds = await import("../../features/object-bounds-css-sync/feature.js");
-const plates = await import("../../features/layered-print-parallax/feature.js");
-const lockup = await import("../../features/justified-display-serif/feature.js");
-const index = await import("../../features/serif-chapter-index/feature.js");
-const captions = await import("../../features/progress-synced-captions/feature.js");
-const cta = await import("../../features/oval-cta-hover-lift/feature.js");
-const chrome = await import("../../features/pinned-corner-chrome/feature.js");
-
-// ------------------------------------------------------------------------------- CONFIG
-const CH = {
-  // our campaign, in the studied page's rhythm: two short lockup lines, six chapter names of two to four words,
-  // a caption per page (a heading and one short line), a two-word imperative, a two-line dedication.
-  "lockup-lines": ["Talking With Kids", "About Fairness"],
-  "lockup-mobile": ["Talking With Kids", "About Fairness"],
-  "alternate-word": "with",
-  chapters: ["Where They Ask", "Name the Thing", "Share the Load", "Keep the Door", "Say It Again"],
-  captions: [
-    "Where They Ask / Begin with the question they already asked you, not the one you were dreading.",
-    "Name the Thing / Say out loud what you both notice, then say what you did about it.",
-    "Share the Load / Fair is not the same as equal; show the difference with the dishes.",
-    "Keep the Door / Answer twice as long as they asked, and leave the last sentence open.",
-    "Say It Again / The second telling is for the child who could not hear the first.",
-  ],
-  cta: "open it",
-  dedication: "For the families who would rather practise than lecture.",
-  "credit-maker": "Fair-Start Guide, by the Common Kitchen Project",
-  "credit-links": [{ label: "Share this", href: "#" }, { label: "Field notes", href: "#" },
-                   { label: "Sign the pledge", href: "#" }, { label: "Typeface: Newsreader", href: "#" },
-                   { label: "Open licence", href: "#" }],
-};
-
+const READ = [
+  ["Ask", "Where they ask", "Begin with the question they already asked you, not the one you were dreading.", "magnifying_glass_01", "#c96f4a", "#f3c9a8"],
+  ["Name", "Name the thing", "Say out loud what you both noticed. Then say what you did about it.", "megaphone", "#1f3d6b", "#e8d8b4"],
+  ["Share", "Share the load", "Fair is not the same as equal. Show the difference with the dishes.", "croissant", "#e2b04a", "#7c2f22"],
+  ["Keep", "Keep the door", "Answer for twice as long as they asked, and leave the last sentence open.", "lightbulb_led", "#2d5a52", "#f0c7bd"],
+  ["Again", "Say it again", "The second telling is for the child who could not hear the first.", "boombox", "#8a2f45", "#f1dfc0"],
+];
 const CONFIG = {
-  palette: { bg: "#000000", "bg-sampled": "#070708", ink: "#FFFFFF", muted: "#8F8F8F",
-             ground: "#141010", warm: "#B56845", cool: "#152F55" },
-  gate: { "off-under": 700, "memory-floor": 4, "core-floor": 4, "light-mode": "still-image",
-          "report-flag": false, "heavy-features": "3d hero, per-frame morphs, ground sheen",
-          "window-shape-rules": "short landscape band (960x540) drops the camera parallax" },
-  glow: { discs: 1, "disc-colour": "#5b6572", "disc-size": 48, "disc-offset-y": -4, "peak-alpha": 0.13,
-          "mid-stop": 0.4, "edge-stop": 1, shape: "radial-gradient", blend: "screen", grain: true,
-          "grain-strength": 0.035, "grain-size": 200, parallax: 0, "ride-fixed": "page-fixed",
-          "text-guard": "none", "grow-from": 0.6, "grow-duration": 1.1, targets: ".stage" },
-  object: {
-    "page-count": CH.chapters.length, "page-art": [], "cover-art": [],
-    "object-width-fraction": 0.30, "object-ratio": 1.55, "object-thickness": 0.062,
-    "object-roll": -0.22, "object-yaw": 0.14,
-    "camera-elevation": 40, "camera-fov": 36,
-    "cover-colour": "#232326", "page-colour": "#efece4", "ground-colour": "#12100f",
-    "env-intensity": 0.1, "ground-size": 26, "ground-fade": 0.075,
-    "page-edge-warm": "#B56845", "page-edge-cool": "#152F55",
-    "flip-duration": 0.5, "timeline-ease": "none", "cover-open-rotation": 3.1416, "assembly-slide": 0.5,
-    "drag-surface-width": 400, snap: "nearest", "throw-momentum": true, "drag-axis": "horizontal",
-    "click-zones": true, "click-zone-min-hit": 44, "keyboard-step": true,
-    "jump-duration": 1.5, "jump-ease": "power3.inOut", "progress-smoothing": 1,
-    "ground-plane": true, "ground-tile-repeat": 30, "ground-roughness": 0.34, "ground-metalness": 0.7,
-    "pixel-ratio-cap": 2, "renderer-antialias": false, "clear-colour": "#070708",
-    // the print is charcoal and paper, not grey plastic: a soft top light, a cool fill, a rim, low exposure
-    "key-intensity": 1.45, "fill-intensity": 0.3, "rim-intensity": 0.38, "exposure": 0.9,
-    "pointer-parallax": 0.2, "light-parallax": 0.2, "pointer-edge-dead-zone": 0.1,
-    "ambient-drift": true, "ambient-drift-speed": 8,
-    "ignore-input-on": ".dspt-interactive,.cta-oval,.sc-btn,a,button",
-    "end-slide-off": true,
-  },
-  art: { layers: 6, amplitude: 0.02, "move-factors": ".25,.25 .5,.5 2,1 1,1 1.5,.1 3,.1",
-         "rotation-credit": 0.1, "ambient-drift": true, "ambient-drift-speed": 8,
-         "blend-mode": "alpha-mix", "layer-order": "back-to-front", "parallax-axes": "both",
-         "edge-dead-zone": 0.1, "texture-wrap": "clamp", "keep-material-maps": true, lighting: "standard",
-         "dom-fallback": true, "premultiplied-alpha": false },
-  lockup: { "lines": CH["lockup-lines"].join("|"), "mobile-copy": CH["lockup-mobile"].join("|"),
-           "size-mode": "lockup",
-           // the frames hold the lockup to about a fifth of the stage width; the studied CSS asked for a huge
-           // justified line, so the template offers both and this page takes the smaller plate
-           "size-lockup": "clamp(1.15rem, 1.45vw, 1.55rem)", "size-hero": "clamp(2.5rem, 9vw, 7rem)",
-           measure: 21, tracking: -0.015, "line-height": 1.12, alignment: "justify", "last-line": "justify",
-           hyphens: false, "alternate-word": CH["alternate-word"], "alternate-mode": "italic-cut",
-           "feature-settings": '"dlig" 1', "block-alignment": "centred-axis", placement: "top-band", "rule-under": true,
-           "colour-role": "inherit", weight: 400, "wait-for-fonts": true, reveal: "fade" },
-  index: { chapters: CH.chapters.join("|"), numbers: "superscript", "number-style": "two digits, tabular",
-           size: "clamp(24px, 3.4vw, 52px)", tracking: -0.012, "line-height": 1.06, alignment: "justify",
-           "last-line": "natural", hyphens: false, "italic-active": true, "italic-source": "own-italic-cut",
-           "inactive-dim": 0.55, "active-marker": "italic-and-number", rule: true, "rule-thickness": 1,
-           "rule-colour": "#8f8f8f", "rule-blend": "darken", placement: "right-edge", "column-width": 19,
-           inset: 24, "link-to-page": true, "hover-state": "dim-up", "min-hit-area": 44,
-           "current-announce": true, "mobile-mode": "horizontal-strip", reveal: "fade-in" },
-  captions: { captions: CH.captions.map(c => c.split(" / ").join(" / ")).join(" | "),
-              "appear-point": 0.5, "clear-point": 1.25, dwell: 0.25, "peak-opacity": 1,
-              "rise-offset": 8, "blur-out": 0, placement: "upper-band", "offset-from-object": 0.55,
-              measure: 26, "heading-size": 21, "body-size": 16, "colour-role": "ink",
-              scrim: false, "pointer-events": false, announce: true, "scrub-back": true,
-              "reveal-only-once": false, "page-number-mark": false },
-  cta: { label: CH.cta, "oval-height": 48, "oval-width-mode": "fixed", "border-width": 1,
-         fill: "transparent", "hover-fill": "transparent", "focus-ring": "1px",
-         "icon-frames": 3, "icon-size": 21, "icon-cycle": 500, "icon-timing": "steps", "icon-loops": "infinite",
-         "hover-target": "cover", "lift-angle": 0.098, "lift-duration": 750, "lift-ease": "power4.out",
-         "breath-nudges": 2, "breath-angle": 0.075, "breath-delay": 2, "breath-repeat-delay": 4,
-         "breath-while-idle": false, "restart-on-hover": true, "intro-fly-in": true,
-         "intro-camera-distance": 10, "intro-duration": 1.8, "intro-ground-roughness": 0.34,
-         "intro-ground-metalness": 0.7, "intro-object-drop": 0.6, "arm-once": true,
-         // 0.57143 is the studied ratio; at our object's measured height it lands the oval at 0.71 of the stage
-         placement: "below-object", "placement-offset": 0.98, "min-hit-area": 44, cursor: "pointer" },
-  chrome: { blocks: [], corners: {}, inset: 24, "control-pair": "none", "wordmark-lines": 1,
-            "wordmark-size": 0, "card-lines": { title: "", lines: [] }, "chrome-shape": "corner-blocks",
-            "credit-lines": { left: CH["credit-maker"], right: CH["credit-links"] },
-            "credit-tone-alpha": 0.5, "credit-links": true, "clear-from-object": 0 },
-  sync: { props: "--object-width, --object-height, --object-bottom, --object-top, --window-height, --ui-offset, --object-centre-x, --object-centre-y",
-          "measure-mode": "bbox-corners", "include-children": true, pad: 0,
-          "ratio-height-over-width": 0.57143, "write-target": "root", debounce: 120,
-          "re-measure-on": "resize-load-font-turn", "stage-height-prop": true,
-          "min-object-width": 120, "type-floor": 13, "static-fallback": "33vw" },
+  object: { "page-count": READ.length, "object-ratio": 1.395, "sheen-at": [0.42, 0.06], "key-intensity": 1.5 },
+  art: { layers: 4, amplitude: 0.012, "plate-size": 1024, "move-factors": "-.6,-.6 .5,.5 1.2,1.2 2.2,2.2", "rotation-credit": 0 },
+  lockup: { lines: "Talking with kids|about what is fair", "alternate-word": "with,is", "alternate-mode": "second-family", "second-family": '"Caveat", cursive', "size-mode": "lockup",
+    "size-lockup": "clamp(17px, 1.42vw, 22px)", measure: 40, tracking: 0.01, "line-height": 0.96, alignment: "centred", "last-line": "natural", "rule-under": true, "block-alignment": "centred-axis", placement: "top-band", reveal: "fade" },
+  index: { chapters: READ.map((r) => r[1]).join("|"), numbers: "superscript", size: "clamp(17px, 1.5vw, 22px)", "line-height": 1.15, alignment: "flush-edge", "italic-active": true, "inactive-dim": 0.5, rule: false, placement: "right-edge", "column-width": 13, inset: 24, "min-hit-area": 36, "mobile-mode": "hide" },
+  captions: { captions: READ.map((r) => r[1] + " / " + r[2]).join(" | "), "appear-point": 0.1, "clear-point": 0.9, dwell: 0.3, "rise-offset": 8, placement: "below-object", "offset-from-object": 0, measure: 34, "heading-size": 24, "body-size": 17 },
+  cta: { label: "Open book", "oval-height": 52, "oval-width-mode": "fixed", "oval-style": "sketch", "icon-size": 26, "lift-angle": 0.3, "breath-angle": 0.05, "intro-fly-in": false, "arm-once": false, placement: "none" },
 };
 
-// ----------------------------------------------------------------------------- the stage
-const stage = document.getElementById("stage");
-const cap = await gate.mount(stage, CONFIG.gate);
-const light = cap.state().heavy === false;      // a phone or a weak GPU gets the stills instead of the scene
+// ---- lettering and line drawing, by hand
+const jit = (a) => (Math.random() - .5) * a;
+function scribble(g, pts, w, col, passes = 2) { g.strokeStyle = col; g.lineCap = g.lineJoin = "round"; for (let p = 0; p < passes; p++) { g.lineWidth = w * (.6 + Math.random() * .6); g.beginPath(); pts.forEach(([x, y], i) => { const X = x + jit(w * 1.6), Y = y + jit(w * 1.6); if (!i) g.moveTo(X, Y); else { const [a, b] = pts[i - 1]; g.quadraticCurveTo(a + (x - a) * .5 + jit(w * 2), b + (y - b) * .5 + jit(w * 2), X, Y); } }); g.stroke(); } }
+const ring = (cx, cy, rx, ry, turns = 1.12, a0 = -2.2) => Array.from({ length: 40 }, (_, i) => { const a = a0 + i / 39 * turns * Math.PI * 2, d = 1 + i / 39 * .05; return [cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d]; });
+function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; }
 
-// our own printed plates: dark kit photos as the ink wash, our blocks on top, six transparent layers
-const platesFor = async (n) => {
-  // dark still lifes from the kit's catalogue as the ink wash under each plate
-  let shots = await photos({ n, category: "object", tone: "dark", w: 512, h: 512, seed: 11 });
-  if (shots.length < n) shots = shots.concat(await photos({ n, category: "texture", tone: "dark", w: 512, h: 512, seed: 11 }));
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement("canvas"); c.width = c.height = 512;
-    const g = c.getContext("2d");
-    const img = new Image();
-    img.src = (shots[i % shots.length] || {}).src || "";
-    await img.decode().catch(() => {});
-    g.globalAlpha = 0.16 + 0.05 * (i % 3);
-    if (img.width) g.drawImage(img, 0, 0, 512, 512);
-    // the plate's own printed marks: every layer carries part of one picture
-    g.globalAlpha = 0.85;
-    g.strokeStyle = ["#efece4", "#d8c9b4", "#b56845", "#152f55", "#efece4", "#8f8f8f"][i % 6];
-    g.lineWidth = 1 + i;
-    for (let r = 0; r < 3 + i; r++) {
-      const y = 90 + r * 62 + i * 9;
-      g.beginPath(); g.moveTo(60, y);
-      g.quadraticCurveTo(256, y - 34 - 12 * ((r + i) % 3), 452, y + 8 * ((r * i) % 3));
-      g.stroke();
-    }
-    out.push(c);
-  }
+function cover() {
+  const w = 1400, h = Math.round(w * 1.395), [c, g] = canvas(w, h);
+  g.fillStyle = "#10151b"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? "255,255,255" : "0,0,0"},${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+  g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, 34, h);
+  const word = (t, x, y, px, hand, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.textAlign = "center"; g.font = hand ? `500 ${px}px "Caveat"` : `400 ${px}px "Caveat Brush"`; g.fillStyle = hand ? "#858a90" : "#fff"; g.fillText(t, 0, 0); if (!hand) { g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeText(t, 0, 0); } g.restore(); };
+  word("TALKING", 560, 640, 190, false, -.03); word("with", 990, 620, 170, true, -.06);
+  word("KIDS", 420, 815, 190); word("about", 790, 800, 180, true); word("WHAT", 520, 990, 190, false, .02); word("is", 800, 975, 170, true); word("FAIR", 690, 1165, 200, false, -.02);
+  const grey = "rgba(150,156,164,.75)";
+  scribble(g, ring(560, 580, 300, 120), 4, grey, 1); scribble(g, [[960, 470], [1000, 400], [1060, 430], [1010, 480], [1090, 500], [1170, 440]], 4, grey);
+  scribble(g, [[660, 825], [800, 845], [930, 822]], 4, grey);
+  scribble(g, [[1300, 640], [1200, 720], [1100, 860]], 5, grey); scribble(g, [[1095, 750], [1100, 862], [1200, 810]], 5, grey); scribble(g, [[1330, 960], [1140, 930], [1010, 920]], 5, grey); scribble(g, [[1100, 860], [1010, 920], [1110, 985]], 5, grey);
+  scribble(g, [[480, 1260], [760, 1235], [1030, 1225]], 5, grey); scribble(g, [[520, 1330], [660, 1250], [640, 1330], [780, 1255], [760, 1325], [900, 1250]], 5, grey);
+  g.textAlign = "center"; g.fillStyle = "#b8bcc2"; g.font = '400 54px "Newsreader"'; g.fillText("A guide for the kitchen table", 720, 1470);
+  return c;
+}
+const paperGrain = (g, w, h) => { for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(40,28,16,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } };
+function gutter(g, w, h, side) { const r = g.createLinearGradient(side < 0 ? 0 : w, 0, side < 0 ? w * .16 : w * .84, 0); r.addColorStop(0, "rgba(0,0,0,.34)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); }
+function leftPage([word, , , , deep, pale], i) {
+  const w = 900, h = Math.round(w * 1.395), [c, g] = canvas(w, h);
+  g.fillStyle = pale; g.fillRect(0, 0, w, h); paperGrain(g, w, h);
+  g.fillStyle = deep; g.textAlign = "center"; g.font = `400 ${Math.min(330, 1150 / word.length)}px "Caveat Brush"`; g.save(); g.translate(w / 2, h * .5); g.rotate(-.05); g.fillText(word.toUpperCase(), 0, 0); g.restore();
+  scribble(g, [[w * .2, h * .56], [w * .5, h * .545], [w * .82, h * .553]], 7, deep); if (i % 2) scribble(g, ring(w / 2, h * .46, w * .42, h * .13), 6, deep, 1);
+  g.font = '400 34px "Newsreader"'; g.fillStyle = deep; g.fillText(String(i + 1), w * .12, h * .94);
+  gutter(g, w, h, 1); return c;
+}
+function rightBase([, , , , deep], i) { const w = 900, h = Math.round(w * 1.395), [c, g] = canvas(w, h); g.fillStyle = deep; g.fillRect(0, 0, w, h); paperGrain(g, w, h); gutter(g, w, h, -1); return c; }
+// the four plates of one illustration, back to front, drawn on a page-shaped canvas squeezed to the plate's square
+function plates([, , , , deep, pale], i, img) {
+  const out = [], mk = (f) => { const [c, g] = canvas(1024, 1024); g.scale(1, 1 / 1.395); f(g); out.push(c); }, H = 1024 * 1.395;
+  mk((g) => { g.globalAlpha = .9; g.fillStyle = pale; g.beginPath(); g.ellipse(512, H * .47, 350, 360, i, 0, 7); g.fill(); });
+  mk((g) => { for (let n = 0; n < 11; n++) { const a = n / 11 * 6.283; scribble(g, [[512 + Math.cos(a) * 390, H * .47 + Math.sin(a) * 400], [512 + Math.cos(a + .06) * 440, H * .47 + Math.sin(a + .06) * 450]], 9, pale, 2); } });
+  mk((g) => { const s = Math.min(620 / img.width, 620 / img.height), w = img.width * s, h = img.height * s; g.save(); g.translate(512, H * .47); g.rotate([-.12, .1, -.06, .08, -.1][i % 5]); g.drawImage(img, -w / 2, -h / 2, w, h); g.restore(); });
+  mk((g) => { g.fillStyle = pale; for (let n = 0; n < 9; n++) { g.beginPath(); g.arc(150 + (n * 271) % 740, H * (.12 + ((n * 37) % 80) / 100), 5 + n % 4 * 3, 0, 7); g.fill(); } scribble(g, [[250, H * .85], [400, H * .83], [520, H * .86], [660, H * .83], [790, H * .85]], 8, pale); });
   return out;
-};
-const artPlates = await platesFor(CONFIG.art.layers);   // the transparent plates, on a kit photo wash
-const leafArt = Array.from({ length: CONFIG.object["page-count"] }, (_, i) => leafPlate(i));
-
-// the cover plate: a dark hardcover carrying a centred block of our own title, typeset after the webfonts land
-async function coverPlate() {
-  const c = document.createElement("canvas");
-  c.width = 768; c.height = Math.round(768 * CONFIG.object["object-ratio"]);
-  const g = c.getContext("2d");
-  g.fillStyle = CONFIG.palette["cover-colour"] || CONFIG.object["cover-colour"];
-  g.fillRect(0, 0, c.width, c.height);
-  const grd = g.createLinearGradient(0, 0, c.width * 0.9, c.height * 0.35);
-  grd.addColorStop(0, "rgba(255,255,255,0.13)"); grd.addColorStop(0.5, "rgba(255,255,255,0.03)");
-  grd.addColorStop(1, "rgba(0,0,0,0.4)");
-  g.fillStyle = grd; g.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
-    g.fillRect(Math.random() * c.width, Math.random() * c.height, 1, 1);
-  }
-  g.textAlign = "center";
-  const lines = CH["lockup-lines"];
-  g.fillStyle = "rgba(239,236,228,0.94)";
-  lines.forEach((line, i) => {
-    // one connective word set in true italic inside the printed block, the way the cover reads
-    const parts = line.split(/(with)/i);
-    const px = i === 0 ? 66 : 54;
-    let width = 0;
-    parts.forEach((w, j) => {
-      g.font = `${j % 2 ? "italic 400 " : "500 "}${px}px "Playfair Display", Georgia, serif`;
-      width += g.measureText(w).width;
-    });
-    let x = (c.width - width) / 2;
-    parts.forEach((w, j) => {
-      g.font = `${j % 2 ? "italic 400 " : "500 "}${px}px "Playfair Display", Georgia, serif`;
-      g.fillText(w, x, c.height * (0.33 + i * 0.075));
-      x += g.measureText(w).width;
-    });
-  });
-  // printed marks: a wavy rule under the block, and a small arrow at its right edge
-  g.strokeStyle = "rgba(239,236,228,0.55)"; g.lineWidth = 2; g.lineCap = "round";
-  g.beginPath();
-  for (let x = c.width * 0.36; x <= c.width * 0.64; x += 7) g.lineTo(x, c.height * 0.47 + Math.sin(x / 9) * 4);
-  g.stroke();
-  g.beginPath();
-  g.moveTo(c.width * 0.70, c.height * 0.35); g.lineTo(c.width * 0.78, c.height * 0.35);
-  g.lineTo(c.width * 0.755, c.height * 0.33); g.moveTo(c.width * 0.78, c.height * 0.35);
-  g.lineTo(c.width * 0.755, c.height * 0.37); g.stroke();
-  g.fillStyle = "rgba(181,104,69,0.9)";                 // the note of colour, printed on the object
-  g.fillRect(c.width * 0.42, c.height * 0.53, c.width * 0.16, 3);
-  g.fillStyle = "rgba(239,236,228,0.55)";
-  g.font = '400 22px "Newsreader", Georgia, serif';
-  g.fillText("a guide for the kitchen table", c.width / 2, c.height * 0.60);
-  return c;
 }
 
-// the printed leaf faces: paper, a heading block, rules and a plate - six pages, our own copy
-function leafPlate(i) {
-  const c = document.createElement("canvas");
-  c.width = 512; c.height = Math.round(512 * CONFIG.object["object-ratio"]);
-  const g = c.getContext("2d");
-  g.fillStyle = CONFIG.object["page-colour"]; g.fillRect(0, 0, c.width, c.height);
-  for (let n = 0; n < 700; n++) { g.fillStyle = `rgba(30,25,20,${Math.random() * 0.03})`;
-    g.fillRect(Math.random() * c.width, Math.random() * c.height, 1, 1); }
-  const pad = c.width * 0.13;
-  g.fillStyle = "rgba(21,21,23,0.9)";
-  g.font = '400 34px "Playfair Display", Georgia, serif';
-  g.textAlign = "left";
-  g.fillText(CH.captions[i] ? CH.captions[i].split(" / ")[0] : "", pad, c.height * 0.13);
-  g.fillStyle = "rgba(21,21,23,0.10)";
-  g.fillRect(pad, c.height * 0.18, c.width - pad * 2, c.height * 0.24);
-  g.fillStyle = "#b56845"; g.fillRect(pad, c.height * 0.45, c.width * 0.14, 2);
-  g.fillStyle = "rgba(21,21,23,0.62)";
-  g.font = '400 19px "Newsreader", Georgia, serif';
-  const body = CH.captions[i] ? CH.captions[i].split(" / ")[1] : "";
-  const words = body.split(" ");
-  let lineY = c.height * 0.52, cur = "";
-  words.forEach((w) => {
-    if (g.measureText(cur + " " + w).width > c.width - pad * 2) {
-      g.fillText(cur, pad, lineY); lineY += c.height * 0.035; cur = w;
-    } else cur = (cur ? cur + " " : "") + w;
-  });
-  g.fillText(cur, pad, lineY);
-  g.fillStyle = "rgba(21,21,23,0.5)";
-  g.font = '400 16px "Newsreader", Georgia, serif';
-  g.fillText(String(i + 1).padStart(2, "0"), c.width - pad - 18, c.height * 0.93);
-  return c;
-}
-
-// ------------------------------------------------------------------------------- mount the parts
-const glowHandle = await glow.mount(stage, CONFIG.glow);
-
-const read = await reader.mount(stage, {
-  ...CONFIG.object,
-  "page-art": leafArt,
-  "cover-art": [await coverPlate()],
-  "still-fallback": light ? [await coverPlate(), ...leafArt.map((c) => c.toDataURL("image/jpeg", 0.8))] : [],
-});
-const H = read.handles;
-
-const sync = await bounds.mount(stage, { ...CONFIG.sync, from: H });
-const art = await plates.mount(stage, { ...CONFIG.art, "layer-images": artPlates, materials: H.leafMaterials(), from: H });
-
-const wordmark = await lockup.mount(stage, CONFIG.lockup);
-const chapters = await index.mount(stage, {
-  ...CONFIG.index,
-  "on-jump": (i) => H.goTo(i + 1),           // the index jumps the reader with the reader's own jump ease
-  "page-read": () => Math.max(0, H.page() - 1),
-});
-const cap2 = await captions.mount(stage, { ...CONFIG.captions, from: H });
-const invitation = await cta.mount(stage, {
-  ...CONFIG.cta, from: H,
-  // the click hands the read over: the fly-in has run, page one is offered
-  "on-enter": () => { if (H.page() < 1) H.goTo(1); },
-});
-const chromeHandle = await chrome.mount(stage, CONFIG.chrome);
-
-// the dedication rides the measured object: --ui-offset and --object-width come from the sync module
-function placeDedication() {
-  const d = document.getElementById("dedication");
-  if (d) d.style.setProperty("--ui-offset", getComputedStyle(document.documentElement).getPropertyValue("--ui-offset"));
-}
-placeDedication();
-addEventListener("resize", placeDedication, { passive: true });
-
-// a keyboard hint: the read answers ArrowLeft / ArrowRight, and nothing here is announced in caps
-const hint = document.createElement("p");
-hint.className = "key-hint";
-hint.setAttribute("aria-hidden", "true");
-hint.textContent = "\u2144 \u2145";   // an arrow glyph pair, no caps
-stage.appendChild(hint);
-
+// ---- build
+await Promise.all(['400 90px "Caveat Brush"', '500 90px "Caveat"', '400 40px "Newsreader"'].map((f) => document.fonts.load(f).catch(() => {})));
+const stage = $("#stage");
+const pics = await inked({ ids: READ.map((r) => r[3]), n: READ.length });
+const imgs = await Promise.all(pics.map(async (p) => { const im = new Image(); im.src = p.src; await im.decode().catch(() => {}); return im; }));
+const book = await (await F("drag-scrub-page-turn")).mount(stage, { ...CONFIG.object, "cover-art": [cover()], "left-art": READ.map(leftPage), "page-art": READ.map(rightBase) });
+const H = book.handles;
+const layered = await F("layered-print-parallax");
+for (const [i, mat] of H.leafMaterials().entries()) await layered.mount(stage, { ...CONFIG.art, "layer-images": plates(READ[i], i, imgs[i]), materials: [mat], from: H });
+await (await F("justified-display-serif")).mount(stage, CONFIG.lockup);
+await (await F("serif-chapter-index")).mount(stage, { ...CONFIG.index, "on-jump": (i) => H.goTo(i + 1), "page-read": () => Math.max(0, H.page() - 1) });
+await (await F("progress-synced-captions")).mount(stage, { ...CONFIG.captions, from: H });
+await (await F("oval-cta-hover-lift")).mount($("#oval"), { ...CONFIG.cta, from: H, "on-enter": () => H.goTo(1, 1.6) });
+$(".back").onclick = () => H.goTo(0, 1.4);
+H.onProgress((p) => { document.body.dataset.open = p > .25 ? "1" : "0"; });
+if (coarsePointer) $(".hint").textContent = "Swipe to turn the page";
 ready();
