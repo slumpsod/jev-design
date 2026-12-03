@@ -1,0 +1,203 @@
+id: rigid-body-collision-swarm
+name: A swarm of scene objects knocked loose by a simulation
+category: 3d
+slots: [hero-visual, section-reveal, background]
+trigger: scroll
+what: >-
+  A late act turns into a pile. A ScrollTrigger spawns dozens of clones of one model inside a
+  rigid-body simulation, every mesh bound to an invisible body, so the object that carried the
+  page ends up as drifting debris - and its contacts are heard as well as seen, each hit playing
+  one short sound until the visitor says the sound is off.
+how: |
+  Spawn from scroll, not from load: one trigger's enter and leave-back callbacks flip a flag,
+  and on the frame where the flag is set create N clones (the studied page used about 40) of a
+  single baked GLB at random offsets (about plus or minus 5 on each axis) with a jittered scale
+  picked from a short list (the studied multipliers were 0.95, 0.8, 0.75, 0.6) times one cluster
+  scale. Cloning one geometry and one material keeps the pile cheap; keep it baked or unlit
+  rather than casting shadows, since 40 shadow casters buy nothing here.
+  Give each clone a body and keep a {body, mesh} array: mass about 0.5, angular damping 0.1,
+  linear damping 0.65, sleep allowed, solver iterations 5, world gravity (0, 2, 0) - a low
+  positive gravity is what makes the pile float and drift instead of slam to a floor. Copy the
+  body position to the mesh every frame and slerp the mesh quaternion toward the body's by
+  about 0.4, which hides the jitter of a low-iteration solver and makes heavy objects look
+  heavy. Step the world from the page's shared frame loop (the one fixed-stage-scrub-playhead
+  owns), never from a second rAF.
+  Make the pile answer an action rather than always moving: impulses arrive from outside -
+  the hold gesture (hold-charge-timeline), a click, or the act's own scrub - and the pile
+  only scatters when it is fired. Afterwards, let long eased position tweens (sine.inOut,
+  about 15 s) carry the bodies so they keep drifting instead of freezing.
+  Contacts are audible. Each contact event plays one short one-shot through the page's
+  shared audio layer (see muted-ambient-scroll-audio, which owns the consent pill and the
+  gain ramp) with a cooldown of about 120 ms and a cap of two or three voices per frame, or
+  a fast pile becomes a wall of noise. When the pill is off, contacts stay silent but the
+  pile still moves.
+  Budget: N is a knob, half it when a frame runs long, and dispose bodies and clones when the
+  act scrolls away (scroll-visibility-render-gate hands the stage its visible flag). The
+  swarm is decoration: name it in an off-screen line rather than as readable copy.
+knobs:
+  - name: count
+    type: number
+    default: 40
+    range: [4, 200]
+    effect: "how many clones are in the pile (the studied page used about 40)"
+  - name: model
+    type: string
+    default: "swarm.glb"
+    effect: "one baked GLB cloned by the whole pile"
+  - name: spawn-band
+    type: string
+    default: "[7000, 10000]"
+    effect: "px of the scrub track that arms the spawn (the studied page's late act)"
+  - name: spawn-offset
+    type: number
+    default: 5
+    range: [0, 30]
+    unit: world-units
+    effect: "random offset per axis around the spawn origin"
+  - name: scale-jitter
+    type: string
+    default: "[0.95, 0.8, 0.75, 0.6]"
+    effect: "the per-clone scale multipliers drawn from (the studied set)"
+  - name: cluster-scale
+    type: number
+    default: 12.5
+    range: [0.5, 60]
+    effect: "one scale applied to the whole cluster (the studied value)"
+  - name: mass
+    type: number
+    default: 0.5
+    range: [0.05, 10]
+    effect: "how heavy a body is"
+  - name: linear-damping
+    type: number
+    default: 0.65
+    range: [0, 1]
+    effect: "how quickly a body stops sliding (high values make the pile drift, not roll)"
+  - name: angular-damping
+    type: number
+    default: 0.1
+    range: [0, 1]
+    effect: "how freely a body turns"
+  - name: gravity
+    type: string
+    default: "[0, 2, 0]"
+    effect: "world gravity at rest (the studied rest vector)"
+  - name: solver-iterations
+    type: number
+    default: 5
+    range: [1, 20]
+    effect: "physics accuracy per step; low values are part of the loose look"
+  - name: quaternion-lerp
+    type: number
+    default: 0.4
+    range: [0, 1]
+    effect: "how hard the mesh orientation follows its body (the studied 0.4)"
+  - name: floor
+    type: enum
+    options: ["none", "plane", "box"]
+    default: "none"
+    effect: "whether the pile lands on anything"
+  - name: bounds
+    type: string
+    default: "[-20, -20, -20, 20, 20, 20]"
+    effect: "invisible walls that keep the pile on screen; empty means it can leave frame"
+  - name: impulse
+    type: number
+    default: 1.5
+    range: [0.1, 8]
+    effect: "the impulse the firing gesture applies per body"
+  - name: self-collide
+    type: bool
+    default: true
+    effect: "whether clones push each other apart"
+  - name: contact-sound
+    type: string
+    default: "sphere-collision.mp3"
+    effect: "one short sound played on contact"
+  - name: contact-cooldown
+    type: number
+    default: 0.12
+    range: [0, 1]
+    unit: s
+    effect: "minimum gap between two contact sounds"
+  - name: max-contacts-per-frame
+    type: number
+    default: 3
+    range: [1, 12]
+    effect: "voices allowed per frame, so a fast pile is not a wall of noise"
+  - name: drift-time
+    type: number
+    default: 15
+    range: [2, 60]
+    unit: s
+    effect: "length of the eased position tweens the bodies drift on after firing"
+  - name: drift-easing
+    type: enum
+    options: ["sine.inOut", "power1.inOut", "linear"]
+    default: "sine.inOut"
+    effect: "the curve of that drift (the studied 15 s sine.inOut)"
+  - name: shadows
+    type: bool
+    default: false
+    effect: "the studied scene ran shadowMap off; keep it off and lean on the baked model"
+  - name: half-when-slow
+    type: bool
+    default: true
+    effect: "halve the count when frames run long"
+  - name: dispose-offscreen
+    type: bool
+    default: true
+    effect: "remove bodies and clones when the act scrolls away"
+  - name: debug-wire
+    type: bool
+    default: false
+    effect: "draw the bodies as wireframes for tuning"
+  - name: seed
+    type: number
+    default: 1
+    range: [1, 999]
+    effect: "the same seed reproduces the same pile"
+  - name: auto-spawn
+    type: bool
+    default: True
+    effect: "the scroll band arms the spawn, or the page calls api.spawn() from its own playhead"
+  - name: spawn-at
+    type: string
+    default: [3.5, 1.5, -1]
+    effect: "the point the pile is built around, in world units"
+  - name: material
+    type: object
+    default: {colour: "#dfe6f2", metalness: 0.85, roughness: 0.22}
+    effect: "one material for the whole pile, spread straight into MeshStandardMaterial, so any of its parameters (envMapIntensity, emissive, transparent) pass through"
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: cannon-es, licence: MIT, use: install}
+  - {lib: gsap, licence: free (Webflow), use: install}
+cost: heavy
+fallbacks:
+  reduced_motion: >-
+    the pile is placed once in its settled pose and does not step: no simulation, no drift
+    tweens, no contact sound; the act still reads as a cluster of objects
+  touch: >-
+    firing becomes a tap on the hero proxy, and a second tap re-spawns the pile; contact
+    sound stays behind the page's own consent pill
+  no_webgl: >-
+    a still render of the settled pile behind the pinned caption, or a small grid of the
+    same image scattered with static offsets - the act is described, not simulated
+seen_in: [noomo]
+related: [fixed-stage-scrub-playhead, hold-charge-timeline, muted-ambient-scroll-audio,
+  scroll-visibility-render-gate, dom-gravity-collapse, low-power-capability-gate]
+status: described
+notes: >-
+  From the noomo study, mostly read in code and partly seen: a ScrollTrigger running
+  from about top+=7000 to top+=10000 spawned roughly 40 clones of the baked footer sphere
+  GLB at random plus or minus 5 offsets with scales drawn from 0.95, 0.8, 0.75, 0.6 at a
+  12.5 cluster scale; each got a body with mass 0.5, angular damping 0.1, linear damping
+  0.65 under gravity (0, 2, 0) with solver iterations 5; the {body, mesh} pairs copied
+  position each frame with the quaternion slerped 0.4; contact played the collision mp3
+  through a plain DOM audio ref behind the ON/OFF sound pill. In the software-rendered
+  probe shot at 7500 px the swarm reads only as a ghosted column of boxes at the right
+  edge, so its on-screen arrangement there is partial. Ours: the bounds box, the
+  contact cooldown and voice cap, half-when-slow, dispose-offscreen, the debug wire, the
+  seed, and naming the physics library cannon-es - the source minified it without its
+  header, so that is our pick, not an observation.

@@ -1,0 +1,227 @@
+id: fixed-viewport-act-scrub
+name: Fixed viewport, act-scrubbed stage
+kind: portfolio
+based_on: [noomo]
+licence_note: our own composition after studying noomo (study only - none of its code, copy, fonts, 3d
+  assets, sounds or brand marks are used here)
+summary: >-
+  A viewport that never changes. One fixed WebGL stage carries a giant all-caps word built as
+  geometry, refracted and RGB-split by one faceted glass object, with a single saturated form
+  inside it as the only colour on a pale printed ground; everything else is black hairline
+  furniture in monospace - a bracketed nav row, micro-labels, a hairline progress bar, one pill
+  in each bottom corner - and the long document under the stage is only a scrub track that walks
+  the film forward, one hero object per act, with a held pointer as the one loud interaction.
+  Suits a lab, studio or research group that wants to be met as an instrument rather than read
+  as a portfolio - and it suits them only if the type contrast is honest and the copy that has
+  to be read is kept out of the scene.
+page: scroll
+# the document is many viewports tall and really does scroll, but nothing on screen moves:
+# treat the scroll as a timeline, not as navigation. If the site has to be readable on a
+# phone, the behind-stage document in the last section is what makes it readable.
+structure:
+  - section: gate
+    layout: >-
+      one fixed full-viewport screen above the stage: two display words on one line, a
+      hairline ring between them carrying one monospace word, four bracket marks around that
+      ring, and a monospace percentage readout under it; nothing is centred in a card, the
+      whole screen is typeset like a spec sheet, and the sound consent copy sits under it
+      rather than beside the stage
+    content: >-
+      two imperative words (an invitation, two to four words in total), one short word in the
+      ring naming what it starts, the loading percentage reported by the asset pipeline in
+      three real stops, and the two lines that say why the page has sound
+    slots: {loader: ring-gauge-gate-screen, media: muted-ambient-scroll-audio}
+  - section: stage
+    layout: >-
+      one canvas at 100vw by 100dvh, position fixed, the only visual layer of the first
+      screen; the headline geometry spans the window behind the refracting object, which sits
+      on the page axis at roughly a fifth of the window wide; the act's labels, the caption
+      line and both pills are fixed in the same stack, so the only thing that changes with
+      scroll is the playhead
+    content: >-
+      the site's own name or the lab's name as one word, all-caps, set as scene geometry
+      rather than type; one faceted clear object on the axis refracting it; one saturated
+      model inside that object as the page's only colour; a chrome cube or two as echoes;
+      no captions inside the scene except what the mono layer draws
+    slots:
+      hero-visual: ice-transmission-material
+      headline: msdf-scene-type
+      background: crosshair-mark-field
+      scroll: fixed-stage-scrub-playhead
+  - section: interaction
+    layout: >-
+      not a band of the page but a state of the stage: an invisible proxy on the axis object
+      owns the raycast, a hairline bar in the caption row and the object's own scale read the
+      same charge number, and the cursor element swaps to a two-line label while the gesture
+      is armed; all of it mounts on the stage above, in the same buffer and the same frame loop
+    content: one instruction of two or three words, the charge bar, and the consequence -
+      the object swelling, then the scene coming apart under a physics impulse with one
+      collision sound behind the page's own consent
+    slots: {card: hold-charge-timeline, section-reveal: rigid-body-collision-swarm}
+  - section: chrome
+    layout: >-
+      a fixed stack above the canvas, in this order: wordmark top-left, a row of bracketed
+      monospace links top-right, one pill bottom-left and one bottom-right, a caption line over
+      its hairline bar bottom-centre, and rotated micro readouts against the left and right
+      edges; one shared inset (max(16px, 2.5vw)) on all four sides, 10 to 13px monospace,
+      hairline rules only, and nothing here moves for the whole visit
+    content: >-
+      two to four nav items each wrapped in literal brackets, one wordmark (set as our own
+      text or our own inline mark, not as a copy of anyone's), one caption line of five to
+      nine words, the two pill labels, and the edge readouts as index strings
+    slots: {nav: pinned-corner-chrome, hover: render-hotspot-glow, section-reveal: index-code-rule-strip}
+  - section: control-surface
+    layout: >-
+      the bottom-right pill opens on interaction into a small hairline panel of colour chips
+      and range sliders, kept above the canvas and outside the hero's raycast; it collapses
+      back to its one-word label when idle
+    content: >-
+      six to ten controls naming the scene parameters that can be tuned live - material
+      opacity, thickness, the two scene colour stops, the fill of the page's own cursor -
+      each with its current number printed beside it
+    slots: {system: on-page-tuning-pill}
+  - section: document-behind-stage
+    layout: >-
+      real html under the fixed stage, one or two viewports per act, never visible in a single
+      viewport shot of the hero: a short intro block, one row of capability or project names,
+      and a contact end block. It is where every word that has to be read lives, and it is
+      where the act names belong for assistive technology - the studied page kept this
+      document but let none of its headings reach it, which is the gap to close
+    content: >-
+      one-paragraph pitch, three to five short act or capability names, and the contact end
+      as three or four columns of bracketed micro-labels with links
+    slots: {footer: bracketed-label-columns, section-reveal: index-code-rule-strip}
+system:
+  - shared-progress-colour-sync
+  - scroll-visibility-render-gate
+  - low-power-capability-gate
+  - webfont-text-gate
+type:
+  display:
+    style: >-
+      a heavy condensed grotesque, all caps, one word only, and used at most twice on the
+      page - once as the scene geometry on the axis and once on the gate screen. It is the
+      loudest thing on the page and it is never used for a paragraph, a nav item or a label.
+      The studied page also used its display face as an outline file so the word could become
+      geometry; whatever face is chosen has to be exportable as an outline for that to work.
+    size: >-
+      the scene word spans the window (about 80 to 95 percent of the viewport width, cropped
+      by the object rather than fitted to it); the gate words sit around clamp(2.5rem, 9vw,
+      8rem) - on the studied page they were 130 px in its display face, which also ran at
+      48, 38, 34 and 28 px elsewhere
+    free_fonts: ["Anton (Google Fonts)", "Archivo Black (Google Fonts)", "Saira Condensed",
+      "Oswald (Google Fonts)", "Bebas Neue (Google Fonts)"]
+  mono:
+    style: >-
+      the working face of the whole page: nav items, pill labels, readouts, edge strings,
+      caption line and loading percentage, at light-to-medium weight with wide tracking,
+      which is what makes the furniture read as a drawing sheet rather than a menu
+    size: >-
+      13px nav and ring label, 12px panel labels, 11px and 9px rotated edge readouts;
+      tracking 0.06 to 0.1em, never negative
+    free_fonts: ["IBM Plex Mono", "JetBrains Mono (Google Fonts)", "Space Mono (Google Fonts)",
+      "Roboto Mono (Google Fonts)"]
+  body:
+    style: >-
+      sentence case, one weight, no colour for emphasis - only used in the document behind
+      the stage, where copy actually has to be read
+    size: "16 to 18px with a 15px floor on phones, measure 34 to 60 characters"
+    free_fonts: ["Source Sans 3 (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Public Sans",
+      "Figtree"]
+  details: >-
+    Two registers only: giant all-caps display, and 9 to 13px tracked monospace. Nothing in
+    between. Labels are upper case, sentences are sentence case, and numbers are tabular.
+    The wordmark in the studied page was a drawn mark rather than a face, so a mark of our
+    own belongs here as text or inline svg. Contrast rule the study flags and this template
+    keeps: the giant word is pure black on near-white, so never let the scene colours (#baf6fc
+    and #fffc41) become text colours - they belong to materials only.
+palette:
+  bg-top: "#f7faff"
+  bg-bottom: "#b4cbf5"
+  ink: "#000000"
+  panel: "#ffffff"
+  hairline: "rgba(0, 0, 0, 0.2)"
+  scene-a: "#baf6fc"
+  scene-b: "#fffc41"
+  accent: "#e0298a"
+  accent-note: one saturated subject colour, and it appears only inside the refracting object;
+    the hex here is our placeholder - the study names the colour as saturated magenta without a
+    value, so treat it as a knob, not as an observation
+  note: >-
+    black on pale is the whole scheme. The two scene colours are lerped on scroll by the rig;
+    the gradient ground is pinned to the window, not the document, so it stays still while the
+    scrub track runs under it.
+grid: >-
+  No column grid on the stage. One stack of fixed full-viewport layers ordered by z-index -
+  ground, canvas, scene, chrome, gate - with a single edge inset shared by every fixed element
+  (max(16px, 2.5vw)), and one invisible document track of about 2 viewports per act (the studied
+  page measured 10450 px). The document behind the stage uses a 12-column grid with 5vw margins
+  so its copy can be read on a phone; it is the only part of the page that does.
+motion:
+  scroll: fixed-stage-scrub-playhead
+  page-transition: none
+  easing: >-
+    scrub, not easing: the playhead is 1:1 with scroll position, so nothing lags on purpose.
+    The two curves that exist are power2.inOut for act tweens and the gate preview, and sine.inOut
+    for the long drift of anything the impulse sets loose (about 15 s). UI furniture moves in
+    200 to 400 ms, and that is all the page has.
+knobs:
+  - {name: palette, effect: the roles above; bg-top and bg-bottom carry the ground, ink is every label, scene-a and scene-b are the lerped material stops, accent is the object interior only}
+  - {name: act-count, options: [3, 4, 5, 6, 7], effect: how many hero objects the tour introduces, and how long the scrub track has to be}
+  - {name: hero-object, effect: the faceted object on the axis - a sphere, an iced block, a lens cut, or an object of our own; with the glass params as a second-level knob set (samples, thickness, chromatic aberration, distortion, attenuation)}
+  - {name: hero-word, effect: the word built as geometry, with its outline source and its extrusion depth}
+  - {name: acts-are-projects, effect: whether each act is one project of the studio, with an invisible hotspot in the scene opening its route}
+  - {name: hold-gesture, options: [off, charge-only, charge-and-explode], effect: how loud the one physical interaction on the page is}
+  - {name: swarm, options: [off, 12, 40, 80], effect: the debris act, and how many bodies it is allowed to spend}
+  - {name: control-pill, options: [off, read-only, live-tuning], effect: whether the visitor can tune the scene themselves}
+  - {name: sound, options: [off, consent-then-ambient, consent-then-events], effect: what the audio consent buys, and where the consent copy sits}
+  - {name: ground, options: [flat, gradient, gradient-dot-field], effect: how printed the pale ground reads}
+  - {name: behind-stage, options: [hidden, readable, dominant], effect: how much real html copy the page carries under the stage - readable is the accessible default, dominant turns the composition into a normal long page with a fixed hero}
+  - {name: type-register, options: [mono-everywhere, mono-furniture-grotesque-body], effect: how monospace the page feels where copy has to be read}
+  - {name: accessibility-pairing, options: [on, off], effect: mirror the scene headline into the document as a real heading, keep act names in a live region, and give the scrub and the hold gesture a keyboard path; on by default, which is a deliberate departure from the source}
+responsive: >-
+  Phone: the stage keeps its full-bleed object and lets the word crop rather than fit, mono
+  labels stay at their floor sizes with 44px tap targets behind their 10 to 13px appearance,
+  the nav row wraps under the wordmark, and the document behind the stage becomes the readable
+  path since a scrubbed film is hard to steer with a thumb - that section is where the copy has
+  to work. Wide displays above about 2560 px go to the low pixel ratio rather than a lighter
+  build (the studied rule), the glass sample count drops to 2 on weak devices, and the swarm
+  halves itself when frames run long. No-WebGL: stills per act cross-faded by the same progress
+  number, chrome and pills intact, gesture and swarm replaced by their card and still branches.
+variants:
+  - >-
+    The stage as a project index: nav items are project names, the acts are projects, and the
+    hotspots that open them live inside the hero object (this is how the source behaved -
+    four named empties routed four case pages, and no grid of cards existed).
+  - >-
+    The readable-first inversion: keep the fixed stage as a 100dvh hero for the first act only,
+    and let the rest of the page be the document - the same parts, with behind-stage set to
+    dominant, for teams that cannot spend 876 KB of WebGL on a portfolio.
+  - >-
+    The dark instrument: same composition on a near-black ground with pale hairlines; the
+    glass stops read brighter and the saturated interior form becomes the only colour (ours -
+    the source is pale, and this variant is a palette exercise, not an observation).
+notes: >-
+  What the study and the probe frames show, and is therefore claimed here: one fixed
+  full- viewport WebGL2 canvas on a 10450 px body with the header, scene labels, both
+  pills and the caption fixed, so the hero looks identical at every scroll position
+  while only the 3D playhead changes (four of the probe frames differ only in the
+  scene); the giant all-caps word built as geometry from a typeface outline, refracted
+  and fringed by one faceted glass object with one saturated form inside; a bracketed
+  monospace nav row, a bottom-left pill labelled ON with a waveform icon, a caption line
+  over an unfilled hairline bar, and "CLICK AND HOLD" bottom-centre-right; a gate screen
+  with two display words, a hairline ring labelled START and four bracket marks, plus
+  the two-line sound consent and its pill; scroll scrubbing the film with no smoothing
+  library; and the deliberate perf valves the entry lists. What is ours: every size,
+  speed and colour value not quoted above, the readable document behind the stage as a
+  design surface, the keyboard and heading pairing, the accent placeholder, the dark
+  variant and the behind-stage knob. The study's own warnings are kept as warnings: the
+  giant word is not selectable and reached no heading, the hold gesture had no keyboard
+  path, the transmission pass logs a framebuffer feedback loop in software renderers
+  (hence the double-buffer knob), and the swarm is only partially legible in the frames
+  - a ghosted column of boxes at the right edge at 7500 px. The nearest neighbour in the
+  library is single-canvas-exhibit-corridor: the difference is that this document really
+  is tall and gets scrubbed rather than the camera being driven by a virtual wheel, the
+  chrome and the gate are html rather than scene type, and it carries one loud
+  interaction (a held pointer) plus a physics finale instead of an exhibit corridor.
+status: described

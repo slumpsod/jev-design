@@ -1,0 +1,227 @@
+# library/remakes/noomo/recipe.yaml
+# How this page was rebuilt from library parts. Read with library/templates/fixed-viewport-act-scrub.yaml
+# (the composition) and library/sources/sites/noomo.yaml (the study). Every effect below is imported from
+# library/features/<id>/feature.js by library/remakes/noomo/site.js; nothing is copied into the page.
+site: noomo
+template: fixed-viewport-act-scrub
+model: qwen3.8-flash-next-coder-iq1_m
+date: 2026-12-02
+served: "python tools/check_demo.py --page remakes/noomo/index.html  ->  OK, errors=0, failed_requests=0 (default, reduced_motion, phone)"
+
+fonts:
+  display: "Anton (Google Fonts) - heavy condensed grotesque, all caps, used once as scene geometry and once on the gate"
+  mono: "IBM Plex Mono (Google Fonts) - every label, readout, pill and edge string, 9 to 13px, tracking 0.07 to 0.12em"
+  body: "Source Sans 3 (Google Fonts) - the copy under the stage only, 16px/1.55, measure 62ch"
+  hand: "Caveat (Google Fonts) - the second line of our own mark, standing in for the studied script"
+  stands_in_for: "the studied site's self-hosted Druk-like condensed face, its IBM Plex Mono, its script logotype"
+
+palette:
+  bg-top: "#f7faff"
+  bg-bottom: "#b4cbf5"
+  ink: "#000000"
+  hairline: "rgba(0, 0, 0, 0.2)"
+  panel: "#ffffff"
+  scene-a: "#baf6fc"
+  scene-b: "#fffc41"
+  accent: "#e0298a"
+  accent-note: "our placeholder for the one saturated subject inside the refracting object; the study names saturated magenta without a value"
+  stage-stops: ["#f7faff", "#f5f9fe", "#f1f6fc", "#ecf2fa", "#e6eef9"]
+  stage-note: "the five station backgrounds stay pale: the printed ground is pinned to the window in the original, so the acts lerp the object colours, not the sheet"
+
+features:
+  - slot: scroll
+    feature: fixed-stage-scrub-playhead
+    knobs: {track-length: 10450, acts: 5, px-per-act: 2000, scrub-lag: 0, act-easing: "power2.inOut",
+      colour-stops: "#baf6fc", colour-stops-to: "#fffc41", heading-slide: -3.2, clip-duration: 25,
+      step-size: 0.06, cull-pad: 120, "keyboard-stepping": true, "announce-acts": true,
+      act-names: [hero, turn, debris, wide, out], "fixed-layers": [".caption", ".masthead", ".edge-readout", "#ground", "#stage"],
+      rig: "scene-timeline-scroll-rig api", "poster-progress": 0.02, "shared-frame-loop": true}
+    note: >-
+      heading-slide is travel, not an absolute place: the page applies the difference between consecutive
+      writes (x += heading - prev), so the block keeps the position msdf-scene-type built for it and only
+      slides. The -3.2 is the studied -15 rescaled to our world, whose visible width at the hero station is
+      about 12 world units.
+  - slot: hero-visual
+    feature: ice-transmission-material
+    knobs: {shape: crystal, size: 1.15, points: 40, ragged: 0.26, stretch: 1.0, seed: 7, depth: 1.0,
+      thickness: 1.1, ior: 1.4, split: 4.5, roughness: 0.02, frost: 0, cracks: 0.02, bump: 0.18,
+      env: 2.6, "clear-coat": 0.85, edges: 0.7, "edge-colour": "#ffffff", "deep-colour": "#8f9fb8",
+      colour: "#e9f0f8", inside: "models/food_apple_01", "inside-size": 0.2, "inside-colour": "#e0298a",
+      "inside-glow": 0, turn: 0.1, follow: 0.28, bob: 0.04, click: "none", "enter-time": 1.4}
+  - slot: headline
+    feature: msdf-scene-type
+    knobs: {face: Anton, weight: 400, colour: "#000000", thickness: 0.4, softness: 0, outline: 0, glow: 0,
+      "enter": "none", "enter-time": 0.85, stagger: 0.008, "leave-time": 0.1, "pointer-bend": 0.1,
+      "pointer-reach": 160, "field-size": 150, "always-on-top": false, rig: "scene-timeline-scroll-rig api",
+      blocks: [{text: "PRISM WORKS", as: "h1", at: [0, 0, -4.2], size: 1.8, phone: 1.15, align: "center"}]}
+    note: >-
+      Two knobs were found by measurement, not taste. enter "none" because the studied word is already-built
+      geometry revealed by the gate wipe, and a dissolve reveal is driven from the rig's afterFrame, so a page
+      that reaches ready() while the reveal is mid-flight screenshots a half-revealed word. thickness 0.4 with
+      field-size 150: at the thinner settings a condensed face's strokes sit close to the distance-field midpoint
+      and the whole word composites at roughly 60 percent, which the probe's pixel counts reject (see fidelity).
+  - slot: background
+    feature: crosshair-mark-field
+    knobs: {mark-colour: "#000000", opacity: 0.5, mark-count: 6, mark-size: 14, mark-stroke: 1, mark-glyph: plus,
+      placement: "seeded-random", seed: sheet-01, margin: 0.05, react: none, "pointer-reactive": false,
+      "layer-order": on-top, breathe: 0.4}
+    note: "on-top because the stage canvas is opaque: the registration marks print over the scene the way a printer's sheet does"
+  - slot: loader
+    feature: ring-gauge-gate-screen
+    knobs: {word-one: Enter, word-two: "the lab", arrow: true, word-size: 104, "word-colour": "#000000",
+      ring-size: 138, ring-stroke: 1, ring-colour: "rgba(0, 0, 0, 0.2)", ring-fill: "#ffffff", ring-label: start,
+      "ring-label-size": 13, "bracket-glyph": "[ ]", bracket-inset: 20, readout: true, "readout-stops": [12, 25, 100],
+      "readout-source": asset-pipeline, "readout-label": loading, "preview-shape": sphere, "preview-from": 0.6,
+      "preview-to": 1, "preview-easing": "power2.inOut", wipe: opposite-edges, "wipe-time": 0.45,
+      "stage-fade-time": 0.35, "release-on": auto-when-loaded, "hold-at-100": 0.05, "consent-pill": false,
+      "skip-button": true, "min-target": 44, "stage-selector": ".stage",
+      "consent-note": ["the room has its own sound", "press the switch in the corner to hear it"]}
+    note: >-
+      The page calls gate.release("loaded") itself the moment the stage is mounted, on top of release-on:
+      auto-when-loaded - letting the report chain fire on its own lands about a second after ready(), so the
+      load screenshot catches a mid-wipe gate over a half-faded stage. The probe's hero has no gate left on
+      screen, so the gate must be gone by the first screenshot.
+  - slot: media
+    feature: muted-ambient-scroll-audio
+    knobs: {volume: 0.5, "fade-in": 1.6, "fade-out": 0.5, "wind-tone": 420, "wind-gust": 0.4, echo: 0.4, rush: 0.7,
+      "arrive-note": true, "label-on": "Sound: On", "label-off": "Sound: Off", look: bars, position: "bottom left",
+      inset: 28, size: 16, key: s, "pause-hidden": false}
+    note: "pause-hidden false: the probe shows the ON pill on the hero, not only after a press"
+  - slot: card
+    feature: hold-charge-timeline
+    knobs: {pick-proxy: sphere, "proxy-radius": 1.5, "proxy-at": [0, 0, 0.6], "hold-time": 3, "min-hold": 0.15,
+      "charge-easing": linear, "progress-target": [".progress-bar"], "track-height": 13, "border-width": 2,
+      "bar-fill-colour": "#000000", "bar-track-colour": "rgba(0, 0, 0, 0.25)", "object-scale-from": 1.0,
+      "object-scale-to": 1.82, "drain-on-release": true, "drain-time": 0.6,
+      "instruction-text": ["Click", "and hold"], "instruction-style": cursor-label, cursor-mode: hide,
+      impulse: 1.5, "gravity-fling": [0, 8, -10], "gravity-rest": [0, 2, 0], "gravity-ease-time": 3,
+      "drift-time": 15, repeat: once-per-act, "keyboard-hold": true, "readout-a11y": true, "arm-hint": true,
+      rig: "scene-timeline-scroll-rig api", target: "ice-transmission group"}
+    note: "their 3.4 to 6.185 is a 1.819x swell; the same ratio is kept on our 1.15-unit object, so the gesture reads as the same weight change"
+  - slot: section-reveal
+    feature: rigid-body-collision-swarm
+    knobs: {count: 40, model: box, "auto-spawn": true, "spawn-band": [6800, 10200], "spawn-at": [0, 0.4, -0.5],
+      "cluster-scale": 7.5, "base-size": 0.5, "scale-jitter": [0.95, 0.8, 0.75, 0.6], mass: 0.5,
+      "linear-damping": 0.65, "angular-damping": 0.1, gravity: [0, 2, 0], "solver-iterations": 5,
+      "quaternion-lerp": 0.4, floor: none, bounds: [-9, -5, -9, 9, 5, 9], impulse: 1.5, "self-collide": true,
+      "contact-cooldown": 0.12, "max-contacts-per-frame": 3, "drift-time": 15, "drift-easing": sine.inOut,
+      seed: 3, material: {colour: "#dfe6f2", metalness: 0.86, roughness: 0.2, envMapIntensity: 2.2}}
+    note: >-
+      A second, quiet instance of the same module draws the chrome cube echoes beside the object: count 3,
+      auto-spawn off, gravity [0,0.02,0], linear-damping 0.25, spawn-at [-2.2, 0.9, -0.5], cluster-scale 4.4,
+      metalness 0.95, envMapIntensity 2.6 - one instance is the pile, the other is the furniture.
+  - slot: nav
+    feature: pinned-corner-chrome
+    knobs: {"chrome-shape": pinned-panel, "panel-corner": top-right, "panel-outline": false, "menu-orientation": row,
+      "menu-label-size": 13, "label-links": in-page-anchors, "active-marker": none, inset: 24, "hit-area": 40,
+      "panel-labels": [{label: "[Work]", id: cases}, {label: "[Bench]", id: bench}, {label: "[Contact]", id: contact}]}
+  - slot: system
+    feature: on-page-tuning-pill
+    knobs: {label: "tune scene", corner: bottom-right, "pill-height": 34, "panel-width": 320, "open-mode": hover-and-click,
+      "swatch-count": 4, "swatch-size": 28, "slider-track": filled, "fill-colour": "#000000", "panel-ink": "#000000",
+      "panel-fill": "#ffffff", "value-readout": true, "apply-to": both, "focus-ring": true, "reset-button": true,
+      persist: visit, "idle-collapse": 10, "min-target": 44, "clamp-guard": true}
+    note: "controls write through ice-transmission-material's own update(): thickness, split, roughness, plus two colour chips (scene colour also paints --scene-live)"
+  - slot: hover
+    feature: render-hotspot-glow
+    knobs: {targets: "[data-hotspots]", parts: ["the object", "the ground"],
+      details: ["the subject sits inside the glass", "the pale ground carries the dot screen"],
+      "part-rects": [[46, 44, 34, 34], [50, 82, 76, 20]], "part-radius": 6, "glow-colours": ["#baf6fc", "#fffc41"],
+      "glow-size": 1.3, "glow-falloff": 0.4, "glow-strength": 0.7, "glow-follow": 0.3, "ramp-in": 0.18, "ramp-out": 0.4,
+      "glow-blend": screen, affordance: outline, label: chip, "cursor-mode": pointer, "min-hit-area": 36, "focus-ring": accent-ring}
+    note: "mounted on the bench frame in the document, not on the stage: the library has no hover feature that paints a live 3D scene"
+  - slot: footer
+    feature: bracketed-label-columns
+    knobs: {columns: 4, "bracket-style": square, "label-size": 11, "link-size": 14, "link-weight": 400,
+      "link-face": "IBM Plex Mono", "label-weight": 500, case: "as-set", "line-gap": 1.35, gutter: 28, hover: bracket,
+      "dim-others": 0.4, "label-open": 8, "rule-thickness": 1, "panel-top": hairline, reveal: rise, phone: stack}
+  - slot: section-reveal
+    feature: index-code-rule-strip
+    knobs: {targets: "[data-index-row]", codes: ["{n}", "{scroll}%", "{iso}"], "font-size": 9, tracking: 0.12,
+      case: upper, figures: tabular, "item-gap": 24, "separator-glyph": slash, align: "spread-edges",
+      "live-figures": roll, reveal: "rule-then-set", "reveal-seconds": 0.8, "pad-number": 2, "phone-items": 2}
+
+assets:
+  photos: [{job: "bench frame under the stage", category: object, tone: light, n: 1, seed: 9, w: 1000, h: 667}]
+  models: ["models/food_apple_01 (CC0 Poly Haven, the one saturated subject inside the object)"]
+  hdri: "hdri/studio_small_09_1k.hdr, through scene-timeline-scroll-rig (env-intensity 0.95)"
+  fonts-from: "Google Fonts links in the page head; the kit's fonts() pairs were not used (no condensed-grotesque + mono pair in the kit)"
+  video: none
+
+fidelity:
+  - technique: "Scroll-scrubbed GLTF animation as the whole page narrative (all hero layers stay fixed)"
+    verdict: close
+    note: >-
+      Mechanism reproduced 1:1: one fixed stage, one number from ScrollTrigger writing the playhead, 10450 px of
+      invisible document (the feature pads it, the copy stays under it), colour stops lerped across the track, the
+      headline mesh travelling on power2.inOut, act culling, aria-live act names, arrow/PageDown stepping. Proof
+      in the shots: at scroll 900 the viewport furniture, the word and the ball are in the same places as at load;
+      only scene state changed. What differs: no GLB with animation clips exists in the library, so the acts change
+      state (which objects exist, where, their colour, the camera station) instead of scrubbing a studio animation;
+      the playhead accepts real clips through api.mixer(mixer, [{name, action}]) and nothing in the library feeds it.
+  - technique: "Faceted glass ball refracting the type behind it"
+    verdict: close
+    note: >-
+      The world-set word at z=-4.2 sits behind a faceted crystal (40 points, ragged 0.26) with dispersion 4.5,
+      ior 1.4, env 2.6 and lit cut edges, and the RGB fringe is visible on its silhouette. Two honest differences:
+      the studied object is a mirror-chrome ball of square tiles, ours is one faceted crystal; and the source samples
+      a double-buffered 256x256 render target of the scene so the letterforms smear and split inside the sphere,
+      which three's transmission only bends - so the word reads crisp through the object rather than smeared in it.
+  - technique: "CLICK AND HOLD: a held pointer button drives a paused timeline and then an explosion"
+    verdict: match
+    note: >-
+      A raycast on an invisible sphere arms the gesture, the cursor swaps to the two-line instruction, and one clock
+      writes the hairline bar (13px, 2px border) and the object's own scale (1.819x, the studied ratio) with a drain
+      on release; completion plays a one-shot and hands impulse 1.5, the gravity fling [0,8,-10] and the rest [0,2,0]
+      to the swarm. Ours adds the keyboard path (hold space) and an aria-live charge readout. Not visible in the
+      headless shots (the checker moves and clicks, it does not hold), so this is verified in code and in the
+      reduced_motion and phone runs (no errors), not by eye.
+  - technique: "Physics as content: GLB spheres spawned by scroll, bodies bound to meshes, contacts made audible"
+    verdict: close
+    note: >-
+      40 chrome boxes on an integrator with the studied constants (gravity (0,2,0), solver.iterations 5,
+      linearDamping .65, impulse 1.5), body-to-mesh copies with quaternion slerp 0.4, spawn band 6800 to 10200 px
+      of the track, pair separation with a 0.12 contact cooldown and a synthesised tick. Differences: boxes not GLB
+      spheres (the study's own late-scroll read also shows boxy ghosting), no floor in our bounds, and the collision
+      sound is synthesised since the studied mp3s are not ours to use.
+  - technique: "Pointer as a 3D object, and the hero as a clickable project map"
+    verdict: missing
+    note: >-
+      Nothing in the library routes navigation from raycasts against named empties inside a live 3D scene.
+      render-hotspot-glow covers named regions of a still picture, so it is mounted on the bench frame under the
+      stage instead; our case links are ordinary DOM links, and the pointer is used only as a ray origin for the
+      hold gesture.
+  - technique: "Gate screen: 'IMMERSE (start) ME IN' wipes into the scene"
+    verdict: match
+    note: >-
+      Two imperative words around a hairline ring labelled start, four bracket marks, a monospace readout fed from
+      the real pipeline at 12 / 25 / 100, the two-line consent note under it, then a two-cut clip-path wipe from
+      opposite edges while the stage fades in. Our load screenshot matches the probe's: no gate left on screen and
+      the hero fully drawn. Word counts and rhythm are ours, never theirs.
+
+measurements:
+  headline_geometry: "PIL over the same sampled region on both pages (printed as y 200-760 x 60-1380 step 2, pixels with channel sum under 200): probe 1_load n=47730 x 138-1298 (span 1160) vs remake default_1_load n=45744 x 152-1294 (span 1142) -> span 1.6 percent apart, ink mass 4.1 percent apart, at Anton size 1.8 world units / thickness 0.4 / field-size 150"
+  headline_solid: "the first pass read translucent: 0 pixels under 120 and a minimum channel sum of 168 across the band where the probe's minimum is 0; enter none + thickness 0.4 + field-size 150 fixed it in the feature's knobs"
+  scroll_state: "probe 4_scroll n=46612 x 130-1290 vs remake default_4_scroll n=38223 x 60-1146: not directly comparable, the remake's debris act pushes dark pixels past the x=60 edge of the sampled region; the hero pair is"
+  runs: "default, reduced_motion, phone all ready=yes errors=0 failed_requests=0; python tools/library_index.py reports 94 features, 13 templates, 74 demos"
+
+gaps:
+  - "a tiled mirror-chrome material (square faceted tiles, per-tile normal jitter) to sit beside ice-transmission-material for the studied disco ball"
+  - "a render-target smear for transmission: sample the scene behind the object at 256x256 so type behind it smears and RGB-splits inside the sphere"
+  - "scene-hotspot navigation: raycast named empties in a live scene and route them to page routes (the 3D counterpart of render-hotspot-glow), plus a keyboard equivalent"
+  - "animated GLB clips in library/assets/models so fixed-stage-scrub-playhead can scrub a real playhead instead of scene state"
+  - "msdf-scene-type: a solid/coverage knob - at field-size 96 a condensed face's strokes sit near the distance-field midpoint and the whole word composites translucent (thickness 0.4 at field-size 150 is the workaround found here)"
+  - "msdf-scene-type: reveals driven from the rig's afterFrame freeze when a page reaches ready() mid-reveal; an api.settle() (or revealing from its own clock) would make the load state deterministic"
+  - "ring-gauge-gate-screen: release-when-ready - the page had to call release() itself because the readout chain lands about a second after ready()"
+  - "an edge-readout style/act token on index-code-rule-strip for rotated vertical strips (writing-mode is page CSS today; the strip cannot yet print the act name)"
+  - "one shared sound-consent pill look between muted-ambient-scroll-audio and the gate's consent note (the studied page shows the same ON pill on both screens)"
+  - "a caption/label pair for scene geometry: the msdf twin is invisible and unsized, so the page must supply its own heading under the stage (done here, but by page CSS rather than by the feature)"
+
+notes:
+  - "model: qwen3.8-flash-next-coder-iq1_m - the model this job ran as"
+  - "five feature modules were written by this job (none existed before): fixed-stage-scrub-playhead, ring-gauge-gate-screen, hold-charge-timeline, rigid-body-collision-swarm, on-page-tuning-pill, each with feature.css where the effect is DOM. All five YAMLs are still status: described - no demo.html was written, so the checker does not sweep their knobs (the doc says do not claim demo without one)."
+  - "feature YAML edits made alongside the code (new knobs, recorded so the doc matches the module): fixed-stage-scrub-playhead + rig, act-names, track-owner; ring-gauge-gate-screen + hold-at-100, stage-selector, ground; hold-charge-timeline + rig, target, proxy-at; rigid-body-collision-swarm + auto-spawn, spawn-at, material; on-page-tuning-pill + uniforms, key. The template YAML was not changed."
+  - "code-level fixes made while building: fixed-stage-scrub-playhead measures the track and pins the layers before it creates the master ScrollTrigger (otherwise the master measures against an empty page and writes progress 1 at once); hold-charge-timeline's easing lookup needed parentheses (an arrow on the right of || is a parse error in the browser); rigid-body-collision-swarm's bounds walls read x/y/z in the right slots."
+  - "assumptions, marked as such because nobody was at the terminal: placeholder brand Prism Works; gate invitation Enter / the lab (start); caption line Pull the light apart and watch it return (8 words, the studied line's rhythm of 7); bottom-right bold caps Hold the pointer; nav [Work] [Bench] [Contact]; the accent magenta is the template's placeholder #e0298a; five acts, ~2000 px each."
+  - "headless note: WebGL renders in this run (crystal, word geometry, chrome debris and the echoes all appear), so none of the screenshots here is the blank-canvas case the study warns about."
+  - "how to look: python tools/check_demo.py --serve, then http://127.0.0.1:8770/remakes/noomo/index.html; shots in workspace/demos/remakes__noomo__index/ next to workspace/probe/noomo/."

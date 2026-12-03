@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prism Works &mdash; remake of a fixed-viewport act-scrubbed lab page</title>
+<meta name="description" content="One fixed WebGL stage, a giant word behind a faceted glass ball, and a document that is only a scrub track: rebuilt from Jev Design library parts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- free type standing in for the studied site's self-hosted faces: a heavy condensed grotesque for the two
+     giant words, IBM Plex Mono for every piece of furniture, Source Sans 3 where copy has to be read, and one
+     handwriting face for the second line of our own mark -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/ring-gauge-gate-screen/feature.css">
+<link rel="stylesheet" href="../../features/fixed-stage-scrub-playhead/feature.css">
+<link rel="stylesheet" href="../../features/hold-charge-timeline/feature.css">
+<link rel="stylesheet" href="../../features/on-page-tuning-pill/feature.css">
+<link rel="stylesheet" href="../../features/crosshair-mark-field/feature.css">
+<link rel="stylesheet" href="../../features/pinned-corner-chrome/feature.css">
+<link rel="stylesheet" href="../../features/index-code-rule-strip/feature.css">
+<link rel="stylesheet" href="../../features/msdf-scene-type/feature.css">
+<link rel="stylesheet" href="../../features/bracketed-label-columns/feature.css">
+<link rel="stylesheet" href="../../features/render-hotspot-glow/feature.css">
+<link rel="stylesheet" href="../../features/muted-ambient-scroll-audio/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<!-- one fixed screen, then a document that is mostly a scrub track -->
+
+<!-- stage: the WebGL layer; the rig mounts its canvas inside, the playhead keeps it pinned -->
+<div class="stage" id="stage" aria-label="A faceted glass ball on a giant word, with debris in the later acts"></div>
+
+<!-- ground: the printed sheet the stage sits on - pinned gradient plus a halftone dot grid -->
+<div class="ground" id="ground" aria-hidden="true"></div>
+
+<!-- gate: the screen in front of the stage until the ring is pressed -->
+<header class="masthead" aria-label="Prism Works">
+  <span class="mark"><span class="mark-strong">prism</span> <span class="mark-hand">Works</span></span>
+</header>
+
+<!-- caption row: one line of bold caps over its hairline charge bar -->
+<div class="caption" id="caption">
+  <p class="caption-line">Pull the light apart and watch it return</p>
+  <div class="progress-bar"><i></i></div>
+  <p class="caption-hint">Hold the pointer</p>
+</div>
+
+<!-- edge readouts: two rotated micro strings against the window edges, tokens resolved by the strip -->
+<p class="edge-readout edge-left" data-index-row data-codes="{n} | {scroll}% | act {scroll}">edge</p>
+<p class="edge-readout edge-right" data-index-row data-codes="{iso} | {vw}px">edge</p>
+
+<!-- the document under the stage: real copy, one or two viewports per act, readable on a phone -->
+<main class="document" id="document">
+  <section class="act" id="intro" aria-labelledby="intro-h">
+    <p class="act-index">01 / 05</p>
+    <h1 id="intro-h">What the room is for</h1>
+    <p>A lab page, not a brochure. The stage is an instrument: one object per act, tuned in front of you,
+      and the same film runs backwards when you scroll back up. Everything that has to be read is here,
+      under the stage, where it can be selected and searched.</p>
+    <p class="micro">The giant word is geometry inside the scene. The line you are reading is its accessible twin.</p>
+  </section>
+
+  <section class="act" id="bench" aria-labelledby="bench-h">
+    <p class="act-index">02 / 05</p>
+    <h1 id="bench-h">The bench: light, glass, one saturated subject</h1>
+    <p>Glass is the subject, not the decoration. Thickness, chromatic split and roughness are named on screen
+      because they are the values the scene is built from; the pill in the corner opens them.</p>
+  </section>
+
+  <section class="act" id="cases" aria-labelledby="cases-h">
+    <p class="act-index">03 / 05</p>
+    <h1 id="cases-h">Four things we make</h1>
+    <ul class="case-list">
+      <li><a class="case-link" href="#bench">Transmission bench</a><span class="case-meta">Glass // Optics Dev</span></li>
+      <li><a class="case-link" href="#bench">Rigid debris study</a><span class="case-meta">Physics // Scene Dev</span></li>
+      <li><a class="case-link" href="#bench">Printed ground kit</a><span class="case-meta">Print // Front Dev</span></li>
+      <li><a class="case-link" href="#contact">Scrub timeline rig</a><span class="case-meta">Motion // Scene Dev</span></li>
+    </ul>
+    <figure class="case-figure" data-hotspots>
+      <img alt="Bench photograph with two named regions" decoding="async">
+      <figcaption>Bench 04 &mdash; two named regions of the same frame</figcaption>
+    </figure>
+  </section>
+
+  <section class="act" id="contact" aria-labelledby="contact-h">
+    <p class="act-index">04 / 05</p>
+    <h1 id="contact-h">Contact and colophon</h1>
+    <p>Studio, city, three time zones. Every name here is ours; every effect on this page comes from a
+      library feature module, so a fix to one reaches every page that mounts it.</p>
+    <div class="index-cols" id="index-cols"></div>
+  </section>
+
+  <section class="act tail" aria-hidden="true">
+    <p class="act-index">05 / 05</p>
+    <p class="micro">Tail of the scrub track: nothing here is meant to be read in one viewport shot.</p>
+  </section>
+</main>
+
+<script>
+  /* A library page: it mounts the feature modules, so it has to be served over http - the library server
+     (python tools/check_demo.py --serve, then http://127.0.0.1:8770/remakes/noomo/index.html) or
+     tools/check_demo.py --page remakes/noomo/index.html. ES module fetches from the filesystem have a null
+     origin, so rather than fail with CORS errors the page says what to run. */
+  if (location.protocol === "file:") {
+    document.documentElement.dataset.served = "file";
+    addEventListener("DOMContentLoaded", () => {
+      const n = document.createElement("p");
+      n.className = "serve-notice";
+      n.textContent = "Serve the library to view this page:  python tools/check_demo.py --serve, then open this page's url on the library server (:8770)";
+      document.body.appendChild(n);
+    });
+  } else {
+    const s = document.createElement("script");
+    s.type = "module"; s.src = "site.js";
+    document.head.appendChild(s);
+  }
+</script>
+</body>
+</html>

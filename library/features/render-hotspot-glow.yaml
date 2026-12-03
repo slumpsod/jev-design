@@ -58,6 +58,13 @@ how: |
   what a hover ring or glow should echo if any is used. Whether the source's regions
   reacted to hover was not observed (the probe never hovered them), so treat the
   lift as our own suggestion and the painted glyphs as the fact.
+  Variant seen on noomo: the hotspots are not rectangles over a still render but
+  invisible named empties inside a live scene, found by a raycast from the pointer
+  instead of by a hover target - and hitting one changes the route, so the whole project
+  list lives inside the hero object rather than in a grid. That page gave the hotspots
+  no visible rest state and no keyboard path, which is the gap to close here rather than
+  copy: keep the same links in a small visible list, and give the hover caption a
+  focus-visible twin.
 knobs:
   - name: parts
     type: string
@@ -199,6 +206,32 @@ knobs:
     range: [0.4, 5]
     unit: "s"
     effect: "pace of the pulse"
+  - name: hotspot-source
+    type: enum
+    options: ["rects-over-still", "raycast-named-empties", "raycast-mesh-names"]
+    default: "rects-over-still"
+    effect: "how the hit region is defined; the raycast modes pick objects by name inside a live scene"
+  - name: named-targets
+    type: string
+    default: "[]"
+    effect: "[{ name, to }] scene object names and the route each one opens (the studied page routed four named empties to four case pages)"
+  - name: action
+    type: enum
+    options: ["glow", "navigate", "glow-and-navigate"]
+    default: "glow"
+    effect: "what a hit does; the studied hero navigated"
+  - name: pick-proxy
+    type: string
+    default: "visible-geometry"
+    effect: "invisible proxy objects can carry the hit areas so the visible object is untouched"
+  - name: hover-caption
+    type: string
+    default: ""
+    effect: "short text shown while the pointer is over a hotspot; the studied page swapped its cursor label instead of naming the target"
+  - name: keyboard-menu
+    type: bool
+    default: true
+    effect: "a visible list of the same links for keyboard and screen-reader use (our fix; the source had no path past the pointer)"
 cost: light
 needs: []
 fallbacks:
@@ -208,6 +241,13 @@ fallbacks:
     raise min-hit-area to 44 px
   no_webgl: unaffected - the layer is DOM gradients and box geometry; only the tracking-div cursor
     variant needs a frame loop, and css-cursor-url avoids it entirely
-seen_in: [thibaut, rohith]
-related: [device-screen-loop, keycap-link-bank, dom-hover-uniform-bridge, notched-corner-card-grid, strike-through-link-hover, blend-difference-row-wipe, bloom-glow-backdrop, pinned-corner-chrome]
+seen_in: [thibaut, rohith, noomo]
+related: [device-screen-loop, keycap-link-bank, dom-hover-uniform-bridge, notched-corner-card-grid, strike-through-link-hover, blend-difference-row-wipe, bloom-glow-backdrop, pinned-corner-chrome, hold-charge-timeline, fixed-stage-scrub-playhead]
 status: demo
+notes: >-
+  Added from the noomo study: a second intersectObjects pass over named empties routed
+  navigation - one parent object name per project mapped to one case route - while the
+  pointer itself was only ever a ray origin and the DOM cursor was hidden. The links
+  were never shown as a list on that page, so keyboard-menu and hover-caption naming are
+  ours; the routing itself is read from the code and seen only as the assembly shifting
+  after a mouse sweep.

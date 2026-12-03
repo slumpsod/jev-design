@@ -1,0 +1,214 @@
+id: hold-charge-timeline
+name: Hold the pointer to charge a scene button, then let it go
+category: 3d
+slots: [hero-visual, card]
+trigger: click
+what: >-
+  Nothing in the html is clickable: the button lives in the 3D scene. Pressing and holding
+  the pointer charges it - a hairline bar under the caption fills from 0 to 100 percent while
+  the object swells - and releasing before it fills drains the charge back down. Reaching
+  the end fires it: the object comes apart under a physics impulse, gravity flings and settles
+  back over a few seconds, and one collision sound lands the hit.
+how: |
+  Decide when the hero is grabbable with a raycast, not with a hit box: build a pointer
+  vector from the cursor, cast it from the camera against an invisible proxy sphere, and keep
+  the intersection point. That point is useful twice - it is where an invisible physics body
+  gets moved so the scene can react where the visitor is pressing, and it is what the on-page
+  instruction ("click / and hold" in the studied page's own two-line cursor label) is about.
+  Start a timeline that is paused, not running, and scrub it from how long the pointer has been
+  down. One number, written to two surfaces at once: the DOM hairline progress bar (the studied
+  bar sat on a 13 px track with a 2 px border and its width ran 0 to 100 percent) and the
+  object's scale (the studied range was 3.4 to 6.185 on the ball). Because the timeline is
+  paused, releasing the pointer calls pause then reverse, and an interrupted hold visibly
+  unwinds instead of snapping off.
+  On completion, hand off to the simulation rather than to an animation: finish the
+  timeline, play a one-shot collision sound through the page's shared audio layer, fade the
+  instruction out, set the simulation's own progress to 1, push per-body impulses (the studied
+  value was 1.5), set gravity to an off-axis fling (0, 8, -10) and ease it back to the rest
+  vector (0, 2, 0) over 3 s, then let the bodies drift on long sine.inOut position tweens
+  (about 15 s). Mount rigid-body-collision-swarm for the bodies and let it take the impulse.
+  Swap the cursor for the duration: the page's single cursor element changes text while the
+  gesture is armed and hides while it runs (the source set the DOM cursor to none). Draw the
+  arm state before the press, not after it.
+  Make the gesture reachable without a pointer, which the source never did: keyboard hold
+  (space or Enter down charges, keyup drains), a 44 px invisible button over the proxy's screen
+  bounds for touch, the progress bar carrying aria-valuenow from the same number, and the
+  instruction text in an aria-live region so the state is legible with sound off.
+  Guard the extremes: a minimum hold (about 150 ms) so a plain click does not fire the
+  explosion, and clamp the charge so a re-press after firing does not stack impulses.
+knobs:
+  - name: pick-proxy
+    type: string
+    default: "sphere"
+    effect: "which invisible object the raycast tests; the visible hero can be anything"
+  - name: proxy-radius
+    type: number
+    default: 1.2
+    range: [0.3, 5]
+    effect: "how large the grabbable area is around the hero"
+  - name: hold-time
+    type: number
+    default: 3
+    range: [0.5, 12]
+    unit: s
+    effect: "how long a hold has to be held to reach 100 percent"
+  - name: min-hold
+    type: number
+    default: 0.15
+    range: [0, 1]
+    unit: s
+    effect: "below this a press is a click, not a hold"
+  - name: progress-target
+    type: selector
+    default: "[.progress-bar]"
+    effect: "the DOM element whose width is driven by the charge"
+  - name: track-height
+    type: number
+    default: 13
+    range: [4, 40]
+    unit: px
+    effect: "the hairline track's height (the studied bar sat on a 13 px track)"
+  - name: border-width
+    type: number
+    default: 2
+    range: [0, 8]
+    unit: px
+    effect: "the bar's border (the studied one was 2 px)"
+  - name: bar-fill-colour
+    type: color
+    default: "#000000"
+    effect: "the fill colour of the charge"
+  - name: bar-track-colour
+    type: color
+    default: "rgba(0, 0, 0, 0.25)"
+    effect: "the empty track"
+  - name: object-scale-from
+    type: number
+    default: 3.4
+    range: [0.1, 20]
+    effect: "scale of the scene button at rest (the studied pair was 3.4 and 6.185)"
+  - name: object-scale-to
+    type: number
+    default: 6.185
+    range: [0.2, 30]
+    effect: "scale of the scene button at full charge"
+  - name: charge-easing
+    type: enum
+    options: ["linear", "power1.inOut", "sine.out"]
+    default: "linear"
+    effect: "linear keeps the bar honest; anything else makes the charge feel eager"
+  - name: drain-on-release
+    type: bool
+    default: true
+    effect: "reverse the timeline when the pointer comes up early"
+  - name: drain-time
+    type: number
+    default: 0.6
+    range: [0, 3]
+    unit: s
+    effect: "how long the charge takes to unwind"
+  - name: instruction-text
+    type: string
+    default: "Click / and hold"
+    effect: "the two-line label shown while the gesture is armed (slash means a line break)"
+  - name: instruction-style
+    type: enum
+    options: ["cursor-label", "fixed-caption", "none"]
+    default: "cursor-label"
+    effect: "where the instruction is drawn - on the cursor, pinned in the caption row, or absent"
+  - name: cursor-mode
+    type: enum
+    options: ["custom-pill", "hide", "default"]
+    default: "hide"
+    effect: "the source hid the DOM cursor while the hold ran"
+  - name: success-sound
+    type: string
+    default: "collision.mp3"
+    effect: "one-shot played when the charge completes"
+  - name: impulse
+    type: number
+    default: 1.5
+    range: [0.1, 8]
+    effect: "per-body impulse applied at the moment of firing (the studied value was 1.5)"
+  - name: gravity-fling
+    type: string
+    default: "[0, 8, -10]"
+    effect: "gravity vector pushed at the moment of firing (the studied value)"
+  - name: gravity-rest
+    type: string
+    default: "[0, 2, 0]"
+    effect: "gravity the fling eases back to (the studied rest value)"
+  - name: gravity-ease-time
+    type: number
+    default: 3
+    range: [0.5, 10]
+    unit: s
+    effect: "how long the gravity settles back (the studied page took 3 s)"
+  - name: drift-time
+    type: number
+    default: 15
+    range: [2, 60]
+    unit: s
+    effect: "the long sine.inOut position tweens the bodies drift on afterwards"
+  - name: repeat
+    type: enum
+    options: ["once-per-act", "every-act", "always"]
+    default: "once-per-act"
+    effect: "whether the gesture can be used again after it has fired"
+  - name: keyboard-hold
+    type: bool
+    default: true
+    effect: "space or Enter down charges, release drains - our addition, the source had no keyboard path"
+  - name: readout-a11y
+    type: bool
+    default: true
+    effect: "the bar carries aria-valuenow and the instruction sits in an aria-live region"
+  - name: arm-hint
+    type: bool
+    default: true
+    effect: "show that the hero is grabbable before the press, not only during it"
+  - name: rig
+    type: object
+    default: null
+    effect: "the scene-timeline-scroll-rig api the raycast proxy and the object live in"
+  - name: target
+    type: selector
+    default: null
+    effect: "the mesh whose scale charges (its own from-to pair keeps the studied 1.819x ratio)"
+  - name: proxy-at
+    type: string
+    default: [0, 0, 0]
+    effect: "where the invisible pick proxy sits, so the grabbable area matches the object"
+needs:
+  - {lib: gsap, licence: free (Webflow), use: install}
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: cannon-es, licence: MIT, use: install}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    no charge tween: the press jumps the bar to 100 percent and switches the scene to its
+    post-fire state with no drift tweens; the keyboard path stays, and the one-shot sound
+    still follows the page's own audio consent
+  touch: >-
+    a tap-and-hold anywhere on the proxy's screen bounds charges it; draw a small hit disc
+    where the press lands, since there is no hover to preview the grabbable area
+  no_webgl: >-
+    the button becomes a DOM card in the caption row with the same hairline charge bar;
+    completion plays the sound and scatters that card's own image tiles - the gesture survives,
+    the explosion does not
+seen_in: [noomo]
+related: [render-hotspot-glow, rigid-body-collision-swarm, fixed-stage-scrub-playhead,
+  click-ripple-wobble, muted-ambient-scroll-audio, object-bounds-css-sync,
+  shared-progress-colour-sync, on-page-tuning-pill]
+status: described
+notes: >-
+  From the noomo study, seen in its own run: after a 3 s hold the progress readout reached
+  width 100 percent; the same paused timeline drove the DOM bar and the ball's scale 3.4 to
+  6.185; release called pause and reverse; completion played the collision mp3, faded the
+  click-and-hold element out and handed to physics with impulses of 1.5, gravity set to
+  (0, 8, -10) easing back to (0, 2, 0) over 3 s, then 15 s sine.inOut drift tweens. The
+  hero was not clickable in the DOM at all - a raycast against an invisible proxy decided
+  when it was grabbable, and the DOM cursor was set to none while the hold ran. Ours: the
+  keyboard hold, min-hold, the 44 px touch target, the aria readout, the arm hint, the
+  once-per-act clamp and the no-WebGL card. The cannon-es naming is ours too - the source
+  minified its physics library without naming it.

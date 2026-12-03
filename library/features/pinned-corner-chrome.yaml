@@ -65,6 +65,13 @@ how: |
   update the marker too, or the fixture lies about where the visitor is. On a
   phone keep it pinned and shrink it, or move it to a top strip; dropping it
   costs a reader their place in a very long document.
+  Variant seen on noomo: on a stage that never moves, the chrome is the only thing that
+  tells the visitor the page is interactive, so it stays bare - one row of bracketed
+  links in the header (each nav item wrapped in literal square brackets, in 13px tracked
+  monospace), one control pill in each bottom corner (a sound toggle left, a one-word
+  tuning pill right), a hairline progress bar under the caption, and 9 to 11px readouts
+  rotated against the left and right edges. No cards, no notched tabs, no fills:
+  hairlines and mono only, in black on a pale ground.
 knobs:
   - name: blocks
     type: string
@@ -372,17 +379,52 @@ knobs:
     range: [8, 80]
     unit: px
     effect: distance of the panel from its side edge
+  - name: bracket-wrap
+    type: bool
+    default: false
+    effect: "wrap each nav item in literal [ ] glyphs - the noomo register"
+  - name: pills-corner
+    type: enum
+    options: ["top-right", "bottom-corners", "bottom-right", "split-bottom"]
+    default: "top-right"
+    effect: "where the control pills sit; the studied page pinned one bottom-left and one bottom-right"
+  - name: edge-readouts
+    type: bool
+    default: false
+    effect: "rotated monospace readouts pinned along the left and right edges"
+  - name: readout-angle
+    type: number
+    default: -90
+    range: [-180, 180]
+    unit: "deg"
+    effect: "the angle of those edge readouts"
+  - name: readout-size
+    type: number
+    default: 10
+    range: [8, 14]
+    unit: "px"
+    effect: "their size (the studied page ran 9 and 11 px labels)"
+  - name: over-fixed-stage
+    type: bool
+    default: false
+    effect: "the chrome sits above a canvas that never scrolls, so nothing here moves or recolours with a section"
 cost: light
 notes: >-
   The bar variant used to be named twice (bar-mode and chrome-shape) with two bar-height knobs; chrome-shape
   is the one knob now, and the duplicate locale and inset knobs were folded into locale-codes and bar-over-content.
   Both shapes publish what they cover, measured, as --chrome-top-band, --chrome-bottom-band and
   --chrome-bar-height on the root, so a page pads its copy and anchor jumps from the real size.
+  Added from the noomo study, and read straight off its probe frames: a fixed header
+  with the wordmark top-left and [WORK] [NOOMO AGENCY] [CONTACT] top-right in bracketed
+  mono, a bottom-left pill labelled ON with a waveform, a bottom-right round mark, and a
+  caption line over a hairline bar - identical at every scroll position while only the
+  scene changed. What was not seen rendered: the bottom-right pill's expanded state, so
+  its contents come from code rather than from the frames.
 needs: []
 fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
-seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo]
-related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear]
+seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo, noomo]
+related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, on-page-tuning-pill, fixed-stage-scrub-playhead, ring-gauge-gate-screen]
 status: demo

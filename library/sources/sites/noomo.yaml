@@ -1,0 +1,135 @@
+id: noomo
+name: "Noomo Labs"
+url: https://labs.noomoagency.com
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "Nuxt 3 + Vue 3 (info.json globals __NUXT__ true; /_nuxt/ chunk graph; Vue 'shared v3.4.22' header inside CkGjpDBV.js, swiper-vue CSS on the page)"
+  - 'three.js r164, bundled in the 876 KB entry chunk iNjJ8EkR.js (hc="164", `data-engine three.js r${REVISION}`); WebGLRenderer({antialias:false}), setPixelRatio(1.5) or 0.5 on >2560px screens, toneMapping on, shadowMap off'
+  - "three.js loaders/assets: GLTFLoader + DRACOLoader (decoder /models/), RGBELoader HDRI /hdri/photo_studio_01_1k.hdr -> scene.environment, FontLoader + font.generateShapes('/fonts/Druk_Regular.json'), GLBs /models/Scene14.glb, half4.glb, segRoman.glb, Sphere_footer_baked.glb, textures whiteTexture.jpg + paternWhiteBlackBack.jpg + cross.jpg"
+  - "custom glass/transmission material: a material class that patches the physical material in onBeforeCompile and injects GLSL uniforms (samples, thickness, roughness, reflectivity, anisotropy, chromaticAberration, distortion, distortionScale, temporalDistortion, anisotropicBlur, attenuationColor/attenuationDistance, buffer) fed by two 256x256 WebGLRenderTargets - this is what the probe's loose 'curtains/shaders' hit picked up"
+  - "GSAP 3.11.0 + ScrollTrigger (V.registerPlugin, ~14 ScrollTrigger configs, all scrub true (minified scrub:!0) so scroll position maps straight onto progress); CustomEase is bundled and used"
+  - "cannon-style 3D rigid-body physics minified into the entry chunk (world.gravity.set(0,2,0), solver.iterations=5, allowSleep, invMass, frictionEquationPool, quatNormalizeSkip, body.applyImpulse-style calls); body-to-mesh pairs in a {body, mesh} array"
+  - "lil-gui 0.19.2 (chunk DNkUmkFf.js) with folders 'Glass Material' / '... 2' / '... 3'; hidden at runtime (r.hide() in the scene-setup function) and re-tunable from a DOM 'customize me' pill instead"
+  - "stats.js dev panel code and swiper-vue runtime/CSS ship too; audio is plain DOM <audio> refs (/audio/BG5.mp3 ambient, /audio/Sphere-collision.mp3 on contact, /audio/ParticleScattering.mp3) gated by the sound pill"
+  - "not present: WebGPU (canvas is webgl2, WebGLRenderer only), pmndrs postprocessing (no EffectComposer), Curtains.js, Lenis/ScrollSmoother, SplitText - the info.json 'libs' hits for those are three.js/GSAP internals"
+look: "One fixed full-viewport WebGL stage over a stacked CSS gradient (html background: #f7faff at top into #b4cbf5 at the foot, background-attachment:fixed) with a fine halftone dot grid. The headline is geometry, not type: giant all-caps black Druk 'NOOMO LABS' across the full width, refracted and chromatically fringed by a faceted glass ball, with a saturated magenta jellyfish and chrome cubes as the only colour. Everything else is black-on-pale UI furniture in a spec-sheet idiom: IBM Plex Mono 10-13px micro-labels and corner brackets, fixed header with [Work] [Noomo Agency] [Contact], bottom-left black sound pill, bottom-right black 'customize me' pill, and a 13px hairline progress track. Mood: bright, clinical, editorial, one hero object per scroll act."
+techniques:
+  - name: "Scroll-scrubbed GLTF animation as the whole page narrative (all hero layers stay fixed)"
+    trigger: scroll
+    how: >-
+      #home-scene (the canvas), .scene-texts, .click-and-hold, header and the social pill are all
+      position:fixed, so the document never visually scrolls - a 10,450 px body is only a scrub
+      track. One master ScrollTrigger, trigger:"body", start:"top top", end:"top+=10500 bottom",
+      scrub true, invalidateOnRefresh true, writes the playhead of the seven non-ambient clips by hand
+      (U[0..6].time = 25 * self.progress; the clip at index 2 is the one played live) and
+      then mixer.update(clock.getDelta()); ~10 more
+      ScrollTriggers cut the act structure (top+=2000>3000, 3000>4000, 3700>4100, 4500>4900,
+      4900>5400, 5300>5700, 5700>6100, 8000>9000) and each one lerps material colours
+      (getJelColor -> #baf6fc -> #fffc41) or slides the 3D text mesh (x:-15, ease power2.inOut)
+      with onLeave/onEnterBack flipping .visible for culling. scrub true means the scene is
+      locked 1:1 to scroll position - no easing, no Lenis, no ScrollSmoother.
+    seen: "yes = 2_mouse vs 3_mouse2 (same objects, shifted right, shell more exploded), my own scroll shots at 1200/4000/7500 px differ object-by-object, and the ScrollTrigger configs are in DkR7Kq9H.js"
+  - name: "Faceted glass ball refracting the type behind it"
+    trigger: "load / scroll (always live), plus time"
+    how: >-
+      The ball is a three.js r164 transmission material patched in onBeforeCompile: injected
+      fragment shader with chromaticAberration, distortion + distortionScale, temporalDistortion,
+      anisotropicBlur, thickness, attenuationColor/attenuationDistance and samples (4 on desktop,
+      2 on mobile), sampling a double-buffered pair of 256x256 WebGLRenderTargets of the same
+      scene, so the black Druk letterforms behind it come back smeared and RGB-split inside the
+      sphere. Environment comes from /hdri/photo_studio_01_1k.hdr via RGBELoader; the headline is
+      real geometry (font.generateShapes("NOOMO LABS") -> ShapeGeometry, MeshBasicMaterial black,
+      z=-5) so the refraction has something to bend. Every parameter is also a live knob: lil-gui
+      folders "Glass Material 1/2/3" (created in the scene setup, then r.hide()).
+    seen: "yes = chrome facets with red/cyan fringing and a washed-out lower hemisphere in 2_mouse/3_mouse2, my live capture at scroll 7500 (cubes mirroring the letterforms), and the GLSL + render-target code in iNjJ8EkR.js"
+  - name: "CLICK AND HOLD: a held pointer button drives a paused timeline and then an explosion"
+    trigger: "mouse (mousedown, held)"
+    how: >-
+      Nothing DOM-side is clickable: a raycast (Gt.setFromCamera(pointer, camera) -> intersectObject
+      on an invisible proxy) decides when the hero is "grabbable" - it then moves an invisible
+      body to the hit point, shows the DOM cursor text "Click / and hold" and starts a paused
+      GSAP timeline. The same timeline feeds two surfaces at once: the DOM .progress-bar width
+      0%>100% (13px hairline track, 2px border) and the GLB ball's scale 3.4>6.185; release
+      calls pause() + reverse(). On completion it plays the collision mp3, fades .click-and-hold
+      out, and hands over to physics: Le.progress(1), per-body impulses (1.5),
+      world.gravity.set(0,8,-10) eased back to (0,2,0) over 3 s, then the bodies drift on
+      15 s sine.inOut position tweens. Custom DOM cursor is set to none while it runs
+      (i.hideCursor("", "none")).
+    seen: "yes = the .progress readout hit width 100% in my Playwright run after a 3 s hold; the click-and-hold component and its finishProgress/holdGlass/stopGlass actions are in DkR7Kq9H.js; the labelled button-sphere is visible in g_after5s.png and 3_mouse2.png"
+  - name: "Physics as content: GLB spheres spawned by scroll, bodies bound to meshes, contacts made audible"
+    trigger: "scroll (top+=7000 -> top+=10000), after the hold"
+    how: >-
+      A ScrollTrigger (onEnter/onLeaveBack flip a flag) spawns ~40 clones of
+      /models/Sphere_footer_baked.glb at random +-5 offsets, scales Ha() x12.5 with Ha() in
+      [.95,.8,.75,.6]; each gets a rigid body (mass .5, angularDamping .1, linearDamping .65,
+      Circle-style shape) with the world gravity at (0,2,0) and solver.iterations=5, and the
+      {body, mesh} pairs are copied position/quaternion each frame (quaternion slerped .4 toward
+      the body's). Contact plays /audio/Sphere-collision.mp3 through a Vue <audio> ref, so
+      the pile is heard as well as seen - behind the sound pill (on/off drives gain:
+      gsap.to(audio, {volume:0|1, duration:.5})).
+    seen: "yes in code (iNjJ8EkR.js physics internals + DkR7Kq9H.js spawn/tweens); partially on screen - the right-edge column of ghosted boxes in h_s7500.png is the swarm mid-scroll, software-rendered and half-baked"
+  - name: "Pointer as a 3D object, and the hero as a clickable project map"
+    trigger: "mouse / click"
+    how: >-
+      info.json: bodyCursor "none", one cursor element. The pointer is only used as a ray origin:
+      setFromCamera + intersectObject drive (a) an invisible body that lands on the hit point
+      (the small silver sphere that carries the "CLICK / AND / HOLD" caption), (b) cursor text
+      swaps through i.showCursor()/hideCursor(), and (c) a second intersectObjects pass over
+      named empties routes navigation - parent userData.name "Work_4_Empty" > "/cases/intel-ai-io",
+      Work_3 > "/cases/3d-configurator", Work_2 > "/cases/the-silly-bunny", Work_1 > "/cases/noomo-beat"
+      - so the case list is a set of invisible hotspots inside the GLB, not a DOM grid. The DOM
+      cursor itself is a fixed pill whose fill is painted by a CSS var (--ProgressPercent) that
+      JS writes from slider values.
+    seen: "yes = 3_mouse2.png shows the assembly offset to the right after the probe's mouse sweep, the silver labelled sphere in g_after5s.png, and the hotspot switch in DkR7Kq9H.js"
+  - name: "Gate screen: 'IMMERSE (start) ME IN' wipes into the scene"
+    trigger: "load, then click"
+    how: >-
+      .home-preloader is a fixed flex column: DrukMedium 130px "Immerse" and "me in" with an arrow
+      SVG, split by a 138px 1px rgba(0,0,0,.2) ring labelled "start" in IBM Plex Mono 13px, four
+      [ ] bracket spans at the corners, and a "Loading 0 %>100%" mono readout wired to setPreloaderPercentage
+      (12 after the HDRI, 25 once the glass is built, 100 when Scene14.glb lands). Reveal is two clip-path
+      insets (text-1 inset(0 0 0 100%), text-2 inset(0 100% 0 0)) wiping from opposite edges, plus
+      a preloader sphere (SphereGeometry(80,64,64), envMap from whiteTexture.jpg) that scales .6>1
+      with power2.inOut; then #home-scene fades 0>1 while the preloader fades out.
+    seen: "yes = 1_load.png is exactly this screen while 2_mouse.png is already inside the scene; in my run the click at centre took .home-preloader opacity 1>0.07 and #home-scene 0>0.07 (I clicked on it, so whether hover alone also opens it is a guess)"
+fonts:
+  - "DrukMedium (/fonts/DrukMedium.BRGZC52w.otf, weight 500, all-caps; sizes 130 / 48 / 38 / 34 / 28px) - also served as /fonts/Druk_Regular.json so the hero headline is generated as 3D geometry"
+  - "IBM Plex Mono (/fonts/IBMPlexMono-Medium.DNBbcQit.ttf, 13px nav, 12px panel labels, 11px and 9px rotated edge readouts)"
+  - "Source Sans Pro (html fallback stack only: Source Sans Pro, -apple-system, ...; never loaded as a file)"
+  - "the 'noomo Labs' wordmark and the jellyfish/lightning/plus marks are SVG images, not a face"
+palette:
+  - "#000000 - every headline, nav label, pill and progress track"
+  - "#ffffff - the 'start' disc, the mobile-menu wash, slider fills"
+  - "#b4cbf5 - gradient foot (html background in default.CmGZ4oYe.css)"
+  - "#f7faff - gradient top of the same stacked background"
+  - "#fffc41 - late-chapter scene colour (with #baf6fc as the early one, lerped on scroll)"
+recipe_ideas:
+  - "scroll-scrub-gltf-stage: one fixed canvas, one master ScrollTrigger that sets GLTF clip time from scroll progress, plus chapter Triggers that lerp material colours and cull meshes"
+  - "glass-over-type: typeface-JSON ShapeGeometry headline sitting behind a transmission ball fed by a small double-buffered render target, with the material params exposed as knobs"
+  - "hold-to-confirm: paused GSAP timeline driving a DOM progress bar and a 3D object's scale while the pointer is held down, reversed on release, finishing in a physics impulse + sound"
+  - "customize-me pill: collapsed black capsule that expands into colour swatches + range sliders whose values write straight into scene material uniforms (--ProgressPercent paints the fill)"
+notes: >-
+  Headless caveat: the WebGL2 canvas does render in the probe screenshots (sphere, jellyfish, cubes),
+  but read them as partial - the lower hemisphere of the glass ball washes out and the sphere swarm at
+  scroll 7500 is near-invisible; in my own Chromium the transmission pass logs thousands of
+  "GL_INVALID_OPERATION: Feedback loop formed between Framebuffer and active Texture" warnings
+  (the ball samples a buffer it is also drawing into), so software renderers half-bake that object.
+  No WebGPU and no video: everything is GLB + JPG textures + 3 mp3s. Page height 10450 with the
+  header, canvas, scene labels and both pills all position:fixed, so screenshots of the hero look
+  identical at any scroll position - only the 3D playhead changes, and the DOM sections (intro copy,
+  AR/3D/AI/XR, footer contact block) sit behind the fixed canvas and never appear in a viewport shot
+  taken the usual way. Weight: entry chunk 876 KB (three.js r164 + cannon-style physics + the glass
+  shader) + 4 GLBs with a draco wasm decoder + 1 .hdr + 40 object clones; 60 requests; deliberate
+  perf valves - antialias off, pixelRatio 1.5 (0.5 on displays wider than 2560), shadows off, samples
+  4 desktop / 2 mobile, meshes culled by ScrollTrigger onLeave. Accessibility gap worth not copying:
+  the giant "NOOMO LABS" is geometry (not selectable, invisible to a screen reader), no headings
+  reach the document (info.json headings is empty), and the hold gesture has no keyboard path.
+  Assumptions I made, since no one was at the terminal: kind = portfolio (a studio lab page with
+  [Work] [Noomo Agency] [Contact]); licence left as "All rights reserved" (the footer says
+  "(c) All rights reserved"); the physics library is named generically because cannon-es ships
+  minified without its header; the intro's exact release trigger was verified only by click.
+  lil-gui and stats.js ship in the build but are hidden (r.hide()), so the visible way to tune the
+  scene is the on-page "customize me" sliders - which call setJelMaterialOpacity()/setJelMaterial...
+  straight from the range input value.

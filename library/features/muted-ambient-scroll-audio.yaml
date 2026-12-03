@@ -13,6 +13,14 @@ how: |
   partials with an echo are the glass. mixes has one row of three levels per place; progress says
   where you are, levels are ramped, moving fast opens the wind and arriving rings a note. It suspends
   in a hidden tab, and off means the audio context is asleep.
+  Variant seen on noomo: consent comes before the page instead of beside it. The gate
+  screen itself carries two short lines explaining that sound effects are used to make
+  the experience more immersive, with the ON/OFF pill underneath, so the visitor is told
+  why before being asked (see ring-gauge-gate-screen). The same layer also takes
+  one-shot event sounds rather than only scroll mixes: on that page a pile of objects
+  played a short collision clip whenever two bodies touched, behind the same pill (see
+  rigid-body-collision-swarm), over a quiet ambient bed that had been loaded from the
+  start.
 knobs:
   - name: volume
     type: number
@@ -123,6 +131,29 @@ knobs:
     type: bool
     default: true
     effect: "pause hidden"
+  - name: consent-note
+    type: string
+    default: ""
+    effect: "the lines that say why the page has sound, shown before the toggle can be used"
+  - name: consent-where
+    type: enum
+    options: ["gate-screen", "beside-toggle", "never"]
+    default: "gate-screen"
+    effect: "where consent is asked; the studied page asked on its loader"
+  - name: one-shot-sources
+    type: string
+    default: "[]"
+    effect: "[{ event, file, gain }] short sounds fired by scene events instead of by scroll position"
+  - name: one-shot-gain-ramp
+    type: number
+    default: 0.5
+    range: [0.05, 3.0]
+    unit: "s"
+    effect: "the gain tween on every one-shot and on the toggle (the studied ramp was 0.5 s)"
+  - name: ambient-file
+    type: string
+    default: ""
+    effect: "a looping bed loaded at start and held at zero until the pill says on"
 needs: []
 cost: light
 fallbacks:
@@ -132,8 +163,8 @@ fallbacks:
     make a tap on it the single way sound can start
   no_webgl: the mix still works over a still-render version of the page; scroll-linked ramps
     follow the same progress number the stills scrub on
-seen_in: [igloo]
-related: [pinned-corner-chrome, scene-timeline-scroll-rig, live-radio-player-card, scroll-visibility-render-gate]
+seen_in: [igloo, noomo]
+related: [pinned-corner-chrome, scene-timeline-scroll-rig, live-radio-player-card, scroll-visibility-render-gate, rigid-body-collision-swarm, ring-gauge-gate-screen, hold-charge-timeline]
 status: demo
 notes: >-
   From the igloo entry: ambient audio is muted by default (config volume 1, muted true, the
@@ -143,3 +174,9 @@ notes: >-
   The ramp keyframes, crossfade, idle fade, pause-when-hidden, keyboard-toggle and
   state-announced knobs are our build advice - the entry gives the method names and the
   default-off state, not the values.
+
+  Added from the noomo study: plain DOM audio references for an ambient bed, a collision
+  clip and a particle clip, an ON/OFF sound pill bottom-left, and a gain tween of 0 to 1
+  over 0.5 s driving them; the collision clip fired on physics contacts, and the gate
+  screen carried the two lines of consent copy. The consent wording is ours; the studied
+  page's own two lines are described, not quoted here.

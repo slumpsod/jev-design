@@ -1,0 +1,223 @@
+id: ring-gauge-gate-screen
+name: Gate screen with a start ring, a real loading readout and type wiped open
+category: transition
+slots: [loader, system]
+trigger: load
+what: >-
+  The page opens on an instruction rather than a spinner: two heavy all-caps words held apart
+  by a hairline ring labelled "start", four bracket marks around that ring, and a monospace
+  percentage that climbs only as assets actually land. Press the ring and the two words wipe
+  open from opposite edges while the stage fades in behind them - and when the page needs
+  sound, the same screen is where consent is asked for.
+how: |
+  A fixed flex column with three parts. (1) The two words, set all-caps in the heavy condensed
+  display face at 30 to 50 percent of the window width, plus a small arrow glyph. (2) One ring
+  between them - a circle about 138 px with a 1 px border at 20 percent black - carrying one
+  short monospace word at 13px, and four bracket spans pinned to the corners of the ring (the
+  studied marks were literally [ ] glyphs, which is a knob rather than a shape). (3) A monospace
+  percentage readout in the same 13px register.
+  The readout is a real number, not a timer: the studied page wrote 12 after the environment
+  map decoded, 25 once the glass material was built and 100 when the hero model landed. Wire it
+  to the same asset pipeline the stage uses and let it stall honestly when an asset is slow -
+  that is what makes a loader read as an instrument.
+  Something in the scene should already be alive in the loader: a simple sphere on a
+  SphereGeometry with an environment map scaled from 0.6 to 1 on an eased curve, which also
+  previews the material the stage will use.
+  The reveal is two clip-path insets on the two word blocks, clipped from opposite edges -
+  inset(0 0 0 100%) and inset(0 100% 0 0) on the studied page - driven by one progress number,
+  while the stage layer fades 0 to 1 as the loader fades 1 to 0. Keep the fade and the wipe on
+  one clock so the two motions read as one gesture.
+  When the page carries audio, the loader is also the consent screen: a two-line sentence
+  saying that sound effects are used to make the experience more immersive, and an ON/OFF
+  pill under it, seen before any sound can play. Hand the pill to muted-ambient-scroll-audio
+  rather than wiring audio here.
+  Make the ring a real button: at least 44 px, a focus ring, an aria-label naming what it
+  starts, and the two words as real text so the whole screen is readable, selectable and
+  announced. The studied page released on a click at the centre (whether hovering alone also
+  released it is unknown), so arm on click and treat hover-arming as a knob. A skip affordance
+  plus a reduced-motion branch that goes straight to the first act keeps the gate optional.
+knobs:
+  - name: word-one
+    type: string
+    default: "immerse"
+    effect: "first word of the gate line"
+  - name: word-two
+    type: string
+    default: "me in"
+    effect: "second word of the gate line"
+  - name: arrow
+    type: enum
+    options: ["svg-arrow", "text-arrow", "none"]
+    default: "svg-arrow"
+    effect: "the small arrow after the line"
+  - name: word-size
+    type: number
+    default: 130
+    range: [40, 260]
+    unit: px
+    effect: "size of the gate words (the studied sizes were 130 and 48 px for the two lines)"
+  - name: word-colour
+    type: color
+    default: "#000000"
+    effect: "the words"
+  - name: ring-size
+    type: number
+    default: 138
+    range: [60, 320]
+    unit: px
+    effect: "diameter of the start ring (the studied ring was 138 px)"
+  - name: ring-stroke
+    type: number
+    default: 1
+    range: [1, 6]
+    unit: px
+    effect: "ring border width"
+  - name: ring-colour
+    type: color
+    default: "rgba(0, 0, 0, 0.2)"
+    effect: "ring border colour"
+  - name: ring-fill
+    type: color
+    default: "#ffffff"
+    effect: "the studied ring carried a filled white disc"
+  - name: ring-label
+    type: string
+    default: "start"
+    effect: "the one word inside the ring"
+  - name: ring-label-size
+    type: number
+    default: 13
+    range: [9, 20]
+    unit: px
+    effect: "monospace size of the ring label"
+  - name: bracket-glyph
+    type: enum
+    options: ["brackets", "corners", "ticks", "none"]
+    default: "brackets"
+    effect: "the four corner marks; the studied page used literal [ ] glyphs"
+  - name: bracket-inset
+    type: number
+    default: 24
+    range: [0, 120]
+    unit: px
+    effect: "how far the marks sit from the ring"
+  - name: readout
+    type: bool
+    default: true
+    effect: "show the loading percentage"
+  - name: readout-stops
+    type: string
+    default: "[12, 25, 100]"
+    effect: "the percentages the pipeline reports (the studied stops)"
+  - name: readout-source
+    type: enum
+    options: ["asset-pipeline", "timer"]
+    default: "asset-pipeline"
+    effect: "real progress, or a fake climb; the studied page reported real work"
+  - name: readout-label
+    type: string
+    default: "loading"
+    effect: "the word before the number"
+  - name: preview-shape
+    type: enum
+    options: ["sphere", "ring", "none"]
+    default: "sphere"
+    effect: "a shape in the loader that previews the scene material"
+  - name: preview-from
+    type: number
+    default: 0.6
+    range: [0, 1.5]
+    effect: "preview scale at the start"
+  - name: preview-to
+    type: number
+    default: 1
+    range: [0.5, 3]
+    effect: "preview scale at the end (the studied sphere ran 0.6 to 1)"
+  - name: preview-easing
+    type: enum
+    options: ["power2.inOut", "sine.out", "expo.out"]
+    default: "power2.inOut"
+    effect: "the preview curve (the studied one was power2.inOut)"
+  - name: wipe
+    type: enum
+    options: ["opposite-edges", "top-down", "left-right", "fade"]
+    default: "opposite-edges"
+    effect: "how the words clear (the studied pair of clip-paths ran from opposite edges)"
+  - name: wipe-time
+    type: number
+    default: 0.9
+    range: [0.2, 3]
+    unit: s
+    effect: "length of the wipe; ours, the entry gives the shape and not the speed"
+  - name: stage-fade-time
+    type: number
+    default: 0.6
+    range: [0.1, 3]
+    unit: s
+    effect: "the stage fading in as the loader fades out"
+  - name: release-on
+    type: enum
+    options: ["ring-click", "any-click", "auto-when-loaded"]
+    default: "ring-click"
+    effect: "what releases the gate; only the click at the centre was verified on the source"
+  - name: consent-note
+    type: string
+    default: "two lines explaining that sound effects are used"
+    effect: "the audio consent sentence shown above the pill"
+  - name: consent-pill
+    type: bool
+    default: true
+    effect: "show the ON/OFF sound pill on the gate when the page has audio"
+  - name: skip-button
+    type: bool
+    default: true
+    effect: "a way past the gate for visitors who do not want it"
+  - name: min-target
+    type: number
+    default: 44
+    range: [24, 80]
+    unit: px
+    effect: "the ring as a tap target"
+  - name: hold-at-100
+    type: number
+    default: 0.35
+    effect: "seconds the readout sits at 100% before the gate lets go on its own"
+  - name: stage-selector
+    type: selector
+    default: ".stage"
+    effect: "the layer that fades in as the gate wipes away"
+  - name: ground
+    type: color
+    default: null
+    effect: "the gate own ground when the page ground must not show through it"
+needs:
+  - {lib: gsap, licence: free (Webflow), use: install}
+  - {lib: three.js, licence: MIT, use: install}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the gate is replaced by the first act plus the readout as a plain number; the consent note
+    and the sound pill still appear, since consent is not motion
+  touch: >-
+    the ring is a 44 px tap, the whole gate stays tappable, and the readout gains a second
+    line of text so the wait is legible without pointer hover
+  no_webgl: >-
+    a still of the first act behind the words; the wipe, the ring and the readout all survive
+    because none of them need a scene
+seen_in: [noomo]
+related: [intro-veil-collapse, clip-path-wipe-reveal, webfont-text-gate, muted-ambient-scroll-audio,
+  fixed-stage-scrub-playhead, index-code-rule-strip]
+status: described
+notes: >-
+  From the noomo study and its gate screenshot, which shows the whole screen: "IMMERSE" left
+  and "ME IN" right in heavy all-caps with an arrow, a white circle ringed by a hairline and
+  labelled "START", four [ ] bracket marks around it, a bottom-left ON pill with a waveform,
+  and the two lines "TO MAKE THIS EXPERIENCE MORE" and "IMMERSIVE WE USE SOUND EFFECTS" under
+  it. In code the gate was a fixed flex column with 130px display words, a 138px 1px
+  rgba(0,0,0,.2) ring, four bracket spans, and a "Loading 0 to 100%" monospace readout fed
+  12 after the environment map, 25 after the glass material and 100 when the hero model landed,
+  released by two clip-path insets from opposite edges while the stage faded in; a
+  SphereGeometry(80, 64, 64) preview scaled 0.6 to 1 with power2.inOut. The percentage
+  readout itself was not visible in the screenshot, so its placement is from code. Ours:
+  wipe-time, stage-fade-time, the skip button, the focus ring and aria labels, and the
+  auto-when-loaded option - the entry only ever verified a click at the centre.
