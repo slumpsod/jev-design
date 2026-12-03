@@ -6,8 +6,8 @@ licence_note: our own composition after studying noomo (study only - none of its
   assets, sounds or brand marks are used here)
 summary: >-
   A viewport that never changes. One fixed WebGL stage carries a giant all-caps word built as
-  geometry, refracted and RGB-split by one faceted glass object, with a single saturated form
-  inside it as the only colour on a pale printed ground; everything else is black hairline
+  geometry, refracted and RGB-split by one large ball of glass tiles two thirds of the window tall, with a single
+  saturated form inside it as the only colour on a lilac-grey printed ground; everything else is black hairline
   furniture in monospace - a bracketed nav row, micro-labels, a hairline progress bar, one pill
   in each bottom corner - and the long document under the stage is only a scrub track that walks
   the film forward, one hero object per act, with a held pointer as the one loud interaction.
@@ -35,18 +35,18 @@ structure:
     layout: >-
       one canvas at 100vw by 100dvh, position fixed, the only visual layer of the first
       screen; the headline geometry spans the window behind the refracting object, which sits
-      on the page axis at roughly a fifth of the window wide; the act's labels, the caption
+      on the page axis at two thirds of the window's height (about 42 percent of its width); the act's labels, the caption
       line and both pills are fixed in the same stack, so the only thing that changes with
       scroll is the playhead
     content: >-
-      the site's own name or the lab's name as one word, all-caps, set as scene geometry
-      rather than type; one faceted clear object on the axis refracting it; one saturated
-      model inside that object as the page's only colour; a chrome cube or two as echoes;
+      the site's own name or the lab's name as one word, all-caps, set as flat scene geometry
+      rather than type; one ball of separate clear tiles on the axis refracting it; one saturated
+      living form inside it as the page's only colour; the ball's own loose tiles as debris;
       no captions inside the scene except what the mono layer draws
     slots:
-      hero-visual: ice-transmission-material
+      hero-visual: glass-tile-ball           # and drifting-jellyfish inside it
       headline: msdf-scene-type
-      background: crosshair-mark-field
+      background: dot-dome-ground
       scroll: fixed-stage-scrub-playhead
   - section: interaction
     layout: >-
@@ -61,15 +61,14 @@ structure:
   - section: chrome
     layout: >-
       a fixed stack above the canvas, in this order: wordmark top-left, a row of bracketed
-      monospace links top-right, one pill bottom-left and one bottom-right, a caption line over
-      its hairline bar bottom-centre, and rotated micro readouts against the left and right
-      edges; one shared inset (max(16px, 2.5vw)) on all four sides, 10 to 13px monospace,
-      hairline rules only, and nothing here moves for the whole visit
+      monospace links top-right, one pill bottom-left and one bottom-right, two bold condensed lines (about 34px,
+      one at each end) over a full-width 13px outlined hold bar along the bottom, between the two pills;
+      one shared inset (20px) on all four sides, 14px monospace elsewhere, and nothing here moves for the whole visit
     content: >-
       two to four nav items each wrapped in literal brackets, one wordmark (set as our own
       text or our own inline mark, not as a copy of anyone's), one caption line of five to
-      nine words, the two pill labels, and the edge readouts as index strings
-    slots: {nav: pinned-corner-chrome, hover: render-hotspot-glow, section-reveal: index-code-rule-strip}
+      nine words, the hold instruction, and the two pill labels
+    slots: {nav: pinned-corner-chrome, hover: render-hotspot-glow}
   - section: control-surface
     layout: >-
       the bottom-right pill opens on interaction into a small hairline panel of colour chips
@@ -136,8 +135,10 @@ type:
     keeps: the giant word is pure black on near-white, so never let the scene colours (#baf6fc
     and #fffc41) become text colours - they belong to materials only.
 palette:
-  bg-top: "#f7faff"
-  bg-bottom: "#b4cbf5"
+  paper: "#dcd8e3"
+  wash: "#c3d0e6"
+  gate-top: "#f7faff"
+  gate-bottom: "#b4cbf5"
   ink: "#000000"
   panel: "#ffffff"
   hairline: "rgba(0, 0, 0, 0.2)"
@@ -149,7 +150,7 @@ palette:
     value, so treat it as a knob, not as an observation
   note: >-
     black on pale is the whole scheme. The two scene colours are lerped on scroll by the rig;
-    the gradient ground is pinned to the window, not the document, so it stays still while the
+    the stage ground is lilac-grey (the blue gradient belongs to the gate only) and is pinned to the window, not the document, so it stays still while the
     scrub track runs under it.
 grid: >-
   No column grid on the stage. One stack of fixed full-viewport layers ordered by z-index -
@@ -166,9 +167,9 @@ motion:
     for the long drift of anything the impulse sets loose (about 15 s). UI furniture moves in
     200 to 400 ms, and that is all the page has.
 knobs:
-  - {name: palette, effect: the roles above; bg-top and bg-bottom carry the ground, ink is every label, scene-a and scene-b are the lerped material stops, accent is the object interior only}
+  - {name: palette, effect: the roles above; paper and wash carry the stage ground, gate-top and gate-bottom the gate, ink is every label, scene-a and scene-b are the lerped material stops, accent is the object interior only}
   - {name: act-count, options: [3, 4, 5, 6, 7], effect: how many hero objects the tour introduces, and how long the scrub track has to be}
-  - {name: hero-object, effect: the faceted object on the axis - a sphere, an iced block, a lens cut, or an object of our own; with the glass params as a second-level knob set (samples, thickness, chromatic aberration, distortion, attenuation)}
+  - {name: hero-object, effect: the refracting object on the axis - a ball of tiles, an iced block, a lens cut, or an object of our own; with the glass params as a second-level knob set (samples, thickness, chromatic aberration, distortion, attenuation)}
   - {name: hero-word, effect: the word built as geometry, with its outline source and its extrusion depth}
   - {name: acts-are-projects, effect: whether each act is one project of the studio, with an invisible hotspot in the scene opening its route}
   - {name: hold-gesture, options: [off, charge-only, charge-and-explode], effect: how loud the one physical interaction on the page is}
@@ -202,14 +203,16 @@ variants:
     glass stops read brighter and the saturated interior form becomes the only colour (ours -
     the source is pale, and this variant is a palette exercise, not an observation).
 notes: >-
-  What the study and the probe frames show, and is therefore claimed here: one fixed
+  Corrected 2026-12-02 from frames taken past the entry gate; the first version described the gate's blue ground, a small
+  object, chrome cubes and edge readouts that are not on the stage. The scroll does nothing until the hold is completed;
+  a page built from this must offer a plain way in beside it. What the study and the probe frames show, and is therefore claimed here: one fixed
   full- viewport WebGL2 canvas on a 10450 px body with the header, scene labels, both
   pills and the caption fixed, so the hero looks identical at every scroll position
   while only the 3D playhead changes (four of the probe frames differ only in the
   scene); the giant all-caps word built as geometry from a typeface outline, refracted
-  and fringed by one faceted glass object with one saturated form inside; a bracketed
-  monospace nav row, a bottom-left pill labelled ON with a waveform icon, a caption line
-  over an unfilled hairline bar, and "CLICK AND HOLD" bottom-centre-right; a gate screen
+  and fringed by a ball of glass tiles with a jellyfish inside; a bracketed
+  monospace nav row, a bottom-left pill labelled ON with a waveform icon, two bold
+  condensed lines over an unfilled outlined bar; a gate screen
   with two display words, a hairline ring labelled START and four bracket marks, plus
   the two-line sound consent and its pill; scroll scrubbing the film with no smoothing
   library; and the deliberate perf valves the entry lists. What is ours: every size,

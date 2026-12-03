@@ -31,6 +31,9 @@
   nav a { position: relative; padding: 8px 0; color: var(--muted); transition: color .3s; }
   nav a:hover { color: var(--ink); }
   #locale-slot { justify-self: end; }
+  /* the open knob panel stands over the window's right edge: the header keeps clear of it (its side is physical, in either direction) */
+  @media (min-width: 600px) { body:has(.lil-gui.lil-root:not(.lil-closed)) header { padding-right: calc(245px + 15px + 24px); } }
+  @media (min-width: 600px) and (max-width: 1000px) { body:has(.lil-gui.lil-root:not(.lil-closed)) header nav { display: none; } }
 
   /* ----- hero */
   .hero { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(24px, 4vw, 72px);

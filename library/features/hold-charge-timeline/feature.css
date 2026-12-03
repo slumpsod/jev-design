@@ -16,3 +16,10 @@
 .hold-charge-timeline-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .hold-charge-timeline-bar > i { transition: none; } }
+.hold-charge-timeline-disc { position: fixed; z-index: 60; pointer-events: none; width: var(--hct-disc, 114px); height: var(--hct-disc, 114px); margin: calc(var(--hct-disc, 114px) / -2) 0 0 calc(var(--hct-disc, 114px) / -2); display: grid; place-items: center; transition: opacity .2s; }
+.hold-charge-timeline-disc::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--hct-disc-fill); scale: var(--hct-dot-n, .23); transition: scale .45s cubic-bezier(.2, .9, .2, 1.1), background .3s; }
+.hold-charge-timeline-disc:not(.is-armed)::before { background: #fff; opacity: .85; }
+.hold-charge-timeline-disc.is-armed::before { scale: 1; } .hold-charge-timeline-disc.is-away { opacity: 0; }
+.hold-charge-timeline-label.in-disc { position: relative; translate: none; text-align: center; font-weight: 500; font-size: 14px; letter-spacing: 0; color: var(--hct-disc-ink, #000); opacity: 0; transition: opacity .2s; }
+.hold-charge-timeline-disc.is-armed .in-disc { opacity: 1; }
+.hold-charge-hides-cursor, .hold-charge-hides-cursor * { cursor: none; } .hold-charge-hides-cursor :is(a, button, input), .hold-charge-hides-cursor :is(a, button) * { cursor: pointer; }

@@ -47,7 +47,7 @@ export async function mount(root, knobs = {}) {
         <span class="rg-bracket rg-br" aria-hidden="true">${ESC(k["bracket-glyph"].split(" ")[1] || "]")}</span>
       </span>
       <span class="rg-word">${ESC(k["word-two"])}</span>
-      ${k["arrow"] ? '<span class="rg-arrow" aria-hidden="true">&rarr;</span>' : ""}
+      ${k["arrow"] ? '<span class="rg-arrow" aria-hidden="true"></span>' : ""}
     </div>
     <p class="rg-readout"><span class="rg-readout-label">${ESC(k["readout-label"])}</span> <span class="rg-pct">0%</span></p>
     <p class="rg-consent">${(k["consent-note"] || []).map((l) => `<span>${ESC(l)}</span>`).join(" ")}</p>
@@ -103,12 +103,12 @@ export async function mount(root, knobs = {}) {
     gate.classList.add("rg-open");
     gsap.to(gate, { autoAlpha: 0, duration: k["wipe-time"], ease: "power2.inOut",
       onStart: () => {
-        if (k["wipe"] === "opposite-edges") gsap.fromTo(gate, { clipPath: "inset(0 0 0 0)" },
-          { clipPath: "inset(0 0 100% 0)", duration: k["wipe-time"], ease: "power2.inOut" });
-        else if (k["wipe"] === "top-down") gsap.fromTo(gate, { clipPath: "inset(0 0 100% 0)" },
-          { clipPath: "inset(0 0 0 0)", duration: k["wipe-time"], ease: "power2.inOut" });
-        else if (k["wipe"] === "left-right") gsap.fromTo(gate, { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0 0 0)", duration: k["wipe-time"], ease: "power2.inOut" });
+        if (k["wipe"] === "opposite-edges") { const [a, b] = gate.querySelectorAll(".rg-word"); // the two words leave towards their own edges while the sheet thins out
+          gsap.fromTo(a, { clipPath: "inset(0 0 0 0%)" }, { clipPath: "inset(0 0 0 100%)", duration: k["wipe-time"] * .8, ease: "power3.inOut" }); gsap.fromTo(b, { clipPath: "inset(0 0% 0 0)" }, { clipPath: "inset(0 100% 0 0)", duration: k["wipe-time"] * .8, ease: "power3.inOut" }); gsap.to([ring, ...gate.querySelectorAll(".rg-bracket")], { scale: .4, opacity: 0, duration: k["wipe-time"] * .7, ease: "power2.in" }); }
+        else if (k["wipe"] === "top-down") gsap.fromTo(gate, { clipPath: "inset(0% 0 0 0)" },
+          { clipPath: "inset(100% 0 0 0)", duration: k["wipe-time"], ease: "power2.inOut" });
+        else if (k["wipe"] === "left-right") gsap.fromTo(gate, { clipPath: "inset(0 0 0 0%)" },
+          { clipPath: "inset(0 0 0 100%)", duration: k["wipe-time"], ease: "power2.inOut" });
       },
       onComplete: () => { gate.style.pointerEvents = "none"; after.forEach((f) => { try { f(why); } catch {} }); } });
     if (stage) gsap.fromTo(stage, { autoAlpha: 0 }, { autoAlpha: 1, duration: k["stage-fade-time"], ease: "power2.out", delay: k["wipe-time"] * 0.35 });

@@ -113,9 +113,19 @@ knobs:
     effect: "the two-line label shown while the gesture is armed (slash means a line break)"
   - name: instruction-style
     type: enum
-    options: ["cursor-label", "fixed-caption", "none"]
+    options: ["cursor-label", "disc", "fixed-caption", "none"]
     default: "cursor-label"
-    effect: "where the instruction is drawn - on the cursor, pinned in the caption row, or absent"
+    effect: "where the instruction is drawn - on the cursor, in a disc the cursor dot opens into over the object, pinned in the caption row, or absent"
+  - name: disc-size
+    type: number
+    default: 114
+    range: [60, 240]
+    effect: "px of the open disc (instruction-style disc)"
+  - name: dot-size
+    type: number
+    default: 26
+    range: [8, 60]
+    effect: "px of the cursor dot away from the object"
   - name: cursor-mode
     type: enum
     options: ["custom-pill", "hide", "default"]
@@ -152,7 +162,7 @@ knobs:
     effect: "the long sine.inOut position tweens the bodies drift on afterwards"
   - name: repeat
     type: enum
-    options: ["once-per-act", "every-act", "always"]
+    options: ["once-per-act", "every-act", "always", "once"]
     default: "once-per-act"
     effect: "whether the gesture can be used again after it has fired"
   - name: keyboard-hold

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dot-dome-ground: The Sunday sheet, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { color: #17130f; } body { min-height: 100svh; font: 500 clamp(17px, 1.35vw, 22px)/1.4 var(--font-body); position: relative; overflow-x: clip; } main { position: relative; z-index: 1; min-height: 100svh; padding: 26px clamp(16px, 2.4vw, 40px) clamp(24px, 5vh, 54px); display: grid; grid-template-rows: auto 1fr auto; } header { display: flex; justify-content: space-between; gap: 2em; }
+h1 { align-self: center; margin: 4vh 0; font: 800 clamp(76px, 18.5vw, 380px)/.78 var(--font-display); letter-spacing: -.06em; } h1 span { display: block; } h1 span + span { text-align: right; } .foot { display: flex; justify-content: space-between; gap: 3em; } .foot p { margin: 0; max-width: 36ch; } @media (max-width: 760px) { .foot { display: grid; gap: 1em; } }
+</style>
+</head>
+<body>
+<main><header><span>The Sunday sheet</span><span>No. 212</span></header><h1><span>Slow</span><span>news</span></h1><div class="foot"><p>The council has agreed to think about it. The ducks are back on the lower pond, and they have brought somebody.</p><p>Move across the sheet: the ink swells under your hand.</p></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Dot dome ground", {
+  "paper": { value: "#ffd84a", type: "color" }, "paper-light": { value: "#ffe88a", type: "color" }, "wash-a": { value: "#ff8a5c", type: "color" }, "wash-b": { value: "#ff9ed2", type: "color" }, "wash": { value: 0.9, min: 0, max: 1.3, step: 0.05 }, "wash-size": { value: 0.7, min: 0.2, max: 1.4, step: 0.02 }, "drift": { value: 0.5, min: 0, max: 3, step: 0.05 }, "dot-colour": { value: "#d63a1e", type: "color" }, "dot-opacity": { value: 0.55, min: 0, max: 1, step: 0.02 }, "dot-size": { value: 0.42, min: 0.05, max: 0.95, step: 0.01 }, "dot-gap": { value: 13, min: 4, max: 40, step: 1, unit: "px" }, "curve": { value: 0.34, min: -0.6, max: 0.8, step: 0.02 }, "dome-y": { value: 0.5, min: 0, max: 1, step: 0.02 }, "fade": { value: 0.5, min: 0, max: 1, step: 0.02 }, "react": { value: 0.6, min: 0, max: 1.5, step: 0.05 }, "react-size": { value: 210, min: 40, max: 600, step: 10, unit: "px" }
+}, (v) => api.update(v));
+const api = await mount(document.body, K.values);
+window.demo = api; await new Promise((r) => setTimeout(r, 300)); ready();
+</script>
+</body>
+</html>

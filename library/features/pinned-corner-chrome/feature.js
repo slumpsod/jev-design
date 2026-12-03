@@ -29,7 +29,9 @@ export const defaults = {
   "card-notch-size": 18,              // px of the cut corner the caption sits on
   "card-width": 210,
   "card-lines": { title: "Next fixture", lines: ["Team", "Since 2019"] },
-  "card-mark": null,                  // an SVG path (34 x 34 box, our own line art), or null
+  "card-mark": null,                  // an SVG path (34 x 34 box, our own line art), a mark url (a file of library/assets/marks), or null
+  "card-emblem": null,                // a second mark url, standing under the rule between two leaves
+  "card-shape": "notch",              // | tab - a folder: the title sits on the step of its own outline
   "card-rules": 2,                    // hairline rules inside the card
   "card-fill": "transparent",         // | ground - the card carries the section ground, so copy passing under it stays out of the way
   "invert-with-section": true,        // colours ease to the section's --ink/--ground; false = they set instantly
@@ -221,7 +223,7 @@ export async function mount(root, knobs = {}) {
   }
 
   // ------------------------------------------------------------------------------------- the corners
-  function corners() {
+  function corners() { let outline = null;
     const wrap = document.createElement("div");
     wrap.className = "pinned-corner-chrome";
     wrap.dataset.chrome = "1";
@@ -264,8 +266,15 @@ export async function mount(root, knobs = {}) {
           const rules = Array.from({ length: Math.max(0, k["card-rules"] | 0) }, () => '<span class="rule"></span>').join("");
           const ls = (c.lines || []).map((l, i) => `<span class="card-line${i % 2 ? "b" : ""}">${esc(l)}</span>`).join("");
           const el = mk("info-card", b, `<span class="card-title">${esc(c.title)}</span>${rules}
-            ${k["card-mark"] ? `<svg class="card-mark" viewBox="0 0 34 34" aria-hidden="true"><path d="${esc(k["card-mark"])}"/></svg>` : ""}
-            <span class="card-lines">${ls}</span>`);
+            ${/\.svg$/.test(k["card-mark"] || "") ? `<i class="card-mark card-sign" style="--sign:url('${esc(k["card-mark"])}')" aria-hidden="true"></i>` : k["card-mark"] ? `<svg class="card-mark" viewBox="0 0 34 34" aria-hidden="true"><path d="${esc(k["card-mark"])}"/></svg>` : ""}
+            <span class="card-lines">${ls}</span>
+            ${k["card-emblem"] ? `<i class="card-emblem" style="--sign:url('${esc(k["card-emblem"])}')" aria-hidden="true"><b></b></i>` : ""}
+            ${k["card-shape"] === "tab" ? '<svg class="card-outline" aria-hidden="true"><path/></svg>' : ""}`);
+          el.dataset.shape = k["card-shape"];
+          if (k["card-shape"] === "tab") outline = new ResizeObserver(() => { // the step: title on the left, the panel's own edge rising past it
+            const w = el.offsetWidth - 1, h = el.offsetHeight - 1, t = el.querySelector(".card-title"), tw = Math.min(w * .72, t.offsetWidth + 2), s = t.offsetHeight + 4, r = 7;
+            el.querySelector(".card-outline path").setAttribute("d", `M.5 ${s + r}a${r} ${r} 0 0 1 ${r}-${r}H${tw - 6}c10 0 10-${s} 20-${s}H${w - r}a${r} ${r} 0 0 1 ${r} ${r}V${h - r}a${r} ${r} 0 0 1-${r} ${r}H${r}a${r} ${r} 0 0 1-${r}-${r}Z`);
+          }), outline.observe(el);
           el.setAttribute("role", "note");
           if (k["accent-on-card"]) el.dataset.accent = "1";
           el.dataset.fill = k["card-fill"];
@@ -330,7 +339,7 @@ export async function mount(root, knobs = {}) {
     ro = new ResizeObserver(measure); ro.observe(wrap);
 
     const STRUCT = ["blocks", "corners", "wordmark", "wordmark-lines", "trademark-mark", "control-pair", "pill-labels", "pill-links",
-      "pill-icon", "card-lines", "card-mark", "card-rules", "card-fill", "accent-on-card", "monogram-mark", "phone-hide"];
+      "pill-icon", "card-lines", "card-mark", "card-emblem", "card-shape", "card-rules", "card-fill", "accent-on-card", "monogram-mark", "phone-hide"];
     return {
       blocks: els, wrap, setCard,
       update(next) {

@@ -48,7 +48,8 @@ const CONFIG = {
   chrome: {
     inset: 17, "wordmark": ["Vesa", "Korn"], "wordmark-size": 46,   // 40: what the page showed while the feature ignored this knob
     "pill-labels": { primary: "Store", secondary: "Menu" },
-    "card-lines": { title: "Next Fixture", lines: ["Kestrel Line", "Since 2019"] },
+    "card-lines": { title: "Next Run", lines: ["Kestrel Line", "Since 2019"] },
+    "card-shape": "tab", "card-mark": "../../assets/marks/wave.svg", "card-emblem": "../../assets/marks/tulip.svg",   // CC0 marks of ours
     "wordmark-tone": "ink",
     "card-width": 124, "card-notch-size": 16, "card-rules": 1, "hit-area": 44, "pill-height": 58, "clear-band": 140,
     "accent-on-card": false, "unpin-at": 1,

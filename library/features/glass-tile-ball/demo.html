@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>glass-tile-ball: Last dance, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { overflow: hidden; background: #ff4b2b; color: #fff6dc; } body { font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; touch-action: none; }
+.top { position: absolute; inset: 24px clamp(16px, 2.4vw, 40px) auto; display: flex; justify-content: space-between; gap: 2em; margin: 0; z-index: 3; pointer-events: none; color: #fff6dc; } .low { position: absolute; inset: auto clamp(16px, 2.4vw, 40px) 24px; margin: 0; z-index: 3; pointer-events: none; } @media (max-width: 700px) { .top span:last-child { display: none; } }
+</style>
+</head>
+<body>
+<main><p class="top"><span>The Palais, Friday</span><span>Sweep it, or press and hold it</span></p><p class="low">Doors at nine. The ball comes down at two.</p></main>
+<script type="module">
+import { knobs, fonts, ready, reducedMotion } from "../../demo-kit/kit.js";
+import { mount as rig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount as type } from "../msdf-scene-type/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const face = document.createElement("link"); face.rel = "stylesheet"; face.href = "https://fonts.googleapis.com/css2?family=Anton&display=swap"; document.head.append(face); await new Promise((r) => { face.onload = face.onerror = r; });
+const main = document.querySelector("main");
+const g = await rig(main, { stations: [{ pos: [0, 0, 8.2], look: [0, 0, 0], fov: 34 }], background: "#ff4b2b", environment: "none", shadows: false, "portrait-pull": 1.1 });
+main.setAttribute("aria-label", "A mirror ball of clear glass tiles in front of a poster that says last dance.");
+if (g.ok) g.scene.background = new g.T.Color("#ff4b2b");
+const rows = [["LAST", 1.9, "#ffe14a"], ["DANCE", -0.05, "#fff6dc"], ["2 A.M.", -2, "#2a1a8a"]];
+const words = await type(null, { rig: g, face: "Anton", weight: 400, glow: 0, enter: "none", "pointer-bend": 0, "field-size": 200, tracking: 0.02, blocks: rows.map(([text, y, colour], i) => ({ text, as: i ? "p" : "h1", at: [0, y + 1.45, -2.2], size: 2.2, align: "center", colour })) });
+if (g.ok) g.onSize((w, h) => { const s = Math.min(1.25, (w / h) / 1.1); words.blocks.forEach((b, i) => { b.m.scale.x = 2.2 * Math.min(2, s); b.m.position.x = -b.L.w * 1.1 * Math.min(2, s); }); });
+const K = knobs("Glass tile ball", {
+  "radius": { value: 1.75, min: 0.8, max: 2.4, step: 0.05 }, "rows": { value: 11, min: 5, max: 21, step: 1 }, "columns": { value: 1.15, min: 0.6, max: 2, step: 0.05 }, "gap": { value: 0.07, min: 0, max: 0.4, step: 0.01 }, "thickness": { value: 0.05, min: 0.02, max: 0.25, step: 0.01 }, "bevel": { value: 0.25, min: 0.05, max: 0.9, step: 0.05 },
+  "bend": { value: 0.44, min: 0, max: 1.5, step: 0.02 }, "ior": { value: 1.3, min: 1, max: 1.8, step: 0.01 }, "split": { value: 0.02, min: 0, max: 0.15, step: 0.005 }, "facet": { value: 0.5, min: 0, max: 2, step: 0.05 }, "mirror": { value: 0.5, min: 0, max: 1, step: 0.05 }, "edge-light": { value: 0.35, min: 0, max: 1.5, step: 0.05 }, "edge-dark": { value: 0.6, min: 0, max: 1, step: 0.05 }, "tint": { value: "#ffffff", type: "color" }, "haze": { value: 0, min: 0, max: 0.8, step: 0.02 }, "shine": { value: 0.9, min: 0, max: 2, step: 0.05 }, "light-angle": { value: 35, min: -80, max: 80, step: 1, unit: "deg" },
+  "turn": { value: 6, min: -60, max: 60, step: 1, unit: "deg/s" }, "follow": { value: 0.05, min: 0, max: 0.6, step: 0.01 }, "bob": { value: 0, min: 0, max: 0.4, step: 0.01 }, "reach": { value: 0.36, min: 0.1, max: 1, step: 0.02 }, "push": { value: 4, min: 0, max: 14, step: 0.25 }, "tumble": { value: 4.5, min: 0, max: 14, step: 0.25 }, "home": { value: 1.7, min: 0.3, max: 5, step: 0.1 }, "drag": { value: 3.6, min: 0.5, max: 10, step: 0.1 }, "lift": { value: 0.5, min: 0, max: 4, step: 0.1 },
+  "burst-force": { value: 9, min: 1, max: 20, step: 0.5 }, "burst-rest": { value: 4.2, min: 0, max: 10, step: 0.1, unit: "s" }, "swell": { value: 0, min: 0, max: 1, step: 0.02 }, "swell-scale": { value: 1.35, min: 1, max: 2, step: 0.01 }, "swell-open": { value: 0.22, min: 0, max: 1, step: 0.02 }, "open": { value: 0, min: 0, max: 1, step: 0.02 }, "open-spread": { value: 1.5, min: 0, max: 4, step: 0.1 }, "enter": { value: true }, "enter-time": { value: 1.8, min: 0.3, max: 5, step: 0.1, unit: "s" }, "seed": { value: 5, min: 1, max: 60, step: 1 }
+}, (v) => api.update(v));
+const api = await mount(null, { ...K.values, rig: g });
+let t = 0; main.addEventListener("pointerdown", () => { clearInterval(t); let p = 0; t = setInterval(() => { p += 0.02; api.swell(p); if (p >= 1) { clearInterval(t); api.burst(); } }, 33); });
+for (const n of ["pointerup", "pointercancel", "pointerleave"]) main.addEventListener(n, () => { clearInterval(t); api.swell(K.values.swell); });
+addEventListener("keydown", (e) => { if (e.key === "b") api.burst(); });
+window.demo = api; await new Promise((r) => setTimeout(r, reducedMotion ? 300 : 2200)); ready();
+</script>
+</body>
+</html>

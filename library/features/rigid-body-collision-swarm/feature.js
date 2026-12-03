@@ -150,13 +150,13 @@ export async function mount(root, knobs = {}) {
   function drift() {
     const ease = EASE[k["drift-easing"]] || EASE["sine.inOut"];
     const from = g.rest.clone(), to = new T.Vector3(k["gravity"][0] * 0.15, k["gravity"][1] * 0.15, k["gravity"][2] * 0.15);
-    gsap.to(g, { e: 1, duration: k["drift-time"], ease: "sine.inOut", onStart: () => g.vec.copy(from),
+    gsap.killTweensOf(g); g.e = 0; gsap.to(g, { e: 1, duration: k["drift-time"], ease: "sine.inOut", onStart: () => g.vec.copy(from),
       onUpdate: () => g.vec.lerpVectors(from, to, ease(g.e || 0)) });
   }
   function flingTo(vec, time = 3, rest = k["gravity"]) {
     const from = g.vec.clone(), to = new T.Vector3(...vec), back = new T.Vector3(...rest);
     g.rest.copy(back);
-    gsap.to(g, { e: 1, duration: time * 0.35, ease: "power2.out", onStart: () => g.vec.copy(from),
+    gsap.killTweensOf(g); g.e = 0; gsap.to(g, { e: 1, duration: time * 0.35, ease: "power2.out", onStart: () => g.vec.copy(from),
       onUpdate: () => g.vec.lerpVectors(from, to, g.e) });
     gsap.to(g, { e: 0, duration: time * 0.65, delay: time * 0.35, ease: "sine.inOut",
       onUpdate: () => g.vec.lerpVectors(to, back, 1 - g.e) });
