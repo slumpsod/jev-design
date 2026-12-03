@@ -1,0 +1,18 @@
+/* library/features/hold-charge-timeline/feature.css
+   The bar is page furniture (a hairline track with a painted fill); the label is the cursor's own two lines. */
+.hold-charge-timeline-bar { position: relative; height: var(--hct-height, 13px); border: var(--hct-border, 2px) solid var(--hct-track, rgba(0,0,0,.25));
+  border-radius: 999px; overflow: hidden; background: transparent; }
+.hold-charge-timeline-bar > i { position: absolute; inset: 0; display: block; transform-origin: 0 50%; transform: scaleX(0);
+  background: var(--hct-fill, #000); border-radius: inherit; }
+.hold-charge-timeline-label { position: fixed; z-index: 60; pointer-events: none; translate: 12px 12px;
+  font: 700 12px/1.25 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: #000;
+  text-align: left; }
+.hold-charge-timeline-label.hct-caption { position: static; display: none; }
+.hold-charge-timeline-hint { position: fixed; z-index: 59; width: 10px; height: 10px; border-radius: 50%;
+  border: 1px solid rgba(0,0,0,.35); left: 50%; top: 50%; translate: -50% -50%; }
+.hold-charge-timeline-pill { position: fixed; z-index: 61; pointer-events: none; translate: -50% -50%;
+  padding: 7px 11px; border-radius: 999px; background: #000; color: #fff;
+  font: 500 11px/1 ui-monospace, monospace; letter-spacing: .09em; text-transform: uppercase; }
+.hold-charge-timeline-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .hold-charge-timeline-bar > i { transition: none; } }

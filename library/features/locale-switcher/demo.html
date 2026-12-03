@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>locale-switcher &mdash; demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+  /* Kestrel Row: an invented object studio. Warm near-black, bone ink, one clay accent. The page owns its layout in
+     logical properties (inline/block) so the Arabic copy mirrors it with no extra rules. */
+  :root { --bg: #12110f; --ink: #f1ece2; --muted: rgba(241,236,226,.58); --line: rgba(241,236,226,.16); --accent: #ff7a4d;
+          --pad: clamp(20px, 4.2vw, 64px); --ease: cubic-bezier(.22,1,.36,1); }
+  html { height: auto; scroll-behavior: auto; }
+  body { height: auto; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: "Inter Tight", system-ui, sans-serif;
+         font-size: 16px; line-height: 1.55; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  .disp { font-family: var(--i18n-display, "Instrument Serif", Georgia, serif); font-weight: 400; letter-spacing: var(--i18n-tracking, -.02em); }
+  .disp { line-height: var(--i18n-lh, .98); }
+  h1, h2 { text-wrap: balance; }
+  :lang(ko) { word-break: keep-all; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ----- header */
+  header { position: fixed; inset-inline: 0; top: 0; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+           padding: 46px var(--pad) 14px; background: linear-gradient(var(--bg) 40%, transparent); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "Inter Tight", sans-serif; font-weight: 600; letter-spacing: .02em; justify-self: start; }
+  .brand svg { width: 26px; height: 26px; color: var(--accent); }
+  nav { display: flex; gap: clamp(14px, 2.6vw, 38px); font-size: 14px; }
+  nav a { position: relative; padding: 8px 0; color: var(--muted); transition: color .3s; }
+  nav a:hover { color: var(--ink); }
+  #locale-slot { justify-self: end; }
+
+  /* ----- hero */
+  .hero { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(24px, 4vw, 72px);
+          align-items: end; padding: 150px var(--pad) clamp(36px, 6vh, 72px); }
+  .eyebrow { display: inline-flex; gap: 12px; align-items: center; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-block-end: 28px; }
+  .eyebrow::before { content: ""; width: 36px; height: 1px; background: var(--accent); }
+  h1 { margin: 0; font-size: calc(clamp(3.2rem, 9.4vw, 9rem) * var(--i18n-scale, 1)); }
+  .lede { max-width: 46ch; color: var(--muted); font-size: clamp(15px, 1.2vw, 18px); margin-block: 32px 36px; }
+  .cta { display: inline-flex; align-items: center; gap: 14px; padding: 15px 26px; border: 1px solid var(--line); border-radius: 999px; font-weight: 500;
+         transition: background .4s var(--ease), color .4s var(--ease), border-color .4s; }
+  .cta:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .arrow { width: 18px; height: 10px; flex: none; background: currentColor; clip-path: polygon(0 45%, 78% 45%, 62% 8%, 70% 0, 100% 50%, 70% 100%, 62% 92%, 78% 55%, 0 55%); }
+  [dir="rtl"] .arrow { transform: scaleX(-1); }
+  .hero figure { margin: 0; position: relative; aspect-ratio: 4 / 5; border-radius: 220px 220px 18px 18px; overflow: hidden; background: #25221d; }
+  .hero figure img, .card img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.8) contrast(1.05); }
+  .hero figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(18,17,15,.55)); }
+  .scroll { position: absolute; inset-inline-start: 22px; bottom: 20px; z-index: 1; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+
+  /* ----- collection */
+  section { padding: clamp(72px, 12vh, 150px) var(--pad); }
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-block-end: clamp(28px, 5vh, 60px); border-block-end: 1px solid var(--line); padding-block-end: 22px; }
+  .label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  h2 { margin: 0; font-size: calc(clamp(2.2rem, 5.4vw, 5rem) * var(--i18n-scale, 1)); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 28px); }
+  .card { display: grid; gap: 18px; }
+  .card .ph { aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: #25221d; }
+  .card .ph img { transition: transform 1.2s var(--ease); }
+  .card:hover .ph img { transform: scale(1.05); }
+  .card h3 { margin: 0; font-size: calc(clamp(1.7rem, 2.6vw, 2.6rem) * var(--i18n-scale, 1)); }
+  .card p { margin: 0; color: var(--muted); max-width: 34ch; }
+  .card .n { font-size: 12px; letter-spacing: .14em; color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-block: 0; }
+  .stat { border-block-start: 1px solid var(--line); padding-block-start: 22px; }
+  .stat b { display: block; font-weight: 400; font-size: calc(clamp(3rem, 7vw, 6.4rem) * var(--i18n-scale, 1)); }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  blockquote { margin: 0; text-align: center; }
+  blockquote p { margin: 0 auto; max-width: 20ch; font-size: calc(clamp(2rem, 4.6vw, 4.4rem) * var(--i18n-scale, 1)); }
+  blockquote cite { display: block; margin-block-start: 28px; font-style: normal; color: var(--muted); font-size: 14px; }
+  blockquote p, blockquote cite { text-wrap: balance; }
+
+  footer { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 36px var(--pad) 56px; border-block-start: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+
+  .rv { opacity: 0; transform: translateY(28px); transition: opacity 1s var(--ease), transform 1.1s var(--ease); }
+  .rv.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } .card .ph img { transition: none; } }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; align-items: start; padding-block-start: 130px; }
+    .hero figure { order: -1; aspect-ratio: 16 / 10; border-radius: 120px 120px 14px 14px; }
+    .cards { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) { nav { display: none; } header { grid-template-columns: 1fr auto; } }
+</style>
+</head>
+<body>
+<div class="demo-label">locale-switcher</div>
+<header>
+  <a class="brand" href="#top"><span id="brand-mark" aria-hidden="true"></span><span>Kestrel Row</span></a>
+  <nav aria-label="Main">
+    <a href="#collection" data-i18n="nav.work">Work</a>
+    <a href="#studio" data-i18n="nav.studio">Studio</a>
+    <a href="#journal" data-i18n="nav.journal">Journal</a>
+    <a href="#contact" data-i18n="nav.contact">Contact</a>
+  </nav>
+  <div id="locale-slot"></div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="rv">
+      <div class="eyebrow" data-i18n="hero.eyebrow">Object studio · Est. 2014</div>
+      <h1 class="disp" data-i18n="hero.title" data-i18n-lines>Quiet objects,
+made to be used.</h1>
+      <p class="lede" data-i18n="hero.lede">We design and make ceramics, lighting and small furniture in a single workshop, in editions of fifty or fewer.</p>
+      <a class="cta" href="#collection"><span data-i18n="hero.cta">See the collection</span><i class="arrow"></i></a>
+    </div>
+    <figure class="rv"><img id="hero-img" alt=""><span class="scroll" data-i18n="hero.scroll">Scroll</span></figure>
+  </div>
+
+  <section id="collection">
+    <div class="head rv">
+      <div><div class="label" data-i18n="s1.label">Collection</div></div>
+      <h2 class="disp" data-i18n="s1.title">Three ways of making</h2>
+    </div>
+    <div class="cards">
+      <article class="card rv"><div class="ph"><img class="ci" alt=""></div><div class="n">01</div><h3 class="disp" data-i18n="c1.t">Thrown</h3><p data-i18n="c1.d">Stoneware turned by hand, glazed in ash and iron.</p></article>
+      <article class="card rv"><div class="ph"><img class="ci" alt=""></div><div class="n">02</div><h3 class="disp" data-i18n="c2.t">Cast</h3><p data-i18n="c2.d">Slip-cast porcelain, thin as paper, lit from inside.</p></article>
+      <article class="card rv"><div class="ph"><img class="ci" alt=""></div><div class="n">03</div><h3 class="disp" data-i18n="c3.t">Carved</h3><p data-i18n="c3.d">Oak and walnut shaped with chisel and plane, oiled, not varnished.</p></article>
+    </div>
+  </section>
+
+  <section class="stats" id="studio">
+    <div class="stat rv"><b class="disp" data-i18n="st1.n">50</b><span data-i18n="st1.l">pieces per edition</span></div>
+    <div class="stat rv"><b class="disp" data-i18n="st2.n">11</b><span data-i18n="st2.l">people in the workshop</span></div>
+    <div class="stat rv"><b class="disp" data-i18n="st3.n">1</b><span data-i18n="st3.l">kiln, fired every Friday</span></div>
+  </section>
+
+  <section id="journal">
+    <blockquote class="rv">
+      <p class="disp" data-i18n="q.t">Nothing here is loud. Everything here is meant to last.</p>
+      <cite data-i18n="q.by">the workshop's rule since day one</cite>
+    </blockquote>
+  </section>
+</main>
+
+<footer id="contact">
+  <span data-i18n="f.line">Open Thursday to Sunday. Visits by appointment.</span>
+  <span data-i18n="f.rights">© 2026 Kestrel Row. All rights reserved.</span>
+</footer>
+
+<script type="module">
+import { knobs, photos, marks, ready, reducedMotion, CDN } from "../../demo-kit/kit.js";
+import { mount, defaults } from "./feature.js";
+
+// ---- the page's copy: one dictionary, keyed by data-i18n. The feature holds none of it.
+const T = {
+  en: {
+    "nav.work": "Work", "nav.studio": "Studio", "nav.journal": "Journal", "nav.contact": "Contact",
+    "hero.eyebrow": "Object studio · Est. 2014", "hero.title": "Quiet objects,\nmade to be used.",
+    "hero.lede": "We design and make ceramics, lighting and small furniture in a single workshop, in editions of fifty or fewer.",
+    "hero.cta": "See the collection", "hero.scroll": "Scroll",
+    "s1.label": "Collection", "s1.title": "Three ways of making",
+    "c1.t": "Thrown", "c1.d": "Stoneware turned by hand, glazed in ash and iron.",
+    "c2.t": "Cast", "c2.d": "Slip-cast porcelain, thin as paper, lit from inside.",
+    "c3.t": "Carved", "c3.d": "Oak and walnut shaped with chisel and plane, oiled, not varnished.",
+    "st1.n": "50", "st1.l": "pieces per edition", "st2.n": "11", "st2.l": "people in the workshop", "st3.n": "1", "st3.l": "kiln, fired every Friday",
+    "q.t": "Nothing here is loud. Everything here is meant to last.", "q.by": "the workshop's rule since day one",
+    "f.line": "Open Thursday to Sunday. Visits by appointment.", "f.rights": "© 2026 Kestrel Row. All rights reserved.",
+  },
+  ko: {
+    "nav.work": "작업", "nav.studio": "스튜디오", "nav.journal": "저널", "nav.contact": "문의",
+    "hero.eyebrow": "오브제 스튜디오 · 2014년 설립", "hero.title": "조용한 오브제,\n쓰이기 위해 만듭니다.",
+    "hero.lede": "도자, 조명, 작은 가구를 하나의 작업실에서 디자인하고 만듭니다. 에디션은 50점 이하로 제한합니다.",
+    "hero.cta": "컬렉션 보기", "hero.scroll": "스크롤",
+    "s1.label": "컬렉션", "s1.title": "만드는 세 가지 방식",
+    "c1.t": "물레", "c1.d": "손으로 빚은 석기에 재와 철유약을 입혔습니다.",
+    "c2.t": "주조", "c2.d": "종이처럼 얇게 주조한 도자기, 안에서 빛이 비칩니다.",
+    "c3.t": "조각", "c3.d": "오크와 월넛을 끌과 대패로 다듬고, 니스 대신 오일로 마감합니다.",
+    "st1.l": "에디션당 점수", "st2.l": "작업실 사람들", "st3.l": "매주 금요일에 불을 넣는 가마",
+    "q.t": "여기에 시끄러운 것은 없습니다. 모두 오래 쓰이도록 만들었습니다.", "q.by": "첫날부터 이어진 작업실의 원칙",
+    "f.line": "목요일부터 일요일까지 운영합니다. 방문은 예약제입니다.", "f.rights": "© 2026 Kestrel Row. 모든 권리 보유.",
+  },
+  ja: {
+    "nav.work": "作品", "nav.studio": "スタジオ", "nav.journal": "ジャーナル", "nav.contact": "お問い合わせ",
+    "hero.eyebrow": "オブジェのスタジオ · 2014年設立", "hero.title": "静かなオブジェを、\n使うためにつくる。",
+    "hero.lede": "陶器、照明、小さな家具をひとつの工房で設計し、制作しています。エディションは50点まで。",
+    "hero.cta": "コレクションを見る", "hero.scroll": "スクロール",
+    "s1.label": "コレクション", "s1.title": "三つのつくり方",
+    "c1.t": "ろくろ", "c1.d": "手で挽いた炻器に、灰と鉄の釉薬をかけました。",
+    "c2.t": "鋳込み", "c2.d": "紙のように薄く鋳込んだ磁器。内側から光が透けます。",
+    "c3.t": "彫り", "c3.d": "オークとウォルナットをのみとかんなで削り、ニスではなくオイルで仕上げます。",
+    "st1.l": "エディションあたりの点数", "st2.l": "工房のスタッフ", "st3.l": "毎週金曜に火を入れる窯",
+    "q.t": "ここに騒がしいものはありません。すべて、長く使われるためのものです。", "q.by": "初日から続く工房の決まり",
+    "f.line": "営業は木曜から日曜まで。ご来訪は予約制です。", "f.rights": "© 2026 Kestrel Row. 無断転載を禁じます。",
+  },
+  "zh-Hans": {
+    "nav.work": "作品", "nav.studio": "工作室", "nav.journal": "札记", "nav.contact": "联系",
+    "hero.eyebrow": "器物工作室 · 创立于 2014 年", "hero.title": "安静的器物，\n只为被使用而生。",
+    "hero.lede": "我们在同一间工坊里设计并制作陶器、灯具与小件家具，每个系列限量五十件以内。",
+    "hero.cta": "查看系列", "hero.scroll": "向下滚动",
+    "s1.label": "系列", "s1.title": "三种制作方式",
+    "c1.t": "拉坯", "c1.d": "手工拉制的炻器，施以草木灰与铁釉。",
+    "c2.t": "注浆", "c2.d": "薄如纸的注浆瓷，光从内部透出。",
+    "c3.t": "雕刻", "c3.d": "橡木与胡桃木以凿和刨成形，只上油，不上漆。",
+    "st1.l": "每个系列的件数", "st2.l": "工坊里的人", "st3.l": "每周五点火的窑",
+    "q.t": "这里没有喧闹的东西，一切都为长久使用而做。", "q.by": "工坊从第一天起的规矩",
+    "f.line": "周四至周日开放，参观需预约。", "f.rights": "© 2026 Kestrel Row。保留所有权利。",
+  },
+  "zh-Hant": {
+    "nav.work": "作品", "nav.studio": "工作室", "nav.journal": "札記", "nav.contact": "聯絡",
+    "hero.eyebrow": "器物工作室 · 創立於 2014 年", "hero.title": "安靜的器物，\n只為被使用而生。",
+    "hero.lede": "我們在同一間工坊裡設計並製作陶器、燈具與小件家具，每個系列限量五十件以內。",
+    "hero.cta": "查看系列", "hero.scroll": "向下捲動",
+    "s1.label": "系列", "s1.title": "三種製作方式",
+    "c1.t": "拉坯", "c1.d": "手工拉製的炻器，施以草木灰與鐵釉。",
+    "c2.t": "注漿", "c2.d": "薄如紙的注漿瓷，光從內部透出。",
+    "c3.t": "雕刻", "c3.d": "橡木與胡桃木以鑿和刨成形，只上油，不上漆。",
+    "st1.l": "每個系列的件數", "st2.l": "工坊裡的人", "st3.l": "每週五點火的窯",
+    "q.t": "這裡沒有喧鬧的東西，一切都為長久使用而做。", "q.by": "工坊從第一天起的規矩",
+    "f.line": "週四至週日開放，參觀需預約。", "f.rights": "© 2026 Kestrel Row。保留所有權利。",
+  },
+  ar: {
+    "nav.work": "أعمالنا", "nav.studio": "الاستوديو", "nav.journal": "المدوّنة", "nav.contact": "تواصل معنا",
+    "hero.eyebrow": "استوديو للأشياء · تأسس عام ٢٠١٤", "hero.title": "أشياء هادئة،\nصُنعت لتُستعمل.",
+    "hero.lede": "نصمّم ونصنع الخزف والإضاءة وقطع الأثاث الصغيرة في ورشة واحدة، بإصدارات لا تتجاوز خمسين قطعة.",
+    "hero.cta": "تصفّح المجموعة", "hero.scroll": "مرّر للأسفل",
+    "s1.label": "المجموعة", "s1.title": "ثلاث طرق للصنع",
+    "c1.t": "التدوير", "c1.d": "خزف حجري يُشكَّل باليد ويُطلى بالرماد والحديد.",
+    "c2.t": "الصبّ", "c2.d": "بورسلين مصبوب رقيق كالورق، يشعّ الضوء من داخله.",
+    "c3.t": "النحت", "c3.d": "خشب البلوط والجوز يُنحت بالإزميل والمسحاج ويُدهن بالزيت لا بالورنيش.",
+    "st1.n": "٥٠", "st1.l": "قطعة في كل إصدار", "st2.n": "١١", "st2.l": "شخصًا في الورشة", "st3.n": "١", "st3.l": "فرن واحد يُشعل كل جمعة",
+    "q.t": "لا شيء هنا صاخب. كل شيء هنا صُنع ليدوم.", "q.by": "قاعدة الورشة منذ اليوم الأول",
+    "f.line": "نفتح من الخميس إلى الأحد. الزيارات بموعد مسبق.", "f.rights": "© ٢٠٢٦ Kestrel Row. جميع الحقوق محفوظة.",
+  },
+};
+
+const phone = innerWidth < 760;
+const q = new URLSearchParams(location.search);
+const k = knobs("Locale switcher", {
+  locale:       { value: "en", options: ["en", "ko", "ja", "zh-Hans", "zh-Hant", "ar"] },
+  layout:       { value: phone && !q.has("layout") ? "dropdown" : "row", options: ["row", "dropdown"] },
+  "label-style": { value: "code", options: ["code", "name"] },
+  transition:   { value: "fade", options: ["fade", "slide", "scramble", "none"] },
+  duration:     { value: 700, min: 0, max: 2000, step: 10, unit: "ms" },
+  stagger:      { value: 28, min: 0, max: 120, step: 1, unit: "ms" },
+  easing:       { value: "cubic-bezier(.22,1,.36,1)" },
+  "font-wait":  { value: 1500, min: 0, max: 5000, step: 50, unit: "ms" },
+  persist:      { value: false },
+  auto:         { value: true },
+}, (v, name) => {
+  if (name === "locale") { if (inst.get() !== v.locale) inst.set(v.locale); return; }
+  if (name !== "*") inst.update({ [name]: v[name] });
+  if (name === "*") { inst.update(pick(v)); inst.set(v.locale); }
+});
+const pick = v => { const { locale, ...rest } = v; return rest; };
+
+// pictures: placeholders from the library catalogue (a real project brings its own or generates them)
+const ph = await photos({ n: 4, category: "interior", w: 1400, h: 1800, seed: 4 });
+document.getElementById("hero-img").src = ph[0].src;
+document.querySelectorAll(".ci").forEach((im, i) => { im.src = ph[i + 1].src; });
+const [seed] = await marks({ ids: ["seed"] });
+if (seed) document.getElementById("brand-mark").innerHTML = seed.svg();
+
+// scroll: Lenis for a premium feel; off with reduced motion
+if (!reducedMotion) {
+  const { default: Lenis } = await import(CDN.lenis);
+  const lenis = new Lenis({ lerp: 0.1 });
+  const raf = t => { lenis.raf(t); requestAnimationFrame(raf); };
+  requestAnimationFrame(raf);
+}
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.12 });
+document.querySelectorAll(".rv").forEach(el => io.observe(el));
+
+const inst = await mount(document.getElementById("locale-slot"), {
+  dictionary: T, layout: k.values.layout, "label-style": k.values["label-style"], transition: k.values.transition,
+  duration: k.values.duration, stagger: k.values.stagger, easing: k.values.easing, "font-wait": k.values["font-wait"],
+  persist: k.values.persist, auto: k.values.auto,
+  ...(q.has("locale") ? { "query-param": "locale" } : {}),
+});
+// keep the panel's "locale" control in step with clicks on the page
+const sync = () => { const c = k.gui.controllersRecursive().find(c => c.property === "locale"); if (c) { c.object.locale = inst.get(); c.updateDisplay(); } };
+document.addEventListener("locale-change", sync); sync();
+window.__locale = inst;
+ready();
+</script>
+</body>
+</html>

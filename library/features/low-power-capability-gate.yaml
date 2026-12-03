@@ -30,6 +30,13 @@ how: |
   stands the whole scene down on a phone. Same flag, same once-on-load rule, two different
   light answers - a cheaper model, or no scene at all - which is why the feature carries
   a light-answer knob.
+  Variant seen on noomo: the valves are set per-axis, not only per-device. The same
+  heavy build ran with antialias off and the shadow map off, took a device pixel ratio
+  of 1.5 but 0.5 on displays wider than 2560, and dropped its transmission pass from 4
+  samples on desktop to 2 on mobile, while meshes outside their act were switched off by
+  scroll instead of the whole scene being replaced. On a very wide window the answer is
+  fewer pixels, not a lighter build - keep the three settings as knobs the heavy feature
+  reads, and let this gate write them.
 knobs:
   - name: memory-floor
     type: number
@@ -121,12 +128,42 @@ knobs:
     range: [1, 20]
     unit: "s"
     effect: "for this long"
+  - name: pixel-ratio
+    type: number
+    default: 1.5
+    range: [0.5, 2.0]
+    effect: "the device pixel ratio the gate hands the renderer"
+  - name: ultra-wide-breakpoint
+    type: number
+    default: 2560
+    range: [1280, 4096]
+    unit: "px"
+    effect: "above this window width the renderer takes the low pixel ratio instead of the light build (the studied rule)"
+  - name: samples-by-device
+    type: string
+    default: "[4, 2]"
+    effect: "transmission sample count for desktop and phone"
+  - name: renderer-antialias
+    type: bool
+    default: false
+    effect: "keep the renderer's antialias off on a glass-and-metal stage; the studied page did"
+  - name: renderer-shadows
+    type: bool
+    default: false
+    effect: "keep the shadow map off; the pile reads from its baked shading instead"
 cost: light
 needs: []
 fallbacks:
   reduced_motion: an independent switch; the gate is about capability, so still run it and drop animation separately
   touch: the coarse-pointer check is the touch branch, so this feature is how a touch build gets chosen honestly
   no_webgl: the gate must answer first, and with no WebGL it picks the light mode rather than failing, which is its whole purpose
-seen_in: [laxspace, rolfjensen]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate]
+seen_in: [laxspace, rolfjensen, noomo]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate, fixed-stage-scrub-playhead, rigid-body-collision-swarm]
 status: demo
+notes: >-
+  Added from the noomo study's own performance valves, read in the bundle: WebGLRenderer
+  with antialias false, shadowMap off, setPixelRatio 1.5 or 0.5 on displays wider than
+  2560, glass samples 4 desktop and 2 mobile, and per-mesh visibility flipped by
+  ScrollTrigger enter/leave callbacks on a 876 KB entry chunk. The 2560 threshold and
+  both ratios are the source's numbers; the rest of this gate's defaults stay the ones
+  set when it was first written.

@@ -16,6 +16,15 @@ how: |
   it does not go blocky. A glTF inside is drawn opaque and so is bent by the ice. All lumps share one
   lamp that is always counted, so passing from one to the next builds no shaders. Click melts the ice
   and freezes it again (event ice:melt).
+  Variant seen on noomo: the same skin on one faceted sphere with no frost - clear and
+  mirror-like, holding a soft coloured form inside and a few chrome cubes outside - and
+  what it refracts is the page's own headline, built as geometry from a typeface outline
+  and sitting behind the glass, so the letterforms come back smeared and RGB-split
+  inside the object. Every parameter of it was also a live slider on the page (see
+  on-page-tuning-pill). Feed the patch with two small render targets swapped each frame;
+  with one buffer the pass samples a texture it is drawing into, which logs a
+  framebuffer feedback loop and half-bakes the object in software renderers - keep the
+  double buffer, and keep the sample count at 4 desktop, 2 mobile.
 knobs:
   - name: roughness
     type: number
@@ -217,6 +226,68 @@ knobs:
     range: [0.1, 5.0]
     unit: "s"
     effect: "enter time"
+  - name: glass-mode
+    type: enum
+    options: ["frost", "clear", "chrome"]
+    default: "frost"
+    effect: "clear is the noomo variant: a faceted clear sphere with no frost, refracting copy behind it"
+  - name: samples
+    type: number
+    default: 4
+    range: [1, 8]
+    effect: "samples the transmission pass takes; the studied pages ran 4 desktop, 2 mobile"
+  - name: buffer-size
+    type: number
+    default: 256
+    range: [64, 1024]
+    unit: "px"
+    effect: "size of the render-target pair the skin samples (noomo ran two 256x256 targets)"
+  - name: double-buffer
+    type: bool
+    default: true
+    effect: "swap the two targets each frame; a single buffer self-samples and half-bakes the object"
+  - name: chromatic-aberration
+    type: number
+    default: 0.6
+    range: [0.0, 3.0]
+    effect: "RGB split at the facet edges - what fringes the refracted headline red and cyan"
+  - name: distortion
+    type: number
+    default: 0.4
+    range: [0.0, 2.0]
+    effect: "how far the refracted image bends"
+  - name: distortion-scale
+    type: number
+    default: 1.2
+    range: [0.0, 6.0]
+    effect: "the frequency of that bend"
+  - name: temporal-distortion
+    type: number
+    default: 0.0
+    range: [0.0, 0.2]
+    effect: "makes the bend drift with time; 0 keeps the object still when the scroll rig does"
+  - name: anisotropic-blur
+    type: number
+    default: 0.0
+    range: [0.0, 1.0]
+    effect: "directional smearing inside the glass"
+  - name: attenuation-colour
+    type: color
+    default: "#baf6fc"
+    effect: "the colour the glass thickens toward; on noomo this is the value the scroll rig lerps"
+  - name: attenuation-distance
+    type: number
+    default: 1.5
+    range: [0.0, 8.0]
+    effect: "how fast thickness turns into that colour"
+  - name: type-behind
+    type: bool
+    default: false
+    effect: "place an outlined copy of the headline behind the glass so the refraction has solid copy to bend - the point of the noomo variant"
+  - name: inner-form
+    type: string
+    default: ""
+    effect: "one saturated model placed inside the glass; it is the only colour on an otherwise monochrome stage"
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: KTX2Loader, licence: MIT (three.js), use: install}
@@ -227,8 +298,8 @@ fallbacks:
   touch: unchanged; the transmission pass is the cost to watch on a phone, so
     cheap-skin-on-weak-devices is the branch that matters, not a touch variant
   no_webgl: no skin at all - hand the slot a still render of the subject in the same palette
-seen_in: [igloo]
-related: [bloom-dof-post-chain, material-chrome-morph, scroll-visibility-render-gate, low-power-capability-gate, scene-timeline-scroll-rig, geometry-readout-callouts]
+seen_in: [igloo, noomo]
+related: [bloom-dof-post-chain, material-chrome-morph, scroll-visibility-render-gate, low-power-capability-gate, scene-timeline-scroll-rig, geometry-readout-callouts, on-page-tuning-pill, fixed-stage-scrub-playhead, msdf-scene-type]
 status: demo
 notes: >-
   From the igloo entry: cube shells used a physical material with transmission, patched by
@@ -240,3 +311,14 @@ notes: >-
   chunk (4_scroll) and a stone-like ring and emblem at the end (5_scroll2). The exact
   roughness, thickness, ior, seam width and attenuation values are ours - the entry gives
   the method, not the numbers - and the block counts are our reading of the frames.
+
+  Added from the noomo study: one faceted transmission sphere over a stacked pale
+  gradient, its material patched through the shader with samples, thickness, roughness,
+  reflectivity, anisotropy, chromaticAberration, distortion, distortionScale,
+  temporalDistortion, anisotropicBlur and attenuation colour/distance, fed by two
+  256x256 render targets, refracting a headline generated from a typeface outline behind
+  it - and every one of those values was also a live on-page slider. Seen in the frames
+  as chrome facets with red and cyan fringing and a washed-out lower hemisphere, and, at
+  scroll 7500, cubes mirroring the letterforms. The washed-out hemisphere and the
+  feedback-loop warnings in software renderers are why double-buffer is a knob. The
+  numbers above are the entry's named uniforms, not measurements of them.

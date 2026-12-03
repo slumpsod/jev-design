@@ -1,0 +1,176 @@
+id: on-page-tuning-pill
+name: A collapsed pill that opens into the scene control sliders
+category: layout
+slots: [system, footer, nav]
+trigger: click
+what: >-
+  A one-word black capsule pinned in a bottom corner is the control surface for the whole page:
+  it opens into colour swatches and a row of range sliders, and each value goes straight into the
+  scene material or a page CSS variable - no dialog, no settings page. The visitor can tune the
+  hero in front of them, and the html furniture repaints with it.
+how: |
+  Build it as one fixed capsule (the studied page put it bottom-right, labelled "customize me")
+  that expands on click, hover or tap into a small panel. It sits above the canvas in z-order and
+  outside the pointer raycast the hero uses, so it never steals a scene hit.
+  Two kinds of control, both writing a number on the input event: colour swatches, each bound to
+  one colour in the scene material (the attenuation or chapter colour the scroll rig lerps), and
+  range inputs bound to the material parameters - opacity, thickness, roughness, distortion
+  strength. The implementation detail that matters is that the setter is called directly with
+  the current value of the range input, so there is no intermediate state object to keep in sync
+  and live tuning stays instant. The studied page shipped a full debug GUI with folders for its
+  glass material, hid it at runtime, and re-exposed the same parameters through these DOM
+  sliders: the pill is the control surface, the GUI a build-time tool.
+  A third group writes page CSS variables instead of uniforms - the studied page painted the
+  cursor pill fill from a custom property written straight from slider values - so one control
+  surface tunes both the WebGL material and the html furniture. Use shared-progress-colour-sync
+  for that plumbing rather than writing a second variable pipeline.
+  Print each control name in the page micro-label register (small tracked monospace) above its
+  track, show the current number beside it, and keep the panel hairline-outlined so it reads as
+  an instrument rather than a card.
+  Accessibility is ours and not the source: every slider is keyboard operable with a visible
+  focus ring and carries aria-valuenow with aria-valuemin and aria-valuemax; the panel opens on
+  click as well as hover; a reset control restores the values the visit started with; nothing here
+  depends on sound or on colour alone, since each control is named.
+  Keep the panel small - six to ten controls - and clamp the extremes so an absurd thickness
+  cannot blank the object. Collapse back to the one-word label after a period of no interaction.
+knobs:
+  - name: label
+    type: string
+    default: "customize me"
+    effect: "the capsule label"
+  - name: corner
+    type: enum
+    options: ["bottom-right", "bottom-left", "top-right", "bottom-center"]
+    default: "bottom-right"
+    effect: "which corner the capsule lives in; the studied page also pinned its sound pill bottom-left"
+  - name: pill-height
+    type: number
+    default: 34
+    range: [22, 60]
+    unit: px
+    effect: "capsule height when collapsed"
+  - name: panel-width
+    type: number
+    default: 320
+    range: [200, 520]
+    unit: px
+    effect: "width of the opened panel"
+  - name: open-mode
+    type: enum
+    options: ["click", "hover", "hover-and-click"]
+    default: "hover-and-click"
+    effect: "how the capsule opens; click is required on touch"
+  - name: controls
+    type: string
+    default: "[]"
+    effect: "[{name, kind: colour|range, min, max, unit, default, target: uniform|css-var}] the six to ten controls"
+  - name: swatch-count
+    type: number
+    default: 4
+    range: [0, 12]
+    effect: "how many colour chips are offered"
+  - name: swatch-size
+    type: number
+    default: 28
+    range: [16, 64]
+    unit: px
+    effect: "size of each chip"
+  - name: slider-track
+    type: enum
+    options: ["hairline", "filled", "stepped"]
+    default: "filled"
+    effect: "how a slider reads; the studied sliders had painted fills"
+  - name: fill-colour
+    type: color
+    default: "#000000"
+    effect: "painted fill of each slider"
+  - name: panel-ink
+    type: color
+    default: "#000000"
+    effect: "text, labels and outline colour on the opened panel"
+  - name: panel-fill
+    type: color
+    default: "#ffffff"
+    effect: "ground of the opened panel"
+  - name: label-style
+    type: enum
+    options: ["mono-micro", "sentence", "none"]
+    default: "mono-micro"
+    effect: "the register each control name is set in"
+  - name: value-readout
+    type: bool
+    default: true
+    effect: "print the current number beside each control"
+  - name: apply-to
+    type: enum
+    options: ["uniform", "css-var", "both"]
+    default: "both"
+    effect: "what a control writes; the studied pill drove scene uniforms and a page variable"
+  - name: focus-ring
+    type: bool
+    default: true
+    effect: "visible focus ring on every control (our addition)"
+  - name: reset-button
+    type: bool
+    default: true
+    effect: "restore the values the visit started with"
+  - name: persist
+    type: enum
+    options: ["none", "visit", "local-storage"]
+    default: "visit"
+    effect: "how long a tuned value lasts"
+  - name: idle-collapse
+    type: number
+    default: 8
+    range: [0, 60]
+    unit: s
+    effect: "seconds of no interaction before the panel folds back to its label"
+  - name: min-target
+    type: number
+    default: 44
+    range: [24, 64]
+    unit: px
+    effect: "tap size for the capsule and each control on coarse pointers"
+  - name: clamp-guard
+    type: bool
+    default: true
+    effect: "keep extreme values from blanking the object"
+  - name: hide-when
+    type: enum
+    options: ["never", "reduced-motion", "narrow"]
+    default: "never"
+    effect: "when the control surface stands itself down"
+  - name: uniforms
+    type: object
+    default: null
+    effect: "the THREE uniform map a control writes when apply-to includes uniform"
+  - name: key
+    type: string
+    default: "jev-tune"
+    effect: "the localStorage key when persist is local-storage"
+needs:
+  - {lib: gsap, licence: free (Webflow), use: install}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the capsule opens without a tween and stays open until dismissed; values still apply
+    live, which is the whole point of the control surface
+  touch: >-
+    tap opens the panel, controls grow to 44 px targets and the sliders become thumb-sized
+    tracks; hover-only opening is dropped
+  no_webgl: >-
+    the colour and css-var controls survive and repaint the page furniture; uniform controls
+    are hidden and the capsule keeps its label as a plain legend
+seen_in: [noomo]
+related: [shared-progress-colour-sync, pinned-corner-chrome, ice-transmission-material,
+  dom-hover-uniform-bridge, keycap-hint-legend, fixed-stage-scrub-playhead]
+status: described
+notes: >-
+  From the noomo study. Evidenced: a black pill bottom-right labelled "customize me"; a debug
+  GUI with folders for the glass material present in the build but hidden at runtime; the
+  on-page sliders calling the glass material opacity and colour setters straight from the range
+  input value; a custom property written by the script painting the DOM cursor pill fill.
+  Not seen rendered: the opened panel layout - the probe screenshot shows only a small round
+  mark bottom-right - so the swatch-and-slider arrangement is read from code and every size here
+  is ours. Focus rings, aria-valuenow, the reset button, the clamps and the idle collapse are
+  ours.

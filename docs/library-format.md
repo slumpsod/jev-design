@@ -188,6 +188,14 @@ gaps: [features or knobs the library still needs to remake it fully]
 A remake uses our copy, our photos and free fonts: it reproduces the design and the motion, never the brand's
 name, text, images or code.
 
+## Photos: placeholders in the library, real images in real projects
+
+The picsum catalogue (`photos()` in the demo kit, `library/assets/photos/catalog.json`) is for **placeholders only**:
+library demos, remakes and studies. A real project gets photos the **user supplies**, or images **generated in
+ComfyUI** (the integration is not built yet; until then the user brings the files). Never ship a picsum URL in a
+real site, and never present a catalogue photo as the client's own. Vector marks live in `library/assets/marks/`
+(CC0, `marks()` in the kit) and may be used in real projects as placeholders or starting points for a logo.
+
 ## Naming
 
 Ids are lowercase-hyphenated and describe the thing, not where we saw it (`cursor-image-trail`, not

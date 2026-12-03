@@ -1,0 +1,200 @@
+id: fixed-stage-scrub-playhead
+name: Fixed stage whose 3D playhead is scrubbed by an invisible scroll track
+category: 3d
+slots: [scroll, hero-visual, section-reveal]
+trigger: scroll
+what: >-
+  The visitor never sees a page scroll. The first screen is one fixed WebGL stage with its
+  labels, header and controls pinned to the viewport, and the document below it is only a
+  scrub track: scroll position writes the playhead of a 3D animation, so scrolling down drags
+  a film forward clip by clip, colour stops lerp at the act boundaries and the headline mesh
+  slides; scrolling up rewinds exactly the same film. One hero object per act.
+how: |
+  Pin every layer of the first screen to the viewport - the canvas, the scene labels, the
+  header, the pills, the caption and its hairline bar - and let the document below them be
+  blank. Its height is the track: the studied page used about 10450 px, which is roughly
+  1000 to 2000 px of invisible document per act. Nothing on that track is meant to be read
+  in a single viewport shot.
+  No smooth-scroll library is needed. The studied page ran native wheel scroll with scrub
+  switched on, so scroll position maps 1:1 onto progress with no lerp of its own; a numeric
+  scrub value is the knob if you want lag. One master trigger (start at the top of the body,
+  end about track-length px down) is the owner of the number: read self.progress once per
+  update and hand it to everything else.
+  The clock is written by hand rather than played. Load the GLB clips, keep a list of the
+  non-ambient ones, and for the live clip set its time to clipDuration * progress (the
+  studied page used a 25 s span per clip and one live index out of seven) while the ambient
+  clip runs freely on its own delta. Then update one AnimationMixer per frame in one shared
+  rAF that also calls renderer.render. Never call play() on a scrubbed clip: setting time
+  is what makes it run backwards.
+  The act structure is a set of extra triggers, each owning one small scrubbed tween of a
+  scene value: a colour lerp between two hex stops on the scene's materials (#baf6fc into
+  #fffc41 on the studied page), a slide of the 3D headline mesh (about -15 world units,
+  power2.inOut), a camera nudge, a light change. About ten of those over the track is normal
+  for a five-act page; each is a band of scroll, not an event, so they must read their own
+  slice of progress (start/end as px offsets on the body).
+  Cut the cost with visibility, not with frame skipping: a pair of enter/leave callbacks
+  flip each out-of-act object's visible flag so the draw list stays small (mount
+  scroll-visibility-render-gate and let the stage read its flag), keep antialias off,
+  drop the sample count on weak devices and shrink the pixel ratio on very wide displays
+  (see low-power-capability-gate).
+  Keep the copy real. The headline is geometry in the scene, so mirror it in the document
+  (msdf-scene-type's mirror knob) and give the acts a keyboard path: PageDown / arrow keys
+  nudge the same progress number, which also gives a reduced-motion branch a way to move
+  (the studied page had neither).
+knobs:
+  - name: track-length
+    type: number
+    default: 10450
+    range: [2000, 30000]
+    unit: px
+    effect: "height of the invisible document the scrub runs over"
+  - name: acts
+    type: number
+    default: 5
+    range: [2, 12]
+    effect: "how many hero objects the tour introduces; each act gets its own band of the track"
+  - name: px-per-act
+    type: number
+    default: 2000
+    range: [600, 6000]
+    unit: px
+    effect: "scroll distance an act owns; multiply by acts and add a head and tail for the track"
+  - name: scrub-lag
+    type: number
+    default: 0
+    range: [0, 2]
+    unit: s
+    effect: "0 means progress is exactly the scroll position; a number adds that much catch-up"
+  - name: clips
+    type: string
+    default: "[]"
+    effect: "[{file, clip, duration, act, live: true}] the GLB clips the playhead walks"
+  - name: clip-duration
+    type: number
+    default: 25
+    range: [2, 120]
+    unit: s
+    effect: "the time span one clip is scrubbed across (the studied page used 25)"
+  - name: live-clip
+    type: number
+    default: 0
+    range: [0, 10]
+    effect: "which clip in the list is the one played live on the hero stage"
+  - name: ambient-clip
+    type: string
+    default: ""
+    effect: "clip name that runs on its own clock, independent of scroll"
+  - name: reverse-on-up-scroll
+    type: bool
+    default: true
+    effect: "rewind the same playhead when the visitor scrolls back"
+  - name: act-easing
+    type: enum
+    options: ["power2.inOut", "sine.inOut", "expo.out", "linear"]
+    default: "power2.inOut"
+    effect: "the curve each act's tween uses"
+  - name: colour-stops
+    type: color
+    default: "#baf6fc"
+    effect: "first scene colour, lerped to colour-stops-to across the act boundary"
+  - name: colour-stops-to
+    type: color
+    default: "#fffc41"
+    effect: "second scene colour (the studied page ran these two on the hero materials)"
+  - name: heading-slide
+    type: number
+    default: -15
+    range: [-60, 60]
+    unit: world-units
+    effect: "how far the 3D headline mesh travels on its act"
+  - name: fixed-layers
+    type: selector
+    default: "[#stage, .scene-labels, header, .pills, .caption]"
+    effect: "which elements are pinned to the viewport so the document never appears to move"
+  - name: cull-out-of-act
+    type: bool
+    default: true
+    effect: "flip objects invisible outside their act band"
+  - name: cull-pad
+    type: number
+    default: 0
+    range: [0, 400]
+    unit: px
+    effect: "extra scroll past the act band before something is hidden"
+  - name: snap-to-acts
+    type: bool
+    default: false
+    effect: "rest the playhead at act boundaries instead of letting it free-run"
+  - name: keyboard-stepping
+    type: bool
+    default: true
+    effect: "arrow keys and PageDown nudge the progress number (our addition, not on the source)"
+  - name: step-size
+    type: number
+    default: 0.05
+    range: [0.01, 0.5]
+    effect: "how much of the track one key press moves"
+  - name: poster-progress
+    type: number
+    default: 0.02
+    range: [0, 1]
+    effect: "the progress drawn as the still image when WebGL is off"
+  - name: shared-frame-loop
+    type: bool
+    default: true
+    effect: "one rAF drives mixer, physics and render; every other feature on the stage joins it"
+  - name: announce-acts
+    type: bool
+    default: true
+    effect: "write each act's name into an aria-live region as it enters"
+  - name: rig
+    type: object
+    default: null
+    effect: "the scene-timeline-scroll-rig api whose rAF this playhead joins when shared-frame-loop is on"
+  - name: act-names
+    type: string
+    default: []
+    effect: 'one name per act for the aria-live region; else act 02 / 05'
+  - name: track-owner
+    type: enum
+    default: feature
+    effect: "feature pads the document with its own invisible track; page keeps the page copy honest about the length"
+needs:
+  - {lib: gsap, licence: free (Webflow), use: install}
+  - {lib: ScrollTrigger, licence: free (Webflow), use: install}
+  - {lib: three.js, licence: MIT, use: install}
+cost: heavy
+fallbacks:
+  reduced_motion: >-
+    the stage holds one act (the poster progress) with no scrub; the progress number is
+    still writable by keyboard steps or a visible slider, and act colours switch without
+    tweening so the narrative survives as a set of stills
+  touch: >-
+    the wheel becomes a one-finger vertical drag on the fixed canvas; show the track's
+    remaining length as a hairline so a phone visitor knows the page continues, and keep
+    both pills below the drag zone so they can still be reached
+  no_webgl: >-
+    one still render per act, cross-faded by the same progress number, with the pinned
+    labels, header and pills intact - the act structure and the copy survive, the geometry
+    does not
+seen_in: [noomo]
+related: [scene-timeline-scroll-rig, scroll-visibility-render-gate, section-palette-scrub,
+  shared-progress-colour-sync, ice-transmission-material, hold-charge-timeline,
+  rigid-body-collision-swarm, scroll-scrub-model-morph, intro-veil-collapse]
+status: described
+notes: >-
+  From the noomo study: the canvas, scene labels, click-and-hold caption, header and social
+  pill were all position fixed on a 10450 px body; one master ScrollTrigger on the body ran
+  from top to top+=10500 with scrub on and wrote seven non-ambient clips by hand as
+  clip.time = 25 * progress with the clip at index 2 live; about ten more triggers held the
+  act bands (2000-3000, 3000-4000, 3700-4100, 4500-4900, 4900-5400, 5300-5700, 5700-6100,
+  8000-9000) and lerped material colours between #baf6fc and #fffc41 or slid the 3D text mesh
+  by -15 with power2.inOut; enter/leave callbacks flipped visibility for culling; there was
+  no Lenis and no ScrollSmoother, so scroll mapped straight onto progress. The probe shots
+  confirm the fixed layer: [WORK] [NOOMO AGENCY] [CONTACT] top right, the caption "ARE YOU
+  READY TO STEP INTO THE FUTURE?" over its hairline bar, "CLICK AND HOLD", the bottom-left
+  ON pill and a bottom-right round mark, all identical at every scroll position while only
+  the 3D playhead changed. What is ours: px-per-act, snap-to-acts, keyboard stepping, step
+  size, the aria-live act announcements, the poster-progress branch and the shared frame
+  loop. The keyboard path and the mirrored headline are explicitly not on the source, which
+  had neither.

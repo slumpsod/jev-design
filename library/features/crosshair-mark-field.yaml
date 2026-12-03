@@ -28,6 +28,12 @@ how: |
   the page: it inherits the cell's ink (paper strokes on an ink ground), scales with
   the cell when the grid reflows, and drops out on phones the same way the page field
   does. Same draw either way - only the anchor and the size differ.
+  Variant seen on noomo: the field is a regular halftone dot grid rather than scattered
+  registration marks - dot glyph, grid placement, small and evenly lit - laid over a
+  two-stop vertical gradient that is pinned to the window, pale near-white at the top
+  into a light blue at the foot. On a page whose document is only a scrub track, a
+  fixed-attachment gradient is what keeps the ground still while the track runs beneath
+  it.
 knobs:
   - name: field-colour
     type: color
@@ -160,6 +166,25 @@ knobs:
     range: [0, 20]
     unit: "px"
     effect: "idle drift"
+  - name: field-gradient
+    type: bool
+    default: false
+    effect: "paint the ground as a two-stop vertical gradient instead of one flat colour"
+  - name: field-colour-2
+    type: color
+    default: "#b4cbf5"
+    effect: "the lower stop (the studied page ran a pale near-white above this blue)"
+  - name: gradient-attachment
+    type: enum
+    options: ["fixed", "document"]
+    default: "fixed"
+    effect: "fixed keeps the gradient still while a long document scrolls under it"
+  - name: grid-pitch
+    type: number
+    default: 24
+    range: [8, 120]
+    unit: "px"
+    effect: "spacing of a grid-placed dot field; halftone reads at 20 to 30 px"
 cost: light
 needs: []
 fallbacks:
@@ -207,6 +232,7 @@ notes:
     verified; the demo does not exercise them yet, so status stays at demo and they should be
     re-checked with check_demo.py before the feature is called verified again."
 
-seen_in: [laxspace, wixtransparent, petrillo]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip]
+  - "Added from the noomo study: the html ground was a stacked gradient from a pale near-white at the top into a light blue at the foot with background-attachment fixed, carrying a fine halftone dot grid, both visible in the probe frames behind the hero. The dot pitch is our reading of the frames, not a measured value; the two stop colours are the entry's."
+seen_in: [laxspace, wixtransparent, petrillo, noomo]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip, fixed-stage-scrub-playhead]
 status: demo

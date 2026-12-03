@@ -1,0 +1,7 @@
+/* library/features/fixed-stage-scrub-playhead/feature.css
+   The scrub track is document without content; the live region is read, not seen. */
+.fixed-stage-scrub-playhead-track { display: block; pointer-events: none; }
+.fixed-stage-scrub-playhead-pinned { will-change: left, top; }
+.fixed-stage-scrub-playhead-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .fixed-stage-scrub-playhead-pinned { transition: none; } }

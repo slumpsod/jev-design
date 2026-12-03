@@ -6,6 +6,20 @@ Claude's checks of the worker's output: what passed, and what goes back for a po
 
 PC powered off on Jed's request at 03:40. All uncommitted pipeline output is committed and pushed; `docs/state-2026-12-02.md` says where each job stopped: the rolfjensen split (worker cut at 03:28 mid-verification, 10 feature YAMLs + template written, demos not built) and the rohith split (malformed worker reply, no result; `sources/sites/rohith.yaml` does not parse at line 39 - fix before re-running the split).
 
+## 2026-12-01 (marks + locale, branch marks-locale)
+
+Worker: Sonnet 5.5.
+
+- **Marks** (`library/assets/marks/`): 74 abstract single-path SVGs (round, angular, monogram letters, organic), 64x64,
+  `currentColor`, CC0, authored by `tools/make_marks.py` (no third-party set vendored: permissive icon sets are UI icons,
+  brand sets are trademarks). `catalog.json` carries tags, path counts and path data; `marks()` helper in the kit;
+  `index.html` previews the catalogue. Checked by eye on a contact sheet; weak shapes (swirl, S, Q, heart) were dropped.
+- **locale-switcher** (`status: demo`): copy + font stack swap with fade / slide / scramble, row or dropdown, persist,
+  auto, lang/dir (RTL), aria-live, keyboard, reduced motion. Demo in 6 languages (EN, KO, JA, zh-Hans, zh-Hant, AR).
+  `check_demo` clean on default, knob extremes, reduced motion and phone; screenshots read by eye (JA/KO/zh display
+  type needed a smaller `scale`). Not verified: real-device fonts offline, Hebrew, screen-reader output, copy quality
+  by native speakers.
+- **Photo policy** written into docs/library-format.md, docs/building-a-site.md and the kit's `photos()` comment.
 
 ## 2026-12-01
 
@@ -13,6 +27,7 @@ PC powered off on Jed's request at 03:40. All uncommitted pipeline output is com
 
 | item | before | after | what changed |
 |---|---|---|---|
+| remake `noomo` | Strata | partial | 56 min, finished inside its limit; checker clean on the real GPU; right model. Right: a clear crystal object refracting in front of a huge black condensed wordmark, corner header and nav, a hold-to-charge bar along the bottom. Off: the original's object is a large faceted glass SPHERE filling the height with a jellyfish inside, bending the letters behind it; ours is a small ice block (igloo's) over part of the word, with stray cubes. The wordmark letters are extruded and run together, sit too low; the ground is cold pale blue, not warm lilac-grey; the bar labels are tiny mono where the original's are bold condensed; no gate screen on entry at the compared stop. Part of the site notes may describe the old gate-only capture. |
 | remake `landonorris` | close; hairlines missing, black morph helmet, empty diagram | close (11 close/match, 1 missing: no vector engine) | Hero is a full-viewport CC0 helmet (Khronos SciFiHelmet) that shows as a pale cast and reveals lit metal in the pointer's wake, turning toward the pointer. The ground's contours are smooth runtime simplex. The olive chapter is five loose photographs and one serif quote. Archive cards hold CC0 cut-outs with their real names. The morph helmet is lit (HDRI + key/rim/fill) and fits phones. The diagram draws in ink with numbered turns. The crawl steps aside over the grid. The phone layout no longer widens the page. Checker clean on default, reduced-motion and phone. |
 | feature `notched-corner-card-grid` | no outline at all | outlined, rounded step with a 45-degree ramp | Custom properties were set with Object.assign, which drops them, so no knob reached CSS. Now setProperty. Caption sits in the step and ends in an ellipsis on narrow cards. New image-fit styles: contain-padded and duotone. No demo yet. |
 | feature `scroll-scrub-model-morph` | black silhouette | lit metal | The kit's studio HDRI plus a key/rim/fill rig and filmic tone mapping (new knobs: exposure, env-intensity, key-light). The cut is measured in the model's fitted frame. The camera stands back on tall blocks. No demo yet. |

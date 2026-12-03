@@ -34,6 +34,11 @@ how: |
   a page with pinned clips, codes go in the columns the object cannot reach.
   If any code is live (a visit counter, today's date folded into one run-together stamp),
   format it once at load and hold the string, so the row never reflows.
+  Variant seen on noomo: the same printed-sheet register runs rotated down the left and
+  right edges of a stage that never scrolls, at 9 to 11px, so the codes are read with a
+  tilted head instead of inline. On a fixed stage this is the cheapest way to keep the
+  instrument look while the hero holds the whole centre - the codes stay out of the
+  composition but keep the page printed.
 knobs:
   - name: codes
     type: string
@@ -186,6 +191,29 @@ knobs:
     options: ["none", "top"]
     default: "none"
     effect: "hold the top of the window"
+  - name: orientation
+    type: enum
+    options: ["inline", "rotated-left", "rotated-right", "both-edges"]
+    default: "inline"
+    effect: "where the strip runs; both-edges pins one to each side of a fixed stage"
+  - name: rotation
+    type: number
+    default: -90
+    range: [-180, 180]
+    unit: "deg"
+    effect: "the angle of a rotated strip"
+  - name: edge-inset
+    type: number
+    default: 18
+    range: [4, 80]
+    unit: "px"
+    effect: "distance from the edge a rotated strip sits at"
+  - name: phone-size
+    type: number
+    default: 9
+    range: [7, 14]
+    unit: "px"
+    effect: "size on a narrow window (the studied page dropped to 9 and 11 px labels)"
 needs: []
 cost: light
 fallbacks:
@@ -194,6 +222,10 @@ fallbacks:
   touch: unchanged; the row is not a control, so give it no tap handler and keep it out of
     the hit area of any link that sits near it
   no_webgl: unaffected - text and two background layers
-seen_in: [wixtransparent]
-related: [crosshair-mark-field, bracketed-label-columns, keycap-hint-legend, lowercase-nav-strip, section-palette-scrub, hairline-letter-tile-grid]
+seen_in: [wixtransparent, noomo]
+related: [crosshair-mark-field, bracketed-label-columns, keycap-hint-legend, lowercase-nav-strip, section-palette-scrub, hairline-letter-tile-grid, fixed-stage-scrub-playhead, pinned-corner-chrome]
 status: demo
+notes: >-
+  Added from the noomo study, which lists 11px and 9px rotated edge readouts in its
+  monospace register alongside the 13px nav and 12px panel labels. The exact strings on
+  those edges were not readable in the frames, so the codes here stay placeholders.

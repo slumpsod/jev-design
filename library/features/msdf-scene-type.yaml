@@ -16,6 +16,14 @@ how: |
   weight, outline, softness and glow for nothing. Under every block is real, transparent HTML text
   (heading, link or button as you ask), so it can be selected, read out, focused and clicked. The name
   is kept from the study; ours is a single-channel field.
+  Variant seen on noomo: the headline is not a plane of glyphs but real geometry - the
+  word is built from a typeface outline and sits in the scene at the depth of the
+  subject, because a refracting object in front of it needs something solid to bend.
+  Everything else on that page stayed hairline monospace furniture, which is what makes
+  one giant geometric word and 12px labels read as one drawing sheet. Mirror that
+  headline into the document as a real heading: as geometry it is invisible to a screen
+  reader and cannot be selected, and the studied page let no headings reach the document
+  at all - a gap worth fixing rather than copying.
 knobs:
   - name: face
     type: string
@@ -131,6 +139,24 @@ knobs:
     type: bool
     default: false
     effect: "always on top"
+  - name: geometry-mode
+    type: enum
+    options: ["distance-field", "outlined-shape", "outlined-extrude"]
+    default: "distance-field"
+    effect: "outlined modes build the word from a typeface outline as scene geometry, so refraction and depth of field act on it (the noomo variant)"
+  - name: outline-source
+    type: string
+    default: ""
+    effect: "the typeface outline file (the studied page shipped its display face as an outline as well as a font)"
+  - name: outline-depth
+    type: number
+    default: 0.3
+    range: [0.0, 3.0]
+    effect: "how thick the outlined word is in world units; only the extrude mode uses it"
+  - name: mirror-in-document
+    type: bool
+    default: true
+    effect: "a real heading in the document carrying the same words, since scene geometry is invisible to assistive technology (our fix, not on the source)"
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: medium
@@ -139,8 +165,8 @@ fallbacks:
   touch: unchanged - the type is not pointer-driven; check hit areas on toggle and hint glyphs
   no_webgl: promote-on-no-webgl promotes the mirrored html layer to real, selectable, laid-out text
     over a still render; without it, the mirror stays hidden and the page reads as a picture
-seen_in: [igloo]
-related: [webfont-text-gate, geometry-readout-callouts, scene-timeline-scroll-rig, viewport-scale-frame, pinned-corner-chrome]
+seen_in: [igloo, noomo]
+related: [webfont-text-gate, geometry-readout-callouts, scene-timeline-scroll-rig, viewport-scale-frame, pinned-corner-chrome, on-page-tuning-pill, fixed-stage-scrub-playhead, ice-transmission-material]
 status: demo
 notes: >-
   The igloo entry records the whole technique: IBM Plex Mono Regular/Medium loaded by @font-face
@@ -154,3 +180,9 @@ notes: >-
   promote-on-no-webgl knobs are our accessibility floor (the source has no such layer - that
   is the technique's cost), as is promote-on-no-webgl; the colours come from the site entry's
   palette list.
+
+  Added from the noomo study: the hero word was generated from a typeface outline into
+  scene geometry (MeshBasicMaterial, set back from the glass object so the refraction
+  had something to bend), and the study's own accessibility note records that no
+  headings reached the document and the giant word was not selectable - so
+  mirror-in-document is a fix we are adding, not a description of that page.

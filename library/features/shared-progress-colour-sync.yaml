@@ -32,6 +32,13 @@ how: |
   JS writes the CSS variables (fast, and the CSS never lags), or CSS is the source and
   JS reads the computed value back (a11y-friendly: it lets a user stylesheet or a
   forced-colours mode win, at the cost of a getComputedStyle read per frame).
+  Variant seen on noomo: on a stage that never scrolls, the consumers of the number are
+  the html furniture and the material at once. The page's one cursor element was a fixed
+  pill whose fill was painted by a custom property (the studied page's own progress-percent variable) that the script wrote from slider values,
+  while the same sliders fed the scene material and the caption's hairline bar showed
+  the same value as a width. So the number is not a chapter colour only: it is the
+  page's paint. Keep the owner explicit (a scrub, a hold timeline or a range input) and
+  let every consumer read it, including the cursor.
 knobs:
   - name: progress-owner
     type: enum
@@ -126,6 +133,22 @@ knobs:
     range: [0, 3]
     unit: "s"
     effect: "seconds the colour trails the number"
+  - name: cursor-paint
+    type: bool
+    default: false
+    effect: "write the number into a custom property that fills the page's own cursor element"
+  - name: owner-control
+    type: selector
+    default: "[.range-input]"
+    effect: "a range input can own the number (the studied pill's sliders did), instead of scroll progress"
+  - name: hairline-target
+    type: selector
+    default: "[.progress-bar]"
+    effect: "a caption hairline that shows the same number as a width"
+  - name: material-setter-names
+    type: string
+    default: "[]"
+    effect: "which material setters each consumer value is handed to, so one number moves both surfaces"
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: optional}
@@ -133,6 +156,12 @@ fallbacks:
   reduced_motion: cut the two colour states together at the chapter boundary - the sync is about coherence, not about motion, and a single instant change is coherent
   touch: unchanged, since the value comes from a chapter change or a scrub that a tap-driven scroller still emits
   no_webgl: keep the DOM half (CSS variables and element colours on one tween) and drop the uniform; the page still inverts as one, it just has no canvas to keep in step
-seen_in: [newmix]
-related: [section-palette-scrub, dom-hover-uniform-bridge, glyph-cloud-morph-scrub, drag-mix-point-cloud, inner-scroller-chapters]
+seen_in: [newmix, noomo]
+related: [section-palette-scrub, dom-hover-uniform-bridge, glyph-cloud-morph-scrub, drag-mix-point-cloud, inner-scroller-chapters, on-page-tuning-pill, hold-charge-timeline]
 status: demo
+notes: >-
+  Added from the noomo study: one number drove a DOM cursor pill's fill through a custom
+  property written by the script, the caption's hairline progress bar and the glass
+  material's opacity and colour setters, with the on-page sliders as the owner rather
+  than scroll progress. The studied page's own variable held its progress percentage,
+  and that is what painted its cursor pill; the names used here are ours.
