@@ -152,8 +152,8 @@ export async function mount(root, knobs = {}) {
 .sc-index { position: absolute; z-index: 4; margin: 0; width: var(--sc-col); max-width: 34rem; }
 .sc-list { list-style: none; margin: 0; padding: 0;
   font-family: var(--font-display); color: var(--jds-colour, inherit);
-  font-size: ${k.size}; letter-spacing: ${k.tracking}em; line-height: ${k["line-height"]};
-  font-weight: 400; text-align: ${k.alignment};
+  font-size: var(--sc-size); letter-spacing: calc(var(--sc-tracking) * 1em); line-height: var(--sc-line-height);
+  font-weight: 400; text-align: ${{ "flush-edge": k.placement === "right-edge" ? "right" : "left", centred: "center" }[k.alignment] || k.alignment};
   text-align-last: ${k["last-line"] === "justify" ? "justify" : "auto"};
   hyphens: ${k.hyphens ? "auto" : "none"};
   font-variant-numeric: tabular-nums; }
@@ -166,10 +166,10 @@ export async function mount(root, knobs = {}) {
 .sc-index.sc-shown { opacity: 1; } .sc-index:not(.sc-shown) { opacity: 0; }
 .sc-index { transition: opacity .7s cubic-bezier(.22,.61,.24,1); }
 ${k["italic-active"] ? `.sc-row.sc-active .sc-btn { ${k["italic-source"] === "synthetic" ? "font-style: italic;" : "font-style: italic;"} }` : ""}
-.sc-num { opacity: 0; transition: opacity .45s cubic-bezier(.22,.61,.24,1); font-size: .34em; vertical-align: super;
+.sc-num { opacity: 0; transition: opacity .45s cubic-bezier(.22,.61,.24,1); font-size: max(14px, .34em); vertical-align: super;
   letter-spacing: .04em; padding-left: .3em; }
 .sc-num.sc-shown, .sc-num.pre { opacity: 1; }
-.sc-num.pre { font-size: .42em; }
+.sc-num.pre { font-size: max(14px, .42em); }
 .sc-dot, .sc-bracket { opacity: 0; position: absolute; }
 .sc-index .sc-list .sc-row.sc-active .sc-dot { opacity: 1; width: .3em; height: .3em; background: currentColor;
   border-radius: 50%; right: -.6em; top: .35em; }
@@ -201,6 +201,7 @@ ${k.placement === "over-object" ? `.sc-index { left: 50%; transform: translate(-
     state: () => ({ current, names }),
     update(next) {
       Object.assign(k, next);
+      for (const el of [wrap, list]) { el.style.setProperty("--sc-line-height", String(k["line-height"])); el.style.setProperty("--sc-size", k.size); el.style.setProperty("--sc-rule", k["rule-colour"]); el.style.setProperty("--sc-rule-w", k["rule-thickness"] + "px"); el.style.setProperty("--sc-inset", k.inset + "px"); el.style.setProperty("--sc-col", k["column-width"] + "%"); }
       list.style.setProperty("--sc-size", k.size);
       list.style.setProperty("--sc-col", k["column-width"] + "%");
       list.style.setProperty("--sc-dim", String(k["inactive-dim"]));

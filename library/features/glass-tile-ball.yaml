@@ -1,0 +1,208 @@
+id: glass-tile-ball
+name: A ball of glass tiles that bends what stands behind it
+category: 3d
+slots: [hero-visual]
+trigger: pointer
+what: >-
+  A sphere built of separate bevelled glass slabs stands in front of a word or a scene. Every tile
+  carries a displaced, colour-fringed strip of what is behind it, edge tiles turn into mirrors, the pointer knocks
+  tiles loose (they tumble, hang and float home), and a hold gesture can swell the ball and blow it apart.
+how: |
+  Three passes a frame. The scene is drawn without the ball into a full-size float target; the far half of the
+  ball is drawn into a second target, refracting the first; the near half is drawn on screen, refracting the second, so
+  near tiles show far tiles. Never let a pass sample the target it draws into (the studied page did, and logged
+  a feedback loop). The fragment shader refracts the view ray at the tile's own slightly leaning normal, walks it a
+  share of the radius, projects that point and samples, once for each colour with its own index; past the window's edge
+  it mirror-repeats. Grazing faces mix in a reflection. The slab's bevel is real geometry so the cut edges take
+  a dark and a lit line. Tiles are one InstancedMesh; each keeps a home, an offset and a tumble on the CPU and
+  springs back. The pointer is a moving ray: tiles near it take its speed. api swell(0..1), burst(), open(0..1), gather().
+knobs:
+  - name: radius
+    type: number
+    default: 2.6
+    range: [0.8, 2.4]
+    effect: "size of the ball in world units"
+  - name: rows
+    type: number
+    default: 11
+    range: [5, 21]
+    effect: "rings of tiles from pole to pole; the main density dial"
+  - name: columns
+    type: number
+    default: 1.15
+    range: [0.6, 2]
+    effect: "over 1 makes tiles taller than wide"
+  - name: gap
+    type: number
+    default: 0.07
+    range: [0, 0.4]
+    effect: "share of each cell left open between tiles"
+  - name: thickness
+    type: number
+    default: 0.05
+    range: [0.02, 0.25]
+    effect: "slab depth as a share of the radius"
+  - name: bevel
+    type: number
+    default: 0.25
+    range: [0.05, 0.9]
+    effect: "how much of the slab's depth is sloped rim"
+  - name: bend
+    type: number
+    default: 0.44
+    range: [0, 1.5]
+    effect: "how far a tile carries the picture sideways"
+  - name: ior
+    type: number
+    default: 1.3
+    range: [1, 1.8]
+    effect: "how hard the glass bends light"
+  - name: split
+    type: number
+    default: 0.02
+    range: [0, 0.15]
+    effect: "how far red and blue part; small is crystal, large is a toy prism"
+  - name: facet
+    type: number
+    default: 0.5
+    range: [0, 2]
+    effect: "how differently each tile leans, so no two carry the same strip"
+  - name: mirror
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "how strongly edge tiles turn into mirrors"
+  - name: edge-light
+    type: number
+    default: 0.35
+    range: [0, 1.5]
+    effect: "lit line on cut edges"
+  - name: edge-dark
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: "dark line on cut edges"
+  - name: tint
+    type: color
+    default: "#ffffff"
+    effect: "glass colour"
+  - name: haze
+    type: number
+    default: 0
+    range: [0, 0.8]
+    effect: "milkiness of the faces"
+  - name: shine
+    type: number
+    default: 0.9
+    range: [0, 2]
+    effect: "studio reflections and glints"
+  - name: light-angle
+    type: number
+    default: 35
+    range: [-80, 80]
+    effect: "where the lamp stands, left to right"
+  - name: turn
+    type: number
+    default: 0
+    range: [-60, 60]
+    effect: "idle turn of the whole ball"
+  - name: follow
+    type: number
+    default: 0.05
+    range: [0, 0.6]
+    effect: "how far it leans to the pointer"
+  - name: bob
+    type: number
+    default: 0
+    range: [0, 0.4]
+    effect: "idle drift up and down"
+  - name: reach
+    type: number
+    default: 0.36
+    range: [0.1, 1]
+    effect: "how near the pointer must pass, as a share of the radius"
+  - name: push
+    type: number
+    default: 4
+    range: [0, 14]
+    effect: "how hard the pointer knocks tiles"
+  - name: tumble
+    type: number
+    default: 4.5
+    range: [0, 14]
+    effect: "how much knocked tiles spin"
+  - name: home
+    type: number
+    default: 1.7
+    range: [0.3, 5]
+    effect: "how strongly tiles are drawn back"
+  - name: drag
+    type: number
+    default: 3.6
+    range: [0.5, 10]
+    effect: "how quickly they slow; low lets them swing past home"
+  - name: lift
+    type: number
+    default: 0.5
+    range: [0, 4]
+    effect: "how much a knock also lifts"
+  - name: burst-force
+    type: number
+    default: 9
+    range: [1, 20]
+    effect: "how fast tiles leave on burst()"
+  - name: burst-rest
+    type: number
+    default: 4.2
+    range: [0, 10]
+    effect: "how long the pieces hang before coming home"
+  - name: swell
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: "0 to 1, what a hold gesture writes"
+  - name: swell-scale
+    type: number
+    default: 1.35
+    range: [1, 2]
+    effect: "size of the ball at full swell"
+  - name: swell-open
+    type: number
+    default: 0.22
+    range: [0, 1]
+    effect: "how far tiles part at full swell"
+  - name: open
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: "0 to 1, the ball coming apart; what a scroll writes"
+  - name: open-spread
+    type: number
+    default: 1.5
+    range: [0, 4]
+    effect: "how far apart at open 1"
+  - name: enter
+    type: bool
+    default: true
+    effect: "tiles fly in on load"
+  - name: enter-time
+    type: number
+    default: 1.8
+    range: [0.3, 5]
+    effect: "how long that takes"
+  - name: seed
+    type: number
+    default: 5
+    range: [1, 60]
+    effect: "which random layout"
+cost: heavy
+needs: [webgl, pointer]
+fallbacks:
+  reduced_motion: "assembled at once, no pointer knocks, no burst, no idle turn; swell and open still follow their number"
+  touch: "a drag over the ball knocks tiles; targets use no multisampling on phones"
+  no_webgl: "mount returns ok: false and draws nothing; the word behind stays"
+seen_in: [noomo]
+related: [scene-timeline-scroll-rig, msdf-scene-type, hold-charge-timeline, ice-transmission-material, drifting-jellyfish, dot-dome-ground]
+licence: "our own code after study only; three.js is MIT"
+status: demo
+notes: "2026-12-02: Measured on the dev PC (GPU): 61 fps at 1440x900 in the noomo remake, three passes with 4x samples. Phones not measured. Takes over rig.setRender, so one per rig and no post pass beside it."

@@ -4,22 +4,20 @@
 <meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prism Works &mdash; remake of a fixed-viewport act-scrubbed lab page</title>
+<title>Prism Lab &mdash; remake of a fixed-viewport act-scrubbed lab page</title>
 <meta name="description" content="One fixed WebGL stage, a giant word behind a faceted glass ball, and a document that is only a scrub track: rebuilt from Jev Design library parts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- free type standing in for the studied site's self-hosted faces: a heavy condensed grotesque for the two
      giant words, IBM Plex Mono for every piece of furniture, Source Sans 3 where copy has to be read, and one
      handwriting face for the second line of our own mark -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Unbounded:wght@800&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Caveat:wght@600&display=swap">
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <link rel="stylesheet" href="../../features/ring-gauge-gate-screen/feature.css">
 <link rel="stylesheet" href="../../features/fixed-stage-scrub-playhead/feature.css">
 <link rel="stylesheet" href="../../features/hold-charge-timeline/feature.css">
 <link rel="stylesheet" href="../../features/on-page-tuning-pill/feature.css">
-<link rel="stylesheet" href="../../features/crosshair-mark-field/feature.css">
 <link rel="stylesheet" href="../../features/pinned-corner-chrome/feature.css">
-<link rel="stylesheet" href="../../features/index-code-rule-strip/feature.css">
 <link rel="stylesheet" href="../../features/msdf-scene-type/feature.css">
 <link rel="stylesheet" href="../../features/bracketed-label-columns/feature.css">
 <link rel="stylesheet" href="../../features/render-hotspot-glow/feature.css">
@@ -27,74 +25,44 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<!-- one fixed screen, then a document that is mostly a scrub track -->
+<!-- the track: one fixed stage, and as many screens of scroll as the film needs -->
+<div id="track">
+  <div class="stage" id="stage" role="img" aria-label="A ball of clear glass tiles with a jellyfish inside, in front of the words Prism Lab"></div>
+</div>
+<h1 class="sr">Prism Lab, a light and glass lab</h1>
 
-<!-- stage: the WebGL layer; the rig mounts its canvas inside, the playhead keeps it pinned -->
-<div class="stage" id="stage" aria-label="A faceted glass ball on a giant word, with debris in the later acts"></div>
+<header class="masthead"><a class="mark" href="#track" aria-label="Prism Lab, back to the top"><i class="mark-sign" aria-hidden="true"></i><span class="mark-strong">prism</span><span class="mark-hand">Lab</span></a></header>
 
-<!-- ground: the printed sheet the stage sits on - pinned gradient plus a halftone dot grid -->
-<div class="ground" id="ground" aria-hidden="true"></div>
+<!-- the four case names, hung in the scene while the ball is apart -->
+<nav class="hots" aria-label="Pieces">
+  <a class="hot" href="#case-1">Transmission bench</a><a class="hot" href="#case-2">Rigid debris study</a><a class="hot" href="#case-3">Printed ground kit</a><a class="hot" href="#case-4">Scrub timeline rig</a>
+</nav>
 
-<!-- gate: the screen in front of the stage until the ring is pressed -->
-<header class="masthead" aria-label="Prism Works">
-  <span class="mark"><span class="mark-strong">prism</span> <span class="mark-hand">Works</span></span>
-</header>
-
-<!-- caption row: one line of bold caps over its hairline charge bar -->
 <div class="caption" id="caption">
-  <p class="caption-line">Pull the light apart and watch it return</p>
-  <div class="progress-bar"><i></i></div>
-  <p class="caption-hint">Hold the pointer</p>
+  <p class="caption-line" aria-live="polite">Pull the light apart and watch it return</p>
+  <button class="enter-plain" type="button">[scroll instead]</button>
+  <p class="caption-hint">Press and hold</p>
+  <div class="progress-bar"></div>
 </div>
 
-<!-- edge readouts: two rotated micro strings against the window edges, tokens resolved by the strip -->
-<p class="edge-readout edge-left" data-index-row data-codes="{n} | {scroll}% | act {scroll}">edge</p>
-<p class="edge-readout edge-right" data-index-row data-codes="{iso} | {vw}px">edge</p>
-
-<!-- the document under the stage: real copy, one or two viewports per act, readable on a phone -->
 <main class="document" id="document">
-  <section class="act" id="intro" aria-labelledby="intro-h">
-    <p class="act-index">01 / 05</p>
-    <h1 id="intro-h">What the room is for</h1>
-    <p>A lab page, not a brochure. The stage is an instrument: one object per act, tuned in front of you,
-      and the same film runs backwards when you scroll back up. Everything that has to be read is here,
-      under the stage, where it can be selected and searched.</p>
-    <p class="micro">The giant word is geometry inside the scene. The line you are reading is its accessible twin.</p>
+  <section class="act intro" id="bench">
+    <h2>A bench for light</h2>
+    <p>Prism Lab is four people, one dark room and a great deal of glass. We build the object first, put it on the bench, and let the light decide what the page says. The word you just took apart is ours; the tiles are for hire.</p>
   </section>
-
-  <section class="act" id="bench" aria-labelledby="bench-h">
-    <p class="act-index">02 / 05</p>
-    <h1 id="bench-h">The bench: light, glass, one saturated subject</h1>
-    <p>Glass is the subject, not the decoration. Thickness, chromatic split and roughness are named on screen
-      because they are the values the scene is built from; the pill in the corner opens them.</p>
+  <section class="act" id="cases">
+    <h2>Four pieces</h2>
+    <div class="cases">
+      <figure class="case" id="case-1" data-hotspots><img alt="" decoding="async"><figcaption><b>Transmission bench</b><span>Glass, optics</span></figcaption></figure>
+      <figure class="case" id="case-2"><img alt="" decoding="async"><figcaption><b>Rigid debris study</b><span>Physics, scene</span></figcaption></figure>
+      <figure class="case" id="case-3"><img alt="" decoding="async"><figcaption><b>Printed ground kit</b><span>Print, front end</span></figcaption></figure>
+      <figure class="case" id="case-4"><img alt="" decoding="async"><figcaption><b>Scrub timeline rig</b><span>Motion, scene</span></figcaption></figure>
+    </div>
   </section>
-
-  <section class="act" id="cases" aria-labelledby="cases-h">
-    <p class="act-index">03 / 05</p>
-    <h1 id="cases-h">Four things we make</h1>
-    <ul class="case-list">
-      <li><a class="case-link" href="#bench">Transmission bench</a><span class="case-meta">Glass // Optics Dev</span></li>
-      <li><a class="case-link" href="#bench">Rigid debris study</a><span class="case-meta">Physics // Scene Dev</span></li>
-      <li><a class="case-link" href="#bench">Printed ground kit</a><span class="case-meta">Print // Front Dev</span></li>
-      <li><a class="case-link" href="#contact">Scrub timeline rig</a><span class="case-meta">Motion // Scene Dev</span></li>
-    </ul>
-    <figure class="case-figure" data-hotspots>
-      <img alt="Bench photograph with two named regions" decoding="async">
-      <figcaption>Bench 04 &mdash; two named regions of the same frame</figcaption>
-    </figure>
-  </section>
-
-  <section class="act" id="contact" aria-labelledby="contact-h">
-    <p class="act-index">04 / 05</p>
-    <h1 id="contact-h">Contact and colophon</h1>
-    <p>Studio, city, three time zones. Every name here is ours; every effect on this page comes from a
-      library feature module, so a fix to one reaches every page that mounts it.</p>
+  <section class="act" id="contact">
+    <h2>Bring us something clear</h2>
+    <p>Studio hours are ten to six. Write first, and say what it is made of.</p>
     <div class="index-cols" id="index-cols"></div>
-  </section>
-
-  <section class="act tail" aria-hidden="true">
-    <p class="act-index">05 / 05</p>
-    <p class="micro">Tail of the scrub track: nothing here is meant to be read in one viewport shot.</p>
   </section>
 </main>
 

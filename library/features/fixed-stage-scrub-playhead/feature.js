@@ -80,9 +80,10 @@ export async function mount(root, knobs = {}) {
   let trackLen = 1;
   function measure() {
     track.style.height = "0px";
-    const natural = document.documentElement.scrollHeight;
+    const own = host !== document.body;                   // a box of its own: the track ends with it, and the page carries on below
+    const natural = own ? host.offsetHeight : document.documentElement.scrollHeight;
     track.style.height = Math.max(120, (k["track-length"] | 0) - natural + innerHeight) + "px";
-    trackLen = Math.max(200, document.documentElement.scrollHeight - innerHeight);
+    trackLen = Math.max(200, (own ? host.offsetHeight : document.documentElement.scrollHeight) - innerHeight);
   }
 
   // -- one number, owned by ScrollTrigger, handed to everyone on the stage -----------------------------

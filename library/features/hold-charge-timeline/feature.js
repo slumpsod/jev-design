@@ -19,7 +19,8 @@ export const defaults = {
   "bar-fill-colour": "#000000", "bar-track-colour": "rgba(0, 0, 0, 0.25)",
   "object-scale-from": 3.4, "object-scale-to": 6.185,
   "drain-on-release": true, "drain-time": 0.6,
-  "instruction-text": ["Click", "and hold"], "instruction-style": "cursor-label",   // cursor-label | fixed-caption | none
+  "instruction-text": ["Click", "and hold"], "instruction-style": "cursor-label",   // cursor-label | disc | fixed-caption | none (disc: the cursor itself, a dot that opens into a disc over the object)
+  "disc-size": 114, "dot-size": 26, "disc-fill": "radial-gradient(circle at 34% 30%, #fff, #d9d5e0 55%, #b9b4c4)", "disc-ink": "#000000",
   "cursor-mode": "hide",                      // hide | custom-pill | default
   "success-sound": "",                        // a URL to play; empty = a synthesised one-shot
   "impulse": 1.5, "gravity-fling": [0, 8, -10], "gravity-rest": [0, 2, 0],
@@ -42,6 +43,7 @@ export async function mount(root, knobs = {}) {
   bar.classList.add("hold-charge-timeline-bar");
   const fill = document.createElement("i"); bar.appendChild(fill);
   const styleBar = () => {
+    for (const [n, v] of [["disc", k["disc-size"] + "px"], ["dot-n", k["dot-size"] / k["disc-size"]], ["disc-fill", k["disc-fill"]], ["disc-ink", k["disc-ink"]]]) host.style.setProperty("--hct-" + n, v);
     bar.style.setProperty("--hct-height", k["track-height"] + "px");
     bar.style.setProperty("--hct-border", k["border-width"] + "px");
     bar.style.setProperty("--hct-fill", k["bar-fill-colour"]);
@@ -56,6 +58,8 @@ export async function mount(root, knobs = {}) {
   label.innerHTML = [].concat(k["instruction-text"]).map((l) => `<span>${l}</span>`).join("<br>");
   if (k["instruction-style"] === "cursor-label") host.appendChild(label);
   else if (k["instruction-style"] === "fixed-caption") { label.classList.add("hct-caption"); host.appendChild(label); }
+  const disc = k["instruction-style"] === "disc" && !matchMedia("(hover: none)").matches ? document.createElement("div") : null;
+  if (disc) { disc.className = "hold-charge-timeline-disc"; disc.setAttribute("aria-hidden", "true"); disc.append(label); label.classList.add("in-disc"); host.appendChild(disc); disc.style.left = "50%"; disc.style.top = "50%"; }
   const pill = document.createElement("div");
   pill.className = "hold-charge-timeline-pill"; pill.style.display = "none";
   if (k["cursor-mode"] === "custom-pill") host.appendChild(pill);
@@ -74,12 +78,14 @@ export async function mount(root, knobs = {}) {
     if (mesh.scale) mesh.scale.setScalar(s);
     else if (mesh.scale != null) mesh.scale = s;
   };
+  const charges = [];
   const setBar = (p) => {
+    charges.forEach((f) => f(p));
     fill.style.transform = `scaleX(${p})`;
     bar.style.setProperty("--hct-charge", Math.round(p * 100) + "%");
     if (k["readout-a11y"] && Math.round(p * 20) !== S.pctTick) { S.pctTick = Math.round(p * 20); live.textContent = `charge ${Math.round(p * 100)} percent`; }
   };
-  const S = { armed: false, holding: false, started: 0, p: 0, fired: 0, act: -1, pctTick: -1, x: 0, y: 0 };
+  const S = { armed: null, holding: false, started: 0, p: 0, fired: 0, act: -1, pctTick: -1, x: 0, y: 0 };
   const ease = { "linear": (t) => t, "power1.inOut": (t) => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t),
     "sine.out": (t) => Math.sin(Math.PI * clamp01(t) / 2) }[k["charge-easing"]] || ((t) => t);
 
@@ -103,18 +109,19 @@ export async function mount(root, knobs = {}) {
   };
 
   // -- arm, hold, drain, fire ------------------------------------------------------------------
-  const fires = [];
+  const fires = [], proxyKind = k["pick-proxy"];
   function arm(on) {
     if (S.armed === on) return;
     S.armed = on;
     label.style.display = on && k["instruction-style"] !== "none" ? "block" : "none";
-    hint.style.display = on || !k["arm-hint"] ? "none" : "block";
-    if (k["cursor-mode"] === "hide") document.body.style.cursor = on ? "none" : "";
+    if (disc) { label.style.display = "block"; disc.classList.toggle("is-armed", on); }
+    hint.style.display = on || !k["arm-hint"] || disc ? "none" : "block";
+    if (disc) host.classList.add("hold-charge-hides-cursor"); else if (k["cursor-mode"] === "hide") document.body.style.cursor = on ? "none" : "";
     if (k["cursor-mode"] === "custom-pill") pill.style.display = on ? "block" : "none";
   }
   function start() {
-    if (S.holding) return;
-    S.holding = true; S.started = performance.now();
+    if (S.holding || (k["repeat"] === "once" && S.fired)) return;
+    gsap.killTweensOf(S); S.holding = true; S.started = performance.now();
     if (k["readout-a11y"]) live.textContent = "hold started";
   }
   function releaseNow() {
@@ -123,9 +130,9 @@ export async function mount(root, knobs = {}) {
     const p = S.p;
     if (p >= 0.999) { fire(); return; }
     if (k["drain-on-release"] && !reducedMotion) {
-      gsap.to(S, { p: 0, duration: k["drain-time"] * (p || 0.001), ease: "power2.inOut",
-        onUpdate: () => setBar(ease(S.p)), onComplete: () => { if (k["readout-a11y"]) live.textContent = "released"; } });
-    } else { S.p = 0; setBar(0); }
+      gsap.to(S, { p: 0, duration: Math.max(0.15, k["drain-time"] * Math.sqrt(p)), ease: "power2.inOut",
+        onUpdate: () => { setBar(ease(S.p)); setScale(scaleFrom + (scaleTo - scaleFrom) * ease(S.p)); }, onComplete: () => { if (k["readout-a11y"]) live.textContent = "released"; } });
+    } else { S.p = 0; setBar(0); setScale(scaleFrom); }
   }
   function fire() {
     S.fired++; S.holding = false;
@@ -135,12 +142,11 @@ export async function mount(root, knobs = {}) {
     const fling = k["gravity-fling"], rest = k["gravity-rest"];
     fires.forEach((f) => { try { f({ impulse: k["impulse"], gravity: fling, rest, easeTime: k["gravity-ease-time"], driftTime: k["drift-time"] }); } catch (e) { console.warn("hold fire:", e); } });
     gsap.fromTo(fill, { opacity: 1 }, { opacity: 0.35, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1,
-      onComplete: () => { gsap.to(S, { p: 0, duration: 0.01, onUpdate: () => setBar(ease(S.p)) }); } });
+      onComplete: () => { gsap.set(fill, { opacity: 1 }); gsap.to(S, { p: 0, duration: 0.4, onUpdate: () => { setBar(ease(S.p)); setScale(scaleFrom + (scaleTo - scaleFrom) * ease(S.p)); } }); } });
   }
   let ac = null;
   function sound() {
-    if (!k["success-sound"] && !ac) return;
-    if (k["success-sound"]) { try { new Audio(k["success-sound"]).play().catch(() => {}); } catch {} return; }
+        if (k["success-sound"]) { try { new Audio(k["success-sound"]).play().catch(() => {}); } catch {} return; }
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
     o.type = "triangle"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(70, t + .35);
@@ -167,15 +173,16 @@ export async function mount(root, knobs = {}) {
   on("pointermove", (e) => {
     S.x = e.clientX; S.y = e.clientY;
     if (k["instruction-style"] === "cursor-label") { label.style.left = e.clientX + "px"; label.style.top = e.clientY + "px"; }
+    if (disc) { disc.style.left = e.clientX + "px"; disc.style.top = e.clientY + "px"; disc.classList.toggle("is-away", e.pointerType === "touch" || !!e.target.closest?.("a,button,input")); }
     if (k["cursor-mode"] === "custom-pill") { pill.style.left = e.clientX + "px"; pill.style.top = e.clientY + "px"; }
     arm(grabbable(e.clientX, e.clientY));
     if (S.holding) step();
   }, { passive: true });
-  on("pointerdown", (e) => { if (grabbable(e.clientX, e.clientY)) start(); });
-  on("pointerup", () => releaseNow());
+  on("pointerdown", (e) => { if (e.target.closest?.("a,button,input")) return; if (grabbable(e.clientX, e.clientY)) start(); });
+  on("pointerup", () => releaseNow()); on("pointercancel", () => releaseNow());
   on("pointerleave", () => { arm(false); releaseNow(); });
   if (k["keyboard-hold"]) {
-    const kd = (e) => { if (e.code !== "Space" || e.repeat) return; if (/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || "")) return; e.preventDefault(); start(); };
+    const kd = (e) => { if (e.code !== "Space" || e.repeat) return; if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target?.tagName || "") || k["pick-proxy"] === "none") return; e.preventDefault(); start(); };
     const ku = (e) => { if (e.code === "Space") releaseNow(); };
     addEventListener("keydown", kd, false); addEventListener("keyup", ku, false);
     off.push(() => { removeEventListener("keydown", kd, false); removeEventListener("keyup", ku, false); });
@@ -184,20 +191,21 @@ export async function mount(root, knobs = {}) {
   const api = {
     ok: true, bar, label, proxy,
     setTarget(m) { mesh = m; if (mesh) setScale(scaleFrom + (scaleTo - scaleFrom) * ease(S.p)); return api; },
-    arm(on) { arm(on); return api; },
+    arm(on) { arm(on); return api; }, set enabled(v) { k["pick-proxy"] = v ? proxyKind : "none"; if (!v) { arm(false); releaseNow(); } },
     charge() { start(); return api; },
     release() { releaseNow(); return api; },
     fire() { fire(); return api; },
+    onCharge(f) { charges.push(f); return () => charges.splice(charges.indexOf(f), 1); },
     onFire(f) { fires.push(f); return () => fires.splice(fires.indexOf(f), 1); },
     armed: () => S.armed, holding: () => S.holding, chargeProgress: () => S.p, firedCount: () => S.fired,
     update(next) { Object.assign(k, next); styleBar();
       if (proxy) { proxy.geometry.dispose(); proxy.geometry = new rig.T.SphereGeometry(k["proxy-radius"], 12, 10); }
       if (k["target"]) { mesh = k["target"]; setScale(scaleFrom + (scaleTo - scaleFrom) * ease(S.p)); }
       return api; },
-    destroy() { off.forEach((f) => f()); try { un(); } catch {} label.remove(); pill.remove(); hint.remove();
+    destroy() { off.forEach((f) => f()); try { un(); } catch {} label.remove(); disc?.remove(); host.classList.remove("hold-charge-hides-cursor"); pill.remove(); hint.remove();
       live.remove(); if (bar.parentNode && bar.classList.contains("hold-charge-timeline-bar") && !k["progress-target"]) bar.remove();
       if (proxy) { rig.scene.remove(proxy); proxy.geometry.dispose(); } document.body.style.cursor = ""; },
   };
-  setBar(0); setScale(scaleFrom);
+  setBar(0); setScale(scaleFrom); arm(!!disc);
   return api;
 }

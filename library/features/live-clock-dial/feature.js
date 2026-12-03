@@ -66,7 +66,10 @@ function readMoment(k, now) {
   if (k["clock-source"] === "count-up-from-load") {                 // the page's own age, as a dial
     const e = Math.max(0, (now - k.__boot) / 1000);
     ms = Math.floor((e % 1) * 1000); s = Math.floor(e) % 60; m = Math.floor(e / 60) % 60; h = Math.floor(e / 3600) % 24;
-  } else if (k["clock-source"] === "countdown-to-moment" || k["clock-source"] === "fixed-moment") {
+  } else if (k["clock-source"] === "countdown-to-moment") {           // what is left of it
+    const left = Math.max(0, (new Date(k.target) - now) / 1000);
+    ms = Math.floor((left % 1) * 1000); s = Math.floor(left) % 60; m = Math.floor(left / 60) % 60; h = Math.floor(left / 3600) % 24; day = Math.floor(left / 86400);
+  } else if (k["clock-source"] === "fixed-moment") {
     d = new Date(k.target); ms = d.getMilliseconds(); s = d.getSeconds(); m = d.getMinutes(); h = d.getHours(); day = d.getDate();
   }
   if (k["second-sweep"] === "once-per-second") ms = 0;
@@ -95,8 +98,12 @@ export async function mount(root, knobs = {}) {
 
   function unit() {
     if (k.unit) return +k.unit;
-    const raw = parseFloat(getComputedStyle(host).getPropertyValue("--u"));
-    if (raw && !Number.isNaN(raw)) return raw;
+    const raw = getComputedStyle(host).getPropertyValue("--u").trim();
+    if (/^[\d.]+(px)?$/.test(raw)) return parseFloat(raw);
+    if (raw) {                                             // a vmin, a clamp(), a calc(): let the page resolve it
+      const probe = document.createElement("i"); probe.style.cssText = "position:absolute;visibility:hidden;width:var(--u)"; host.append(probe);
+      const px = parseFloat(getComputedStyle(probe).width); probe.remove(); if (px) return px;
+    }
     return Math.min(innerWidth, innerHeight) / 19;
   }
 
@@ -197,13 +204,13 @@ export async function mount(root, knobs = {}) {
       const val = String(r.corner[field] ?? "");
       if (val !== strings[i]) { cornerEls[i].textContent = val; strings[i] = val; }
     });
-    if (r.s !== lastSecond) {
-      lastSecond = r.s;
+    if (r.corner.s !== lastSecond) {
+      lastSecond = r.corner.s;
       if (k["tick-sound"]) host.dispatchEvent(new CustomEvent("jev:clock-tick", { detail: { strength: 0.25 } }));
       if (k["aria-reading"] === "live") dial.setAttribute("aria-label", `${r.corner.hour}:${r.corner.minute}`);
     }
-    if (r.m !== lastMinute) {
-      lastMinute = r.m;
+    if (r.corner.m !== lastMinute) {
+      lastMinute = r.corner.m;
       if (k["aria-reading"] !== "none") dial.setAttribute("aria-label", `the clock reads ${r.corner.hour} ${r.corner.minute}`);
       host.dispatchEvent(new CustomEvent("jev:clock-minute", { detail: { strength: 0.6 } }));
     }
@@ -223,14 +230,14 @@ export async function mount(root, knobs = {}) {
   addEventListener("pointerdown", onDown); addEventListener("pointermove", onMove); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp);
 
   let io = null;
-  build(); k.__boot = performance.now();
+  build(); k.__boot = Date.now();
   if (k["pause-offscreen"]) {
     io = new IntersectionObserver((es) => { visible = es.some(e => e.isIntersecting); if (visible) start(); else stop(); });
     io.observe(dial);
   }
   const onVis = () => { if (document.hidden) stop(); else start(); };
   document.addEventListener("visibilitychange", onVis);
-  const onResize = () => { layout(unit()); paintFace(); };
+  const onResize = () => { const u = unit(); cornerEls.forEach((el) => { el.style.fontSize = `calc(${+k["numeral-size"]} * ${u}px)`; }); layout(u); paintFace(); };
   addEventListener("resize", onResize);
   start();
 
@@ -248,7 +255,7 @@ export async function mount(root, knobs = {}) {
       layout(unit()); paintFace(); start();
     },
     state() { const r = readMoment(k, new Date()); return { h: r.corner.h, m: r.corner.m, s: r.corner.s, hands: hands.length, corners: cornerEls.length }; },
-    reveal() { k.__boot = performance.now(); start(); },                 // replay the sweep (route changes)
+    reveal() { k.__boot = Date.now(); start(); },                 // replay the sweep (route changes)
     start, stop,
     destroy() { stop(); io && io.disconnect(); document.removeEventListener("visibilitychange", onVis);
       removeEventListener("pointerdown", onDown); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onUp);

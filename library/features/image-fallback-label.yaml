@@ -2,99 +2,142 @@ id: image-fallback-label
 name: Admitted placeholder when an image fails
 category: layout
 slot-scope: page-wide - fills no single slot; one handler covers every image the page loads
-slots: [system]
+slots:
+- system
 trigger: load
-what: >-
-  A missing image is not a hole in the layout. It is replaced in place by a box carrying
-  a short monospace label naming the asset that should be there, so a broken picture
-  reads as an honest placeholder the design chose rather than as a failure the visitor
-  found. Also the cheapest way to build against a real asset pipeline: the page keeps
-  working while the photos are still being produced.
-how: |
-  One handler, attached at the document level with the error event captured (error does
+what: 'A missing image is not a hole in the layout. It is replaced in place by a box carrying a short monospace label naming the asset that should be there, so a
+  broken picture reads as an honest placeholder the design chose rather than as a failure the visitor found. Also the cheapest way to build against a real asset pipeline:
+  the page keeps working while the photos are still being produced.'
+how: 'One handler, attached at the document level with the error event captured (error does
+
   not bubble, so it must be caught in the capture phase), or one on-error attribute per
+
   image if the page is generated. When an image fails, replace or decorate it with a
+
   placeholder built from the same data the img carried: its alt text, its file name or
+
   asset id, and its intrinsic or authored aspect ratio. Reserving that box is the
+
   important half - a placeholder sized to the intended aspect keeps the layout identical,
+
   while an unsized fallback shifts every line below it and hides the fact that something
+
   is missing. Style it as page furniture: a hairline outline or a flat tonal fill, the
-  label in the page's small tracked monospace, and the mark colour at the same weight
-  as the page's other marks, so it reads as one more printed element. Keep the label
+
+  label in the page''s small tracked monospace, and the mark colour at the same weight
+
+  as the page''s other marks, so it reads as one more printed element. Keep the label
+
   truthful - name the asset that failed, not lorem text - and keep the alt text on the
+
   replacement node so a screen reader still gets the description the image would have
+
   carried.
+
   Two optional behaviours make it useful in production and in the studio. A list of
+
   failures collected in one array (with a debug view that prints them, or a corner line
+
   counting them) turns the placeholder into a working checklist while a page is being
+
   built; and a retry list - try a lower-resolution derivative or a second path before
+
   giving up - quietly fixes the common cases. Decide what visitors see: keep the label
+
   visible while a design is being made, and in a shipped build either keep it (a studio
+
   page that admits its own placeholders is a look) or swap it for a tonal block with no
-  label. Nothing here should ever be a broken-image icon: that glyph is the browser's
-  failure state, and this feature exists to replace it with the page's own.
+
+  label. Nothing here should ever be a broken-image icon: that glyph is the browser''s
+
+  failure state, and this feature exists to replace it with the page''s own.
+
+  '
 knobs:
-  - name: label-text
-    type: enum
-    options: [file-name, asset-id, alt-text, short-code, alt-plus-code]
-    default: alt-plus-code
-    effect: what the placeholder admits to; naming the asset is the studied behaviour
-  - name: label-register
-    type: string
-    default: "the page's small monospace, uppercase, lightly tracked"
-    effect: the placeholder must be in the page's furniture voice or it looks like an error dialog
-  - name: label-size
-    type: number
-    default: 12
-    range: [9, 18]
-    unit: px
-    effect: the label floor, so a small failed thumbnail still says something readable
-  - name: box-fill
-    type: enum
-    options: [none-hairline, tonal-flat, hatched, dashed-outline]
-    default: tonal-flat
-    effect: how much the placeholder wants to look like a designed element
-  - name: reserve-aspect
-    type: bool
-    default: true
-    effect: keep the intended aspect ratio so the layout never shifts when a picture fails
-  - name: scope
-    type: string
-    default: "every img and video poster the page loads"
-    effect: which elements the handler owns; a page usually wants all of them
-  - name: retry-sources
-    type: string
-    default: "an ordered list of fallback paths or derivatives to try before giving up"
-    effect: fixes the common case (a derivative that exists, a renamed file) without telling the visitor
-  - name: collect-failures
-    type: bool
-    default: true
-    effect: keep a list of what failed, which during production is a to-do list you can read from the page
-  - name: show-in-production
-    type: enum
-    options: [label-visible, silent-block, hidden-completely]
-    default: label-visible
-    effect: the design's stance on its own gaps, from admitting them to hiding them
-  - name: min-hit-box
-    type: number
-    default: 48
-    range: [24, 200]
-    unit: px
-    effect: the smallest placeholder worth showing at all, so a failed 16 px icon does not become a grey square
-  - name: alt-kept
-    type: bool
-    default: true
-    effect: the replacement node keeps the image alt text, so the description survives the failure
-  - name: announce
-    type: bool
-    default: false
-    effect: a single polite note that some images are placeholders, off by default so it never interrupts reading
+- name: label-text
+  type: enum
+  options:
+  - file-name
+  - asset-id
+  - alt-text
+  - short-code
+  - alt-plus-code
+  default: alt-plus-code
+  effect: what the placeholder admits to; naming the asset is the studied behaviour
+- name: label-register
+  type: string
+  default: the page's small monospace, uppercase, lightly tracked
+  effect: the placeholder must be in the page's furniture voice or it looks like an error dialog
+- name: label-size
+  type: number
+  default: 14
+  range:
+  - 9
+  - 18
+  unit: px
+  effect: the label floor, so a small failed thumbnail still says something readable
+- name: box-fill
+  type: enum
+  options:
+  - none-hairline
+  - tonal-flat
+  - hatched
+  - dashed-outline
+  default: tonal-flat
+  effect: how much the placeholder wants to look like a designed element
+- name: reserve-aspect
+  type: bool
+  default: true
+  effect: keep the intended aspect ratio so the layout never shifts when a picture fails
+- name: scope
+  type: string
+  default: every img and video poster the page loads
+  effect: which elements the handler owns; a page usually wants all of them
+- name: retry-sources
+  type: string
+  default: an ordered list of fallback paths or derivatives to try before giving up
+  effect: fixes the common case (a derivative that exists, a renamed file) without telling the visitor
+- name: collect-failures
+  type: bool
+  default: true
+  effect: keep a list of what failed, which during production is a to-do list you can read from the page
+- name: show-in-production
+  type: enum
+  options:
+  - label-visible
+  - silent-block
+  - hidden-completely
+  default: label-visible
+  effect: the design's stance on its own gaps, from admitting them to hiding them
+- name: min-hit-box
+  type: number
+  default: 48
+  range:
+  - 24
+  - 200
+  unit: px
+  effect: the smallest placeholder worth showing at all, so a failed 16 px icon does not become a grey square
+- name: alt-kept
+  type: bool
+  default: true
+  effect: the replacement node keeps the image alt text, so the description survives the failure
+- name: announce
+  type: bool
+  default: false
+  effect: a single polite note that some images are placeholders, off by default so it never interrupts reading
 cost: light
 needs: []
 fallbacks:
   reduced_motion: unaffected - the placeholder is static by default; if a page animates the placeholder in, drop the animation and show it
   touch: unaffected, with the min-hit-box doing the work where a failed thumbnail would otherwise become an un-tappable box
   no_webgl: unaffected - this is DOM replacement
-seen_in: [petrillo]
-related: [webfont-text-gate, low-power-capability-gate, index-code-rule-strip, crosshair-mark-field, muted-loop-video-block]
-status: described
+seen_in:
+- petrillo
+related:
+- webfont-text-gate
+- low-power-capability-gate
+- index-code-rule-strip
+- crosshair-mark-field
+- muted-loop-video-block
+status: demo
+notes: '2026-12-02: label-size and label-register now apply; a data or blob source no longer becomes the label.'

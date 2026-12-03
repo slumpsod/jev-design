@@ -21,6 +21,8 @@ export const defaults = {
   "curl": 1.5,                        // rad the outer edge lags the spine mid-turn
   "cover-colour": "#0e1217",
   "page-colour": "#ece7dc",
+  "board-edge": "#1c1d20",            // the cut edge of the cover boards
+  "shadow-strength": 1,               // the contact shadow on the floor
   "edge-colours": ["#b8714a", "#e6dcc8", "#152f55", "#c98a5e", "#e9e2d2", "#2b4a78"],   // cut edge of each leaf
   "cover-roughness": 0.33,
   "cover-sheen": 0.3,                  // strength of the light's pool on the cover
@@ -127,10 +129,10 @@ export async function mount(root, knobs = {}) {
     renderer.domElement.setAttribute("aria-hidden", "true");
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(k["camera-fov"], 1, .1, 60); rig = new THREE.Group(); rig.add(camera); scene.add(rig); book = new THREE.Group(); scene.add(book);
     if (k["floor-texture"] !== "none") { const t = new THREE.CanvasTexture(brushedFloor(k["floor-colour"])); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 8; floorMat = new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0 }); floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), floorMat); floor.rotation.set(-Math.PI / 2, 0, .62); floor.position.y = -.004; scene.add(floor); }
-    { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), r = g.createRadialGradient(128, 128, 40, 128, 128, 128); r.addColorStop(0, "rgba(0,0,0,.95)"); r.addColorStop(.6, "rgba(0,0,0,.6)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.002; book.add(shadow); }
+    { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), _ = g.filter = "blur(18px)"; g.fillRect(36, 36, 184, 184); shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: k["shadow-strength"] })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.002; book.add(shadow); }
     const paper = art => { const t = texOf(art); return new THREE.MeshStandardMaterial({ color: t ? "#fff" : k["page-colour"], map: t, roughness: .82 }); };
     coverMat = new THREE.MeshPhysicalMaterial({ color: k["cover-art"][0] ? "#fff" : k["cover-colour"], map: texOf(k["cover-art"][0]), roughness: k["cover-roughness"], specularIntensity: k["cover-sheen"], emissive: "#ffffff", emissiveMap: texOf(k["cover-art"][0]), emissiveIntensity: k["cover-art"][0] ? k["print-glow"] : 0 });
-    const boardEdge = new THREE.MeshStandardMaterial({ color: "#1c1d20", roughness: .8 });
+    const boardEdge = new THREE.MeshStandardMaterial({ color: k["board-edge"], roughness: .8 });
     for (let i = 0; i < N; i++) {
       const front = i === 0 ? coverMat : paper(k["page-art"][i - 1]); if (i) frontMats.push(front);
       const back = i === N - 1 ? new THREE.MeshStandardMaterial({ color: k["cover-colour"], roughness: .6 }) : paper(k["left-art"][i]);
@@ -154,7 +156,7 @@ export async function mount(root, knobs = {}) {
       const t = i === N - 1 ? 0 : clamp(p - i), l = i === 0 ? clamp(t + lift.rotation.x / Math.PI * (1 - o)) : t;
       const right = (N - 1 - i) * th, left = (i + 1) * th; els[i].shape(l, lerp(right, left, smooth(l)), i === 0 ? k.curl * .06 : k.curl);
     }
-    const asp = fw / fh, wide = asp < 1 ? lerp(1.15, k["narrow-scale"] * 1.75, o) : asp < 1.5 ? 1 + (1.5 - asp) * .8 * o : 1, dist = mix("distance") * wide;
+    const asp = fw / fh, wide = asp < 1 ? lerp(k["narrow-scale"] * 1.027, k["narrow-scale"] * 1.75, o) : asp < 1.5 ? 1 + (1.5 - asp) * .8 * o : 1, dist = mix("distance") * wide;
     book.rotation.y = THREE.MathUtils.degToRad(mix("yaw")); book.position.set(-W / 2 * (1 - o) * Math.cos(book.rotation.y), 0, W / 2 * (1 - o) * Math.sin(book.rotation.y));
     shadow.position.x = lerp(W / 2, 0, o); shadow.scale.set(lerp(1.5, 2.7, o), 1.95, 1);
     const el = THREE.MathUtils.degToRad(mix("elevation")), par = k["pointer-parallax"];

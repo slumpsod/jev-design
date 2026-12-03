@@ -40,14 +40,14 @@ export async function mount(root, knobs = {}) {
   const k = { ...defaults, ...knobs };
   const host = (root && root.nodeType === 1) ? root : document.body;
   let lastFired = 0;
-  let ctx = null, master = null, gain = k["default-muted"] ? 0 : 0.7, muted = k["default-muted"];
+  let ctx = null, master = null, gain = 0.7, muted = k["default-muted"];
   let lastAt = {}, inited = false, chip = null, label = null, knobY = 0, off = [];
   const voices = (Array.isArray(k["voices"]) ? k["voices"] : String(k["voices"]).split(/,\s*/));
 
   function init() {
     if (inited || typeof AudioContext === "undefined") return;
     ctx = new AudioContext();
-    master = ctx.createGain(); master.gain.value = gain; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = muted ? 0 : gain; master.connect(ctx.destination);
     inited = true;
   }
 
@@ -84,7 +84,7 @@ export async function mount(root, knobs = {}) {
     chip.className = "synth-oscillator-sfx-knob";
     chip.setAttribute("role", "slider");
     chip.setAttribute("aria-label", "sound volume");
-    chip.setAttribute("tabindex", "0");
+    chip.setAttribute("tabindex", "0"); chip.setAttribute("aria-valuemin", "0"); chip.setAttribute("aria-valuemax", "100"); chip.setAttribute("aria-valuenow", String(muted ? 0 : Math.round(gain * 100)));
     chip.style.setProperty("--size", Math.max(24, Math.min(96, +k["knob-size"])) + "px");
     host.appendChild(chip);
     if (k["state-label"]) {
@@ -103,40 +103,43 @@ export async function mount(root, knobs = {}) {
       if (!drag) return;
       const dy = e.clientY - drag.y;
       if (Math.abs(dy) > 2) drag.moved = true;
-      if (drag.moved && k["keyboard-slider"] !== false) setVolume(drag.g + (-dy / 90));
+      if (drag.moved) setVolume(drag.g + (-dy / 90));
     });
     chip.addEventListener("pointerup", (e) => {
-      if (!drag?.moved) { muted = !muted; setVolume(muted ? 0 : gain || 0.7); }   // a press is a mute toggle
+      if (!drag?.moved) { muted = !muted; setVolume(gain || 0.7, muted); }   // a press is a mute toggle
       drag = null; state();
     });
     chip.addEventListener("keydown", (e) => {
       if (!k["keyboard-slider"]) return;
       if (e.key === "ArrowUp" || e.key === "ArrowRight") { setVolume(gain + 0.1); e.preventDefault(); }
       else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { setVolume(gain - 0.1); e.preventDefault(); }
-      else if (e.key === "Enter" || e.key === " ") { muted = !muted; setVolume(muted ? 0 : gain || 0.7); e.preventDefault(); }
+      else if (e.key === "Enter" || e.key === " ") { muted = !muted; setVolume(gain || 0.7, muted); e.preventDefault(); }
     });
     off.push(() => chip.remove());
   }
 
-  function setVolume(v) {
-    gain = Math.max(0, Math.min(1, v));
-    if (master) { master.gain.setTargetAtTime(gain, ctx.currentTime, 0.03); }
-    chip?.setAttribute("aria-valuenow", String(Math.round(gain * 100)));
+  function setVolume(v, mute = false) {
+    gain = Math.max(0, Math.min(1, v)); muted = mute;
+    if (master) { master.gain.setTargetAtTime(muted ? 0 : gain, ctx.currentTime, 0.03); }
+    chip?.setAttribute("aria-valuenow", String(muted ? 0 : Math.round(gain * 100)));
     state();
   }
   function state() {
+    chip?.style.setProperty("--vol", muted ? 0 : gain);
     if (!label) return;
-    const on = inited && !muted && gain > 0;
+    const on = !muted && gain > 0; 
     label.textContent = on ? `Sound: On ${Math.round(gain * 100)}%` : "Sound: Off";
   }
 
   const fire = (voice) => {
-    if (!inited && k["start-on-gesture-only"]) return;                 // no audio before the visitor has touched
     const ev = VOICE_EVENTS[voice]; if (!ev) return;
     const listen = (e) => { const s = k["velocity-to-sound"] ? (e.detail?.strength ?? 0.5) : 0.5; play(voice, s); };
     host.addEventListener(ev, listen); off.push(() => host.removeEventListener(ev, listen));
   };
   voices.forEach((v) => fire(v));
+  // the context may only be made inside a gesture: the first press or key anywhere arms it, and nothing sounds before that
+  const armOnce = () => { init(); ctx?.resume?.(); };
+  for (const ev of ["pointerdown", "keydown"]) { addEventListener(ev, armOnce, { once: true, capture: true }); off.push(() => removeEventListener(ev, armOnce, { capture: true })); }
   const lastPointer = { x: 0 };
   const ptr = (e) => { lastPointer.x = (e.clientX / innerWidth) * 2 - 1; };
   host.addEventListener("pointermove", ptr); off.push(() => host.removeEventListener("pointermove", ptr));
@@ -149,16 +152,16 @@ export async function mount(root, knobs = {}) {
     if (k["suspend-when-hidden"] && document.hidden) { ctx.suspend(); return; }
     if (quiet > +k["idle-seconds"] && ctx.state === "running") ctx.suspend();
   }, 1500);
-  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend?.();
-    else if (inited) ctx.resume?.(); });
+  const onVis = () => { if (!ctx) return; if (document.hidden) ctx.suspend?.(); else if (inited) ctx.resume?.(); };
+  document.addEventListener("visibilitychange", onVis);
 
   return {
     update(next) { Object.assign(k, next); chip?.style.setProperty("--size", Math.max(24, Math.min(96, +k["knob-size"])) + "px"); state(); },
     play,
-    mute: (v) => { muted = v; setVolume(muted ? 0 : gain || 0.7); },
+    mute: (v) => setVolume(gain || 0.7, v),
     arm: () => init(),                      // for a page that wants the context ready after a real gesture
     state: () => ({ inited, muted, gain: +gain.toFixed(2), voices: voices.length,
       last: Object.fromEntries(Object.entries(lastAt).map(([a, b]) => [a, +b.toFixed(2)])) }),
-    destroy() { off.forEach(f => f); clearInterval(tick); ctx?.close?.(); },
+    destroy() { off.forEach(f => f()); document.removeEventListener("visibilitychange", onVis); clearInterval(tick); ctx?.close?.(); },
   };
 }

@@ -1,0 +1,18 @@
+/* library/features/drag-jog-object/feature.css: the foreground the module draws. Colours come from --jog-ink and --jog-ground. */
+.drag-jog-host { position: relative; }
+.drag-jog-grip:focus { outline: none; }
+.drag-jog-holding, .drag-jog-holding * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.drag-jog-box { position: absolute; z-index: 30; pointer-events: none; border: 1px solid var(--jog-ink, currentColor); opacity: 0; transition: opacity .15s; }
+.drag-jog-box.on { opacity: 1; }
+.drag-jog-box i { position: absolute; width: 9px; height: 9px; background: var(--jog-ground, #fff); border: 1px solid var(--jog-ink, currentColor); }
+.drag-jog-box i:nth-child(1) { left: -5px; top: -5px; } .drag-jog-box i:nth-child(2) { right: -5px; top: -5px; }
+.drag-jog-box i:nth-child(3) { left: -5px; bottom: -5px; } .drag-jog-box i:nth-child(4) { right: -5px; bottom: -5px; }
+.drag-jog-hint { position: absolute; margin: 0; left: var(--jog-hint-x, 24px); top: var(--jog-hint-y, 24px); pointer-events: none; transition: opacity .5s; }
+.drag-jog-hint.gone { opacity: 0; }
+.drag-jog-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.drag-jog-mod { position: absolute; z-index: 20; right: var(--jog-mod-x, 24px); bottom: var(--jog-mod-y, 24px); display: flex; align-items: center; gap: 12px; cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; min-height: 48px; color: var(--jog-ink, currentColor); }
+.drag-jog-mod[hidden], .drag-jog-hint[hidden] { display: none; }
+.drag-jog-mod b { width: 48px; height: 48px; border-radius: 50%; border: 2px solid currentColor; background: linear-gradient(currentColor, currentColor) 50% 5px / 2px 15px no-repeat; rotate: calc(-135deg + 270deg * var(--at, .5)); }
+.drag-jog-mod span { font-size: max(14px, 1em); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drag-jog-mod:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; border-radius: 30px; }
+@media (pointer: coarse) { .drag-jog-mod b { width: 60px; height: 60px; background-size: 2px 20px; } }

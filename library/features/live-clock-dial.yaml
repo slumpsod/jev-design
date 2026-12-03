@@ -1,184 +1,258 @@
 id: live-clock-dial
 name: Live clock dial hero
 category: layout
-slots: [hero-visual, headline]
+slots:
+- hero-visual
+- headline
 trigger: time
-what: >-
-  The hero is a working clock, built out of plain DOM and SVG. A dial the width of the
-  middle of the window shows the real hour, minute and second, and the same reading is
-  set enormous in the four corners - hour, minute, month, day - so the first screen is
-  never the same picture twice and always looks placed rather than printed. Suits a
-  portfolio or a practice page that wants one live object instead of a hero image.
-how: |
-  One rAF loop, one truth. Every frame reads the current Date once and derives three
+what: The hero is a working clock, built out of plain DOM and SVG. A dial the width of the middle of the window shows the real hour, minute and second, and the same
+  reading is set enormous in the four corners - hour, minute, month, day - so the first screen is never the same picture twice and always looks placed rather than
+  printed. Suits a portfolio or a practice page that wants one live object instead of a hero image.
+how: 'One rAF loop, one truth. Every frame reads the current Date once and derives three
+
   angles and four strings from it: seconds from s plus the millisecond fraction, minutes
+
   from m plus s/60, hours from h mod 12 plus m/60. A single handAngle-style function is
+
   the only place those numbers are computed; the hands, the dial markers, the corner
+
   numerals and any cached colour state all read from its result, which is what stops a
+
   hand disagreeing with the digits it sits next to. Write, do not rebuild: build the
+
   hands, the marker dots and the four numeral spans once, then only set transform (a
+
   rotation about the dial centre for hands), and textContent when a numeral actually
+
   changed. Keep the loop alive while the hero is on screen and park it when it is not
+
   (a scroll-visibility-render-gate check, or document.hidden), so a clock never costs a
+
   frame on a chapter the visitor has already scrolled past.
+
   The dial itself: hands are absolutely positioned bars with their transform-origin at
+
   the dial centre and a small dot near the tip; hour markers are N dots placed on a
+
   circle by cos/sin of their index, or SVG circles in one viewBox. The studied screen
+
   reads the face as a soft-edged dark disc floating in the field with the hands and
+
   markers in the accent colour, which is one radial-gradient or blurred layer under the
-  hands - not a canvas, and no WebGL anywhere (the probe's empty canvas list is accurate
+
+  hands - not a canvas, and no WebGL anywhere (the probe''s empty canvas list is accurate
+
   for this site). The four corner numerals are separate large text nodes pinned to the
-  corners of the artboard and sized from the page's unit token, set in tabular figures
+
+  corners of the artboard and sized from the page''s unit token, set in tabular figures
+
   so a digit change cannot reflow the line. A month label replaces a numeral where the
-  reading wants a word, always in the page's small-caps mono or heavy display register.
+
+  reading wants a word, always in the page''s small-caps mono or heavy display register.
+
   Entrance: on load, spin the hands up from one turn short of the true angle over about
+
   1.5s with a 450ms delay, so the clock assembles itself before it starts telling time;
+
   skip the spin entirely under prefers-reduced-motion and land on the correct angle.
+
   The loop is cheap (a handful of transform writes per frame) but it is a loop: pause it
+
   on a hidden tab, and never re-create DOM inside it.
+
   A11y: keep the hands and markers aria-hidden and give the group an aria-label with a
+
   human reading ("16:07, 2 December"), refreshed when the label text changes and never as
+
   a live region - a clock that announces every second is noise.
+
+  '
 knobs:
-  - name: clock-source
-    type: enum
-    options: [local-time, utc, fixed-moment, count-up-from-load, countdown-to-moment]
-    default: local-time
-    effect: what the dial is really showing; the same rig holds a studio's launch countdown or one remembered instant
-  - name: second-sweep
-    type: enum
-    options: [smooth, once-per-second, half-tick]
-    default: smooth
-    effect: a continuous sweep reads as a machine with a fine escape wheel, a per-second tick reads as a watch; smooth is what the studied page did
-  - name: hour-format
-    type: enum
-    options: [12h, 24h, no-hour-hand]
-    default: 24h
-    effect: the studied corner readout is two padded digits, so 24h keeps the numerals two characters wide at any hour
-  - name: numeral-set
-    type: string
-    default: "top-left hour, top-right minute, bottom-left month short name, bottom-right day"
-    effect: which four readings live in the corners; a design can swap in weekday, week number, year or a single word
-  - name: numeral-size
-    type: number
-    default: 20
-    range: [6, 30]
-    unit: artboard units (calc(N * unit))
-    effect: the studied numerals are about half the frame height - big enough to be cropped by the window edge on a short viewport
-  - name: numeral-pad
-    type: bool
-    default: true
-    effect: pad hour and day to two digits so the corner block keeps its width all day long
-  - name: tabular-figures
-    type: bool
-    default: true
-    effect: font-variant-numeric tabular-nums on the numerals, otherwise the block jitters on every second
-  - name: dial-hours
-    type: enum
-    options: [12, 24]
-    default: 12
-    effect: hours in one turn of the hour hand
-  - name: hand-lengths
-    type: list
-    default: [0.52, 0.8, 0.94]
-    effect: hour, minute and second hand as shares of the dial radius
-  - name: drag-hands
-    type: bool
-    default: true
-    effect: a hand can be grabbed and swung; released, it springs back to the real time
-  - name: hand-count
-    type: number
-    default: 3
-    range: [1, 4]
-    effect: hour, minute, second and optionally a fourth hand the visitor can drag (see drag-jog-object)
-  - name: dial-radius
-    type: number
-    default: 19
-    range: [8, 40]
-    unit: artboard units
-    effect: the circle the markers and hand tips sit on; smaller leaves the numerals more room
-  - name: marker-count
-    type: number
-    default: 12
-    range: [4, 60]
-    effect: dots on the dial; 60 turns it into a minute track, 4 makes it a bare cross
-  - name: marker-size
-    type: number
-    default: 1.2
-    range: [0.4, 4]
-    unit: artboard units
-    effect: marker dots read as type, not as icons, when they are close to the stroke weight of the hands
-  - name: face-disc
-    type: enum
-    options: [soft-disc, hard-disc, none]
-    default: soft-disc
-    effect: the blurred dark disc behind the hands; none leaves the dial directly on the field, which is a different picture
-  - name: face-blur
-    type: number
-    default: 26
-    range: [0, 80]
-    unit: px
-    effect: how feathered the disc edge is; a hard edge makes it a badge instead of an object
-  - name: sweep-in
-    type: bool
-    default: true
-    effect: the opening spin-up; off means the clock is already correct on the first painted frame
-  - name: sweep-duration
-    type: number
-    default: 1.5
-    range: [0.4, 3]
-    unit: seconds
-    effect: length of the spin
-  - name: sweep-delay
-    type: number
-    default: 0.45
-    range: [0, 1.5]
-    unit: seconds
-    effect: the beat the page gets before the clock starts moving, so the entrance is a sequence and not a jolt
-  - name: hand-stroke
-    type: number
-    default: 0.5
-    range: [0.15, 1.5]
-    unit: artboard units
-    effect: hand thickness; thin hands with fat tip dots is the studied proportion
-  - name: hand-colour
-    type: color
-    default: the page accent
-    effect: hands and markers in one accent, so they read dark on a light skin and bright on a dark one through the blend layer
-  - name: tick-sound
-    type: bool
-    default: false
-    effect: fire one synthesised tick per second, or one impact per minute, through synth-oscillator-sfx; off by default, since a page that ticks is a page that annoys
-  - name: pause-offscreen
-    type: bool
-    default: true
-    effect: stop the loop when the hero leaves the viewport or the tab hides, restart on return
-  - name: idle-freeze
-    type: bool
-    default: false
-    effect: for a countdown or fixed-moment source, stop writing once the value can no longer change
-  - name: numeral-crop
-    type: enum
-    options: [let-crop, always-inside, hug-edge]
-    default: let-crop
-    effect: a numeral cropped by the window edge is the studied look; always-inside shrinks the numerals to fit
-  - name: aria-reading
-    type: string
-    default: "one aria-label on the dial group, refreshed on change, nothing live"
-    effect: what a screen reader is told about the clock
+- name: clock-source
+  type: enum
+  options:
+  - local-time
+  - utc
+  - fixed-moment
+  - count-up-from-load
+  - countdown-to-moment
+  default: local-time
+  effect: what the dial is really showing; the same rig holds a studio's launch countdown or one remembered instant
+- name: second-sweep
+  type: enum
+  options:
+  - smooth
+  - once-per-second
+  - half-tick
+  default: smooth
+  effect: a continuous sweep reads as a machine with a fine escape wheel, a per-second tick reads as a watch; smooth is what the studied page did
+- name: hour-format
+  type: enum
+  options:
+  - 12h
+  - 24h
+  - no-hour-hand
+  default: 24h
+  effect: the studied corner readout is two padded digits, so 24h keeps the numerals two characters wide at any hour
+- name: numeral-set
+  type: string
+  default: top-left hour, top-right minute, bottom-left month short name, bottom-right day
+  effect: which four readings live in the corners; a design can swap in weekday, week number, year or a single word
+- name: numeral-size
+  type: number
+  default: 20
+  range:
+  - 6
+  - 30
+  unit: artboard units (calc(N * unit))
+  effect: the studied numerals are about half the frame height - big enough to be cropped by the window edge on a short viewport
+- name: numeral-pad
+  type: bool
+  default: true
+  effect: pad hour and day to two digits so the corner block keeps its width all day long
+- name: tabular-figures
+  type: bool
+  default: true
+  effect: font-variant-numeric tabular-nums on the numerals, otherwise the block jitters on every second
+- name: dial-hours
+  type: enum
+  options:
+  - 12
+  - 24
+  default: 12
+  effect: hours in one turn of the hour hand
+- name: hand-lengths
+  type: list
+  default:
+  - 0.52
+  - 0.8
+  - 0.94
+  effect: hour, minute and second hand as shares of the dial radius
+- name: drag-hands
+  type: bool
+  default: true
+  effect: a hand can be grabbed and swung; released, it springs back to the real time
+- name: hand-count
+  type: number
+  default: 3
+  range:
+  - 1
+  - 4
+  effect: hour, minute, second and optionally a fourth hand the visitor can drag (see drag-jog-object)
+- name: dial-radius
+  type: number
+  default: 19
+  range:
+  - 8
+  - 40
+  unit: artboard units
+  effect: the circle the markers and hand tips sit on; smaller leaves the numerals more room
+- name: marker-count
+  type: number
+  default: 12
+  range:
+  - 4
+  - 60
+  effect: dots on the dial; 60 turns it into a minute track, 4 makes it a bare cross
+- name: marker-size
+  type: number
+  default: 1.2
+  range:
+  - 0.4
+  - 4
+  unit: artboard units
+  effect: marker dots read as type, not as icons, when they are close to the stroke weight of the hands
+- name: face-disc
+  type: enum
+  options:
+  - soft-disc
+  - hard-disc
+  - none
+  default: soft-disc
+  effect: the blurred dark disc behind the hands; none leaves the dial directly on the field, which is a different picture
+- name: face-blur
+  type: number
+  default: 26
+  range:
+  - 0
+  - 80
+  unit: px
+  effect: how feathered the disc edge is; a hard edge makes it a badge instead of an object
+- name: sweep-in
+  type: bool
+  default: true
+  effect: the opening spin-up; off means the clock is already correct on the first painted frame
+- name: sweep-duration
+  type: number
+  default: 1.5
+  range:
+  - 0.4
+  - 3
+  unit: seconds
+  effect: length of the spin
+- name: sweep-delay
+  type: number
+  default: 0.45
+  range:
+  - 0
+  - 1.5
+  unit: seconds
+  effect: the beat the page gets before the clock starts moving, so the entrance is a sequence and not a jolt
+- name: hand-stroke
+  type: number
+  default: 0.5
+  range:
+  - 0.15
+  - 1.5
+  unit: artboard units
+  effect: hand thickness; thin hands with fat tip dots is the studied proportion
+- name: hand-colour
+  type: color
+  default: the page accent
+  effect: hands and markers in one accent, so they read dark on a light skin and bright on a dark one through the blend layer
+- name: tick-sound
+  type: bool
+  default: false
+  effect: fire one synthesised tick per second, or one impact per minute, through synth-oscillator-sfx; off by default, since a page that ticks is a page that annoys
+- name: pause-offscreen
+  type: bool
+  default: true
+  effect: stop the loop when the hero leaves the viewport or the tab hides, restart on return
+- name: idle-freeze
+  type: bool
+  default: false
+  effect: for a countdown or fixed-moment source, stop writing once the value can no longer change
+- name: numeral-crop
+  type: enum
+  options:
+  - let-crop
+  - always-inside
+  - hug-edge
+  default: let-crop
+  effect: a numeral cropped by the window edge is the studied look; always-inside shrinks the numerals to fit
+- name: aria-reading
+  type: string
+  default: one aria-label on the dial group, refreshed on change, nothing live
+  effect: what a screen reader is told about the clock
 cost: light
 needs: []
 fallbacks:
-  reduced_motion: >-
-    no spin-up: the hands start at the true angle and the numerals are already correct. Keep
-    the running second hand only if the design's whole point is the live clock, otherwise hold
-    the dial and update the numerals per second; a clock is not decorative motion and is usually
-    kept.
-  touch: >-
-    unchanged - the dial needs no pointer. Tip and marker hit targets widen to 44 px if a
-    drag feature is mounted on the hands, and on a phone the numerals drop to two corners so the
-    dial keeps its size.
+  reduced_motion: 'no spin-up: the hands start at the true angle and the numerals are already correct. Keep the running second hand only if the design''s whole point
+    is the live clock, otherwise hold the dial and update the numerals per second; a clock is not decorative motion and is usually kept.'
+  touch: unchanged - the dial needs no pointer. Tip and marker hit targets widen to 44 px if a drag feature is mounted on the hands, and on a phone the numerals drop
+    to two corners so the dial keeps its size.
   no_webgl: unaffected - this is DOM and SVG with transform writes; that is exactly why it renders in a headless browser.
-seen_in: [petrillo]
-related: [drag-jog-object, dom-gravity-collapse, live-radio-player-card, index-code-rule-strip, viewport-scale-frame, synth-oscillator-sfx, pinned-corner-chrome, inner-scroller-chapters]
-status: described
+seen_in:
+- petrillo
+related:
+- drag-jog-object
+- dom-gravity-collapse
+- live-radio-player-card
+- index-code-rule-strip
+- viewport-scale-frame
+- synth-oscillator-sfx
+- pinned-corner-chrome
+- inner-scroller-chapters
+status: demo
+notes: '2026-12-02: the sweep, ticks, minute events and count-up never ran (they read missing fields or the wrong clock) and now do; --u may be any css length; a
+  countdown shows what is left.'

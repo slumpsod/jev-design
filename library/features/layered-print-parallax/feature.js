@@ -92,6 +92,7 @@ export async function mount(root, knobs = {}) {
   function patch(mat) {
     if (!THREE || !mat || !mat.onBeforeCompile || patched.has(mat)) return;
     patched.set(mat, true); mat.needsUpdate = true;
+    mat.customProgramCacheKey = () => ["lpp", N, k["blend-mode"], k["layer-order"], k["parallax-axes"], k["texture-wrap"], k["premultiplied-alpha"], k["uv-flip-y"], k["keep-material-maps"]].join();   // or a remount reuses the old program
     mat.userData.lpp = { uniforms: {} };
     mat.onBeforeCompile = (shader) => {
       const u = shader.uniforms;
@@ -148,13 +149,14 @@ export async function mount(root, knobs = {}) {
     drift += dt;
     const amb = k["ambient-drift"] ? Math.sin(drift * (k["ambient-drift-speed"] / 60)) : 0;
     const rot = typeof H.rotation === "function" ? H.rotation() : (typeof H.rotation === "number" ? H.rotation : 0);
-    const px = reducedMotion && !k["reduced-motion-offset"] ? 0 : (k["reduced-motion-offset"] ? sharedP.x * 0.3 : sharedP.x) + amb * 0.2;
+    if (sharedP === own && own.tx !== undefined) { const e = 1 - Math.exp(-6 * dt); own.x += (own.tx - own.x) * e; own.y += (own.ty - own.y) * e; }
+    const px = reducedMotion ? (k["reduced-motion-offset"] ? 0.3 : 0) : sharedP.x + amb * 0.2, py = reducedMotion ? 0 : sharedP.y;
     for (const mat of mats) {
       const u = mat.userData?.lpp?.uniforms;
       if (!u) continue;
       for (let i = 0; i < N; i++) {
         const fa = factors[i % factors.length] || [1, 1];
-        const ox = px * fa[0], oy = (k["parallax-axes"] === "x-only" ? 0 : sharedP.y * fa[1]);
+        const ox = px * fa[0], oy = (k["parallax-axes"] === "x-only" ? 0 : py * fa[1]);
         const o = u["lppOff" + i]?.value;
         if (o) o.set(k.amplitude * ox + k["rotation-credit"] * rot, k.amplitude * oy);
       }
@@ -216,6 +218,7 @@ export async function mount(root, knobs = {}) {
       listeners.forEach(([t, ty, fn]) => t.removeEventListener(ty, fn));
       if (dom) dom.remove();
       place.remove();
+      for (const m of patched.keys()) { m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => ""; m.needsUpdate = true; }
       tex?.dispose?.();
     },
     state: () => ({ patched: patched.size, layers: N }),

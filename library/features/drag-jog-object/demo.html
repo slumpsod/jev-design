@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>drag-jog-object: Anvers work lamp, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --wall: #cfd6c4; --ink: #1c231d; --lamp: #c8412b; }
+html, body { background: var(--wall); color: var(--ink); overflow: clip; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.45 var(--font-body); }
+#stage { position: relative; height: 100svh; min-height: 480px; overflow: clip; --jog-ink: var(--ink); --jog-ground: #fff; --jog-hint-x: clamp(18px, 2.6vw, 44px); --jog-hint-y: calc(100% - 60px); --jog-mod-x: clamp(18px, 2.6vw, 44px); --jog-mod-y: 22px; }
+#stage::after { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 90% at 60% 55%, transparent 40%, rgba(28,35,29,.28)); pointer-events: none; }
+h1 { position: absolute; left: clamp(18px, 2.6vw, 44px); top: clamp(20px, 4vh, 48px); margin: 0; font: 800 clamp(62px, 13.2vw, 250px)/.8 var(--font-display); letter-spacing: -.05em; color: color-mix(in srgb, var(--ink) 92%, var(--wall)); }
+.say { pointer-events: none; z-index: 3; position: absolute; left: clamp(18px, 2.6vw, 44px); top: 46%; width: min(25ch, 30vw); margin: 0; }
+svg.lamp { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 2; } svg.lamp g[data-jog] { transform-box: view-box; }
+#size { scale: var(--jog-mod, 1); transform-origin: 640px 860px; }
+.cone { mix-blend-mode: soft-light; } .drag-jog-hint { z-index: 4; }
+@media (max-width: 760px) { .say { top: 25%; width: 62vw; } h1 { font-size: 24vw; } svg.lamp { left: -26%; width: 170%; } #stage { --jog-hint-y: calc(100% - 118px); } }
+</style>
+</head>
+<body>
+<div id="stage"><h1>Anvers</h1><p class="say">A work lamp with four joints and no opinion. Bend it. It knows how it stands and will go back there when you are done.</p>
+<svg class="lamp" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax meet" aria-label="A jointed lamp">
+<defs><linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3b8" stop-opacity=".95"/><stop offset="1" stop-color="#fff3b8" stop-opacity="0"/></linearGradient><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e65f45"/><stop offset=".5" stop-color="#c8412b"/><stop offset="1" stop-color="#8f2616"/></linearGradient></defs>
+<g id="size">
+<ellipse cx="650" cy="866" rx="250" ry="15" fill="#1c231d" opacity=".25"/>
+<g data-jog="angular" data-jog-min="-60" data-jog-max="50" data-jog-label="Lower arm" style="transform-origin:640px 820px"><circle data-jog-pivot cx="640" cy="820" r="2" opacity="0"/>
+ <g data-jog="angular" data-jog-min="-110" data-jog-max="110" data-jog-label="Upper arm" style="transform-origin:760px 520px"><circle data-jog-pivot cx="760" cy="520" r="2" opacity="0"/>
+  <g data-jog="angular" data-jog-min="-130" data-jog-max="130" data-jog-label="Shade" style="transform-origin:470px 330px"><circle data-jog-pivot cx="470" cy="330" r="2" opacity="0"/>
+   <polygon class="cone" points="398,420 300,352 -560,700 -120,1180" fill="url(#beam)" transform="rotate(0)"/>
+   <g data-jog-grip><path d="M470 330 l-28 -44 q-12 -14 -30 -4 l-118 64 q-16 10 -8 26 l62 96 q10 12 24 4 l110 -86 q18 -14 8 -30 z" fill="url(#metal)"/><ellipse cx="349" cy="388" rx="88" ry="24" transform="rotate(34 349 388)" fill="#fff3b8"/></g>
+   <circle cx="470" cy="330" r="22" fill="#1c231d"/><circle cx="470" cy="330" r="8" fill="#cfd6c4"/>
+  </g>
+  <g data-jog-grip><path d="M760 520 L470 330" stroke="#1c231d" stroke-width="26" stroke-linecap="round"/><path d="M752 498 L486 324" stroke="#5c6a5d" stroke-width="5" stroke-linecap="round"/></g>
+  <circle cx="470" cy="330" r="14" fill="#c8412b"/>
+ </g>
+ <g data-jog-grip><path d="M640 820 L760 520" stroke="#1c231d" stroke-width="30" stroke-linecap="round"/><path d="M630 806 L746 514" stroke="#5c6a5d" stroke-width="5" stroke-linecap="round"/></g>
+ <circle cx="760" cy="520" r="30" fill="#c8412b"/><circle cx="760" cy="520" r="10" fill="#1c231d"/>
+</g>
+<path d="M520 866 q0 -52 60 -56 h120 q60 4 60 56 z" fill="url(#metal)"/><circle cx="640" cy="820" r="26" fill="#1c231d"/>
+<g data-jog="axis-y" data-jog-min="-40" data-jog-max="90" data-jog-label="Pull cord"><g data-jog-grip><circle cx="845" cy="790" r="20" fill="#f2c14b"/></g></g><path d="M845 300 V770" id="cord" stroke="#1c231d" stroke-width="3" fill="none"/>
+</g></svg></div>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const stage = document.querySelector("#stage"), P = [...stage.querySelectorAll("[data-jog]")], cord = P[3], line = document.querySelector("#cord"), cone = document.querySelector(".cone");
+// the truth: how the lamp stands on its own, breathing very slightly
+const truth = (el, t, still) => { const i = P.indexOf(el); return still ? {} : { a: [Math.sin(t * .7) * .7, Math.sin(t * .9 + 1) * 1.1, Math.sin(t * 1.1 + 2) * 1.8, 0][i], y: i === 3 ? Math.sin(t * 1.3) * 2 : 0 }; };
+let jog, lit = true, armed = false, run = 0;
+const loop = () => { const y = parseFloat(cord.style.getPropertyValue("--jog-y")) || 0; line.setAttribute("d", `M845 300 V${770 + y}`); if (y > 55 && !armed) { armed = true; lit = !lit; } if (y < 20) armed = false; cone.style.opacity = lit ? 1 : 0; requestAnimationFrame(loop); };
+const make = async () => { const my = ++run; jog?.destroy(); jog = null; const j = await mount(stage, { ...K.values, truth }); if (my === run) jog = j; else j.destroy(); };
+const K = knobs("Drag jog object", {
+  "grab-radius": { value: 22, min: 8, max: 80, step: 1, unit: "px" }, "min-hit-area": { value: 44, min: 24, max: 72, step: 1, unit: "px" }, "drag-mode-per-handle": { value: "angular", options: ["angular", "axis-x", "axis-y", "radial", "free"] },
+  "scratch-decay": { value: 0.9, min: 0.5, max: 0.99, step: 0.01 }, "return-offset-decay": { value: 0.86, min: 0.5, max: 0.98, step: 0.01 }, "return-velocity-decay": { value: 0.82, min: 0.4, max: 0.98, step: 0.01 }, "lock-epsilon": { value: 0.4, min: 0.05, max: 5, step: 0.05 }, "return-on-release": { value: true }, "idle-return-seconds": { value: 20, min: 3, max: 90, step: 1, unit: "s" }, "auto-event-seconds": { value: 6, min: 2, max: 30, step: 1, unit: "s" },
+  "show-selection-box": { value: true }, "affordance-hint": { value: "one-short-line", options: ["one-short-line", "cursor-change-only", "accessible-name-only", "none"] }, "hint-copy": { value: "Take hold of any arm, or pull the cord" }, "modulation-knob": { value: true }, "modulation-range": { value: "0.7 to 1.15" }, "modulation-label": { value: "Size" }, "keyboard-jog": { value: true }, "multi-touch": { value: 1, min: 1, max: 4, step: 1 }, "jog-sound": { value: false }, "park-when-offscreen": { value: true },
+}, () => { const m = K.values["drag-mode-per-handle"]; for (const p of P.slice(0, 3)) p.dataset.jog = m; jog?.update(K.values); });
+for (const p of P.slice(0, 3)) p.dataset.jog = K.values["drag-mode-per-handle"];
+await make(); loop(); ready();
+</script>
+</body>
+</html>

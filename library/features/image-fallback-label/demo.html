@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>image-fallback-label: The lost plates, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #e9e6df; color: #16181d; overflow-x: clip; --skin-ink: #16181d; --skin-ink-soft: #d3cec2; }
+body { font: 500 clamp(16px, 1.2vw, 19px)/1.45 var(--font-body); padding: clamp(18px, 2.8vw, 48px); }
+header { display: grid; grid-template-columns: 1.5fr 1fr; gap: 4vw; align-items: end; margin-bottom: 7vh; padding-right: 0; }
+h1 { font: 700 clamp(54px, 9.4vw, 176px)/.86 var(--font-display); letter-spacing: -.045em; margin: 0; } header p { margin: 0; max-width: 38ch; }
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(26px, 4vw, 64px) clamp(12px, 1.6vw, 28px); } figure { margin: 0; grid-column: span 4; } figure:nth-child(5n+1) { grid-column: span 7; } figure:nth-child(5n+2) { grid-column: span 5; }
+figure img, figure .image-fallback-label { display: block; width: 100%; aspect-ratio: 4 / 3 !important; object-fit: cover; } figure .image-fallback-label { display: grid; place-items: end start; text-align: left; padding: 1.1em 1.2em; letter-spacing: .03em; }
+figure:nth-child(5n+1) img, figure:nth-child(5n+1) .image-fallback-label, figure:nth-child(5n+2) img, figure:nth-child(5n+2) .image-fallback-label { aspect-ratio: auto !important; height: clamp(230px, 32vw, 520px); }
+figcaption { margin-top: .7em; display: flex; justify-content: space-between; gap: 1em; } .tally { margin: 10vh 0 4vh; font: 500 clamp(24px, 3.2vw, 54px)/1.1 var(--font-display); letter-spacing: -.02em; max-width: 24ch; }
+@media (max-width: 760px) { header { grid-template-columns: 1fr; } figure, figure:nth-child(n) { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header><h1>The lost plates</h1><p>In 1931 the survey's store flooded. Half the glass survived. The book prints the other half as what it is: a space the right size, with the name of what was in it.</p></header>
+<div class="grid"></div><p class="tally"></p>
+<script type="module">
+import { knobs, fonts, photos, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech"); document.documentElement.style.setProperty("--font-mono", "ui-monospace, 'Cascadia Mono', monospace");
+const DEAD = (i) => `data:image/png;base64,${"AAAA".repeat(i + 1)}`;                  // a file that cannot decode: the page stays the same offline
+const P = [["mountain", "North face, before the thaw", 1], ["ocean", "The bar at low water", 0], ["forest", "Larch plantation, row nine", 0], ["bridge", "The toll bridge", 1], ["lake", "Upper lake with two boats", 1], ["road", "Drove road, looking back", 0], ["snow", "The hut in April", 1], ["beach", "Wrack line, second day", 1], ["field", "Barley, wind from the west", 0], ["rock", "Erratic known as the Clerk", 1]];
+const pics = await photos({ n: P.length, category: "landscape", w: 1200, h: 900, seed: 6 }), grid = document.querySelector(".grid"), tally = document.querySelector(".tally");
+let inst, run = 0;
+const make = async () => {
+  const my = ++run; inst?.destroy(); inst = null;
+  grid.replaceChildren(...P.map(([, name, alive], i) => { const f = document.createElement("figure"), kept = alive ? pics[i].subject || name : name, im = new Image(); im.alt = kept; im.dataset.id = `SV-31-${String(i + 1).padStart(2, "0")}`; im.dataset.code = `P${i + 1}`; im.dataset.rescue = i === 8 ? pics[i].src : ""; im.src = alive ? pics[i].src : DEAD(i); f.append(im); f.insertAdjacentHTML("beforeend", `<figcaption><span>${i === 8 ? pics[i].subject || name : kept}</span><span>${i + 1}</span></figcaption>`); return f; }));
+  const v = K.values, m = await mount(document.body, { ...v, scope: ".grid img", "retry-sources": v["retry-sources"] ? [(el) => el.dataset.rescue || DEAD(40)] : [] });
+  if (my !== run) return m.destroy(); inst = m;
+  setTimeout(() => { if (my === run) { const n = m.state().failures; tally.textContent = `${P.length - n} plates survive. ${n} are spaces.`; } }, 900);
+};
+const K = knobs("Image fallback label", {
+  "label-text": { value: "alt-plus-code", options: ["alt-plus-code", "file-name", "asset-id", "alt-text", "short-code"] }, "label-register": { value: "mono", options: ["mono", "body"] }, "label-size": { value: 15, min: 14, max: 28, step: 1, unit: "px" }, "box-fill": { value: "tonal-flat", options: ["tonal-flat", "none-hairline", "hatched", "dashed-outline"] }, "reserve-aspect": { value: true }, "retry-sources": { value: true }, "show-in-production": { value: "label-visible", options: ["label-visible", "silent-block", "hidden-completely"] }, "min-hit-box": { value: 48, min: 16, max: 160, step: 4, unit: "px" }, "alt-kept": { value: true }, "announce": { value: false }, "collect-failures": { value: true },
+}, make);
+await make(); setTimeout(ready, 1000);
+</script>
+</body>
+</html>

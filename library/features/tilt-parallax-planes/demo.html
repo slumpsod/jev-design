@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tilt-parallax-planes: Breakfast, loosely, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #bfe3ef; color: #14233a; overflow: clip; }
+body { height: 100svh; min-height: 480px; font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); position: relative; overflow: clip; }
+.plane { position: absolute; inset: -8%; pointer-events: none; } .sun { background: radial-gradient(circle at 68% 40%, #fff2bd 0 17vmin, #ffd86b 17.3vmin 25vmin, transparent 25.3vmin), radial-gradient(circle at 68% 40%, rgba(255,255,255,.5) 0 46vmin, transparent 46.3vmin); }
+.table { background: linear-gradient(#f2a07b, #e8805e) 0 100% / 100% 36% no-repeat; } .table::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 36%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 4vw, transparent 4vw 8vw); }
+h1 { position: absolute; left: 11%; top: 17%; margin: 0; font: 400 clamp(76px, 17.4vw, 340px)/.76 var(--font-display); letter-spacing: -.045em; color: #14233a; } h1 em { display: block; padding-left: .5em; color: #d9412f; }
+.plane img { position: absolute; filter: drop-shadow(0 26px 22px rgba(20,35,58,.28)); }
+.note { position: absolute; z-index: 9; left: clamp(18px, 2.6vw, 44px); bottom: clamp(18px, 3vh, 36px); margin: 0; max-width: 19ch; }
+@media (max-width: 760px) { h1 { font-size: 27vw; left: 12%; top: 22%; } .plane img { scale: 1.5; } }
+</style>
+</head>
+<body>
+<div class="plane sun" data-tilt-plane style="--tilt-k:-.25"></div><div class="plane table" data-tilt-plane style="--tilt-k:.18"></div>
+<div class="plane back" data-tilt-plane style="--tilt-k:.5"></div><div class="plane" data-tilt-plane style="--tilt-k:-.6"><h1>Break <em>fast</em></h1></div><div class="plane mid" data-tilt-plane style="--tilt-k:1"></div><div class="plane front" data-tilt-plane style="--tilt-k:2.1"></div>
+<p class="note">Seven o'clock, the table not yet decided. Lean over it.</p>
+<script type="module">
+import { knobs, fonts, cutouts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const SET = { back: [["mantel_clock_01", 58, 37, 13], ["vintage_pocket_watch", 82, 30, 8]], mid: [["croissant", 47, 56, 24], ["lemon", 36, 70, 8], ["boombox", 72, 49, 19]], front: [["lemon", 27, 74, 12], ["rubber_duck_toy", 62, 70, 12], ["round_spectacles", 78, 80, 12]] };
+for (const [cls, list] of Object.entries(SET)) for (const [id, x, y, w] of list) { const [c] = await cutouts({ ids: [id] }); if (!c) continue; const im = new Image(); im.src = c.src; im.alt = c.name || ""; im.style.cssText = `left:${x}%;top:${y}%;width:${w}vw`; document.querySelector("." + cls).append(im); await im.decode().catch(() => {}); }
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy(); inst = null; const m = await mount(document.body, { ...K.values }); if (my === run) inst = m; else m.destroy(); };
+const K = knobs("Tilt parallax planes", {
+  "input": { value: "pointer", options: ["pointer", "device-orientation", "scroll"] }, "max-shift": { value: 36, min: 0, max: 120, step: 1, unit: "px" }, "pointer-ease": { value: 0.1, min: 0.01, max: 0.5, step: 0.01 }, "dt-normalise": { value: true }, "oversize": { value: 1.04, min: 1, max: 1.5, step: 0.01, unit: "x" }, "axes": { value: "xy", options: ["xy", "x-only", "y-only"] }, "gyro-baseline-lerp": { value: 0.006, min: 0, max: 0.05, step: 0.001 }, "gyro-dead-zone": { value: 3, min: 0, max: 15, step: 0.5, unit: "deg" }, "gyro-clamp": { value: 25, min: 5, max: 60, step: 1, unit: "deg" }, "permission-fallback": { value: "fall-back-to-pointer", options: ["fall-back-to-pointer", "fall-back-to-scroll", "disable"] }, "idle-neutral": { value: 8, min: 1, max: 30, step: 1, unit: "s" }, "phone-planes": { value: 6, min: 1, max: 6, step: 1 }, "park-offscreen": { value: true }, "will-change-planes": { value: 6, min: 0, max: 8, step: 1 },
+}, make);
+await make(); ready();
+</script>
+</body>
+</html>

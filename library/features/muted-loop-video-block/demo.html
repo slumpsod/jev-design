@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>muted-loop-video-block: Bench four, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+html, body { background: #101418; color: #e9eef0; overflow-x: clip; --skin-ink: #e9eef0; --skin-mute: #a9b6bb; --accent: #ffc83d; }
+body { font: 500 clamp(16px, 1.25vw, 20px)/1.45 var(--font-body); }
+.open { padding: clamp(18px, 2.6vw, 44px); display: grid; gap: clamp(20px, 3.4vh, 44px); } .open > div { display: flex; align-items: end; gap: 4vw; } .open [data-video-block] { height: calc(100svh - clamp(170px, 25vw, 330px)); min-height: 300px; aspect-ratio: auto !important; } h1 { font: 700 clamp(54px, 11.6vw, 220px)/.8 var(--font-display); letter-spacing: -.05em; margin: 0; white-space: nowrap; } .open p { max-width: 36ch; margin: 0; }
+figure { margin: 0; } [data-video-block] { display: block; position: relative; overflow: hidden; background: #1b2228; width: 100%; } [data-video-block] > video, [data-video-block] > canvas { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; } figure figcaption { margin-top: .7em; letter-spacing: 0 !important; text-transform: none !important; }
+.rack { padding: 8vh clamp(18px, 2.6vw, 44px) 12vh; display: grid; grid-template-columns: repeat(12, 1fr); gap: 9vh clamp(14px, 2vw, 34px); } .rack figure:nth-child(1) { grid-column: 1 / 6; } .rack figure:nth-child(2) { grid-column: 7 / 13; margin-top: 16vh; } .rack figure:nth-child(3) { grid-column: 2 / 8; } .rack figure:nth-child(4) { grid-column: 9 / 13; margin-top: 10vh; }
+[data-video-block].tap { cursor: pointer; } .end { padding: 6vh clamp(18px, 2.6vw, 44px) 10vh; max-width: 30ch; font: 500 clamp(26px, 3.4vw, 60px)/1.08 var(--font-display); letter-spacing: -.025em; }
+@media (max-width: 760px) { .rack { display: block; } .open > div { display: block; } .open p { margin-top: 1.2em; } .open [data-video-block] { height: auto; min-height: 0; aspect-ratio: 4 / 3 !important; } .rack figure { margin-top: 7vh !important; } }
+</style>
+</head>
+<body>
+<section class="open"><div><h1>Bench four</h1><p>Every instrument on the bench runs all day with the sound off. Scroll to the one you came for; the ones you leave stop.</p></div><figure><div data-video-block data-aspect="16/9" data-clip="bust_turn"></div><figcaption>The plaster head, always turning</figcaption></figure></section>
+<section class="rack"><figure><div data-video-block data-aspect="4/3" data-clip="screen_scope"></div><figcaption>Scope, mains hum</figcaption></figure><figure><div data-video-block data-aspect="4/3" data-clip="screen_tide"></div><figcaption>Tide gauge, outer wall</figcaption></figure><figure><div data-video-block data-aspect="4/3" data-clip="screen_roll"></div><figcaption>Caption roller, test reel</figcaption></figure><figure><div data-video-block data-aspect="3/4"></div><figcaption>No tape survives; this one is drawn</figcaption></figure></section>
+<p class="end">Five machines. Never more than the limit you set are awake at once.</p>
+<script type="module">
+import { knobs, fonts, clips, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const blocks = [...document.querySelectorAll("[data-video-block]")], C = Object.fromEntries((await clips({ ids: blocks.map((b) => b.dataset.clip).filter(Boolean) })).map((c) => [c.id, c]));
+for (const b of blocks) { const c = C[b.dataset.clip]; if (c) { b.dataset.srcMp4 = c.mp4 || ""; b.dataset.srcWebm = c.webm || ""; b.dataset.poster = c.poster; } }
+let inst, run = 0;
+const make = async () => { const my = ++run; inst?.destroy(); inst = null; for (const b of blocks) b.classList.toggle("tap", K.values.observe === "click-to-play"); const m = await mount(document.body, { ...K.values }); if (my === run) inst = m; else m.destroy(); };
+const K = knobs("Muted loop video block", {
+  "observe": { value: "intersection-observer", options: ["intersection-observer", "chapter-progress", "always-on", "click-to-play"] }, "play-threshold": { value: 4, min: 0, max: 60, step: 1, unit: "%" }, "max-on-screen": { value: 4, min: 1, max: 8, step: 1 }, "nudge-interval": { value: 900, min: 200, max: 4000, step: 100, unit: "ms" }, "nudge-on-pointer": { value: true }, "pause-offscreen": { value: true }, "playback-rate": { value: 1, min: 0.25, max: 2, step: 0.05 }, "loop": { value: true }, "fit": { value: "cover", options: ["cover", "contain", "crop-authored"] }, "poster-colour": { value: "#1b2228", type: "color" }, "caption-register": { value: "body", options: ["mono", "body"] }, "no-source-clip": { value: "canvas", options: ["canvas", "poster-only"] }, "reduced-motion-playback": { value: "poster-only", options: ["poster-only", "one-pass-once", "slow-loop"] }, "aria-mode": { value: "described-by-caption", options: ["described-by-caption", "decorative-hidden", "labelled"] }, "lazy": { value: true },
+}, make);
+await make(); ready();
+</script>
+</body>
+</html>

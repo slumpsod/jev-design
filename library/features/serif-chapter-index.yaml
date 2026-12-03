@@ -1,209 +1,284 @@
 id: serif-chapter-index
 name: Standing chapter index in the display serif, active entry in italic
 category: navigation
-slots: [nav, footer]
+slots:
+- nav
+- footer
 trigger: click
-what: >-
-  A vertical index of the read stands against a hairline rule at one side of the stage:
-  the chapter names set large in the page's display serif, the current one in italic with
-  its number appearing above it, the rest roman and a shade back. Each name is a real
-  control that jumps the reader to that page. It is a contents block that also happens
-  to be the page's second typographic event, and it never scrolls away.
-how: |
-  One narrow column at the stage edge, its width a fraction of the window (about 18 to
+what: 'A vertical index of the read stands against a hairline rule at one side of the stage: the chapter names set large in the page''s display serif, the current
+  one in italic with its number appearing above it, the rest roman and a shade back. Each name is a real control that jumps the reader to that page. It is a contents
+  block that also happens to be the page''s second typographic event, and it never scrolls away.'
+how: 'One narrow column at the stage edge, its width a fraction of the window (about 18 to
+
   24 percent on a wide stage, with the type sized from that column, not from the
+
   viewport). The names are an ordered list of real text, no pseudo-elements: the block
+
   should be selectable, translatable and announced once. Set it in the display serif at
+
   a large but bounded size - the studied index was a 64 px h1, so clamp(28px, 5vw, 64px)
+
   with line-height around 1.1 and letter-spacing -0.01em - and set text-align justify
+
   with hyphens none so the block ends flush on both sides; on a serif at that size a
+
   justified block looks set rather than stretched, provided the copy is short and
+
   re-authored per breakpoint instead of allowed to sprawl.
-  The rule: one 1 px pseudo-element on the column's inner edge, coloured in a mid grey
+
+  The rule: one 1 px pseudo-element on the column''s inner edge, coloured in a mid grey
+
   and given mix-blend-mode darken (or the inverse on a light page) so the hairline reads
+
   as printed on the stage - it holds over a dark ground and disappears where a bright
+
   object passes under it, which is the point. Do not use a bordered box: a single edge
+
   keeps the index attached to the stage instead of fencing it off.
+
   Active state is typographic, not chromatic: the current entry takes font-style italic
+
   from a real italic cut (ship the italic face; synthesised oblique at 64 px shows
+
   sheared joins and wobbling terminals), and its number appears in a <sup> that tweens
+
   opacity 0 -> 1 while inactive numbers stay at 0. Inactive entries keep full ink but
+
   drop slightly, and the italic alone should be enough to find the current page - colour
-  is not part of this state. Drive the state from the reader's page value: one class swap
+
+  is not part of this state. Drive the state from the reader''s page value: one class swap
+
   on the list item per page change, or, if the reader is scrubbed continuously, per-item
+
   opacity tweens inserted on the same timeline so the numbers arrive with the pages.
-  Make every entry a button that tweens the shared page progress with the reader's own
+
+  Make every entry a button that tweens the shared page progress with the reader''s own
+
   jump ease, so an index click and an arrow key feel identical. Give each row a
+
   min 44 px tap target (extend the row with padding, not with margins), keep them
+
   keyboard reachable in order, and mark the current one with aria-current="true".
+
+  '
 knobs:
-  - name: chapters
-    type: string
-    default: three to eight chapter names, each one to four words
-    effect: the index entries, in reading order
-  - name: numbers
-    type: enum
-    options: [superscript, prefix, none]
-    default: superscript
-    effect: how page numbers appear; superscript keeps them out of the justified block
-  - name: number-style
-    type: string
-    default: two digits, tabular figures, set in the small furniture register rather than the display face
-    effect: the numerals' own voice, kept apart from the serif names
-  - name: size
-    type: string
-    default: clamp(28px, 5vw, 64px)
-    effect: the display size of the names; the studied index was 64 px
-  - name: tracking
-    type: number
-    default: -0.01
-    range: [-0.05, 0.02]
-    unit: em
-    effect: display serifs need tightening, and too much closes the counters
-  - name: line-height
-    type: number
-    default: 1.1
-    range: [0.9, 1.5]
-    effect: the rhythm of the stacked names
-  - name: alignment
-    type: enum
-    options: [justify, flush-edge, centred]
-    default: justify
-    effect: justify is the signature here; flush-edge is the safe fall-back on narrow windows
-  - name: last-line
-    type: enum
-    options: [natural, justify]
-    default: natural
-    effect: whether the final name is stretched to the measure or left ragged
-  - name: hyphens
-    type: bool
-    default: false
-    effect: hyphenating a display serif to force a flush block is almost always worse than re-writing the copy
-  - name: italic-active
-    type: bool
-    default: true
-    effect: the current entry in true italic; this is the state, and it must come from a real italic cut
-  - name: italic-source
-    type: enum
-    options: [own-italic-cut, second-family, synthetic]
-    default: own-italic-cut
-    effect: synthetic is a last resort at display sizes
-  - name: inactive-dim
-    type: number
-    default: 0.75
-    range: [0.3, 1]
-    effect: how far back the inactive names sit
-  - name: active-marker
-    type: enum
-    options: [italic-only, italic-and-number, dot, bracket]
-    default: italic-and-number
-    effect: the other options are for a page that cannot ship an italic
-  - name: rule
-    type: bool
-    default: true
-    effect: the single hairline on the column's inner edge
-  - name: rule-thickness
-    type: number
-    default: 1
-    range: [1, 3]
-    unit: px
-    effect: hairline; 2 px reads as a panel edge rather than a printed rule
-  - name: rule-colour
-    type: color
-    default: "#8f8f8f"
-    effect: mid grey is what makes the rule survive a dark stage without shining on a light one
-  - name: rule-blend
-    type: enum
-    options: [darken, lighten, multiply, normal]
-    default: darken
-    effect: blend it into the stage so bright objects swallow it, which is the printed-page behaviour
-  - name: placement
-    type: enum
-    options: [right-edge, left-edge, below-object, over-object]
-    default: right-edge
-    effect: where the index stands; over-object is where the leader-line features live, so choose deliberately
-  - name: column-width
-    type: number
-    default: 20
-    range: [12, 40]
-    unit: percent
-    effect: the column's share of the stage, which is what the type size is measured from
-  - name: inset
-    type: number
-    default: 24
-    range: [8, 64]
-    unit: px
-    effect: distance from the stage edge, plus the safe-area inset on phones
-  - name: link-to-page
-    type: bool
-    default: true
-    effect: each entry jumps the reader; without this the index is decoration
-  - name: jump-ease
-    type: enum
-    options: [power3.inOut, power2.inOut, none]
-    default: power3.inOut
-    effect: must match the reader's own jump ease or the two controls feel unrelated
-  - name: hover-state
-    type: enum
-    options: [none, dim-up, underline]
-    default: dim-up
-    effect: on a dark stage, bringing an inactive name to full ink is usually the whole hover
-  - name: min-hit-area
-    type: number
-    default: 44
-    range: [24, 96]
-    unit: px
-    effect: the row's tap target, gained with padding inside the row
-  - name: current-announce
-    type: bool
-    default: true
-    effect: aria-current on the active entry, so the index states where the reader is
-  - name: mobile-mode
-    type: enum
-    options: [stack-under-object, horizontal-strip, hide]
-    default: horizontal-strip
-    effect: a 64 px justified column cannot survive a 380 px window; the strip drops to 20 px and one line
-  - name: reveal
-    type: enum
-    options: [none, fade-in, staggered]
-    default: fade-in
-    effect: whether the index itself arrives, and whether it arrives line by line
-  - name: inset
-    type: number
-    default: 24
-    effect: px the column sits from the stage edge
-  - name: link-to-page
-    type: bool
-    default: "true"
-    effect: each name is a button that runs the host jump
-  - name: hover-state
-    type: string
-    default: dim-up
-    effect: ""
-  - name: reveal
-    type: string
-    default: fade-in
-    effect: ""
+- name: chapters
+  type: string
+  default: three to eight chapter names, each one to four words
+  effect: the index entries, in reading order
+- name: numbers
+  type: enum
+  options:
+  - superscript
+  - prefix
+  - none
+  default: superscript
+  effect: how page numbers appear; superscript keeps them out of the justified block
+- name: number-style
+  type: string
+  default: two digits, tabular figures, set in the small furniture register rather than the display face
+  effect: the numerals' own voice, kept apart from the serif names
+- name: size
+  type: string
+  default: clamp(28px, 5vw, 64px)
+  effect: the display size of the names; the studied index was 64 px
+- name: tracking
+  type: number
+  default: -0.01
+  range:
+  - -0.05
+  - 0.02
+  unit: em
+  effect: display serifs need tightening, and too much closes the counters
+- name: line-height
+  type: number
+  default: 1.1
+  range:
+  - 0.9
+  - 1.5
+  effect: the rhythm of the stacked names
+- name: alignment
+  type: enum
+  options:
+  - justify
+  - flush-edge
+  - centred
+  default: justify
+  effect: justify is the signature here; flush-edge is the safe fall-back on narrow windows
+- name: last-line
+  type: enum
+  options:
+  - natural
+  - justify
+  default: natural
+  effect: whether the final name is stretched to the measure or left ragged
+- name: hyphens
+  type: bool
+  default: false
+  effect: hyphenating a display serif to force a flush block is almost always worse than re-writing the copy
+- name: italic-active
+  type: bool
+  default: true
+  effect: the current entry in true italic; this is the state, and it must come from a real italic cut
+- name: italic-source
+  type: enum
+  options:
+  - own-italic-cut
+  - second-family
+  - synthetic
+  default: own-italic-cut
+  effect: synthetic is a last resort at display sizes
+- name: inactive-dim
+  type: number
+  default: 0.75
+  range:
+  - 0.3
+  - 1
+  effect: how far back the inactive names sit
+- name: active-marker
+  type: enum
+  options:
+  - italic-only
+  - italic-and-number
+  - dot
+  - bracket
+  default: italic-and-number
+  effect: the other options are for a page that cannot ship an italic
+- name: rule
+  type: bool
+  default: true
+  effect: the single hairline on the column's inner edge
+- name: rule-thickness
+  type: number
+  default: 1
+  range:
+  - 1
+  - 3
+  unit: px
+  effect: hairline; 2 px reads as a panel edge rather than a printed rule
+- name: rule-colour
+  type: color
+  default: '#8f8f8f'
+  effect: mid grey is what makes the rule survive a dark stage without shining on a light one
+- name: rule-blend
+  type: enum
+  options:
+  - darken
+  - lighten
+  - multiply
+  - normal
+  default: darken
+  effect: blend it into the stage so bright objects swallow it, which is the printed-page behaviour
+- name: placement
+  type: enum
+  options:
+  - right-edge
+  - left-edge
+  - below-object
+  - over-object
+  default: right-edge
+  effect: where the index stands; over-object is where the leader-line features live, so choose deliberately
+- name: column-width
+  type: number
+  default: 20
+  range:
+  - 12
+  - 40
+  unit: percent
+  effect: the column's share of the stage, which is what the type size is measured from
+- name: inset
+  type: number
+  default: 24
+  range:
+  - 8
+  - 64
+  unit: px
+  effect: distance from the stage edge, plus the safe-area inset on phones
+- name: link-to-page
+  type: bool
+  default: true
+  effect: each entry jumps the reader; without this the index is decoration
+- name: jump-ease
+  type: enum
+  options:
+  - power3.inOut
+  - power2.inOut
+  - none
+  default: power3.inOut
+  effect: must match the reader's own jump ease or the two controls feel unrelated
+- name: hover-state
+  type: enum
+  options:
+  - none
+  - dim-up
+  - underline
+  default: dim-up
+  effect: on a dark stage, bringing an inactive name to full ink is usually the whole hover
+- name: min-hit-area
+  type: number
+  default: 44
+  range:
+  - 24
+  - 96
+  unit: px
+  effect: the row's tap target, gained with padding inside the row
+- name: current-announce
+  type: bool
+  default: true
+  effect: aria-current on the active entry, so the index states where the reader is
+- name: mobile-mode
+  type: enum
+  options:
+  - stack-under-object
+  - horizontal-strip
+  - hide
+  default: horizontal-strip
+  effect: a 64 px justified column cannot survive a 380 px window; the strip drops to 20 px and one line
+- name: reveal
+  type: enum
+  options:
+  - none
+  - fade-in
+  - staggered
+  default: fade-in
+  effect: whether the index itself arrives, and whether it arrives line by line
+- name: inset
+  type: number
+  default: 24
+  effect: px the column sits from the stage edge
+- name: link-to-page
+  type: bool
+  default: 'true'
+  effect: each name is a button that runs the host jump
+- name: hover-state
+  type: string
+  default: dim-up
+  effect: ''
+- name: reveal
+  type: string
+  default: fade-in
+  effect: ''
 cost: light
 needs: []
 fallbacks:
-  reduced_motion: >-
-    keep the index and its states, drop the number fade and the jump easing (page changes
-    become instant), and the justified block is unaffected - it is typographic, not motion
-  touch: >-
-    hover states do not exist, so the only states are inactive and active; raise each row
-    to a 48 px target and consider moving the column under the object, where a thumb can
-    reach it without covering the page being read
-  no_webgl: >-
-    unchanged, it is pure DOM; re-check the rule's blend mode against whatever stands in
-    for the object
-seen_in: [whitekids]
-related: [mono-nav-dot-strip, bracketed-label-columns, lowercase-nav-strip, pinned-corner-chrome, drag-scrub-page-turn, progress-synced-captions, keycap-link-bank, justified-display-serif]
-notes: >-
-  Read from the studied site's CSS and live DOM (a 64 px Canela h1 in a right-hand
-  .section-nav / .nav-menu column with text-align justify and letter-spacing -0.01em, a
-  mix-blend-mode darken hairline pseudo-element, font-style italic on the active page, a
-  <sup> page number tweened from opacity 0 to 1). The probe's five frames were all pre-entry
-  and show no index at all, so nothing here was seen rendered. chapter count, the
-  clamp() range, the mobile strip and the aria-current behaviour are our additions.
-status: described
+  reduced_motion: keep the index and its states, drop the number fade and the jump easing (page changes become instant), and the justified block is unaffected - it
+    is typographic, not motion
+  touch: hover states do not exist, so the only states are inactive and active; raise each row to a 48 px target and consider moving the column under the object,
+    where a thumb can reach it without covering the page being read
+  no_webgl: unchanged, it is pure DOM; re-check the rule's blend mode against whatever stands in for the object
+seen_in:
+- whitekids
+related:
+- mono-nav-dot-strip
+- bracketed-label-columns
+- lowercase-nav-strip
+- pinned-corner-chrome
+- drag-scrub-page-turn
+- progress-synced-captions
+- keycap-link-bank
+- justified-display-serif
+notes: 'Read from the studied site''s CSS and live DOM (a 64 px Canela h1 in a right-hand .section-nav / .nav-menu column with text-align justify and letter-spacing
+  -0.01em, a mix-blend-mode darken hairline pseudo-element, font-style italic on the active page, a <sup> page number tweened from opacity 0 to 1). The probe''s five
+  frames were all pre-entry and show no index at all, so nothing here was seen rendered. chapter count, the clamp() range, the mobile strip and the aria-current behaviour
+  are our additions. 2026-12-02: numbers are at least 14px; size, rule and inset knobs are live.'
+status: demo

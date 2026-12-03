@@ -77,6 +77,15 @@
 .pinned-corner-chrome-info-card .card-lineb { color: inherit; opacity: .72; }
 .pinned-corner-chrome-info-card:not([data-accent]) .card-lineb { color: var(--card-accent, inherit); }
 
+/* a sign from library/assets/marks, in the card's own ink */
+.pinned-corner-chrome-info-card .card-sign, .pinned-corner-chrome-info-card .card-emblem { background: currentColor; mask: var(--sign) center / contain no-repeat; }
+.pinned-corner-chrome-info-card .card-emblem { display: block; width: 40px; height: 40px; justify-self: center; }
+/* the folder-tab card: no box of its own, the outline is drawn */
+.pinned-corner-chrome-info-card[data-shape="tab"] { border: 0; clip-path: none; padding: 0 12px 14px; grid-template-columns: 1fr; text-align: center; justify-items: center; row-gap: 9px; }
+.pinned-corner-chrome-info-card[data-shape="tab"]::after { display: none; } .pinned-corner-chrome-info-card[data-shape="tab"] > * { grid-column: 1; grid-row: auto; }
+.pinned-corner-chrome-info-card[data-shape="tab"] .card-outline { position: absolute; inset: 0; grid-area: auto; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; } .pinned-corner-chrome-info-card[data-shape="tab"] .card-title { justify-self: start; margin-left: -10px; white-space: nowrap; }
+.pinned-corner-chrome-info-card[data-shape="tab"] .card-mark { position: static; translate: none; width: 46px; height: 46px; margin: 18px 0 8px; order: 1; } .pinned-corner-chrome-info-card[data-shape="tab"] .rule { width: 100%; order: 2; } .pinned-corner-chrome-info-card[data-shape="tab"] .card-emblem { order: 3; } .pinned-corner-chrome-info-card[data-shape="tab"] .card-lines { order: 4; }
+
 /* narrow phones: the centre mark would sit on the controls, so it steps out and the corners keep the room */
 @media (max-width: 520px) { .pinned-corner-chrome > [data-corner="top-centre"] { display: none; } }
 

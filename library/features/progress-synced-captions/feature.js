@@ -135,7 +135,7 @@ export async function mount(root, knobs = {}) {
   font-size: var(--psc-heading); letter-spacing: -.01em; line-height: 1.1; }
 .psc-p { margin: 0; font-family: var(--font-body); font-size: var(--psc-body); line-height: 1.45;
   color: color-mix(in srgb, var(--jds-colour, #fff) 72%, transparent); }
-.psc-num { display: block; font-size: 12px; letter-spacing: .08em; opacity: .6; font-variant-numeric: tabular-nums; }
+.psc-num { display: block; font-size: 14px; letter-spacing: .04em; opacity: .6; font-variant-numeric: tabular-nums; }
 .psc-scrim { padding: 1rem 1.2rem; background: rgba(0,0,0,.42); backdrop-filter: blur(6px); }
 .psc-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 ${k.placement === "below-object" ? `.psc-band { left: 50%; transform: translateX(-50%); text-align: center;

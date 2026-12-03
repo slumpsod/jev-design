@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>drifting-jellyfish: Tank nine, after closing, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { overflow: hidden; background: #0b1f8f; color: #ffe8f4; } body { font: 500 clamp(16px, 1.25vw, 20px)/1.4 var(--font-body); } main { position: relative; height: 100svh; min-height: 480px; overflow: clip; }
+h1 { position: absolute; left: clamp(16px, 2.4vw, 40px); bottom: clamp(20px, 4vh, 44px); margin: 0; z-index: 3; pointer-events: none; font: 600 clamp(56px, 11.5vw, 220px)/.82 var(--font-display); letter-spacing: -.05em; } .side { position: absolute; right: clamp(16px, 2.4vw, 40px); bottom: clamp(24px, 4.4vh, 48px); margin: 0; max-width: 24ch; z-index: 3; pointer-events: none; } .top { position: absolute; left: clamp(16px, 2.4vw, 40px); top: 26px; margin: 0; z-index: 3; pointer-events: none; } @media (max-width: 760px) { .side { bottom: auto; top: 60px; left: 16px; } }
+</style>
+</head>
+<body>
+<main><p class="top">Harbour Aquarium, tank nine</p><h1>After<br>closing</h1><p class="side">Nobody is watching, so it swims. Click one and it takes a stroke.</p></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount as rig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount as ground } from "../dot-dome-ground/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const main = document.querySelector("main");
+const g = await rig(main, { stations: [{ pos: [0, 0, 8.2], look: [0, 0, 0], fov: 34 }], background: "#0b1f8f", environment: "none", shadows: false, "portrait-pull": 1.2 });
+main.setAttribute("aria-label", "Three jellyfish drifting in a dark blue tank");
+await ground(main, { rig: g, paper: "#0a1a7a", "paper-light": "#2a49e0", "wash-a": "#071056", "wash-b": "#5a3bd8", "dot-opacity": 0, wash: 1 });
+const K = knobs("Drifting jellyfish", {
+  "size": { value: 0.95, min: 0.3, max: 1.6, step: 0.05 }, "tilt": { value: 6, min: -60, max: 60, step: 1, unit: "deg" }, "colour": { value: "#ff7ac6", type: "color" }, "core-colour": { value: "#ff4d5e", type: "color" }, "rim-colour": { value: "#fff2fb", type: "color" }, "deep-colour": { value: "#7a5cff", type: "color" }, "opacity": { value: 0.85, min: 0.1, max: 1, step: 0.05 }, "glow": { value: 0.45, min: 0, max: 1.5, step: 0.05 },
+  "ribs": { value: 16, min: 4, max: 40, step: 1 }, "arms": { value: 5, min: 0, max: 10, step: 1 }, "threads": { value: 22, min: 0, max: 60, step: 1 }, "arm-length": { value: 3.1, min: 0.5, max: 6, step: 0.1 }, "thread-length": { value: 4.3, min: 0.5, max: 8, step: 0.1 }, "ruffle": { value: 0.5, min: 0, max: 1.5, step: 0.05 }, "beat": { value: 0.42, min: 0.05, max: 1.5, step: 0.01, unit: "/s" }, "squeeze": { value: 0.22, min: 0, max: 0.6, step: 0.01 }, "sway": { value: 0.34, min: 0, max: 1.2, step: 0.02 }, "drift": { value: 0.12, min: 0, max: 0.6, step: 0.01 }, "lean": { value: 0.35, min: 0, max: 1.2, step: 0.05 }, "click": { value: "stroke", options: ["stroke", "none"] }, "seed": { value: 3, min: 1, max: 60, step: 1 }
+}, (v) => all.forEach((a, i) => a.update(place(v, i))));
+const wide = innerWidth > innerHeight, SPOT = wide ? [[0.9, 0.95, 0, 1], [-2.6, 1.35, -2.6, 0.62], [3.3, 0.4, -1.6, 0.5]] : [[0.2, 0.9, 0, 0.8], [-1.1, 1.7, -2.6, 0.5], [1.1, -0.2, -1.6, 0.4]];
+const place = (v, i) => ({ ...v, at: SPOT[i].slice(0, 3), size: v.size * SPOT[i][3], seed: v.seed + i, beat: v.beat * [1, 0.8, 1.25][i], tilt: v.tilt + [0, 9, -12][i] });
+const all = await Promise.all(SPOT.map((s, i) => mount(null, { ...place(K.values, i), rig: g })));
+window.demo = all; await new Promise((r) => setTimeout(r, 500)); ready();
+</script>
+</body>
+</html>

@@ -55,7 +55,7 @@ export async function mount(root, knobs = {}) {
     planes.forEach((p) => {
       const kk = parseFloat(p.getPropertyValue?.("--tilt-k") ?? p.style.getPropertyValue("--tilt-k")) ||
         parseFloat(getComputedStyle(p).getPropertyValue("--tilt-k")) || 0;
-      p.style.transform = `translate3d(${(x * kk * shift).toFixed(2)}px, ${(y * kk * shift).toFixed(2)}px, 0)`;
+      p.style.transform = `translate3d(${(x * kk * shift).toFixed(2)}px, ${(y * kk * shift).toFixed(2)}px, 0) scale(${+k["oversize"] || 1})`;
     });
     window.__tilt = { x, y, px: x * shift, py: y * shift, pxFor: (intensity) => x * intensity * shift };
   }
@@ -99,12 +99,13 @@ export async function mount(root, knobs = {}) {
     addEventListener("deviceorientation", onOrient);
     off.push(() => removeEventListener("deviceorientation", onOrient));
     if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) {
-      DeviceOrientationEvent.requestPermission?.().then((s) => {
+      const ask = () => DeviceOrientationEvent.requestPermission().then((s) => {
         if (s !== "granted" && k["permission-fallback"] === "fall-back-to-pointer") {
           addEventListener("pointermove", onMove); off.push(() => removeEventListener("pointermove", onMove));
         }
       }).catch(() => { if (k["permission-fallback"] === "fall-back-to-pointer") {
         addEventListener("pointermove", onMove); off.push(() => removeEventListener("pointermove", onMove)); } });
+      addEventListener("pointerup", ask, { once: true }); off.push(() => removeEventListener("pointerup", ask));   // the prompt needs a gesture
     }
   } else if (k["input"] === "scroll") {
     addEventListener("scroll", onScroll); off.push(() => removeEventListener("scroll", onScroll));
@@ -129,9 +130,9 @@ export async function mount(root, knobs = {}) {
       planes.forEach((p, i) => { if (i >= Math.max(0, +k["will-change-planes"])) p.style.willChange = "auto"; });
       apply();
     },
-    reset: () => { planes.forEach((p) => { p.style.transform = ""; }); window.__tilt = { x: 0, y: 0 }; },
+    reset: () => { tx = ty = cx = cy = 0; planes.forEach((p) => { p.style.transform = ""; }); window.__tilt = { x: 0, y: 0 }; },
     state: () => ({ planes: planes.length, x: +cx.toFixed(3), y: +cy.toFixed(3), input: k["input"], armed }),
-    destroy() { off.forEach(f => f); clearInterval(idle); cancelAnimationFrame(raf);
+    destroy() { off.forEach(f => f()); clearInterval(idle); cancelAnimationFrame(raf);
       planes.forEach((p) => { p.style.transform = ""; p.style.willChange = "auto"; }); delete window.__tilt; },
   };
 }

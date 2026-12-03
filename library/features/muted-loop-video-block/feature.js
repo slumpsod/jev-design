@@ -56,7 +56,7 @@ export async function mount(root, knobs = {}) {
     el.style.objectFit = k.fit === "contain" ? "contain" : "cover";
     el.style.setProperty("--clip-poster", k["poster-colour"] || "transparent");
     const cap = el.querySelector("[data-caption]") || el.querySelector("figcaption");
-    if (cap) cap.classList.add("muted-loop-video-block-caption");
+    if (cap) { cap.classList.add("muted-loop-video-block-caption"); cap.dataset.register = k["caption-register"]; }
     return clip;
   });
 
@@ -82,7 +82,7 @@ export async function mount(root, knobs = {}) {
       c.img = im;
     }
     const cv = document.createElement("canvas");
-    cv.width = 640; cv.height = Math.round(640 * (1 / evalR(c.aspect) || 0.5625));
+    cv.width = 640; cv.height = Math.round(640 * evalR(c.aspect));
     cv.style.width = cv.style.height = "100%";
     cv.setAttribute("aria-hidden", "true");
     const g = cv.getContext("2d");
@@ -104,7 +104,7 @@ export async function mount(root, knobs = {}) {
     if (c.img && c.img.complete && c.img.naturalWidth) {              // the poster frame: cover-fit, no stretch
       const ir = c.img.naturalWidth / c.img.naturalHeight, cr = w / h;
       const sw = cr < ir ? c.img.naturalWidth : c.img.naturalWidth * cr / ir;
-      const sh = sw * cr;
+      const sh = sw / cr;
       const sx = (c.img.naturalWidth - sw) / 2, sy = (c.img.naturalHeight - sh) / 2;
       g.save(); g.globalAlpha = 0.92; g.drawImage(c.img, sx, sy, sw, sh, 0, 0, w, h); g.restore();
     }
@@ -205,7 +205,7 @@ export async function mount(root, knobs = {}) {
     playAll: () => clips.forEach((c) => { c.manual = true; start(c); }),
     state: () => ({ blocks: clips.length, playing: clips.filter((c) => c.on).length,
       kinds: clips.map((c) => c.kind || "unbound") }),
-    destroy() { clearInterval(pulse); off.forEach(f => f); document.removeEventListener("visibilitychange", vis);
+    destroy() { clearInterval(pulse); off.forEach(f => f()); document.removeEventListener("visibilitychange", vis);
       removeEventListener("resize", resz); io.disconnect(); clips.forEach((c) => { if (c.raf) cancelAnimationFrame(c.raf); c.node?.remove(); }); },
   };
 }

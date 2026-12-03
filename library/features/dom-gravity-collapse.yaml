@@ -1,159 +1,231 @@
 id: dom-gravity-collapse
 name: Drop the hero parts into a gravity pile, then rebuild
 category: layout
-slots: [hero-visual, card]
+slots:
+- hero-visual
+- card
 trigger: keyboard
-what: >-
-  One press lets go of the hero. Every part of the object - hands, bars, dots, chips,
-  letters - becomes a body in a small local physics loop, falls, bounces off a line the
-  page already draws, settles flat, then is collected and rebuilt into the current
-  arrangement. It is the payoff of an interactive hero: the object is shown to be
-  made of things.
-how: |
-  No physics library. A hand-written loop over a short list of bodies, which is what
+what: 'One press lets go of the hero. Every part of the object - hands, bars, dots, chips, letters - becomes a body in a small local physics loop, falls, bounces
+  off a line the page already draws, settles flat, then is collected and rebuilt into the current arrangement. It is the payoff of an interactive hero: the object
+  is shown to be made of things.'
+how: 'No physics library. A hand-written loop over a short list of bodies, which is what
+
   keeps the whole effect about sixty lines. On the trigger (the studied page used a
+
   single press of the Escape key on the clock screen; any deliberate press, tap or
+
   click on the object works, and the trigger must be deliberate because it destroys the
+
   composition), snapshot each part: its measured rect, its current transform, and the
+
   velocity the visitor was already applying to it, which is where a dragged object gets
+
   its follow-through. Then stop laying the parts out and start simulating them: keep
+
   the same DOM nodes, but drive them with translate plus rotate written from the
+
   integration step instead of from the layout. Per frame, clamp dt, add gravity to each
-  body's vertical velocity, add drag to both axes, add a spin that decays, and move the
+
+  body''s vertical velocity, add drag to both axes, add a spin that decays, and move the
+
   body. Collide with one line only - the nearest horizontal rule the page already
+
   draws (a ticker strip, a footer rule), which is why the pile lands somewhere that
+
   belongs to the design rather than in mid-air - with a bounce that keeps a fixed
+
   fraction of the vertical velocity (about 0.36 of it, reversed) and a friction on
+
   horizontal travel (about 0.985 per frame) so bodies skid to a stop; add side walls
+
   only if the composition needs a corner. Fire a short synthesised impact on each
+
   landing, pitch and volume scaled by the velocity that caused it, and squash the body
+
   for a frame or two so the hit reads.
-  Detect the settle, then get out of the way: when a body's velocity is under an epsilon
+
+  Detect the settle, then get out of the way: when a body''s velocity is under an epsilon
+
   and it is resting on the line, mark it stuck and flat, and when all bodies are stuck
+
   stop the rAF loop entirely (a settled pile should cost nothing). The rebuild is the
+
   other half of the trick and it must be automatic: an idle timer starts the collapse,
+
   and after a further wait the page shrinks the pile (scale everything by about 0.86
+
   per frame so the mess reads as being swept away) and then tweens each body back to
-  its home transform on the page's shared ease, regrowing the parts to their current
+
+  its home transform on the page''s shared ease, regrowing the parts to their current
+
   arrangement. The studied page also kept a slow interval that returns the object home
+
   after twenty idle seconds, so a shared or kiosk build is never left looking broken.
+
   Budget: bodies cost one transform write each, so a few dozen is free and a few hundred
+
   is not; cap the count per breakpoint and let small chips and dots ride along with
+
   their parent instead of becoming bodies.
+
+  '
 knobs:
-  - name: trigger
-    type: enum
-    options: [escape-key, click-on-object, dedicated-button, keyboard-combination]
-    default: escape-key
-    effect: how deliberate the dismissal has to be; the studied page used the key nobody presses by accident
-  - name: body-set
-    type: string
-    default: "every part of the hero object (hands, bars, dial markers), not the page copy"
-    effect: what becomes physical; text that is meant to be read never joins the pile
-  - name: body-count
-    type: number
-    default: 20
-    range: [4, 120]
-    effect: the physics budget; above about 60 bodies switch small marks to riding with their parent
-  - name: gravity
-    type: number
-    default: 1.6
-    range: [0.3, 6]
-    unit: px per frame squared, scaled by dt
-    effect: how heavy the parts feel; low gravity makes the pile float like paper
-  - name: floor-line
-    type: enum
-    options: [ticker-strip, footer-rule, bottom-edge, custom-y]
-    default: ticker-strip
-    effect: the pile should land on something the page already drew, not on an invented shelf
-  - name: bounce
-    type: number
-    default: 0.36
-    range: [0, 0.95]
-    effect: fraction of vertical velocity kept on the bounce; the studied value is a dead, heavy object
-  - name: friction
-    type: number
-    default: 0.985
-    range: [0.8, 1]
-    effect: how far bodies skid; near 1 they slide a long way and read as sliding on glass
-  - name: spin
-    type: number
-    default: 6
-    range: [0, 40]
-    unit: deg per second at spawn
-    effect: rotation each body starts with, decaying with the body, so the pile looks tossed not dropped
-  - name: spawn-velocity-source
-    type: enum
-    options: [last-drag-velocity, random-spread, straight-down]
-    default: last-drag-velocity
-    effect: carrying the visitor's own momentum into the collapse is what makes it feel caused rather than triggered
-  - name: side-walls
-    type: bool
-    default: false
-    effect: keep bodies inside the frame or let them exit the window, which is the sloppier, funnier version
-  - name: impact-sound
-    type: bool
-    default: true
-    effect: one synthesised hit per landing through synth-oscillator-sfx, pitched and gained by impact speed; off under a silent page
-  - name: squash-on-impact
-    type: number
-    default: 0.12
-    range: [0, 0.4]
-    effect: how flat a body flattens on the frame after it lands
-  - name: settle-epsilon
-    type: number
-    default: 0.2
-    range: [0.02, 2]
-    unit: px per frame
-    effect: below this a body is declared stuck, which is what lets the loop stop
-  - name: auto-shrink-after
-    type: number
-    default: 6
-    range: [2, 30]
-    unit: seconds
-    effect: how long the pile sits before the page starts tidying it
-  - name: shrink-factor-per-frame
-    type: number
-    default: 0.86
-    range: [0.5, 0.99]
-    effect: the speed of the sweep-away; closer to 1 is a slow collapse of the mess
-  - name: rebuild-duration
-    type: number
-    default: 0.7
-    range: [0.2, 2.5]
-    unit: seconds
-    effect: the tween that carries bodies home, on the page's shared ease, not on a physics step
-  - name: idle-home-seconds
-    type: number
-    default: 20
-    range: [5, 120]
-    unit: seconds
-    effect: the interval that guarantees the object returns with nobody touching it - a kiosk build needs this
-  - name: allow-retrigger
-    type: bool
-    default: true
-    effect: whether a press during the rebuild drops it again, which is how a toy becomes a toy
-  - name: bodies-are-styled
-    type: bool
-    default: true
-    effect: parts keep their own colour and radius in the pile, so the pile reads as the object's own parts
-  - name: phone-body-count
-    type: number
-    default: 10
-    range: [4, 40]
-    effect: the reduced budget under the phone breakpoint
+- name: trigger
+  type: enum
+  options:
+  - escape-key
+  - click-on-object
+  - dedicated-button
+  - keyboard-combination
+  default: escape-key
+  effect: how deliberate the dismissal has to be; the studied page used the key nobody presses by accident
+- name: body-set
+  type: string
+  default: every part of the hero object (hands, bars, dial markers), not the page copy
+  effect: what becomes physical; text that is meant to be read never joins the pile
+- name: body-count
+  type: number
+  default: 20
+  range:
+  - 4
+  - 120
+  effect: the physics budget; above about 60 bodies switch small marks to riding with their parent
+- name: gravity
+  type: number
+  default: 1.6
+  range:
+  - 0.3
+  - 6
+  unit: px per frame squared, scaled by dt
+  effect: how heavy the parts feel; low gravity makes the pile float like paper
+- name: floor-line
+  type: enum
+  options:
+  - ticker-strip
+  - footer-rule
+  - bottom-edge
+  - custom-y
+  default: ticker-strip
+  effect: the pile should land on something the page already drew, not on an invented shelf
+- name: bounce
+  type: number
+  default: 0.36
+  range:
+  - 0
+  - 0.95
+  effect: fraction of vertical velocity kept on the bounce; the studied value is a dead, heavy object
+- name: friction
+  type: number
+  default: 0.985
+  range:
+  - 0.8
+  - 1
+  effect: how far bodies skid; near 1 they slide a long way and read as sliding on glass
+- name: spin
+  type: number
+  default: 6
+  range:
+  - 0
+  - 40
+  unit: deg per second at spawn
+  effect: rotation each body starts with, decaying with the body, so the pile looks tossed not dropped
+- name: spawn-velocity-source
+  type: enum
+  options:
+  - last-drag-velocity
+  - random-spread
+  - straight-down
+  default: last-drag-velocity
+  effect: carrying the visitor's own momentum into the collapse is what makes it feel caused rather than triggered
+- name: side-walls
+  type: bool
+  default: false
+  effect: keep bodies inside the frame or let them exit the window, which is the sloppier, funnier version
+- name: impact-sound
+  type: bool
+  default: true
+  effect: one synthesised hit per landing through synth-oscillator-sfx, pitched and gained by impact speed; off under a silent page
+- name: squash-on-impact
+  type: number
+  default: 0.12
+  range:
+  - 0
+  - 0.4
+  effect: how flat a body flattens on the frame after it lands
+- name: settle-epsilon
+  type: number
+  default: 0.2
+  range:
+  - 0.02
+  - 2
+  unit: px per frame
+  effect: below this a body is declared stuck, which is what lets the loop stop
+- name: auto-shrink-after
+  type: number
+  default: 6
+  range:
+  - 2
+  - 30
+  unit: seconds
+  effect: how long the pile sits before the page starts tidying it
+- name: shrink-factor-per-frame
+  type: number
+  default: 0.86
+  range:
+  - 0.5
+  - 0.99
+  effect: the speed of the sweep-away; closer to 1 is a slow collapse of the mess
+- name: rebuild-duration
+  type: number
+  default: 0.7
+  range:
+  - 0.2
+  - 2.5
+  unit: seconds
+  effect: the tween that carries bodies home, on the page's shared ease, not on a physics step
+- name: idle-home-seconds
+  type: number
+  default: 20
+  range:
+  - 5
+  - 120
+  unit: seconds
+  effect: the interval that guarantees the object returns with nobody touching it - a kiosk build needs this
+- name: allow-retrigger
+  type: bool
+  default: true
+  effect: whether a press during the rebuild drops it again, which is how a toy becomes a toy
+- name: bodies-are-styled
+  type: bool
+  default: true
+  effect: parts keep their own colour and radius in the pile, so the pile reads as the object's own parts
+- name: phone-body-count
+  type: number
+  default: 10
+  range:
+  - 4
+  - 40
+  effect: the reduced budget under the phone breakpoint
+- name: pile
+  type: bool
+  default: true
+  effect: bodies come to rest on the ones already settled under them
 cost: medium
 needs: []
 fallbacks:
-  reduced_motion: >-
-    skip the fall and the pile. Offer the same beat as a quick stagger of parts fading out
-    (40 to 60 ms apart) and an immediate rebuild, or drop the effect from the reduced-motion
-    build entirely and keep the object; never let a press do nothing.
-  touch: >-
-    a deliberate tap on the object, or a button labelled for it, replaces the key press;
-    hit areas widen and the body count drops. Impact sound is fine on touch since the gesture
-    is a real user gesture.
+  reduced_motion: skip the fall and the pile. Offer the same beat as a quick stagger of parts fading out (40 to 60 ms apart) and an immediate rebuild, or drop the
+    effect from the reduced-motion build entirely and keep the object; never let a press do nothing.
+  touch: a deliberate tap on the object, or a button labelled for it, replaces the key press; hit areas widen and the body count drops. Impact sound is fine on touch
+    since the gesture is a real user gesture.
   no_webgl: unaffected - this is DOM or SVG transform writing in one loop, which is why the original ran in software without a canvas.
-seen_in: [petrillo]
-related: [live-clock-dial, drag-jog-object, synth-oscillator-sfx, spark-arc-burst, perspective-lift-appear, inner-scroller-chapters]
-status: described
+seen_in:
+- petrillo
+related:
+- live-clock-dial
+- drag-jog-object
+- synth-oscillator-sfx
+- spark-arc-burst
+- perspective-lift-appear
+- inner-scroller-chapters
+status: demo
+notes: '2026-12-02: bodies rest on bodies (pile), the keyboard combination is Shift+G, and the listeners come off.'
