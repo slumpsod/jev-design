@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>shared-chrome-env-material: One reflection, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #0c0c0f; color: #f1eee9; } #f { position: fixed; inset: 0; } p { position: fixed; left: 32px; top: 46px; margin: 0; z-index: 2; max-width: 30ch; font: 400 clamp(20px, 1.9vw, 30px)/1.25 var(--font-display); pointer-events: none; } ul { position: fixed; left: 32px; bottom: 30px; margin: 0; padding: 0; list-style: none; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; } button { min-height: 44px; padding: 0 20px; font: 500 16px var(--font-body); color: inherit; background: none; border: 1px solid #f1eee988; border-radius: 99px; cursor: pointer; } button[aria-pressed=true] { background: #f1eee9; color: #0c0c0f; }
+</style>
+</head>
+<body>
+<div id="f"></div><p>Six shapes, one reflection. Dress them all at once.</p><ul></ul>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount as rigMount } from "../scene-timeline-scroll-rig/feature.js";
+import { mount as props } from "../loose-prop-set/feature.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const K = knobs("Chrome skin", { "roughness": { value: 0.12, min: 0, max: 0.9, step: 0.02 }, "metalness": { value: 1, min: 0, max: 1, step: 0.05 }, "base-colour": { value: "#ffffff", type: "color" }, "env-image": { value: "bands", options: ["bands", "studio", "studioWarm", "sky", "sunset", "night"] }, "env-intensity": { value: 1.2, min: 0, max: 3, step: 0.05 }, "band-a": { value: "#ff5a1f", type: "color" }, "band-c": { value: "#2f6bff", type: "color" }, "band-d": { value: "#ffd23f", type: "color" }, "band-strength": { value: 0.85, min: 0, max: 1, step: 0.05 }, "sky": { value: "#f2f4f6", type: "color" }, "floor": { value: "#3b3d44", type: "color" }, "clay-colour": { value: "#b9b2a8", type: "color" }, "matte-roughness": { value: 0.82, min: 0.1, max: 1, step: 0.02 }, "iridescence": { value: 1, min: 0, max: 1, step: 0.05 } }, (v) => api.update(v));
+const rig = await rigMount(document.getElementById("f"), { stations: [{ name: "all", pos: [0, 0, 9.4], look: [0, 0, 0], fov: 36 }], background: "#0c0c0f", environment: "studio", "env-intensity": 0.6, shadows: false, "look-x": 0.5, "look-y": 0.3 });
+const api = await mount(null, { ...K.values, renderer: rig.renderer }), T = api.T || rig.T, P = await props(null, { materials: api, ids: ["blob", "globe", "lockup", "foil", "letters"] });
+const g0 = []; const knot = new T.Mesh(new T.TorusKnotGeometry(.75, .27, 220, 32), api.chrome), list = [...P.ids.map((i) => P.get(i).object), knot], gs = list.map((o, i) => { const b = new T.Box3().setFromObject(o), z = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), w = new T.Group(); o.position.sub(c); w.add(o); w.scale.setScalar(1.75 / Math.max(z.x, z.y, z.z)); g0.push(w.scale.x); rig.scene.add(w); return w; });
+rig.onSize((W, H) => { const tall = W < H; gs.forEach((g, i) => (g.scale.setScalar(g0[i] * (tall ? .82 : 1)), g.position.set(tall ? (i % 2 - .5) * 1.75 : (i % 3 - 1) * 2.45 - .35, tall ? (1 - (i / 2 | 0)) * 1.9 : (.5 - (i / 3 | 0)) * 2.35 - .05, 0))); }); rig.scene.add(Object.assign(new T.DirectionalLight("#fff", 1.6), {}));
+rig.onFrame((dt, t) => gs.forEach((g, i) => { g.rotation.y += dt * .3; g.rotation.x = Math.sin(t * .4 + i) * .3; }));
+const ul = document.querySelector("ul"); for (const n of ["chrome", "iridescent", "clay"]) { const b = document.createElement("button"); b.textContent = n[0].toUpperCase() + n.slice(1); b.ariaPressed = n === "chrome"; b.onclick = () => { list.forEach((o) => api.paint(o, api[n])); ul.querySelectorAll("button").forEach((x) => (x.ariaPressed = x === b)); }; ul.append(b); } list.forEach((o) => api.paint(o, api.chrome));
+window.demo = api; await new Promise((r) => setTimeout(r, 300)); ready();
+</script>
+</body>
+</html>

@@ -1,330 +1,131 @@
 // library/features/zero-g-physics-collage/feature.js
-// Built from the technique recorded in library/sources/sites/twomuch.yaml (study only - none of that site's
-// code, copy, images, models, fonts or marks are used here) on top of cannon-es (MIT, (c) oklyx / cannonjs)
-// and three.js (MIT, (c) three.js authors); the sprite/glTF patterns follow three's own examples.
 //
-// One weightless physics world for the hero: photo cut-outs on camera-facing sprites and real glTF parts
-// share one solver, one invisible ring of plane colliders, and one rotating force sine - so the field never
-// settles. This module owns the WebGL renderer, scene and camera; the page owns the clock (`step` from one
-// rAF) and hands the handle to gesture-orbit-camera and pointer-shove-bodies.
-import { CDN, cutouts } from "../../demo-kit/kit.js";
-
-const CANNON_URL = "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/+esm";   // MIT
+// A whole window of weightless things: flat cut-outs that always face you and real 3D objects share one physics
+// world with no gravity. They start from a composed arrangement, drift, knock into each other and never settle.
+// The camera is orthographic, so a thing in front is never bigger than a thing behind: it reads as a collage.
+// Physics: cannon-es 0.20 (MIT). Drawing: three.js (MIT). Described in library/sources/sites/twomuch.yaml (study
+// only); code ours. This module owns the renderer and the one frame loop; other modules hook in with onFrame.
+import { CDN, cutouts, asset, reducedMotion } from "../../demo-kit/kit.js";
+const CANNON = "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/+esm";
 
 export const defaults = {
-  "body-count": 20,
-  "cutout-count": 17,
-  "model-count": 4,
-  "cutout-images": null,                  // [{src,w,h}] given, else drawn from the kit's CC0 cut-out pack
-  "cutout-tags": ["retro", "music", "watch", "camera", "toy", "tool", "metal", "travel", "wood", "food"],
-  "cutout-height": 260,                   // px; every cut-out shares one height, width follows the image
-  "cutout-weights": [1, 0.6, 0.4],
-  "spawn-radius": 7,
-  "force-amplitude": 0.02,
-  "force-period": 10,
-  "force-point-orbit": 1,
-  "ring-planes": 20,
-  "ring-radius": 10,
-  "side-planes": 2,
-  "gravity": [0, 0, 0],
-  "contact-stiffness": 1000000,
-  "friction": 0,
-  "linear-damping": 0.5,
-  "angular-damping": 0.5,
-  "solver-iterations": 5,
-  "max-substeps": 1,
-  "collider-kind": "box",                 // | sphere | convex-hull
-  "mass": 1,
-  "spin-on-spawn": 0,
-  "pointer-shove": true,                  // see pointer-shove-bodies
-  "entrance-impulse": true,
-  "keep-alive": true,
-  "phone-body-count": 12,
-  "seed": 0,
-  "debug-wire": false,
-  "model-urls": [],                       // glTF parts; entry 0 is the identity mark (matte + static body)
-  "materials": null,                      // a shared-chrome-env-material handle {chrome, matte}
-  "host": null,                           // element hosting the canvas; null = append to root/body
-  "self-frame-loop": false,               // true = own rAF (demos); pages call step() from their own clock
-  "background-silhouette": null,          // one very large soft shape behind the field (the studied ground ghost)
-  "clear-centre-px": [0, 0],            // px half-width / half-height kept free at spawn (converted with pxToWorld); [0,0] = off
+  "pieces": null,                 // [{ name, src | object (a three Object3D), size (world units tall), at:[x,y,z], rot:[x,y,z], mass, fixed, face, skins:[fn] }]; at: x,y are -1..1 of the frame, z is world units
+  "body-count": 24, "phone-body-count": 13,
+  "cutout-tags": ["retro", "music", "watch", "camera", "toy", "tool"], "cutout-images": [], // used when no pieces are given
+  "cutout-height": 0.95, "cutout-weights": [1, 0.72, 0.85],
+  "zoom-divisor": 4.5,            // px per world unit = (width + height) / 2 / this
+  "frame-height": 3.46,           // the height ring-radius was set for, world units
+  "ring-radius": 2.35, "ring-planes": 20, "side-planes": 2, "side-overhang": 0.25,
+  "gravity": [0, 0, 0], "contact-stiffness": 1000000, "friction": 0, "solver-iterations": 5, "max-substeps": 1,
+  "linear-damping": 0.5, "angular-damping": 0.5, "collider-scale": 0.62, "mass": 1,
+  "force-amplitude": 0.1, "force-period": 10, "force-point-orbit": 0.4, "keep-alive": true,
+  "spread": 0.04,                 // how strongly pieces keep their distance, so no side of the field empties out
+  "entrance-impulse": 0.5, "spin-on-spawn": 0.25, "max-speed": 6,
+  "skin-swap": "hover-and-time",  // none | hover | time | hover-and-time: pieces with more than one skin change it
+  "skin-time": 1.8,               // seconds between random changes
+  "background": "#ffffff", "exposure": 1, "environment": "studio", "env-intensity": 0.75, "light": 1.5,
+  "pixel-ratio-cap": 2, "seed": 3, "debug-wire": false,
 };
 
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const THREE = await import(CDN.three);
-  const CANNON = await import(CANNON_URL);
-  const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
+  const k = { ...defaults, ...knobs }, host = root && root.nodeType === 1 ? root : document.body;
+  const dead0 = { ok: false, bodies: [], update() {}, destroy() {}, onFrame() { return () => {}; }, throwAll() {}, add() {} };
+  const [T, C] = await Promise.all([import(CDN.three), import(CANNON)]);
+  const cv = document.createElement("canvas"); cv.className = "zero-g-canvas"; cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
+  let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" }); } catch { return dead0; }
+  if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  host.prepend(cv);
+  R.toneMapping = T.NeutralToneMapping; R.setPixelRatio(Math.min(devicePixelRatio || 1, k["pixel-ratio-cap"]));
+  const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, -40, 60); camera.position.z = 10;
+  const ac = new AbortController(), frames = new Set(), bodies = [], pointer = new T.Vector2(9, 9), ray = new T.Raycaster();
+  const lights = [[-3, 5, 6, 1], [4, 2, 5, .35], [0, -5, 3, .18], [0, 2, -6, .4]].map(([x, y, z, i]) => { const l = new T.DirectionalLight("#fff", 1); l.position.set(x, y, z); l.userData.i = i; const rig = new T.Group(); rig.add(l, l.target); scene.add(rig); return l; });
+  const sun = new T.Group(); lights.forEach((l) => sun.add(l.parent)); scene.add(sun);
+  const world = new C.World({ gravity: new C.Vec3(...k.gravity) }); world.solver.iterations = k["solver-iterations"]; world.allowSleep = false;
+  let s0 = (k.seed || Math.random() * 9999) * 16807 % 2147483647 || 7; const rnd = () => (s0 = s0 * 16807 % 2147483647) / 2147483647, rng = () => rnd() * 2 - 1;
+  let W = 1, H = 1, zoom = 260, walls = [], raf = 0, last = 0, t = 0, seen = true, dead = false, pm = null, envName = "", swapAt = 1, hot = null, warm = 0, wait = 0, cost = 0;
 
-  const host = (k.host && k.host.nodeType === 1) ? k.host
-    : (root && root.nodeType === 1) ? root : document.body;
-
-  let sd = ((k.seed || 0) * 9301 + 49297) % 233280;
-  const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
-  const rng = () => rnd() * 2 - 1;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
-  camera.position.set(0, 0, k["ring-radius"]);
-
-  let renderer = null, canvas = null;
-  try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setClearColor(0x000000, 0);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    canvas = renderer.domElement;
-    canvas.className = "zpc-canvas";
-    host.appendChild(canvas);
-  } catch (e) { renderer = null; canvas = null; }
-
-  const world = new CANNON.World({ gravity: new CANNON.Vec3(...k.gravity) });
-  world.allowSleep = false;
-  const mat0 = new CANNON.Material("zero-g");
-  world.addContactMaterial(new CANNON.ContactMaterial(mat0, mat0, {
-    contactEquationStiffness: k["contact-stiffness"], friction: k.friction }));
-  world.broadphase = new CANNON.SAPBroadphase(world);
-  world.solver.iterations = k["solver-iterations"];
-
-  const bodies = [], spr = [], mdl = [];
-  let ring = [];
-
-  // px are design units; the solver moves world units. One derived constant keeps the two in step.
-  const pxToWorld = () => {
-    const visibleH = 2 * k["ring-radius"] * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.zoom;
-    return innerHeight / visibleH;
-  };
-
-  function buildRing() {                                   // invisible container, not a box
-    ring.forEach(b => world.removeBody(b));
-    ring = [];
-    const n = Math.max(6, k["ring-planes"]), R = k["ring-radius"], up = new CANNON.Vec3(0, 0, 1);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const b = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC, shape: new CANNON.Plane(), material: mat0 });
-      b.quaternion.setFromVectors(up, new CANNON.Vec3(-Math.cos(a), -Math.sin(a), 0));   // face the centre
-      b.position.set(Math.cos(a) * R, Math.sin(a) * R, 0);
-      ring.push(b); world.addBody(b);
+  async function light() {
+    if (envName === k.environment) return; envName = k.environment;
+    const { HDRLoader } = await import(CDN.threeAddons("loaders/HDRLoader.js")); const kit = await import("../../demo-kit/kit.js");
+    const h = await new HDRLoader().loadAsync(asset(kit.HDRI[envName] || kit.HDRI.studio)).catch(() => null); if (!h || dead) return;
+    h.mapping = T.EquirectangularReflectionMapping; const g = new T.PMREMGenerator(R); pm?.dispose(); pm = g.fromEquirectangular(h); g.dispose(); h.dispose(); scene.environment = pm.texture;
+  }
+  // an invisible drum lying along x: the camera can orbit round it and things stay in view from every side
+  function wall() {
+    walls.forEach((b) => world.removeBody(b)); walls = [];
+    const plane = (x, y, z, q) => { const b = new C.Body({ mass: 0, shape: new C.Plane() }); b.position.set(x, y, z); b.quaternion.copy(q); world.addBody(b); walls.push(b); };
+    const hw = W / zoom / 2 + k["side-overhang"] - .25, rad = k["ring-radius"] * Math.max(.75, H / zoom / k["frame-height"]), n = k["ring-planes"];
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, q = new C.Quaternion(); q.setFromVectors(new C.Vec3(0, 0, 1), new C.Vec3(0, -Math.cos(a), -Math.sin(a))); plane(0, Math.cos(a) * rad, Math.sin(a) * rad, q); }
+    if (k["side-planes"] > 0) for (const s of [-1, 1]) { const q = new C.Quaternion(); q.setFromVectors(new C.Vec3(0, 0, 1), new C.Vec3(-s, 0, 0)); plane(s * hw, 0, 0, q); }
+  }
+  function size() {
+    W = Math.max(1, host.clientWidth); H = Math.max(1, cv.clientHeight || innerHeight); zoom = (W + H) / 2 / k["zoom-divisor"];
+    R.setSize(W, H, false); camera.left = -W / zoom / 2; camera.right = -camera.left; camera.top = H / zoom / 2; camera.bottom = -camera.top; camera.updateProjectionMatrix(); wall();
+  }
+  async function add(p, i = bodies.length) {
+    let obj = p.object, dims; const h = p.size || k["cutout-height"] * k["cutout-weights"][i % k["cutout-weights"].length];
+    if (p.src) {
+      const tx = await new T.TextureLoader().loadAsync(p.src).catch(() => null); if (!tx || dead) return null;
+      tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; const asp = tx.image.width / tx.image.height;
+      obj = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: .35, toneMapped: false }));
+      const s = asp > 1 ? h / Math.sqrt(asp) : h; obj.scale.set(s * asp, s, 1); dims = [s * asp, s, .35];
+    } else {
+      const wrap = new T.Group(), b = new T.Box3().setFromObject(obj), sz = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
+      obj.position.sub(c); wrap.add(obj); const s = h / Math.max(sz.x, sz.y, sz.z); wrap.scale.setScalar(s); dims = [sz.x * s, sz.y * s, sz.z * s]; obj = wrap;
     }
-    for (let i = 0; i < Math.max(0, k["side-planes"]); i++) {   // stop bodies travelling into the lens
-      const s = i % 2 ? -1 : 1;
-      const b = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC, shape: new CANNON.Plane(), material: mat0 });
-      b.quaternion.setFromVectors(up, new CANNON.Vec3(0, 0, -s));
-      b.position.set(0, 0, s * R * 0.6);
-      ring.push(b); world.addBody(b);
+    const fx = W / zoom / 2, fy = H / zoom / 2, at = p.at || [rng() * .85, rng() * .85, rng() * 1.6];
+    const cs = k["collider-scale"] / 2, body = new C.Body({ mass: p.fixed ? 0 : (p.mass ?? k.mass), shape: new C.Box(new C.Vec3(...dims.map((d) => Math.max(.08, d * cs)))), linearDamping: k["linear-damping"], angularDamping: k["angular-damping"] });
+    body.position.set(at[0] * fx, at[1] * fy, at[2] ?? 0); if (p.rot) body.quaternion.setFromEuler(...p.rot);
+    if (!p.fixed && !reducedMotion) { body.angularVelocity.set(rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"]); const l = Math.hypot(at[0], at[1]) || 1, e = k["entrance-impulse"]; body.velocity.set(at[0] / l * -e * .3 + rng() * e * .2, at[1] / l * -e * .3 + rng() * e * .2, rng() * e * .2); }
+    world.addBody(body); scene.add(obj);
+    const it = { name: p.name || "", object: obj, body, dims, face: !!(p.src || p.face), fixed: !!p.fixed, skins: p.skins || [], skin: 0, spec: p, phase: rnd() * 6.28 };
+    obj.traverse((o) => { o.userData.zeroG = it; }); bodies.push(it); if (it.skins.length) setSkin(it, p.skin || 0); return it;
+  }
+  function setSkin(it, i) { if (!it.skins.length) return; it.skin = ((i % it.skins.length) + it.skins.length) % it.skins.length; it.skins[it.skin](it.object); }
+  const F = new C.Vec3(), P = new C.Vec3(), q = new T.Quaternion();
+  function step(now) {
+    raf = 0; if (dead) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; t += dt;
+    if (!reducedMotion || warm > 0) {
+      warm = Math.max(0, warm - dt);
+      if (k["keep-alive"] && !reducedMotion) { const a = t * 6.283 / k["force-period"], o = k["force-point-orbit"]; for (const b of bodies) if (!b.fixed) { F.set(k["force-amplitude"] * Math.sin(a + b.phase), k["force-amplitude"] * .7 * Math.sin(a * .7 + b.phase * 2), k["force-amplitude"] * Math.cos(a + b.phase)); P.set(Math.sin(t + b.phase) * o * .2, Math.cos(t + b.phase) * o * .2, 0); b.body.applyForce(F, P); } }
+      if (k.spread > 0) for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) { const a = bodies[i].body, b = bodies[j].body; if (!a.mass && !b.mass) continue; const x = a.position.x - b.position.x, y = a.position.y - b.position.y, z = a.position.z - b.position.z, d = x * x + y * y + z * z + .35, f = k.spread / (d * Math.sqrt(d)); a.force.x += x * f; a.force.y += y * f; a.force.z += z * f; b.force.x -= x * f; b.force.y -= y * f; b.force.z -= z * f; }
+      for (const b of bodies) { const v = b.body.velocity, l = v.length(); if (l > k["max-speed"]) v.scale(k["max-speed"] / l, v); }
+      if (--wait <= 0) { const s = performance.now(); world.step(1 / 60, dt, Math.max(1, k["max-substeps"])); cost += (performance.now() - s - cost) * .3; wait = Math.ceil(cost / 9); } // a crowded field steps less often instead of stalling the page
+      const rad = k["ring-radius"] * Math.max(.75, H / zoom / k["frame-height"]) + .3, hw = W / zoom / 2 + .5; // anything that got through a wall is brought home
+      for (const { body: b, fixed } of bodies) if (!fixed) { const r = Math.hypot(b.position.y, b.position.z); if (r > rad) { b.position.y *= rad / r; b.position.z *= rad / r; b.velocity.scale(.4, b.velocity); } if (Math.abs(b.position.x) > hw) { b.position.x = Math.sign(b.position.x) * hw; b.velocity.x *= -.4; } }
     }
-  }
-
-  const ZERO = new CANNON.Vec3();   // cannon-es: a local point of 0 is the centre
-  const tq = new THREE.Quaternion();
-  function spawnAt(scale, tries = 14) {                      // a ring with the middle left clear for the pill
-    const [pw, ph] = k["clear-centre-px"] || [0, 0];
-    const [cw, ch] = [pw / pxToWorld(), ph / pxToWorld()];   // the band is a design measurement in px
-    let a = rnd() * Math.PI * 2, r = scale * Math.sqrt(rnd()), x, y, n = 0;
-    do {
-      x = Math.cos(a) * r; y = Math.sin(a) * r;
-      if (Math.abs(x) < cw && Math.abs(y) < ch) { a = rnd() * Math.PI * 2; r = scale * Math.sqrt(rnd()); }
-      n++;
-    } while (Math.abs(x) < cw && Math.abs(y) < ch && n < tries);
-    return [x, y];
-  }
-  function addCutout(src, aspect, weight) {
-    const H = (k["cutout-height"] * weight) / pxToWorld();
-    const W = H * aspect;
-    const tex = new THREE.TextureLoader().load(src);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sp.scale.set(W, H, 1);
-    const [sx, sy] = spawnAt(k["spawn-radius"]);
-    const body = new CANNON.Body({
-      mass: k.mass, material: mat0,
-      linearDamping: k["linear-damping"], angularDamping: k["angular-damping"],
-      shape: k["collider-kind"] === "sphere"
-        ? new CANNON.Sphere(Math.min(W, H) / 2)
-        : new CANNON.Box(new CANNON.Vec3(W / 2, H / 2, Math.min(W, H) * 0.04)),
-    });
-    body.position.set(sx, sy, rng() * 1.4);
-    body.quaternion.setFromEuler(rng() * 0.25, rng() * 0.25, rng() * Math.PI);
-    body.angularVelocity.set(rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"]);
-    if (k["entrance-impulse"]) body.applyLocalImpulse(new CANNON.Vec3(      // cannon-es: a local point of 0 is the centre
-      body.position.x * 0.5, body.position.y * 0.5, body.position.z * 0.3), ZERO);
-    world.addBody(body);
-    bodies.push(body); spr.push({ sprite: sp, body });
-    scene.add(sp);
-  }
-
-  async function addModel(url, isMark) {
-    const g = await new GLTFLoader().loadAsync(url).catch(() => null);
-    if (!g) return;
-    const box = new THREE.Box3().setFromObject(g.scene), size = new THREE.Vector3();
-    box.getSize(size);
-    const sc = Math.min(3.2, k["ring-radius"] * 0.28) / Math.max(size.x, size.y, size.z);
-    g.scene.scale.setScalar(sc);
-    const own = !k.materials;
-    const chrome = own ? new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.2 }) : k.materials.chrome;
-    const matte = own ? new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.3 }) : k.materials.matte;
-    const [mx, my] = spawnAt(k["spawn-radius"] * 0.8);
-    const body = new CANNON.Body({
-      mass: isMark ? 0 : k.mass * 1.4, material: mat0,
-      linearDamping: k["linear-damping"], angularDamping: k["angular-damping"],
-      shape: new CANNON.Box(new CANNON.Vec3(size.x * sc / 2, size.y * sc / 2, size.z * sc / 2)),
-    });
-    if (isMark) body.type = CANNON.Body.STATIC;
-    body.position.set(mx, my, rng() * 0.6);
-    body.angularVelocity.set(rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"]);
-    world.addBody(body);
-    scene.add(g.scene);
-    bodies.push(body); mdl.push({ obj: g.scene, body, mark: isMark, own });
-  }
-
-  function wireMaterials() {                              // the chrome/env module re-skins the parts
-    if (!k.materials) return;
-    k.materials.attach?.(scene);
-    for (const m of mdl) m.obj.traverse(o => { if (o.isMesh) o.material = m.mark ? k.materials.matte : k.materials.chrome; });
-  }
-
-  const F = new CANNON.Vec3(), P = new CANNON.Vec3(), BIAS = new CANNON.Vec3();
-  function keepAwake(t) {                                  // the field is kept awake by a rotating force
-    const amp = k["force-amplitude"], per = k["force-period"], orb = k["force-point-orbit"];
-    F.set(amp * Math.sin(t / per), 0, amp * Math.cos(t / per));
-    const [bw, bh] = k["clear-centre-px"] || [0, 0];
-    const cw = bw / pxToWorld(), ch = bh / pxToWorld();      // the same band the spawn uses, in world units
-    for (let i = 0; i < bodies.length; i++) {
-      const b = bodies[i];
-      if (b.type === CANNON.Body.STATIC || b.mass === 0) continue;
-      P.set(orb * Math.sin(t + i * 0.7), orb * Math.cos(t * 0.8 + i * 0.7), 0);
-      b.applyLocalForce(F, P);
-      if (cw > 0 && ch > 0 && Math.abs(b.position.x) < cw && Math.abs(b.position.y) < ch) {
-        // a body parked in the clear band gets one gentle push out along the axis it can clear soonest:
-        // fixed furniture stays readable without pinning any body to it
-        const ex = cw - Math.abs(b.position.x), ey = ch - Math.abs(b.position.y);
-        if (ex < ey) BIAS.set((b.position.x >= 0 ? 1 : -1) * amp * 6, 0, 0);
-        else BIAS.set(0, (b.position.y >= 0 ? 1 : -1) * amp * 6, 0);
-        b.applyLocalForce(BIAS, ZERO);
-      }
+    for (const f of frames) f(dt, t);
+    sun.quaternion.copy(camera.quaternion);
+    for (const b of bodies) { b.object.position.copy(b.body.position); if (b.face) b.object.quaternion.copy(camera.quaternion); else { q.copy(b.body.quaternion); b.object.quaternion.copy(q); } }
+    if (k["skin-swap"] !== "none") {
+      if (/hover/.test(k["skin-swap"])) { const hit = cast(); if (hit !== hot) { hot = hit; if (hit && hit.skins.length > 1) setSkin(hit, hit.skin + 1); } }
+      if (/time/.test(k["skin-swap"]) && !reducedMotion && t > swapAt) { swapAt = t + k["skin-time"] * (.6 + rnd() * .8); const l = bodies.filter((b) => b.skins.length > 1 && b !== hot); if (l.length) { const b = l[rnd() * l.length | 0]; setSkin(b, b.skin + 1); } }
     }
+    for (const l of lights) l.intensity = l.userData.i * k.light;
+    scene.environmentIntensity = k["env-intensity"]; R.toneMappingExposure = k.exposure; R.render(scene, camera);
+    if (seen && !document.hidden) kick();
   }
+  const kick = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  function cast() { if (pointer.x > 2) return null; ray.setFromCamera(pointer, camera); const h = ray.intersectObjects(bodies.map((b) => b.object), true)[0]; return h ? h.object.userData.zeroG : null; }
+  function throwAll(mag = 2.4, only = null) { warm = 3; for (const b of only || bodies) if (!b.fixed) { const m = mag / Math.max(.5, b.body.mass); b.body.velocity.set(b.body.velocity.x + rng() * m, b.body.velocity.y + rng() * m, b.body.velocity.z + rng() * m); b.body.angularVelocity.set(rng() * m * .8, rng() * m * .8, rng() * m * .8); } }
+  const mv = (e) => { const r = cv.getBoundingClientRect(); pointer.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); };
+  addEventListener("pointermove", mv, { signal: ac.signal, passive: true }); addEventListener("pointerdown", mv, { signal: ac.signal, passive: true }); document.addEventListener("pointerleave", () => pointer.set(9, 9), { signal: ac.signal });
+  document.addEventListener("visibilitychange", kick, { signal: ac.signal });
+  const io = new IntersectionObserver((e) => { seen = e[0].isIntersecting; kick(); }); io.observe(cv); const ro = new ResizeObserver(() => { size(); kick(); }); ro.observe(host);
 
-  const _v3 = new THREE.Vector3();
-  function sync() {
-    for (const s of spr) {
-      s.sprite.position.copy(s.body.position);
-      const upv = _v3.set(0, 1, 0).applyQuaternion(tq.copy(s.body.quaternion));
-      s.sprite.material.rotation = -Math.atan2(upv.x, upv.y);   // the tumble reads as roll
-    }
-    for (const m of mdl) {
-      m.obj.position.copy(m.body.position);
-      if (m.mark) m.obj.rotation.x = camera.rotation.x;          // the mark keeps facing the view
-      else m.obj.quaternion.copy(m.body.quaternion);
-    }
+  size();
+  function tune() { world.defaultContactMaterial.contactEquationStiffness = k["contact-stiffness"]; world.defaultContactMaterial.friction = k.friction; world.defaultContactMaterial.restitution = .25; world.gravity.set(...k.gravity); for (const b of bodies) { b.body.linearDamping = k["linear-damping"]; b.body.angularDamping = k["angular-damping"]; } scene.background = new T.Color(k.background); light(); size(); kick(); }
+  async function fill() {
+    for (const b of bodies.splice(0)) { world.removeBody(b.body); scene.remove(b.object); }
+    const n = W < 700 ? k["phone-body-count"] : k["body-count"]; let list = k.pieces;
+    if (!list) { const pics = k["cutout-images"].length ? k["cutout-images"].map((s) => (typeof s === "string" ? { src: s } : s)) : await cutouts({ n, tags: k["cutout-tags"] }).catch(() => []); list = Array.from({ length: n }, (_, i) => { const p = pics[i % pics.length], a = i * 2.4, r = .25 + .75 * Math.sqrt((i + .5) / n); return p && { ...p, name: p.name, at: [Math.cos(a) * r * .9, Math.sin(a) * r * .85, rng() * 1.5] }; }).filter(Boolean); }
+    if (W < 700) list = list.filter((p) => p.fixed).concat(list.filter((p) => !p.fixed)).slice(0, n);
+    await Promise.all(list.map((p, i) => add(p, i)));
   }
-
-  function resize() {
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    if (!renderer) return;
-    renderer.setSize(innerWidth, innerHeight);
-    Object.assign(canvas.style, { width: "100vw", height: "100dvh", position: "fixed", left: "0", top: "0", zIndex: "0" });
-  }
-
-  let images = k["cutout-images"];
-  if (!images || !images.length) {
-    const pick = await cutouts({ n: 26, tags: k["cutout-tags"], seed: k.seed || 7 });
-    images = (pick.length ? pick : await cutouts({ n: 26, seed: 3 }));
-  }
-  const phone = matchMedia("(max-width: 700px)").matches;
-  const budget = Math.min(k["body-count"], phone ? k["phone-body-count"] : k["body-count"]);
-  const models = (k["model-urls"] || []).slice(0, k["model-count"]);
-  const cutN = Math.max(1, Math.min(k["cutout-count"], budget - models.length));
-  buildRing();
-  let dom = null;
-  if (renderer) {
-    for (let i = 0; i < cutN; i++) {
-      const im = images[i % images.length];
-      addCutout(im.src, im.w / im.h, k["cutout-weights"][i % k["cutout-weights"].length]);
-    }
-    for (let i = 0; i < models.length; i++) await addModel(models[i], i === 0);
-    wireMaterials();
-    resize();
-    if (k["background-silhouette"]) {
-      const tex = new THREE.TextureLoader().load(k["background-silhouette"]);
-      const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.10, depthWrite: false }));
-      g.scale.set(k["ring-radius"] * 1.8, k["ring-radius"] * 1.6, 1);
-      g.position.set(0, 0, -k["ring-radius"] * 0.5);
-      g.name = "silhouette"; scene.add(g);
-    }
-    addEventListener("resize", resize);
-  } else {                                            // no_webgl: same cut-outs, laid out in an ellipse
-    dom = document.createElement("div");
-    dom.className = "zpc-dom"; dom.dataset.fallback = "dom";
-    const n = Math.min(k["cutout-count"], images.length);
-    for (let i = 0; i < n; i++) {
-      const im = images[i];
-      const el = document.createElement("img");
-      el.src = im.src; el.alt = "";
-      const a = (i / n) * Math.PI * 2 + rnd(), rr = 0.3 + rnd() * 0.14;
-      el.style.cssText = `position:absolute;width:${Math.round(k["cutout-height"] * (i % 3 ? 0.66 : 1))}px;`
-        + `left:${(50 + Math.cos(a) * rr * 96).toFixed(1)}%;top:${(50 + Math.sin(a) * rr * 74).toFixed(1)}%;`
-        + `transform:translate(-50%,-50%) rotate(${(rng() * 16).toFixed(1)}deg)`;
-      dom.appendChild(el);
-    }
-    host.appendChild(dom);
-    renderer?.dispose?.();
-  }
-
-  if (k["debug-wire"]) {
-    const wire = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(
-        Array.from({ length: 49 }, (_, i) => new THREE.Vector3(Math.cos(i / 48 * Math.PI * 2) * k["ring-radius"],
-          Math.sin(i / 48 * Math.PI * 2) * k["ring-radius"], 0))),
-      new THREE.LineBasicMaterial({ color: 0x0a0a0a }));
-    scene.add(wire);
-  }
-
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let t = 0, raf = 0;
-  function step(dtms) {
-    const dt = Math.min(0.05, (dtms || 16.7) / 1000);
-    t += dt;
-    if (k["keep-alive"] && !reduced) keepAwake(t);
-    world.step(dt, dt, k["max-substeps"]);
-    sync();
-    renderer?.render(scene, camera);
-  }
-  (function first() {
-    if (!renderer) return;
-    for (let i = 0; i < 3; i++) world.step(1 / 60, 1 / 60, k["max-substeps"]);
-    sync(); renderer.render(scene, camera);
-  })();
-  if (renderer && k["self-frame-loop"]) {
-    let last = performance.now();
-    const loop = () => { raf = requestAnimationFrame(loop); const n = performance.now(); step(n - last); last = n; };
-    loop();
-  }
-
-  return {
-    update(next) {
-      const before = JSON.stringify([k["ring-radius"], k["ring-planes"], k["side-planes"], k["body-count"]]);
-      Object.assign(k, next);
-      if (before !== JSON.stringify([k["ring-radius"], k["ring-planes"], k["side-planes"], k["body-count"]])) buildRing();
-      if (k.materials) wireMaterials();
-      if (k["keep-alive"] === false) world.allowSleep = true;
-      if (k["debug-wire"]) scene.children.forEach(c => c.isLineLoop && (c.material.color.set(0xfc53ff)));
-      resize();
-    },
-    step,
-    state: () => ({ bodies, cutouts: spr, models: mdl }),
-    bounds: () => [
-      ...mdl.map(m => ({ kind: "model", mark: m.mark, x: m.body.position.x, y: m.body.position.y, z: m.body.position.z })),
-      ...spr.map(s => ({ kind: "cutout", x: s.body.position.x, y: s.body.position.y, z: s.body.position.z })),
-    ],
-    scene, camera, renderer, world, bodies,
-    fallback: renderer ? null : "dom",
-    destroy() {
-      cancelAnimationFrame(raf);
-      removeEventListener("resize", resize);
-      dom?.remove(); canvas?.remove(); renderer?.dispose();
-      [...world.bodies].forEach(b => world.removeBody(b));
-      scene.clear();
-    },
-  };
+  await light(); await fill(); tune();
+  const api = { ok: true, T, C, scene, camera, renderer: R, canvas: cv, bodies, world, pointer, knobs: k, add, cast, setSkin, throwAll, get zoom() { return zoom; }, get size() { return [W, H]; },
+    wake(s = 2) { warm = s; kick(); }, onFrame(f) { frames.add(f); return () => frames.delete(f); },
+    update(n = {}) { const refill = ["body-count", "cutout-height", "collider-scale", "seed", "spin-on-spawn"].some((x) => x in n && n[x] !== k[x]); Object.assign(k, n); if (refill) fill().then(tune); else tune(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); ac.abort(); io.disconnect(); ro.disconnect(); scene.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); pm?.dispose(); R.dispose(); R.forceContextLoss(); cv.remove(); } };
+  kick(); return api;
 }

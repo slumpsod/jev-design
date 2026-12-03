@@ -21,21 +21,6 @@ how: |
   palette: the site's accents and its brightness both came from one row, and
   a design that reads its tone from one row can re-skin the whole scene by
   changing a value instead of rebuilding it.
-  The chrome can be one object rather than a field, and that changes what it
-  is for. On the one-screen carousel study a single chrome model sits at the
-  centre of a ring of flat printed pictures: the shared material there is not
-  a unifier of many objects but the one solid thing in the frame, so the picture
-  planes get no material work at all (unlit, keeping their own contrast) and
-  the metal is graded by an environment instead of by lights. That build used a
-  prefiltered environment made at runtime rather than a photograph for its
-  reflections, which is why its chrome reads cool and neutral with no picture
-  in it; keep both options as one knob and choose deliberately, because a
-  reflective object on a flat colour ground looks like a still life while a
-  photo-env object looks like a render inside a photograph. Keep the object
-  modest (the studied model was one 548 KB glTF, geometry only, no textures of
-  its own) and, where a design has no model, extrude its monogram in the same
-  material - same weight, same idea, a tenth of the download.
-
   Lighting stays out of the way: four directional lights at about intensity
   0.1 arranged around the origin, and no shadows. Chrome carries the shading;
   a shadow map on a field of overlapping objects costs the most and buys the
@@ -69,16 +54,16 @@ knobs:
     effect: below about 0.6 the field stops being chrome and becomes painted plastic
   - name: roughness
     type: number
-    default: 0.2
+    default: 0.16
     range: [0.02, 0.9]
     effect: how sharp the reflections are; 0.2 is a polished surface, 0.6 a brushed one
   - name: base-colour
     type: color
-    default: "#FFFFFF"
+    default: "#ffffff"
     effect: the tint the metal wears; white keeps reflections neutral
   - name: env-image
     type: image-list
-    default: one equirectangular studio photograph
+    default: "bands"
     effect: the world the objects reflect - this is the mood control for the whole scene
   - name: env-resolution
     type: number
@@ -86,90 +71,62 @@ knobs:
     range: [256, 4096]
     unit: px
     effect: the one texture cost in this recipe
-  - name: env-source
-    type: enum
-    default: equirect-photo
-    options: [equirect-photo, generated-environment]
-    effect: whether the chrome wears a photograph as its reflection (the studied field of objects) or a prefiltered environment made at runtime (the carousel study, where the metal reads cool and neutral rather than reflective of a place)
-  - name: chrome-object-count
-    type: number
-    default: 1
-    range: [1, 40]
-    effect: how many objects wear the shared skin; 1 is the centrepiece answer, where the metal is the frame's one solid thing and everything around it is unlit pictures
   - name: env-intensity
     type: number
-    default: 1
+    default: 1.15
     range: [0.2, 3]
     effect: default reflection brightness; the studied field used 1.1 on one object
-  - name: env-intensity-per-object
-    type: string
-    default: a value per object from the same data row that carries the copy
-    effect: lets repeated objects differ without cloning the material
-  - name: env-per-object
-    type: string
-    default: none
-    effect: an optional second reflection map for a single object (the studied table could swap in its own)
-  - name: lights
-    type: number
-    default: 4
-    range: [1, 8]
-    effect: fill lights around the origin; chrome needs a few, none of them bright
-  - name: light-intensity
-    type: number
-    default: 0.1
-    range: [0, 1]
-    effect: how much the lights do at all; the reflections should win
-  - name: light-arrangement
-    type: enum
-    default: around-origin
-    options: [around-origin, three-point, single-top]
-    effect: where the bright edges land
-  - name: shadows
-    type: bool
-    default: false
-    effect: off in the studied scene; on only for a single hero object the visitor inspects
-  - name: matte-exception
-    type: bool
-    default: true
-    effect: whether the identity mark wears its own matte skin
-  - name: matte-metalness
-    type: number
-    default: 0
-    range: [0, 0.4]
-    effect: the mark should not compete with the field
   - name: matte-roughness
     type: number
-    default: 0.3
+    default: 0.82
     range: [0.05, 0.9]
     effect: its surface, softer than the metal around it
   - name: matte-env-intensity
     type: number
-    default: 0.4
+    default: 0.45
     range: [0, 1]
     effect: keeps the mark readable rather than shiny
-  - name: face-camera
-    type: enum
-    default: match-camera-x
-    options: [none, match-camera-x, match-camera-xy, full-billboard]
-    effect: which bodies keep turning to the visitor as the camera orbits
-  - name: face-camera-offset
+  - name: renderer
     type: string
-    default: "[0, 0, 0]"
-    effect: a resting angle for a facing body, so the mark is not perfectly square to the lens
-  - name: exposure
+    effect: "the WebGL renderer to prepare the reflection for"
+  - name: band-a
+    type: color
+    default: "#e2ff70"
+    effect: "first colour in the painted reflection"
+  - name: band-b
+    type: color
+    default: "#68340e"
+    effect: "second colour"
+  - name: band-c
+    type: color
+    default: "#fc53ff"
+    effect: "third colour"
+  - name: band-d
+    type: color
+    default: "#2e7d5b"
+    effect: "fourth colour"
+  - name: band-strength
+    type: number
+    default: 0.8
+    range: [0, 2.4]
+    effect: "how strongly the bands show"
+  - name: sky
+    type: color
+    default: "#f2f4f6"
+    effect: "upper half of the reflection"
+  - name: floor
+    type: color
+    default: "#4b4d50"
+    effect: "lower half of the reflection"
+  - name: clay-colour
+    type: color
+    default: "#c6c6c4"
+    effect: "colour of the plain skin"
+  - name: iridescence
     type: number
     default: 1
-    range: [0.5, 2]
-    effect: tone-mapping exposure; check the brightest object, not the ground
-  - name: anisotropy
-    type: number
-    default: 4
-    range: [1, 16]
-    effect: how well the env map holds at grazing angles
-  - name: wireframe-debug
-    type: bool
-    default: false
-    effect: shows which objects really share one material
+    range: [0, 3]
+    effect: "strength of the rainbow skin"
 fallbacks:
   reduced_motion: >-
     nothing about the material moves. The face-camera body keeps its facing
@@ -183,15 +140,15 @@ fallbacks:
     pre-rendered still of the scene, or flat cut-out shapes with a printed
     gradient highlight, and keep the matte identity mark in DOM so the page still
     has its mark.
-seen_in: [twomuch, k95]
+seen_in: [twomuch]
 related: [material-chrome-morph, ice-transmission-material, bloom-dof-post-chain,
   zero-g-physics-collage, low-power-capability-gate, gesture-orbit-camera,
-  shared-progress-colour-sync, ring-spiral-card-carousel, object-card-modal]
+  shared-progress-colour-sync]
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: KTX2Loader, licence: MIT (three.js), use: optional}
 cost: medium
-status: described
+status: demo
 notes: >-
   From the twomuch study, read in code: a single MeshStandardMaterial (white,
   metalness 1, roughness 0.2) reused by every model, one equirect JPEG with
@@ -206,9 +163,4 @@ notes: >-
   The holographic look on some objects may be a second material the entry did
   not read - that is a guess, and the per-object env knobs are how it would be
   reached.
-  Added from the k95 study: one chrome model at the centre of a rig of printed
-  panels, its environment prefiltered at runtime rather than a photograph,
-  the panels themselves unlit, so the metal is the only graded surface in
-  the frame. The 548 KB glTF centrepiece is that study's; whether a photo
-  environment or a generated one is better is a design choice rather than a
-  finding, which is why env-source is a knob.
+  2026-12-03: module rewritten with its demo for the second twomuch remake; knobs the module does not read were dropped.

@@ -2,88 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cursor-aimed face chips &mdash; feature demo</title>
-<meta name="description" content="Two small plates with a picture standing in front of them, chasing the pointer with a damped spring and re-rolling a random tilt when nobody is near - the CSS 3D that survives a build with no WebGL.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cursor-aimed-face-chips: Everybody is looking, demo</title>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
 <style>
-  html,body{height:100%;margin:0;background:#f7f7f7;color:#0a0a0a;font-family:"Archivo",system-ui,sans-serif}
-  .stage{position:fixed;inset:0;display:grid;place-items:center;perspective:600px}
-  .bar{display:flex;align-items:center;gap:16px;padding:0 12px;min-height:34px;background:#fff;border-radius:3px;
-       box-shadow:0 1px 2px rgba(10,10,10,.12),0 0 0 1px rgba(10,10,10,.05);font:500 17px/1.35 "Archivo",system-ui,sans-serif;letter-spacing:-0.03em}
-  .cell{text-decoration:none;color:#0a0a0a;white-space:nowrap}
-  .accent{padding:4px 10px;background:#e2ff70;border-radius:3px}
-  .note{position:fixed;left:16px;top:16px;margin:0;max-width:36ch;font:500 16px/1.4 "Archivo",system-ui,sans-serif;letter-spacing:-0.02em}
-  .readout{position:fixed;left:16px;bottom:16px;margin:0;font:500 16px/1.4 "Archivo",system-ui,sans-serif;letter-spacing:-0.02em}
-  :focus-visible{outline:2px solid #0a0a0a;outline-offset:2px}
+html, body { margin: 0; min-height: 100%; } body { min-height: 100svh; background: #0f3d3a; color: #f6ead0; display: grid; grid-template-rows: auto 1fr auto; padding: 26px clamp(16px, 3vw, 44px); box-sizing: border-box; font: 500 18px/1.4 var(--font-body); gap: 24px; overflow-x: clip; } #c { display: grid; place-items: center; } #c .face-chips { flex-wrap: wrap; justify-content: center; } h1 { margin: 0; font: 800 clamp(44px, 8.4vw, 150px)/.86 var(--font-display); letter-spacing: -.04em; } header { display: flex; justify-content: space-between; gap: 2em; }
 </style>
 </head>
 <body>
-<div class="stage">
-  <div class="bar" id="bar">
-    <span class="cell">Chips Lab</span>
-    <span class="chips" data-chips aria-hidden="true"></span>
-    <a class="cell accent" href="#index">Index</a>
-  </div>
-</div>
-<p class="note">Move the pointer: each chip aims at it with the same 500-over-50 spring the menu bar uses. Sit still and the idle re-roll takes over; press and hold nothing here - this effect is pointer and time only.</p>
-<p class="readout" id="readout" aria-live="polite">chips: &mdash;</p>
-<p class="demo-label">Cursor-aimed face chips</p>
+<header><span>The committee will see you now</span><span>Room 2</span></header><div id="c"></div><h1>Say something</h1>
 <script type="module">
-import { knobs, ready, reducedMotion, coarsePointer, placeholders } from "../../demo-kit/kit.js";
-import * as chips from "./feature.js";
-
-const bar = document.getElementById("bar");
-const readout = document.getElementById("readout");
-
-// every knob of library/features/cursor-aimed-face-chips.yaml, at its YAML default
-const DEF = {
-  "chip-count": { value: 2, min: 0, max: 6 },
-  "chip-size": { value: 18, min: 12, max: 64, unit: "px" },
-  "chip-shape": { value: "oval", options: ["oval", "round", "square", "notched"] },
-  "face-depth": { value: 9, min: 0, max: 24, unit: "px" },
-  "tilt-amplitude": { value: 30, min: 5, max: 45, unit: "deg" },
-  "spring-stiffness": { value: 500, min: 40, max: 1200 },
-  "spring-damping": { value: 50, min: 5, max: 120 },
-  "pointer-tracking": { value: true },
-  "idle-reroll": { value: true },
-  "idle-interval": { value: 2000, min: 400, max: 8000, unit: "ms" },
-  "idle-range": { value: 30, min: 5, max: 45, unit: "deg" },
-  "track-when-scrolling": { value: true },
-  "hover-lift": { value: 0, min: 0, max: 12, unit: "px" },
-  gap: { value: 8, min: 0, max: 24, unit: "px" },
-  "min-hit-area": { value: 32, min: 24, max: 48, unit: "px" },
-  "pause-offscreen": { value: true },
-  "debug-outline": { value: false },
-  "chip-tiles": { value: 4, min: 2, max: 8, unit: "tiles" },   // demo-only: how many placeholder faces to cycle
-};
-const panel = knobs("Cursor-aimed face chips", DEF, (next) => {
-  part?.update(next);
-  if (next["chip-tiles"]) face();
-}).values;
-if (reducedMotion) Object.assign(panel, { "idle-reroll": false });   // the YAML fallback: flat plates, no idle loop
-
-let part = null;
-function face() {
-  const tiles = placeholders(panel["chip-tiles"], { w: 64, h: 64, palette: ["#f7f7f7", "#e2ff70", "#68340e", "#0a0a0a", "#cbcbcb"] });
-  part?.update({ "chip-images": tiles.map((src) => ({ src })), "chip-count": panel["chip-count"] });
-}
-part = await chips.mount(bar, {
-  ...panel,
-  "chip-images": placeholders(panel["chip-tiles"], { w: 64, h: 64, palette: ["#f7f7f7", "#e2ff70", "#68340e", "#0a0a0a", "#cbcbcb"] })
-    .map((src) => ({ src })),
-  "self-loop": true,          // a demo owns its rAF; pages call step() from their own single clock
-});
-if (coarsePointer) part.update({ "pointer-tracking": false, "idle-interval": 3500 });   // touch fallback
-
-setInterval(() => {
-  const els = part.chips();
-  const first = els[0];
-  readout.textContent = first
-    ? `chips: ${els.length}  transform: ${first.style.transform || "flat"}  shape: ${panel["chip-shape"]}`
-    : "chips: none";
-}, 300);
-ready();
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal"); const big = innerWidth > 700;
+const K = knobs("Face chips", { "chip-count": { value: 4, min: 1, max: 10, step: 1 }, "chip-size": { value: big ? 210 : 120, min: 18, max: 300, step: 2, unit: "px" }, "chip-shape": { value: "round", options: ["round", "oval", "square"] }, "mood": { value: "mixed", options: ["mixed", "calm", "wow", "grump", "wink"] }, "chip-colour": { value: "#ffcf4a", type: "color" }, "face-colour": { value: "#14211f", type: "color" }, "face-depth": { value: 5, min: 0, max: 12, step: 0.5 }, "tilt-amplitude": { value: 34, min: 0, max: 60, step: 1, unit: "deg" }, "look": { value: 0.09, min: 0, max: 0.35, step: 0.01 }, "spring-stiffness": { value: 260, min: 20, max: 900, step: 10 }, "spring-damping": { value: 14, min: 2, max: 60, step: 1 }, "idle-interval": { value: 2000, min: 400, max: 6000, step: 100, unit: "ms" }, "idle-range": { value: 30, min: 0, max: 45, step: 1, unit: "deg" }, "gap": { value: 26, min: 0, max: 80, step: 2, unit: "px" }, "blink": { value: true, type: "boolean" }, "bevel": { value: true, type: "boolean" } }, (v) => api.update(v));
+const api = await mount(document.getElementById("c"), K.values); window.demo = api; ready();
 </script>
 </body>
 </html>

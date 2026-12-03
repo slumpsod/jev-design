@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>puffy-mark-relief: Soft signs, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; } body { min-height: 100svh; background: #ff9fb6; display: grid; grid-template-rows: auto 1fr auto; padding: 26px clamp(16px, 3vw, 44px); box-sizing: border-box; color: #3c0a1d; font: 500 18px/1.35 var(--font-body); } header, footer { display: flex; justify-content: space-between; gap: 2em; } #m { display: grid; place-items: center; min-width: 0; } #m img { width: min(86vw, 1240px); max-height: 70svh; object-fit: contain; filter: drop-shadow(0 34px 26px #b8345d66); } footer p { margin: 0; max-width: 34ch; } @media (max-width: 700px) { footer { display: grid; } }
+</style>
+</head>
+<body>
+<header><span>Soft Signs, upholsterers of words</span><span>Est. last spring</span></header><div id="m"></div><footer><p>Hung on three loops. Wipe with a damp cloth. Do not iron the message.</p><p>Change the word in the panel: any font on the page will do.</p></footer>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio"); const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Pacifico&family=Chango&family=Titan+One&display=swap"; document.head.append(l); await new Promise((r) => { l.onload = l.onerror = r; });
+const K = knobs("Puffy mark", { "text": { value: "Come in" }, "font": { value: "Titan One", options: ["Titan One", "Chango", "Pacifico"] }, "lines": { value: 2, min: 1, max: 2, step: 1 }, "size": { value: 250, min: 100, max: 420, step: 10, unit: "px" }, "puff": { value: 34, min: 6, max: 110, step: 2, unit: "px" }, "height": { value: 46, min: 10, max: 120, step: 2, unit: "px" }, "letters": { value: 1, min: 0, max: 1.4, step: 0.05 }, "letter-spacing": { value: 14, min: -20, max: 60, step: 1, unit: "px" }, "skew": { value: -0.06, min: -0.3, max: 0.3, step: 0.01 }, "loops": { value: 3, min: 0, max: 8, step: 1 }, "loop-size": { value: 62, min: 20, max: 130, step: 2, unit: "px" }, "colour": { value: "#e3122f", type: "color" }, "shade": { value: "#7c0420", type: "color" }, "light": { value: "#ffd0d4", type: "color" }, "contrast": { value: 0.9, min: 0, max: 1.6, step: 0.05 }, "light-angle": { value: 235, min: 0, max: 360, step: 5, unit: "deg" }, "gloss": { value: 0.9, min: 0, max: 2, step: 0.05 } }, (v) => api.update({ ...v, font: `'${v.font}', sans-serif` }));
+const api = await mount(document.getElementById("m"), { ...K.values, font: `'${K.values.font}', sans-serif` });
+window.demo = api; ready();
+</script>
+</body>
+</html>

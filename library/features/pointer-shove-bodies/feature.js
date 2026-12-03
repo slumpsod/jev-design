@@ -1,238 +1,39 @@
 // library/features/pointer-shove-bodies/feature.js
-// Built from the technique recorded in library/sites/../library/sources/sites/twomuch.yaml (study only; none of its
-// code) on cannon-es (MIT, (c) oklyx / cannonjs) and three.js (MIT, (c) three.js authors).
-//
-// The trigger is a pressed button, not a hover class: while the button is down the module writes force every
-// frame; on release it throws the whole field with a random-signed impulse per axis. Cut-outs get exactly the
-// same hookup as the models, or the field reads as half broken. Needs a field handle (zero-g-physics-collage)
-// passed as `field`.
-import { CDN } from "../../demo-kit/kit.js";
-
+// Hold the button and move: the things near the pointer are pushed the way it is going. Let go and they are thrown.
+// Needs a physics handle with { bodies:[{body, object, fixed}], camera, canvas, size, zoom, onFrame, throwAll, wake }
+// (zero-g-physics-collage). Described in library/sources/sites/twomuch.yaml (study only); code ours.
+import { reducedMotion } from "../../demo-kit/kit.js";
 export const defaults = {
-  field: null,                           // {world, bodies, camera} from zero-g-physics-collage
-  "shove-strength": 1,
-  "throw-magnitude": 15,
-  "throw-axes": "random-all",           // | planar-only | away-from-camera-only
-  "press-target": "all-bodies",          // | nearest-n | inside-radius
-  "nearest-n": 3,
-  "inside-radius": 2,
-  "axis-mapping": "camera-mapped",      // | screen-plane
-  "throw-on": "mouseup",                 // | click | mouseup-or-tap
-  "press-threshold": 4,
-  "throw-cooldown": 400,
-  seed: 0,
-  "cursor-affordance": "crosshair-mark", // | grab-cursor | none
-  "shove-while-idle": false,
-  "skip-thin-bodies": false,
-  sound: "off",                        // | on-with-pill (page's sound switch decides)
-  "touch-invert": true,
+  "world": null,
+  "shove-strength": 1, "throw-magnitude": 2.4, "throw-axes": "random-all", // random-all | planar-only | away-from-pointer
+  "press-target": "inside-radius",        // all-bodies | nearest-n | inside-radius | clicked-only
+  "nearest-n": 3, "inside-radius": 1.3, "throw-target": "all-bodies",      // all-bodies | same
+  "throw-cooldown": 400, "shove-while-idle": 0.15, // a share of the push even when no button is held
+  "cursor-affordance": "crosshair-mark",  // crosshair-mark | grab-cursor | none
+  "mark-colour": "#0a0a0a", "mark-size": 16, "keyboard": true,
 };
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const THREE = await import(CDN.three);
-  const f = k.field;
-  if (!f || !f.world || !f.bodies) {      // nothing to push: report rather than throw
-    document.documentElement.dataset.shove = "off";
-    return { update(next) { Object.assign(k, next); }, destroy() {}, state: { active: false } };
-  }
-  const { world, bodies } = f;
-  const camera = f.camera;
-  const CANNON = await import("https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/+esm");   // MIT
-  const html = document.documentElement;
-
-  let sd = ((k.seed || 0) * 9301 + 49297) % 233280;
-  const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
-
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // optional contact/throw sound, off by default; the page's visible sound switch is what turns it on
-  let actx = null, lastBlip = 0, blips = 0;
-  function blip(kind) {
-    if (k.sound === "off" || k.sound === false || !k.sound) return;
-    const now = performance.now();
-    if (now - lastBlip < 120 || blips >= 3) return;         // two or three voices per frame at most
-    lastBlip = now; blips++;
-    setTimeout(() => { blips--; }, 16);
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-      o.type = kind === "throw" ? "triangle" : "sine";
-      o.frequency.value = kind === "throw" ? 132 : 220 + 90 * rnd();
-      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === "throw" ? 0.22 : 0.08));
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.24);
-    } catch (e) { /* no audio device: the effect still reads on screen */ }
-  }
-
-  let pressed = false, downAt = null, moved = 0, lastThrow = 0;
-  let px = 0, py = 0, seen = false;
-
-  // ---------- the affordance: a hidden press is invisible, so give it away ----------
-  let mark = null;
-  if (k["cursor-affordance"] === "crosshair-mark") {
-    mark = document.createElement("i");
-    mark.className = "psb-mark"; mark.setAttribute("aria-hidden", "true");
-    mark.textContent = "+";
-    document.body.appendChild(mark);
-    const st = document.createElement("style");
-    st.id = "psb-css";
-    st.textContent = `.psb-mark{position:fixed;z-index:9000;left:0;top:0;width:18px;height:18px;transform:translate(-50%,-50%);
-      display:grid;place-items:center;font:500 18px/1 var(--font-body,system-ui);color:#0a0a0a;pointer-events:none;opacity:0}
-      .psb-mark.on{opacity:1}`;
-    document.head.appendChild(st);
-  } else if (k["cursor-affordance"] === "grab-cursor") {
-    const st = document.createElement("style");
-    st.id = "psb-css";
-    st.textContent = "html.psb-pressed{cursor:grabbing}";
-    document.head.appendChild(st);
-  }
-
-  const on = [];
-  const bind = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); on.push([t, ev, fn, o]); };
-
-  function pointerWorld(clientX, clientY) {             // screen -> the plane the solver lives in
-    const ndc = new THREE.Vector3((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1, 0.5);
-    ndc.unproject(camera);
-    const dir = ndc.sub(camera.position).normalize();
-    const t = (camera.position.z === 0 ? 1 : 0) || 0;    // solve for z = 0 against the arena plane
-    const dist = Math.abs(camera.position.y) < 1e-6 && Math.abs(dir.y) < 1e-6 ? 10 :
-      (camera.position.z / (dir.z || 1e-6)) || 10;
-    const p = new THREE.Vector3().copy(camera.position).addScaledVector(dir, Number.isFinite(dist) ? dist : 10);
-    return p;
-  }
-  const thin = new Map();
-  function isThin(b) {                                   // tiny fragments must not become confetti
-    if (thin.has(b)) return thin.get(b);
-    let span = 0;
-    for (const sh of b.shapes) {
-      if (sh.halfExtents) span = Math.max(span, Math.min(sh.halfExtents.x, sh.halfExtents.y, sh.halfExtents.z));
-      else if (sh.radius) span = Math.max(span, sh.radius);
-    }
-    const v = span < 0.16;
-    thin.set(b, v); return v;
-  }
-  function targets(pw) {
-    let live = bodies.filter(b => b.mass !== 0 && b.type !== CANNON.Body.STATIC);
-    if (k["skip-thin-bodies"]) live = live.filter(b => !isThin(b));
-    if (k["press-target"] === "nearest-n") {
-      return live.map(b => [b.position.distanceTo(pw), b]).sort((x, y) => x[0] - y[0]).slice(0, k["nearest-n"]).map(x => x[1]);
-    }
-    if (k["press-target"] === "inside-radius") {
-      return live.filter(b => b.position.distanceTo(pw) <= k["inside-radius"]);
-    }
-    if (k["press-target"] === "clicked-only") {          // only what the pointer actually covers
-      return live.map(b => [b.position.distanceTo(pw), b]).sort((x, y) => x[0] - y[0]).slice(0, 1).map(x => x[1]);
-    }
-    return live;
-  }
-
-  bind(window, "mousedown", (e) => {
-    pressed = true; downAt = [e.clientX, e.clientY]; moved = 0; px = e.clientX; py = e.clientY; seen = true;
-    html.classList.add("psb-pressed");
-    mark?.classList.add("on");
+  const k = { ...defaults, ...knobs }, w = k.world, ac = new AbortController(), el = root?.nodeType === 1 ? root : w?.canvas;
+  if (!w?.ok || !el) return { ok: false, update() {}, destroy() {}, throwNow() {} };
+  const T = w.T, p = new T.Vector3(), d = new T.Vector3(), n = new T.Vector3(), v = new T.Vector2(), last = new T.Vector2(); let down = null, threw = 0, have = false, id = null;
+  const mark = document.createElement("i"); mark.setAttribute("aria-hidden", "true"); mark.style.cssText = "position:fixed;left:0;top:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s,scale .2s;"; document.body.append(mark);
+  function look() { const s = k["mark-size"], on = k["cursor-affordance"] === "crosshair-mark" && matchMedia("(hover: hover)").matches; mark.style.display = on ? "" : "none"; mark.style.width = mark.style.height = s + "px"; mark.style.margin = -s / 2 + "px 0 0 " + -s / 2 + "px"; mark.style.background = `linear-gradient(${k["mark-colour"]} 0 0) center/100% 1.5px no-repeat, linear-gradient(${k["mark-colour"]} 0 0) center/1.5px 100% no-repeat`; el.style.cursor = on ? "none" : k["cursor-affordance"] === "grab-cursor" ? "grab" : ""; }
+  const loose = () => w.bodies.filter((b) => !b.fixed), dist = (b) => { n.copy(b.object.position).project(w.camera); const [W, H] = w.size; return Math.hypot((n.x - w.pointer.x) * W, (n.y - w.pointer.y) * H) / 2 / w.zoom; };
+  function targets(mode = k["press-target"]) { if (mode === "all-bodies") return loose().map((b) => [b, 1]); if (mode === "clicked-only") return down ? [[down, 1]] : []; const l = loose().map((b) => [b, dist(b)]).sort((a, b) => a[1] - b[1]); if (mode === "nearest-n") return l.slice(0, k["nearest-n"]).map(([b]) => [b, 1]); const r = k["inside-radius"]; return l.filter((x) => x[1] < r).map(([b, q]) => [b, 1 - q / r]); }
+  function throwNow() { const now = performance.now(); if (now - threw < k["throw-cooldown"]) return; threw = now; const m = k["throw-magnitude"], list = (k["throw-target"] === "same" ? targets().map((x) => x[0]) : loose()); if (reducedMotion) { const b = w.cast?.(); if (b) w.throwAll(.5, [b]); return; }
+    if (k["throw-axes"] === "random-all") w.throwAll(m, list); else { w.throwAll(m * .3, list); const R = new T.Vector3(1, 0, 0).applyQuaternion(w.camera.quaternion), U = new T.Vector3(0, 1, 0).applyQuaternion(w.camera.quaternion); for (const b of list) { let x = Math.random() * 2 - 1, y = Math.random() * 2 - 1; if (k["throw-axes"] === "away-from-pointer") { n.copy(b.object.position).project(w.camera); const [W, H] = w.size; x = (n.x - w.pointer.x) * W; y = (n.y - w.pointer.y) * H; const l = Math.hypot(x, y) || 1; x /= l; y /= l; } d.copy(R).multiplyScalar(x * m).addScaledVector(U, y * m); b.body.velocity.set(b.body.velocity.x + d.x, b.body.velocity.y + d.y, b.body.velocity.z + d.z); } } }
+  el.addEventListener("pointerdown", (e) => { if (e.target.closest?.("a,button,input,[data-no-shove]")) return; down = w.cast?.() || true; id = e.pointerId; mark.style.scale = "1.8"; if (k["cursor-affordance"] === "grab-cursor") el.style.cursor = "grabbing"; w.wake?.(3); }, { signal: ac.signal });
+  for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, (e) => { if (!down || e.pointerId !== id) return; mark.style.scale = "1"; if (ev === "pointerup") throwNow(); down = null; look(); }, { signal: ac.signal });
+  addEventListener("pointermove", (e) => { mark.style.translate = `${e.clientX}px ${e.clientY}px`; mark.style.opacity = e.pointerType === "mouse" && el.contains(e.target) && !e.target.closest?.("a,button,input,[data-no-shove]") ? 1 : 0; }, { signal: ac.signal, passive: true });
+  document.addEventListener("pointerleave", () => { mark.style.opacity = 0; have = false; }, { signal: ac.signal });
+  addEventListener("keydown", (e) => { if (k.keyboard && e.key === " " && !e.target.closest?.("a,button,input,select,textarea")) { e.preventDefault(); throwNow(); } }, { signal: ac.signal });
+  const off = w.onFrame((dt) => {
+    if (w.pointer.x > 2) { have = false; return; } if (!have) { last.copy(w.pointer); have = true; }
+    const [W, H] = w.size; v.set((w.pointer.x - last.x) * W / 2, (w.pointer.y - last.y) * H / 2).divideScalar(w.zoom * Math.max(dt, .004)); last.copy(w.pointer);
+    const gain = reducedMotion ? 0 : down ? 1 : k["shove-while-idle"]; if (!gain || v.lengthSq() < 1e-4) return; v.clampLength(0, 8);
+    p.set(1, 0, 0).applyQuaternion(w.camera.quaternion).multiplyScalar(v.x); d.set(0, 1, 0).applyQuaternion(w.camera.quaternion).multiplyScalar(v.y).add(p);
+    for (const [b, s] of targets()) { if (b === true || b.fixed) continue; const g = s * gain * k["shove-strength"] * (1 - Math.exp(-dt * 9)) / Math.max(.4, b.body.mass), q = b.body.velocity; q.set(q.x + (d.x - q.x) * g, q.y + (d.y - q.y) * g, q.z + (d.z - q.z) * g); const o = b.body.angularVelocity; o.set(o.x - d.y * g * .25, o.y + d.x * g * .25, o.z); }
   });
-  bind(window, "mousemove", (e) => {
-    px = e.clientX; py = e.clientY; seen = true;
-    if (pressed && downAt) moved = Math.max(moved, Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]));
-    if (mark) mark.style.transform = `translate(${px}px,${py}px) translate(-50%,-50%)`;
-  });
-  function release(e) {
-    if (!pressed) return;
-    pressed = false;
-    html.classList.remove("psb-pressed");
-    mark?.classList.remove("on");
-    const now = performance.now();
-    if (moved > k["press-threshold"] || now - lastThrow < k["throw-cooldown"]) return;   // a drag is not a throw
-    lastThrow = now;
-    throwField(k["throw-magnitude"]);
-  }
-  function throwField(mag) {
-    if (reduced) return;                                         // no random reshuffle when motion is reduced
-    blip("throw");
-    for (const b of bodies) {
-      if (b.mass === 0 || b.type === CANNON.Body.STATIC) continue;
-      const ax = (rnd() * 2 - 1) * mag, ay = (rnd() * 2 - 1) * mag, az = (rnd() * 2 - 1) * mag;
-      let v = new CANNON.Vec3(ax, ay, az);                   // random per axis: no two presses look alike
-      const mode = k["throw-axes"];
-      if (mode === "planar-only") v.z = 0;                   // the collage stays flat and readable
-      else if (mode === "away-from-camera-only") {          // only depth moves: the field breathes
-        const fwd = camera.getWorldDirection(new THREE.Vector3());
-        const sgn = (rnd() < 0.5 ? -1 : 1) * mag;
-        v = new CANNON.Vec3(fwd.x * sgn, fwd.y * sgn, fwd.z * sgn);
-      }
-      b.applyLocalImpulse(v, ZERO);
-    }
-  }
-  bind(window, "mouseup", release);
-  if (k["throw-on"] === "click-anywhere") {              // friendlier when nobody holds the button
-    bind(window, "click", () => {
-      const now = performance.now();
-      if (now - lastThrow < k["throw-cooldown"]) return;
-      lastThrow = now; throwField(k["throw-magnitude"]);
-    });
-  }
-  if (k["throw-on"] === "keyboard-space") {              // a keyboard-only visitor gets the same world
-    bind(window, "keydown", (e) => {
-      if (e.code !== "Space" || e.repeat) return;
-      const now = performance.now();
-      if (now - lastThrow < k["throw-cooldown"]) return;
-      lastThrow = now; throwField(k["throw-magnitude"]); blip("throw");
-    });
-  }
-  if (k["reduced-motion-ok"] === false && reduced) {    // reduced motion: one deliberate move, no fidget
-    for (const b of bodies) b.sleep();
-  }
-  bind(window, "touchstart", (e) => { pressed = true; downAt = [e.touches[0].clientX, e.touches[0].clientY]; px = downAt[0]; py = downAt[1]; }, { passive: true });
-  bind(window, "touchmove", (e) => { px = e.touches[0].clientX; py = e.touches[0].clientY; if (downAt) moved = Math.max(moved, Math.hypot(px - downAt[0], py - downAt[1])); }, { passive: true });
-  bind(window, "touchend", (e) => {
-    if (!pressed) return; pressed = false;
-    if (moved > k["press-threshold"]) return;
-    const now = performance.now();
-    if (now - lastThrow < k["throw-cooldown"]) return;
-    lastThrow = now;
-    throwField(k["throw-magnitude"] * (k["touch-invert"] ? 1 : 2 / 3));   // touch: same throw, a third softer
-  }, { passive: true });
-
-  if (reduced) {                                                   // the YAML fallback: one deliberate move
-    bind(window, "click", (e) => {
-      const now = performance.now();
-      if (now - lastThrow < k["throw-cooldown"]) return;
-      lastThrow = now;
-      seen = true; px = e.clientX; py = e.clientY;
-      const b = targets(pointerWorld(px, py))[0];
-      if (!b) return;
-      b.applyLocalImpulse(new CANNON.Vec3(-b.position.x * 0.05, -b.position.y * 0.05, 0), ZERO);  // one short nudge
-    });
-  }
-
-  const V = new CANNON.Vec3();
-  const ZERO = new CANNON.Vec3();   // cannon-es has no applyCentralImpulse: a local point of 0 is the centre
-  function shove() {                                        // continuous force while the button is down
-    if (reduced) return;                                       // reduced motion: no held-button force
-    if (!pressed && !k["shove-while-idle"]) return;
-    if (!seen) return;
-    const pw = pointerWorld(px, py);
-    // the mapping that keeps a shove aligned with the picture on a banked camera
-    const cp = Math.cos(camera.rotation.x), sp = Math.sin(camera.rotation.x);
-    const dx = (pw.x - px * 0) * 0 + (pw.x) * k["shove-strength"];
-    const dir = k["axis-mapping"] === "screen-plane"
-      ? new CANNON.Vec3(pw.x, pw.y, 0)
-      : new CANNON.Vec3(pw.x, cp * pw.y, sp * pw.y);
-    for (const b of targets(pw)) {
-      V.set(dir.x * 0.02, dir.y * 0.02, dir.z * 0.02);
-      b.applyLocalImpulse(V, ZERO);                             // zero torque: pushed, not kicked
-    }
-  }
-
-  return {
-    update(next) { Object.assign(k, next); },
-    step() { shove(); },                                  // call from the page's single clock
-    state: () => ({ pressed, moved, angleSeen: seen }),
-    destroy() {
-      on.forEach(([t, ev, fn, o]) => t.removeEventListener(ev, fn, o));
-      mark?.remove();
-      document.getElementById("psb-css")?.remove();
-      html.classList.remove("psb-pressed");
-    },
-  };
+  look();
+  return { ok: true, throwNow, update(x) { Object.assign(k, x); look(); }, destroy() { off(); ac.abort(); mark.remove(); el.style.cursor = ""; } };
 }

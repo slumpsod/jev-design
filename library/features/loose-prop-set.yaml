@@ -1,0 +1,76 @@
+id: loose-prop-set
+name: Small objects built in code
+category: 3d
+slots: [hero-visual, background]
+trigger: none
+what: >-
+  Twenty-five small 3D objects (toy racer, balloon dog, horn with keypad, capsule, disc, pebble with a dot readout, boxed book, crate with a screen, wire globe and more) that need no model files, most of them with a finished skin and a plain clay or chrome one.
+how: |
+  Each object is a short recipe of rounded boxes, lathes, tubes, capsules, extruded shapes, one marching-cubes blob and displaced rocks, painted with shared materials or small canvas textures (a cover, a barcode, a dotted readout, a running clock). Names come back as collage pieces: an object plus a list of skin functions.
+knobs:
+  - name: materials
+    type: string
+    effect: "the shared materials handle"
+  - name: ids
+    type: string
+    default: '[]'
+    effect: "which objects, in order; empty makes all of them"
+  - name: accent-a
+    type: color
+    default: "#e2ff70"
+    effect: "the speech bubble"
+  - name: accent-b
+    type: color
+    default: "#e8422a"
+    effect: "capsule and balloon dog"
+  - name: accent-c
+    type: color
+    default: "#fc53ff"
+    effect: "racer stripes, lock, stone board"
+  - name: accent-d
+    type: color
+    default: "#8be0c6"
+    effect: "racer body"
+  - name: accent-e
+    type: color
+    default: "#6f3fa6"
+    effect: "horn"
+  - name: ink
+    type: color
+    default: "#0a0a0a"
+    effect: "dark parts and text"
+  - name: paper
+    type: color
+    default: "#fbfbf9"
+    effect: "white parts"
+  - name: word
+    type: string
+    default: "LOOSE"
+    effect: "the word printed on several objects"
+  - name: words
+    type: string
+    default: '["20:30  LIFT", "09:20  DRIFT", "11:30  KNOCK", "NO. 0417", "\"SOFT EDGES\"", "BOX 2 OF 9", "KEEP DRY", "THIS SIDE"]'
+    effect: "lines of the dotted readout"
+  - name: drawings
+    type: string
+    default: '[]'
+    effect: "pictures for the ribbon and the cover"
+  - name: screen
+    type: string
+    default: ""
+    effect: "a video for the crate"
+  - name: font
+    type: string
+    default: "'Archivo', 'Space Grotesk', Arial, sans-serif"
+    effect: "type for printed labels"
+cost: medium
+needs: [webgl]
+fallbacks:
+  reduced_motion: "the crate film does not play; nothing else moves"
+  touch: "unchanged"
+  no_webgl: "mount fails with no WebGL page; use the cut-out pictures instead"
+seen_in: [twomuch]
+related: [zero-g-physics-collage, shared-chrome-env-material, gesture-orbit-camera]
+licence: "our own code after study only; three.js is MIT"
+status: demo
+notes: "2026-12-03: built for the twomuch remake."

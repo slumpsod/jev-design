@@ -1,155 +1,37 @@
 // library/features/gesture-orbit-camera/feature.js
-// Built from the technique recorded in library/sources/sites/twomuch.yaml (study only; none of its code). three.js
-// MIT (c) three.js authors. No smooth scroll on top of this: the gesture decays on its own (x0.98 per frame),
-// and a second damper on the same number makes the camera late.
-import { CDN } from "../../demo-kit/kit.js";
-
+// The wheel never moves the page: it gives the camera a push round the scene, and the push coasts out. Works on any
+// handle with { camera, canvas, onFrame, wake? } (zero-g-physics-collage, or a scene of your own).
+// Described in library/sources/sites/twomuch.yaml (study only); code ours.
+import { reducedMotion } from "../../demo-kit/kit.js";
 export const defaults = {
-  camera: null,                        // the field's camera; null = make one and return it
-  "sensitivity-divisor": 800,
-  "axis-weight": 0.75,
-  "power-clamp": 0.5,
-  "coast-damping": 0.98,
-  "orbit-radius": 10,
-  "vertical-rate": 0.628,
-  bank: true,
-  "bank-max": 60,                      // degrees the view may bank
-  "view-aim": "centre",                // | studied-raw | none - where the view points as the camera rides the circle
-  "zoom-divisor": 4.5,
-  "clamp-range": "none",               // "a,b" in angle units for a bounded orbit
-  invert: false,
-  "debounce-ms": 500,
-  "listen-on": "window",
-  "touch-map": "vertical-drag",
-  "touch-sensitivity-divisor": 600,
-  "keyboard-keys": "none",             // "arrows" for a keyboard-driven orbit
-  "reset-on-load": true,
-  "document-hold": true,               // lock the document so wheel gestures never move it
-  "debug-readout": false,
-  "design-viewport": [1440, 900],      // the frame the zoom formula was measured at
+  "world": null,
+  "sensitivity-divisor": 800, "axis-weight": 0.75, "power-clamp": 0.5, "coast-damping": 0.98, "turn-rate": 0.06, // radians added per frame at full power
+  "orbit-radius": 10, "axis": "x",        // x: up and over, y: round the side
+  "bank": 0,                              // degrees of roll while turning
+  "clamp-range": 0,                       // radians either way; 0 = endless
+  "invert": false, "debounce-ms": 500, "touch-sensitivity-divisor": 600, "keyboard": true, "start-angle": 0,
+  "drag": false,                          // true: a mouse drag turns it too
 };
-
 export async function mount(root, knobs = {}) {
-  const k = { ...defaults, ...knobs };
-  const THREE = await import(CDN.three);
-  const camera = k.camera || new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 300);
-  const html = document.documentElement;
-  const style = k["document-hold"] ? Object.assign(document.createElement("style"), { id: "goc-hold" }) : null;
-  if (style) {
-    style.textContent = "html,body{height:100dvh;overflow:hidden;overscroll-behavior:none}";
-    document.head.appendChild(style);
-  }
-
-  const target = (k["listen-on"] === "root" && root?.nodeType === 1) ? root : window;
-  const state = { angle: 0, power: 0, scrolling: false, mode: "idle" };
-  let lastWheel = 0;
-  const clamp = k["clamp-range"] !== "none"
-    ? (String(k["clamp-range"]).match(/-?[\d.]+/g) || []).map(Number) : null;
-
-  function addPower(px, py, div = k["sensitivity-divisor"]) {
-    const raw = -Math.max(Math.abs(py), k["axis-weight"] * Math.abs(px)) / div;
-    const lim = k["power-clamp"];
-    state.power += (k.invert ? -1 : 1) * Math.max(-lim, Math.min(lim, raw));
-    state.power = Math.max(-lim, Math.min(lim, state.power));
-    lastWheel = performance.now();
-    state.scrolling = true;
-    html.classList.add("goc-scrolling");
-    html.dataset.scrolling = "yes";
-  }
-
-  const on = [];
-  const bind = (t, ev, f, o) => { t.addEventListener(ev, f, o); on.push([t, ev, f, o]); };
-  bind(target, "wheel", (e) => addPower(e.deltaX ?? 0, e.deltaY), { passive: true });
-  let touchY = null;
-  bind(target, "touchstart", (e) => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
-  bind(target, "touchmove", (e) => {
-    const y = e.touches[0]?.clientY; if (y == null || touchY == null) return;
-    addPower(0, -(y - touchY), k["touch-sensitivity-divisor"]);   // one-finger vertical drag
-    touchY = y;
-  }, { passive: true });
-  bind(target, "touchend", () => { touchY = null; }, { passive: true });
-  if (k["keyboard-keys"] === "arrows") {
-    bind(window, "keydown", (e) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowRight") addPower(0, 120);
-      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") addPower(0, -120);
-      else return;
-      e.preventDefault();
-    });
-  }
-
-  const zoomAt = (k["design-viewport"][0] + k["design-viewport"][1]) / 2 / k["zoom-divisor"];
-  function zoom() {
-    const z = ((innerWidth + innerHeight) / 2) / k["zoom-divisor"] / zoomAt;
-    camera.zoom = Math.max(0.4, Math.min(2.2, z));
-    camera.updateProjectionMatrix();
-  }
-  zoom();
-  bind(window, "resize", () => zoom());
-
-  let rafHint = null;
-  function step(dtms) {
-    const dt = Math.min(0.05, (dtms || 16.7) / 1000);
-    const R = k["orbit-radius"];
-    state.angle += state.power;
-    state.power *= Math.pow(k["coast-damping"], dt * 60);
-    if (clamp) {                                   // bounded orbit eases at the ends instead of bouncing
-      const lo = clamp[0], hi = clamp[1];
-      if (state.angle > hi) { state.angle = hi; state.power *= -0.2; }
-      if (state.angle < lo) { state.angle = lo; state.power *= -0.2; }
-    }
-    if (Math.abs(state.power) < 1e-4) state.power = 0;
-    const a = state.angle;
-    camera.position.set(0, R * Math.sin(Math.PI + k["vertical-rate"] * a), R * Math.cos(a));
-    // Where the view points as the camera rides the circle is a decision, and it decides whether the
-    // field stays in frame. The entry read rotation.x = -a directly, while the position goes round at
-    // vertical-rate on y and 1 on z: the two rates do not share a circle, so a single tip cannot be both
-    // exact and keep the subject. Options, one switch:
-    //   "centre"  (ours) - look at the middle of the arena, then roll with the swing, bounded by bank-max:
-    //                the ring keeps its centre and the frame banks and eases back, which is what the
-    //                frames show (a loose circle, nearly head-on, a shallow elliptical read of it).
-    //   "studied-raw" - rotation.x = -a exactly as read; the view drifts off the tangent and the field
-    //                can leave the frame. Keep it only where losing the subject is the point.
-    //   "none"    - no rotation at all: a diorama on a stick.
-    if (k["view-aim"] === "studied-raw") {
-      camera.rotation.set(-a, 0, 0);
-    } else if (k["view-aim"] === "none") {
-      camera.rotation.set(0, 0, 0);
-    } else {
-      camera.up.set(0, 1, 0);
-      camera.lookAt(0, 0, 0);
-      if (k.bank) {                                  // the bank: one swing out and back, never upside-down
-        const limit = k["bank-max"] * Math.PI / 180;
-        camera.rotateZ(limit * Math.sin(a));
-      }
-    }
-    if (performance.now() - lastWheel > k["debounce-ms"] && state.scrolling) {
-      state.scrolling = false;
-      html.classList.remove("goc-scrolling");
-      html.dataset.scrolling = "no";
-      html.dispatchEvent(new CustomEvent("orbit:idle", { detail: state }));
-    }
-    if (k["debug-readout"]) {
-      html.dataset.orbitAngle = a.toFixed(3);
-      html.dataset.orbitPower = state.power.toFixed(4);
-    }
-  }
-
-  if (k["reset-on-load"]) { state.angle = 0; state.power = 0; }
-  step(0);
-
-  return {
-    camera, state,
-    step,
-    update(next) {
-      Object.assign(k, next);
-      if (style) style.textContent = k["document-hold"] ? style.textContent : "";
-      zoom();
-    },
-    destroy() {
-      on.forEach(([t, ev, f, o]) => t.removeEventListener(ev, f, o));
-      style?.remove();
-      html.classList.remove("goc-scrolling");
-      delete html.dataset.scrolling; delete html.dataset.orbitAngle; delete html.dataset.orbitPower;
-    },
-  };
+  const k = { ...defaults, ...knobs }, w = k.world, ac = new AbortController(), html = document.documentElement;
+  if (!w?.camera) return { ok: false, angle: 0, update() {}, destroy() {}, push() {}, reset() {} };
+  let a = k["start-angle"], power = 0, timer = 0, drag = null, goal = null, spin = 0; const subs = new Set(), el = root?.nodeType === 1 ? root : w.canvas;
+  const busy = () => { if (!api.scrolling) { api.scrolling = true; html.classList.add("is-orbiting"); } clearTimeout(timer); timer = setTimeout(() => { api.scrolling = false; html.classList.remove("is-orbiting"); }, k["debounce-ms"]); };
+  function push(dx, dy, div = k["sensitivity-divisor"]) { const d = Math.abs(dy) >= Math.abs(dx) * k["axis-weight"] ? dy : dx * k["axis-weight"]; power = Math.max(-k["power-clamp"], Math.min(k["power-clamp"], power + d / div * (k.invert ? -1 : 1))); goal = null; busy(); w.wake?.(2); }
+  el.addEventListener("wheel", (e) => { if (e.target.closest?.("[data-scroll-inside]")) return; e.preventDefault(); const m = e.deltaMode ? 30 : 1; push(e.deltaX * m, e.deltaY * m); }, { passive: false, signal: ac.signal });
+  el.addEventListener("pointerdown", (e) => { if ((e.pointerType === "touch" || k.drag) && !e.target.closest?.("a,button,input")) drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, { signal: ac.signal });
+  addEventListener("pointermove", (e) => { if (drag?.id !== e.pointerId) return; push(drag.x - e.clientX, drag.y - e.clientY, k["touch-sensitivity-divisor"]); drag.x = e.clientX; drag.y = e.clientY; }, { signal: ac.signal });
+  for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { drag = null; }, { signal: ac.signal });
+  addEventListener("keydown", (e) => { if (!k.keyboard || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.("[data-scroll-inside]")) return; const d = { ArrowDown: 1, ArrowRight: 1, PageDown: 2.4, ArrowUp: -1, ArrowLeft: -1, PageUp: -2.4 }[e.key]; if (d) { e.preventDefault(); push(0, d * 150); } if (e.key === "Home") reset(); }, { signal: ac.signal });
+  function reset() { goal = Math.round(a / (Math.PI * 2)) * Math.PI * 2 + k["start-angle"]; power = 0; }
+  const off = w.onFrame((dt) => {
+    const f = dt * 60; spin = power * k["turn-rate"] * f; a += spin; power *= reducedMotion ? 0 : Math.pow(k["coast-damping"], f);
+    if (goal !== null) a += (goal - a) * (1 - Math.exp(-dt * 4));
+    const c = k["clamp-range"]; if (c > 0 && Math.abs(a) > c) { a += (Math.sign(a) * c - a) * (1 - Math.exp(-dt * 8)); power *= .8; }
+    const r = k["orbit-radius"], s = Math.sin(a), co = Math.cos(a);
+    if (k.axis === "y") { w.camera.position.set(s * r, 0, co * r); w.camera.rotation.set(0, a, 0); } else { w.camera.position.set(0, s * r, co * r); w.camera.rotation.set(-a, 0, 0); }
+    if (k.bank) w.camera.rotateZ(spin * k.bank); api.angle = a; api.power = power; subs.forEach((g) => g(a, power));
+  });
+  const api = { ok: true, angle: a, power: 0, scrolling: false, push, reset, go(v) { goal = v; power = 0; w.wake?.(2); }, onTurn(f) { subs.add(f); return () => subs.delete(f); }, update(n) { Object.assign(k, n); }, destroy() { off(); ac.abort(); clearTimeout(timer); html.classList.remove("is-orbiting"); } };
+  return api;
 }

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>loose-prop-set: The catalogue, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #1d4ed8; color: #fff; } main { position: relative; height: 100svh; overflow: hidden; } #f { position: absolute; inset: 0; } header { position: absolute; left: 28px; right: 28px; top: 24px; z-index: 2; display: flex; justify-content: space-between; font: 600 17px var(--font-body); pointer-events: none; } #n { position: absolute; left: 28px; bottom: 20px; z-index: 2; margin: 0; font: 800 clamp(48px, 9vw, 150px)/.85 var(--font-display); letter-spacing: -.04em; text-transform: lowercase; pointer-events: none; }
+</style>
+</head>
+<body>
+<main><div id="f"></div><header><span>Small object department</span><span id="c"></span></header><h1 id="n">&nbsp;</h1></main>
+<script type="module">
+import { knobs, fonts, ready, inked, clips } from "../../demo-kit/kit.js";
+import { mount as field } from "../zero-g-physics-collage/feature.js";
+import { mount as chrome } from "../shared-chrome-env-material/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Loose props", { "accent-a": { value: "#e2ff70", type: "color" }, "accent-b": { value: "#ff4b2b", type: "color" }, "accent-c": { value: "#fc53ff", type: "color" }, "accent-d": { value: "#8be0c6", type: "color" }, "accent-e": { value: "#ffb000", type: "color" }, "ink": { value: "#0a0a0a", type: "color" }, "paper": { value: "#fbfbf9", type: "color" }, "word": { value: "LOOSE" } }, () => { clearTimeout(late); late = setTimeout(build, 250); });
+let late, api, g, s; const [dr, [cl]] = await Promise.all([inked({ n: 8, seed: 2 }), clips({ ids: ["screen_scope"] })]), el = document.getElementById("f");
+async function build() { api?.destroy(); g?.destroy(); g = await field(el, { pieces: [], background: "#1d4ed8", "keep-alive": false, "spin-on-spawn": 0, "entrance-impulse": 0, "skin-swap": "hover", "collider-scale": .2 }); s = await chrome(null, { renderer: g.renderer, "clay-colour": "#dfe4f2" }); api = await mount(null, { ...K.values, materials: s, drawings: dr.map((d) => d.src), screen: cl?.mp4 || "" }); const [W, H] = g.size, n = api.ids.length, cols = W > H ? 8 : 4, rows = Math.ceil(n / cols); await Promise.all(api.ids.map((id, i) => g.add(api.piece(id, { size: W > H ? .6 : .5, at: [((i % cols) + .5) / cols * (W > 900 ? 1.58 : 1.84) - .92, (W > H ? .84 : .8) - ((i / cols | 0) + .5) / rows * (W > H ? 1.42 : 1.45), 0], rot: [.25, -.4, .05] })))); document.getElementById("c").textContent = n + " pieces, no model files"; g.onFrame((dt, t) => { g.bodies.forEach((b, i) => b.body.angularVelocity.set(0, .5, 0)); const h = g.cast(); if (h) document.getElementById("n").textContent = h.name; }); window.demo = api; }
+await build(); document.getElementById("n").textContent = "pick one up"; ready();
+</script>
+</body>
+</html>

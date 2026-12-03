@@ -49,22 +49,18 @@ knobs:
     effect: how many fidgeting chips the bar carries; 0 turns the effect off cleanly
   - name: chip-size
     type: number
-    default: 18
+    default: 20
     range: [12, 64]
     unit: px
     effect: fixed pixel size so the chips stay readable on a phone
-  - name: chip-images
-    type: image-list
-    default: two small portrait crops, hard-edged
-    effect: what is on the chip faces; abstract crops read better at this size than faces
   - name: chip-shape
     type: enum
-    default: oval
+    default: "round"
     options: [oval, round, square, notched]
     effect: the studied chips read as small ovals; square keeps them looking like tiles
   - name: face-depth
     type: number
-    default: 9
+    default: 5
     range: [0, 24]
     unit: px
     effect: how far the picture sits in front of its plate - the parallax that makes the chip a box
@@ -81,7 +77,7 @@ knobs:
     effect: how eagerly the chip chases the pointer
   - name: spring-damping
     type: number
-    default: 50
+    default: 22
     range: [5, 120]
     effect: how much overshoot is left; the studied pairing is 500 over 50
   - name: pointer-tracking
@@ -104,40 +100,52 @@ knobs:
     range: [5, 45]
     unit: deg
     effect: how far a random tilt may land (studied 60 * random - 30)
-  - name: track-when-scrolling
-    type: bool
-    default: true
-    effect: keep aiming even while the page reports itself as moving
   - name: hover-lift
     type: number
-    default: 0
+    default: 2
     range: [0, 12]
     unit: px
     effect: whether a hovered chip also rises out of the bar
-  - name: active-tilt
-    type: string
-    default: "[0, 0, 0]"
-    effect: the angle a chip holds when its link is the current one, so state has a posture
   - name: gap
     type: number
     default: 8
     range: [0, 24]
     unit: px
     effect: spacing between chips and their neighbours in the bar
-  - name: min-hit-area
+  - name: chip-images
+    type: string
+    default: '[]'
+    effect: "chip images"
+  - name: chip-colour
+    type: color
+    default: "#ffffff"
+    effect: "disc colour"
+  - name: face-colour
+    type: color
+    default: "#0a0a0a"
+    effect: "eyes and mouth"
+  - name: mood
+    type: string
+    default: "mixed"
+    effect: "which face"
+  - name: look
     type: number
-    default: 32
-    range: [24, 48]
-    unit: px
-    effect: the invisible touch target around a chip that looks 18 px
-  - name: pause-offscreen
+    default: 0.1
+    range: [0, 0.2]
+    effect: "how far the features slide across the face"
+  - name: reach
+    type: number
+    default: 0
+    range: [-1, 1]
+    effect: "px within which it follows; 0 is everywhere"
+  - name: blink
     type: bool
     default: true
-    effect: stop the loop when the chips are not visible
-  - name: debug-outline
+    effect: "blinks now and then"
+  - name: bevel
     type: bool
-    default: false
-    effect: draws the box faces so the depth can be checked
+    default: true
+    effect: "shaded edge"
 fallbacks:
   reduced_motion: >-
     chips sit flat (rotateX and rotateY at 0, the picture still forward on its
@@ -172,3 +180,4 @@ notes: >-
   the pause-offscreen switch, the hit-area floor, the active-tilt posture and
   the aria-hidden rule. The chips are read as decoration; whether either is a
   link itself the entry does not say.
+  2026-12-03: module rewritten with its demo for the second twomuch remake; knobs the module does not read were dropped.

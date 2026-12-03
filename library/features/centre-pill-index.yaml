@@ -1,0 +1,118 @@
+id: centre-pill-index
+name: Centre bar with a spring index
+category: navigation
+slots: [nav]
+trigger: hover
+what: >-
+  All of the page chrome as one short bar in the middle of the window: name, badge, coloured menu half. It arrives on a spring and an index springs open under it.
+how: |
+  One fixed bar, positioned from the window centre in px so it never scales. A spring drives its arrival and the panel height (0 to its content, capped by the space under it). Rows send look, leave and pick, so the page can bring the matching thing forward. Closed, the panel is inert; Escape, a press elsewhere or tabbing out closes it.
+knobs:
+  - name: brand
+    type: string
+    default: "Loose.Parts"
+    effect: "name on the left"
+  - name: menu
+    type: string
+    default: "Menu"
+    effect: "menu word"
+  - name: count
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: "number in the badge"
+  - name: href
+    type: color
+    default: "#"
+    effect: "where the name links"
+  - name: rows
+    type: string
+    default: '[]'
+    effect: "index lines: label, note, href"
+  - name: cells
+    type: string
+    default: '[]'
+    effect: "foot of the panel; hover swaps label for value"
+  - name: position
+    type: string
+    default: "center"
+    effect: "where the bar sits"
+  - name: width
+    type: number
+    default: 300
+    range: [240, 560]
+    effect: "bar width"
+  - name: height
+    type: number
+    default: 34
+    range: [34, 72]
+    effect: "bar height"
+  - name: badge-fill
+    type: color
+    default: "#68340e"
+    effect: "badge colour"
+  - name: badge-ink
+    type: color
+    default: "#ffffff"
+    effect: "number colour"
+  - name: plate
+    type: color
+    default: "#ffffff"
+    effect: "bar and panel colour"
+  - name: accent
+    type: color
+    default: "#e2ff70"
+    effect: "menu half and hovered row"
+  - name: ink
+    type: color
+    default: "#0a0a0a"
+    effect: "dark parts and text"
+  - name: font-size
+    type: number
+    default: 17
+    range: [15, 26]
+    effect: "text size"
+  - name: radius
+    type: number
+    default: 0
+    range: [0, 36]
+    effect: "corner radius"
+  - name: open-on
+    type: string
+    default: "hover"
+    effect: "what opens the panel"
+  - name: panel-height
+    type: number
+    default: 300
+    range: [120, 520]
+    effect: "tallest the panel gets"
+  - name: stiffness
+    type: number
+    default: 500
+    range: [60, 1200]
+    effect: "spring strength"
+  - name: damping
+    type: number
+    default: 34
+    range: [8, 80]
+    effect: "spring damping; lower overshoots"
+  - name: arrive-from
+    type: number
+    default: 32
+    range: [0, 96]
+    effect: "px below centre it arrives from"
+  - name: label
+    type: string
+    default: "Index"
+    effect: "accessible name"
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: "the bar is in place at once and the panel opens without a spring"
+  touch: "Menu opens and closes it on a tap"
+  no_webgl: "unchanged; it needs no WebGL"
+seen_in: [twomuch]
+related: [cursor-aimed-face-chips, zero-g-physics-collage, pinned-corner-chrome]
+licence: "our own code after study only; three.js is MIT"
+status: demo
+notes: "2026-12-03: built for the twomuch remake."

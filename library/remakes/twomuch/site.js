@@ -1,269 +1,55 @@
-// Hardcopy.Lab - the twomuch remake, assembled from Jev Design library parts only.
-// One template (one-screen-zero-g-cabinet) + its slots filled with feature modules + knob values.
-// No effect code lives in this file: the modules are imported over http, so a fix to a feature
-// reaches every page. Licence: our own composition after studying twomuch.studio (study only) -
-// none of its code, copy, images, models, fonts or marks are used here. Libraries come from the kit's
-// pinned CDN: three.js (MIT), cannon-es (MIT), GSAP (free, Webflow), Lenis (MIT), plus CC0 Poly Haven
-// assets from library/assets/.
+// library/remakes/twomuch/site.js: the page is a list of where things start; every effect is a library module.
+import { asset, cutouts, inked, clips, reducedMotion } from "../../demo-kit/kit.js";
+import { mount as field } from "../../features/zero-g-physics-collage/feature.js";
+import { mount as chromeSkin } from "../../features/shared-chrome-env-material/feature.js";
+import { mount as propSet } from "../../features/loose-prop-set/feature.js";
+import { mount as puffy } from "../../features/puffy-mark-relief/feature.js";
+import { mount as orbitCamera } from "../../features/gesture-orbit-camera/feature.js";
+import { mount as shove } from "../../features/pointer-shove-bodies/feature.js";
+import { mount as governor } from "../../features/frame-time-pixel-ratio-governor/feature.js";
+import { mount as pill } from "../../features/centre-pill-index/feature.js";
+import { mount as chips } from "../../features/cursor-aimed-face-chips/feature.js";
 
-import { ready, reducedMotion, coarsePointer, asset, MODELS, CDN, cutouts } from "../../demo-kit/kit.js";
-import * as field from "../../features/zero-g-physics-collage/feature.js";
-import * as chrome from "../../features/shared-chrome-env-material/feature.js";
-import * as orbit from "../../features/gesture-orbit-camera/feature.js";
-import * as shove from "../../features/pointer-shove-bodies/feature.js";
-import * as chips from "../../features/cursor-aimed-face-chips/feature.js";
-import * as governor from "../../features/frame-time-pixel-ratio-governor/feature.js";
+const root = document.getElementById("field");
+// name, centre in px of a 1440 x 900 window, depth, size in world units (260 px each), rotation, label
+const LAYOUT = [
+  ["timer", 130, 88, -.5, .92, [.05, -.1, 0], "Egg timer", "time"], ["blob", 195, 272, 1.5, 1.08, [0, .2, .1], "Knuckle", "clay"], ["book", 222, 490, 1.9, 1.06, [.1, .42, .17], "A Field Guide", "print"],
+  ["carton", 60, 678, -.2, .82, [0, .06, 0], "Unmarked carton", "box"], ["tap", 165, 720, -.9, .98, [.9, -.3, .2], "Tap, no pipe", "steel"], ["ribbon", 570, 138, -.5, 1.75, [0, 0, .12], "Doodle ring", "paper"],
+  ["crate", 688, 365, .75, 1.95, [.05, -.12, -.53], "Screen crate", "film"], ["capsule", 732, 315, 1.7, 1.02, [0, 0, 0], "Capsule", "card"], ["racer", 905, 126, 1.1, 1.28, [.42, -.55, .1], "Number seven", "toy"],
+  ["slab", 1012, 130, .4, 1, [0, .1, -.42], "Pet rock", "stone"], ["plane", 1225, 118, 1.2, 1.02, [.2, -.5, .12], "Short hopper", "toy"], ["disc", 1372, 250, -.7, .98, [0, -.25, 0], "Side B", "sound"],
+  ["globe", 1205, 350, -.3, 1, [.2, .4, .3], "Wire world", "wire"], ["letters", 1012, 290, .9, .78, [.1, .1, .2], "Balloon type", "foil"], ["shard", 1368, 405, .2, .98, [0, .3, .1], "Swirl stone", "glaze"],
+  ["flask", 1373, 545, .8, 1.15, [.05, 0, 0], "Camp flask", "steel"], ["dog", 872, 505, .1, 1.2, [0, -.2, -.05], "Balloon dog", "rubber"], ["foil", 520, 682, -.4, .86, [0, .2, .1], "Two foils", "foil"],
+  ["bubble", 775, 672, -.2, 1.42, [0, 0, -.04], "Speech, unsaid", "foil"], ["tile", 685, 805, .7, .98, [0, 0, 0], "Relief tile", "resin"], ["duo", 375, 835, 1.5, 1, [-.1, -.2, .26], "Two moods", "resin"],
+  ["pebble", 1100, 597, .5, .99, [0, 0, 0], "Night pebble", "glass"], ["horn", 1085, 588, 1.35, .84, [0, .1, .06], "Dial horn", "sound"], ["lockup", 1262, 634, .3, .96, [.2, .5, .05], "Double lock", "steel"], ["roll", 1130, 205, -1.2, .95, [.3, 0, .1], "Geared roll", "clay"],
+];
+const CUT = [["camera_01", 1300, 238, 1.7, 1.0, "One good eye", "metal"], ["rubber_duck_toy", 1130, 345, .6, .62, "Duck", "rubber"], ["vintage_video_camera", 1330, 800, 0, .7, "Home movies", "film"], ["boombox", 105, 828, -1.3, .9, "Loud box", "sound"]];
+const at = (x, y, z) => [(x - 720) / 720, (450 - y) / 450, (z - .42) * 1.35];
 
-const G = await import(CDN.gsap);
-const gsap = G.gsap || G.default || G;                     // one GSAP for the page
-const L = await import(CDN.lenis);
-const Lenis = L.Lenis || L.default || L;                   // one Lenis for the page
+(async () => {
+  await Promise.all([document.fonts.load("800 40px Archivo"), document.fonts.load("400 40px Pacifico")]).catch(() => {});
+  const bar = await pill(document.body, { brand: "Loose.Parts", rows: [...LAYOUT.map((l) => ({ label: l[6], note: l[7], id: l[0] })), ...CUT.map((l) => ({ label: l[5], note: l[6], id: l[0] }))], cells: [{ label: "Email", value: "hi@loose.example" }, { label: "Shelf", value: "Row 4, left" }], "panel-height": 330, label: "Index of pieces" });
+  for (const [i, order, mood] of [[0, 0, "grump"], [1, 2, "wink"]]) { const c = await chips(bar.badge, { "chip-count": 1, "chip-size": 20, mood, "idle-interval": 2000 + i * 300 }); c.el.style.order = order; }
+  bar.badge.querySelector(".cp-n").style.order = 1;
+  const g = await field(root, { pieces: [], "background": "#ffffff", "ring-radius": 2.05, "side-overhang": -0.05, "spread": 0.03 });
+  if (!g.ok) { document.querySelector(".nogl").hidden = false; return; }
+  const skin = await chromeSkin(root, { renderer: g.renderer, "band-strength": .5 });
+  const [drawn, cut, [clip], mark] = await Promise.all([inked({ n: 8, seed: 5 }), cutouts({ ids: CUT.map((c) => c[0]) }), clips({ ids: ["screen_tide"] }), puffy(null, { text: "Loose", as: "none", size: 270, puff: 40, height: 52, "letter-spacing": 6, loops: 4, letters: 1, colour: "#e6e6e5", shade: "#b4b4b3" })]);
+  const props = await propSet(root, { materials: skin, drawings: drawn.map((d) => d.src), screen: reducedMotion ? "" : clip?.mp4 });
+  const [W] = g.size, narrow = W < 700, spread = (x, y, z, i) => (narrow ? [Math.sin(i * 2.4) * .72, 1.02 - (i + .5) / 14 * 2.04, z] : at(x, y, z));
+  await g.add({ name: "mark", src: mark.src, size: narrow ? 1.5 : 2.5, fixed: true, at: [0, 0, 0] });
+  const list = LAYOUT.filter((_, i) => !narrow || [0, 2, 6, 8, 10, 11, 12, 15, 16, 17, 18, 20, 22].includes(i));
+  list.forEach(([id, x, y, z, size, rot], i) => g.add(props.piece(id, { size: narrow ? size * .86 : size, rot, at: spread(x, y, z, i) })));
+  if (!narrow) CUT.forEach(([id, x, y, z, size], i) => { const c = cut.find((q) => q.id === id); if (c) g.add({ name: id, src: c.src, size, at: spread(x, y, z, i) }); });
 
-/* -------------------------------------------------------------------------------------------- CONFIG */
-const CONFIG = {
-  template: "one-screen-zero-g-cabinet",
-  // template-level knobs
-  "theme-row": "chartreuse-brown-magenta",
-  "field-density": "studied 20",
-  "object-mix": "mixed",
-  interaction: "full",
-  orbit: "endless",
-  "works-index-mode": "hidden-until-hover",
-  screens: "off",                       // the studied use of the screen models was only partly read
-  "pill-plate": "solid-white",
-  "pill-behind-shape": "pale-matte-mark",
-  "type-register": "legible",           // 16-17 px, leading 1.4, tracking -0.02/-0.03em
-  entrance: "both",
-  density: "normal",
+  const orbit = await orbitCamera(root, { world: g });
+  await shove(root, { world: g });
+  const gov = await governor(root, { renderer: g.renderer, canvases: [g.canvas], "min-ratio": .8 });
+  g.onFrame((dt) => gov.step(dt * 1000));
+  let turns = 1; orbit.onTurn((a) => { const n = 1 + Math.floor(Math.abs(a) / Math.PI); if (n !== turns) bar.count(turns = n); });
 
-  // slots
-  background: { feature: "shared-chrome-env-material", knobs: {
-    metalness: 1, roughness: 0.2, "env-image": "hdri/studio_small_09_1k.hdr",
-    "env-resolution": 1024, "env-intensity": 1, "env-intensity-per-object": { mark: 0.4 },
-    lights: 4, "light-intensity": 0.1, "light-arrangement": "around-origin",
-    "matte-exception": true, "matte-metalness": 0, "matte-roughness": 0.3, "matte-env-intensity": 0.4,
-    "face-camera": "match-camera-x", exposure: 1, anisotropy: 4, shadows: false,
-  }},
-  "hero-visual": { feature: "zero-g-physics-collage", knobs: {
-    "body-count": 20, "cutout-count": 17, "model-count": 3,
-    "cutout-tags": ["retro", "music", "watch", "camera", "tech", "optics", "tool", "office", "toy"],
-    "cutout-height": 460, "cutout-weights": [1, 0.85, 0.72],   // a tight size spread: no one object dominates a quadrant   // one height for all, width follows the picture; the studied frame crowds the edges
-    "spawn-radius": 6.5, "ring-radius": 10, "ring-planes": 20, "side-planes": 2,
-    "force-amplitude": 0.02, "force-period": 10, "force-point-orbit": 1,
-    gravity: [0, 0, 0], "contact-stiffness": 1000000, friction: 0,
-    "linear-damping": 0.5, "angular-damping": 0.5, "solver-iterations": 5, "max-substeps": 1,
-    "collider-kind": "box", mass: 1, "spin-on-spawn": 0, "keep-alive": true,
-    "entrance-impulse": true, "pointer-shove": false,   // pointer-shove-bodies owns that gesture as its own module
-    "phone-body-count": 12, seed: 0, "self-frame-loop": false,
-    // measured on the probe: the centre band is NOT empty (97% of a 380x130 box around the pill differs
-    // from the ground in 1_load and 4_scroll), so the band is the pill's own plate, not the template's
-    // one-pill-width-by-two-lines space - the plate and its shadow carry the legibility, as in the study
-    "clear-centre-px": [300, 60],            // world units kept free at spawn: the pill's band (the template keeps one)
-    "model-urls": [],                                   // filled in below from the kit's CC0 models
-    "background-silhouette": null,
-  }},
-  cursor: { feature: "pointer-shove-bodies", knobs: {
-    "shove-strength": 1, "throw-magnitude": 15, "throw-axes": "random-all",
-    "press-target": "all-bodies", "nearest-n": 3, "inside-radius": 2,
-    "axis-mapping": "camera-mapped", "throw-on": "mouseup", "press-threshold": 4,
-    "throw-cooldown": 400, seed: 0, "cursor-affordance": "crosshair-mark",
-    "shove-while-idle": false, "skip-thin-bodies": false, sound: "off", "touch-invert": true,
-  }},
-  scroll: { feature: "gesture-orbit-camera", knobs: {
-    "sensitivity-divisor": 800, "axis-weight": 0.75, "power-clamp": 0.5, "coast-damping": 0.98,
-    "orbit-radius": 10, "vertical-rate": 0.628, bank: true, "bank-max": 60,
-    "zoom-divisor": 4.5, "clamp-range": "none", invert: false, "debounce-ms": 500,
-    "view-aim": "centre",
-    "listen-on": "window", "touch-map": "vertical-drag", "touch-sensitivity-divisor": 600,
-    "keyboard-keys": "arrows", "reset-on-load": true, "document-hold": true,
-    "debug-readout": false, "design-viewport": [1440, 900],
-  }},
-  system: { feature: "frame-time-pixel-ratio-governor", knobs: {
-    "buffer-size": 60, "trim-edges": 2, "slow-bound-ms": 20, "fast-bound-ms": 10,
-    step: 0.2, "min-ratio": 0.8, "max-ratio": 2, "govern-targets": "main-only",
-    "skip-first-frames": 30, cooldown: 60, "recompute-resolution-constants": true,
-    "hud-attribute": true, "css-size-holds": true,
-  }},
-  hover: { feature: "cursor-aimed-face-chips", knobs: {
-    "chip-count": 2, "chip-size": 18, "chip-shape": "oval", "face-depth": 9,
-    "tilt-amplitude": 30, "spring-stiffness": 500, "spring-damping": 50,
-    "pointer-tracking": true, "idle-reroll": true, "idle-interval": 2000, "idle-range": 30,
-    "track-when-scrolling": true, "hover-lift": 2, "active-tilt": "[0, 0, 0]",
-    gap: 8, "min-hit-area": 32, "pause-offscreen": true, "debug-outline": false,
-    "chip-images": [],                                  // filled in below from the kit's CC0 cut-outs
-  }},
-  nav: null,          // gap: no library part for a centre-pinned multi-cell pill (see recipe.yaml)
-  "section-reveal": null,  // gap: inner-scroller-chapters is a full-screen chapter machine, not a pill-hung list
-  media: null,        // the screens block is off by default in this composition
-};
-
-/* -------------------------------------------------------------------- the page's own furniture */
-const html = document.documentElement;
-const arena = document.querySelector("#arena");
-const pill = document.querySelector("#pill");
-const panel = document.querySelector("#index");
-
-// the studied page wrote one CSS unit equal to 1 percent of the inner height on resize; the fixed
-// furniture is positioned with it (the template applies viewport-scale-frame through its grid fields)
-function writeVH() { html.style.setProperty("--vh", `${innerHeight / 100}px`); }
-writeVH();
-addEventListener("resize", writeVH);
-
-// the numeral cell: a day-of-year value computed at load. The studied page's own use for it is a
-// guess in the entry, which is why the template makes the cell a knob; we show the day number.
-const dayOfYear = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 864e5);
-pill.querySelector(".numeral").textContent = String(dayOfYear).padStart(3, "0");
-
-// our own works index: one line per entry, name plus year, same rhythm as the studied 52-row list
-const WORKS = ("Cut Type Riso|2016|Poster Pair|2016|Monument Study|2017|Card Deck|2017|Specimen Sheet|2017|" +
-  "Retail Fit|2018|Signage Set|2018|Record Sleeve|2018|Cassette Label|2018|Ticket Roll|2019|Sticker Sheet|2019|" +
-  "Wayfinding|2019|Menu Block|2019|Exhibition Wall|2020|Catalogue|2020|Poster Calendar|2020|Screen Print|2020|" +
-  "Book Jacket|2021|Type Revival|2021|Photo Zine|2021|Packaging Trio|2021|Motion Idents|2022|Title Sequence|2022|" +
-  "Widget Kit|2022|Shop Fixtures|2022|Bus Wrap|2023|Stamp Series|2023|Coin Set|2023|Map Print|2023|" +
-  "Annual|2024|Report Cover|2024|Concert Bill|2024|Label Pair|2024|Toy Packaging|2025|Mascot Set|2025|" +
-  "Game Cards|2025|Archive Reprint|2025|Studio Marks|2026|Window Decal|2026|Note Series|2026|Tile Pattern|2026").split("|");
-
-const rows = panel.querySelector(".rows");
-for (let i = 0; i < WORKS.length; i += 2) {
-  const li = document.createElement("li");
-  li.innerHTML = `<b>${WORKS[i]}</b><i>${WORKS[i + 1]}</i>`;
-  rows.appendChild(li);
-}
-const ENTRY_COUNT = WORKS.length / 2;
-
-// the pill and its panel are one hover surface: opening the panel is a spring, closing it is the same one
-let opened = false, hoverNow = false;
-addEventListener("pointermove", (e) => {
-  const pb = pill.getBoundingClientRect();
-  const qb = panel.getBoundingClientRect();
-  const in1 = e.clientX > pb.left - 8 && e.clientX < pb.right + 8 && e.clientY > pb.top - 8 && e.clientY < pb.bottom + 8;
-  const in2 = opened && e.clientX > qb.left - 8 && e.clientX < qb.right + 8 && e.clientY > qb.top - 8 && e.clientY < qb.bottom + 8;
-  const next = in1 || in2;
-  if (next !== hoverNow) { hoverNow = next; setPanel(next); }
-}, { passive: true });
-
-let panelProxy = { h: 0 };
-function setPanel(open) {
-  opened = open;
-  const full = Math.min(panel.scrollHeight || 320, Math.round(innerHeight * (coarsePointer ? 0.7 : 0.46)));
-  gsap.killTweensOf(panelProxy);
-  gsap.to(panelProxy, { h: open ? full : 0, duration: open ? 0.62 : 0.4,
-    ease: open ? springEase(500, 50) : "power2.in",
-    onUpdate: () => html.style.setProperty("--panel-h", `${panelProxy.h}px`),
-  });
-  panel.setAttribute("aria-hidden", open ? "false" : "true");
-}
-
-// one hand-written damped spring (stiffness 500 over damping 50, the studied pairing) used as a GSAP ease,
-// so the pill's arrival and the panel's open share the motion signature of the physics field
-function springEase(k, d) {
-  const table = [];
-  let x = 1, v = 0;
-  const h = 1 / 240;
-  for (let i = 0; i < 720; i++) {
-    const a = -k * x - d * v;
-    v += a * h; x += v * h;
-    table.push(1 - x);
-    if (Math.abs(x) < 1e-4 && Math.abs(v) < 1e-4) break;
-  }
-  return (t) => {
-    const i = Math.min(table.length - 1, Math.floor(t * (table.length - 1)));
-    return table[i] ?? 1;
-  };
-}
-
-/* ---------------------------------------------------------------------------------- mount the parts */
-const parts = [];
-// the arena first: it owns the renderer, the scene and the camera, and the rest wire onto its handle
-const fieldPart = await field.mount(arena, {
-  ...CONFIG["hero-visual"].knobs,
-  "model-urls": [asset(MODELS.bust), asset(MODELS.helmet), asset(MODELS.camera), asset(MODELS.horse)]
-    .slice(0, CONFIG["hero-visual"].knobs["model-count"]),
-  host: arena,
-});
-parts.push(fieldPart);
-
-const chromePart = await chrome.mount(document.body, { ...CONFIG.background.knobs,
-  scene: fieldPart.scene, renderer: fieldPart.renderer });
-parts.push(chromePart);
-fieldPart.update({ materials: chromePart });      // every part shares one chrome material and one env map
-
-const orbitPart = await orbit.mount(arena, { ...CONFIG.scroll.knobs, camera: fieldPart.camera });
-parts.push(orbitPart);
-
-const shovePart = await shove.mount(arena, { ...CONFIG.cursor.knobs,
-  field: { world: fieldPart.world, bodies: fieldPart.bodies, camera: fieldPart.camera } });
-parts.push(shovePart);
-
-const chipPart = await chips.mount(pill, { ...CONFIG.hover.knobs,
-  "chip-images": (await cutouts({ ids: ["seadogs_compass", "round_spectacles"] })).map(c => ({ src: c.src })) });
-parts.push(chipPart);
-
-const govPart = await governor.mount(arena, { ...CONFIG.system.knobs,
-  renderer: fieldPart.renderer,
-  // the honest cost of a resolution move: hairlines and the small marks are recomputed from the live ratio
-  onRatioChange: (r) => html.style.setProperty("--hair", `${(1 / r).toFixed(2)}px`),
-});
-parts.push(govPart);
-
-// one Lenis + GSAP system for the page. There is no document scroll on this composition (the wheel orbits the
-// camera), so Lenis is mounted with autoScroll off: the page's clock owns the raf, and any part that needs
-// a scroll number reads window.lenis.
-const lenis = new Lenis({ autoRaf: false, duration: 1.1, preventDefault: false,
-  easing: (t) => Math.min(1, 1.001 - Math.pow(1 - t, 5)) });
-window.lenis = lenis;
-
-// the entrance: the pill springs down from 2rem into its centred rest, the field gets one opening impulse
-if (!reducedMotion && CONFIG.entrance === "both") {
-  // the rest position is written in the window-derived unit; the entrance is one spring from 2rem down
-  const drop = { y: 32 };
-  gsap.to(drop, { y: 0, duration: 1.15, ease: springEase(500, 50),
-    onUpdate: () => { pill.style.transform = `translate(-50%, calc(-50% + ${drop.y.toFixed(2)}px))`; } });
-} else {
-  pill.style.transform = "translate(-50%, -50%)";
-}
-
-// one clock for the whole page: the solver, the camera, the chips and the resolution governor
-let last = performance.now(), running = true;
-function clock(t) {
-  if (!running) return;
-  const raf = requestAnimationFrame(clock);
-  const dt = Math.min(64, t - last); last = t;
-  fieldPart.step?.(dt);
-  orbitPart.step?.(dt);
-  shovePart.step?.();
-  govPart.step?.(dt);                     // sharpness gives, the frame rate does not
-  chipPart.step?.(dt / 1000);
-  lenis.raf(t);
-  clock.step = () => raf;
-}
-requestAnimationFrame(clock);
-
-// the hint states what the pointer and the wheel do, because a hidden press is invisible; on a phone the
-// gesture is a drag, and with no WebGL the field is a flat scatter - the copy says which build you are in
-const hint = document.querySelector("#hint");
-if (coarsePointer) hint.textContent = "Drag to shove the field, lift to throw it, swipe to orbit.";
-if (fieldPart.fallback) hint.textContent = "No WebGL on this device: the work is laid out flat, and the index opens on tap.";
-if (reducedMotion) hint.textContent = "Motion is reduced: the field is still. The index opens on click.";
-
-// a debug readout, so a test or a design can see what the parts actually built
-function readout() {
-  const st = fieldPart.state?.() ?? {};
-  html.dataset.bodies = String((st.bodies ?? fieldPart.bodies ?? []).length);
-  html.dataset.ratio = String(govPart.state?.().ratio ?? "");
-  html.dataset.panel = opened ? "open" : "closed";
-  html.dataset.entered = reducedMotion ? "static" : "spring";
-}
-if (new URLSearchParams(location.search).has("debug")) {
-  readout(); setInterval(readout, 500);
-  // what a test needs to see: where the camera is, and where every body is in world units
-  window.__dbg = () => ({
-    zoom: fieldPart.camera.zoom, fov: fieldPart.camera.fov,
-    pos: [fieldPart.camera.position.x, fieldPart.camera.position.y, fieldPart.camera.position.z],
-    rot: [fieldPart.camera.rotation.x, fieldPart.camera.rotation.y, fieldPart.camera.rotation.z],
-    ratio: govPart.state?.().ratio,
-    bodies: fieldPart.bounds().map(b => [Math.round(b.x * 100) / 100, Math.round(b.y * 100) / 100, Math.round(b.z * 100) / 100]),
-  });
-}
-
-ready();     // the checker waits for this
+  // looking at a row brings that piece to the front and the middle
+  let look = null; bar.on((e) => { if (e.type === "look") { look = g.bodies.find((b) => b.name === e.row.id) || null; g.wake(3); } else if (e.type === "leave" || e.type === "close") look = null; else if (e.type === "pick") { const b = g.bodies.find((q) => q.name === e.row.id); if (b) { g.setSkin(b, b.skin + 1); g.throwAll(1.2, [b]); } } });
+  const to = new g.T.Vector3(), U = new g.T.Vector3(), Q = new g.T.Quaternion(); g.onFrame((dt) => { for (const b of g.bodies) { const s = b === look ? 1.25 : 1; b.grow = (b.grow || 1) + (s - (b.grow || 1)) * Math.min(1, dt * 8); if (!b.base) b.base = b.object.scale.clone(); b.object.scale.copy(b.base).multiplyScalar(b.grow); } if (!look) return; to.set(narrow ? 0 : 1.5, narrow ? 1.8 : .9, 1.9).applyQuaternion(g.camera.quaternion); U.copy(to).sub(look.body.position); Q.set(...look.body.quaternion.toArray()).slerp(g.camera.quaternion, 1 - Math.exp(-dt * 5)); look.body.quaternion.set(Q.x, Q.y, Q.z, Q.w); look.body.angularVelocity.set(0, 0, 0); look.body.velocity.set(U.x * 3, U.y * 3, U.z * 3); });
+  Object.assign(window, { page: { g, orbit, bar } });
+  window.__demoReady = true; document.documentElement.dataset.ready = "yes";
+})();
