@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>marks &mdash; catalogue</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+  body { height: auto; padding: 28px clamp(16px, 4vw, 56px) 60px; background: #12110f; color: #f1ece2; font-family: system-ui, sans-serif; }
+  h1 { font-weight: 500; font-size: 22px; margin: 0 0 6px; } p { margin: 0 0 20px; color: rgba(241,236,226,.6); max-width: 70ch; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .tags button { font: inherit; font-size: 13px; color: inherit; background: none; border: 1px solid rgba(241,236,226,.25); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .tags button[aria-pressed="true"] { background: #f1ece2; color: #12110f; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+  .grid figure { margin: 0; padding: 18px 8px 12px; border: 1px solid rgba(241,236,226,.12); border-radius: 12px; text-align: center; font-size: 11px; color: rgba(241,236,226,.55); }
+  .grid svg { width: 64px; height: 64px; display: block; margin: 0 auto 10px; color: #ff7a4d; }
+  .grid figure:hover svg { color: #f1ece2; }
+</style>
+</head>
+<body>
+<h1>Marks</h1>
+<p>Abstract vector marks, CC0, authored for Jev Design (none is a real brand's logo). Use <code>marks({ tags: [...] })</code> from the kit.
+   The path data in <code>catalog.json</code> is what glyph-cloud-morph-scrub's <code>mark-source</code> takes.</p>
+<div class="tags" id="tags"></div>
+<div class="grid" id="grid"></div>
+<script type="module">
+import { marks, ready } from "../../demo-kit/kit.js";
+const all = await marks({ n: 999, seed: 0 });
+const tags = [...new Set(all.flatMap(m => m.tags))].sort();
+let on = null;
+const grid = document.getElementById("grid"), bar = document.getElementById("tags");
+function draw() {
+  grid.replaceChildren(...all.filter(m => !on || m.tags.includes(on)).map(m => {
+    const f = document.createElement("figure"); f.innerHTML = m.svg() + `<figcaption>${m.id}</figcaption>`; return f;
+  }));
+  [...bar.children].forEach(b => b.setAttribute("aria-pressed", String((b.dataset.t || null) === on)));
+}
+for (const t of [null, ...tags]) {
+  const b = document.createElement("button"); b.textContent = t ?? "all"; if (t) b.dataset.t = t;
+  b.onclick = () => { on = t; draw(); }; bar.append(b);
+}
+draw(); ready();
+</script>
+</body>
+</html>

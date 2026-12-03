@@ -10,7 +10,8 @@ The library does the heavy lifting, so any model can build a premium site: you c
 | Effects with knobs, code and a demo | `library/features/` (+ `INDEX.md`); code is `library/features/<id>/feature.js` (`mount(root, knobs)`), a demo is `<id>/demo.html` |
 | Remakes of the studied sites | `library/remakes/<site>/` (`recipe.yaml`: template + features + knob values that reproduce the original) |
 | Real, licensed code to adapt | `library/sources/snippets.yaml`, clones in `workspace/vendor/<id>/` (Codrops MIT demos, three.js, OGL, Lenis, postprocessing) |
-| Photos | `photos({ n, category, tags, tone, orientation, w, h })` in `library/demo-kit/kit.js` (Unsplash via picsum, tagged catalog in `library/assets/photos/catalog.json`) |
+| Marks | `marks({ n, tags, ids })` in the kit; 74 abstract CC0 SVG marks in `library/assets/marks/` (`catalog.json` has path data) |
+| Photos (placeholders) | `photos({ n, category, tags, tone, orientation, w, h })` in `library/demo-kit/kit.js` (Unsplash via picsum, tagged catalog in `library/assets/photos/catalog.json`) |
 | 3D and lighting | `library/assets/models/` and `library/assets/hdri/` (CC0, Poly Haven), via `asset(MODELS.x)` / `asset(HDRI.x)` |
 | Objects | `cutouts({ ids, n, tags })` transparent renders, `inked({ ids, n, tags })` the same kind of objects as ink drawings, `clips({ ids, tags })` silent loops (mp4, keyed, alpha), `library/assets/stills/`; licences and sources in `library/assets/README.md` |
 | A 3D world | `scene-timeline-scroll-rig` owns the canvas; pass its api as `rig` to `block-assembly`, `noise-terrain-horizon`, `ice-transmission-material`, `pointer-proximity-surface-glow`, `geometry-readout-callouts`, `msdf-scene-type` and `bloom-dof-post-chain` (see `library/remakes/igloo`) |
@@ -29,7 +30,7 @@ The library does the heavy lifting, so any model can build a premium site: you c
    from `workspace/vendor/` and say so.
 4. **Set the knobs** for the brand (colours, sizes, speeds, counts, easing): the demo panels' "Copy values" gives
    the JSON. Keep them in one `CONFIG` object at the top of the site's script so the site stays easy to change.
-5. **Assets:** photos by tag, a font pairing, models/HDRIs if there's 3D. Credit photographers in the footer.
+5. **Assets:** photos by tag (**placeholders only**: a real site uses photos the user brings or images generated in ComfyUI, never a picsum URL), a font pairing, models/HDRIs if there's 3D. Credit photographers in the footer.
 6. **One smooth-scroll and one animation system** for the whole page (Lenis + GSAP ScrollTrigger), not one per
    feature; one `requestAnimationFrame` loop where features share it.
 7. **Check it** with `python tools/check_demo.py --page builds/<id>/index.html`, look at the screenshots, fix,

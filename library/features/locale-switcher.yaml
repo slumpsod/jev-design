@@ -1,0 +1,137 @@
+id: locale-switcher
+name: Locale switcher
+category: navigation
+slots: [nav, system]
+trigger: click
+what: >-
+  A language row (EN / KOR / JPN / CHN / TWN / ARA) or dropdown that swaps the whole page's copy and its font
+  stack together. The text eases out and back in, element by element, while the page takes the new language's
+  typeface, size and tracking, <html lang> and, for Arabic and Hebrew, the reading direction. It remembers the
+  choice and picks a first language from the browser.
+how: |
+  The page marks every translatable element with data-i18n="key" (and data-i18n-attr="aria-label:key;title:key2" for
+  attributes) and passes a dictionary { code: { key: text } }. The module holds no copy. Missing keys fall back to
+  the default locale's text.
+  Switching: (1) load the locale's fonts if not yet loaded (a <link> to Google Fonts' Noto families, which serves
+  unicode-range slices; wait for document.fonts.load on a sample of the new copy, at most `font-wait` ms, so the
+  new face is ready when the text appears); (2) fade/slide: animate every target out with the Web Animations API
+  (staggered in document order, capped so the whole wave stays within a third of the duration), then in one commit
+  write the new text, set <html lang>/dir and the font variables, then animate in; scramble: write the new copy
+  character by character with random glyphs from the target script ahead of the reveal front; (3) announce the
+  change in a polite aria-live region; (4) store the code in localStorage and fire a `locale-change` event.
+  The font swap is done through CSS variables on <html>: --i18n-display, --i18n-body, --i18n-scale (CJK display
+  type is set a little smaller), --i18n-tracking (zero for CJK, which must not be letterspaced), --i18n-lh. The
+  page uses them: font-family: var(--i18n-display); font-size: calc(clamp(...) * var(--i18n-scale, 1)). Use
+  logical CSS properties (margin-inline, text-align: start) so RTL flips without extra rules.
+  Starting language: ?lang= in the URL, else the stored choice, else navigator.languages matched against each
+  locale's `match` prefixes (zh-TW and zh-HK go to Traditional), else default-locale.
+  Keyboard: row = a radiogroup with arrow keys / Home / End (arrows follow the reading direction); dropdown = a
+  button that opens a listbox (Arrow keys, Enter/Space to choose, Esc to close). Reduced motion: no animation,
+  an instant swap, the announcement still made.
+knobs:
+  - name: locales
+    type: string
+    default: "en, ko, ja, zh-Hans, zh-Hant, ar (each {code, label, name, lang, dir, match})"
+    effect: the languages offered, their short label, spoken name, html lang, direction and auto-match prefixes
+  - name: default-locale
+    type: string
+    default: en
+    effect: the language of the page's own copy and the fallback for missing keys
+  - name: dictionary
+    type: string
+    default: "{} (the page passes { code: { key: text } })"
+    effect: the copy per language, keyed by the data-i18n keys
+  - name: layout
+    type: enum
+    default: row
+    options: [row, dropdown]
+    effect: an inline row of buttons, or one pill that opens a list
+  - name: label-style
+    type: enum
+    default: code
+    options: [code, name]
+    effect: whether the buttons show KOR or 한국어
+  - name: transition
+    type: enum
+    default: fade
+    options: [fade, slide, scramble, none]
+    effect: how the copy changes; scramble re-spells it letter by letter
+  - name: duration
+    type: number
+    default: 700
+    range: [0, 2000]
+    unit: ms
+    effect: the whole swap, out and back in; 0 is instant
+  - name: easing
+    type: string
+    default: cubic-bezier(.22,1,.36,1)
+    effect: the easing of the way back in (any CSS easing)
+  - name: stagger
+    type: number
+    default: 28
+    range: [0, 120]
+    unit: ms
+    effect: delay between elements, in document order
+  - name: font-stacks
+    type: string
+    default: "per code {display, body, scale, tracking, lh}: Instrument Serif / Inter Tight, Noto Serif|Sans KR, JP, SC, TC, Naskh|Sans Arabic"
+    effect: the display and body font-family per language, and the CJK size, tracking and line-height tuning
+  - name: font-links
+    type: string
+    default: "Google Fonts css2 URL per code"
+    effect: the stylesheet that loads each language's fonts the first time it is used (swap for Fontshare or self-hosted)
+  - name: font-wait
+    type: number
+    default: 1500
+    range: [0, 5000]
+    unit: ms
+    effect: how long a switch waits for the new fonts before swapping anyway
+  - name: persist
+    type: bool
+    default: true
+    effect: remember the choice in localStorage
+  - name: storage-key
+    type: string
+    default: jevd.locale
+    effect: the localStorage key
+  - name: auto
+    type: bool
+    default: true
+    effect: with nothing stored, choose from navigator.languages
+  - name: query-param
+    type: string
+    default: lang
+    effect: a URL parameter that forces a language ("" turns it off)
+  - name: set-html
+    type: bool
+    default: true
+    effect: write <html lang> and <html dir> (RTL support)
+  - name: scope
+    type: string
+    default: ""
+    effect: CSS selector that limits where data-i18n elements are looked up (empty = the whole document)
+  - name: mount-into
+    type: string
+    default: ""
+    effect: selector, inside the root, where the control goes (empty = a new element appended to the root)
+  - name: aria-label
+    type: string
+    default: Language
+    effect: the accessible name of the control
+  - name: announce
+    type: string
+    default: "{en: 'Language changed to {name}'}"
+    effect: the live-region message, per code or one fallback
+needs:
+  - {lib: "Google Fonts: Noto Sans/Serif KR, JP, SC, TC, Noto Naskh/Sans Arabic, Instrument Serif, Inter Tight", licence: OFL, use: install}
+cost: light
+fallbacks:
+  reduced_motion: no animation; copy, fonts, lang and dir swap at once; the live region still announces it
+  touch: the row buttons and the dropdown rows are 40px or taller; the dropdown opens on tap
+  no_webgl: not applicable (DOM only)
+seen_in: [newmix]
+related: [pinned-corner-chrome, lowercase-nav-strip]
+built_from: []
+assets:
+  fonts: "Noto families (OFL) per language; Latin from the page's own pairing"
+status: demo
