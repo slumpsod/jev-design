@@ -16,6 +16,7 @@ export const defaults = {
   label: "open it",               // two words, sentence case
   "oval-height": 48,              // px
   "oval-width-mode": "fit-content",   // | fixed | square
+  "oval-style": "hairline",       // | sketch: two loose pencil ellipses that redraw on hover
   "border-width": 1,
   fill: "transparent",
   "hover-fill": "transparent",
@@ -74,6 +75,10 @@ export async function mount(root, knobs = {}) {
   txt.textContent = k.label;
   btn.appendChild(ico); btn.appendChild(txt);
   stage.appendChild(btn);
+  if (k["oval-style"] === "sketch") {
+    const loop = (o) => { let d = ""; for (let i = 0; i <= 60; i++) { const a = o + i / 60 * 6.6, r = 1 + i * .0007 + Math.sin(i * 1.7 + o) * .006; d += (i ? "L" : "M") + (50 + Math.cos(a) * 48 * r).toFixed(2) + " " + (50 + Math.sin(a) * 46 * r).toFixed(2); } return d; };
+    btn.insertAdjacentHTML("afterbegin", `<svg class="cta-sketch" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${loop(.3)}"/><path d="${loop(2.4)}"/></svg>`);
+  }
 
   // the icon strip: frames on one canvas, ticked with a steps() animation, or frames the page drew itself
   const N = Math.max(2, Math.round(k["icon-frames"]));
@@ -84,21 +89,17 @@ export async function mount(root, knobs = {}) {
     const g = c.getContext("2d");
     g.strokeStyle = "#fff"; g.lineWidth = Math.max(1.4, k["icon-size"] * 0.1); g.lineCap = "round"; g.lineJoin = "round";
     for (let i = 0; i < N; i++) {
-      const cx = (i + 0.5) * (c.width / N), cy = c.height * 0.52, s = c.height * 0.27;
+      const cx = (i + 0.5) * (c.width / N), cy = c.height * 0.5, s = c.height * 0.34;
       // an open book whose leaves lift: frame i of N, drawn square and symmetric so it reads at 21px
       const lift = (i / (N - 1)) * 0.42;
       // two page parallelograms and a spine, stroked square so the mark survives at 21 px
       const page = (dir) => {
         g.beginPath();
-        g.moveTo(cx + dir * s * 0.08, cy - s * 0.06 - lift * s * 0.2);
-        g.lineTo(cx + dir * s * 0.95, cy - s * (0.34 + lift * 0.7));
-        g.lineTo(cx + dir * s * 0.95, cy + s * 0.42);
-        g.lineTo(cx + dir * s * 0.08, cy + s * 0.2);
-        g.closePath();
+        g.moveTo(cx, cy - s * 0.7); g.lineTo(cx + dir * s * (0.95 - lift * 0.5), cy - s * (0.95 + lift * 0.4));
+        g.lineTo(cx + dir * s * (0.95 - lift * 0.5), cy + s * (0.65 - lift * 0.4)); g.lineTo(cx, cy + s * 0.95); g.closePath();
         g.stroke();
       };
       page(-1); page(1);
-      g.beginPath(); g.moveTo(cx, cy - s * 0.06); g.lineTo(cx, cy + s * 0.5); g.stroke();
     }
     strip = c;
   }
@@ -111,11 +112,11 @@ export async function mount(root, knobs = {}) {
   const place = document.createElement("style");
   place.textContent = `
 .cta-oval { position: absolute; z-index: 5; display: inline-flex; align-items: center; gap: .55rem;
-  height: ${k["oval-height"]}px; padding: 0 1.15rem; border: ${k["border-width"]}px solid var(--jds-colour, #fff);
+  height: ${k["oval-height"]}px; padding: 0 1.15rem; border: ${k["oval-style"] === "sketch" ? 0 : k["border-width"]}px solid var(--jds-colour, #fff);
   border-radius: 50%; background: ${k.fill}; color: var(--jds-colour, #fff);
   font-family: var(--font-body); font-size: 14px; letter-spacing: .01em; text-transform: none;
   cursor: ${k.cursor}; min-width: ${k["min-hit-area"]}px; min-height: ${k["min-hit-area"]}px;
-  ${k["oval-width-mode"] === "fixed" ? `width: ${(k["oval-height"] * 3)}px; justify-content: center;` : ""}
+  ${k["oval-width-mode"] === "fixed" ? `width: ${(k["oval-height"] * 3.35)}px; justify-content: center;` : ""}
   ${k["oval-width-mode"] === "square" ? `width: ${k["oval-height"]}px; aspect-ratio: 1; padding: 0; flex-direction: column; gap: .2rem;` : ""}
   transition: background-color .35s cubic-bezier(.22,.61,.24,1), border-color .35s cubic-bezier(.22,.61,.24,1); }
 .cta-oval:hover { background: ${k["hover-fill"]}; }
@@ -128,12 +129,16 @@ export async function mount(root, knobs = {}) {
 .cta-label { font-size: 14px; }
 /* the oval is placed off the object's measured height: the width doubles when the cover opens, the height does
    not, and the studied page put its furniture just under the object's own foot */
+${k.placement === "none" ? `.cta-oval { position: relative; }` : ""}
 ${k.placement === "below-object" ? `.cta-oval { left: 50%; transform: translateX(-50%);
   top: calc(50% + var(--object-height, 20rem) * var(--cta-offset, ${k["placement-offset"]}) * .5); }` : ""}
 ${k.placement === "above-object" ? `.cta-oval { left: 50%; transform: translateX(-50%);
   bottom: calc(50% + var(--object-height, 20rem) * var(--cta-offset, ${k["placement-offset"]}) * .5); }` : ""}
 ${k.placement === "centred" ? `.cta-oval { left: 50%; top: 50%; transform: translate(-50%,-50%); }` : ""}
 ${k.placement === "corner" ? `.cta-oval { left: clamp(16px, 2.5vw, 40px); bottom: clamp(16px, 2.5vw, 40px); }` : ""}
+.cta-sketch { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); overflow: visible; rotate: -3deg; } .cta-sketch path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .4; } .cta-sketch path + path { opacity: .25; rotate: 2deg; transform-origin: center; }
+.cta-oval:hover .cta-sketch path { animation: ctaDraw .8s cubic-bezier(.3,.7,.2,1) both; opacity: .85; } .cta-oval:hover .cta-sketch path + path { animation-delay: .12s; } @keyframes ctaDraw { from { opacity: 0; scale: .94; } }
+@media (prefers-reduced-motion: reduce) { .cta-sketch path { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .cta-oval:hover .cta-icon { animation: none; } }
 `;
   document.head.appendChild(place);

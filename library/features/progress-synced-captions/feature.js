@@ -128,7 +128,7 @@ export async function mount(root, knobs = {}) {
 
   const place = document.createElement("style");
   place.textContent = `
-'.psc-band { position: absolute; z-index: 3; pointer-events: ${k["pointer-events"] ? "auto" : "none"};
+.psc-band { position: absolute; z-index: 3; pointer-events: ${k["pointer-events"] ? "auto" : "none"};
   width: var(--psc-measure); max-width: 62vw; margin: 0; }
 .psc-cap { position: absolute; left: 0; top: 0; width: 100%; will-change: opacity, transform; }
 .psc-h { margin: 0 0 .35em; font-family: var(--font-display); font-weight: 400; color: var(--jds-colour, inherit);

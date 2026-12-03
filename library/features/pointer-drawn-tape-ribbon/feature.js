@@ -46,6 +46,9 @@ export const defaults = {
   // camera
   "camera-pitch": 44,                // degrees above the floor the camera looks down from
   "camera-fov": 32,
+  "drawn-pitch": 0,                  // degrees the camera sinks to as the tape gets drawn (0 = it stays put)
+  "drawn-fov": 0,                    // and the lens it opens to on the way (0 = unchanged)
+  "drawn-over": 16,                  // world units of tape the move takes
   "world-height": 15,                // world units of floor that fit the viewport height (zoom)
   "camera-fit": true,
   // behaviour
@@ -102,11 +105,12 @@ export async function mount(root, knobs = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(k["camera-fov"], 1, 0.1, 400);
   const target = V3(0, 0, 0);
+  let sunk = 0;
   const view = { yaw: 0, pitch: k["camera-pitch"] * Math.PI / 180, dist: 30 };
   // portrait screens fit by width instead, so a phone sees the same composition rather than a close-up of the roll
   const fitHeight = () => camera.aspect < 1 ? k["world-height"] * Math.min(2.4, 0.85 / camera.aspect) : k["world-height"];
   function place() {
-    camera.fov = k["camera-fov"];
+    camera.fov = k["camera-fov"] + (k["drawn-fov"] ? (k["drawn-fov"] - k["camera-fov"]) * sunk : 0);
     view.pitch = Math.max(0.2, Math.min(1.5, view.pitch));
     // fit: the floor depth the viewport shows at the target is about world-height
     view.dist = (fitHeight() / 2) / Math.tan((camera.fov * Math.PI / 180) / 2);
@@ -654,6 +658,11 @@ export async function mount(root, knobs = {}) {
     roll.rotation.y = smoothYaw;
     rollAngle -= (total - lastTotal) / Math.max(0.01, rollRadius());
     lastTotal = total;
+    if (k["drawn-pitch"] || k["drawn-fov"]) {
+      const q = Math.min(1, total / k["drawn-over"]), want = q * q * (3 - 2 * q), was = sunk;
+      sunk += (want - sunk) * (reduce ? 1 : 0.06);
+      if (Math.abs(sunk - was) > 1e-5 && !orbiting) { if (k["drawn-pitch"]) view.pitch = (k["camera-pitch"] + (k["drawn-pitch"] - k["camera-pitch"]) * sunk) * Math.PI / 180; place(); }
+    }
     spin.rotation.x = rollAngle;
     contact.position.set(roll.position.x, 0.01, roll.position.z);
     contact.visible = !!k["cast-shadow"];

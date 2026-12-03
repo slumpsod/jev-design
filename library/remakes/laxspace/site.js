@@ -21,7 +21,7 @@ const CONFIG = {
     "head-scale": 7.6, "ribbon-half-width": 0.92, "frame-length": 1.75, "min-turn-radius": 1.0, "bank": 0.12, "lift": 0.04, "keep-in": [0.16, 0.18, 0.3, 0.16], "frame-caption": true,
     "curve-type": "centripetal", "curve-tension": 0.5, "de-kink-threshold": 90, "sample-count": 96,
     "draw-throttle": 16, "world-height": 11, "camera-fit": true, "cast-shadow": true, "floor-clamp": true,
-    "head-start": "centre", "wheel-pays-out": false, "restart-on-press": false, "stop-on-leave": true,
+    "head-start": "centre", "wheel-pays-out": false, "drawn-pitch": 49, "drawn-fov": 58, "restart-on-press": false, "stop-on-leave": true,
     "swap-on-click": true, "swap-debounce": 200, "repeat-by-click-side": "left-wide-right-tight",
   },
   // loader

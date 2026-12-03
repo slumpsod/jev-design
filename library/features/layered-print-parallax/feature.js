@@ -17,6 +17,7 @@ export const defaults = {
   "atlas-json": "",                 // a packed-sprite data.json, when the page supplies one
   "atlas-source-size": "",          // the texture's own pixel size, published per layer
   "move-factors": ".25,.25 .5,.5 2,1 1,1 1.5,.1 3,.1",   // one pair per layer, back to front
+  "plate-size": 512,                // px of one plate in the atlas
   amplitude: 0.02,
   "pointer-source": "shared-eased-value",   // | own-tracker | page-custom-props
   "edge-dead-zone": 0.1,
@@ -50,7 +51,7 @@ export async function mount(root, knobs = {}) {
   // ---- the plates: the page's, or a neutral multi-plate print drawn here
   const N = Math.max(2, Math.min(8, Math.round(k.layers)));
   const factors = String(k["move-factors"]).split(/[\s]+/).map(s => s.split(",").map(Number)).filter(a => a.length >= 2);
-  const plateSize = 512;
+  const plateSize = Math.round(k["plate-size"]);
   const plates = [];
   for (let i = 0; i < N; i++) {
     const given = k["layer-images"][i];
@@ -80,7 +81,7 @@ export async function mount(root, knobs = {}) {
   const atlas = document.createElement("canvas");
   atlas.width = plateSize * N; atlas.height = plateSize;
   const ag = atlas.getContext("2d");
-  plates.forEach((p, i) => ag.drawImage(p, i * plateSize, 0));
+  plates.forEach((p, i) => p && ag.drawImage(p, i * plateSize, 0, plateSize, plateSize));
 
   let THREE = null;
   try { THREE = await import("three"); } catch { try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js"); } catch { THREE = null; } }
@@ -90,7 +91,7 @@ export async function mount(root, knobs = {}) {
   const patched = new Map();
   function patch(mat) {
     if (!THREE || !mat || !mat.onBeforeCompile || patched.has(mat)) return;
-    patched.set(mat, true);
+    patched.set(mat, true); mat.needsUpdate = true;
     mat.userData.lpp = { uniforms: {} };
     mat.onBeforeCompile = (shader) => {
       const u = shader.uniforms;
@@ -104,9 +105,9 @@ export async function mount(root, knobs = {}) {
           ? "  lppA = clamp(lppA, vec2(" + lppLo + ", 0.001), vec2(" + lppHi + ", 0.999));"
           : "";
         code += `{
-  vec2 lppP = vUv;
-  lppP.x += lppOff${i}.x * (${(k["parallax-axes"] === "y-only") ? 0 : 1});
-  lppP.y += lppOff${i}.y * (${(k["parallax-axes"] === "x-only") ? 0 : 1});
+  vec2 lppP = vMapUv;
+  lppP.x += lppOff${i}.x * (${(k["parallax-axes"] === "y-only") ? "0.0" : "1.0"});
+  lppP.y += lppOff${i}.y * (${(k["parallax-axes"] === "x-only") ? "0.0" : "1.0"});
   vec2 lppA = vec2((lppP.x + float(${i})) / float(${N}), lppP.y);
   ${lppClamp}
   vec4 lppT = texture2D(lppAtlas, lppA);
@@ -119,11 +120,10 @@ export async function mount(root, knobs = {}) {
     : "diffuseColor = mix(diffuseColor, lppT, lppT.a);"}
 }\n`;
       }
-      if (k["uv-flip-y"]) code = "vec2 lppFlip = vec2(vUv.x, 1.0 - vUv.y);\n" + code.replace(/vUv/g, "lppFlip");
-      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>",
+      if (k["uv-flip-y"]) code = "vec2 lppFlip = vec2(vMapUv.x, 1.0 - vMapUv.y);\n" + code.replace(/vMapUv/g, "lppFlip");
+      shader.fragmentShader = "uniform sampler2D lppAtlas;\n" + [...Array(N).keys()].map(i => `uniform vec2 lppOff${i};\n`).join("") + shader.fragmentShader.replace("#include <map_fragment>",
         "#include <map_fragment>\n" + (k["keep-material-maps"] ? "" : "diffuseColor = vec4(1.0);\n") + code);
       mat.userData.lpp.uniforms = u;
-      mat.needsUpdate = true;
     };
   }
 

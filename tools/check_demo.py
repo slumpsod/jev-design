@@ -6,7 +6,7 @@
 
 For each demo (library/features/<id>/demo.html) it:
   1. loads it at 1440x900 and waits for the demo to call ready() (kit.js), up to 20 s;
-  2. screenshots it, sweeps the mouse across it, clicks, scrolls, screenshots after each;
+  2. screenshots it, sweeps the mouse across it, scrolls and then clicks (the probe's own gestures), screenshots after each;
   3. reloads with every numeric knob at the top of its YAML range, then the bottom, then with
      prefers-reduced-motion, then at phone size (390x844, touch), screenshotting each;
   4. records console errors, uncaught exceptions and failed requests for every run.
@@ -102,18 +102,24 @@ async def run_one(browser, fid, name, query="", reduced=False, phone=False):
         shots = [f"{name}_1_load.png"]
         await page.screenshot(path=str(d / shots[0]))
         if not phone:
-            for x, y in [(300, 250), (720, 450), (1150, 300), (950, 700), (720, 450)]:
-                await page.mouse.move(x, y, steps=20)
-                await page.wait_for_timeout(250)
+            # the same gestures as tools/probe_sites.py, so a remake's stops line up with the studied site's; the click comes last
+            for x, y in [(200, 200), (720, 450), (1200, 300), (900, 700), (720, 450), (400, 600)]:
+                await page.mouse.move(x, y, steps=25)
+                await page.wait_for_timeout(350)
             shots.append(f"{name}_2_mouse.png")
             await page.screenshot(path=str(d / shots[-1]))
+            for n, (shot, times, dy) in enumerate((("4_scroll", 3, 900), ("5_scroll2", 4, 1400))):
+                for _ in range(times):
+                    await page.mouse.wheel(0, dy)
+                    await page.wait_for_timeout(1200 if n == 0 else 1000)
+                shots.append(f"{name}_{shot}.png")
+                await page.screenshot(path=str(d / shots[-1]))
+            await page.mouse.wheel(0, -20000)
+            await page.wait_for_timeout(1500)
+            await page.mouse.move(720, 450, steps=10)
             await page.mouse.click(720, 450)
             await page.wait_for_timeout(900)
-            shots.append(f"{name}_3_click.png")
-            await page.screenshot(path=str(d / shots[-1]))
-            await page.mouse.wheel(0, 900)
-            await page.wait_for_timeout(1200)
-            shots.append(f"{name}_4_scroll.png")
+            shots.append(f"{name}_6_click.png")
             await page.screenshot(path=str(d / shots[-1]))
         else:
             await page.touchscreen.tap(195, 420)

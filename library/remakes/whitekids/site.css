@@ -1,94 +1,19 @@
-/* library/remakes/whitekids/site.css
-   One screen, one object, all the type around it. The features bring their own furniture; this file is the
-   template's stage box, the page's palette and its two type registers. No rule, link or heading ever wears the
-   page's colour notes - they are printed on the object only. */
-:root {
-  --bg: #000000;            /* the stage; the studied frames sample a hair of lift off black */
-  --bg-sampled: #070708;
-  --ink: #ffffff;
-  --muted: #8f8f8f;
-  --hairline: #8f8f8f;
-  --warm: #b56845;          /* printed on the object's page edge, nowhere else */
-  --cool: #152f55;
-  --ground: #141010;
-  --font-display: "Playfair Display", "Libre Caslon Text", Georgia, serif;
-  --font-body: "Newsreader", "Source Serif 4", Georgia, serif;
-  --jds-colour: var(--ink);   /* the shared ink the display lockup, index, captions and CTA all read */
-  --inset: clamp(16px, 2.5vw, 40px);
-  --dspt-min-hit: 44px;
-}
-html, body { margin: 0; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--ink); }
-body { font-family: var(--font-body); font-size: 16px; overscroll-behavior: none; }
-
-/* the stage box: one window, absolute layers by z-index, copy that cannot eat a drag meant for the object */
-.stage {
-  position: fixed; inset: 0; width: 100vw; height: 100dvh;
-  background: var(--bg);
-}
-.stage::after {
-  /* the vignette toward the corners the frames show around the pool of light */
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(115% 95% at 50% 46%, transparent 38%, rgba(0,0,0,.55) 74%, #000 100%);
-}
-#dedication {
-  position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); pointer-events: none;
-  top: calc(var(--object-bottom, 66%) + 1.6rem);
-  width: min(30rem, 46vw); text-align: center; line-height: 1.5;
-}
-#dedication .stand + .stand { margin: 0 0 .5em; opacity: .72; }
-#dedication .stand {
-  margin: 0 0 .35em; font-family: var(--font-display); font-style: italic; font-weight: 400;
-  font-size: clamp(1rem, 1.55vw, 1.3rem); letter-spacing: -.01em; color: var(--muted);
-  opacity: .82;
-}
-#dedication .stand-by2 { margin: .1em 0 0; opacity: .5; }
-#dedication .stand-by {
-  margin: 0; font-family: var(--font-body); font-size: 12.5px; letter-spacing: .01em; color: var(--muted);
-  opacity: .62;
-}
-@media (max-width: 700px) {
-  /* Phone: the stage stops being one fixed screen. The body becomes a column and every piece of
-     module furniture is un-pinned (!important because the modules place it inline or in a fixed
-     wrapper), so the read stacks in reading order: lockup, the object, invitation, caption, index,
-     dedication, credits. */
-  html, body { height: auto !important; min-height: 100vh; overflow: visible; }
-  body { display: flex; flex-direction: column; align-items: center; gap: 1.5rem;
-         padding: 1.3rem 1.15rem 2.6rem; text-align: center; }
-  /* order is the reading order, whatever order the modules happened to mount in */
-  .jds-block                { position: relative !important; inset: auto !important; transform: none !important; order: 0; margin: 0; }
-  .jds-block, .jds-block .jds-line { text-align: center !important; text-align-last: center !important;
-                             width: auto !important; max-width: 100%; }
-  .stage                   { position: relative !important; inset: auto !important; order: 1; width: 100%;
-                             height: auto !important; display: flex; flex-direction: column; align-items: center;
-                             gap: 1.4rem; }
-  .pinned-corner-chrome    { position: relative !important; inset: auto !important; order: 2; width: 100%;
-                             pointer-events: auto; }
-  .stage .dspt-still       { position: relative !important; inset: auto !important; order: 0; width: 100% !important;
-                             height: auto !important; max-height: 52vh; object-fit: contain; }
-  .stage .dspt-canvas      { position: relative !important; inset: auto !important; order: 0; width: 100% !important; height: 52vh; }
-  .stage .cta-oval         { position: relative !important; inset: auto !important; transform: none !important; order: 1; min-height: 48px; }
-  .stage .psc-band         { position: relative !important; inset: auto !important; transform: none !important; order: 2; width: 100% !important; }
-  .stage .sc-index         { position: relative !important; inset: auto !important; transform: none !important; order: 3;
-                             width: auto !important; max-width: 100%; }
-  .stage .sc-index .sc-rule { display: none; }
-  #dedication              { position: relative !important; inset: auto !important; transform: none !important; order: 4; width: 100%; }
-  #dedication .stand      { font-size: 17px; }
-  #dedication .stand-by2  { margin: .1em 0 0; opacity: .5; }
-  #dedication .stand-by   { font-size: var(--type-floor, 13px); }
-  .pcc-credits, .pcc-credits * { position: relative !important; inset: auto !important; }
-  .key-hint               { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* the read still turns, one page per gesture, without the scrub or the fly-in */
-  .dspt-still { transition: none; }
-}
-#needs-http {
-  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 99;
-  padding: .8rem 1rem; background: #111; color: #fff; font: 14px/1.5 ui-monospace, monospace;
-}
-
-/* the keyboard hint the template offers as an arrow glyph pair, in the small register, centred under the CTA */
-.key-hint { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); pointer-events: none;
-  top: calc(50% + var(--object-height, 20rem) * .475 + 3.4rem); font-size: 12px; letter-spacing: .5em; color: var(--muted);
-  opacity: .55; }
+/* library/remakes/whitekids/site.css - one black stage; the type sits round the book and steps back once it opens. */
+:root { --bg: #000; --ink: #fff; --muted: #8f8f8f; --font-display: "Caveat Brush", cursive; --font-body: "Newsreader", "Source Serif 4", Georgia, serif; --jds-colour: #fff; }
+html, body { margin: 0; height: 100dvh; overflow: hidden; background: #000; color: var(--ink); font-family: var(--font-body); overscroll-behavior: none; }
+.stage { position: fixed; inset: 0; background: #000; cursor: grab; touch-action: none; user-select: none; } .stage:active { cursor: grabbing; }
+.stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(90% 85% at 46% 40%, transparent 30%, rgba(0,0,0,.5) 75%, rgba(0,0,0,.85) 100%); transition: opacity 1s; } [data-open="1"] .stage::after { opacity: .8; }
+.jds-block { text-transform: uppercase; white-space: nowrap; max-width: none !important; } .jds-alt { text-transform: none; font-size: 1.15em; opacity: .75; } .jds-block[data-rule="on"] .jds-line:last-child { width: max-content; margin-inline: auto; }
+.front { position: absolute; z-index: 4; left: 0; right: 0; top: 69.2%; display: grid; justify-items: center; text-align: center; transition: opacity .6s, translate .8s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
+.front .cta-oval { pointer-events: auto; } .cta-label { font-size: 15px; font-weight: 600; } .cta-oval { color: #fff; gap: 10px; }
+.dedication { margin-top: 46px; color: #a5a5a5; } .dedication p { margin: 0; } .dedication .to { font-style: italic; font-size: 16px; color: #7a7a7a; } .dedication .who { font-size: 24px; line-height: 1.2; margin-top: 1px; color: #9c9c9c; } .dedication .wish { font-size: 19px; margin-top: 10px; } .dedication .love { font-size: 16.5px; margin-top: 8px; } .dedication .sign { font-style: italic; font-size: 16px; margin-top: 4px; color: #7a7a7a; }
+.credits { position: absolute; z-index: 4; left: 15px; right: 15px; bottom: 12px; display: flex; justify-content: space-between; font-size: 14px; color: #757575; transition: opacity .6s; } .credits a { color: #b4b4b4; text-decoration: none; } .credits a:hover { color: #fff; } .credits nav { display: flex; gap: 18px; } .credits nav i { font-style: normal; } .credits .gap { margin-left: 42px; }
+.back, .hint { position: absolute; z-index: 5; bottom: 34px; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; font: 400 15px/1 var(--font-body); color: #9a9a9a; } .hint { right: 32px; margin: 0; } .back { left: 32px; background: none; border: 0; padding: 14px 0; margin: -14px 0; cursor: pointer; } .back:hover { color: #fff; }
+.sc-index { opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; } .sc-index, .sc-btn { font-family: var(--font-body) !important; }
+[data-open="1"] .front, [data-open="1"] .credits { opacity: 0; } [data-open="1"] .front { translate: 0 24px; } [data-open="1"] .front .cta-oval, [data-open="1"] .credits { pointer-events: none; visibility: hidden; }
+[data-open="1"] .back, [data-open="1"] .hint, [data-open="1"] .sc-index { opacity: 1; visibility: visible; }
+.psc-band.psc-band { top: auto; bottom: 118px; height: 0; width: 34ch; } .psc-h { font-family: var(--font-display); }
+@media (max-width: 760px) { .front { top: 66%; } .jds-block.jds-block { font-size: 20px; } .dedication { margin-top: 30px; padding: 0 28px; } .dedication .wish { font-size: 17px; line-height: 1.2; } .credits nav i, .credits .type { display: none; } .sc-index { display: none; } .psc-band.psc-band { width: 86vw; bottom: 168px; } .hint { right: 18px; } .back { left: 18px; } }
+@media (max-height: 640px) { .dedication .love, .dedication .sign { display: none; } .dedication { margin-top: 10px; } }
+#needs-http { position: fixed; inset: auto 16px 16px; z-index: 99; padding: 12px; background: #111; font: 14px/1.5 monospace; }
+.sc-num { font-size: 14px !important; } .jds-block { z-index: 4; }

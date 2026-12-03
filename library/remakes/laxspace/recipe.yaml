@@ -185,7 +185,8 @@ fidelity:
     spool at the head). Two differences: the source lays its tape on a floor (offset along (-z,0,x)) while this module offsets in the screen plane (t.y,-t.x,0), so
     ours faces the camera flat instead of sitting in a raked studio floor; and the roll is a procedural spool (CylinderGeometry plus a striated canvas face) rather
     than a Draco/KTX2 duct-tape glb, since the kit has no such model. Fidelity round 2026-12-02: one flat ribbon that turns no tighter than a set radius, kept inside
-    the view; the roll is wound from the printed strip and as wide as it. The roll''s side rings are painted, so a close orbit shows a flat face.'
+    the view; the roll is wound from the printed strip and as wide as it. The roll''s side rings are painted, so a close orbit shows a flat face. Second round 2026-12-02:
+    the camera opens from 32 to 58 degrees and steepens to 49 as the tape is drawn, so the roll looms at lower left as in the reference.'
 - technique: per-frame re-skinning of the drawn strip on click, repeat count by click side, 200ms debounce
   verdict: close
   note: 'swap-on-click steps the frame set and shifts the repeat by the click side (wide left, tight right, about +-15%) against the source''s stated 9 versus 7.8
@@ -212,10 +213,9 @@ fidelity:
   note: 'built and interactive (rule 7px, hit area 40px, panel 660px, dots 4px at #d74848/#4242dd, 1.2s blink, difference plate on hover plus the perspective tilt).
     The studied panel was never seen rendered either, so both sides are reconstructions; our rows are our own 13 titles and role lines.'
 - technique: one viewport only, body height locked and overflow hidden, the wheel feeding the drawing rather than a scrolling document
-  verdict: partial
-  note: 'default_4_scroll.png shows a longer paid-out tape after the wheel event with the footer unmoved, which is what probe 4_scroll / 5_scroll2 show. Lenis is
-    mounted once and only smooths and forwards the wheel. Fidelity round 2026-12-02: the page is one locked viewport, but the wheel no longer pays out tape (wheel-pays-out
-    false).'
+  verdict: close
+  note: 'One locked viewport. The earlier reading that the wheel feeds the drawing is not supported by the probe: its points counter stays at 000135 and the tape
+    is unchanged from 3_mouse2 through both scroll stops, so the wheel does nothing here either.'
 - technique: capability gate before the heavy path (UA, deviceMemory, hardwareConcurrency, WEBGL_debug_renderer_info, coarse pointer, narrow viewport)
   verdict: match
   note: run first on the page; under 650px or on a weak GPU the hero mounts in pre-drawn mode with a lower sample count and no shadow, and the glitch stand-in is

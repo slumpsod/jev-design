@@ -1,175 +1,235 @@
 id: layered-print-parallax
 name: Layered print artwork with per-layer parallax, inside the material
 category: 3d
-slots: [hero-visual, card, section-reveal]
+slots:
+- hero-visual
+- card
+- section-reveal
 trigger: mouse
-what: >-
-  The picture printed on a 3D object is not one flat bitmap: it is several art layers stacked
-  like ink plates, and each layer drifts at its own speed under the pointer - deeper plates
-  travel further - so the illustration keeps real depth as the object turns and the visitor
-  moves. It happens on the surface of the model itself, not in a DOM overlay, so the parallax
-  is lit, shaded and cropped by the geometry with it.
-how: |
-  Patch a standard material rather than writing a shader from scratch. Subclass
+what: 'The picture printed on a 3D object is not one flat bitmap: it is several art layers stacked like ink plates, and each layer drifts at its own speed under the
+  pointer - deeper plates travel further - so the illustration keeps real depth as the object turns and the visitor moves. It happens on the surface of the model
+  itself, not in a DOM overlay, so the parallax is lit, shaded and cropped by the geometry with it.'
+how: 'Patch a standard material rather than writing a shader from scratch. Subclass
+
   MeshStandardMaterial and, in onBeforeCompile, replace the map include (both the
+
   pars and the fragment one) with your own block: N texture samplers, each read with
+
   texture2D at its own offset, then alpha-mixed over the diffuse colour in layer order
-  (back layer first, so the front plate's opaque pixels win and the gaps show what is
+
+  (back layer first, so the front plate''s opaque pixels win and the gaps show what is
+
   underneath). Because only the map stage is replaced, the lights, normal, bump and
+
   roughness passes of the standard material keep working untouched - which is what
+
   makes the printed art sit on the paper instead of floating over it.
+
   Give each layer its own uniform pair. A sprite atlas (the kind of JSON a
-  texture-packer emits: frame name, texture size, and each frame's position and
+
+  texture-packer emits: frame name, texture size, and each frame''s position and
+
   source size) is enough, and it is worth it: one texture holds all the plates,
+
   so the whole object costs one draw per material instead of N. Publish, per layer,
-  a vec4 of that frame's x, y, width and height, and a vec2 offset. The layer's
-  UV is then (vUv + offset * moveFactor) scaled into the frame's own rectangle
-  (multiply by the canvas size over the frame size, then subtract the frame's
-  position), which is what keeps each plate's art aligned where its UV lands.
-  Per frame, write the offsets on the material's own shader reference
+
+  a vec4 of that frame''s x, y, width and height, and a vec2 offset. The layer''s
+
+  UV is then (vUv + offset * moveFactor) scaled into the frame''s own rectangle
+
+  (multiply by the canvas size over the frame size, then subtract the frame''s
+
+  position), which is what keeps each plate''s art aligned where its UV lands.
+
+  Per frame, write the offsets on the material''s own shader reference
+
   (material.userData.shader.uniforms.<name>.set(...)), one write per layer, from one
+
   eased pair of numbers: an eased pointer fraction of the viewport plus a slow ambient
-  sine, plus a fraction of the object's own rotation, so the plates slide against
+
+  sine, plus a fraction of the object''s own rotation, so the plates slide against
+
   each other during a page turn as well as under the pointer. The move factors are
+
   the design: the studied page used roughly 0.25, 0.5, 1, 1.5 and 3 against a master
+
   amplitude of about 0.02 of a UV unit, so the deepest plate travels an order of
+
   magnitude further than the front one.
+
   Two practical branches. A premultiplied-alpha branch that divides rgb by alpha
+
   before mixing, because some mobile engines hand back already-multiplied WebP alpha
-  and the layers go dark-rimmed without it. And keep the material's own maps
+
+  and the layers go dark-rimmed without it. And keep the material''s own maps
+
   (normal, bump, roughness, the base colour) separate from the layered block, so an
+
   artist can change the paper without touching the art.
+
+  '
 knobs:
-  - name: layers
-    type: number
-    default: 6
-    range: [2, 8]
-    effect: how many art plates the material samples; every extra plate is one more texture read per pixel
-  - name: layer-images
-    type: image-list
-    default: one transparent PNG or WebP per plate, back to front, all authored on the same canvas
-    effect: the artwork each plate carries
-  - name: atlas-json
-    type: string
-    default: a packed-sprite data.json (frame names, texture size, frame position and source size)
-    effect: one texture holding all plates, with per-layer rects instead of N textures
-  - name: atlas-source-size
-    type: string
-    default: the texture's own pixel size, published as one vec4 per layer
-    effect: what the UV maths uses to map vUv into each frame's rectangle
-  - name: move-factors
-    type: string
-    default: 0.25, 0.5, 1, 1, 1.5 and 3 (one pair per layer, x and y may differ)
-    effect: the parallax design - bigger numbers travel further, so they read as deeper
-  - name: amplitude
-    type: number
-    default: 0.02
-    range: [0.002, 0.12]
-    unit: uv-units
-    effect: master strength; at this scale the plates move a couple of percent of the surface, which is enough
-  - name: pointer-source
-    type: enum
-    options: [own-tracker, page-custom-props, shared-eased-value]
-    default: shared-eased-value
-    effect: whether the object owns a pointer listener or reads the page's one eased pair of numbers
-  - name: edge-dead-zone
-    type: number
-    default: 0.1
-    range: [0, 0.4]
-    effect: how close to the window edge the pointer can be before any plate moves
-  - name: pointer-ease
-    type: string
-    default: a from-centre ease on the normalised pointer, damped per frame rather than tweened per event
-    effect: how the plates trail the pointer instead of sticking to it
-  - name: rotation-credit
-    type: number
-    default: 0.1
-    range: [0, 1]
-    effect: how much of the object's own turn is added to the offsets, so the print shifts while a page flips
-  - name: ambient-drift
-    type: bool
-    default: true
-    effect: a slow sine that keeps running with no pointer, so the print never goes dead still
-  - name: ambient-drift-speed
-    type: number
-    default: 8
-    range: [1, 30]
-    effect: seconds per drift cycle on the touch build, where the pointer contributes nothing
-  - name: blend-mode
-    type: enum
-    options: [alpha-mix, multiply, screen, normal-over]
-    default: alpha-mix
-    effect: how the plates combine - alpha-mix keeps a duotone-print look, multiply keeps ink
-  - name: layer-order
-    type: enum
-    options: [back-to-front, front-to-back]
-    default: back-to-front
-    effect: which plate's opaque pixels win where the art overlaps
-  - name: parallax-axes
-    type: enum
-    options: [both, x-only, y-only]
-    default: both
-    effect: single-axis drift reads as a print sliding; two axes read as depth
-  - name: premultiplied-alpha
-    type: bool
-    default: false
-    effect: on, the mix divides rgb by alpha - the fix for engines that hand back multiplied WebP alpha
-  - name: keep-material-maps
-    type: bool
-    default: true
-    effect: leave the material's normal, bump, roughness and base maps in place under the layered block
-  - name: lighting
-    type: enum
-    options: [standard, unlit]
-    default: standard
-    effect: unlit flattens the art into a decal; standard keeps it lit with the object
-  - name: texture-wrap
-    type: enum
-    options: [clamp, repeat]
-    default: clamp
-    effect: repeat exposes the atlas edges as the plates slide; clamp is usually the honest choice
-  - name: uv-flip-y
-    type: bool
-    default: false
-    effect: atlas tools and texture loaders disagree on Y; this knob fixes an upside-down plate
-  - name: dom-fallback
-    type: bool
-    default: true
-    effect: the same plates rebuilt as stacked transparent images for the no-WebGL build
-  - name: reduced-motion-offset
-    type: bool
-    default: true
-    effect: hold one authored set of offsets (usually the deepest plate shifted a little) instead of moving
-  - name: materials
-    type: string
-    default: (none)
-    effect: "the materials to patch, usually taken from the read's handles"
-  - name: from
-    type: string
-    default: (none)
-    effect: a scene handle whose leafMaterials() supplies them
+- name: layers
+  type: number
+  default: 6
+  range:
+  - 2
+  - 8
+  effect: how many art plates the material samples; every extra plate is one more texture read per pixel
+- name: layer-images
+  type: image-list
+  default: one transparent PNG or WebP per plate, back to front, all authored on the same canvas
+  effect: the artwork each plate carries
+- name: atlas-json
+  type: string
+  default: a packed-sprite data.json (frame names, texture size, frame position and source size)
+  effect: one texture holding all plates, with per-layer rects instead of N textures
+- name: atlas-source-size
+  type: string
+  default: the texture's own pixel size, published as one vec4 per layer
+  effect: what the UV maths uses to map vUv into each frame's rectangle
+- name: move-factors
+  type: string
+  default: 0.25, 0.5, 1, 1, 1.5 and 3 (one pair per layer, x and y may differ)
+  effect: the parallax design - bigger numbers travel further, so they read as deeper
+- name: amplitude
+  type: number
+  default: 0.02
+  range:
+  - 0.002
+  - 0.12
+  unit: uv-units
+  effect: master strength; at this scale the plates move a couple of percent of the surface, which is enough
+- name: pointer-source
+  type: enum
+  options:
+  - own-tracker
+  - page-custom-props
+  - shared-eased-value
+  default: shared-eased-value
+  effect: whether the object owns a pointer listener or reads the page's one eased pair of numbers
+- name: edge-dead-zone
+  type: number
+  default: 0.1
+  range:
+  - 0
+  - 0.4
+  effect: how close to the window edge the pointer can be before any plate moves
+- name: pointer-ease
+  type: string
+  default: a from-centre ease on the normalised pointer, damped per frame rather than tweened per event
+  effect: how the plates trail the pointer instead of sticking to it
+- name: rotation-credit
+  type: number
+  default: 0.1
+  range:
+  - 0
+  - 1
+  effect: how much of the object's own turn is added to the offsets, so the print shifts while a page flips
+- name: ambient-drift
+  type: bool
+  default: true
+  effect: a slow sine that keeps running with no pointer, so the print never goes dead still
+- name: ambient-drift-speed
+  type: number
+  default: 8
+  range:
+  - 1
+  - 30
+  effect: seconds per drift cycle on the touch build, where the pointer contributes nothing
+- name: blend-mode
+  type: enum
+  options:
+  - alpha-mix
+  - multiply
+  - screen
+  - normal-over
+  default: alpha-mix
+  effect: how the plates combine - alpha-mix keeps a duotone-print look, multiply keeps ink
+- name: layer-order
+  type: enum
+  options:
+  - back-to-front
+  - front-to-back
+  default: back-to-front
+  effect: which plate's opaque pixels win where the art overlaps
+- name: parallax-axes
+  type: enum
+  options:
+  - both
+  - x-only
+  - y-only
+  default: both
+  effect: single-axis drift reads as a print sliding; two axes read as depth
+- name: premultiplied-alpha
+  type: bool
+  default: false
+  effect: on, the mix divides rgb by alpha - the fix for engines that hand back multiplied WebP alpha
+- name: keep-material-maps
+  type: bool
+  default: true
+  effect: leave the material's normal, bump, roughness and base maps in place under the layered block
+- name: lighting
+  type: enum
+  options:
+  - standard
+  - unlit
+  default: standard
+  effect: unlit flattens the art into a decal; standard keeps it lit with the object
+- name: texture-wrap
+  type: enum
+  options:
+  - clamp
+  - repeat
+  default: clamp
+  effect: repeat exposes the atlas edges as the plates slide; clamp is usually the honest choice
+- name: uv-flip-y
+  type: bool
+  default: false
+  effect: atlas tools and texture loaders disagree on Y; this knob fixes an upside-down plate
+- name: dom-fallback
+  type: bool
+  default: true
+  effect: the same plates rebuilt as stacked transparent images for the no-WebGL build
+- name: reduced-motion-offset
+  type: bool
+  default: true
+  effect: hold one authored set of offsets (usually the deepest plate shifted a little) instead of moving
+- name: materials
+  type: string
+  default: (none)
+  effect: the materials to patch, usually taken from the read's handles
+- name: from
+  type: string
+  default: (none)
+  effect: a scene handle whose leafMaterials() supplies them
+- name: plate-size
+  type: number
+  default: 512
+  unit: px
+  effect: one plate's size in the atlas
 cost: medium
 needs:
-  - {lib: three.js, licence: MIT, use: install}
+- lib: three.js
+  licence: MIT
+  use: install
 fallbacks:
-  reduced_motion: >-
-    freeze the offsets at one authored composition - the plates deliberately unaligned, which
-    is the more interesting frame anyway - and let the object's own turn carry no parallax
-    credit
-  touch: >-
-    no pointer contribution at all; keep the ambient drift slow (8 to 12 s a cycle) or turn
-    it off, and if the object is a page that turns, let the rotation credit do the work
-  no_webgl: >-
-    rebuild the same N transparent layers as DOM planes over a still of the object and hand
-    the page's eased pointer pair to them (the same numbers, per-plane intensity instead of
-    UV offsets), which is what tilt-parallax-planes is for
-seen_in: [whitekids]
-related: [framed-parallax-layer-stack, tilt-parallax-planes, drag-scrub-page-turn, scroll-scrub-model-morph, geometry-readout-callouts, grain-seam-melt]
-notes: >-
-  Read in full in the studied site's inlined bundle (the MeshStandardMaterial subclass, the
-  six map samplers, the per-layer vec4 atlas uniforms, the per-layer move factors and
-  the premultiplied-alpha branch), and the diagonal smear of the ground and the page art
-  across the probe's mouse frames is consistent with it. The knob names and defaults are
-  ours; only the move-factor set, the 0.02 master amplitude, the 0.1 rotation credit and
-  the repeat-30 ground are the site's numbers.
+  reduced_motion: freeze the offsets at one authored composition - the plates deliberately unaligned, which is the more interesting frame anyway - and let the object's
+    own turn carry no parallax credit
+  touch: no pointer contribution at all; keep the ambient drift slow (8 to 12 s a cycle) or turn it off, and if the object is a page that turns, let the rotation
+    credit do the work
+  no_webgl: rebuild the same N transparent layers as DOM planes over a still of the object and hand the page's eased pointer pair to them (the same numbers, per-plane
+    intensity instead of UV offsets), which is what tilt-parallax-planes is for
+seen_in:
+- whitekids
+related:
+- framed-parallax-layer-stack
+- tilt-parallax-planes
+- drag-scrub-page-turn
+- scroll-scrub-model-morph
+- geometry-readout-callouts
+- grain-seam-melt
+notes: Read in full in the studied site's inlined bundle (the MeshStandardMaterial subclass, the six map samplers, the per-layer vec4 atlas uniforms, the per-layer
+  move factors and the premultiplied-alpha branch), and the diagonal smear of the ground and the page art across the probe's mouse frames is consistent with it. The
+  knob names and defaults are ours; only the move-factor set, the 0.02 master amplitude, the 0.1 rotation credit and the repeat-30 ground are the site's numbers.
 status: described

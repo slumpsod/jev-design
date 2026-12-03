@@ -8,9 +8,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- A high-contrast, slightly flared print serif (Canela is licensed and not used) at display size, the same
-     serif register at text size, and one true italic cut: the index and the connective word both need it. -->
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Caveat:wght@500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 <!-- three.js addons import "three" by name; the kit pins the build every feature uses. -->
 <script type="importmap">
 {"imports": {
@@ -19,25 +17,19 @@
 }}
 </script>
 <link rel="stylesheet" href="../../demo-kit/kit.css">
-<link rel="stylesheet" href="../../features/bloom-glow-backdrop/feature.css">
 <link rel="stylesheet" href="../../features/drag-scrub-page-turn/feature.css">
-<link rel="stylesheet" href="../../features/pinned-corner-chrome/feature.css">
 <link rel="stylesheet" href="site.css">
-<noscript><p>Talking With Kids About What Is Fair. One black stage, one book: swipe sideways to turn its pages.
-Chapters: Start Where They Ask, Name What You See, Explain the Rules, Share the Load, Keep the Door Open, Say It
-Again. The read also answers ArrowLeft and ArrowRight. Fair-Start Guide, by the Common Kitchen Project.</p></noscript>
+<noscript><p>Talking with kids about what is fair: a one-book read in five chapters. Where they ask, Name the thing, Share the load, Keep the door, Say it again.</p></noscript>
 </head>
 <body>
-<!-- one-screen stage: the document is exactly one viewport tall and cannot scroll (the template's stage box) -->
-<div class="stage" id="stage">
-  <!-- the dedication, the page's own copy, sits in the clear band the object leaves under it -->
-  <div class="dedication" id="dedication">
-    <p class="stand">For the families who would rather practise than lecture.</p>
-    <p class="stand">and the teachers who arrive after them.</p>
-    <p class="stand-by">The Common Kitchen Project &mdash; twelve pages, one book, no sign-up.</p>
-    <p class="stand-by2">Set in a print serif, offset on uncoated stock.</p>
+<main class="stage" id="stage">
+  <div class="front">
+    <div id="oval"></div>
+    <div class="dedication"><p class="to">For:</p><p class="who">Ines, Tomas, and Wren</p><p class="wish">May every table you sit at have room for one more.</p><p class="love">From the Common Kitchen</p><p class="sign">who asked first and answered late</p></div>
   </div>
-</div>
+  <footer class="credits dspt-interactive"><span>Fair by <a href="#">Common Kitchen</a></span><nav><i>Share</i><a href="#">Post</a><a href="#">Letter</a><i class="gap type">Typeface</i><span class="type"><a href="#">Newsreader</a> by <a href="#">Production Type</a></span></nav></footer>
+  <button class="back dspt-interactive" type="button">Close book</button><p class="hint">Drag, click or use the arrow keys</p>
+</main>
 <script>
 /* This page is a module graph: site.js imports ../../demo-kit/kit.js and the feature modules, so a browser
    only loads it over http. Opened straight from the filesystem the browser blocks the script - instead of
