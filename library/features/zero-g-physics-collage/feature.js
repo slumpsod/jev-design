@@ -47,6 +47,7 @@ export const defaults = {
   "host": null,                           // element hosting the canvas; null = append to root/body
   "self-frame-loop": false,               // true = own rAF (demos); pages call step() from their own clock
   "background-silhouette": null,          // one very large soft shape behind the field (the studied ground ghost)
+  "clear-centre-px": [0, 0],            // px half-width / half-height kept free at spawn (converted with pxToWorld); [0,0] = off
 };
 
 export async function mount(root, knobs = {}) {
@@ -100,20 +101,32 @@ export async function mount(root, knobs = {}) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
       const b = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC, shape: new CANNON.Plane(), material: mat0 });
-      b.quaternion.setFromUnitVectors(up, new CANNON.Vec3(-Math.cos(a), -Math.sin(a), 0));   // face the centre
+      b.quaternion.setFromVectors(up, new CANNON.Vec3(-Math.cos(a), -Math.sin(a), 0));   // face the centre
       b.position.set(Math.cos(a) * R, Math.sin(a) * R, 0);
       ring.push(b); world.addBody(b);
     }
     for (let i = 0; i < Math.max(0, k["side-planes"]); i++) {   // stop bodies travelling into the lens
       const s = i % 2 ? -1 : 1;
       const b = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC, shape: new CANNON.Plane(), material: mat0 });
-      b.quaternion.setFromUnitVectors(up, new CANNON.Vec3(0, 0, -s));
+      b.quaternion.setFromVectors(up, new CANNON.Vec3(0, 0, -s));
       b.position.set(0, 0, s * R * 0.6);
       ring.push(b); world.addBody(b);
     }
   }
 
+  const ZERO = new CANNON.Vec3();   // cannon-es: a local point of 0 is the centre
   const tq = new THREE.Quaternion();
+  function spawnAt(scale, tries = 14) {                      // a ring with the middle left clear for the pill
+    const [pw, ph] = k["clear-centre-px"] || [0, 0];
+    const [cw, ch] = [pw / pxToWorld(), ph / pxToWorld()];   // the band is a design measurement in px
+    let a = rnd() * Math.PI * 2, r = scale * Math.sqrt(rnd()), x, y, n = 0;
+    do {
+      x = Math.cos(a) * r; y = Math.sin(a) * r;
+      if (Math.abs(x) < cw && Math.abs(y) < ch) { a = rnd() * Math.PI * 2; r = scale * Math.sqrt(rnd()); }
+      n++;
+    } while (Math.abs(x) < cw && Math.abs(y) < ch && n < tries);
+    return [x, y];
+  }
   function addCutout(src, aspect, weight) {
     const H = (k["cutout-height"] * weight) / pxToWorld();
     const W = H * aspect;
@@ -121,7 +134,7 @@ export async function mount(root, knobs = {}) {
     tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
     sp.scale.set(W, H, 1);
-    const a = rnd() * Math.PI * 2, r = k["spawn-radius"] * Math.sqrt(rnd());
+    const [sx, sy] = spawnAt(k["spawn-radius"]);
     const body = new CANNON.Body({
       mass: k.mass, material: mat0,
       linearDamping: k["linear-damping"], angularDamping: k["angular-damping"],
@@ -129,11 +142,11 @@ export async function mount(root, knobs = {}) {
         ? new CANNON.Sphere(Math.min(W, H) / 2)
         : new CANNON.Box(new CANNON.Vec3(W / 2, H / 2, Math.min(W, H) * 0.04)),
     });
-    body.position.set(Math.cos(a) * r, Math.sin(a) * r, rng() * 1.4);
+    body.position.set(sx, sy, rng() * 1.4);
     body.quaternion.setFromEuler(rng() * 0.25, rng() * 0.25, rng() * Math.PI);
-    body.angularVelocity.set(rng(), rng(), rng()).multiply(k["spin-on-spawn"]);
-    if (k["entrance-impulse"]) body.applyCentralImpulse(new CANNON.Vec3(
-      body.position.x * 0.5, body.position.y * 0.5, body.position.z * 0.3));
+    body.angularVelocity.set(rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"]);
+    if (k["entrance-impulse"]) body.applyLocalImpulse(new CANNON.Vec3(      // cannon-es: a local point of 0 is the centre
+      body.position.x * 0.5, body.position.y * 0.5, body.position.z * 0.3), ZERO);
     world.addBody(body);
     bodies.push(body); spr.push({ sprite: sp, body });
     scene.add(sp);
@@ -149,15 +162,15 @@ export async function mount(root, knobs = {}) {
     const own = !k.materials;
     const chrome = own ? new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.2 }) : k.materials.chrome;
     const matte = own ? new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.3 }) : k.materials.matte;
-    const a = rnd() * Math.PI * 2, r = k["spawn-radius"] * Math.sqrt(rnd()) * 0.8;
+    const [mx, my] = spawnAt(k["spawn-radius"] * 0.8);
     const body = new CANNON.Body({
       mass: isMark ? 0 : k.mass * 1.4, material: mat0,
       linearDamping: k["linear-damping"], angularDamping: k["angular-damping"],
       shape: new CANNON.Box(new CANNON.Vec3(size.x * sc / 2, size.y * sc / 2, size.z * sc / 2)),
     });
     if (isMark) body.type = CANNON.Body.STATIC;
-    body.position.set(Math.cos(a) * r, Math.sin(a) * r, rng() * 0.6);
-    body.angularVelocity.set(rng(), rng(), rng()).multiply(k["spin-on-spawn"]);
+    body.position.set(mx, my, rng() * 0.6);
+    body.angularVelocity.set(rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"], rng() * k["spin-on-spawn"]);
     world.addBody(body);
     scene.add(g.scene);
     bodies.push(body); mdl.push({ obj: g.scene, body, mark: isMark, own });
@@ -169,15 +182,25 @@ export async function mount(root, knobs = {}) {
     for (const m of mdl) m.obj.traverse(o => { if (o.isMesh) o.material = m.mark ? k.materials.matte : k.materials.chrome; });
   }
 
-  const F = new CANNON.Vec3(), P = new CANNON.Vec3();
+  const F = new CANNON.Vec3(), P = new CANNON.Vec3(), BIAS = new CANNON.Vec3();
   function keepAwake(t) {                                  // the field is kept awake by a rotating force
     const amp = k["force-amplitude"], per = k["force-period"], orb = k["force-point-orbit"];
     F.set(amp * Math.sin(t / per), 0, amp * Math.cos(t / per));
+    const [bw, bh] = k["clear-centre-px"] || [0, 0];
+    const cw = bw / pxToWorld(), ch = bh / pxToWorld();      // the same band the spawn uses, in world units
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
       if (b.type === CANNON.Body.STATIC || b.mass === 0) continue;
       P.set(orb * Math.sin(t + i * 0.7), orb * Math.cos(t * 0.8 + i * 0.7), 0);
       b.applyLocalForce(F, P);
+      if (cw > 0 && ch > 0 && Math.abs(b.position.x) < cw && Math.abs(b.position.y) < ch) {
+        // a body parked in the clear band gets one gentle push out along the axis it can clear soonest:
+        // fixed furniture stays readable without pinning any body to it
+        const ex = cw - Math.abs(b.position.x), ey = ch - Math.abs(b.position.y);
+        if (ex < ey) BIAS.set((b.position.x >= 0 ? 1 : -1) * amp * 6, 0, 0);
+        else BIAS.set(0, (b.position.y >= 0 ? 1 : -1) * amp * 6, 0);
+        b.applyLocalForce(BIAS, ZERO);
+      }
     }
   }
 

@@ -1,0 +1,176 @@
+/* Hardcopy.Lab - the one-screen-zero-g-cabinet template, remade for the twomuch study.
+   Everything visible is: the WebGL arena (owned by the field module), one 300 px pill dead centre, and
+   the index panel that hangs from it. Palette and type roles come from the template; the studied
+   site's own brand, copy, images, fonts and code are not used anywhere. */
+
+:root {
+  /* the studied ground and plate; accents are one switchable three-colour row (theme-row knob) */
+  --bg: #F7F7F7;
+  --plate: #FFFFFF;
+  --ink: #0A0A0A;
+  --accent-a: #E2FF70;   /* chartreuse: fills only - never text, never a hairline, never a focus ring */
+  --accent-b: #68340E;   /* brown: the small chip on the pill */
+  --accent-c: #FC53FF;   /* magenta: only ever inside the 3D field */
+  --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --vh: 1vh;             /* 1 percent of the inner height; site.js rewrites it in px on resize */
+  --pill-w: 300px;
+  --pill-h: 34px;
+  --chip: 18px;
+  --hair: 1px;           /* site.js raises this with the pixel-ratio governor (a 1 px line at ratio 0.8 dies) */
+  --panel-h: 0px;
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;              /* the document never scrolls: the wheel orbits the camera */
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  -webkit-font-smoothing: auto;
+}
+
+/* --- the arena: one canvas, one window, nothing above it but the pill --- */
+.arena { position: fixed; inset: 0; z-index: 0; background: transparent; }
+.arena canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100dvh; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); color: transparent; }
+
+/* --- the menu pill: fixed furniture, positioned in the window-derived unit --- */
+.pill {
+  position: fixed;
+  width: var(--pill-w);
+  min-height: var(--pill-h);
+  left: 50%;
+  top: calc(var(--vh) * 50);            /* window-derived unit: 50 x the 1% unit; % of a fixed top
+                                         would read against the viewport, so the centring lives in the transform */
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 12px;
+  background: var(--plate);
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(10, 10, 10, .10), 0 0 0 1px rgba(10, 10, 10, .05);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  transform: translate(-50%, calc(-50% + 2rem));   /* site.js springs the 2rem offset to 0 on arrival */
+  will-change: transform;
+}
+.behind {   /* the pale soft-edged shape that makes the bar read as foreground */
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 420px; height: 150px;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  background: radial-gradient(62% 58% at 44% 46%, rgba(10, 10, 10, .11), rgba(10, 10, 10, .035) 56%, transparent 72%);
+  filter: blur(10px);
+  border-radius: 50%;
+}
+.cell { white-space: nowrap; text-decoration: none; color: var(--ink); }
+.pill .wordmark { font-weight: 500; }
+.pill .numeral { font-variant-numeric: tabular-nums; color: var(--ink); }
+.pill .chips { display: inline-flex; align-items: center; }
+.pill .accent {
+  padding: 4px 10px;
+  background: var(--accent-a);
+  color: var(--ink);                 /* 17.69:1 - the accent half still carries readable words */
+  border-radius: 3px;
+}
+.pill .colon { margin-left: 2px; }
+.pill a, .panel a { border-radius: 3px; }
+
+/* the whole pill is one hover surface: the panel opens from it */
+.pill:hover, .pill:hover .accent, .pill:focus-within { background: var(--plate); }
+
+/* --- the index panel: as wide as the bar, height springs 0 -> auto, scrolls its own list --- */
+.panel {
+  position: fixed;
+  z-index: 29;
+  width: var(--pill-w);
+  left: 50%;
+  top: calc(var(--vh) * 50 + var(--pill-h) / 2 + 6px);
+  transform: translateX(-50%);
+  height: var(--panel-h);
+  overflow: hidden;
+  background: var(--plate);
+  box-shadow: 0 1px 2px rgba(10, 10, 10, .10), 0 0 0 1px rgba(10, 10, 10, .05);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.panel-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.chapter { padding: 10px 12px 8px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 2px 0;
+  border-bottom: var(--hair) solid rgba(10, 10, 10, .12);   /* hairline: a live value, not a constant */
+}
+.rows li:last-child { border-bottom: 0; }
+.rows b { font-weight: 500; }
+.rows i { font-variant-numeric: tabular-nums; font-style: normal; color: var(--ink); }
+.contact { display: flex; gap: 12px; padding: 8px 12px 10px; border-top: var(--hair) solid rgba(10, 10, 10, .12); }
+
+/* a menu cell swaps its label for its value on hover or focus: two spans, one cross-fade */
+.swap { position: relative; display: inline-grid; text-decoration: none; color: var(--ink); }
+.swap .label, .swap .value { grid-area: 1 / 1; transition: opacity .18s ease; }
+.swap .value { opacity: 0; }
+.swap:hover .label, .swap:focus-visible .label { opacity: 0; }
+.swap:hover .value, .swap:focus-visible .value { opacity: 1; }
+
+/* the affordance line: the field's interactions are invisible until tried */
+.hint {
+  position: fixed;
+  left: 16px; bottom: 14px;
+  z-index: 31;
+  margin: 0;
+  max-width: 34ch;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+/* focus: ink only. chartreuse and magenta fail on this ground (1.04:1 and 2.51:1), so they never ring a control */
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  /* no phone frame was captured for the studied site; this is our own reading of the template's phone field */
+  .pill { width: min(300px, 92vw); }
+  .panel { max-height: 70dvh; }
+  .behind { width: 92vw; }
+  .hint { left: 12px; right: 12px; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transform: translate(-50%, -50%); }
+  .swap .label, .swap .value { transition: none; }
+  .panel-scroll { scroll-behavior: auto; }
+}
+
+/* the only thing drawn when the page is opened off disk (see the notice in index.html) */
+.serve-notice {
+  position: fixed;
+  left: 16px; right: 16px; top: 16px;
+  z-index: 40;
+  margin: 0;
+  max-width: 60ch;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+}

@@ -196,6 +196,11 @@ knobs:
     type: bool
     default: false
     effect: draws the colliders and the container ring for tuning
+  - name: clear-centre-px
+    type: string
+    default: "[0, 0]"
+    unit: px
+    effect: half-width and half-height, in design pixels, kept free at spawn so a pinned control in the middle of a one-screen page has a band to sit in; convert with the same px-to-world constant the body sizes use, rejection-sample the spawn ring up to 14 tries per body, and for anything that ends up parked inside the band later apply one gentle outward force (about 6x the drift force) along the axis it can clear soonest - the band stays readable without pinning any body to a position
 fallbacks:
   reduced_motion: >-
     place the bodies once, inside the ring, with a varied rotation and no

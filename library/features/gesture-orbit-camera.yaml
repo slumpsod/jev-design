@@ -133,6 +133,11 @@ knobs:
     type: bool
     default: false
     effect: shows angle, power and zoom in a corner for tuning
+  - name: view-aim
+    type: enum
+    default: centre
+    options: [centre, studied-raw, none]
+    effect: where the view points as the camera rides the circle - centre looks at the arena and rolls with the swing (bounded by bank-max, the field keeps its centre), studied-raw writes rotation.x = -a as the entry read it (the two rates in the position formula do not share a circle, so the view drifts off the tangent and the field can leave the frame), none is a fixed diorama view
 fallbacks:
   reduced_motion: >-
     the camera holds the load framing and does not bank; the rig stays mounted

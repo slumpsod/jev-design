@@ -1,0 +1,109 @@
+# Hardcopy.Lab - the twomuch remake, assembled from Jev Design library parts only.
+# Written as soon as the page loaded clean, then corrected over four comparison rounds
+# (screenshot measurements and look_at passes against workspace/probe/twomuch/).
+site: twomuch
+template: one-screen-zero-g-cabinet
+model: qwen3.8-flash-next-coder-iq1_m
+date: 2026-12-03
+status: verified                  # tools/check_demo.py --page remakes/twomuch/index.html -> OK, errors=0, failed_requests=0
+
+fonts:
+  display: "Archivo (Google Fonts) 500 - the same face as the body; the composition has no display face"
+  body: "Archivo (Google Fonts) 400/500/600 at 16-17px, tracking -0.02 to -0.03em, leading 1.4"
+  stands_in_for: "ABC Monument Grotesk and Business Payments Sans (both licensed, per the entry's fonts list)"
+  note: "the studied setting is 16px over 0.9-1.05em leading; we ship the template's legible register (leading 1.4), which is an accessibility fix, not an observation. Archivo's aperture is wider than Monument Grotesk, so the same words need about 5% more plate width."
+
+palette:                       # the template's roles, with the studied values
+  bg: "#F7F7F7"               # probe read rgb(247,247,247)
+  plate: "#FFFFFF"            # the pill and the panel; one step brighter than the ground
+  ink: "#0A0A0A"
+  accent-a: "#E2FF70"         # chartreuse, fills only (1.04:1 on the ground - never text, hairline or focus ring)
+  accent-b: "#68340E"
+  accent-c: "#FC53FF"         # magenta, and in the study it only ever lives inside the 3D field
+  chrome: "no flat colour - one material reflecting one picture; tuned by env-intensity, not a hex"
+  focus: "outline 2px #0A0A0A - measured ratios from the template's contrast-note honoured"
+
+features:                       # every slot, the feature that fills it, and the knob values that match the original
+  - {slot: hero-visual, feature: zero-g-physics-collage, knobs: {body-count: 20, cutout-count: 17, model-count: 3, cutout-tags: [retro, music, watch, camera, tech, optics, tool, office, toy], cutout-height: 460, cutout-weights: [1, 0.85, 0.72], spawn-radius: 6.5, ring-radius: 10, ring-planes: 20, side-planes: 2, force-amplitude: 0.02, force-period: 10, force-point-orbit: 1, gravity: [0, 0, 0], contact-stiffness: 1000000, friction: 0, linear-damping: 0.5, angular-damping: 0.5, solver-iterations: 5, max-substeps: 1, collider-kind: box, mass: 1, spin-on-spawn: 0, keep-alive: true, entrance-impulse: true, pointer-shove: false, phone-body-count: 12, self-frame-loop: false, seed: 0, clear-centre-px: [300, 60]}}
+  - {slot: background, feature: shared-chrome-env-material, knobs: {metalness: 1, roughness: 0.2, env-image: "hdri/studio_small_09_1k.hdr", env-resolution: 1024, env-intensity: 1, env-intensity-per-object: {mark: 0.4}, lights: 4, light-intensity: 0.1, light-arrangement: around-origin, matte-exception: true, matte-metalness: 0, matte-roughness: 0.3, matte-env-intensity: 0.4, face-camera: match-camera-x, exposure: 1, anisotropy: 4, shadows: false}}
+  - {slot: cursor, feature: pointer-shove-bodies, knobs: {shove-strength: 1, throw-magnitude: 15, throw-axes: random-all, press-target: all-bodies, axis-mapping: camera-mapped, throw-on: mouseup, press-threshold: 4, throw-cooldown: 400, seed: 0, cursor-affordance: crosshair-mark, shove-while-idle: false, skip-thin-bodies: false, sound: off, touch-invert: true}}
+  - {slot: scroll, feature: gesture-orbit-camera, knobs: {sensitivity-divisor: 800, axis-weight: 0.75, power-clamp: 0.5, coast-damping: 0.98, orbit-radius: 10, vertical-rate: 0.628, bank: true, bank-max: 60, view-aim: centre, zoom-divisor: 4.5, clamp-range: none, invert: false, debounce-ms: 500, listen-on: window, touch-map: vertical-drag, touch-sensitivity-divisor: 600, keyboard-keys: arrows, reset-on-load: true, document-hold: true, debug-readout: false, design-viewport: [1440, 900]}}
+  - {slot: system, feature: frame-time-pixel-ratio-governor, knobs: {buffer-size: 60, trim-edges: 2, slow-bound-ms: 20, fast-bound-ms: 10, step: 0.2, min-ratio: 0.8, max-ratio: 2, govern-targets: main-only, skip-first-frames: 30, cooldown: 60, recompute-resolution-constants: true, hud-attribute: true, css-size-holds: true}}
+  - {slot: hover, feature: cursor-aimed-face-chips, knobs: {chip-count: 2, chip-size: 18, chip-shape: oval, face-depth: 9, tilt-amplitude: 30, spring-stiffness: 500, spring-damping: 50, pointer-tracking: true, idle-reroll: true, idle-interval: 2000, idle-range: 30, track-when-scrolling: true, hover-lift: 2, active-tilt: "[0, 0, 0]", gap: 8, min-hit-area: 32, pause-offscreen: true, debug-outline: false}}
+  - {slot: nav, feature: null, page-built: true, why: "the library has no centre-pinned multi-cell pill (see gaps)", knobs: {pill-w: 300, pill-h: 34, inset-x: 12, cell-gap: 16, numeral: day-of-year computed at load, accent-half: "Index plus a colon", plate: solid-white with a 1px ring and a 2px shadow, behind-shape: pale blurred oval, hover-swap: Email to hello@hardcopy.lab and Studio to hardcopy.lab}}
+  - {slot: section-reveal, feature: null, page-built: true, why: "inner-scroller-chapters is a full-screen chapter machine; the panel needs height 0 to auto (see gaps)", knobs: {open-on: hover or focus of the pill or the panel, spring: 500 over 50, close-ease: power2.in, panel-width: 300, max-height: 46dvh desktop and 70dvh phone, rows: 52, inner-scroller: own overflow box, hairline: 1/ratio}}
+  - {slot: media, feature: null, off: true, why: "the screens block is off by default in this composition (the studied use of the screen models was only partly read)"}
+
+template-knobs:
+  theme-row: chartreuse-brown-magenta
+  field-density: "studied 20"
+  object-mix: mixed
+  interaction: full
+  orbit: endless
+  works-index-mode: hidden-until-hover
+  screens: off
+  pill-plate: solid-white
+  pill-behind-shape: pale-matte-mark
+  type-register: legible
+  entrance: both                     # the pill springs down from 2rem on 500/50 while the field gets its opening impulse
+  density: normal
+
+assets:
+  photos: []                          # no picsum in this composition: its pictures are cut-out objects, not photographs
+  cutouts: [seadogs_compass, round_spectacles, "17 more chosen by tag from library/assets/cutouts (CC0 Poly Haven renders)"]
+  models: ["models/marble_bust_01 (the matte identity mark, faces the camera)", models/scifi_helmet, models/Camera_01, models/horse_statue_01]
+  hdri: hdri/studio_small_09_1k.hdr
+  marks: []
+
+copy:                             # our own, in the studied rhythm; none of the brand's words appear
+  wordmark: "Hardcopy.Lab"
+  menu-word: "Index"
+  pitch-heading-sr-only: "Hardcopy.Lab, a small studio that keeps its work loose in a physics box"
+  numeral-cell: "day of the year, computed at load (the studied use for its number is a guess in the entry, which is why the template makes it a knob)"
+  index-rows: 52                  # invented names plus a year, one line each
+  hint-line: "Hold the mouse to shove the field, release to throw it, scroll to orbit."   # reworded for touch, no-WebGL and reduced motion
+
+motion:
+  clock: one rAF in site.js steps field.step, orbit.step, shove.step, governor.step, chips.step, then lenis.raf
+  lenis: "one Lenis, autoRaf false and preventDefault false: the page has no document scroll, the wheel orbits the camera"
+  gsap: "one GSAP; the pill's arrival and the panel's open run on springEase(500, 50), the studied pairing, written by hand so the physics, the chips and the furniture share one motion signature"
+
+measurements:                     # measured with PIL and a playwright pass, re-run at the final check
+  coverage-of-ground: {probe: [0.632, 0.609, 0.627, 0.549], remake: [0.496, 0.455, 0.329, 0.462]}   # 1_load, 2_mouse, 4_scroll, 5_scroll2
+  centre-band-occupied: {probe: [0.908, 0.811, 0.886], remake: [0.669, 0.488, 0.53]}   # a 380x130 box around the pill; the study fills it, we do not
+  pill: "live getBoundingClientRect = [570, 433, 300, 34] -> centre (720, 450), dead centre in a 1440x900 frame"
+  bodies: "20 (17 cut-out sprites + 3 glTF parts, entry 0 the matte mark); 2 chip elements, both faces loaded"
+  pixel-ratio-live: "1.2 (the governor raised it from 1 because the headless GPU ran under fast-bound-ms)"
+  errors: "0 console errors, 0 failed requests, 0 page errors in all three runs (default, reduced_motion, phone)"
+  serving: "index.html needs an origin (it imports ../../features/<id>/feature.js), so it is served by tools/check_demo.py --serve on :8770; opened off disk it draws a serve notice (dataset.served=file) instead of a blank frame - no module code is inlined"
+
+fidelity:
+  - {technique: "Zero-gravity physics moodboard (react-three/cannon)", verdict: close, note: "one cannon-es world, gravity [0,0,0], contactEquationStiffness 1e6, friction 0, 5 iterations, 1 substep, a 20-plane ring plus 2 side planes, 17 photo cut-outs on camera-facing sprites whose width follows the texture aspect, plus 3 glTF parts, with a per-frame applyLocalForce sine at an orbiting point so nothing ever sleeps. Differs: the studied pictures are the studio's own printed cards (barcode, line art, tiny print), ours are CC0 Poly Haven object renders, so the ring reads as objects rather than printed matter; measured ground coverage 0.47 against the probe's 0.63 at 1_load, because the studied cards are larger and squarer than our cut-outs, whose transparent margins cost area."}
+  - {technique: "Pointer press shoves bodies, release throws the field", verdict: close, note: "mousedown holds a continuous central impulse per frame, release throws random-signed per axis at the studied magnitude 15 with a 400 ms cooldown, a plus mark follows the pointer (the probe's 2_mouse frames show a '+' at the pointer); a drag past press-threshold is not a throw. Differs: we push with zero torque (applyLocalImpulse at the local centre); the studied collision solver also adds torque as bodies knock into each other."}
+  - {technique: "Scroll orbits the camera instead of scrolling the page", verdict: close, note: "one window tall, overflow hidden, wheel maps to power = -max(|dy|, 0.75|dx|)/800 clamped to +/-0.5, decays x0.98 per frame, camera rides radius 10 with y = 10 sin(pi + 0.628a) and z = 10 cos(a), zoom from the viewport, a 500 ms debounce flips a scrolling state, and 4_scroll and 5_scroll2 both still show the hero, as in the probe. Differs: rotation.x = -a as written in the entry cannot keep the field in frame (y goes round at 0.628 while z goes round at 1, so the two do not share a circle) - at the probe's gesture sizes our frame went nearly empty. We added the view-aim knob: centre (used here) looks at the arena and rolls by bank-max*sin(a); studied-raw keeps the entry's literal number. See gaps for what the study actually did with the bank."}
+  - {technique: "One shared chrome material + equirect env map, logo always faces you", verdict: close, note: "one MeshStandardMaterial (metalness 1, roughness 0.2) re-skinned over every glTF part with a 1024-capped equirect environment and 4 directional lights at 0.1, no shadows; the matte exception keeps rotation.x = camera.rotation.x. Differs: our environment is the kit's studio HDRI, not a studio backdrop photo, and our identity mark is a marble bust rather than a bubbly wordmark model - so the mark is an object, not a legible logotype."}
+  - {technique: "Menu pill pinned at mid-viewport with spring motion and cursor-tracking 3D face chips", verdict: close, note: "--vh written as innerHeight/100 on resize; a 300px plate one line tall, fixed at calc(var(--vh) * 50) and centred by its transform (a percentage top on a fixed element would read against the viewport, which is what the first round got wrong); it springs in from 2rem on 500/50, and two 18px oval chips on preserve-3d plates chase the cursor with atan2 on the same spring pairing, re-rolling a random tilt every 2s. Measured: pill centre (720, 450), plate #FFFFFF with a chartreuse Index: cell. Differs: the plate, its five cells and the hover label-to-value swap are page-built - pinned-corner-chrome pins to corners and models no cells, so the nav slot is empty here (see gaps)."}
+  - {technique: "Pixel-ratio governor driven by measured frame times", verdict: match, note: "60-frame ring buffer, trimmed mean, drop 0.2 above 20 ms and raise 0.2 below 10 ms with a dead band between, floor 0.8 ceiling 2, 30 frames skipped, 60-frame cooldown, main canvas only, ratio published as data-pixel-ratio; --hair recomputes to 1/ratio so the panel's hairlines survive a drop. Live value in the checker run: 1.2."}
+  - {technique: "index panel hanging from the pill, height springs 0 -> auto on hover, scrolls its own list", verdict: close, note: "page-built. Verified open in default_6_click.png (the mouse ends on the pill's centre): a 300px panel below the pill showing rows of name plus year, and the contact cells cross-fading their labels to their values. Differs from the study only in that its mechanism is CSS plus one GSAP spring rather than a library part (see gaps). The template's claim that the frames show a clear centre band does not survive measurement - a 380x130 box around the pill is 97% occupied in probe 1_load and 4_scroll - so the band we keep clear is the pill's own plate, not one-pill-width-by-two-lines."}
+  - {technique: "scroll-reveals-nothing / body overflow hidden", verdict: match, note: "the document is one window tall in both probe and remake; the two scroll frames of both show the same hero."}
+  - {technique: "chrome/holographic objects, colour from one data-switchable theme row", verdict: close, note: "the three accents are one theme-row switch in the page and the chartreuse cell, brown chip and magenta presence reproduce the studied row; the magenta in our frame comes from the objects' own artwork, since shared-chrome-env-material has one base-colour for chrome and matte and cannot vary it per object (see gaps)."}
+
+gaps:
+  - "nav: no library part for a centre-pinned multi-cell pill - wordmark cell, numeral cell, two chip hosts, an accent-filled half with a menu word and a colon, and a hover label-to-value swap. Either new knobs on pinned-corner-chrome (pin: centre, cells, cell-order, accent-half, swap-value) or a compact centre-pinned-nav-pill feature."
+  - "section-reveal: no compact list-in-a-panel part: height 0 to auto on hover, its own inner scroller, hairlines at a live pixel ratio. inner-scroller-chapters is chapter machinery (chevrons, deep links, hero wipes); bracketed-label-columns is a printed column block. Name to propose: panel-hung-spring-list."
+  - "3d type: no way to place a legible identity wordmark in the field. zero-g-physics-collage takes model-urls only and the kit holds no text geometry, so 'logo always faces you' can only be remade as an object. A wordmark-text knob (extruded text geometry with the page's font stack) would close it."
+  - "colour in the scene: shared-chrome-env-material has one base-colour for both chrome and matte and env-intensity-per-object keyed by mesh name; a data row that carries a colour and an env per object (as the studied table does) needs base-colour-per-object and env-per-object extended to sprites."
+  - "orbit fidelity: we could not settle what the study's bank actually looks like, because its position formula uses two different rates (0.628 on y, 1 on z) with rotation.x = -a. A knob that takes the roll as an explicit function of the gesture would let the next pass try the literal number without the frame going empty."
+  - "media: the studied stack ships Flickity carousels on /shop and /play - never studied, and the library has no carousel part; the screens block is off here."
+  - "assets: the CC0 cut-out pack has no printed matter (cards, tickets, packaging with type on it), which is what makes the studied ring read as a moodboard of the studio's own work. A pack of CC0/licensed flat printed cut-outs would raise coverage and the register."
+
+notes:
+  - "The entry, the template one-screen-zero-g-cabinet and the feature YAMLs came from the paused run of 2026-12-02 and were not rewritten; only two feature YAMLs gained one knob each (see below)."
+  - "pointer-shove-bodies/feature.js had been cut off mid-edit: a stray '| \"random-all\"' in the defaults and a broken throwField. node --check now passes. It also now honours throw-axes (random-all, planar-only, away-from-camera-only), press-target: clicked-only, throw-on: click-anywhere and keyboard-space, skip-thin-bodies, touch-invert (a third softer), and sound: on-with-pill (a WebAudio one-shot, 120 ms cooldown, three voices per frame at most), plus its YAML reduced-motion fallback: no continuous shove and no random throw, one deliberate nudge of the clicked body."
+  - "Library bug found and fixed (no YAML change needed): zero-g-physics-collage called three's Quaternion.setFromUnitVectors, ammo's Body.applyCentralImpulse and Vec3.multiply - none of which exist in the pinned cannon-es@0.20.0 (+esm). Correct calls are setFromVectors, applyLocalImpulse(v, zero-local-point) and no multiply on a value. Every page that mounted that feature was broken by this; a page mounting the pointer feature was too."
+  - "cursor-aimed-face-chips: its face plate was built but never inserted into the chip's 3D chain, so chips rendered as empty white ovals. Fixed (el.append(hit, plate, face)). Ovals now get a box 1.18x wider than tall, since a square box with a full radius reads as a circle."
+  - "gesture-orbit-camera: added one knob, view-aim: centre | studied-raw | none (default centre), and used it here. With the entry's literal rotation.x = -a the field left the frame entirely after the checker's wheel gesture (measured: 1 percent of pixels on the ground differed from the background in default_4_scroll), because the position's y and z go round at different rates. centre keeps the arena centred and rolls by bank-max*sin(a): a shallow, easing bank, which is the read of the probe frames."
+  - "zero-g-physics-collage: added one knob, clear-centre-px (design pixels kept free at spawn, plus one gentle outward force on anything that ends up parked there). Used at [300, 60] - the plate's own box, because the measured probe band is occupied (97 percent), which contradicts the template's 'one pill-width by two lines' and is recorded here rather than edited there."
+  - "Density was tuned across four rounds: cutout-height 250 -> 340 -> 420 -> 500 -> 460 (the last step back down, because one object then dominated a quadrant), weights to [1, 0.85, 0.72], spawn-radius to 6.5. Ground coverage by frame at the final run: remake [0.496, 0.455, 0.329, 0.462] against probe [0.632, 0.609, 0.627, 0.549] for 1_load/2_mouse/4_scroll/5_scroll2 (the first round measured 0.266 at 1_load). Not closed: our cut-outs are photographic objects with transparent margins, the studied cards are near-solid squares."
+  - "Page conventions: no knob panel, one CONFIG object at the top of site.js; the modules are imported (import * as field from ../../features/...), never copied; kit loaded at ../../demo-kit/kit.js and .css; one Lenis and one GSAP; debug readout under ?debug=1 publishes body count, live ratio and camera state for tests; ready() called last so the checker can wait for the scene."
+  - "Scratch files (the playwright measurement scripts and the copied modules used for node --check) live under workspace/scratch/."

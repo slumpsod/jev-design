@@ -12,7 +12,7 @@ export const defaults = {
   field: null,                           // {world, bodies, camera} from zero-g-physics-collage
   "shove-strength": 1,
   "throw-magnitude": 15,
-  "throw-axes": "random-all",            | "random-all"
+  "throw-axes": "random-all",           // | planar-only | away-from-camera-only
   "press-target": "all-bodies",          // | nearest-n | inside-radius
   "nearest-n": 3,
   "inside-radius": 2,
@@ -24,7 +24,7 @@ export const defaults = {
   "cursor-affordance": "crosshair-mark", // | grab-cursor | none
   "shove-while-idle": false,
   "skip-thin-bodies": false,
-  sound: false,
+  sound: "off",                        // | on-with-pill (page's sound switch decides)
   "touch-invert": true,
 };
 
@@ -43,6 +43,26 @@ export async function mount(root, knobs = {}) {
 
   let sd = ((k.seed || 0) * 9301 + 49297) % 233280;
   const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // optional contact/throw sound, off by default; the page's visible sound switch is what turns it on
+  let actx = null, lastBlip = 0, blips = 0;
+  function blip(kind) {
+    if (k.sound === "off" || k.sound === false || !k.sound) return;
+    const now = performance.now();
+    if (now - lastBlip < 120 || blips >= 3) return;         // two or three voices per frame at most
+    lastBlip = now; blips++;
+    setTimeout(() => { blips--; }, 16);
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+      o.type = kind === "throw" ? "triangle" : "sine";
+      o.frequency.value = kind === "throw" ? 132 : 220 + 90 * rnd();
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === "throw" ? 0.22 : 0.08));
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.24);
+    } catch (e) { /* no audio device: the effect still reads on screen */ }
+  }
 
   let pressed = false, downAt = null, moved = 0, lastThrow = 0;
   let px = 0, py = 0, seen = false;
@@ -80,13 +100,28 @@ export async function mount(root, knobs = {}) {
     const p = new THREE.Vector3().copy(camera.position).addScaledVector(dir, Number.isFinite(dist) ? dist : 10);
     return p;
   }
+  const thin = new Map();
+  function isThin(b) {                                   // tiny fragments must not become confetti
+    if (thin.has(b)) return thin.get(b);
+    let span = 0;
+    for (const sh of b.shapes) {
+      if (sh.halfExtents) span = Math.max(span, Math.min(sh.halfExtents.x, sh.halfExtents.y, sh.halfExtents.z));
+      else if (sh.radius) span = Math.max(span, sh.radius);
+    }
+    const v = span < 0.16;
+    thin.set(b, v); return v;
+  }
   function targets(pw) {
-    const live = bodies.filter(b => b.mass !== 0 && b.type !== CANNON.Body.STATIC);
+    let live = bodies.filter(b => b.mass !== 0 && b.type !== CANNON.Body.STATIC);
+    if (k["skip-thin-bodies"]) live = live.filter(b => !isThin(b));
     if (k["press-target"] === "nearest-n") {
       return live.map(b => [b.position.distanceTo(pw), b]).sort((x, y) => x[0] - y[0]).slice(0, k["nearest-n"]).map(x => x[1]);
     }
     if (k["press-target"] === "inside-radius") {
       return live.filter(b => b.position.distanceTo(pw) <= k["inside-radius"]);
+    }
+    if (k["press-target"] === "clicked-only") {          // only what the pointer actually covers
+      return live.map(b => [b.position.distanceTo(pw), b]).sort((x, y) => x[0] - y[0]).slice(0, 1).map(x => x[1]);
     }
     return live;
   }
@@ -112,16 +147,41 @@ export async function mount(root, knobs = {}) {
     throwField(k["throw-magnitude"]);
   }
   function throwField(mag) {
+    if (reduced) return;                                         // no random reshuffle when motion is reduced
+    blip("throw");
     for (const b of bodies) {
       if (b.mass === 0 || b.type === CANNON.Body.STATIC) continue;
-      const v = new CANNON.Vector3
-        ? null : null;
       const ax = (rnd() * 2 - 1) * mag, ay = (rnd() * 2 - 1) * mag, az = (rnd() * 2 - 1) * mag;
-      b.applyCentralImpulse(new CANNON.Vec3(ax, ay, az));   // random per axis: no two presses look alike
+      let v = new CANNON.Vec3(ax, ay, az);                   // random per axis: no two presses look alike
+      const mode = k["throw-axes"];
+      if (mode === "planar-only") v.z = 0;                   // the collage stays flat and readable
+      else if (mode === "away-from-camera-only") {          // only depth moves: the field breathes
+        const fwd = camera.getWorldDirection(new THREE.Vector3());
+        const sgn = (rnd() < 0.5 ? -1 : 1) * mag;
+        v = new CANNON.Vec3(fwd.x * sgn, fwd.y * sgn, fwd.z * sgn);
+      }
+      b.applyLocalImpulse(v, ZERO);
     }
   }
   bind(window, "mouseup", release);
-  bind(window, "click", (e) => { if (k["throw-on"] === "click") { if (performance.now() - lastThrow > k["throw-cooldown"]) { lastThrow = performance.now(); throwField(k["throw-magnitude"]); } } });
+  if (k["throw-on"] === "click-anywhere") {              // friendlier when nobody holds the button
+    bind(window, "click", () => {
+      const now = performance.now();
+      if (now - lastThrow < k["throw-cooldown"]) return;
+      lastThrow = now; throwField(k["throw-magnitude"]);
+    });
+  }
+  if (k["throw-on"] === "keyboard-space") {              // a keyboard-only visitor gets the same world
+    bind(window, "keydown", (e) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const now = performance.now();
+      if (now - lastThrow < k["throw-cooldown"]) return;
+      lastThrow = now; throwField(k["throw-magnitude"]); blip("throw");
+    });
+  }
+  if (k["reduced-motion-ok"] === false && reduced) {    // reduced motion: one deliberate move, no fidget
+    for (const b of bodies) b.sleep();
+  }
   bind(window, "touchstart", (e) => { pressed = true; downAt = [e.touches[0].clientX, e.touches[0].clientY]; px = downAt[0]; py = downAt[1]; }, { passive: true });
   bind(window, "touchmove", (e) => { px = e.touches[0].clientX; py = e.touches[0].clientY; if (downAt) moved = Math.max(moved, Math.hypot(px - downAt[0], py - downAt[1])); }, { passive: true });
   bind(window, "touchend", (e) => {
@@ -130,11 +190,25 @@ export async function mount(root, knobs = {}) {
     const now = performance.now();
     if (now - lastThrow < k["throw-cooldown"]) return;
     lastThrow = now;
-    throwField(k["touch-invert"] ? k["throw-magnitude"] : k["throw-magnitude"]);   // touch gets the same throw
+    throwField(k["throw-magnitude"] * (k["touch-invert"] ? 1 : 2 / 3));   // touch: same throw, a third softer
   }, { passive: true });
 
+  if (reduced) {                                                   // the YAML fallback: one deliberate move
+    bind(window, "click", (e) => {
+      const now = performance.now();
+      if (now - lastThrow < k["throw-cooldown"]) return;
+      lastThrow = now;
+      seen = true; px = e.clientX; py = e.clientY;
+      const b = targets(pointerWorld(px, py))[0];
+      if (!b) return;
+      b.applyLocalImpulse(new CANNON.Vec3(-b.position.x * 0.05, -b.position.y * 0.05, 0), ZERO);  // one short nudge
+    });
+  }
+
   const V = new CANNON.Vec3();
+  const ZERO = new CANNON.Vec3();   // cannon-es has no applyCentralImpulse: a local point of 0 is the centre
   function shove() {                                        // continuous force while the button is down
+    if (reduced) return;                                       // reduced motion: no held-button force
     if (!pressed && !k["shove-while-idle"]) return;
     if (!seen) return;
     const pw = pointerWorld(px, py);
@@ -146,7 +220,7 @@ export async function mount(root, knobs = {}) {
       : new CANNON.Vec3(pw.x, cp * pw.y, sp * pw.y);
     for (const b of targets(pw)) {
       V.set(dir.x * 0.02, dir.y * 0.02, dir.z * 0.02);
-      b.applyCentralImpulse(V);                             // zero torque: pushed, not kicked
+      b.applyLocalImpulse(V, ZERO);                             // zero torque: pushed, not kicked
     }
   }
 

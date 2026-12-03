@@ -14,6 +14,7 @@ export const defaults = {
   "vertical-rate": 0.628,
   bank: true,
   "bank-max": 60,                      // degrees the view may bank
+  "view-aim": "centre",                // | studied-raw | none - where the view points as the camera rides the circle
   "zoom-divisor": 4.5,
   "clamp-range": "none",               // "a,b" in angle units for a bounded orbit
   invert: false,
@@ -99,14 +100,28 @@ export async function mount(root, knobs = {}) {
     if (Math.abs(state.power) < 1e-4) state.power = 0;
     const a = state.angle;
     camera.position.set(0, R * Math.sin(Math.PI + k["vertical-rate"] * a), R * Math.cos(a));
-    // The studied build wrote rotation.x = -a directly, which over-banks by 1/vertical-rate.
-    // Scaling the tip by the same rate keeps the view tangent: one revolution tips exactly once.
-    let tip = -a * k["vertical-rate"];
-    if (clamp) {                                       // a bounded orbit eases at its ends instead of bouncing
-      const limit = k["bank-max"] * Math.PI / 180;
-      tip = Math.max(-limit, Math.min(limit, tip));
+    // Where the view points as the camera rides the circle is a decision, and it decides whether the
+    // field stays in frame. The entry read rotation.x = -a directly, while the position goes round at
+    // vertical-rate on y and 1 on z: the two rates do not share a circle, so a single tip cannot be both
+    // exact and keep the subject. Options, one switch:
+    //   "centre"  (ours) - look at the middle of the arena, then roll with the swing, bounded by bank-max:
+    //                the ring keeps its centre and the frame banks and eases back, which is what the
+    //                frames show (a loose circle, nearly head-on, a shallow elliptical read of it).
+    //   "studied-raw" - rotation.x = -a exactly as read; the view drifts off the tangent and the field
+    //                can leave the frame. Keep it only where losing the subject is the point.
+    //   "none"    - no rotation at all: a diorama on a stick.
+    if (k["view-aim"] === "studied-raw") {
+      camera.rotation.set(-a, 0, 0);
+    } else if (k["view-aim"] === "none") {
+      camera.rotation.set(0, 0, 0);
+    } else {
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0, 0);
+      if (k.bank) {                                  // the bank: one swing out and back, never upside-down
+        const limit = k["bank-max"] * Math.PI / 180;
+        camera.rotateZ(limit * Math.sin(a));
+      }
     }
-    camera.rotation.set(k.bank ? tip : 0, 0, 0);   // the view banks as it swings
     if (performance.now() - lastWheel > k["debounce-ms"] && state.scrolling) {
       state.scrolling = false;
       html.classList.remove("goc-scrolling");

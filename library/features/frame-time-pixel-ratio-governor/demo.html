@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame-time pixel-ratio governor &mdash; feature demo</title>
+<meta name="description" content="A canvas that trades its own pixels for frames: frame deltas go into a trimmed-mean buffer, and the drawing buffer's pixel ratio steps between 0.8 and 2 while the CSS footprint holds.">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+  html,body{height:100%;margin:0;background:#f7f7f7;color:#0a0a0a;font-family:"Archivo",system-ui,sans-serif}
+  .stage{position:fixed;inset:0;display:grid;place-items:center}
+  #work{width:min(760px,86vw);height:min(460px,52dvh);background:#fff;
+        box-shadow:0 1px 2px rgba(10,10,10,.12),0 0 0 1px rgba(10,10,10,.06)}
+  .readout{position:fixed;left:16px;bottom:16px;margin:0;font:500 16px/1.4 "Archivo",system-ui,sans-serif;letter-spacing:-0.02em}
+  .note{position:fixed;left:16px;top:16px;margin:0;max-width:34ch;font:500 16px/1.4 "Archivo",system-ui,sans-serif;letter-spacing:-0.02em}
+  :focus-visible{outline:2px solid #0a0a0a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="stage"><canvas id="work" aria-label="A dense field of arcs and hairlines whose drawing buffer slides while its size on the page holds"></canvas></div>
+<p class="note">The canvas never changes its size on the page. Watch the hairline grid: a 1 px rule drawn at a ratio of 0.8 disappears, so the demo recomputes it from the live ratio.</p>
+<p class="readout" id="readout" aria-live="polite">ratio: &mdash; &nbsp; mean frame: &mdash;</p>
+<p class="demo-label">Frame-time pixel-ratio governor</p>
+<script type="module">
+import { knobs, ready, reducedMotion } from "../../demo-kit/kit.js";
+import * as governor from "./feature.js";
+
+const canvas = document.getElementById("work");
+const readout = document.getElementById("readout");
+const html = document.documentElement;
+
+// every knob of library/features/frame-time-pixel-ratio-governor.yaml, at its YAML default
+const DEF = {
+  "buffer-size": { value: 60, min: 10, max: 240, unit: "frames" },
+  "trim-edges": { value: 2, min: 0, max: 10 },
+  "slow-bound-ms": { value: 20, min: 10, max: 50, unit: "ms" },
+  "fast-bound-ms": { value: 10, min: 3, max: 15, unit: "ms" },
+  step: { value: 0.2, min: 0.05, max: 1, unit: "ratio" },
+  "min-ratio": { value: 0.8, min: 0.3, max: 1, unit: "ratio" },
+  "max-ratio": { value: 2, min: 1, max: 3, unit: "ratio" },
+  "govern-targets": { value: "main-only", options: ["main-only", "all-canvases", "none"] },
+  "skip-first-frames": { value: 30, min: 0, max: 120, unit: "frames" },
+  cooldown: { value: 60, min: 0, max: 300, unit: "frames" },
+  "recompute-resolution-constants": { value: true },
+  "hud-attribute": { value: true },
+  "css-size-holds": { value: true },
+  workload: { value: 2600, min: 200, max: 9000, unit: "arcs" },   // what makes frames long enough to earn a drop
+};
+const values = knobs("Frame-time pixel-ratio governor", DEF, (next, changed) => {
+  part?.update(next);
+  if (changed) draw();
+}).values;
+
+// the YAML's reduced-motion pairing: with motion reduced the scene needs fewer pixels anyway, so pin the ratio
+if (reducedMotion) Object.assign(values, { "max-ratio": 1, "min-ratio": 1 });
+
+// a small offscreen canvas as the auxiliary one the YAML warns about: it is left alone by main-only
+const aux = document.createElement("canvas");
+aux.width = 150; aux.height = 150;
+aux.className = "ftprg-aux";
+
+let part = null;
+part = await governor.mount(document.body, {
+  ...values,
+  canvases: [canvas],                 // explicit targets; the aux canvas is not governed
+  onRatioChange: (r) => { hair = 1 / r; draw(); },   // the resolution-dependent constant, recomputed
+});
+
+let hair = 1;
+function draw() {
+  const r = html.dataset.pixelRatio ? Number(html.dataset.pixelRatio) : (values["min-ratio"]);
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineWidth = Math.max(1, hair * r);            // one CSS hairline, in device pixels
+  ctx.strokeStyle = "rgba(10,10,10,.22)";
+  for (let x = 0; x < W; x += 28 * r) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 28 * r) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.fillStyle = "#e2ff70";
+  for (let i = 0; i < values.workload; i++) {
+    const a = i * 0.7, s = 10 + (i % 40) * 2;
+    ctx.beginPath();
+    ctx.arc(W * 0.5 + Math.cos(a) * (i % 230) * r, H * 0.5 + Math.sin(a) * (i % 170) * r, s * r, 0, 7);
+    ctx.fill();
+  }
+}
+
+let last = performance.now();
+(function loop(t) {
+  requestAnimationFrame(loop);
+  const dt = t - last; last = t;
+  governor.step?.(dt);                                // the page's clock would call this in a real page
+  if (t % 2 < 1.7) {                                  // refresh the readout a few times a second
+    const st = part.state?.();
+    readout.textContent = `ratio: ${st.ratio}  mean frame: ${st.mean} ms  changes: ${st.changes}  governed canvases: ${st.targets}`;
+  }
+  draw();
+})(performance.now());
+ready();
+</script>
+</body>
+</html>
