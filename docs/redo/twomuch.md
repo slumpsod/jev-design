@@ -1,0 +1,3 @@
+This continues a run paused on 2026-12-02 at 21:37, about 10 minutes in (remake started 21:27). The entry, the template (one-screen-zero-g-cabinet) and the feature YAMLs are done: do not redo them.
+- Modules already on disk: gesture-orbit-camera, shared-chrome-env-material, zero-g-physics-collage (check them against their YAML, then reuse), and pointer-shove-bodies, which was cut off mid-edit: `node --check` fails on its feature.js. Fix or rewrite that one first.
+- Nothing exists yet under library/remakes/twomuch/. The remaining modules (cursor-aimed-face-chips, frame-time-pixel-ratio-governor, ...) and the page are still to write.

@@ -1,0 +1,183 @@
+id: shared-chrome-env-material
+name: One chrome skin and one reflection for every object
+category: 3d
+slots: [hero-visual, background, card]
+trigger: load
+what: >-
+  Every object in the field is the same metal: one chrome material wearing one
+  photograph as its reflection, so a shoe, a car and a ring catch the same light
+  and the whole scene reads as one material world. Only the identity mark is
+  matte, and it always turns to face the visitor.
+how: |
+  Build the material once and hand it to every model. One MeshStandardMaterial
+  (white base colour, metalness 1, roughness 0.2) is created at start and
+  assigned to all loaded glTF parts; one equirectangular JPEG is loaded with
+  equi-rectangular reflection mapping and used as that material's envMap. The
+  reflection is a picture, not a probe: the cost is one texture shared by
+  everything, which is why a scene of twenty chrome objects stays cheap.
+  Per-object variation comes from envMapIntensity, not from cloned materials
+  (the studied row set 1.1 for one model). Keep that number, and an optional
+  per-object env image, in the same data table that carries the copy and the
+  palette: the site's accents and its brightness both came from one row, and
+  a design that reads its tone from one row can re-skin the whole scene by
+  changing a value instead of rebuilding it.
+  Lighting stays out of the way: four directional lights at about intensity
+  0.1 arranged around the origin, and no shadows. Chrome carries the shading;
+  a shadow map on a field of overlapping objects costs the most and buys the
+  least, and the reflections are what make the objects solid.
+  The identity exception, in two parts. The wordmark model gets its own matte
+  material (metalness 0, roughness 0.3, envMapIntensity 0.4) so it does not
+  disappear into the metal around it, and it gets a static body so the other
+  objects lean on it instead of pushing it away. Then, each frame, its rotation
+  is set from the camera's rotation - in the studied build that meant copying
+  camera.rotation.x, enough because the camera orbits in one plane. Without this
+  one line, the mark the whole page is named after spins away on the first
+  gesture. Make the axis a knob: match-camera-x for a planar orbit, full
+  billboard for a camera that also moves sideways, none for a mark meant to
+  turn with the scene.
+  Textures: ship the parts compressed (the studied models were 100 to 350 KB
+  after DRACO geometry, KTX2 textures and mesh optimisation) and cap the env
+  map - a 4K equirect is the single biggest cost in this recipe, and in our judgement 1024 to 2048
+  is plenty at the roughness the studied page used - a measurement, not the source's number.
+  Colour space and tone mapping matter on chrome more than on any other surface
+  here: reflections of a light image on a metal surface blow out first, so
+  set exposure as a knob and check the brightest object, not the page background.
+  If a design wants one object to morph to a different material (see
+  material-chrome-morph), clone the shared material for that object only -
+  cloning it for all of them at the start loses the single-draw-call benefit
+  the shared skin exists for.
+knobs:
+  - name: metalness
+    type: number
+    default: 1
+    range: [0, 1]
+    effect: below about 0.6 the field stops being chrome and becomes painted plastic
+  - name: roughness
+    type: number
+    default: 0.2
+    range: [0.02, 0.9]
+    effect: how sharp the reflections are; 0.2 is a polished surface, 0.6 a brushed one
+  - name: base-colour
+    type: color
+    default: "#FFFFFF"
+    effect: the tint the metal wears; white keeps reflections neutral
+  - name: env-image
+    type: image-list
+    default: one equirectangular studio photograph
+    effect: the world the objects reflect - this is the mood control for the whole scene
+  - name: env-resolution
+    type: number
+    default: 1024
+    range: [256, 4096]
+    unit: px
+    effect: the one texture cost in this recipe
+  - name: env-intensity
+    type: number
+    default: 1
+    range: [0.2, 3]
+    effect: default reflection brightness; the studied field used 1.1 on one object
+  - name: env-intensity-per-object
+    type: string
+    default: a value per object from the same data row that carries the copy
+    effect: lets repeated objects differ without cloning the material
+  - name: env-per-object
+    type: string
+    default: none
+    effect: an optional second reflection map for a single object (the studied table could swap in its own)
+  - name: lights
+    type: number
+    default: 4
+    range: [1, 8]
+    effect: fill lights around the origin; chrome needs a few, none of them bright
+  - name: light-intensity
+    type: number
+    default: 0.1
+    range: [0, 1]
+    effect: how much the lights do at all; the reflections should win
+  - name: light-arrangement
+    type: enum
+    default: around-origin
+    options: [around-origin, three-point, single-top]
+    effect: where the bright edges land
+  - name: shadows
+    type: bool
+    default: false
+    effect: off in the studied scene; on only for a single hero object the visitor inspects
+  - name: matte-exception
+    type: bool
+    default: true
+    effect: whether the identity mark wears its own matte skin
+  - name: matte-metalness
+    type: number
+    default: 0
+    range: [0, 0.4]
+    effect: the mark should not compete with the field
+  - name: matte-roughness
+    type: number
+    default: 0.3
+    range: [0.05, 0.9]
+    effect: its surface, softer than the metal around it
+  - name: matte-env-intensity
+    type: number
+    default: 0.4
+    range: [0, 1]
+    effect: keeps the mark readable rather than shiny
+  - name: face-camera
+    type: enum
+    default: match-camera-x
+    options: [none, match-camera-x, match-camera-xy, full-billboard]
+    effect: which bodies keep turning to the visitor as the camera orbits
+  - name: face-camera-offset
+    type: string
+    default: "[0, 0, 0]"
+    effect: a resting angle for a facing body, so the mark is not perfectly square to the lens
+  - name: exposure
+    type: number
+    default: 1
+    range: [0.5, 2]
+    effect: tone-mapping exposure; check the brightest object, not the ground
+  - name: anisotropy
+    type: number
+    default: 4
+    range: [1, 16]
+    effect: how well the env map holds at grazing angles
+  - name: wireframe-debug
+    type: bool
+    default: false
+    effect: shows which objects really share one material
+fallbacks:
+  reduced_motion: >-
+    nothing about the material moves. The face-camera body keeps its facing
+    angle once, at load; do not keep writing a rotation every frame, since that
+    alone would make the mark breathe.
+  touch: >-
+    unchanged, with env-resolution and shadow work reduced by the same capability
+    flag that decides the phone build (low-power-capability-gate).
+  no_webgl: >-
+    chrome without reflections is tin, so do not fake it with a grey fill. Use a
+    pre-rendered still of the scene, or flat cut-out shapes with a printed
+    gradient highlight, and keep the matte identity mark in DOM so the page still
+    has its mark.
+seen_in: [twomuch]
+related: [material-chrome-morph, ice-transmission-material, bloom-dof-post-chain,
+  zero-g-physics-collage, low-power-capability-gate, gesture-orbit-camera,
+  shared-progress-colour-sync]
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: KTX2Loader, licence: MIT (three.js), use: optional}
+cost: medium
+status: described
+notes: >-
+  From the twomuch study, read in code: a single MeshStandardMaterial (white,
+  metalness 1, roughness 0.2) reused by every model, one equirect JPEG with
+  EquirectangularReflectionMapping as its envMap, envMapIntensity per object from
+  the data row (1.1 on one) with the option of an object's own env image, four
+  directional lights at intensity 0.1 and no shadows, and the wordmark model
+  given a matte material (metalness 0, roughness 0.3, envMapIntensity 0.4), a
+  static collider and a per-frame rotation from camera.rotation.x. Seen: silver
+  and holographic objects in every probe frame, including a bubble-letter mark
+  behind the menu pill. Our additions: env-resolution, exposure, anisotropy, the
+  face-camera modes, the clone-for-morph advice, and every number in fallbacks.
+  The holographic look on some objects may be a second material the entry did
+  not read - that is a guess, and the per-object env knobs are how it would be
+  reached.

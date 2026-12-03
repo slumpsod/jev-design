@@ -1,0 +1,174 @@
+id: cursor-aimed-face-chips
+name: Menu chips that swing to face the pointer
+category: navigation
+slots: [nav, hover]
+trigger: hover
+what: >-
+  One or two small chips on the menu are real shallow boxes carrying a picture
+  on their front: they swing toward the pointer within a fixed tilt range, and
+  when nobody is moving they keep re-rolling their own random tilts, so a page
+  nobody is touching still fidgets.
+how: |
+  Build each chip as a 3D box in CSS, not as an image with a filter: a back plate
+  at z 0 and the picture as a child at translateZ(9px), the whole thing inside a
+  preserve-3d parent with a rounded or oval clip. The depth is what sells it -
+  once the picture sits forward of its plate, a tilt moves the image against the
+  plate and the chip reads as an object on the bar rather than as a swatch.
+  Drive the tilt from the pointer in one shared rAF loop. Per chip take
+  atan2(pointer minus chip centre), then write rotateX = 30 * sin(angle) and
+  rotateY = 30 * cos(angle) in degrees. The amplitude (30 degrees in the studied
+  page) is the whole personality of the effect: 10 degrees is a glance, 30 is
+  a fidget, 45 starts looking like a roulette wheel. Do not write those values
+  raw: feed them through a spring (about 500 stiffness and 50 damping - the pairing the
+  studied page used for its spring transitions; the chip loop itself does not
+  state its own numbers, which is why both are knobs) so the chip arrives with a
+  small overshoot instead of snapping to the cursor. A raw value reads as a
+  tracking radar; the spring is what makes it read as a small object leaning
+  toward you.
+  Idle motion is a second mechanism and needs its own switch. While the pointer
+  has not moved, a 2000 ms interval re-rolls a random tilt inside plus or minus
+  30 degrees (studied: 60 * random - 30 per axis) and the same spring carries
+  the chip there. Keeping the two apart matters: pointer tracking stops when the
+  visitor stops, idle re-roll never does, and a page that fidgets on its own
+  looks alive in a way a purely reactive one does not.
+  Chips live on pinned chrome, so they must survive resize at a fixed pixel size
+  (18 px on the studied page, and they sit inside a 300 px bar), never scale
+  with vw, and keep a hit area larger than their visual - 32 px minimum - since
+  they are decoration attached to a link, not a link themselves.
+  Performance is trivial (two transform writes per frame) but not free: pause
+  the loop when the tab is hidden and when the chips are off-viewport, and stop
+  the idle interval under prefers-reduced-motion rather than letting it run
+  invisibly. Accessibility: mark the chip aria-hidden, give its parent a text
+  label, and keep tilt to transform only, so the clickable area never moves
+  out from under a pointer that was aiming at it.
+knobs:
+  - name: chip-count
+    type: number
+    default: 2
+    range: [0, 6]
+    effect: how many fidgeting chips the bar carries; 0 turns the effect off cleanly
+  - name: chip-size
+    type: number
+    default: 18
+    range: [12, 64]
+    unit: px
+    effect: fixed pixel size so the chips stay readable on a phone
+  - name: chip-images
+    type: image-list
+    default: two small portrait crops, hard-edged
+    effect: what is on the chip faces; abstract crops read better at this size than faces
+  - name: chip-shape
+    type: enum
+    default: oval
+    options: [oval, round, square, notched]
+    effect: the studied chips read as small ovals; square keeps them looking like tiles
+  - name: face-depth
+    type: number
+    default: 9
+    range: [0, 24]
+    unit: px
+    effect: how far the picture sits in front of its plate - the parallax that makes the chip a box
+  - name: tilt-amplitude
+    type: number
+    default: 30
+    range: [5, 45]
+    unit: deg
+    effect: the personality of the swing
+  - name: spring-stiffness
+    type: number
+    default: 500
+    range: [40, 1200]
+    effect: how eagerly the chip chases the pointer
+  - name: spring-damping
+    type: number
+    default: 50
+    range: [5, 120]
+    effect: how much overshoot is left; the studied pairing is 500 over 50
+  - name: pointer-tracking
+    type: bool
+    default: true
+    effect: whether the pointer drives the tilt at all
+  - name: idle-reroll
+    type: bool
+    default: true
+    effect: the unattended fidget, kept separate from pointer tracking
+  - name: idle-interval
+    type: number
+    default: 2000
+    range: [400, 8000]
+    unit: ms
+    effect: how often a new random tilt is rolled
+  - name: idle-range
+    type: number
+    default: 30
+    range: [5, 45]
+    unit: deg
+    effect: how far a random tilt may land (studied 60 * random - 30)
+  - name: track-when-scrolling
+    type: bool
+    default: true
+    effect: keep aiming even while the page reports itself as moving
+  - name: hover-lift
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: px
+    effect: whether a hovered chip also rises out of the bar
+  - name: active-tilt
+    type: string
+    default: "[0, 0, 0]"
+    effect: the angle a chip holds when its link is the current one, so state has a posture
+  - name: gap
+    type: number
+    default: 8
+    range: [0, 24]
+    unit: px
+    effect: spacing between chips and their neighbours in the bar
+  - name: min-hit-area
+    type: number
+    default: 32
+    range: [24, 48]
+    unit: px
+    effect: the invisible touch target around a chip that looks 18 px
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: stop the loop when the chips are not visible
+  - name: debug-outline
+    type: bool
+    default: false
+    effect: draws the box faces so the depth can be checked
+fallbacks:
+  reduced_motion: >-
+    chips sit flat (rotateX and rotateY at 0, the picture still forward on its
+    plate) and the idle interval never starts; on hover only, allow a single
+    2-degree settle of about 200 ms or nothing at all. Do not keep the rAF loop
+    alive to write a motionless angle.
+  touch: >-
+    there is no pointer to aim at, so pointer tracking is off and the idle
+    re-roll becomes the only motion (interval raised to about 3500 ms so it does
+    not compete with reading); the chip still carries its hit area.
+  no_webgl: >-
+    unaffected - this is CSS 3D in the DOM. It is one of the few effects on such
+    a page that survives a WebGL-less build, so keep it in that build and let
+    the scene behind it go flat.
+seen_in: [twomuch]
+related: [pinned-corner-chrome, tilt-parallax-planes, on-page-tuning-pill,
+  keycap-hint-legend, blend-difference-row-wipe, lowercase-nav-strip,
+  zero-g-physics-collage]
+needs:
+  - {lib: framer-motion, licence: MIT, use: optional}
+cost: light
+status: described
+notes: >-
+  From the twomuch study, read in the app chunk and seen in its DOM: two 18 px
+  chips written as preserve-3d boxes with an img at translateZ(9 px), a rAF loop
+  taking atan2(pointer minus chip centre) into rotateX/rotateY = 30 * sin/cos
+  with spring transitions, and a 2 s interval re-rolling a random 60 * rand -
+  30 tilt while idle. The probe frames show different inline transforms per
+  capture (rotateX(29.94 deg) rotateY(-19.97 deg) against rotateX(-3.69 deg)
+  rotateY(-6.81 deg)), and the chips appear as small ovals with an image inside
+  on the accent half of the bar. Our additions: chip-count 0 as an off state,
+  the pause-offscreen switch, the hit-area floor, the active-tilt posture and
+  the aria-hidden rule. The chips are read as decoration; whether either is a
+  link itself the entry does not say.

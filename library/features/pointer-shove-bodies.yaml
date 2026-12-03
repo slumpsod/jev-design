@@ -1,0 +1,157 @@
+id: pointer-shove-bodies
+name: The pointer shoves physical objects, letting go throws
+category: cursor
+slots: [cursor, hero-visual]
+trigger: mouse
+what: >-
+  Holding the mouse button down and dragging pushes whatever is nearest along the
+  pointer's path - the page answers a drag with force, not with a hover state -
+  and releasing throws: one click always sends something flying, differently
+  every time.
+how: |
+  The trigger is a pressed button, not a hover class: a mousedown listener on the
+  document flips one boolean, and while it is true the effect writes force on
+  every frame - a hover state that fires once cannot move a body.
+  While pressed, apply an impulse whose direction is the pointer position mapped
+  into world space. The mapping is the part that matters: [pointer.x, cos(camera
+  rotation on x) * pointer.y, sin(camera rotation on x) * pointer.y]. Passing
+  the vertical term through the camera's pitch is what keeps a shove aligned with
+  the picture when the camera is banked or orbiting; on a straight-on camera those
+  two terms collapse into plain y and z, so the same code reads correctly at
+  every angle. Zero torque, so the body is pushed rather than kicked.
+  On release, fire a local impulse on all bodies with a random-signed magnitude
+  per axis - the studied page used (2 * random - 1) * 15 on each of the three axes.
+  The randomness is the design: no two clicks look alike, and a visitor who clicks
+  ten times watches the field reshuffle. A fixed throw looks like a bug after the
+  third press.
+  Flat sprite bodies get exactly the same hookup as the 3D ones. If only the
+  models take impulses, the composition splits into objects that respond and
+  objects that do not, and the whole field reads as broken rather than interactive.
+  Targeting: applying to all bodies is cheaper than a spatial query, and mass
+  does the sorting - a heavy body barely shifts while a light cut-out flies. Offer
+  nearest-N or inside-a-radius as the alternatives when a page has many bodies.
+  Magnitudes belong to two knobs, not one: the held shove (studied: continuous
+  impulse at pointer strength, gentle - it nudges) and the release throw (15 per
+  axis, strong). One knob makes a page either unresponsive or chaotic.
+  Give the affordance away, since a hidden press is invisible: a cursor change
+  (grab, or a small "+" mark at the pointer as the study's own frames show) plus a
+  one-line instruction on the page, and keep the effect running on the first visit
+  with no setup.
+  Sound is optional and off by default: contacts and throws can play one short
+  one-shot through the page's shared audio layer behind its visible sound switch
+  (see muted-ambient-scroll-audio), with about 120 ms cooldown and two or three
+  voices per frame maximum.
+knobs:
+  - name: shove-strength
+    type: number
+    default: 1
+    range: [0, 20]
+    effect: how hard a held drag pushes; at 1 objects nudge and slide, higher values launch them
+  - name: throw-magnitude
+    type: number
+    default: 15
+    range: [0, 60]
+    effect: the release throw per axis (the studied value); 0 removes the throw and leaves the shove
+  - name: throw-axes
+    type: enum
+    default: random-all
+    options: [random-all, planar-only, away-from-camera-only]
+    effect: random-all is the studied reshuffle; planar-only keeps the collage flat and readable
+  - name: press-target
+    type: enum
+    default: all-bodies
+    options: [all-bodies, nearest-n, inside-radius, clicked-only]
+    effect: which bodies receive the force; all-bodies is the cheap studied route
+  - name: nearest-n
+    type: number
+    default: 3
+    range: [1, 12]
+    effect: how many bodies the nearest-n mode picks
+  - name: inside-radius
+    type: number
+    default: 2
+    range: [0.5, 8]
+    unit: world units
+    effect: the radius of the pointer's hand when only bodies under it move
+  - name: axis-mapping
+    type: enum
+    default: camera-mapped
+    options: [camera-mapped, screen-plane]
+    effect: camera-mapped follows a banking camera; screen-plane is what to use if the camera never moves
+  - name: throw-on
+    type: enum
+    default: mouseup
+    options: [mouseup, click-anywhere, tap, keyboard-space]
+    effect: which gesture earns the throw; click-anywhere is friendlier when nobody holds the button
+  - name: press-threshold
+    type: number
+    default: 4
+    range: [0, 20]
+    unit: px
+    effect: how far the pointer must travel before a click counts as a drag
+  - name: throw-cooldown
+    type: number
+    default: 400
+    range: [0, 2000]
+    unit: ms
+    effect: how long before another throw is allowed, so a furious clicker does not lose the field
+  - name: seed
+    type: number
+    default: 0
+    range: [0, 9999]
+    effect: 0 for a fresh throw each click; a fixed seed makes the reshuffle reproducible for tests
+  - name: cursor-affordance
+    type: enum
+    default: crosshair-mark
+    options: [crosshair-mark, grab-cursor, none]
+    effect: what tells the visitor the pointer now has force; a small "+" at the cursor is what the studied page showed
+  - name: shove-while-idle
+    type: bool
+    default: false
+    effect: whether the pointer pushes without the button held (fast, and easy to trigger by accident)
+  - name: skip-thin-bodies
+    type: bool
+    default: false
+    effect: leaves the smallest marks out of the sim so tiny fragments do not become confetti
+  - name: sound
+    type: enum
+    default: off
+    options: [off, on-with-pill]
+    effect: contact and throw sound behind the page's visible sound switch
+  - name: touch-invert
+    type: bool
+    default: true
+    effect: on touch, shove while dragging and throw on touchend, since a finger is always "pressed"
+fallbacks:
+  reduced_motion: >-
+    no continuous shove and no random throw. Keep one deliberate alternative
+    if the page wants an interaction at all: a click moves one clicked body a
+    short fixed distance with a plain spring (about 240 ms) and stops. Never
+    leave the affordance on screen while the behaviour is gone.
+  touch: >-
+    a one-finger drag is the shove and touchend is the throw; the cursor mark
+    is dropped, the target mode narrows to bodies under the finger, and
+    throw-magnitude drops about a third for smaller screens.
+  no_webgl: >-
+    the same rule applied to DOM or SVG bodies: write a transform from a short
+    hand-written velocity, with the pointer position as the force direction and
+    a random-signed release. This is the same effect at 2D scale and costs
+    nothing - see dom-gravity-collapse for the hand-written loop to copy.
+seen_in: [twomuch]
+related: [zero-g-physics-collage, drag-jog-object, drag-mix-point-cloud, glass-dom-magnifier,
+  cursor-image-trail, muted-ambient-scroll-audio, dom-gravity-collapse]
+needs:
+  - {lib: cannon-es, licence: MIT, use: install}
+  - {lib: three.js, licence: MIT, use: optional}
+cost: light
+status: described
+notes: >-
+  From the twomuch study. Read in code: a document mousedown boolean, the per-frame
+  applyImpulse with the camera-pitch mapping, and a mouseup applyLocalImpulse of
+  (2 * random - 1) * 15 on all three axes, with the flat sprites given the same
+  hookup. Seen: the probe's mouse frames show a re-mixed collage after a sweep. The
+  "+" mark at the pointer is visible in one probe frame; that the site drew it
+  rather than the browser drawing it is inferred, which is why the cursor
+  affordance is a knob and not a fact. Ours: the cooldown, the press threshold,
+  the target modes, the seed and the touch inversion. Closest existing cousin is
+  drag-jog-object, which drags one object in 2D without a physics world.

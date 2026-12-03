@@ -72,6 +72,24 @@ how: |
   tuning pill right), a hairline progress bar under the caption, and 9 to 11px readouts
   rotated against the left and right edges. No cards, no notched tabs, no fills:
   hairlines and mono only, in black on a pale ground.
+  A fifth shape, seen on twomuch: the fixture is neither a bar nor a corner block but a
+  short pill - 300px wide, one line tall - pinned on the horizontal centre line and,
+  unusually for this feature, at the vertical centre of a page that never scrolls.
+  It is placed with a window-derived unit the page sets itself (one CSS variable equal
+  to 1 percent of the inner height, written on resize), which is what lets the bar
+  and the panel that hangs from it be expressed as multiples of the window: the pill
+  springs from 2rem down to calc(var(--vh) * 50 - 50%) on a spring of about 500
+  stiffness and 50 damping, so the page's only navigation arrives as an object
+  instead of appearing. Two behaviours carry that shape. Its project index lives in a
+  sibling block whose height springs from 0 to auto on hover, carrying its own
+  internal scroll, so the list is invisible until asked for - the probe measured
+  0px there, which is why the study's scroll frames show no list at all, and the
+  panel's look is therefore ours rather than observed. And a hovered nav cell
+  cross-fades its label for the value that label stands for (Email becomes the real
+  address), which needs two spans in the cell, one visible at a time, not a
+  content swap that reflows. On such a page the pill is the whole chrome: nothing
+  else pins, nothing un-pins, and its fills come from a theme row rather than from
+  a section state, so the accent half stays the accent at every scroll position.
 knobs:
   - name: blocks
     type: string
@@ -408,6 +426,75 @@ knobs:
     type: bool
     default: false
     effect: "the chrome sits above a canvas that never scrolls, so nothing here moves or recolours with a section"
+  - name: pill-width
+    type: number
+    default: 300
+    range: [180, 420]
+    unit: px
+    effect: "the studied pill is a fixed 300px block, not a full-width bar; wider than this and it stops reading as a pill"
+  - name: pill-pin-y
+    type: enum
+    default: top
+    options: [top, centre, bottom]
+    effect: "where the pill sits vertically; centre is the twomuch shape, and on a page that never scrolls it is the only place that leaves the scene readable"
+  - name: pill-unit-variable
+    type: bool
+    default: false
+    effect: "derive the pill's position and its panel's height from one window-derived CSS variable (see viewport-scale-frame) instead of from vh literals"
+  - name: pill-spring-in
+    type: bool
+    default: false
+    effect: "the pill arrives by spring from an edge instead of appearing; on a one-screen page this arrival is the page's whole entrance"
+  - name: pill-spring-stiffness
+    type: number
+    default: 500
+    range: [50, 1200]
+    effect: "spring stiffness for that arrival (the studied pairing is 500 over 50)"
+  - name: pill-spring-damping
+    type: number
+    default: 50
+    range: [5, 120]
+    effect: "spring damping; lower overshoots and reads as a thrown object"
+  - name: menu-panel-expand-on-hover
+    type: bool
+    default: false
+    effect: "hovering the pill opens a hidden index panel (the studied one springs 0 -> auto); click-to-open is the safer default on touch"
+  - name: menu-panel-collapsed-height
+    type: number
+    default: 0
+    range: [0, 40]
+    unit: px
+    effect: "how much of the panel stays visible when closed - 0 hides the list completely, which is what the studied page did"
+  - name: menu-panel-expanded-height
+    type: string
+    default: "auto, clamped to about 70 percent of the window"
+    effect: "how tall the panel may get before it covers the scene it is standing in"
+  - name: menu-panel-inner-scroll
+    type: bool
+    default: true
+    effect: "the panel scrolls its own list internally, so a long index never makes the page taller than the window"
+  - name: nav-label-swap
+    type: bool
+    default: false
+    effect: "on hover, a nav cell shows the value its label stands for; this is the cheapest way to keep a menu small and still give the contact route"
+  - name: nav-swap-values
+    type: string
+    default: "an address, a handle or a number per cell, held in the data row that holds the labels"
+    effect: "what the swapped text is; keep it short enough that the cell does not resize"
+  - name: nav-label-swap-time
+    type: number
+    default: 250
+    range: [80, 600]
+    unit: ms
+    effect: "cross-fade between the two spans; both spans occupy the same box so nothing reflows"
+  - name: nav-number-chip
+    type: string
+    default: "none"
+    effect: "a small numeral cell between wordmark and menu, fed by a page-computed value; on the studied page that value was a day-of-year number and what it feeds is unconfirmed"
+  - name: theme-colour-row
+    type: string
+    default: "three colours from one row (studied: #68340E, #E2FF70, #FC53FF)"
+    effect: "where the pill's fills come from; a switchable row means the chrome re-skins with the rest of the page"
 cost: light
 notes: >-
   The bar variant used to be named twice (bar-mode and chrome-shape) with two bar-height knobs; chrome-shape
@@ -420,11 +507,15 @@ notes: >-
   caption line over a hairline bar - identical at every scroll position while only the
   scene changed. What was not seen rendered: the bottom-right pill's expanded state, so
   its contents come from code rather than from the frames.
+  Added from the twomuch study: the centred-pill shape (--vh placement, a spring of 500 over 50 into
+  calc(var(--vh) * 50 - 50%), a hover-expanded 0px panel, label-to-value cross-fades). What was NOT
+  seen there: the expanded panel at all - it measured 0px in the probe - so only its mechanism is
+  evidenced, never its layout; and whether the numeral chip is a link.
 needs: []
 fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
-seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo, noomo]
-related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, on-page-tuning-pill, fixed-stage-scrub-playhead, ring-gauge-gate-screen]
+seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo, noomo, twomuch]
+related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, on-page-tuning-pill, fixed-stage-scrub-playhead, ring-gauge-gate-screen, cursor-aimed-face-chips, viewport-scale-frame]
 status: demo

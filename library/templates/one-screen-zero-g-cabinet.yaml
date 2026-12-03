@@ -1,0 +1,205 @@
+id: one-screen-zero-g-cabinet
+name: One-screen zero-g object cabinet
+kind: portfolio
+based_on: [twomuch]
+licence_note: >-
+  our own composition after studying twomuch (study only - none of its code, copy,
+  images, 3d assets, fonts or brand marks are used here)
+summary: >-
+  One white viewport that never scrolls, filled with a weightless field of cut-out
+  pictures and chrome objects that knock into each other and keep drifting, with a
+  single short pill pinned dead centre as the whole navigation - it springs into
+  place, its accent half opens an index on hover, and the wheel orbits the camera
+  around the field instead of moving the document. All type is tiny, sentence-case
+  and the same grotesque; the accents come from one three-colour row. Suits a studio
+  or a person who wants to hand over a world rather than a page of projects - it
+  works only if the type stays legible and the field stays light enough to run.
+page: one-screen
+structure:
+  - section: viewport-shell
+    layout: >-
+      one document exactly one window tall: html and body at 100dvh with overflow
+      hidden (the studied page measured 900 px tall with no document scroll, and its
+      two scroll frames show the same hero), one WebGL canvas at 100vw x 100dvh
+      behind everything, a small offscreen canvas allowed for auxiliary work, and
+      the DOM carrying only the pill and its panel above the canvas. Every pointer,
+      wheel and touch listener sits on the window, so the whole screen is one
+      control surface. One CSS variable equal to 1 percent of the inner height is
+      written on resize and is what the fixed furniture is positioned with
+      (viewport-scale-frame, applied through this template's grid and responsive
+      fields rather than as a slot)
+    content: >-
+      no headline and no hero copy: what the page states in words is a wordmark,
+      one short menu word, and a one-line pitch that the studied page kept in the
+      document as a heading without ever drawing it on screen - keep that shape,
+      because the copy has to be there for readers and for search while the screen
+      stays wordless
+    slots: {system: frame-time-pixel-ratio-governor, scroll: gesture-orbit-camera}
+  - section: object-field
+    layout: >-
+      the entire viewport is the arena: bodies are kept inside an invisible ring
+      whose radius tracks the window, the middle of the frame is left clear for the
+      pill (about one pill-width wide and two lines tall, and the studied frames
+      show the field pressing around that space rather than through it), and nothing
+      is pinned to a body's position - anything that must sit against an object
+      reads measured bounds, not a guessed offset
+    content: >-
+      15 to 20 cut-out pictures and 3 to 5 real models, one of which is the
+      identity mark and is matte while everything else is chrome; no captions, no
+      labels, no numbers on the objects beyond what is printed in the picture's
+      own artwork
+    slots: {hero-visual: zero-g-physics-collage, background: shared-chrome-env-material,
+      cursor: pointer-shove-bodies}
+  - section: menu-pill
+    layout: >-
+      one 300 px plate, one line tall (28 to 34 px), pinned on the horizontal
+      centre line and at 50 percent of the window height - position written in
+      the window-derived unit, size in pixels - and sprung into place from
+      2rem on a spring of about 500 stiffness over 50 damping, so the only
+      navigation on the page arrives as an object. Left to right: wordmark cell,
+      a small numeral cell, two 18 px image chips, then an accent-filled cell
+      with the menu word and a colon as its expander mark. A pale soft-edged
+      shape sits behind it, which is what makes the bar read as foreground
+    content: >-
+      the brand as one word, one short menu word, a colon as an affordance,
+      the numeral cell (a page-computed number, see the note on what the studied
+      one feeds), two small images on the chips, and the swapped values that the
+      menu cells reveal on hover - an address, a handle
+    slots: {nav: pinned-corner-chrome, hover: cursor-aimed-face-chips}
+  - section: index-panel
+    layout: >-
+      a sibling block hanging from the pill, as wide as the bar, whose height
+      springs from 0 to auto on hover and which scrolls its own list inside
+      itself, so a long index never makes the page taller than the window; the
+      panel is invisible until asked for, and the studied one measured 0 px in
+      the probe, so its rendering is ours and its mechanism is what was read
+    content: >-
+      the works index, one line per entry - name plus year or client, in the
+      studied case 52 rows - set at the same small size as everything else;
+      if the design would rather show the work than hide it, this section
+      becomes an ordinary list block (bracketed-label-columns is the nearest
+      existing part for a printed index) and the pill keeps its colon
+    slots: {section-reveal: inner-scroller-chapters}
+  - section: scene-screens
+    layout: >-
+      inside the canvas, not above it: one or two models that are themselves
+      bodies in the field - a monitor, a phone - with a clip mapped into their
+      aperture, framed by the same chrome as the rest of the field. Optional
+      block; off by default in our version. What the studied page put on those
+      model screens is only partly read (a wide filmstrip image with an index
+      field on it), so treat the clip's source as our own design decision
+    content: two to eight silent looping clips with a poster frame each, one
+      short caption per clip, and a route or contact link per clip if the
+      design wants the clips to be work rather than dressing
+    slots: {media: device-screen-loop}
+type:
+  display:
+    style: >-
+      there is no display face. The loudest text on the page is a 16 to 18 px
+      wordmark inside a 300 px plate, and the thing that stands in for a headline
+      is a 3D wordmark model - geometry, not type. If the design wants a real
+      headline, keep it in the same sturdy grotesque and let size, not a second
+      face, do the work; a second face breaks the register that makes the tiny
+      type look deliberate rather than neglected
+    size: >-
+      wordmark 16 to 18 px; if a headline is added, clamp(2.5rem, 7vw, 6rem) in
+      the same face at weight 500, tracking -0.03em, and keep it out of the
+      arena's clear centre band
+    free_fonts: ["Archivo (Google Fonts)", "Space Grotesk (Google Fonts)", "Inter Tight (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Manrope (Google Fonts)", "Clash Sans (Fontshare)", "Clash Display (Fontshare)"]
+  body:
+    style: >-
+      the same grotesque at one weight (500), sentence case, tight tracking and
+      slightly tight leading - the studied setting is 16 px at -0.03em over 0.9
+      to 1.05 em leading, which is a printed-catalogue register. Below about
+      1.15 leading at 16 px the counters start to touch on the tighter faces,
+      so ship 1.35 to 1.45 unless the design is deliberately typographic
+    size: "everything 16 to 18 px: wordmark, menu cells, swapped values, index rows; line-height 1.35 (studied 0.9-1.05), letter-spacing -0.02 to -0.03em"
+    free_fonts: ["Archivo (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Inter (Google Fonts)", "Source Sans 3 (Google Fonts)", "Space Grotesk (Google Fonts)"]
+  details: >-
+    one weight everywhere (500); no uppercase, no wide tracking, no rules;
+    tabular figures for the numeral cell and any counter, so a number that
+    changes does not reflow the pill; one colon glyph as the menu affordance;
+    hairlines only inside the index panel, and only at 1 px on any pixel ratio
+    (the resolution governor makes that a live value, not a constant)
+palette:
+  bg: "#F7F7F7"           # the page ground, and the colour the scene is staged against (the probe read rgb(247,247,247))
+  plate: "#FFFFFF"        # the pill's own plate, one step brighter than the ground so it reads as an object
+  ink: "#0A0A0A"          # every word on the page
+  accent-a: "#E2FF70"     # chartreuse: the active half of the pill (the active theme row's second colour)
+  accent-b: "#68340E"     # brown: the small chip on the pill (that row's first colour)
+  accent-c: "#FC53FF"     # magenta: appears only inside the 3D field (that row's third colour)
+  chrome: none             # the objects have no flat colour - they are one material reflecting one picture; tune envMapIntensity, not a hex
+  contrast-note: >-
+    measured (WCAG ratios, sRGB): #0A0A0A on #F7F7F7 is 18.46 to 1 and on
+    #E2FF70 is 17.69 to 1, so all the page's words pass comfortably, including
+    the words on the accent half; #68340E on #E2FF70 is 9.00 to 1 and #FFFFFF
+    on #68340E is 10.07 to 1. The two traps: #E2FF70 on #F7F7F7 is 1.04 to 1
+    and #FC53FF on #F7F7F7 is 2.51 to 1, so chartreuse and magenta are fills
+    and scene colour only - never text, never a hairline, never a focus ring
+    on this ground. Use #0A0A0A for focus rings and for any text that sits on
+    an accent.
+grid: >-
+  no html grid - one viewport, one canvas. What is measured: one CSS unit equal to
+  innerHeight / 100 (written on resize), from which the pill is placed at calc(var
+  (-vh) * 50 - 50%) and an overlay can be sized calc(var(--vh) * 100 - 1rem - 300px);
+  the pill itself is a fixed 300 px and one line tall at any window size; chips are
+  18 px with 32 px hit areas; 1rem gaps inside the pill; the arena's ring radius
+  scales with the window while type and the pill do not; one clear centre band of
+  about 320 px by 60 px kept out of the field for the pill
+motion:
+  scroll: gesture-orbit-camera
+  easing: >-
+    three different eases and they must not be mixed. The chrome is sprung (about
+    500 stiffness over 50 damping on the pill's arrival, the same pairing on the
+    chips' tilt); the field is eased by the solver rather than by tweens (body
+    damping 0.5, contact stiffness 1e6, friction 0, plus a per-frame rotating
+    force sine so nothing ever sleeps); the orbit carries its own gesture decay of
+    about x0.98 per frame and takes no second damper - smooth scroll on top of it
+    makes the camera late. The panel's open is a spring too, on the same pairing
+  page-transition: none
+  deep-links: routes are separate one-screen pages reached from the pill (the studied site held /play, /draw, /shop, /views); their composition was not studied, so each is a fresh instance of this template with different knobs
+  frame-loop: one rAF steps the physics, the camera and the resolution governor's buffer; the chips run on the same loop so the page has one clock
+knobs:
+  - {name: theme-row, options: [chartreuse-brown-magenta, single-accent, custom-triple], effect: the three accents are one switchable row, as the studied site kept them in a data table; single-accent is the quiet build}
+  - {name: field-density, options: [sparse 12, studied 20, dense 30], effect: how many bodies the arena holds; dense only on a desktop with the governor on}
+  - {name: object-mix, options: [cutouts-only, mixed, models-only], effect: mixed (flat pictures plus real models) is the studied and the richer look}
+  - {name: interaction, options: [full, shove-only, static-field], effect: full is pointer shove plus throw plus orbit; static-field is the reduced-motion or no-WebGL answer and must say so in the copy}
+  - {name: orbit, options: [endless, bounded], effect: endless is the studied orbit; bounded keeps a hero the visitor cannot lose, at the cost of the world feeling like a diorama}
+  - {name: works-index-mode, options: [hidden-until-hover, always-open, off], effect: hidden-until-hover is the studied behaviour and the one that keeps the frame clean}
+  - {name: screens, options: [off, on], effect: the screen models with looping clips; off is our default because the studied use was not fully read}
+  - {name: pill-plate, options: [solid-white, frosted, none], effect: solid is the studied plate; frosted (a backdrop blur) is ours and risks turning the field into mush behind the words}
+  - {name: pill-behind-shape, options: [none, pale-matte-mark, blurred-ghost], effect: a soft pale shape behind the pill is what makes it read as foreground; pale-matte-mark is what the frames suggest, and which one it is was not established}
+  - {name: type-register, options: [studied-tiny, legible], effect: legible keeps 16 px but moves leading to 1.4 and tracking to -0.01em, which is the accessibility fix; neither register changes the pill's size}
+  - {name: entrance, options: [pill-springs-in, field-impulse, both], effect: the pill's spring arrival is the page's whole entrance on a page with no loader}
+  - {name: density, options: [airy, normal, tight], effect: ring radius, body count, chip gap and the panel's expanded height}
+  - {name: section-order, effect: the field and the pill are fixed; the index panel and the screens block may drop or move above the pill, and nothing else reorders}
+responsive: >-
+  no phone frame was captured for the studied site (its probe holds desktop frames
+  only), so everything in this field is our design, not an observation. Under
+  about 700 px: the pill stays 300 px (it never scales, and 300 px inside a 360
+  px window is the limit - past that it breaks to two lines); the arena drops to
+  about 12 bodies and narrows its ring; the orbit's gesture divisor drops to
+  about 600 with a one-finger vertical drag; the index panel opens on a tap and
+  may take up to 70 percent of the height, scrolling internally; the governor's
+  floor rises to 1.0 so hairlines survive; type does not get smaller - if it
+  cannot fit, fewer objects and shorter labels are the answer.
+status: described
+notes: >-
+  From the twomuch study and its five probe frames. Directly seen: a flat near-white
+  ground with a dense ring of objects around the middle; one white pill dead centre
+  reading wordmark, a numeral, two small image chips and an accent half with the
+  menu word plus a colon; a pale soft-edged shape behind the pill; a small "+" at
+  the pointer in one frame; and no document scroll at all (the 4_scroll and 5_scroll2
+  frames show the same hero). Each probe frame differs from the others because the
+  simulation is running - the entry measures about 23 percent of pixels changing
+  between two captures 2.5 s apart with no input - so no fixed composition may be
+  read off them and none is specified above. Not seen: the index panel (it measured
+  0 px until hovered), the phone layout, and what the screen and phone models display
+  beyond a wide filmstrip image with an index value on it. The site's own
+  reading of the day-of-year number computed at load is a guess in the entry, which
+  is why the numeral cell is a knob rather than a spec. Library gaps this
+  composition still leans on: a compact list-in-a-panel part for the works index
+  (inner-scroller-chapters and bracketed-label-columns are the nearest, neither is
+  the panel), and a carousel for the shop-style routes - the studied stack ships
+  Flickity, and we did not study it. Everything in fallbacks, the legible register
+  and the responsive field is ours.

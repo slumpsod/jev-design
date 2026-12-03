@@ -26,6 +26,18 @@ how: |
   notches and browser chrome, and (hover: none) and (pointer: coarse) swaps desktop hints
   for touch ones. This is the cheapest possible way to make "one screen, any screen" true,
   and the whole rest of the composition assumes it.
+  The same trick without an artboard, seen on twomuch: the page declares one atomic
+  length derived from the window itself - a CSS variable written from JS on every
+  resize, equal to the inner height divided by 100, so 1 unit is 1 percent of the
+  window - and expresses its fixed furniture in multiples of it: a pill pinned at
+  calc(var(--vh) * 50 - 50%), an overlay sized calc(var(--vh) * 100 - 1rem - 300px).
+  Nothing scales with the unit and nothing reflows: the unit only places things in
+  proportion to the window while sizes stay pixel-fixed (the studied page kept 16 to
+  18px type everywhere, and its 300px bar stayed 300px). This is the cheaper half of
+  the feature - no artboard, no fit, no portrait restack - and it pairs with fixed
+  type rather than with calc(N * unit) type, because on a page whose content is a
+  running 3D field the answer to a small window is never smaller type; it is less
+  scene and the same letterforms.
 knobs:
   - name: artboard
     type: string
@@ -106,14 +118,28 @@ knobs:
     type: bool
     default: false
     effect: "draws the artboard, margins and centre lines"
+  - name: unit-source
+    type: enum
+    default: "artboard-contain"
+    options: ["artboard-contain", "window-height-percent", "window-min-side"]
+    effect: "what the one variable is derived from; window-height-percent is the twomuch shape, where the unit places fixed furniture instead of scaling an artboard"
+  - name: height-divisor
+    type: number
+    default: 100
+    range: [20, 400]
+    effect: "the divisor when the unit is window-derived (studied: innerHeight / 100, so 1 unit is 1 percent of the window)"
+  - name: furniture-stays-fixed
+    type: bool
+    default: false
+    effect: "sizes of the pinned pieces keep px values while positions use the unit; true is the twomuch reading, and it is what keeps type legible on a phone"
 needs: []
 cost: light
 fallbacks:
   reduced_motion: nothing moves because of this feature; still cut the pointer-reactive layers and animations it carries
   touch: same scale, larger hit areas (32-40px floors) and the touch hint variants
   no_webgl: not affected - this is CSS only
-seen_in: [found, petrillo]
-related: [split-wordmark-canvas-weave, scattered-keepsake-cluster, inertia-drag-archive-grid]
+seen_in: [found, petrillo, twomuch]
+related: [split-wordmark-canvas-weave, scattered-keepsake-cluster, inertia-drag-archive-grid, pinned-corner-chrome, gesture-orbit-camera]
 status: demo
 notes: >-
   One step further down the same idea is an atomic unit: one length, usually the side of

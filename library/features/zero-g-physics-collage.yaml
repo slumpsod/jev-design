@@ -1,0 +1,239 @@
+id: zero-g-physics-collage
+name: Weightless object board that never settles
+category: 3d
+slots: [hero-visual, background]
+trigger: load
+what: >-
+  The whole first screen is one sandpit of objects with no gravity: photo cut-outs
+  and 3D models float in a ring, knock into each other and keep drifting, so the
+  composition is never twice the same and never rests. There is nothing to switch
+  on - the field is already running when the page paints.
+how: |
+  Run one physics world for the hero with gravity (0, 0, 0). The three numbers that
+  decide the feel are the contact material (a very high contact stiffness, about
+  1e6, and friction 0), the solver (5 iterations, at most 1 sub-step per frame)
+  and the damping on each body (angular and linear damping about 0.5). High
+  stiffness plus zero friction is what makes bodies knock crisply apart instead of
+  sliding past one another; damping is what turns a collision into a slow tumble
+  rather than a spin. Keep bodies modest - the studied field was 17 cut-out images
+  plus 4 models, about 20 bodies - and let the collider primitives stay cheap
+  (box, sphere, plane; never a triangle-mesh collider at this count).
+  Two body families, one world. Cut-outs: each picture is a camera-facing sprite
+  whose scale is derived from the image's own aspect ratio (fix the height, width
+  equals height times aspect), and its collider is given those same dimensions,
+  so the hit area on screen matches the silhouette. Models: glTF parts mounted
+  as primitives, each with its own simple collider; the identity mark gets a
+  static body so it is the one thing a visitor can lean on. Sprites face the
+  camera by definition, which is why flat paper and solid models read as one
+  world - the mix is the whole point, and it only works when both families get
+  the same forces.
+  Keep it awake. Every frame, apply a small local force to each body of
+  (0.02 sin(t/10), 0, 0.02 cos(t/10)) at a point that itself orbits with sine and
+  cosine of elapsed time: the vector rotates, and the point where it is applied
+  rotates too, which is what makes bodies circle and roll instead of merely
+  translating. Damping alone would put the world to sleep; the moving force is
+  what makes "nothing is ever static" true. Expose the force amplitude, its
+  period and the radius of that application point as three separate knobs, because
+  each of them changes the character of the scene on its own (push, drift, swirl).
+  The container is invisible and it is not a box: about 20 plane colliders laid
+  around a circle, each turned to face the centre, plus two side planes. A
+  ring keeps a round collage round and stops a thrown object from escaping the
+  frame; widen the ring on wide windows instead of scaling the objects, so type
+  and hit areas never shrink.
+  Step the world from the page's single frame loop, never from a second rAF.
+  Nothing is scroll-triggered here, so any copy or chip that must sit against an
+  object has to read the measured object bounds (object-bounds-css-sync) - a
+  fixed layout against a running simulation will drift apart. Because the
+  simulation starts at load, two captures of the studied page taken 2.5 seconds
+  apart with no input differed in about 23 percent of pixels; do not design this
+  as a hero you can pose, design it as a field you can enter.
+  Entrance: scatter bodies inside the ring at load and, if the design wants a
+  beat, one short outward impulse so the field assembles itself in the first
+  second. No loader is needed for the field itself; the pictures are what cost
+  time, so the images are the thing to schedule, not the physics.
+knobs:
+  - name: body-count
+    type: number
+    default: 20
+    range: [6, 40]
+    effect: total bodies in the field; past about 30 keep colliders to boxes and drop the side planes
+  - name: cutout-count
+    type: number
+    default: 17
+    range: [4, 24]
+    effect: how many flat pictures join the sim (the studied board used 17)
+  - name: model-count
+    type: number
+    default: 4
+    range: [1, 10]
+    effect: how many real 3D parts join it; the identity mark is one of them
+  - name: cutout-images
+    type: image-list
+    default: the project's cut-out set, transparent PNG or webp
+    effect: the flat objects; keep them hard-edged, because a soft edge has no silhouette to collide with
+  - name: cutout-height
+    type: number
+    default: 260
+    range: [80, 520]
+    unit: px at a 1280-wide window
+    effect: the one height every cut-out shares; width follows the image aspect
+  - name: cutout-weights
+    type: string
+    default: "[1, 0.6, 0.4]"
+    effect: size multipliers drawn per body so repeated images come in different sizes without new assets
+  - name: spawn-radius
+    type: number
+    default: 7
+    range: [2, 16]
+    unit: world units
+    effect: how tightly the field starts; the ring is usually about 1.4 times this
+  - name: force-amplitude
+    type: number
+    default: 0.02
+    range: [0, 0.2]
+    effect: the strength of the keep-alive push; 0 lets the world sleep, which is a different design
+  - name: force-period
+    type: number
+    default: 10
+    range: [2, 40]
+    unit: s
+    effect: how long one sweep of the rotating force takes - the studied period was 10
+  - name: force-point-orbit
+    type: number
+    default: 1
+    range: [0, 4]
+    unit: world units
+    effect: how far off-centre the force is applied, which is where the rolling comes from
+  - name: ring-planes
+    type: number
+    default: 20
+    range: [8, 48]
+    effect: sides of the invisible container; fewer sides read as a polygon the objects pile into
+  - name: ring-radius
+    type: number
+    default: 10
+    range: [4, 24]
+    unit: world units
+    effect: the arena; re-set per breakpoint rather than scaling bodies
+  - name: side-planes
+    type: number
+    default: 2
+    range: [0, 6]
+    effect: extra flat walls (the studied page added two) that stop bodies travelling toward or away from the camera
+  - name: gravity
+    type: string
+    default: "[0, 0, 0]"
+    effect: the studied field is weightless; a small positive y turns it into the drifting-pile look
+  - name: contact-stiffness
+    type: number
+    default: 1000000
+    range: [1, 1000000]
+    effect: how hard bodies bounce off each other; the studied value is a crisp knock
+  - name: friction
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: 0 keeps bodies sliding on contact; any friction at all makes the field feel like it rests on sand
+  - name: linear-damping
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how quickly a shove dies out
+  - name: angular-damping
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how quickly a tumble settles
+  - name: solver-iterations
+    type: number
+    default: 5
+    range: [1, 12]
+    effect: contact quality; 5 is where the studied field stopped showing overlap
+  - name: max-substeps
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: how much of a frame the sim may replay; 1 keeps it honest on slow frames
+  - name: collider-kind
+    type: enum
+    default: box
+    options: [box, sphere, plane-set, convex-hull]
+    effect: shape of the hit volumes; convex-hull only for a hero object visitors poke at
+  - name: mass
+    type: number
+    default: 1
+    range: [0.2, 6]
+    effect: heavier bodies hold their ground while cut-outs fly; this is the one number that gives the field hierarchy
+  - name: spin-on-spawn
+    type: number
+    default: 0
+    range: [0, 4]
+    unit: rad/s
+    effect: initial rotation speed, so the entrance looks thrown rather than placed
+  - name: pointer-shove
+    type: bool
+    default: true
+    effect: whether the visitor's pointer acts on the field at all; see pointer-shove-bodies
+  - name: entrance-impulse
+    type: bool
+    default: true
+    effect: one outward push on load, so the field assembles itself in the first second
+  - name: keep-alive
+    type: bool
+    default: true
+    effect: the per-frame force sine; turning it off is the cheap build
+  - name: phone-body-count
+    type: number
+    default: 12
+    range: [4, 20]
+    effect: the body budget under about 700px wide
+  - name: seed
+    type: number
+    default: 0
+    range: [0, 9999]
+    effect: 0 means random each visit; a fixed seed makes a demo and a remake comparable
+  - name: debug-wire
+    type: bool
+    default: false
+    effect: draws the colliders and the container ring for tuning
+fallbacks:
+  reduced_motion: >-
+    place the bodies once, inside the ring, with a varied rotation and no
+    motion: no force sine, no pointer impulse, no collisions (or one settling
+    step run before the first paint, then stop). The collage still reads as a
+    collage; what goes away is the running simulation. Never leave a page where
+    pressing the pointer does nothing at all - if motion is off, let a click
+    move one object a short fixed distance with a plain spring, or turn the
+    interaction off visibly.
+  touch: >-
+    no hover, so the shove arrives from a one-finger drag and the throw from
+    touchend (see pointer-shove-bodies); bodies get larger hit boxes, the ring
+    narrows to the phone arena, and the body count drops to the phone budget.
+  no_webgl: >-
+    the same set of cut-outs laid out as DOM or SVG inside an ellipse of the
+    same radius, with static rotation variety and - at most - a 1 to 2 degree
+    CSS drift on a few of them. The collage survives, the physics does not;
+    say so in the copy rather than faking a reflection.
+seen_in: [twomuch]
+related: [pointer-shove-bodies, shared-chrome-env-material, gesture-orbit-camera,
+  rigid-body-collision-swarm, dom-gravity-collapse, object-bounds-css-sync,
+  frame-time-pixel-ratio-governor, low-power-capability-gate]
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: cannon-es, licence: MIT, use: install}
+  - {lib: "@react-three/fiber", licence: MIT, use: optional}
+cost: medium
+status: described
+notes: >-
+  From the twomuch study. Read in code: the Physics provider with gravity
+  (0,0,0), contactEquationStiffness 1e6, friction 0, iterations 5, maxSubSteps
+  1; the 17 sprite cut-outs sized from texture aspect with angular and velocity
+  damping 0.5; the per-frame applyLocalForce sine and its orbiting application
+  point; the container of 20 plane colliders on a circle plus 2 side planes.
+  Seen: the probe's five captures each show a different arrangement, and two
+  frames 2.5 s apart with no input differ in about 23 percent of pixels. Not
+  ours to claim: which objects map to which glTF files beyond the four the
+  entry names, and whether the small number shown in the menu pill feeds the
+  random throws - the entry marks that a guess. Ours: the phone body budget,
+  the seed, the debug wire, the keep-alive switch and the reduced-motion
+  placement; the cost is our read of a field this size, not a measurement.
