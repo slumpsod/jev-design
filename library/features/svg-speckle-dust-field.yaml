@@ -51,128 +51,111 @@ how: |
   logo, filled from the ink token so it inverts with the scheme, and pointer-events
   none so it never intercepts a click meant for the object behind it.
 knobs:
-  - name: field-art
-    type: string
-    default: one hand-authored SVG of specks (the studied file, 2500 x 1080, about 80 KB)
-    effect: the one asset the page dusts itself with; reference it twice rather than duplicating it
+  - name: seed
+    type: number
+    default: 7
+    range: [1, 99]
+    effect: "which specks; the same seed draws the same field"
   - name: speck-count
     type: number
-    default: 1033
+    default: 1000
     range: [200, 3000]
-    effect: density; about 1,000 reads as printed dust, 3,000 reads as static
+    effect: "how many specks"
   - name: speck-radius-min
     type: number
     default: 0.2
     range: [0.05, 2]
-    unit: px
-    effect: the smallest flecks, which are what make the field feel like texture rather than dots
+    effect: "smallest speck radius (art units)"
   - name: speck-radius-max
     type: number
     default: 0.9
     range: [0.3, 6]
-    unit: px
-    effect: the largest flecks; keep the ratio between min and max wide or the field looks stamped
+    effect: "largest speck radius; a few are four times bigger"
   - name: micro-path-count
     type: number
-    default: 301
+    default: 300
     range: [0, 900]
-    effect: short hair and flake paths mixed in with the circles; the difference between dust and halftone
-  - name: ground-colour
-    type: color
-    default: "#000000"
-    effect: the flat field the specks sit on
+    effect: "short hand-like strokes among the specks"
   - name: speck-colour
     type: color
     default: "#ffffff"
-    effect: the ink the specks are drawn in; the grey reading in the frames is the file's own fill sitting at the layer's low opacity, and this white-plus-quarter-alpha pairing is our reading, not a value we saw
+    effect: "colour of the dust"
   - name: band-width
     type: number
     default: 151
     range: [100, 260]
-    unit: vw
-    effect: how far past the window the band runs; past 100 vw no edge of the field is ever seen
+    effect: "percent of the box the wide band spans"
   - name: band-anchor
     type: enum
-    default: bottom-right
-    options: [bottom-right, bottom-left, top-centre, full-bleed]
-    effect: where the oversized band is pinned; an off-centre anchor keeps the ground asymmetric
+    default: "bottom-right"
+    options: ["bottom-right", "bottom-left", "top-centre", "full-bleed"]
+    effect: "where the wide band is pinned"
   - name: band-offset-x
     type: number
     default: -606
     range: [-1200, 1200]
-    unit: px
-    effect: how much of the band sits outside the window
+    effect: "px the band is pushed past its anchor edge"
   - name: patch
     type: bool
     default: true
-    effect: a second, fixed-size patch of the same field where the ground needs extra life
+    effect: "also lay a square patch in a corner"
   - name: patch-size
     type: number
     default: 800
     range: [200, 1600]
-    unit: px
-    effect: the patch's fixed width (the studied one was 800 px at the bottom-left)
+    effect: "px width of the patch"
   - name: patch-anchor
     type: enum
-    default: bottom-left
-    options: [bottom-left, bottom-right, top-left, top-right]
-    effect: which corner gets the patch
+    default: "bottom-left"
+    options: ["bottom-left", "bottom-right", "top-left", "top-right"]
+    effect: "corner of the patch"
   - name: band-opacity
     type: number
-    default: 0.24
-    range: [0.05, 0.8]
-    effect: how present the dust is; the alternate scheme rule dropped it to 0.15
+    default: 0.5
+    range: [0.05, 1]
+    effect: "opacity of the band"
   - name: patch-opacity
     type: number
-    default: 0.15
-    range: [0.05, 0.8]
-    effect: the patch's own opacity, kept below the band's
+    default: 0.3
+    range: [0.05, 1]
+    effect: "opacity of the patch"
   - name: invert-on-alternate-scheme
     type: bool
     default: true
-    effect: the theme switch adds an invert() filter and changes opacity instead of shipping a second field
+    effect: "on the alternate scheme invert the art"
+  - name: alternate-opacity
+    type: number
+    default: 0.5
+    range: [0.1, 1]
+    effect: "share of the opacity kept on the alternate scheme"
   - name: blend
     type: enum
-    default: normal
-    options: [normal, screen, multiply, difference]
-    effect: screen lets the specks sit on a dark ground only, multiply turns them into dirt on a light one
+    default: "normal"
+    options: ["normal", "screen", "multiply", "difference"]
+    effect: "how the dust mixes with the ground"
   - name: layer-order
     type: enum
-    default: above-ground-below-content
-    options: [above-ground-below-content, above-content]
-    effect: the field normally sits under the wordmark and the object; above everything is a print finish, and then it must be pointer-events none
-  - name: lock-aspect
-    type: bool
-    default: true
-    effect: keep the artboard's ratio so specks stay round; false stretches them into ellipses
+    default: "under-content"
+    options: ["under-content", "above-content"]
+    effect: "under the content or over it"
   - name: hide-under
     type: number
     default: 0
     range: [0, 900]
-    unit: px
-    effect: below this window width the field is dropped; 0 keeps it everywhere, which is what the studied page did
+    effect: "hide below this window width; 0 never"
   - name: corner-mark
     type: bool
-    default: false
-    effect: one hand-drawn mark pinned to a page corner (a signature scrawl), in the ink token
-  - name: corner-mark-art
-    type: string
-    default: one small hand-drawn vector mark
-    effect: the signature; keep it as ink artwork so the scheme switch flips it with everything else
+    default: true
+    effect: "a hand-drawn scrawl in the bottom-left corner"
   - name: corner-mark-size
     type: number
-    default: 4
+    default: 5
     range: [2, 12]
-    unit: vw
-    effect: a scrawl sized with the window stays a scrawl; a fixed pixel size turns it into a logo
-  - name: corner-mark-inset
-    type: string
-    default: "bottom 2.5vw, left 4vw (plus safe-area insets on phones)"
-    effect: where the mark sits, and the reason it never collides with the browser chrome
+    effect: "vw width of the scrawl"
   - name: drift
     type: bool
     default: false
-    effect: keep false - the stillness of the field against a moving hero is the effect; for motion use seam-tile-drift
+    effect: "a very slow drift of the band"
 needs: []
 cost: light
 fallbacks:
@@ -188,7 +171,7 @@ fallbacks:
     inverted one
 seen_in: [fr-juicylads]
 related: [crosshair-mark-field, grain-seam-melt, seam-tile-drift, topographic-contour-field, scheme-swatch-token-swap, css-3d-face-packshot, generated-grain-tile]
-status: described
+status: demo
 notes: >-
   From the fr-juicylads study. Verified by download and count: one 2500 x 1080 SVG
   with 1,033 circles (r 0.2-0.9) and 301 paths and no filters inside, used twice -
@@ -199,3 +182,4 @@ notes: >-
   knobs as the shared trick with a signature (the mark itself is one asset the page
   already had, the generalisation is ours), the density guidance, the blend and
   layer-order enums, and the deliberate decision to leave drift off.
+  2026-12-04: module and demo written for the fr-juicylads remake (Loudcups); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

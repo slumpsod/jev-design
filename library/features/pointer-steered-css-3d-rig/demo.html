@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pointer-steered-css-3d-rig: A DOM box that turns to the pointer, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: var(--ground, #000); color: var(--ink, #fff); font: 500 16px/1.4 var(--font-body); } p.i { max-width: 52ch; font-size: 17px; opacity: .85; } main { position: relative; min-height: 100vh; overflow: hidden; } .i { position: absolute; left: 32px; top: 30px; } #stage { position: absolute; left: 50%; top: 55%; width: 0; height: 0; } #rig { position: absolute; left: -90px; top: -150px; width: 180px; height: 300px; transform-style: preserve-3d; } .f { position: absolute; display: grid; place-items: center; font: 700 28px var(--font-display); border: 2px solid #000; box-sizing: border-box; } .fr { inset: 0; transform: translateZ(60px); background: #fb1825; } .bk { inset: 0; transform: rotateY(180deg) translateZ(60px); background: #053a96; } .r { width: 120px; height: 300px; left: 30px; transform: rotateY(90deg) translateZ(90px); background: #fbf002; color: #000; } .l { width: 120px; height: 300px; left: 30px; transform: rotateY(-90deg) translateZ(90px); background: #6f8f1c; } .t { width: 180px; height: 120px; top: 90px; transform: rotateX(90deg) translateZ(150px); background: #fff; } .b { width: 180px; height: 120px; top: 90px; transform: rotateX(-90deg) translateZ(150px); background: #ddd; }
+</style>
+</head>
+<body>
+<main><p class="i">Move the pointer across the window: horizontal travel turns the box up to a half turn, vertical travel only tips it. A spring carries both angles. On a phone it reads how the phone is held (iOS asks on the first tap).</p><div id="stage"><div id="rig"><div class="f fr">FRONT</div><div class="f bk">BACK</div><div class="f r">R</div><div class="f l">L</div><div class="f t">TOP</div><div class="f b">BASE</div></div></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Steered rig", {"x-range": {"value": 180, "min": 0, "max": 360, "step": 5}, "y-range": {"value": 15, "min": 0, "max": 90, "step": 1}, "direction": {"value": "follow", "options": ["follow", "away"]}, "base-pose-x": {"value": -12, "min": -90, "max": 90, "step": 1}, "base-pose-y": {"value": 20, "min": -180, "max": 180, "step": 1}, "base-pose-z": {"value": -24, "min": -90, "max": 90, "step": 1}, "base-offset-y": {"value": 0, "min": -300, "max": 300, "step": 5}, "perspective": {"value": 3000, "min": 400, "max": 10000, "step": 100}, "stiffness": {"value": 100, "min": 20, "max": 400, "step": 5}, "damping": {"value": 35, "min": 5, "max": 80, "step": 1}, "mass": {"value": 0.1, "min": 0.05, "max": 3, "step": 0.05}, "pointer-source": {"value": "auto", "options": ["auto", "mouse", "gyroscope", "still"]}, "gyro-x-range": {"value": 20, "min": 5, "max": 90, "step": 1}, "gyro-y-range": {"value": 20, "min": 5, "max": 90, "step": 1}, "gyro-invert": {"value": "none", "options": ["none", "x", "y", "both"]}, "coarse-fallback": {"value": "still", "options": ["still", "gyroscope", "idle-spin"]}, "idle-spin": {"value": false, "type": "boolean"}, "spin-rpm": {"value": 2, "min": 0.2, "max": 30, "step": 0.2}}, (v) => api.update(v));
+const api = await mount(document.getElementById("stage"), K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

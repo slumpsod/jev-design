@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>css-3d-face-packshot: A carton made of DOM, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: var(--ground, #000); color: var(--ink, #fff); font: 500 16px/1.4 var(--font-body); } p.i { max-width: 52ch; font-size: 17px; opacity: .85; } main { position: relative; min-height: 100vh; overflow: hidden; } .i { position: absolute; left: 32px; top: 30px; z-index: 2; } #stage { position: absolute; left: 50%; top: 52%; width: 0; height: 0; perspective: 3000px; } #rig { position: absolute; transform-style: preserve-3d; }
+</style>
+</head>
+<body>
+<main><p class="i">Six panels in one preserve-3d box: front and back, two flanks, a lid and a creased base. The wrap-art is drawn here as SVG whose fills read the page accents; drag the pose sliders, or swap in your own art.</p><div id="stage"><div id="rig"></div></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const rig = document.getElementById("rig"), place = (v) => { rig.style.left = -v.width / 2 + "px"; rig.style.top = -v.height / 2 + "px"; rig.style.transform = `rotateZ(-24deg) rotateX(34deg) rotateY(${v.spin}deg) scale(${Math.min(1, innerHeight * .8 / v.height)})`; };
+const K = knobs("Packshot", {"width": {"value": 232, "min": 80, "max": 600, "step": 2}, "height": {"value": 745, "min": 120, "max": 1200, "step": 5}, "depth": {"value": 212, "min": 20, "max": 800, "step": 2}, "radius": {"value": 6, "min": 0, "max": 60, "step": 1}, "art-seed": {"value": 3, "min": 1, "max": 40, "step": 1}, "frost-blur": {"value": 0, "min": 0, "max": 160, "step": 1}, "panel-ink": {"value": "#222222", "type": "color"}, "base-colour": {"value": "#ffffff", "type": "color"}, "static-pose-x": {"value": 16, "min": -45, "max": 45, "step": 1}, "static-pose-y": {"value": -7, "min": -45, "max": 45, "step": 1}, "spin": {"value": 30, "min": -180, "max": 180, "step": 1}, "base-plate": {"value": true, "type": "boolean"}, "lid": {"value": true, "type": "boolean"}, "glyph-rendering": {"value": "smooth", "options": ["smooth", "pixelated"]}, "ground-shadow": {"value": false, "type": "boolean"}, "scale-on-phone": {"value": 0.62, "min": 0.3, "max": 1.2, "step": 0.01}}, (v) => { api.update(v); place(K.values); });
+const api = await mount(rig, K.values); place(K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

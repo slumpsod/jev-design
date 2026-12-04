@@ -64,149 +64,64 @@ how: |
   than colours, which is why four swatches do not look redundant next to the object they
   change.
 knobs:
-  - name: schemes
-    type: string
-    default: '[{name, ground, ink, plate, plate-ink, accents: [..], art: [..], adjust: [selectors]}]'
-    effect: the whole feature is this list; one entry per scheme, each a token block plus any layers needing more than a token
-  - name: scheme-count
-    type: number
-    default: 2
-    range: [2, 6]
-    effect: how many chips the menu holds; past four the control stops being a choice and becomes a settings panel
-  - name: token-names
-    type: string
-    default: "--ground, --ink, --plate, --plate-ink, --accent-1/2/3, --art-1..4"
-    effect: the roles every scheme must declare; a missing role is how half the page keeps its old colour
   - name: control-shape
     type: enum
-    default: disc
-    options: [disc, square, pill, hidden]
-    effect: the trigger's shape; hidden turns the feature into a root-only switch a build can set and the visitor never sees
+    default: "disc"
+    options: ["disc", "square", "pill"]
+    effect: "shape of the control"
   - name: control-size
     type: number
     default: 40
     range: [24, 72]
-    unit: px
-    effect: the disc; keep the hit area at 44 px even when the disc is smaller
+    effect: "px of the control"
   - name: control-place
     type: enum
-    default: top-right
-    options: [top-right, top-left, bottom-right, bottom-left]
-    effect: where the control pins, on the same inset scale as the rest of the chrome
-  - name: inset
-    type: string
-    default: "max(16px, 2.5vw) plus safe-area insets"
-    effect: the pinned distance from the edge
+    default: "top-left"
+    options: ["top-right", "top-left", "bottom-left", "bottom-right"]
+    effect: "where the control is pinned (inline sits where you mount it)"
   - name: open-on
     type: enum
-    default: click
-    options: [click, hover, focus]
-    effect: click is the safe default; hover-opening a menu under a stray cursor is not
+    default: "click"
+    options: ["click", "hover"]
+    effect: "what opens the menu"
   - name: chip-size
     type: number
     default: 22
     range: [12, 44]
-    unit: px
-    effect: the swatch chips in the open menu
+    effect: "px of each colour chip"
   - name: chip-gap
     type: number
     default: 10
     range: [4, 28]
-    unit: px
-    effect: spacing between chips, which is what keeps them tappable
+    effect: "px between rows"
   - name: chip-label
     type: enum
-    default: name
-    options: [name, none, swatch-and-name]
-    effect: whether chips carry the scheme's name; a colour-only menu is unusable for someone who cannot compare hues
+    default: "name"
+    options: ["name", "none"]
+    effect: "show the scheme names, or keep them for screen readers only"
   - name: swap-time
     type: number
     default: 180
     range: [0, 600]
-    unit: ms
-    effect: the colour cross-fade; 0 is a hard cut, 600 starts feeling like a transition you have to wait for
+    effect: "ms of the colour fade"
   - name: swap-mode
     type: enum
-    default: colour-fade
-    options: [snap, colour-fade, wipe]
-    effect: wipe reveals the new scheme with a clip-path travelling across the page; keep it off on a one-screen page with a big blurred hero
-  - name: recolour-artwork
-    type: bool
-    default: true
-    effect: the switch's real test - drawn parts fill from the same tokens, so the illustration changes with the chrome
-  - name: adjust-layers
-    type: string
-    default: the grain/dust layer (invert filter plus an opacity step per scheme)
-    effect: which selectors need more than one token, kept as a short named list
+    default: "colour-fade"
+    options: ["colour-fade", "snap"]
+    effect: "fade colours or switch at once"
   - name: prefers-default
     type: bool
     default: false
-    effect: choose the first scheme from the visitor's system preference when true
+    effect: "start on the second scheme when the system prefers light"
   - name: remember
     type: enum
-    default: none
-    options: [none, local-storage]
-    effect: persisting a scheme choice; a template preview that everyone shares should not do it
-  - name: remember-key
-    type: string
-    default: "jev-scheme"
-    effect: the storage key when remember is local-storage
-  - name: min-body-contrast
-    type: number
-    default: 4.5
-    range: [3, 7]
-    effect: the contrast every scheme's ink against its ground has to clear for body copy
-  - name: min-display-contrast
-    type: number
-    default: 3
-    range: [2, 4.5]
-    effect: the floor for large display sizes and chips
+    default: "none"
+    options: ["none", "local-storage"]
+    effect: "keep the choice for the next visit"
   - name: current-marker
     type: bool
     default: true
-    effect: the open menu marks the scheme in use, so the control can be read without remembering
-  - name: allow-choice
-    type: bool
-    default: true
-    effect: false ships the token blocks with no control at all, for a design whose scheme is decided by the brand
-  - name: row-under-object
-    type: bool
-    default: false
-    effect: put the swatch row in a hairline capsule directly under the thing it recolours,
-      instead of in a page corner
-  - name: target-scope
-    type: enum
-    options: [root-tokens, one-part]
-    default: root-tokens
-    effect: >-
-      what the choice writes: a block of root custom properties, or one named part of the
-      hero object
-  - name: part-gradient-angle
-    type: number
-    range: [0, 360]
-    unit: deg
-    default: 145
-    effect: angle of the gradient painted on the part when target-scope is one-part
-  - name: part-gradient-stops
-    type: number
-    range: [3, 8]
-    unit: stops
-    default: 5
-    effect: stops used to cycle the four picks across the part, so the material reads continuous
-  - name: edge-highlight
-    type: bool
-    default: true
-    effect: an inset 0 1px 1px rgba(255,255,255,0.25) top edge on the recoloured part, which is
-      what sells it as a hard surface
-  - name: shadow-tint
-    type: bool
-    default: true
-    effect: tint the part's drop shadow from the chosen colours so the object sits in its own
-      colour rather than in grey
-  - name: labels-name-material
-    type: bool
-    default: true
-    effect: label each chip with a material or mood word instead of a colour name
+    effect: "mark the current scheme"
 needs: []
 cost: light
 fallbacks:
@@ -227,7 +142,7 @@ seen_in: [fr-juicylads, fr-foldfolio]
 related: [on-page-tuning-pill, locale-switcher, cursor-origin-skin-flip, section-palette-scrub,
     shared-progress-colour-sync, css-3d-face-packshot, svg-speckle-dust-field,
     sampled-artwork-contrast, pinned-corner-chrome]
-status: described
+status: demo
 notes: >-
   From the fr-juicylads study. Read live: the round control at the top-right is the
   platform's colour-scheme swatch menu (its own markup carries a color-rotator
@@ -238,3 +153,4 @@ notes: >-
   about the control being rebuilt rather than borrowed, the enum of swap modes, the
   contrast gates, remember/current-marker/allow-choice, and the rule that a big
   blurred layer must not take the transition.
+  2026-12-04: module and demo written for the fr-juicylads remake (Loudcups); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
