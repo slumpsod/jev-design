@@ -53,106 +53,85 @@ knobs:
   - name: strips
     type: number
     default: 20
-    range: [4, 40]
-    unit: count
-    effect: how many slats the blind is made of; low numbers read as panels, high numbers as a shutter
-  - name: strips-per-breakpoint
-    type: enum
-    default: [20, 14, 8]
-    effect: slat count per breakpoint so a phone does not pay for 20 layers
+    range: [2, 40]
+    effect: "strips across the window"
+  - name: phone-strips
+    type: number
+    default: 8
+    range: [2, 20]
+    effect: "strips under 600 px"
   - name: strip-colour
     type: color
     default: "#0D0D0B"
-    effect: the blind's colour; normally the page ground, or the accent for a loud route change
+    effect: "strip colour"
   - name: open-duration
     type: number
     default: 520
-    range: [120, 1200]
-    unit: ms
-    effect: how long one strip takes to grow
+    range: [100, 1600]
+    effect: "ms each strip takes to open"
   - name: close-duration
     type: number
     default: 520
-    range: [120, 1200]
-    unit: ms
-    effect: how long the strips take to collapse on arrival
+    range: [100, 1600]
+    effect: "ms each strip takes to close"
   - name: stagger
     type: number
     default: 30
     range: [0, 120]
-    unit: ms
-    effect: delay per strip index, which turns 20 fast transforms into a travelling wave
+    effect: "ms between strips"
   - name: hold
     type: number
-    default: 1050
-    range: [200, 3000]
-    unit: ms
-    effect: how long the page stays fully covered while the route is swapped
-  - name: reveal-delay
-    type: number
-    default: 1400
-    range: [200, 3000]
-    unit: ms
-    effect: when the uncover starts after the navigation
+    default: 250
+    range: [0, 1200]
+    effect: "ms the blind stays closed after the move"
   - name: overshoot
     type: number
     default: 1.02
     range: [1, 1.2]
-    effect: how far past full height each strip grows, hiding hairline seams
+    effect: "scale a strip reaches when closed (hides seams)"
   - name: origin
     type: enum
-    default: top
-    options: [top, bottom, alternate, random]
-    effect: which edge the blind closes from; alternate and random give a broken-in feel
+    default: "top"
+    options: ["top", "bottom", "alternate"]
+    effect: "edge strips grow from"
   - name: easing
     type: enum
-    default: power2-out
-    options: [linear, power2-out, power3-in-out, expo-out, spring]
-    effect: the curve each strip follows
+    default: "power2-out"
+    options: ["power2-out", "power3-in-out", "expo-out", "spring", "linear"]
+    effect: "curve of each strip"
   - name: intercept
     type: enum
-    default: same-origin-links
-    options: [same-origin-links, all-buttons, marked-only]
-    effect: what triggers the blind; marked-only means an explicit data attribute
-  - name: session-guard
-    type: bool
-    default: true
-    effect: carry the covered state across the swap so the arriving page does not wipe twice
-  - name: page-fill
-    type: bool
-    default: true
-    effect: a solid fill on the arriving document so no white flash precedes the uncover
+    default: "same-origin-links"
+    options: ["same-origin-links", "marked-only"]
+    effect: "every same-origin link, or only links marked data-wipe"
   - name: cta-strips
     type: bool
-    default: false
-    effect: also inject the miniature shutter inside call-to-action blocks
+    default: true
+    effect: "mini slats over [data-slat-cta] blocks"
+  - name: cta-slat-width
+    type: number
+    default: 5.2
+    range: [2, 20]
+    effect: "percent width of a mini slat"
   - name: cta-stagger
     type: number
     default: 60
     range: [0, 200]
-    unit: ms
-    effect: per-slat delay inside a CTA block
-  - name: cta-slat-width
-    type: number
-    default: 5.2
-    range: [2, 25]
-    unit: percent
-    effect: slat width inside a CTA block; the sum of the slats is the block's own reveal band
+    effect: "ms between mini slats"
   - name: cta-trigger
     type: enum
-    default: reveal
-    options: [reveal, hover, click, hover-out]
-    effect: what opens the CTA shutter; hover-out closes it again on pointer leave
+    default: "reveal"
+    options: ["reveal", "hover"]
+    effect: "mini slats open when scrolled in, or on hover"
+  - name: cta-colour
+    type: color
+    default: "#0D0D0B"
+    effect: "mini slat colour"
   - name: cover-z
     type: number
     default: 900
-    range: [100, 2147483000]
-    unit: z-index
-    effect: the blind's stacking, above page chrome but below any modal it should not hide
-  - name: wipe-on-return
-    type: bool
-    default: false
-    effect: whether navigating back is also wiped, or the arrival simply uncovers
+    range: [1, 9999]
+    effect: "z-index of the full-window blind"
 cost: light
 needs: []
 fallbacks:
@@ -168,7 +147,7 @@ fallbacks:
 seen_in: [fr-louver]
 related: [clip-path-wipe-reveal, intro-veil-collapse, sticky-stage-slide-over, inner-scroller-chapters,
   reveal-delay-scheduler, css-3d-blade-wall, pinned-corner-chrome, underlay-rule-link-hover]
-status: described
+status: demo
 notes: >-
   From the fr-louver study. Seen in the live DOM: 20 `.vm-slat` children inside a CTA block,
   a fixed `.vm-cover` element, a `.vm-cursor` div, and the root flags the site sets around
@@ -179,3 +158,4 @@ notes: >-
   (open then close) as our reading of a single cover animation. Our additions: the
   intercept scope knob, the separate open and close durations, origin as an enum, the
   marked-only mode, and keeping the navigation itself intact for keyboard users.
+  2026-12-04: module and demo written for the fr-louver remake (Soler); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

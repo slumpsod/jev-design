@@ -56,86 +56,64 @@ knobs:
     type: number
     default: 0.25
     range: [0, 2]
-    unit: items-per-second
-    effect: how fast the object turns under its own steam; 0 hands all motion to the wheel
+    effect: "items a second the clock winds"
   - name: speed
     type: number
     default: 1
-    range: [0.2, 4]
-    effect: one multiplier for the whole rig, so the same design can be lazier or livelier without touching rates
+    range: [0, 4]
+    effect: "multiplier on the wind rate"
   - name: dt-cap-ms
     type: number
     default: 50
-    range: [16, 250]
-    unit: ms
-    effect: the ceiling on a frame's dt; the anti-leap guard after hitches and tab switches
+    range: [10, 200]
+    effect: "longest step one frame may take"
   - name: damping-k
     type: number
     default: 2.5
-    range: [0.5, 30]
-    effect: the exponential damping constant for pointer or wheel input; low is floaty and long, high is near-literal
+    range: [0.2, 12]
+    effect: "how quickly input is chased (higher is snappier)"
   - name: scroll-feed-per-px
     type: number
     default: 0.006
-    range: [0, 0.05]
-    unit: items-per-px
-    effect: how strongly the wheel turns the object
+    range: [0, 0.03]
+    effect: "items added per px of wheel"
   - name: drag-feed-per-px
     type: number
     default: 0.012
-    range: [0, 0.1]
-    unit: items-per-px
-    effect: the touch equivalent, usually about twice the wheel feed because fingers travel less
+    range: [0, 0.05]
+    effect: "items added per px of vertical drag"
   - name: feed-source
     type: enum
-    default: wheel
-    options: [wheel, pointer-move, published-smooth-scroll]
-    effect: where deltas come from; the published handle of a smooth-scroll-lerp instance is the tidier source on a smoothed page
+    default: "wheel"
+    options: ["wheel", "drag", "both", "none"]
+    effect: "which input adds on top of the clock"
   - name: pause-when-offscreen
     type: bool
     default: true
-    effect: the IntersectionObserver half of the gate
+    effect: "stop winding when off screen"
   - name: pause-when-tab-hidden
     type: bool
     default: true
-    effect: stop accruing while the document is hidden; combine with dt-cap-ms so nothing leaps on return
-  - name: root-margin
-    type: string
-    default: 0px
-    effect: observer margin, so the wind can start a little before the object is on screen
+    effect: "stop winding in a hidden tab"
   - name: intro-hold
     type: number
     default: 2.6
     range: [0, 10]
-    unit: seconds
-    effect: how long the loop stays off while the entrance plays, and the value reduced motion jumps to
+    effect: "value it jumps to under reduced motion"
   - name: notch-easing
     type: enum
-    default: push
-    options: [push, linear]
-    effect: push steps item to item with a cubic in-out; linear slides continuously
+    default: "push"
+    options: ["push", "smooth", "linear"]
+    effect: "how each item arrives within its slot of time"
   - name: wrap-mode
     type: enum
-    default: wrap
-    options: [wrap, mirror, clamp]
-    effect: what happens when the index runs off the end of the item list
-  - name: publish-handle
-    type: string
-    default: on the mount result, read as { index, wrappedIndex, velocity }
-    effect: how the object and any sound layer get the number
+    default: "wrap"
+    options: ["wrap", "clamp"]
+    effect: "wrap round the item count or stop at the ends"
   - name: tick-event
     type: bool
     default: true
-    effect: fire one event per change of the integer front index - the hook a synthesised tick layer listens to
-  - name: velocity-output
-    type: bool
-    default: true
-    effect: also publish the signed rate of change, for anything that leans, blurs or sounds harder when it moves faster
-  - name: time-source
-    type: enum
-    default: performance-clock
-    options: [performance-clock, wall-clock]
-    effect: performance-clock keeps going between frames; wall-clock ties the object to the real minute (see live-clock-dial)
+    effect: "send wind:tick when the whole item changes"
 cost: light
 fallbacks:
   reduced_motion: >-
@@ -156,4 +134,5 @@ notes: >-
   2.5 damping, the 0.006 feed and the 2.6 reduced-motion jump are all read off the
   studied component; how visible they felt to a visitor was not measured, only that
   the same page produced three screenshots with three different items front-most.
-status: described
+  2026-12-04: module and demo written for the fr-theonolan remake (Mara Quist); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
+status: demo

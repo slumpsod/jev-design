@@ -81,178 +81,115 @@ knobs:
     type: number
     default: 20
     range: [4, 40]
-    unit: count
-    effect: how many columns the wall is cut into; low numbers read as slats, high numbers as a woven image
-  - name: blades-per-breakpoint
-    type: enum
-    default: [20, 12, 7]
-    effect: blade count at desktop, tablet and phone; the phone value keeps the effect readable on 375px
-  - name: faces
+    effect: "blade count on wide screens"
+  - name: phone-blades
     type: number
-    default: 3
-    range: [3, 6]
-    unit: count
-    effect: sides of each blade's prism; 3 is the triangular studied case, 4 turns each blade into a box at 90deg steps
-  - name: slides
-    type: image-list
-    default: the template's project images
-    effect: the artwork each face carries, whole rather than cropped, in turn order
-  - name: cover-card
-    type: enum
-    default: accent-wordmark-card
-    options: [accent-wordmark-card, ink-wordmark-card, plain-field, none]
-    effect: whether one face of every blade is a flat colour card carrying the wordmark instead of a photo, so the wall spells the name as it turns
-  - name: cover-colour
-    type: color
-    default: "#FF3D17"
-    effect: the card face's fill; one accent only, used nowhere else in the hero
+    default: 7
+    range: [3, 16]
+    effect: "blade count under 600 px"
   - name: mode
     type: enum
-    default: autoplay
-    options: [autoplay, scroll, manual]
-    effect: time drives the turn, scroll position drives it, or only keyboard and clicks turn it
+    default: "autoplay"
+    options: ["autoplay", "manual"]
+    effect: "turn on a clock, or only by keys and the API"
   - name: interval
     type: number
     default: 2.2
-    range: [0.6, 12]
-    unit: seconds
-    effect: autoplay dwell between turns
+    range: [0.8, 8]
+    effect: "s between turns"
   - name: turn-duration
     type: number
     default: 0.8
-    range: [0.2, 2.5]
-    unit: seconds
-    effect: how long one blade's own turn takes
+    range: [0.2, 3]
+    effect: "s one blade takes to turn"
   - name: blade-stagger
     type: number
     default: 38
-    range: [0, 140]
-    unit: ms
-    effect: delay added per blade index
+    range: [0, 160]
+    effect: "ms between neighbouring blades starting"
   - name: spread
     type: number
     default: 0.6
-    range: [0, 1]
-    effect: how far the turn lags across the wall; 0 is a single slab, 1 is a full roll
+    range: [0, 2]
+    effect: "multiplier on the stagger (0 turns the wall as one)"
   - name: easing
     type: enum
-    default: smooth
-    options: [smooth, snappy, overshoot, linear]
-    effect: the curve each blade's turn follows; overshoot lets a blade lean past its face and settle back
-  - name: smoothing
-    type: number
-    default: 0.8
-    range: [0, 1]
-    effect: inertia on the shared base angle; higher is stiffer, lower is more eager
+    default: "smooth"
+    options: ["smooth", "snappy", "overshoot", "linear"]
+    effect: "curve of one blade turn"
   - name: turn-direction
     type: enum
-    default: right
-    options: [right, left, cursor]
-    effect: which way the wave travels; cursor makes the wall turn toward the pointer's side
-  - name: scroll-length
-    type: number
-    default: 90
-    range: [40, 200]
-    unit: vh
-    effect: scroll distance per turn in scroll mode
-  - name: snap
-    type: bool
-    default: false
-    effect: settle to the nearest whole face when the visitor stops scrolling, so slides behave like chapters
+    default: "right"
+    options: ["right", "left"]
+    effect: "which side the wave starts from"
   - name: perspective
     type: number
     default: 1.4
-    range: [0.6, 4]
-    effect: each column's perspective in multiples of its own width; small is a flat wall, large is a hard funnel
+    range: [0.4, 4]
+    effect: "perspective distance as a multiple of the wall width"
   - name: cursor-tilt
     type: bool
     default: true
-    effect: whether the pointer bends nearby blades
+    effect: "the pointer tips the nearest blades"
   - name: tilt-deg
     type: number
     default: 30
     range: [0, 80]
-    unit: deg
-    effect: how far the blade nearest the pointer tips, with the sign flipping on either side of it
+    effect: "deg the blade under the pointer tips"
   - name: tilt-radius
     type: number
     default: 1.8
-    range: [0.4, 8]
-    unit: blades
-    effect: width of the Gaussian bump around the pointer, in blade units
+    range: [0.4, 6]
+    effect: "blades either side the tip reaches"
   - name: tilt-ease
     type: number
     default: 0.12
-    range: [0.02, 0.6]
-    effect: how fast the tilt array eases toward its target each frame
+    range: [0.02, 1]
+    effect: "how fast the tilt follows (0-1 per frame)"
   - name: shading
     type: number
     default: 0.85
-    range: [0, 1.6]
-    effect: strength of the per-face gradient; 0 leaves the wall flat and photo-only
+    range: [0, 1]
+    effect: "how dark a face gets as it turns away"
   - name: sheen
     type: bool
     default: true
-    effect: an inset highlight band along each blade, scaled by blade width
+    effect: "a light sheen runs along the turning edge"
   - name: sheen-width
     type: number
     default: 12
-    range: [2, 40]
-    unit: percent-of-blade
-    effect: how wide the highlight band sits
+    range: [0, 50]
+    effect: "percent of the face the sheen covers"
   - name: gap
     type: number
     default: 2
     range: [0, 12]
-    unit: px
-    effect: the dark seam written inside each face so the blades read as separate objects
+    effect: "px of ground between blades"
   - name: gap-colour
     type: color
     default: "#0D0D0B"
-    effect: seam colour, normally the page ground
-  - name: caption
-    type: enum
-    default: counter-title-meta-ticks
-    options: [counter-title-meta-ticks, counter-title, title-only, none]
-    effect: what the overlay line under the wall carries
-  - name: caption-hide-while-turning
-    type: bool
-    default: true
-    effect: fade the overlay out during a turn so it is never read against a fractured picture
-  - name: tick-row
-    type: number
-    default: 5
-    range: [0, 12]
-    unit: count
-    effect: small rule segments showing which slide is current, the current one heavier
-  - name: face-links
-    type: bool
-    default: true
-    effect: whether each face is a real link, so clicking the wall navigates to that project
-  - name: keyboard-turn
-    type: bool
-    default: true
-    effect: ArrowLeft and ArrowRight on the focused hero turn the wall; swipe and drag longer than about 40 px do the same
-  - name: artboard-aspect
-    type: enum
-    default: "1440x900"
-    options: ["1440x900", "1200x1500", "square", "1920x1080"]
-    effect: the frame every face is cut against, so slides of different ratios still line up
+    effect: "colour behind and between the blades"
+  - name: cover-colour
+    type: color
+    default: "#FF3D17"
+    effect: "colour of the accent card"
   - name: start-face
     type: enum
-    default: cover-card
-    options: [cover-card, slide-1, random]
-    effect: which face the wall shows on arrival
-  - name: hero-height
-    type: number
-    default: 100
-    range: [40, 100]
-    unit: dvh
-    effect: how tall the wall sits; below 100 the wall is a band and the page scrolls normally under it
+    default: "card"
+    options: ["card", "slide-1"]
+    effect: "what shows first"
   - name: pause-when-offscreen
     type: bool
     default: true
-    effect: stop the rAF loop once the hero is out of view
+    effect: "stop turning when off screen"
+  - name: keyboard-turn
+    type: bool
+    default: true
+    effect: "arrow keys turn the wall when it has focus"
+  - name: hide-caption-while-turning
+    type: bool
+    default: true
+    effect: "caption hides during a turn"
 cost: medium
 needs: []
 fallbacks:
@@ -271,7 +208,7 @@ seen_in: [fr-louver]
 related: [css-3d-face-packshot, css-3d-card-ring, pointer-steered-css-3d-rig,
   velocity-bend-planes, pointer-proximity-surface-glow, progress-synced-captions,
   slat-curtain-route-wipe, counter-roll-up, reveal-delay-scheduler, image-fallback-label]
-status: described
+status: demo
 notes: >-
   From the fr-louver study. Seen in the probe frames: the wall itself caught mid-turn
   (1_load.png shows the same picture re-assembling across slats with darker and lighter
@@ -285,3 +222,4 @@ notes: >-
   additions: faces as a general prism (translateZ from tan(180/faces)) so boxes work
   too, the per-breakpoint blade cap, the pause-when-offscreen guard, the start-face and
   cover-card knobs, and the caption fade being a knob instead of a constant.
+  2026-12-04: module and demo written for the fr-louver remake (Soler); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

@@ -4,6 +4,8 @@
 // each with a mark and a number that is really computed from where it is, and labels on leader lines that stay beside
 // the thing they describe, swap sides at the edges and type themselves in. Points near the pointer light up.
 // Needs scene-timeline-scroll-rig's api (project, onFrame). Canvas and HTML; no library; code ours.
+// Projected-points mode: pass { source } from a point renderer (particle-image-solid) instead of a rig, and the
+// marker panel in marker-panel.js draws re-picked reticles with signed readouts and a point count (studied: fr-umbra).
 import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
@@ -20,6 +22,7 @@ export const defaults = {
   "face": "'JetBrains Mono', ui-monospace, monospace", "fade": 0.5, "glow": 8,
 };
 export async function mount(root, knobs = {}) {
+  if (knobs.source) return (await import("./marker-panel.js")).mountPanel(root, knobs);
   const k = { ...defaults, ...knobs }, g = k.rig; if (!g?.ok) return { update() {}, destroy() {} }; const cv = document.createElement("canvas"), layer = document.createElement("div"), c = cv.getContext("2d"); cv.className = "geometry-readout-canvas"; layer.className = "geometry-readout-labels"; cv.setAttribute("aria-hidden", "true"); g.box.after(cv, layer); let W = 1, H = 1, pr = 1, dead = false, show = 0, t0 = 0, pts = [], links = [], stamp = -1, px = -9999, py = -9999; const pad = n => String(Math.abs(Math.round(n)) % 10 ** k.digits).padStart(k.digits, "0"), ac = new AbortController(); g.box.addEventListener("pointermove", e => { const r = g.box.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; }, { signal: ac.signal }); g.box.addEventListener("pointerleave", () => { px = py = -9999; }, { signal: ac.signal });
   const off = g.onSize((w, h) => { W = w; H = h; pr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * pr); cv.height = Math.round(h * pr); });
   let labels = []; function build() { layer.textContent = ""; labels = (k.labels || []).map(d => { const el = document.createElement(d.href ? "a" : d.onclick ? "button" : "div"); el.className = "geometry-readout-label"; if (d.href) el.href = d.href; if (d.onclick) { el.type = "button"; el.onclick = d.onclick; } const ls = d.lines.map(() => { const s = document.createElement("span"); el.append(s); return s; }); layer.append(el); return { d, el, ls, show: 0, typed: 0, next: 0, vals: [], w: 0, side: 1 }; }); style(); }

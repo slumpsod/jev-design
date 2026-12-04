@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>orbit-sphere-card-gallery: Work hung on a sphere you can throw, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f5; color: #18181b; font: 400 15px/1.45 "Inter Tight", system-ui, sans-serif; } p.i { max-width: 60ch; color: #52525b; margin: 0; } main { padding: 40px; } #o { position: relative; height: 72vh; min-height: 460px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&display=swap"><main><p class="i">Cards hang on an invisible sphere from a Fibonacci lattice, each a little nearer or farther and bigger or smaller. It spins on its own; drag it round (or use the wheel) and it keeps going after a throw. Cards behind are smaller, paler and less saturated. Clicking a card that links inside the site shrinks the set away first.</p><div id="o"></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const C = [102, 1080, 488, 674, 835, 535, 21, 493, 429, 312, 326, 292].map((id) => ({ src: `https://picsum.photos/id/${id}/400/500`, alt: "", href: "#", label: "Project " + id }));
+const K = knobs("Orbit sphere", {"card-width": {"value": 200, "min": 60, "max": 360, "step": 2}, "card-height": {"value": 250, "min": 60, "max": 420, "step": 2}, "card-fit": {"value": "cover", "options": ["cover", "contain"]}, "radius": {"value": 320, "min": 80, "max": 600, "step": 5}, "radius-jitter": {"value": 0.18, "min": 0, "max": 0.6, "step": 0.01}, "size-jitter": {"value": 0.25, "min": 0, "max": 0.8, "step": 0.01}, "seed": {"value": 11, "min": 1, "max": 99, "step": 1}, "spin-speed": {"value": 6, "min": -40, "max": 40, "step": 0.5}, "drag-sensitivity": {"value": 0.35, "min": 0.05, "max": 1.5, "step": 0.01}, "wheel-sensitivity": {"value": 0.12, "min": 0, "max": 1, "step": 0.01}, "momentum-damping": {"value": 0.9, "min": 0.5, "max": 0.99, "step": 0.005}, "pitch-limit": {"value": 45, "min": 0, "max": 89, "step": 1}, "tilt": {"value": 14, "min": -45, "max": 45, "step": 1}, "depth-scale-min": {"value": 0.8, "min": 0.3, "max": 1, "step": 0.01}, "depth-scale-max": {"value": 1.15, "min": 1, "max": 2, "step": 0.01}, "fog-intensity": {"value": 0.8, "min": 0, "max": 1, "step": 0.01}, "fog-colour": {"value": "#f4f4f5", "type": "color"}, "saturation-min": {"value": 0.2, "min": 0, "max": 1, "step": 0.01}, "cull-depth": {"value": -0.4, "min": -1.1, "max": 1, "step": 0.05}, "intro-cluster-scale": {"value": 0.4, "min": 0, "max": 1, "step": 0.02}, "intro-time": {"value": 0.9, "min": 0.1, "max": 3, "step": 0.05}, "exit-on-internal-link": {"value": true, "type": "boolean"}, "exit-scale": {"value": 0.6, "min": 0, "max": 1, "step": 0.02}, "exit-stagger": {"value": 26, "min": 0, "max": 120, "step": 2}, "exit-time": {"value": 380, "min": 100, "max": 1500, "step": 20}, "hover-lift": {"value": 1.06, "min": 1, "max": 1.4, "step": 0.01}, "labels": {"value": false, "type": "boolean"}, "fit-to-box": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("o"), { ...K.values, cards: C });
+window.demo = api; ready();
+</script>
+</body>
+</html>

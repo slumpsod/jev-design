@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>frost-legibility-band: A frosted band over moving pictures, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #fff; color: #0a0a0a; font: 400 15px/1.45 "Geist", system-ui, sans-serif; } p.i { max-width: 62ch; color: #6f6f6f; margin: 0; } main { padding: 40px; } #f { position: relative; height: 460px; margin-top: 24px; overflow: hidden; } #col { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; animation: up 16s linear infinite; } #col div { height: 200px; background: center/cover; } @keyframes up { to { transform: translateY(-50%); } } .cap { position: absolute; left: 16px; bottom: 20px; z-index: 3000; margin: 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"><main><p class="i">Pictures slide under pinned type; one band of frosted glass in the page colour sits between them, so the pictures go soft and milky at the foot instead of vanishing and the caption stays legible. Where backdrop blur is missing the wash just gets thicker.</p><div id="f"><div id="col"></div><p class="cap">[Scroll] - caption over the band</p></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const ids = [1048, 1069, 1084, 1003, 1036, 1067, 1062, 1033, 1015];
+document.getElementById("col").innerHTML = [...ids, ...ids].map((i) => `<div style="background-image:url(https://picsum.photos/id/${i}/500/400)"></div>`).join("");
+const K = knobs("Frost band", {"band-height": {"value": 64, "min": 16, "max": 300, "step": 2}, "band-width": {"value": "full-bleed", "options": ["full-bleed", "custom"]}, "custom-width": {"value": 420, "min": 100, "max": 1200, "step": 10}, "edge": {"value": "bottom", "options": ["bottom", "top"]}, "inset": {"value": 0, "min": 0, "max": 100, "step": 1}, "wash-colour": {"value": "#ffffff", "type": "color"}, "wash-alpha": {"value": 0.4, "min": 0, "max": 1, "step": 0.01}, "blur-radius": {"value": 24, "min": 0, "max": 60, "step": 1}, "inner-edge": {"value": "gradient", "options": ["gradient", "hairline", "none"]}, "hairline-colour": {"value": "#0a0a0a", "type": "color"}, "gradient-strength": {"value": 0.55, "min": 0, "max": 1, "step": 0.01}, "z-above-content": {"value": 2500, "min": 1, "max": 9999, "step": 1}, "pointer-events-off": {"value": true, "type": "boolean"}, "fallback-alpha": {"value": 0.75, "min": 0, "max": 1, "step": 0.01}, "debug-outline": {"value": false, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("f"), K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

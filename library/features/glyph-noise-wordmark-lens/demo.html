@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>glyph-noise-wordmark-lens: A wordmark hidden in glyph noise, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f5; color: #18181b; font: 400 15px/1.45 "Inter Tight", system-ui, sans-serif; } p.i { max-width: 60ch; color: #52525b; margin: 0; } main { padding: 40px; } #g { position: relative; height: 62vh; min-height: 380px; margin-top: 24px; cursor: crosshair; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&display=swap"><main><p class="i">The word is drawn as a grid of small punctuation glyphs in a pale ink, so it reads as texture first. Move over it: a lens with a ragged edge and a short trail turns the glyphs dark and sprinkles a few into the empty cells. Click to send rings out. When nothing moves it stops drawing.</p><div id="g"></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const K = knobs("Glyph lens", {"glyph-set": {"value": "!@#$%&*+/?;:<>", "options": ["!@#$%&*+/?;:<>", "01", ".:-=+*#%@", "/\\|-"]}, "atlas-face": {"value": "bold 64px monospace", "options": ["bold 64px monospace", "64px monospace", "bold 64px serif"]}, "grid-size": {"value": 80, "min": 30, "max": 200, "step": 2}, "phone-grid-size": {"value": 48, "min": 20, "max": 120, "step": 2}, "glyph-scale": {"value": 0.8, "min": 0.3, "max": 1.2, "step": 0.02}, "luma-mix": {"value": 0.15, "min": 0, "max": 1, "step": 0.01}, "scatter-strength": {"value": 1, "min": 0, "max": 3, "step": 0.05}, "fit-width": {"value": 0.96, "min": 0.4, "max": 1, "step": 0.01}, "base-ink": {"value": "#d4d4d8", "type": "color"}, "reveal-ink": {"value": "#09090b", "type": "color"}, "ground": {"value": "#f4f4f5", "type": "color"}, "hover-radius": {"value": 8, "min": 1, "max": 30, "step": 0.5}, "radius-jitter": {"value": 0.4, "min": 0, "max": 1.5, "step": 0.05}, "mouse-follow": {"value": 0.1, "min": 0.02, "max": 1, "step": 0.01}, "trail-slots": {"value": 10, "min": 1, "max": 16, "step": 1}, "trail-push": {"value": 40, "min": 1, "max": 100, "step": 1}, "ripple-count": {"value": 4, "min": 0, "max": 4, "step": 1}, "ripple-band": {"value": 1.5, "min": 0.5, "max": 5, "step": 0.1}, "ripple-life": {"value": 0.7, "min": 0.2, "max": 3, "step": 0.05}, "lens-noise": {"value": 0.18, "min": 0, "max": 1, "step": 0.01}, "idle-drift": {"value": false, "type": "boolean"}, "dpr-cap": {"value": 2, "min": 1, "max": 3, "step": 0.5}, "sr-copy": {"value": true, "type": "boolean"}, "seed": {"value": 7, "min": 0, "max": 100, "step": 1}}, (v) => api.update(v));
+const api = await mount(document.getElementById("g"), { ...K.values, text: "STUDIO WREN", face: "500 1px 'Inter Tight', sans-serif" });
+const r = document.getElementById("g").getBoundingClientRect(); api.lensAt(r.width * .3, r.height * .5);
+window.demo = api; ready();
+</script>
+</body>
+</html>

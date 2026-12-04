@@ -61,114 +61,71 @@ knobs:
     type: number
     default: 0.15
     range: [0, 1]
-    effect: how much of a node must be visible before it is armed
-  - name: root-margin
-    type: string
-    default: "0px 0px -5% 0px"
-    effect: the observer's box; pulling the bottom edge in arms nodes a little late and keeps entrances off the fold line
+    effect: "share of a node in view before it arms"
   - name: step
     type: number
     default: 90
-    range: [0, 250]
-    unit: ms
-    effect: the visible beat between one arriving node and the next
+    range: [0, 300]
+    effect: "ms added per node within one batch"
   - name: cap
     type: number
     default: 8
-    range: [1, 40]
-    unit: items
-    effect: how many delays before the rest arrive together, so a long grid does not queue for seconds
+    range: [1, 20]
+    effect: "most steps one batch can stack"
   - name: order
     type: enum
-    default: top-then-left
-    options: [top-then-left, left-then-top, bottom-up, dom, random]
-    effect: how a batch is sorted; dom order is cheapest and safest when rects are unreliable
-  - name: delay-property
-    type: string
-    default: "--reveal-delay"
-    effect: the custom property every gated animation reads
-  - name: armed-class
-    type: string
-    default: vm-in
-    effect: the class written on an armed node; the gated CSS hangs off it
-  - name: done-class
-    type: string
-    default: vm-done
-    effect: written once a node's entrance has finished, so hover styles can take over from reveal styles
-  - name: targets
-    type: string
-    default: "h1, h2, p, .vm-image, .vm-counter, .vm-pill"
-    effect: the selector list the scheduler watches; adding a kind of node is one entry, not a new effect
-  - name: per-kind-duration
-    type: enum
-    default: "copy-700-image-900-letter-450-counter-1200"
-    effect: how long each kind runs once armed, so the kinds can overlap instead of queueing
-  - name: gate-class
-    type: string
-    default: vm-js
-    effect: the root class the boot script sets while reveals are allowed; the reveal CSS is written only under it
-  - name: failsafe-ms
+    default: "top-then-left"
+    options: ["top-then-left", "dom"]
+    effect: "batch order: top-then-left by position, or document order"
+  - name: copy-ms
     type: number
-    default: 4000
-    range: [800, 15000]
-    unit: ms
-    effect: when the gate is dropped so any node that never armed is simply shown
-  - name: first-screen
-    type: enum
-    default: animate
-    options: [animate, static]
-    effect: whether nodes already in the first screen animate on load or arrive pre-settled
-  - name: re-run
-    type: bool
-    default: false
-    effect: whether a node that leaves the viewport and returns re-enters
-  - name: unobserve-after
+    default: 700
+    range: [100, 2000]
+    effect: "ms copy takes to rise in"
+  - name: image-ms
     type: number
-    default: 1200
-    range: [200, 6000]
-    unit: ms
-    effect: when an armed node stops being observed
-  - name: blur
+    default: 900
+    range: [100, 2400]
+    effect: "ms a picture takes to open"
+  - name: letter-ms
     type: number
-    default: 8
-    range: [0, 24]
-    unit: px
-    effect: the starting blur on copy, cleared with the rise; 0 makes the entrance a plain fade
+    default: 450
+    range: [100, 1500]
+    effect: "ms each letter takes"
   - name: rise
     type: number
     default: 40
     range: [0, 120]
-    unit: px
-    effect: how far copy travels up into place
+    effect: "px copy rises"
+  - name: blur
+    type: number
+    default: 8
+    range: [0, 30]
+    effect: "px of blur copy rises out of"
+  - name: image-inset
+    type: number
+    default: 12
+    range: [0, 40]
+    effect: "percent a picture opens from"
   - name: letter-step
     type: number
     default: 45
-    range: [0, 120]
-    unit: ms
-    effect: the per-character beat when a display line is split into spans
-  - name: split-display-lines
-    type: bool
-    default: true
-    effect: whether the scheduler itself splits display lines into character spans, or the page authors them
-  - name: sync-with
+    range: [0, 150]
+    effect: "ms between letters"
+  - name: failsafe-ms
+    type: number
+    default: 4000
+    range: [500, 10000]
+    effect: "ms after which anything left on screen is shown"
+  - name: first-screen
     type: enum
-    default: none
-    options: [none, video-time, audio-time, carousel-state]
-    effect: a second clock the order can follow, so entrances line up with a playing clip or a rotating hero
-  - name: offscreen-pause
-    type: bool
-    default: true
-    effect: whether nodes far outside the viewport are armed at all
-  - name: once-per-visit-key
+    default: "animate"
+    options: ["animate", "static"]
+    effect: "first-screen nodes animate, or start shown"
+  - name: re-run
     type: bool
     default: false
-    effect: run the entrance pass only on a first visit and remember it in session storage, so a
-      reload lands settled instead of re-animating
-  - name: lite-class
-    type: bool
-    default: false
-    effect: a class that nulls every backdrop-filter on the page, used as the cheap tier and as
-      the reduced-motion companion to the reveal block
+    effect: "nodes hide again when they leave and replay on return"
 cost: light
 needs: []
 fallbacks:
@@ -187,7 +144,7 @@ related: [masked-line-rise, clip-path-wipe-reveal, counter-roll-up, webfont-text
     timeline-cued-reveals, scroll-visibility-render-gate, intro-veil-collapse,
     sticky-stage-slide-over, tracked-line-word-stagger, page-hover-token-sheet,
     smooth-scroll-lerp]
-status: described
+status: demo
 notes: >-
   From the fr-louver study. Seen in the live DOM: the character spans (one span per
   character with an index custom property), the armed and settled classes on copy blocks,
@@ -200,3 +157,4 @@ notes: >-
   mid-frame. Our additions: the done class, the unobserve-after budget, first-screen
   and sync-with knobs, and moving the durations into knobs so one scheduler can serve
   several designs.
+  2026-12-04: module and demo written for the fr-louver remake (Soler); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

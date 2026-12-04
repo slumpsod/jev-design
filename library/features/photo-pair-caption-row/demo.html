@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>photo-pair-caption-row: Work two at a time, captioned, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --serif: "Newsreader", Georgia, serif; --mono: "DM Mono", monospace; } html, body { margin: 0; height: auto; background: #0D0D0B; color: #EFECE4; font: 400 16px/1.5 "Inter", system-ui, sans-serif; } p.i { max-width: 60ch; font-size: 16px; color: #b9b5ab; margin: 0; } a { color: inherit; text-decoration: none; } .mono { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; } main { padding: 60px 0 160px; } .i { margin: 0 40px 50px; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Newsreader:ital,opsz,wght@1,6..72,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"><main><p class="i">Photographs two at a time, edge to edge, nothing framing them. Under each, one caption line: an italic serif title on the left, one tracked line of client, discipline and year flush right. Rows can be pairs, triples or alternate, each with its own inset.</p><div id="p"></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const P = (i, w, h) => `https://picsum.photos/id/${i}/${w}/${h}`;
+const W = [[978, "Fog Room", "A fashion weekly \u2014 2026"], [1014, "Band", "An eyewear label \u2014 2026"], [535, "Hangers", "Shirts \u2014 2026"], [1062, "Drift", "Short film \u2014 2025"], [823, "Night Shift", "A camera maker \u2014 2025"], [1009, "Sky Study", "Self-initiated \u2014 2024"], [1043, "Coast", "Travel \u2014 2024"]];
+const K = knobs("Pair rows", {"pairing": {"value": "pairs", "options": ["pairs", "triples", "alternating-2-3"]}, "gutter": {"value": 8, "min": 0, "max": 60, "step": 1}, "frame-aspect": {"value": 1.17, "min": 0.6, "max": 2, "step": 0.01}, "title-size": {"value": 30, "min": 14, "max": 60, "step": 1}, "title-face": {"value": "serif-italic", "options": ["serif-italic", "serif"]}, "meta-size": {"value": 12, "min": 9, "max": 18, "step": 1}, "meta-tracking": {"value": 0.08, "min": 0, "max": 0.3, "step": 0.01}, "row-gap": {"value": 170, "min": 20, "max": 300, "step": 5}, "caption-gap": {"value": 12, "min": 0, "max": 40, "step": 1}, "index-numbers": {"value": false, "type": "boolean"}, "hover": {"value": "tone-step", "options": ["tone-step", "none"]}, "row-insets": {"value": "0, 0, 96", "options": ["0, 0, 96", "0", "0, 120", "40, 0, 160"]}, "captions-rows": {"value": "all", "options": ["all", "first"]}}, (v) => api.update(v));
+const api = await mount(document.getElementById("p"), { ...K.values, reveal: "fade-only", items: W.map(([i, title, meta]) => ({ src: P(i, 1000, 860), title, meta, href: "#" })) });
+window.demo = api; ready();
+</script>
+</body>
+</html>

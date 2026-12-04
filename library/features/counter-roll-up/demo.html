@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>counter-roll-up: Numbers that count up in place, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --serif: "Newsreader", Georgia, serif; --mono: "DM Mono", monospace; } html, body { margin: 0; height: auto; background: #0D0D0B; color: #EFECE4; font: 400 16px/1.5 "Inter", system-ui, sans-serif; } p.i { max-width: 60ch; font-size: 16px; color: #b9b5ab; margin: 0; } a { color: inherit; text-decoration: none; } .mono { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; } main { padding: 60px 40px 300px; } .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 60vh; } .row div { border-top: 1px solid #22211E; padding-top: 14px; } .row b { display: block; font: 400 88px/1 "Anton"; } .row p { margin: 8px 0 0; color: #8A877F; } .idx { margin-top: 30px; font: 500 14px var(--mono); } @media (max-width: 700px) { .row { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Newsreader:ital,opsz,wght@1,6..72,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"><main><p class="i">Each figure counts from zero to its real value once its line comes into view. Tabular figures and a reserved width keep the words around it still; screen readers get the final value. Scroll down.</p><div class="row"><div><b data-count="6"></b><p>stories this year</p></div><div><b data-count="48"></b><p>shoot days</p></div><div><b data-count="12"></b><p>countries</p></div><div><b data-count="94"></b><p>clients returning</p></div></div><p class="idx"><span data-count="3" data-total="5" class="ix"></span></p></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const K = knobs("Counter", {"from": {"value": 0, "min": 0, "max": 50, "step": 1}, "duration": {"value": 1200, "min": 200, "max": 4000, "step": 50}, "easing": {"value": "cubic-out", "options": ["cubic-out", "expo-out", "linear"]}, "zero-pad": {"value": true, "type": "boolean"}, "pad-to": {"value": 2, "min": 1, "max": 4, "step": 1}, "format": {"value": "plain", "options": ["plain", "index-of-total", "percent", "thousands", "decimal-1"]}, "tabular-figures": {"value": true, "type": "boolean"}, "reserve-width": {"value": true, "type": "boolean"}, "driven-by": {"value": "intersection", "options": ["intersection", "reveal-event"]}, "re-run": {"value": false, "type": "boolean"}, "tick-row": {"value": 0, "min": 0, "max": 12, "step": 1}, "tick-thickness": {"value": 3, "min": 1, "max": 8, "step": 1}, "tick-colour": {"value": "#EFECE4", "type": "color"}}, (v) => api.update(v));
+const api = await mount(document, K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

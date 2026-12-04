@@ -184,7 +184,7 @@ knobs:
   - name: spin-period
     type: number
     default: 35
-    range: [6, 240]
+    range: [0, 240]
     effect: "s for one idle turn"
   - name: direction
     type: number
@@ -250,13 +250,27 @@ knobs:
   - name: layout
     type: enum
     default: "ring"
-    options: ["ring", "paddle"]
-    effect: "cards on a cylinder (ring), or fanned round one shared axis like paddles"
+    options: ["ring", "paddle", "arc"]
+    effect: "cards on a cylinder (ring), fanned round one shared axis like paddles, or flat on a tilted vertical arc"
   - name: paddle-offset
     type: number
     default: 0
     range: [-0.5, 0.5]
     effect: "paddle layout: share of a card width each card sits out from the axis (0 centred)"
+  - name: arc-yaw
+    type: number
+    default: -24
+    range: [-60, 60]
+    effect: "arc layout: deg the plane of the circle is turned away"
+  - name: arc-pitch
+    type: number
+    default: 6
+    range: [-30, 30]
+    effect: "arc layout: deg the plane is tipped"
+  - name: hover-face
+    type: bool
+    default: true
+    effect: "a hovered card turns to face the viewer (arc layout)"
 needs:
   - {lib: lenis, licence: MIT, use: optional - only to feed scroll into the ring; a bare wheel listener works without it}
 cost: medium
@@ -305,4 +319,5 @@ notes: >-
   rotor's still frame looks like in the probe frames (the page is 14570 px tall
   and only two scroll frames were captured).
   2026-12-04: module and demo written for the fr-mondragon remake (Calderwood); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
+  2026-12-04: the fr-theonolan remake (Mara Quist) added layout arc (flat cards running up a vertical circle whose plane is turned by arc-yaw and tipped by arc-pitch, only the near half shown, as studied there), hover-face, a ring:turn event every frame for edge-rule-readout, and spin-period 0 for an outside drive (idle-wind-clock-drive through spinTo).
 status: demo

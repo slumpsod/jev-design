@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>slat-curtain-route-wipe: A slatted blind between places, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --serif: "Newsreader", Georgia, serif; --mono: "DM Mono", monospace; } html, body { margin: 0; height: auto; background: #0D0D0B; color: #EFECE4; font: 400 16px/1.5 "Inter", system-ui, sans-serif; } p.i { max-width: 60ch; font-size: 16px; color: #b9b5ab; margin: 0; } a { color: inherit; text-decoration: none; } .mono { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; } main { padding: 60px 40px; } section { min-height: 80vh; padding: 40px 0; border-top: 1px solid #22211E; } h2 { margin: 0 0 20px; font: 400 clamp(56px, 9vw, 120px)/.95 "Anton"; text-transform: uppercase; } nav { display: flex; gap: 24px; margin: 30px 0; } nav a { border-bottom: 1px solid; } .cta { position: relative; padding: 90px 40px; background: #FF3D17; color: #0D0D0B; } .btn { display: inline-block; margin-top: 24px; padding: 14px 24px; border-radius: 26px; background: #0D0D0B; color: #EFECE4; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Newsreader:ital,opsz,wght@1,6..72,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"><main><p class="i">Click a link below: strips the colour of the page rise across the window one after another, the page moves while it is closed, then the strips fall away. The orange block carries the same slats in miniature and opens them when it scrolls in (or on hover). Modifier clicks and new tabs are left alone.</p><nav><a href="#one">To section one</a><a href="#two">To section two</a><a href="#cta">To the call to action</a></nav><section id="one"><h2>One</h2><nav><a href="#two">Next</a><a href="#top">Back up</a></nav></section><section id="two"><h2>Two</h2><nav><a href="#cta">Next</a><a href="#one">Back</a></nav></section><div class="cta" id="cta" data-slat-cta><h2>Have a story?</h2><a class="btn" href="#one">Start a project &#8599;</a></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+document.querySelector("main").id = "top";
+const K = knobs("Slat wipe", {"strips": {"value": 20, "min": 2, "max": 40, "step": 1}, "phone-strips": {"value": 8, "min": 2, "max": 20, "step": 1}, "strip-colour": {"value": "#0D0D0B", "type": "color"}, "open-duration": {"value": 520, "min": 100, "max": 1600, "step": 20}, "close-duration": {"value": 520, "min": 100, "max": 1600, "step": 20}, "stagger": {"value": 30, "min": 0, "max": 120, "step": 2}, "hold": {"value": 250, "min": 0, "max": 1200, "step": 25}, "overshoot": {"value": 1.02, "min": 1, "max": 1.2, "step": 0.01}, "origin": {"value": "top", "options": ["top", "bottom", "alternate"]}, "easing": {"value": "power2-out", "options": ["power2-out", "power3-in-out", "expo-out", "spring", "linear"]}, "intercept": {"value": "same-origin-links", "options": ["same-origin-links", "marked-only"]}, "cta-strips": {"value": true, "type": "boolean"}, "cta-slat-width": {"value": 5.2, "min": 2, "max": 20, "step": 0.1}, "cta-stagger": {"value": 60, "min": 0, "max": 200, "step": 5}, "cta-trigger": {"value": "reveal", "options": ["reveal", "hover"]}, "cta-colour": {"value": "#0D0D0B", "type": "color"}, "cover-z": {"value": 900, "min": 1, "max": 9999, "step": 1}}, (v) => api.update(v));
+const api = await mount(document, K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

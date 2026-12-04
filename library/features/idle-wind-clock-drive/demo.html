@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>idle-wind-clock-drive: A clock that winds a carousel, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #fff; color: #0a0a0a; font: 400 15px/1.45 "Geist", system-ui, sans-serif; } p.i { max-width: 62ch; color: #6f6f6f; margin: 0; } main { padding: 40px; } #w { position: relative; height: 340px; margin-top: 24px; border: 1px solid #e6e6e6; overflow: hidden; } #strip { position: absolute; left: 50%; top: 50%; display: flex; gap: 20px; will-change: transform; } #strip div { flex: none; width: 200px; height: 140px; background: center/cover; } .r { margin-top: 14px; font: 500 13px "Geist"; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"><main><p class="i">Visible seconds wind the value at a fixed item rate, eased so each item arrives with a notch and rests; the wheel over the box adds on top, chased with a damping constant. It pauses when the box is off screen or the tab is hidden. Here it drives a plain strip of pictures.</p><div id="w"><div id="strip"></div></div><p class="r" id="r">value 0.00</p></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const ids = [1048, 1069, 1084, 1003, 1036, 1067, 1062, 1033], strip = document.getElementById("strip");
+strip.innerHTML = [...ids, ...ids, ...ids].map((i) => `<div style="background-image:url(https://picsum.photos/id/${i}/400/280)"></div>`).join("");
+const K = knobs("Wind clock", {"wind-rate": {"value": 0.25, "min": 0, "max": 2, "step": 0.01}, "speed": {"value": 1, "min": 0, "max": 4, "step": 0.05}, "dt-cap-ms": {"value": 50, "min": 10, "max": 200, "step": 5}, "damping-k": {"value": 2.5, "min": 0.2, "max": 12, "step": 0.1}, "scroll-feed-per-px": {"value": 0.006, "min": 0, "max": 0.03, "step": 0.001}, "drag-feed-per-px": {"value": 0.012, "min": 0, "max": 0.05, "step": 0.001}, "feed-source": {"value": "wheel", "options": ["wheel", "drag", "both", "none"]}, "pause-when-offscreen": {"value": true, "type": "boolean"}, "pause-when-tab-hidden": {"value": true, "type": "boolean"}, "intro-hold": {"value": 2.6, "min": 0, "max": 10, "step": 0.1}, "notch-easing": {"value": "push", "options": ["push", "smooth", "linear"]}, "wrap-mode": {"value": "wrap", "options": ["wrap", "clamp"]}, "tick-event": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("w"), { ...K.values, "item-count": ids.length });
+api.onValue((v, w) => { strip.style.transform = `translate(${-(w + ids.length) * 220 - 100}px, -50%)`; document.getElementById("r").textContent = `value ${v.toFixed(2)}  front ${Math.round(w) + 1}/${ids.length}`; });
+window.demo = api; ready();
+</script>
+</body>
+</html>

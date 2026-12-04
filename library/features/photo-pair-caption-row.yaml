@@ -40,112 +40,70 @@ how: |
   marked up as its accessible name, so the visible 20 px serif title is also a
   44 px minimum hit area.
 knobs:
-  - name: columns
-    type: number
-    default: 2
-    range: [1, 4]
-    unit: columns
-    effect: how many frames share a row; three or four turns the caption into a small legend
-  - name: items-per-row-pairing
+  - name: pairing
     type: enum
-    default: pairs
-    options: [pairs, triples, run-of, alternating-2-3]
-    effect: the grouping down the section, which is what makes a long grid read as spreads
+    default: "pairs"
+    options: ["pairs", "triples", "alternating-2-3"]
+    effect: "frames per row"
   - name: gutter
     type: number
-    default: 24
-    range: [0, 96]
-    unit: px
-    effect: the space between two frames in a row; 0 makes a pair read as one diptych
-  - name: outer-inset
-    type: enum
-    default: match-page-margin
-    options: [match-page-margin, none-full-bleed, own-value]
-    effect: whether the grid aligns with the page's margins or runs to the window edges
+    default: 8
+    range: [0, 60]
+    effect: "px between frames"
   - name: frame-aspect
-    type: enum
-    default: "3:4"
-    options: ["3:4", "1:1", "4:5", "4:3", "16:9"]
-    effect: one authored aspect for every frame, so the captions keep sharing a baseline
-  - name: caption-order
-    type: enum
-    default: title-left-meta-right
-    options: [title-left-meta-right, meta-left-title-right, stacked, centred]
-    effect: how the caption baseline is arranged
+    type: number
+    default: 1.17
+    range: [0.6, 2]
+    effect: "frame width over height"
   - name: title-size
     type: number
-    default: 24
-    range: [14, 64]
-    unit: px
-    effect: the serif italic project name
-  - name: title-style
+    default: 30
+    range: [14, 60]
+    effect: "px of the title"
+  - name: title-face
     type: enum
-    default: italic-serif
-    options: [italic-serif, roman-serif, light-grotesque, condensed-display]
-    effect: the voice of the title against the page's display face
-  - name: meta-fields
-    type: string
-    default: "client - discipline - year"
-    effect: which fields the mono line carries, in order, joined by spaced em-dashes
+    default: "serif-italic"
+    options: ["serif-italic", "serif"]
+    effect: "italic serif or upright serif title"
   - name: meta-size
     type: number
-    default: 11
+    default: 12
     range: [9, 18]
-    unit: px
-    effect: the micro-caps line
+    effect: "px of the meta line"
   - name: meta-tracking
     type: number
     default: 0.08
-    range: [0, 0.25]
-    unit: em
-    effect: tracking that makes the small line read as a legend
+    range: [0, 0.3]
+    effect: "em letter spacing of the meta line"
   - name: row-gap
     type: number
-    default: 55
-    range: [8, 140]
-    unit: vh
-    effect: the empty ground between two rows; this is the section's real spacing control
+    default: 170
+    range: [20, 300]
+    effect: "px between rows"
   - name: caption-gap
     type: number
-    default: 16
-    range: [4, 64]
-    unit: px
-    effect: the space between a frame and its caption baseline
+    default: 12
+    range: [0, 40]
+    effect: "px between frame and caption"
   - name: index-numbers
     type: bool
     default: false
-    effect: prefix each caption with a zero-padded index in the mono face
-  - name: reveal
-    type: enum
-    default: scheduler-clip
-    options: [scheduler-clip, fade-only, none]
-    effect: whether the pair comes in under the page's shared delay with a clip wipe on the picture
+    effect: "number each title"
   - name: hover
     type: enum
-    default: none
-    options: [none, tone-step, caption-swap, meta-fade]
-    effect: what happens on a frame; the studied page does nothing, so none is a setting rather than an omission
-  - name: link-scope
+    default: "tone-step"
+    options: ["tone-step", "none"]
+    effect: "pictures brighten a step on hover"
+  - name: row-insets
     type: enum
-    default: item
-    options: [none, item, caption-only]
-    effect: how much of the item is a hit area, with the caption becoming its accessible name when it is
-  - name: columns-on-phone
-    type: number
-    default: 1
-    range: [1, 2]
-    unit: columns
-    effect: rows drop to one frame with the caption under it; caption sizes step down one notch
-  - name: alt-text-required
-    type: bool
-    default: true
-    effect: refuse to render a frame without alt text, which is the cheapest way to keep a photo grid honest
-  - name: preload-count
-    type: number
-    default: 4
-    range: [1, 12]
-    unit: images
-    effect: how many frames decode at once, so a long grid does not stall on images
+    default: "0, 0, 96"
+    options: ["0, 0, 96", "0", "0, 120", "40, 0, 160"]
+    effect: "px side insets per row, repeating"
+  - name: captions-rows
+    type: enum
+    default: "all"
+    options: ["all", "first"]
+    effect: "captions on every row or only the first"
 cost: light
 needs: []
 fallbacks:
@@ -161,7 +119,7 @@ seen_in: [fr-louver]
 related: [photo-column-lateral-parallax, name-year-index-columns, clip-path-wipe-reveal,
   reveal-delay-scheduler, split-accent-caption, notched-corner-card-grid, counter-roll-up,
   index-code-rule-strip]
-status: described
+status: demo
 notes: >-
   From the fr-louver study, seen in two probe frames: 4_scroll.png shows two equal photo
   columns with "Terracotta Hour / MAISON ORE - 2026" and "Drift / SHORT FILM - 2025"
@@ -172,3 +130,4 @@ notes: >-
   aspect, the em-dash separators, and every size - the frames in the frame given are
   roughly half the viewport each, but no rule or measurement is visible in the shot.
   Nothing here was seen for a hover state, which is why hover defaults to none.
+  2026-12-04: module and demo written for the fr-louver remake (Soler); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
