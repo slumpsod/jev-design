@@ -37,6 +37,21 @@ how: |
   after the picture has landed (see perspective-lift-appear). Restraint is part
   of the build - italic only on the tail word, one weight for the display face,
   no underline, no drop cap - because a second italic cancels the joke.
+  Variant seen on studioloop, where the same two-voice idea becomes a house voice
+  rather than one gesture. The sans carries nav, labels and body; the serif carries
+  the words the studio wants to shout, and it italicises those words wherever they
+  fall, not only at the end - a paragraph with three italic islands reads as someone
+  arguing on paper. The final word additionally carries its own rule: an underline
+  span drawn as a block under the word, scaled from scaleX 0 to 1 with the word, so
+  the phrase arrives with its emphasis already being drawn. One word - the wordmark
+  - moves to a third voice entirely, a script cut, and is allowed to sit slightly
+  off the line. The block is set with generous leading and negative tracking (the
+  studied line reads 64px with a 106.2px line-height and about -1.9px tracking,
+  roughly -0.03em at that size), and each line starts in a different column of the
+  page's 12-column grid, so the paragraph is ragged by design and the eye re-enters
+  at a new place on every line. Take this variant when the copy is argumentative;
+  keep the one-tail version when the sentence is quiet, because with italic
+  everywhere the emphasis stops meaning anything.
 knobs:
   - name: lines
     type: string
@@ -170,10 +185,59 @@ knobs:
     range: [0, 30]
     unit: "deg"
     effect: "how far the tail leans under the pointer"
-  - name: accent-colour
-    type: color
-    default: "var(--accent)"
-    effect: "the colour of a split tail"
+  - name: emphasis-words
+    type: number
+    default: 1
+    range: [1, 8]
+    effect: how many words carry the italic; 1 is the studied single gesture, more turns it into the scrapbook voice
+  - name: emphasis-pattern
+    type: enum
+    options: [tail, authored-keywords, every-other-clause]
+    default: tail
+    effect: where the italics go; authored-keywords marks the words the copy wants shouted, which is the variant's voice
+  - name: emphasis-weight
+    type: number
+    default: 400
+    range: [300, 700]
+    effect: whether italic words are roman-weight italic or bold italic; the studied family shipped both cuts and used them separately
+  - name: underline-word
+    type: bool
+    default: false
+    effect: draw a rule under the emphasised final word as its own span, not a text-decoration, so its thickness and gap can be set
+  - name: underline-grow
+    type: bool
+    default: true
+    effect: the rule scales from scaleX 0 to 1 with the word arriving, so the emphasis is drawn rather than switched
+  - name: underline-thickness
+    type: number
+    default: 3
+    range: [1, 12]
+    unit: px-at-display-size
+    effect: the rule's weight; at display sizes a 1px hairline disappears
+  - name: underline-offset
+    type: number
+    default: 0.08
+    range: [0, 0.3]
+    unit: em
+    effect: gap between baseline and rule, in em so it scales with the type
+  - name: script-word
+    type: string
+    default: none
+    effect: put one word (usually the wordmark) in a script cut, the third voice; it may sit a few px off the line
+  - name: script-shift
+    type: string
+    default: "0 0"
+    unit: px
+    effect: the script word's small offset from the baseline, which is what makes it look written over the line
+  - name: line-columns
+    type: string
+    default: "each line starts in a different grid column, e.g. 1 / 4 / 2"
+    effect: the ragged-left setting of a display block on a 12-column grid; the variant's signature layout
+  - name: line-height-reading
+    type: number
+    default: 1.66
+    range: [0.9, 2]
+    effect: leading for the multi-line paragraph variant, looser than the two-line hero (the studied line was 106.2px under 64px type)
 cost: light
 needs: []
 fallbacks:
@@ -181,6 +245,19 @@ fallbacks:
   touch: unchanged; the treatment is static type, so only the arrival timing is dropped
   no_webgl: unaffected - the headline is real text, not a canvas treatment, and it stays selectable
     and searchable
-seen_in: [thibaut]
-related: [perspective-lift-appear, bloom-glow-backdrop, device-screen-loop, split-accent-caption, split-wordmark-canvas-weave, scroll-direction-marquee, grid-stacked-sticky-clip]
+seen_in: [thibaut, studioloop]
+related: [perspective-lift-appear, bloom-glow-backdrop, device-screen-loop, split-accent-caption, split-wordmark-canvas-weave, scroll-direction-marquee, grid-stacked-sticky-clip, justified-display-serif, tracked-line-word-stagger, seam-tile-drift]
 status: demo
+notes: >-
+  Added from the studioloop study, where the two-voice system is documented in the
+  fonts block (one self-hosted sans for nav, labels and body; one serif, with its
+  italic and bold italic, carrying the emphasised words and the underlined last word;
+  a third script face only for the wordmark, at a size-adjust of 158.98 percent so it
+  sits on the serif's baseline) and in the screenshots, where the display lines start
+  in different columns and one word ends under its own rule. The 64px / 106.2px
+  line-height / -1.9px tracking figures are read from the page's computed styles. What
+  is ours: the emphasis-pattern and emphasis-weight enums, the underline knobs as
+  separate values, script-shift, the line-columns convention and the recommendation
+  about when to abandon the single-tail gesture. The site's own faces are not used
+  anywhere here; the free-font suggestions live in the template that took this
+  composition.

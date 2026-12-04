@@ -1,0 +1,144 @@
+id: sampled-artwork-contrast
+name: Text colour chosen by sampling the artwork underneath
+category: layout
+slots: [system, media, hero-visual, card]
+trigger: scroll
+what: >-
+  The chrome on top of a picture chooses its own colour. The artwork is sampled at a
+  couple of pixels, its luminance read per half of the frame, and the status bar, labels
+  and captions sitting over it flip to near-black or near-white accordingly - so one
+  page can carry a pale panel and a saturated one without anyone hand-picking text
+  colours.
+how: |
+  Sample tiny and offscreen. Take the largest image in the panel about to be read, get
+  its current source as a small derivative (the studied rig asked for a copy at 256 px
+  and capped its own canvas resolution at 256 and 512), draw it into a two-or-four-pixel
+  canvas and read the pixels back. That is a few hundred bytes of work per panel, not
+  per frame: resample when the panel changes, not in the animation loop.
+
+  Compute one number per region. Per red, green and blue weighted into a luma, then a
+  threshold: above about 0.6 the text over that half goes near-black, below it
+  near-white. Split the frame left and right rather than averaging the whole image - a
+  campaign frame is often pale on one side and solid on the other, and the half that
+  carries the words is the one that matters.
+
+  Write the decision, do not style the element. Set one attribute or class per region
+  (the studied page marked its status-bar nodes with a data attribute) and let CSS paint
+  the two cases, so the change is one paint with a short transition and every part that
+  sits over that panel flips together. A tone override - auto, light or dark - pins a
+  region when sampling is wrong, which happens with a pale face in the middle of a busy
+  frame or with a logo that must stay one colour.
+
+  Two things that break silently. A cross-origin image taints the canvas, so
+  getImageData throws unless the derivative is same-origin or sends CORS headers -
+  sample the copy you serve, not the CDN original. And if a scrim or plate sits between
+  the picture and the words, sample the picture and then account for the plate: the
+  luminance the eye sees is the blended one, so either sample after compositing or raise
+  the threshold to match the plate's alpha.
+knobs:
+  - name: sample-grid
+    type: number
+    range: [2, 16]
+    unit: px
+    default: 4
+    effect: pixels the image is crushed to before reading (4 gives a rough average, 8 a local
+      one)
+  - name: derivative-width
+    type: number
+    range: [48, 1024]
+    unit: px
+    default: 256
+    effect: width of the copy that gets sampled; never sample the full-resolution original
+  - name: dpr-cap
+    type: number
+    default: 512
+    effect: cap on the sample canvas resolution, so a retina screen does not quadruple the work
+  - name: threshold
+    type: number
+    range: [0.3, 0.85]
+    default: 0.6
+    effect: the luma at which the ink flips; 0.5 is neutral, higher keeps pale artwork
+      dark-inked
+  - name: luma-formula
+    type: enum
+    options: [weighted, mean]
+    default: weighted
+    effect: weighted (0.299r + 0.587g + 0.114b) or mean of channels; weighted matches perceived
+      lightness far better on saturated colour
+  - name: ink-dark
+    type: color
+    default: "#111111"
+    effect: the dark ink it chooses, which should be the page's own ink rather than pure black
+  - name: ink-light
+    type: color
+    default: "#ffffff"
+    effect: the light ink it chooses
+  - name: per-half
+    type: bool
+    default: true
+    effect: read left and right halves separately; off, the whole frame gets one decision
+  - name: regions
+    type: string
+    default: "status bar, caption block, on-screen nav pill"
+    effect: which parts of the chrome over the picture are allowed to flip
+  - name: tone-override
+    type: enum
+    options: [auto, light, dark]
+    default: auto
+    effect: pin a region light or dark when sampling is wrong (a logo, a face, an overlapped
+      panel)
+  - name: resample-on
+    type: enum
+    options: [panel-change, image-load, resize, frame]
+    default: panel-change
+    effect: >-
+      when to re-read: on panel change, on image load, on resize, or (avoid) every frame
+  - name: transition-time
+    type: number
+    range: [0, 1.2]
+    unit: s
+    default: 0.3
+    effect: seconds the ink takes to change; the flip should be visible as a decision, not a
+      flicker
+  - name: scrim-guard
+    type: bool
+    default: true
+    effect: account for a plate or gradient scrim between picture and text before deciding
+  - name: contrast-floor
+    type: number
+    default: 4.5
+    effect: if the chosen pair would fall under this ratio, add a legibility band instead of
+      trusting the flip
+  - name: cache-per-panel
+    type: bool
+    default: true
+    effect: store one decision per panel, so scrolling back and forth does not re-decode the
+      image
+  - name: debug-outline
+    type: bool
+    default: false
+    effect: draw the sampled swatch and the chosen ink beside each region while tuning the
+      threshold
+needs:
+cost: light
+fallbacks:
+  reduced_motion: >-
+    set transition-time to 0 and pick the decision once per panel; nothing animates and
+    the ink simply differs by panel.
+  touch: >-
+    unaffected - there is no pointer input. Sampling is worth keeping on a phone
+    precisely because a bright screen makes the wrong ink unreadable.
+  no_webgl: >-
+    this IS the no-WebGL approach: one offscreen 2D canvas, a few pixels. If canvas is
+    unavailable, fall back to the tone-override values authored per panel.
+seen_in: [fr-foldfolio]
+related: [artwork-halo-backdrop, frost-legibility-band, scheme-swatch-token-swap, sticky-clip-device-stage, section-palette-scrub, frame-time-pixel-ratio-governor]
+built_from: []
+assets:
+  photos: >-
+    the same panels the stage reads; the sampler needs no extra assets
+  models: >-
+    none
+  fonts: >-
+    none of its own
+status: described

@@ -1,0 +1,258 @@
+id: pointer-steered-css-3d-rig
+name: Pointer-steered CSS 3D pose (degrees, spring, no WebGL)
+category: layout
+slots:
+- system
+- hero-visual
+- cursor
+slot-scope: page-wide when one wrapper carries the hero object; a template may mount it once in its system list and let every preserve-3d group in the page read the same two angles
+trigger: mouse
+what: >-
+  The hero object is DOM, not a render, and it turns toward the pointer as one group:
+  where the cursor is in the window becomes a pair of angles, a spring carries them,
+  and they are written straight into the CSS rotate longhands of a preserve-3d wrapper.
+  Horizontal travel can half-turn the object while vertical travel stays gentle, and on
+  a phone the same angles come from how the device is being held. Cheap, one group,
+  no canvas anywhere in the DOM.
+how: |
+  One listener, one group. Attach to the window (or to the hero section), never to the
+  faces: a box built of several panels must turn as a group or its seams open. Read
+  pointer x and y, normalise each by the viewport (clientX / innerWidth, clientY /
+  innerHeight, clamped 0..1), and scale each into a degree range with a plain linear
+  map. The studied page used 180 degrees across X and 15 across Y, which is why a
+  sweep from one edge to the other spins the carton through its art while lifting
+  the mouse only tips it a few degrees; when an "independent axes" switch is off,
+  both axes reuse the X range - that is a legitimate look (a fairing that only
+  yaws), not a bug. Sign-flip the map for the away variant (the panel calls it
+  "Tilt Towards" for follow and "Tilt Away" for opposite); with the away variant
+  the object seems to lean back from the cursor, which reads as shyer and, on a
+  tall object, keeps more of the art facing the visitor.
+
+  Damp the mapped value, do not jump it. The studied rig feeds the mapped degrees
+  into a spring transition (stiffness 100, damping 35, mass 0.1, delay 0): light
+  mass and low damping leave overshoot, which is exactly what makes a flat panel
+  read as an object with weight. A hand-rolled equivalent is fine - a per-frame
+  velocity spring, or an eased lerp (0.08-0.15 per frame, dt-normalised) with the
+  degree ranges as the target - but keep the spring numbers as the default and
+  prefer a spring over an eased tween for this one, because the overshoot is the
+  effect. Never put a delay on the input: the studied component offered an
+  interactionDelay of 0.5 s and left it at 0; a delay makes the object feel
+  disconnected from the hand.
+
+  Write the numbers into the longhands, not into a transform string. `rotateX:`
+  and `rotateY:` as individual CSS properties on a wrapper that carries
+  `transform-style: preserve-3d`, inside a parent that carries
+  `perspective: 3000px`. Longhands matter for two reasons: an authored base
+  pose (the object's own art-directed angle, plus its y offset) stays separate
+  and readable, so nothing has to re-compose a transform string per frame, and
+  the interaction cannot overwrite the design's pose by accident. The studied
+  base pose is rotateX(-36) rotateY(143) with y -43 on the desktop breakpoint and
+  rotateX(27) rotateY(69) with y -35 on the phone one; the interactive angles
+  sit above that. A perspective of about 3000 px is gentle enough to keep the
+  straight edges of a tall box straight; drop it to 800-1200 px if you want the
+  near face to loom, and turn it off entirely if the object is flat.
+
+  Coarse pointer: swap the input, not the rig. A `deviceorientation` listener maps
+  beta and gamma (each read off a -45..45 window) into their own degree ranges
+  (the studied defaults were 20 degrees per axis, the panel clamps 5..90), with a
+  per-axis choice of which device axis turns and which tips, an invert option
+  per axis, and a heavier spring (stiffness 100, damping 25, mass 1.5) so the
+  phone lags more than a mouse does. On iOS, request permission from a click or
+  touchend handler before attaching the listener, and decide up front what
+  happens if it is refused: fall back to the still base pose. Treat all of this
+  as read-from-code rather than observed: the studied page set Gyroscope on its
+  phone breakpoint, and the study itself marks the phone behaviour as inferred,
+  so test it on a real device before shipping it.
+
+  Wired-but-off extras from the same family, kept behind flags so a design can
+  choose them honestly: an idle spin (speed in RPM; seconds per turn is 60 / speed)
+  so the object keeps turning when the pointer rests; a scroll listener that
+  re-runs the pointer read, for pages that scroll without moving the cursor; a
+  bottom-exit test (pointer within about 20 px of the window's bottom edge, past
+  a threshold of 50 px) that lets the object drop away; and an accumulated drag
+  rotation (pointerdown/move deltas turned into an axis-angle quaternion, folded
+  into a running quaternion, normalised and written as matrix3d, with grab
+  inertia 0.99 and sensitivity 0.8) that the studied page shipped switched off.
+  The quaternion path is the only one here that fights the longhand rule, so
+  mount it on a different wrapper and keep one source of truth per wrapper.
+knobs:
+  - name: x-range
+    type: number
+    default: 180
+    range: [0, 360]
+    unit: deg
+    effect: how far a pointer sweep across the window turns the object; 180 is a half turn, 30-60 is a look-around
+  - name: y-range
+    type: number
+    default: 15
+    range: [0, 90]
+    unit: deg
+    effect: vertical travel; small keeps a tall object's art readable, large tips it onto its face
+  - name: independent-axes
+    type: bool
+    default: true
+    effect: false reuses x-range for both axes, which reads as one dial rather than two
+  - name: direction
+    type: enum
+    default: follow
+    options: [follow, away]
+    effect: follow turns the object into the cursor; away sign-flips the map so it leans back
+  - name: base-pose-x
+    type: number
+    default: -36
+    range: [-90, 90]
+    unit: deg
+    effect: the object's own art-directed tip, authored once and never touched by the rig
+  - name: base-pose-y
+    type: number
+    default: 143
+    range: [-180, 180]
+    unit: deg
+    effect: the authored yaw - which face the page opens on
+  - name: base-offset-y
+    type: number
+    default: -43
+    range: [-300, 300]
+    unit: px
+    effect: where the object sits in the frame at rest; the phone breakpoint wants its own value (the studied one is -35)
+  - name: perspective
+    type: number
+    default: 3000
+    range: [400, 10000]
+    unit: px
+    effect: the parent's perspective; high is flat and keeps edges straight, 800-1200 lets the near face loom
+  - name: stiffness
+    type: number
+    default: 100
+    range: [20, 400]
+    effect: spring stiffness of the angle; higher chases the cursor harder
+  - name: damping
+    type: number
+    default: 35
+    range: [5, 80]
+    effect: lower overshoots and settles, which is what sells weight
+  - name: mass
+    type: number
+    default: 0.1
+    range: [0.05, 3]
+    effect: light mass swings, heavy mass feels dragged through syrup (and is right for the phone spring)
+  - name: pointer-source
+    type: enum
+    default: auto
+    options: [auto, mouse, gyroscope, still]
+    effect: auto picks the gyroscope on a coarse pointer and the cursor otherwise; still is the escape hatch
+  - name: gyro-x-range
+    type: number
+    default: 20
+    range: [5, 90]
+    unit: deg
+    effect: how far the visitor must tilt the phone to reach full turn
+  - name: gyro-y-range
+    type: number
+    default: 20
+    range: [5, 90]
+    unit: deg
+    effect: same for the tip axis
+  - name: gyro-axis-map
+    type: enum
+    default: gamma-turns-beta-tips
+    options: [gamma-turns-beta-tips, beta-turns-gamma-tips, same-axis]
+    effect: which device axis drives which rotation; wrong here and every visitor feels the object move backwards
+  - name: gyro-invert
+    type: enum
+    default: none
+    options: [none, x, y, both]
+    effect: per-axis sign flip, the phone equivalent of the away variant
+  - name: gyro-spring-mass
+    type: number
+    default: 1.5
+    range: [0.05, 5]
+    effect: the phone spring is deliberately heavier than the cursor spring
+  - name: ios-permission
+    type: enum
+    default: ask-on-tap
+    options: [ask-on-tap, never-ask]
+    effect: on iOS a deviceorientation listener needs permission requested from a gesture handler; never-ask falls straight to the still pose
+  - name: coarse-fallback
+    type: enum
+    default: still
+    options: [still, gyroscope, scroll]
+    effect: what a phone gets if orientation is refused; still means the authored base pose, which is the honest answer
+  - name: idle-spin
+    type: bool
+    default: false
+    effect: true keeps the object turning when the pointer rests; the object is the page's only motion on a one-screen page
+  - name: spin-rpm
+    type: number
+    default: 2
+    range: [0.2, 30]
+    effect: idle spin speed; seconds per turn is 60 / rpm
+  - name: restart-on-scroll
+    type: bool
+    default: false
+    effect: re-run the read on scroll, for pages that move without moving the cursor
+  - name: bottom-exit
+    type: bool
+    default: false
+    effect: pointer leaving near the window's bottom edge lets the object drop away and return
+  - name: bottom-exit-band
+    type: number
+    default: 20
+    range: [4, 80]
+    unit: px
+    effect: how close to the bottom edge counts as leaving
+  - name: bottom-exit-threshold
+    type: number
+    default: 50
+    range: [10, 200]
+    effect: the pose distance the exit has to clear before it is real
+  - name: interaction-delay
+    type: number
+    default: 0
+    range: [0, 1000]
+    unit: ms
+    effect: the studied rig offered 500 ms; keep 0, a delayed object feels disconnected from the hand
+  - name: longhands
+    type: bool
+    default: true
+    effect: write rotateX/rotateY as separate CSS properties; false composes a transform string and clobbers the base pose - only for the quaternion variant
+  - name: drag-rotate
+    type: bool
+    default: false
+    effect: accumulate grab-and-turn from pointerdown/pointermove deltas (inertia 0.99, sensitivity 0.8); the studied page shipped it switched off
+  - name: targets
+    type: string
+    default: the hero wrapper that carries the preserve-3d group
+    effect: which wrapper the angles are written to; one wrapper per interaction source
+needs:
+  - {lib: gsap, licence: "free (Webflow)", use: optional}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    hold the authored base pose and write no angles; if the page needs a sign of
+    life, one idle spin over about 20 s, otherwise the still object
+  touch: >-
+    the gyroscope branch is the touch path; if permission is refused, sit on the
+    phone base pose (the studied one is rotateX(27) rotateY(69), y -35) rather
+    than pretending to steer, and keep taps free of any drag-rotate surprise
+  no_webgl: >-
+    unaffected - this rig is the no-WebGL answer; the whole object is DOM panels
+    and the only cost is two numbers per frame. Without a pointer at all, show a
+    still frame of the same pose
+seen_in: [fr-juicylads]
+related: [pointer-steered-glb-hero, tilt-parallax-planes, cursor-aimed-face-chips, css-3d-face-packshot, perspective-lift-appear, drag-jog-object, velocity-lean-cursor-sticker]
+status: described
+notes: >-
+  From the fr-juicylads study. Read live: the wrapper, `perspective: 3000px`, the
+  base-pose props for both breakpoints, and the component's control panel
+  (rangeX 180 / rangeY 15, spring 100/35/0.1, interactionDelay 0.5, the
+  follow-versus-away switch, independent axes, gyro defaults 20 deg / 20 deg with
+  panel clamp 5-90 and spring 100/25/1.5, grabInertia 0.99 / grabSensitivity 0.8,
+  enableGrabRotate false, enableScrollPerspective and the bottom-exit pair off).
+  Seen rendered: the carton at clearly different tilts across 1_load / 2_mouse /
+  3_mouse2 / 4_scroll (about 15 deg to 40 deg) with no canvas anywhere in the DOM.
+  The phone branch is the study's own inference (code plus a breakpoint override,
+  never tested on a device), so every gyro number here is a reading rather than
+  an observation. What is ours: the enum of pointer sources and coarse fallbacks,
+  the axis-map and invert knobs, restart-on-scroll, the explicit longhand rule,
+  and the note that a delay should not ship.

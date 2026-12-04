@@ -1,0 +1,293 @@
+id: kinetic-globe-ring-type
+name: Headline whose letters stand on a turning ring or globe
+category: text
+slots:
+- headline
+- hero-visual
+- background
+trigger: time
+what: >-
+  A headline that is an object, not a line: every letter is placed on a circle or a
+  sphere and the whole rig turns slowly, so the same sentence shows some letters face-on,
+  some edge-on and some mirrored, at sizes driven by perspective. Two or three ghost
+  copies trail behind at low opacity, and the tracking is deliberately extreme in one
+  direction or the other, so the word reads as scattered mid-flight rather than set.
+how: |
+  One wrapper, one transform per glyph, one shared angle. Build the string into
+  spans - one per character, spaces kept as their own slot so the ring keeps its
+  rhythm - inside a wrapper div that carries the only `perspective` on the page
+  (`focal` px, `transform-style: preserve-3d`). Each glyph span is absolutely
+  positioned at the wrapper's centre and gets a transform of the rig's current
+  angle plus its own placement: `rotateX(phi) rotateY(theta) translateZ(radius)`,
+  where theta/phi come from the placement mode and the angle from the clock.
+  Nothing else moves: no per-glyph tween engine, no animation library, one rAF
+  loop rewriting one string per glyph (times the echo count).
+
+  Placement maths, per mode. `ring`: theta = index / count * 2PI, phi = 0, so the
+  sentence wraps a horizontal circle and letters lean away at both flanks. `globe`:
+  distribute the same points over a sphere with the even-spacing (golden-angle) rule
+  - phi = acos(1 - 2(i + 0.5) / count), theta = i * 2.39..., which is the arrangement
+  that keeps every glyph about the same distance from its neighbours. `arc`: a
+  fraction of the ring, letters fanning across the top of the picture. The studied
+  page used both a globe and a ring in the same document at two radii (roughly 250
+  and 275) and two focal lengths (roughly 660 and 940); the focal length is the
+  stronger of the two dials - a short focal with a big radius exaggerates the size
+  difference between the near and far letters until the word looks like it is
+  bursting out of the page, while a long focal flattens it into a subtle carousel.
+
+  The spin. A time-driven angle: `angle = elapsed * spin-speed` with a direction
+  sign, and each glyph's own angle offset by `stagger` times its index so the ring
+  shears rather than turning as one plate. The studied values were a few thousandths
+  of a radian per frame - about a third of a radian per second at 60 fps - which is
+  slow enough that a reader never has to catch the word: it reads as scattered even
+  at rest. Keep one clock for all glyphs; per-glyph timers drift and the rig falls
+  apart.
+
+  Echo copies are the depth cue. Clone the whole rig `echo-count` times and give each
+  clone a small angular offset (a fraction of the stagger) and a low opacity
+  (about 0.16), in the ink colour or in a role colour. They recompute from the same
+  placement table, so a ghost is always exactly where the real letters were a few
+  milliseconds ago, and it is what makes a thin strand of letters look like it is
+  moving through something. Do not echo into the DOM blindly: node count is
+  glyphs x (1 + echoes), so cap the string (about 40 characters at three echoes) or
+  drop echoes on phone widths.
+
+  Tracking is a shape dial here, not a typographic nicety. Because each glyph is
+  placed by angle rather than flowed, tracking decides how the string fills the
+  circle: a large positive value fans the letters apart into a wheel with visible
+  gaps, a large negative one crams them into a solid mass that reads as one dark
+  object. The studied page ran both extremes in the same document. There is no in-
+  between that looks set, which is the point - if you want normal tracking, use
+  `tracked-line-word-stagger` or a plain headline instead.
+
+  Readability is authored, not recovered. Letters on the far side of a globe are
+  mirrored: either fade them by depth (`depth-fade`, opacity falling with z so the
+  back half becomes atmosphere), hide them past a quarter turn, or let them show if
+  the design wants the noise. Keep the real string as the DOM truth - a visually
+  hidden copy or an `aria-label` on the heading - and mark the visual wrapper
+  `aria-hidden`, so a screen reader, a copy and a search engine see the sentence
+  once, not 40 times. Where the letters need to arrive rather than sit, mount
+  `scramble-decode-headline` on the same spans: the decode owns the characters, this
+  owns where they stand, and the two never fight over a transform.
+
+  Gate it: IntersectionObserver stops the clock when the headline leaves the window,
+  ResizeObserver re-places glyphs when the container width changes (radius follows
+  the container, so a phone gets a small globe instead of a clipped huge one).
+
+  What was actually seen: the props (two modes, two radii, two focal lengths, a
+  per-frame speed, a stagger and an echo count, plus letter-spacing values at both
+  extremes) and the scattered letters over a photograph in the probe screenshot.
+  That the letters are absolutely positioned DOM spans rather than a canvas text
+  run is a guess - both builds give the same result, and the DOM version is what
+  keeps the words selectable.
+
+  A parked variant, seen on fr-mondragon: the letters are scattered out of true
+  with no clock at all. One word - a section label at micro-to-mid size, not a
+  hero - has its letters spaced wider than the face wants, each one lifted or
+  dropped a few px off the baseline, a few degrees off vertical, and the whole
+  line following one shallow wave rather than a circle. Nothing turns, so the
+  rig is authored once at layout time: place the letters, write their offsets
+  into a transform per span, and never run a frame loop. The two builds share
+  everything except the maths: a ring solves positions from an angle that
+  changes, this solves them from an index that does not, so `spin-speed` 0
+  with `flat-2d` on means "typeset badly on purpose", and the cost drops from
+  medium to light. The reason to keep it in this file rather than write another
+  is the thing both do: a word that is arranged, not set, and still one string
+  in the DOM with a hidden copy for the reader. Do not put it on body copy or
+  on a heading a keyboard user may want to reach: at this size a jittered
+  baseline costs readability, which is affordable for one two-word label and
+  not for a paragraph.
+knobs:
+  - name: text
+    type: string
+    default: one short sentence or a run-together name, up to about 40 characters
+    effect: the string being worn by the rig
+  - name: mode
+    type: enum
+    default: globe
+    options: [globe, ring, arc, scatter]
+    effect: which placement table the glyphs are distributed over
+  - name: radius
+    type: number
+    default: 260
+    range: [60, 600]
+    unit: px
+    effect: how big the implied object is; scales with the container, not with the text
+  - name: focal
+    type: number
+    default: 800
+    range: [250, 2500]
+    unit: px
+    effect: perspective strength; short focal and big radius is the extreme, puffy look
+  - name: spin-speed
+    type: number
+    default: 0.32
+    range: [0.02, 3]
+    unit: rad per second
+    effect: how fast the rig turns; under about 0.5 it reads as scattered rather than spinning
+  - name: direction
+    type: enum
+    default: cw
+    options: [cw, ccw]
+    effect: which way the letters travel
+  - name: stagger
+    type: number
+    default: 0.16
+    range: [0, 1]
+    effect: per-glyph angle offset; 0 turns the word as one plate, 1 shears it into ribbons
+  - name: echo-count
+    type: number
+    default: 2
+    range: [0, 4]
+    unit: copies
+    effect: ghost rigs trailing behind the real one
+  - name: echo-opacity
+    type: number
+    default: 0.16
+    range: [0.02, 0.5]
+    effect: how visible the trail is
+  - name: echo-offset
+    type: number
+    default: 0.12
+    range: [0, 0.5]
+    effect: angular gap between a ghost and the letters it trails
+  - name: tracking
+    type: number
+    default: -40
+    range: [-80, 120]
+    unit: px-equivalents (negative crams, positive fans)
+    effect: whether the letters read as one mass or as a wheel with gaps
+  - name: glyph-size
+    type: number
+    default: 5
+    range: [1.5, 12]
+    unit: rem
+    effect: the letter size before perspective scales it
+  - name: depth-fade
+    type: number
+    default: 0.7
+    range: [0, 1]
+    effect: how much opacity follows distance; high keeps the far side legible, low turns it to atmosphere
+  - name: hide-back
+    type: bool
+    default: false
+    effect: past a quarter turn a glyph is removed instead of faded
+  - name: back-mirror
+    type: bool
+    default: true
+    effect: whether far-side letters are allowed to read reversed; false adds a facing flip
+  - name: far-blur
+    type: number
+    default: 0
+    range: [0, 6]
+    unit: px
+    effect: depth-of-field on the far half, which is usually the cheaper way to sell depth
+  - name: colour-roles
+    type: color
+    default: one ink for the near letters, one accent for the echoes
+    effect: the two colours the rig is drawn with
+  - name: split-mode
+    type: enum
+    default: char
+    options: [char, word]
+    effect: whole words on the ring (calmer) or single letters (the studied look)
+  - name: lines
+    type: number
+    default: 1
+    range: [1, 3]
+    effect: stacked rigs share one clock but get different radii
+  - name: reveal
+    type: enum
+    default: none
+    options: [none, scramble-decode, fade-in]
+    effect: how the letters appear before the rig settles; scramble-decode mounts the sibling feature on the same spans
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: the clock stops when the headline leaves the window
+  - name: pointer-steer
+    type: bool
+    default: false
+    effect: the pointer's x adds to the angle (a design choice; the studied page did not do it), damped so it never snaps
+  - name: max-glyphs
+    type: number
+    default: 40
+    range: [8, 120]
+    effect: the node budget - characters times (1 + echo-count)
+  - name: phone-radius
+    type: number
+    default: 120
+    range: [40, 320]
+    unit: px
+    effect: the radius under about 640px, where a full-size globe would be cropped by the window
+  - name: flat-2d
+    type: bool
+    default: false
+    effect: with spin-speed 0 this drops the perspective and the 3D wrapper, so letters ride a drawn arc in the plane; the cheap build, and the one that suits a section label
+  - name: wave-amplitude
+    type: number
+    default: 0
+    range: [0, 40]
+    unit: px
+    effect: how far the baseline of a parked word rises and falls across the line; this is the wave, not the ring
+  - name: letter-jitter
+    type: number
+    default: 0
+    range: [0, 24]
+    unit: px
+    effect: per-letter lift off that baseline, plus a few degrees of tilt at the same seed; 0 keeps the word typeset
+  - name: letter-space-extra
+    type: number
+    default: 0
+    range: [0, 60]
+    unit: hundredths of an em
+    effect: extra tracking on a parked word, which is what gives the jitter room to read as arrangement rather than as damage
+  - name: parked
+    type: bool
+    default: false
+    effect: no rAF, no observer clock - the offsets are authored once at layout time, so cost drops to light and the word simply sits there badly-typeset on purpose
+needs:
+- lib: none
+  licence: "our own build; DOM 3D transforms and one rAF loop"
+  use: "no library; if a design wants a spring on the pointer-steer value, gsap or a hand-written 1 - exp(-dt*k) damp is the same two lines"
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    place the rig once at a fixed angle (`rest-angle`, about 20 degrees off face-on)
+    with `echo-count: 0` and stop the clock; the headline keeps its scattered, object-
+    like look and simply does not turn. If the design considers the scatter itself
+    too busy for a still viewer, fall back to the same string as a plain headline at
+    `glyph-size` with normal tracking.
+  touch: >-
+    the effect is clock-driven so it survives without a pointer; shrink to
+    `phone-radius`, drop `echo-count` to 1, and never enable `pointer-steer` on a
+    touch device.
+  no_webgl: >-
+    unaffected - this is DOM 3D. It is the option to reach for when a canvas-text
+    headline would have to be re-rendered at every pixel ratio.
+seen_in:
+- fr-mondragon4
+- fr-mondragon
+related:
+- scramble-decode-headline
+- tracked-line-word-stagger
+- per-char-nav-roll
+- msdf-scene-type
+- css-3d-card-ring
+- ring-spiral-card-carousel
+- webfont-text-gate
+built_from: []
+assets:
+  photos: "none; the rig may sit over the hero image the page supplies"
+  fonts: "grotesk (a single face for the whole page; the rig needs a face with even cap heights so the ring reads cleanly)"
+notes: >-
+  2026-12-03: the parked flat variant comes from the fr-mondragon study (study
+  only). In that page's probe frame, the section number and the section word of
+  the testimonials band sit side by side, and the word is set as individually
+  offset letters along a shallow wavy arc at roughly micro size. What is
+  observed is the arrangement - per-letter vertical offsets, wider than normal
+  spacing, a wavy baseline, and no motion between the two frames that show that
+  part of the document. How it is built there was never traced, so `flat-2d`,
+  `parked`, `wave-amplitude` and `letter-jitter` are our way of getting the same
+  result without a clock; nothing from that site's word or copy is used.
+status: described

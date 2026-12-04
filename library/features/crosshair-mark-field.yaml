@@ -34,6 +34,19 @@ how: |
   into a light blue at the foot. On a page whose document is only a scrub track, a
   fixed-attachment gradient is what keeps the ground still while the track runs beneath
   it.
+  Variant seen on fr-mondragon: the same dot field, but as page furniture rather
+  than as a drawn layer - a tiny repeating tile (44 px square, one dot at its
+  centre, the dot a fraction of the pitch) as the background of the whole
+  document, so the grid is continuous under every section and every block,
+  including under the ink-filled rows that sit on top of it. Nothing reacts,
+  nothing is placed by hand and nothing is counted: the count knob is what
+  makes a scatter, and this is a pattern, so the right setting there is one
+  layer of CSS. Two consequences worth planning for. A tile is painted per
+  layer, so it stays still while a section scrolls over it only if the tiled
+  element is the document ground and not a section band; and any block that
+  wants the grid to show through it must be transparent rather than filled
+  with the page ground, which is how the source kept the grid readable across
+  a very tall page while still letting rows and cards sit flat on it.
 knobs:
   - name: field-colour
     type: color
@@ -185,6 +198,32 @@ knobs:
     range: [8, 120]
     unit: "px"
     effect: "spacing of a grid-placed dot field; halftone reads at 20 to 30 px"
+  - name: build
+    type: enum
+    default: placed-marks
+    options: [placed-marks, repeating-tile]
+    effect: N marks drawn by script, or one tile repeated by CSS; the tile is cheaper and can cover an entire tall document
+  - name: tile-size
+    type: number
+    default: 44
+    range: [8, 120]
+    unit: "px"
+    effect: the repeating tile of the pattern build; the source page tiled 44 px, coarse enough to read as paper rather than as texture
+  - name: tile-dot-size
+    type: number
+    default: 2
+    range: [1, 8]
+    unit: "px"
+    effect: the dot inside the tile; keep it under a tenth of the tile so the grid stays quiet behind type
+  - name: tile-asset
+    type: string
+    default: "a 44 px SVG tile drawn locally, or a radial-gradient background; not a bitmap"
+    effect: a vector or gradient tile stays crisp at any zoom and costs no request
+  - name: tile-attachment
+    type: enum
+    default: document
+    options: [document, fixed, section]
+    effect: document keeps one continuous grid down a long page, fixed pins it to the window, section restarts it per band and usually reads as a mistake
 cost: light
 needs: []
 fallbacks:
@@ -233,6 +272,8 @@ notes:
     re-checked with check_demo.py before the feature is called verified again."
 
   - "Added from the noomo study: the html ground was a stacked gradient from a pale near-white at the top into a light blue at the foot with background-attachment fixed, carrying a fine halftone dot grid, both visible in the probe frames behind the hero. The dot pitch is our reading of the frames, not a measured value; the two stop colours are the entry's."
-seen_in: [laxspace, wixtransparent, petrillo, noomo]
-related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip, fixed-stage-scrub-playhead]
+  - "2026-12-03: the fr-juicylads study shows a different ground dust - a dense hand-placed speckle field of about 1,000 tiny circles in one oversized SVG, static and recoloured by inverting the file - which is not this feature; see svg-speckle-dust-field. This one stays sparse registration furniture on a bare field."
+  - "2026-12-03: from the fr-mondragon study, the repeating-tile build. The page ground is #F4F4F4 carrying a 44 px repeating tile described in the entry as a 44x44 SVG background rather than a canvas, and the faint even grid is visible across every probe frame, including behind the dark rows that sit on top of it. The tile size is the entry's measurement; the dot's own diameter, its colour and the opacity of the grid are our readings of the frames, not values we saw."
+seen_in: [laxspace, wixtransparent, petrillo, noomo, fr-mondragon]
+related: [viewport-scale-frame, pointer-drawn-tape-ribbon, scattered-keepsake-cluster, hairline-letter-tile-grid, index-code-rule-strip, fixed-stage-scrub-playhead, svg-speckle-dust-field]
 status: demo

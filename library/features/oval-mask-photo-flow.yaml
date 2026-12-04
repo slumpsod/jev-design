@@ -1,0 +1,246 @@
+id: oval-mask-photo-flow
+name: Photo flowing through a fixed chain of oval and teardrop masks
+category: background
+slots: [hero-visual, background, section-reveal]
+trigger: time
+what: >-
+  The first screen is one long shape made of many pictures. Nine to twenty tall
+  oval, lens or teardrop masks sit in a fixed diagonal chain across the hero,
+  overlapping shoulder to shoulder, and one photograph slides steadily through
+  all of them: the masks never move, only the picture inside them does, so faces
+  and objects enter and leave the same hard edges and the band reads as a
+  travelling contact strip set into the page. The chain fades from solid at one
+  end to a ghost at the other, and all of its colour comes from the photograph
+  while the rest of the page stays monochrome.
+how: |
+  One shared offset, N windows. Everything below follows from keeping the mask
+  geometry still and moving only the image, which is what makes the band read as
+  one continuous photograph rather than N separate slideshows.
+
+  Geometry. Lay out N = mask-count shapes along one axis tilted by `chain-angle`
+  (the studied chain ran from the top-left of the hero down to the lower right,
+  roughly 20-25 degrees from horizontal, and the probe showed about 13-18 shapes
+  in it). Shape n is centred at x = inset + n * step, with step = mask-width *
+  (1 - mask-overlap), y drifting along the chain angle. Give each shape the same
+  width and height: mask-width defaults around 12-15 percent of the hero width and
+  height the hero height or 0.7 of it, so the shapes are tall slivers. Overlap is
+  the reason the chain reads as one mass: 0.18-0.3 of mask-width, with later
+  shapes on top (z = n), is the range that produces the "shoulder to shoulder"
+  look. Keep the whole chain inside a wrapper that is the hero box (the studied
+  canvas filled the hero container at 1440 x 900), and inset the wrapper so the
+  nav strip can pass over it.
+
+  Two builds, same look. (a) DOM build, the default here: N absolutely positioned
+  divs, each with the mask either as `border-radius` (an oval: a large radius on
+  a tall box; for a teardrop use a 50% / 0 asymmetric set of corners), or
+  `mask-image: url(teardrop.svg)` / `clip-path: path(...)` when the shape is
+  not a pure oval; each div carries `background-image` of the photograph with
+  `background-size: chain-width auto` and `background-position-x` set per frame
+  from the shared offset plus that shape's own x. Because background-size and
+  position are resolved per shape against the same source image, the photo
+  appears unbroken across the chain. (b) Canvas build when the design wants
+  hundreds of shapes or per-shape easing: one canvas over the hero, and per
+  frame for each shape `save(); clip(shapePath); drawImage(photo, -offset +
+  shape.x0, ...); restore()`. Reuse ONE Path2D per shape geometry, and skip
+  shapes outside the viewport. The source page's canvas was painted by its
+  builder's own offscreen runtime, so nothing here is copied; both builds are
+  ours.
+
+  Flow. A single accumulator `offset` advances at `flow-speed` px per second,
+  frame-rate independently (offset += speed * dt), and wraps at the width of the
+  source image (or the chain, whichever is smaller) so the band loops with no
+  seam. `flow-loop: ping-pong` reverses at each end (calmer, no jump, but the
+  reversal is visible). `flow-direction` sign-flips the accumulator. The studied
+  page changed about a quarter of its hero pixels in 1.2 s with no scroll and
+  no pointer input, which is why the trigger is the clock and not the mouse: the
+  band keeps moving while the visitor does nothing. The exact px/s is not
+  recorded, so the default here is our reading of that pixel churn, not a
+  measurement.
+
+  Ghosting. Opacity runs from 1 at the near end to `ghost-opacity` at the far end
+  as a linear ramp over the shape index (or a per-shape multiply if the design
+  wants one hard-edged shape brighter). The studied chain went solid at the left
+  to clearly translucent at the right; the ramp makes the mass sit in the page
+  rather than floating over it. Keep at most one shape at full ink brightness
+  brighter than its neighbours, otherwise the chain argues with itself.
+
+  Two images or one. Default is one photograph carried through the whole chain.
+  `per-mask-image: true` gives shape n its own picture at the same offset, which
+  turns the trick into a masked mosaic (different look, same code); the studied
+  page used one source photo for the whole band.
+
+  Off-screen parking, one IntersectionObserver on the hero wrapper: when the
+  hero is out of view, stop the loop and freeze the last offset; on a document
+  many screens tall that is the difference between an idle loop and a permanent
+  one. Measure once on resize (ResizeObserver or a resize listener), rebuild the
+  shape list from the new width, and keep the offsets so the flow does not jump.
+knobs:
+  - name: mask-count
+    type: number
+    default: 15
+    range: [7, 26]
+    effect: how many windows the chain is cut into; above ~20 each window becomes too narrow to hold a face
+  - name: mask-shape
+    type: enum
+    default: teardrop
+    options: [oval, teardrop, lens, lozenge, rectangle-round]
+    effect: the silhouette of each window; the studied chain was tall ovals tapering to a teardrop point
+  - name: mask-asset
+    type: string
+    default: a locally drawn SVG or Path2D per shape, not a stock shape
+    effect: the shape used when mask-shape needs a curve border-radius cannot make
+  - name: chain-angle
+    type: number
+    default: 22
+    range: [-45, 45]
+    unit: deg
+    effect: the tilt of the chain; a diagonal keeps the hero from reading as a horizontal strip
+  - name: chain-inset
+    type: string
+    default: start at 4vw from the left, top edge at the nav bar height plus 8px
+    effect: where the chain starts, so it can pass behind a pinned header instead of fighting it
+  - name: mask-width
+    type: number
+    default: 13
+    range: [6, 30]
+    unit: percent-of-hero-width
+    effect: width of each window
+  - name: mask-height
+    type: number
+    default: 88
+    range: [40, 100]
+    unit: percent-of-hero-height
+    effect: how tall each window is; full height makes the band read as columns, shorter makes it a ribbon
+  - name: mask-overlap
+    type: number
+    default: 0.22
+    range: [0, 0.45]
+    effect: how much windows shoulder-overlap; this is what makes the chain one mass rather than a row
+  - name: ghost-opacity
+    type: number
+    default: 0.18
+    range: [0, 1]
+    effect: opacity of the far end of the ramp
+  - name: ghost-from
+    type: number
+    default: 0.35
+    range: [0.05, 1]
+    effect: the fraction of the chain over which the fade runs; 1 fades across the whole chain
+  - name: image
+    type: string
+    default: one supplied photograph, at least 1.6x the chain width so the flow never runs out of pixels
+    effect: the picture that travels through the windows
+  - name: per-mask-image
+    type: bool
+    default: false
+    effect: true gives every window its own picture and the band becomes a masked mosaic
+  - name: image-fit
+    type: enum
+    default: cover-width
+    options: [cover-width, contain, stretch]
+    effect: how the source is scaled into the chain box; cover-width keeps the photo's own proportions
+  - name: flow-speed
+    type: number
+    default: 42
+    range: [6, 240]
+    unit: px per second
+    effect: how fast the photograph travels; the source moved fast enough that a quarter of hero pixels changed in 1.2 s
+  - name: flow-direction
+    type: enum
+    default: left-to-right
+    options: [left-to-right, right-to-left]
+    effect: which way the imagery runs
+  - name: flow-axis
+    type: enum
+    default: horizontal
+    options: [horizontal, along-chain]
+    effect: whether the photo slides across the page or along the chain's own tilt
+  - name: flow-loop
+    type: enum
+    default: wrap
+    options: [wrap, ping-pong, jump-cut]
+    effect: wrap is seamless and infinite, ping-pong reverses (calmer, visible turn), jump-cut repeats from a new photo
+  - name: photo-count
+    type: number
+    default: 1
+    range: [1, 6]
+    effect: how many photos cycle through the chain when flow-loop is jump-cut
+  - name: edge-softness
+    type: number
+    default: 0
+    range: [0, 24]
+    unit: px
+    effect: how much each mask edge is feathered; 0 keeps the hard cut that sells the collage
+  - name: image-zoom
+    type: number
+    default: 1
+    range: [1, 1.6]
+    effect: slight overscale so the photo's edges never show inside the windows
+  - name: scroll-coupled
+    type: bool
+    default: false
+    effect: feed the offset from scroll position as well as the clock; the studied page did not do this
+  - name: pointer-coupled
+    type: bool
+    default: false
+    effect: steer the offset by pointer x; not observed on the source (a 240 px pointer sweep changed no more than an idle run), so it is a knob here and not a default
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: IntersectionObserver stops the loop while the hero is out of view
+  - name: intro
+    type: enum
+    default: already-there
+    options: [already-there, windows-grow, chain-wipe]
+    effect: how the band arrives; windows-grow scales each mask from 0.6 to 1 on the page's spring, chain-wipe runs the flow from an empty chain
+  - name: mask-fill-fallback
+    type: color
+    default: "#1a1a1a"
+    effect: the flat colour the windows show if the photo fails to load, so the chain still reads as a shape
+  - name: accent-source
+    type: enum
+    default: photo-only
+    options: [photo-only, page-accent]
+    effect: the page's colour should come from the photograph, not be painted onto the masks
+  - name: nav-over-band
+    type: bool
+    default: true
+    effect: let the pinned header pass in front of the chain, as the studied hero did
+  - name: phone-masks
+    type: number
+    default: 9
+    range: [4, 16]
+    effect: mask count at phone width, where 15 windows become unreadably thin
+needs:
+  - {lib: none, licence: "our own build; clip-path/mask-image or one 2D canvas", use: "nothing to install"}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    draw the chain once with the photo parked at a fixed offset and no loop, and
+    do not restart it on scroll; the composition and the ghost ramp survive, only
+    the travel is removed.
+  touch: >-
+    unchanged - the effect is clock-driven and takes no pointer input, which is
+    why pointer-coupled defaults to false.
+  no_webgl: >-
+    unaffected; the DOM build is CSS masks only and the canvas build is 2D.
+seen_in: [fr-mondragon]
+related: [blob-reveal, clip-path-wipe-reveal, grain-seam-melt, seam-tile-drift,
+  layered-print-parallax, photo-column-lateral-parallax, css-3d-card-ring,
+  crosshair-mark-field, pinned-corner-chrome, offset-panel-cascade]
+built_from: []
+assets:
+  photos: "one supplied photograph per band, wide (>= 1.6x the chain width); in library demos the picsum catalogue via the kit's photos(), which is placeholder-only"
+  fonts: "none - the band carries no type"
+status: described
+notes: >-
+  Described from fr-mondragon (study only, 2026-12-03): measured there are a
+  full-viewport canvas in the hero container at 1440 x 900 in the probe, painted
+  from one 1280 x 960 source photo, with a static diagonal chain of tall oval and
+  teardrop slices through which the photo scrolls horizontally; hiding that canvas
+  removed the whole collage. About a quarter of hero pixels changed in 1.2 s with
+  no pointer and no scroll. The mask count (13-18), the chain angle, the ghost
+  ramp, every size in the knobs and the flow speed are readings from the probe
+  screenshots, not measurements: the source painted the band inside an offscreen
+  worker, so its geometry was never readable. No code, image or copy of the source
+  is used here.

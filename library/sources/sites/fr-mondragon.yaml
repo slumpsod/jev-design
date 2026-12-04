@@ -1,0 +1,151 @@
+id: fr-mondragon
+name: 'Mondragon 1 (free Framer marketplace template "Mondragon" for digital/creative agencies)'
+url: https://mondragon.framer.website/
+kind: template
+licence: 'All rights reserved (live site); it is an untouched Framer template preview -
+  the page ships its own fixed remix panel ("New Template SONOMO", "View All Mondragon
+  Templates", "Free Remix", "Made in Framer" with a Close button), and the footer credits
+  "Designed by Sabo Sugi"; HTML comment: Published Oct 22, 2026.'
+use: study
+stack:
+  - 'Framer published site (meta generator "Framer 2509ebe"); div#main data-framer-hydrate-v2
+    (routeId augiA20Il), 3 breakpoints (>=1200, 810-1199.98, <=809.98) SSR-variated: 90
+    <section> nodes = 27 sections x 3 variants; page height 14570 px; hosts framerusercontent.com
+    / events.framer.com / app.framerstatic.com / fonts.gstatic.com'
+  - 'modules from framerusercontent.com/sites/2ywEUwmRDo33r8wOKdPnrz/: script_main.RzKSVFy4.mjs (228,973 bytes), framer.FUeLTdsI.mjs (456,983), motion.BEZI47m4.mjs
+    (149,198), react.yAbWN5Ai.mjs (144,725), rolldown-runtime, B5N76fW9S (34,228) + zbiGnuvOK (30,145) page modules, and 6 small
+    style-preset modules whose ids are the data-styles-preset values in the HTML (H4UJEYSZN,
+    JFkcxmmKA, hmRgK3K6v x2, j9HsFBXUW, shared-lib) - i.e. NO third-party Framer code components'
+  - 'three.js is real: three.module.BDPi8h22.mjs (549,583 bytes) is imported by script_main and the
+    live canvas carries data-engine="three.js r136" (probe three_rev "160" does not reproduce).
+    Imported symbols map to Scene, PerspectiveCamera, Mesh, PlaneGeometry, MeshBasicMaterial,
+    Texture, Group, WebGLRenderer, MathUtils - ShaderMaterial is not imported and WebGPURenderer
+    appears 0 times in that module, so the probe libs hits "webgpu" / "curtains/shaders" /
+    "lottie" / "hls video" / "lenis" are loose-match false positives (globals.THREE/.lenis/.lottie
+    all false)'
+  - 'media: Vimeo embed in the Showreel block (player.vimeo.com, f.vimeocdn.com, arclight.vimeo.com,
+    a div data-framer-name="framer-vimeo"), one framerusercontent.com/assets/*.mp4 as a 101x200
+    portrait loop inside the "Manager" card; dot grid is a 44x44 repeating SVG background, not
+    a canvas'
+  - 'fonts: 3 self-hosted woff2 on framerusercontent.com/assets + fonts.gstatic.com - "Inter
+    Display", "Inter", "Space Mono" (sans-serif fallback)'
+look: >-
+  Off-white editorial page (#F4F4F4 with a faint 44px dot grid) set in black grotesque with
+  one giant condensed wordmark band, bracketed mono labels [01]-[05], a pinned nav strip
+  (M +41% logo, HOME AGENCY PROJECTS BLOG CONTACT, hamburger pill) and stacked light-grey
+  service rows that turn into near-black #1A1A1A blocks. Motion is photographic rather than
+  decorative: a hero chain of ~13-18 teardrop photo masks with a photo flowing through them,
+  and 3D photo rotors; colour comes only from the photos (one vivid red ~#E51B1C). Agency
+  brochure mood, dense and slightly chaotic, all type black-on-light except the dark blocks.
+techniques:
+  - name: 'Hero photo-strip flowing through fixed teardrop masks (offscreen canvas)'
+    trigger: load + time (runs on its own; also changes on the probe mouse moves)
+    how: >-
+      A full-viewport <canvas> in a position:absolute;inset:0 layer of the hero Container
+      (1440x900 in the probe, 1280x900 at 1280 width), painted from ONE source photo
+      (framerusercontent.com/images/NQmdlOWv76XrEjjBfGCcnUAR5s.webp, 1280x960). Framer's
+      runtime draws it with Ab.renderOptimizedCanvasImage / canRenderOptimizedCanvasImage and
+      hands the canvas to a worker - canvas.getContext() throws "transferred its control
+      to offscreen", which is why the probe reports the canvas type as "unknown". The mask
+      layout (a diagonal chain of tall oval/teardrop slices) is static; the photo scrolls
+      horizontally through it: measured 24.3% of hero pixels change in 1.2 s with no mouse
+      and no scroll, and no global translation or scale best-fit explains the delta (a
+      240 px mouse sweep gives a similar 24.84%, so no mouse coupling observed); hiding the canvas removes the whole collage (22.48% pixel delta), so it is canvas, not images. No 2D draw calls exist in the site's
+      own modules - the drawing lives in the Framer runtime/worker.
+    seen: yes - live browser (canvas hide/show diff + frame-to-frame diffs + side-by-side
+      band crops), and probe 1_load / 2_mouse / 3_mouse2 show the collage in 3 different states
+  - name: 'Drag-to-spin CSS 3D photo rotor (9 instances, pure CSS no WebGL)'
+    trigger: time + drag (cursor:grab, touch-action:pan-y)
+    how: >-
+      data-framer-name="3D Rotor": wrapper style perspective:1350px;cursor:grab;touch-action:pan-y;user
+      -select:none, inside it a transform-style:preserve-3d box (250x250 desktop, 170x170
+      tablet/phone) pre-rotated translate3d(4px,125px,0) rotateX(90deg) rotateY(90deg)
+      rotateZ(-67deg); a <ul> of 4 <li> blades 90 degrees apart (rotateZ(90deg) rotateX(360/270.059/180.118/90.177deg)),
+      each blade holding two face divs with backface-visibility:hidden, border-radius:50px and
+      background-image of a 500x500 jpg (one face rotate(-90deg), the other rotateX(180deg)
+      rotate(-90deg)). The runtime rewrites each blade's matrix3d every frame: idle drift measured
+      22.03 degrees over 1.0 s (blade offset 178.82 -> 156.79 deg), a 240 px horizontal drag
+      (pointer 640 -> 880) added 16.52 degrees more (156.39 -> 139.87 deg),
+      and the container is SSR-hidden (opacity:0;will-change:transform) before its reveal
+    seen: yes - HTML markup (9 instances in 3 breakpoint variants) and live computed transforms
+      sampled before/after a drag
+  - name: 'Pinned header and big labels in mix-blend-mode:difference (invert over dark sections)'
+    trigger: scroll / overlap
+    how: >-
+      Shipped CSS: .framer-7HDn0 .framer-16u5y5-container{mix-blend-mode:difference;height:92px;position:var
+      (--framer-canvas-fixed-position,fixed);z-index:8} plus the hamburger container (z-index:9),
+      the section label column .framer-qjfpQ .framer-nit37j and several absolutely-positioned
+      display labels (.framer-GcSJj .framer-1a0u2y0, .framer-SKuvf .framer-1odrz3y) - 13 difference
+      rules in total; the nav stays fixed while the long page scrolls, so black text flips to
+      white over dark blocks
+    seen: yes - probe 5_scroll2 shows the pinned band reading black-with-white-nav over a dark
+      section, 4_scroll and the live site show it dark-on-light; the rules are in the stylesheet
+      (an explicit inversion event over a rotor photo was not watched live)
+  - name: 'Word cloud that springs out from the centre ("Our Stack")'
+    trigger: load (spring reveal), drag-pannable
+    how: >-
+      One <ul> in data-framer-name="Stack - JS", 12 <li><span> items (Framer, Design, Figma,
+      Typography, Next.js, Balance, Node.js, Three.js, JavaScript...), all authored at
+      left/top:50% with translate(-50%,-50%) on li and span, will-change:transform,opacity, Space
+      Mono 10px, inside a host with cursor:grab;touch-action:pan-y. The runtime gives each
+      li a matrix(s,0,0,s,tx,ty): sampled s 0.4107-0.9021 and tx/ty up to +-140 px, i.e. words
+      fan out from one point into a scattered cloud at mixed scales (same trick as the
+      SSR-hidden reveal containers, springs {bounce:.2,delay:0,duration:.4,type:"spring"} from
+      motion.mjs)
+    seen: yes - SSR markup plus live computed transforms and rects in the browser
+  - name: 'Three.js r136 WebGL plane in the footer dark block, grabbable'
+    trigger: load + drag
+    how: >-
+      <canvas data-engine="three.js r136"> 392x765 CSS px (445x765 at 1440 width) inside
+      #2 of #Content > #Dark Block, host style overflow:hidden;cursor:grab;touch-action:pan-y
+      (same drag affordance as the rotor and word cloud). Its module imports only Scene
+      /PerspectiveCamera/Mesh/PlaneGeometry/MeshBasicMaterial/Texture/Group/WebGLRenderer/MathUtils
+      - a textured plane in a scene, no ShaderMaterial, so no custom vertex/fragment code
+    seen: partial - canvas, data-engine and module imports confirmed in the live DOM; the pixels
+      were never seen (the block is 13576 px down, below the 2 scroll frames, and headless WebGL
+      here is software-rendered)
+  - name: 'SSR-hidden scroll reveals with springs, and stacked overlapping panels'
+    trigger: scroll / enter-viewport
+    how: >-
+      Every animated block is wrapped in a class ending -container with style
+      "will-change:transform;opacity:0" in the SSR HTML and is brought in by motion.mjs
+      (framer-motion style): authored hidden states translateY(40px), translateY(20px)
+      scale(0.9) and 132 occurrences of scale(0); the runtime gates them with IntersectionObserver
+      (11 in framer.mjs) and springs; rows of the Services block are 78 px dark/light strips
+      that overlap into a cascade, so reveal order does the layout work
+    seen: yes - SSR markup, the 3 -> 4 scroll frame pair differs by 60% of pixels; exact per-element
+      timing not traced
+fonts:
+  - 'Inter Display (display/heading, --framer-font-size up to 90px)'
+  - 'Inter (UI/body, 12-24px, weight 600 labels)'
+  - 'Space Mono (10-12px micro-labels, [01]-[05] indexes, the word cloud)'
+palette:
+  - '#F4F4F4'
+  - '#000000'
+  - '#FFFFFF'
+  - '#1A1A1A'
+  - '#E51B1C'
+recipe_ideas:
+  - 'Photo-strip-through-masks hero: keep a static row of oval/teardrop masks and slide one
+    wide photo behind them (canvas drawImage loop or mask-image + animated background-position)
+    - masks stay still, imagery flows.'
+  - 'Draggable CSS 3D rotor: 4 blades x 2 faces, perspective + preserve-3d + backface-visibility:hidden,
+    auto-rotate at ~22 deg/s and add pointer dx to the angle with damping.'
+  - 'Pinned difference-blend header: fixed 92px nav (logo, word links, hamburger pill) with mix-blend-mode
+    so nav type inverts when a dark section passes under it.'
+  - 'Centre-out word cloud: N mono micro-labels authored at 50%/50%, springed out to scale 0.41-0.90 with +-140 px offsets on reveal; reuse for a tech-stack blurb.'
+notes: >-
+  Study-only: nothing was copied. Odd bits: the probe never shows any WebGL (the three.js canvas
+  sits 13576 px down the page), its canvas list is 1440x900 / 1360x749 / 445x765 with types
+  "unknown" (offscreen-transferControlToOffscreen, so getContext fails) and "webgl2?" only on the
+  three.js one. probe libs (lenis, lottie, hls, webgpu, curtains/shaders) do NOT reproduce
+  from the shipped modules; three.js r136 does. The bottom-right "New Template SONOMO /
+  Free Remix / Made in Framer" dark panel is marketplace chrome that slides in after load
+  (absent in 1_load, present from 2_mouse) - do not study it as design. The giant hero word
+  "MONDRAGON" is an image band (data-framer-name="Full Wide Logo", full-width ~161px tall),
+  not text; the real h1 "From strategy to launch we deliver fast, accessible sites..." is
+  much smaller, and the logo lockup reads "M +41%". #E51B1C is sampled from the photo collage
+  (red car / light streak), not a UI colour. Heavy: 90 SSR sections and 1,593,835 bytes of shipped JS (script_main 228,973 + framer 456,983
+  + motion 149,198 + react 144,725 + three.module 549,583 + page modules 34,228 and 30,145), plus a Vimeo
+  embed and an mp4 - keep the three.js plane and Vimeo off the study recipes
+  unless needed.

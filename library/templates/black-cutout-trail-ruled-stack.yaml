@@ -1,0 +1,260 @@
+id: black-cutout-trail-ruled-stack
+name: Black empty stage, pointer cut-out trail, ruled editorial stack
+kind: portfolio
+based_on: [fr-justin]
+licence_note: >-
+  our own composition after studying the source (a Framer site built on a free
+  marketplace template, all rights reserved); no copied code, copy, images or
+  fonts - the studied instance's name, bio, captions and "made with" badge are
+  not carried over
+summary: >-
+  A pure black one-page portfolio whose first screen is empty on purpose. A
+  small text column and a hairline pill sit at the top left, the wordmark and
+  nav are pinned and invert over whatever passes under them, and the middle of
+  the fold only fills in when the pointer drags glossy object cut-outs through
+  it. Below, the page becomes a ruled stack - a heading split word by word over
+  one overflowing row of media cards, a statement set bigger than anything but
+  the wordmark, the wordmark again edge to edge with its descenders cut, a
+  second gallery, then a footer of three index columns. It suits a person or
+  studio with a large image set and no interest in colour: every hue on the
+  page comes from the artwork itself.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      one baseline of pinned furniture across the top of the window, held there
+      for the whole document - the short wordmark at the left end, four sentence-case
+      menu labels at the right end, nothing in between. No bar, no fill, no rule
+      behind it; it lives in a wrapper at z-index 10 with mix-blend-mode difference
+      over a sticky hero at z-index 1, so white type stays put and turns into
+      its own negative as a bright card or cut-out slides under it
+    content: >-
+      wordmark, three or four section labels (work, about, archive, contact),
+      each with a 1 px hairline rule under it that grows on hover; the labels
+      are in-page anchors, so they jump rather than load
+    slots: {nav: pinned-corner-chrome, hover: underlay-rule-link-hover}
+  - section: stage
+    layout: >-
+      the first screen is a pinned layer (position sticky, top 0, min-height
+      100vh, height about 800 px, overflow clip, z-index 1) with its own pointer
+      layer above it (inset 0, position fixed, z-index 7, no text selection).
+      Content hugs the left edge in one column about 20 to 24 rem wide at an
+      inset of roughly 5vw (approximate, read off the screenshots) and the
+      whole middle of the fold is left empty. A full-bleed cropped wordmark
+      sits at the stage's lower edge
+    content: >-
+      the person's name as a heading, one line of bio at body size, one frosted
+      pill CTA under them, and nothing else. No scroll cue and no hero image -
+      the stage is meant to be bare, and the cut-out trail is the hero. The
+      wordmark at the bottom edge is the same fit line that reappears at the
+      seams below
+    slots:
+      cursor: cursor-image-trail
+      hover: frosted-pill-glass-cta
+      headline: svg-fit-line-wordmark
+  - section: featured-work
+    layout: >-
+      full-bleed band on the same ground, separated from the stage only by
+      order. The heading is short and split word by word into its own spans
+      so the words rise on their own delays. Under it, one row of cards, one
+      card tall, running past the right edge of the window with a single 32
+      px gutter and portrait and landscape cards mixed; captions sit below
+      each card rather than on it
+    content: >-
+      four to eighteen work items, each a media card (video or still, cover
+      fit, resting on its poster) with a name line and a role line beneath
+    slots:
+      gallery: overflowing-media-card-row
+      media: muted-loop-video-block
+      section-reveal: perspective-lift-appear
+  - section: statement
+    layout: >-
+      the loudest type on the page after the wordmark - one sentence set at
+      about 40 px on a phone, 56 px on a tablet and 88 px on a desktop, weight
+      500, tracked -0.02em, leading 1.075em - with a small muted label in the
+      left gutter and, beside or under it, a three-word sub-heading and two
+      muted body paragraphs in a narrower column
+    content: >-
+      one positioning statement, one label of the form "(Information)", a
+      three-word credo, two short paragraphs
+    slots:
+      section-reveal: perspective-lift-appear
+      headline: scroll-target-linked-fade
+  - section: wordmark-seam
+    layout: >-
+      one band whose only content is the fit line at full page width with its
+      descenders cut by the frame, plus one hairline rule across the page
+      under the pinned nav; the line rises further on entry than anything else
+      on the page
+    content: the wordmark, repeated; no copy
+    slots: {headline: svg-fit-line-wordmark, section-reveal: perspective-lift-appear}
+  - section: archive
+    layout: >-
+      a second gallery band, same page width, fed by the same kind of item
+      list as the featured row; one pill control under it, set like the hero
+      CTA. The probe never rendered this band, so its card size and count
+      are a guess read from the DOM (see notes)
+    content: >-
+      the whole image or project set, one item per card, captions as in the
+      featured row
+    slots:
+      gallery: overflowing-media-card-row
+      hover: frosted-pill-glass-cta
+      section-reveal: perspective-lift-appear
+  - section: foot
+    layout: >-
+      the wordmark again at full width and cropped, then three equal columns
+      under one full-width hairline; the first column is a call to action set
+      large, the other two are short link lists with muted items
+    content: >-
+      a CTA line with the email address in the muted role beneath it, a
+      sitemap column repeating the nav labels, a socials column, and -
+      studied only - a small "made with" badge pinned to the bottom right
+      corner, which a remake should drop
+    slots: {footer: bracketed-label-columns, hover: underlay-rule-link-hover}
+system:
+  - sticky-stage-slide-over
+  - smooth-scroll-lerp
+type:
+  display:
+    style: >-
+      one humanist neo-grotesque for everything, no contrast, weight 500 for
+      statements and 600 for the fit line, tracked -0.02em, leading 1.075em,
+      sentence case, lines ragged by hand rather than left to wrap. The studied
+      page sets it from a variable webfont at 40/56/88 px per breakpoint; the
+      stand-ins below are ours
+    size: >-
+      statements and section headings 40 to 88 px by breakpoint; the fit line
+      is laid out at about 193 px in its own SVG box and scaled to the page
+      width, not clamped
+    free_fonts: ["Inter Tight (Google Fonts)", "Public Sans (Google Fonts)", "Manrope (Google Fonts)", "Figtree (Google Fonts)", "General Sans (Fontshare)", "Satoshi (Fontshare)"]
+  body:
+    style: >-
+      the same family at 16 px weight 400, tracked -0.01em, leading 1.4em, with
+      labels and nav at 18 px weight 500; the study lists one loaded family
+      plus a fallback token, so this is one voice, not a pairing
+    size: 16 px body, 18 px labels, and no micro-caps layer unless the design adds one
+    free_fonts: ["Inter (Google Fonts)", "Public Sans (Google Fonts)", "Source Sans 3 (Google Fonts)", "Manrope (Google Fonts)", "General Sans (Fontshare)"]
+  details: >-
+    no uppercase anywhere; muted copy carries the paragraphs and footer items
+    while headings stay at full ink; inline links take the accent and an
+    underline; hairline rules sit one step above the ground and run full
+    width; the wordmark's descenders are cut by its own box on purpose.
+palette:
+  bg: "#000000"
+  ink: "#FFFFFF"
+  muted: "#969696"
+  hairline: "#1C1C1C"
+  glass: "#050505"
+  accent: "#0099FF"
+  note: >-
+    three colours plus one authored accent, and the accent is barely used (the
+    study reads it off CSS, not from a frame); every other hue arrives inside
+    the cut-outs and the card renders, so the palette needs no more and a
+    design that adds one should add it to the accent role only
+grid: >-
+  no visible grid. One page-wide band; the first screen carries a single left
+  text column about 20 to 24 rem wide at about 5vw inset (read off the
+  screenshots, approximate) and the rest of the page is full-bleed with the
+  same side inset; hairline rules run edge to edge; the card row deliberately
+  overflows the right edge; the studied page caps its content wrapper at 2460
+  px, which is what stops the layout stretching on an ultra-wide window
+motion:
+  scroll: smooth-scroll-lerp
+  easing: >-
+    one appear ease for everything entering - cubic-bezier(0.12, 0.23, 0.17,
+    0.99) over 1 s, delayed 0.5 s and 0.7 s by block and index times 0.1 s
+    inside a band - with rise distances that scale with the element (16 px for
+    copy, 80 px for cards, 90 px for split heading words, 400 px for the fit
+    line). The trail's own drift is 1.6 s on cubic-bezier(0.22, 1, 0.36, 1)
+    and its chips leave on a spring, stiffness 200 damping 60
+  page-transition: >-
+    none authored here. The studied page runs CSS View Transitions between its
+    routes and opts the pinned chrome out of them - a view-transition-name on
+    each pinned wrapper plus animation none on the group, new and old pseudo
+    elements - which is why its nav does not animate across a route change;
+    worth copying if the design is multi-page
+knobs:
+  - name: palette
+    effect: the six roles above; the accent is one optional inline-link colour
+  - name: trail-personality
+    effect: >-
+      how loud the hero is - spawn distance, live chip cap, chip size as a
+      share of viewport height, spin range and drift multiplier on
+      cursor-image-trail
+  - name: hero-emptiness
+    options: [bare, one-word, scroll-cue]
+    default: bare
+    effect: >-
+      whether the empty middle of the fold stays empty; bare is the studied
+      setting and is what makes the trail legible as the page's hero
+  - name: chrome-blend
+    options: [difference, exclusion, normal]
+    default: difference
+    effect: >-
+      pinned furniture that inverts over content versus pinned furniture on a
+      plate; difference needs full ink and any colour passing underneath
+  - name: card-row
+    options: [static-clipped, marquee, horizontal-scroll]
+    default: static-clipped
+    effect: >-
+      what the overflowing featured row does; static-clipped is the studied
+      instance, whose carousel properties are present but switched off
+  - name: statement-size
+    range: [32, 120]
+    unit: px
+    effect: desktop size of the About statement, which must stay the second loudest thing on the page
+  - name: wordmark-crop
+    options: [cropped, whole]
+    default: cropped
+    effect: whether the fit line keeps its descenders inside its box
+  - name: section-order
+    effect: >-
+      the stack reads work, statement, gallery, footer with the wordmark seam
+      between bands; one seam is punctuation, two is a refrain, three is a
+      habit the page loses
+  - name: gallery-count
+    range: [4, 30]
+    effect: >-
+      items in each band; the row's overflow is card width times count minus
+      the window, so count and card width are one decision
+  - name: density
+    options: [airy, normal, tight]
+    default: normal
+    effect: the vertical gap between bands and the card gutter (32 px is normal)
+  - name: media-play
+    options: [poster, in-view, hover, always]
+    default: poster
+    effect: when card clips start; poster is what the studied page ships
+responsive: >-
+  phone. Keep the pinned furniture - the studied page holds the wordmark and
+  nav at the identical screen position in every frame, so dropping them changes
+  the page's character; shrink the labels, or move the menu to a top strip.
+  The stage's left column goes full width with the same inset, and the chips
+  drop to about 18vh with a lower cap. The statement falls to 40 px and is
+  re-ragged by hand. A clipped card row cannot be silent at that width, so it
+  becomes one card per screen scrolled horizontally, or it wraps. The footer's
+  three columns stack with the CTA first. These phone values are ours - the
+  study records image variants across 31 breakpoint entries and a page 5531
+  px tall, not the breakpoints themselves.
+status: described
+notes: >-
+  From the fr-justin study (workspace/probe - five frames plus info.json, page
+  5531 px tall, 60 requests, no canvas or WebGL anywhere). Seen in the frames:
+  the bare black first screen with a small text column and an outlined pill at
+  the upper left and a cropped wordmark at the lower edge; the same furniture
+  at the identical screen position in all five frames; a dense cluster of glossy
+  3D object cut-outs (balloon letters, a pink hand, tote bags, a gold car, a
+  silver disc) in the middle of the fold in the mouse frames, slid left with a
+  fading scatter behind it in the last; the statement, its left label and a
+  two-part body column; the footer's three index columns under a hairline with
+  the wordmark above it. Read off CSS and DOM rather than a frame: the
+  difference blend and the z-order of the sticky and fixed layers, the appear
+  values quoted under motion, the fit-text lockup, the two gallery bands (never
+  rendered by the probe - info.json reports no videos), the scroll-linked fade
+  and the underlay rules. Ours, and therefore guesses: the archive band's
+  layout, every phone value, the grid insets, the free font stand-ins, the
+  section order, and the spelling of the fourth nav label (the frames and the
+  study disagree on it). The studied page's own copy contradicts itself about
+  which city the designer works in, and its CTA email is a placeholder-style
+  address - a remake should write its own copy from the start.

@@ -1,0 +1,186 @@
+id: numbered-quote-rows
+name: Numbered endorsement rows with a square photo and a hairline rule
+category: layout
+slots: [gallery]
+trigger: scroll
+what: >-
+  A band of short third-party quotes set as a printed index rather than as
+  testimonials in bubbles. Each row is one horizontal cut of the page: a
+  small numeral at the far left edge, one small square photo in the left-of-
+  centre column, the quote paragraph to its right in the body ink, and the
+  author's name and company underneath in the muted ink. A hairline rule
+  closes each row. The photographs are small and unsized by the layout -
+  one square each, never full-bleed - so the words carry the band and the
+  numerals let a reader count the row rather than scroll to find it.
+how: |
+  Pure DOM and CSS: this band is the cheapest thing on the page and the part
+  that survives every downgrade, so build it without a canvas.
+
+  One row per quote, laid out as a three-part horizontal split inside a
+  full-bleed band: (1) the numeral is absolutely positioned against the
+  page's left inset so it sits *outside* the text column and never reflows
+  it; (2) the photo is a fixed square in the second column, with the
+  paragraph starting at a fixed left offset - the studied rows put the
+  picture a little left of centre and the copy in the right half, which
+  reads as an editorial cut, not as a card; (3) the quote, then the
+  attribution two lines below in the muted tone. Between rows, one hairline
+  rule at full width (or inset to the text column) - a rule the same weight
+  as the type's hairlines, not a border box.
+
+  Measure with tokens rather than numbers: the band's vertical rhythm is
+  one value (about 20 to 34 px between the rule and the next row's first
+  line), the photo square is one value (about 132 px at desktop), the
+  numeral is one size (about 16 px, muted). Keep all three in the page's
+  theme so the band re-skins with the rest of the document.
+
+  Numerals: two digits, zero-padded if more than nine, in the muted ink and
+  set in the page's mono face so they align in a column; they can also
+  come from the DOM as ordered-list counters (`counter-increment` on a
+  `<li>`) so the order is real and screen readers get an ordered list rather
+  than a loose set of paragraphs. Prefer the counter: the digit is then
+  content, not decoration, and re-ordering the rows cannot desync it.
+
+  The photo is a person, so alt text is not optional: a short factual
+  line (who, and where they work is in the attribution already). Crop
+  square at upload with a face-position hint, and reserve the square's
+  aspect in CSS so the row does not jump when the image decodes
+  (`aspect-ratio: 1` plus `image-fallback-label` if the file is missing -
+  an empty square in a quote row reads as a broken endorsement).
+
+  Attribution is a name plus an organisation; keep the name in the
+  body-soft tone and the organisation one step lighter, or both muted
+  with the organisation in the page's details size. Never italicise the
+  whole line: an italic wall of attributions is unreadable at 14 px.
+
+  Reveal: let the band inherit whatever section-reveal feature the page
+  uses (a masked line rise on the quote's first line is enough); do not
+  animate the photo, the rule or the numeral. If a design wants hover on
+  the quote, use the row-wipe hover family - do not recolour text.
+knobs:
+  - name: rows
+    type: number
+    default: 3
+    range: [1, 12]
+    effect: how many endorsements the band holds; three reads as evidence, six as padding
+  - name: numeral-style
+    type: enum
+    options: [dom-counter, authored-string]
+    default: dom-counter
+    effect: a real ordered list keeps the numbering honest for readers and for reorder
+  - name: numeral-pad
+    type: number
+    default: 2
+    range: [1, 3]
+    unit: digits
+    effect: zero-padding keeps the numerals in one column
+  - name: numeral-size
+    type: number
+    default: 16
+    range: [11, 30]
+    unit: px
+    effect: the numeral is furniture, not a headline
+  - name: numeral-tone
+    type: color
+    default: "#8c8c8c"
+    effect: muted so the quote carries the row
+  - name: numeral-position
+    type: enum
+    options: [page-left-edge, text-column-left, above-photo]
+    default: page-left-edge
+    effect: sitting outside the text column is what makes the band read as an index
+  - name: photo-size
+    type: number
+    default: 132
+    range: [64, 260]
+    unit: px
+    effect: one small square; larger turns the row into a card and the band into a gallery
+  - name: photo-aspect
+    type: string
+    default: "1 / 1"
+    effect: square crops with a face hint; reserve the box so nothing jumps on decode
+  - name: photo-column
+    type: string
+    default: "left of centre - about a third of the text width in from the inset"
+    effect: the offset the copy starts at; changing it re-cuts the whole band
+  - name: quote-size
+    type: number
+    default: 18
+    range: [14, 26]
+    unit: px
+    effect: quotes are set at reading size, not display size
+  - name: quote-tone
+    type: color
+    default: "#3d3d3d"
+    effect: a step lighter than display ink so the wall of quotes is calm
+  - name: quote-max-width
+    type: string
+    default: "62ch"
+    effect: one measure for every row so the ragged edge stays even
+  - name: attribution-tone
+    type: color
+    default: "#8c8c8c"
+    effect: author and company, one step below the quote
+  - name: rule-thickness
+    type: number
+    default: 1
+    range: [0, 2]
+    unit: px
+    effect: hairline; 0 separates rows by space alone
+  - name: rule-inset
+    type: string
+    default: "full width of the band"
+    effect: a rule that runs to the page edges ties the rows into one band
+  - name: row-gap
+    type: number
+    default: 28
+    range: [12, 72]
+    unit: px
+    effect: the band's rhythm
+  - name: section-label
+    type: string
+    default: "one short word at the band's left edge, in details size"
+    effect: labels the band the way a printed index does, without a heading
+  - name: images
+    type: image-list
+    default: one square portrait per row, supplied by the client
+    effect: never a stock stand-in for a named person; alt text per image
+  - name: hover
+    type: enum
+    options: [none, row-wipe, link-only]
+    default: none
+    effect: >-
+      nothing in a quote row needs to be interactive; if a row is a link,
+      the row-wipe family inverts the row instead of recolouring the words
+  - name: reveal
+    type: string
+    default: "inherit the page's section-reveal feature (masked-line-rise is enough)"
+    effect: the band should not add its own animation
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: no reveal on the rows; the band is static text and photographs
+  touch: >-
+    stack per row (numeral, then square photo, then quote, then attribution)
+    with the rule between rows; the photo column collapses to the left inset
+    and the measure widens. Tap targets are irrelevant unless a row is a link.
+  no_webgl: unaffected - this band is DOM. It is the shape the lite tier keeps
+    for every quote section.
+seen_in: [odama]
+related: [index-code-rule-strip, image-fallback-label, bracketed-label-columns,
+  photo-column-lateral-parallax, blend-difference-row-wipe, masked-line-rise]
+status: described
+notes: >-
+  From the odama study's probe frames, which is the only thing this feature
+  claims. Directly seen: two rows in one frame - a small grey numeral (02 and
+  03) at the left edge, one small square photo (one greyscale, one colour)
+  left of centre, a dark grey quote paragraph to its right, and a lighter
+  attribution line under each quote (a person's name and a company), with a
+  thin horizontal hairline between the rows; further down the same document
+  one short grey section label at the left edge faces a two-line statement
+  at the right. Not seen: whether the numerals are counters or typed (guess:
+  our recommendation is the counter), any hover state, the phone layout, and
+  how many rows exist in total. Sizes, tones and the exact column offsets
+  above are ours, read off the frames as proportions rather than measured
+  pixels - the probe's screenshots are software-rendered and desaturate
+  saturated colour, so the token colours in the study are the reference for
+  tone, not the frames.

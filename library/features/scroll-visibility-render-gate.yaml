@@ -52,6 +52,44 @@ how: |
   holds a small draw list without ever pausing the renderer. Here the pad is the width
   of the act band on the scrub track, not the height of the viewport - mount it beside
   fixed-stage-scrub-playhead and let both read the same band list.
+  Variant seen on studioloop: there is no renderer here at all, so the gate parks motion
+  rather than draws. One IntersectionObserver with a rootMargin of about '600px 0px'
+  watches the hero and, on leave, pauses the vector animation's playhead and the deck's
+  master timeline and pauses each looping clip inside it (through a play helper that
+  survives a rejected autoplay promise and a backgrounded tab), then resumes them on
+  enter. The same handlers are bound to visibilitychange and pageshow, so a hidden tab
+  costs nothing even when its block is nominally on screen. On a page like this the
+  gate is the reason a hero carrying thirteen pictures and three clips stays smooth;
+  mount it beside timeline-cued-reveals and let both read one flag.
+
+  Count the contexts, not just the loops. The worst case we saw was a
+  page shipping 54 canvas elements, of which 51 reported a live WebGL2
+  context and 46 were still at the default 300 x 150 because only the ones
+  scrolled into view were ever sized: the gate was doing its job, but a
+  browser caps live contexts (around 8 to 16 in practice), so a remake that
+  copies "one renderer per card" fails on the eighth card no matter how
+  well the gate works. Share one renderer and one canvas across the cards,
+  or one per band, and let the gate decide what is drawn into it.
+
+  Park on inactivity, not only on off-screen, seen on fr-studiohrse. On a page that
+  is barely taller than the window nothing ever leaves the viewport, so an
+  IntersectionObserver never fires and two animated effects would run forever. The
+  studied components instead carried one scalar each - `energy` - fed by whatever
+  moved this frame (a pointer delta, a live click ripple, a card rig's remaining
+  velocity), multiplied by about 0.95 per frame, and cancelled their own rAF loop
+  once it fell under a threshold, restarting on the next pointermove, click or
+  resize. That is the same discipline as this feature, measured against motion
+  instead of against the viewport, and a page with two such loops pays nothing for
+  either while the visitor is reading. Keep both: the observer for a long document,
+  the energy park for the still moments of any document, and let one shared frame
+  loop own them so a paused effect costs an event listener rather than a frame.
+
+  fr-foldfolio gates a rig with no canvas at all: the component's own rAF follower and
+  its orbit clock halt when the sticky stage leaves the viewport and restart when it
+  returns, which is what makes one pinned 100vh stage plus a clock-driven gallery
+  affordable on an 8589 px document. The observed target is a plain div;
+  `gate-canvas-free-loops` is exactly this case, and it is the reason a DOM-only page
+  should still carry this feature.
 knobs:
   - name: pad-viewport
     type: number
@@ -133,15 +171,123 @@ knobs:
     type: bool
     default: true
     effect: "the renderer keeps running while groups switch off; do not pause the loop on a single-scene stage"
+  - name: gate-targets
+    type: enum
+    options: [scenes, vector-animations, timelines, video, mixed]
+    default: scenes
+    effect: what the observer actually switches off; mixed is a page that parks clips, timelines and scenes with one flag (studied on a page with no WebGL at all)
+  - name: root-margin
+    type: string
+    default: "pad * innerHeight/2 vertically, 0 horizontally"
+    effect: the observer's band; the studied non-WebGL page used roughly 600px above and below and none sideways
+  - name: play-helper
+    type: bool
+    default: true
+    effect: clips are started and stopped through one helper that catches a rejected autoplay promise and re-plays on pageshow, so pausing never strands a frozen frame
+  - name: page-visibility-handlers
+    type: bool
+    default: true
+    effect: also park on visibilitychange and pageshow, not only on scroll position
+  - name: poster-when-off
+    type: enum
+    options: [last-frame, section-colour, none]
+    default: last-frame
+    effect: what an off block shows; on a DOM-only page the section's own ground is enough
+
+  - name: shared-renderer
+    type: enum
+    options: [one-per-scene, one-for-all, one-per-band]
+    default: one-for-all
+    effect: >-
+      the cap is on live WebGL contexts, not on rAF loops; several scenes
+      painted into one renderer is the safe default for a long page
+  - name: max-live-contexts
+    type: number
+    default: 4
+    range: [1, 8]
+    effect: >-
+      a hard ceiling the design sets for itself, well under the browser cap
+      so a page can add a scene without hunting for the failure point
+  - name: size-on-visible
+    type: bool
+    default: true
+    effect: >-
+      resize the canvas when its block becomes visible; the studied page
+      shipped 54 canvases of which 46 kept the default 300 x 150 until
+      scrolled to, which is where a "broken" render usually comes from
+  - name: dt-clamp
+    type: number
+    default: 0.033
+    range: [0.016, 0.2]
+    unit: "s"
+    effect: >-
+      the delta-time ceiling handed to every gated scene, so a tab returning from the background
+      cannot feed a multi-second dt into a spring or physics loop and jump the animation
+  - name: lose-context-on-teardown
+    type: bool
+    default: true
+    effect: >-
+      explicitly release each scene's WebGL context when the gate tears the scene down, which is
+      what lets a page open and close scenes repeatedly without reaching the browser's context
+      cap
+  - name: aria-hidden-canvases
+    type: bool
+    default: true
+    effect: >-
+      mark every governed canvas aria-hidden with pointer-events none, and give the wrapper
+      role="img" with a label when the scene carries meaning; a gate decides what a screen reader
+      is told about the scenes it hides
+  - name: gate-canvas-free-loops
+    type: bool
+    default: true
+    effect: >-
+      let the same observer govern a loop that only writes CSS transforms or text nodes -
+      a card ring, a ticker, a readout. On such a page the gate buys power draw and
+      steadiness rather than frames, and it is the only thing that stops an off-screen
+      object from turning
+  - name: intro-hold
+    type: bool
+    default: false
+    effect: >-
+      keep the loop off while an entrance is still playing so the object does not turn
+      while it assembles; paired with a one-shot "set to the finished value" call, this
+      is also the reduced-motion branch
+  - name: dt-clamp-loops
+    type: number
+    default: 0.033
+    range: [0.016, 0.25]
+    unit: seconds
+    effect: >-
+      the clamp for a non-rendering loop, which can afford a longer frame than a canvas
+      can; the studied card ring used 0.05 while its own renderer-free math stayed smooth
+  - name: idle-energy-decay
+    type: number
+    default: 0.95
+    range: [0.8, 0.995]
+    effect: the per-frame multiplier on a scalar each gated loop builds from this frame's motion (pointer delta, live click ripples, remaining rig velocity); a still page decays to nothing and the loop cancels itself
+  - name: idle-park-threshold
+    type: number
+    default: 0.001
+    range: [0.0001, 0.05]
+    effect: the energy under which a loop stops asking for frames; restart it on the next pointermove, click, wheel, resize or the block returning to view
+  - name: park-when
+    type: enum
+    default: [off-screen, idle]
+    options: [[off-screen, idle], [off-screen], [idle], [none]]
+    effect: which parks are armed; [off-screen] suits a long document, [idle] is the one a one-screen page needs, none is for a page whose effects are meant to run on their own (a clock, a marquee, a slow drift)
 cost: light
+
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
 fallbacks:
   reduced_motion: keep the gate (it is a cost feature, not an animation feature), but drop the sticky hero's held frames and let scenes show their poster stills
   touch: unchanged, since the gate follows the scrollbar; reduce pad-viewport and frame-throttle on phones, where one full-screen scene at a time is usually all that fits
   no_webgl: the gate survives as an IntersectionObserver that turns features on and off; without a renderer it simply saves DOM work instead of GPU work
-seen_in: [landonorris, newmix, heatbureau, petrillo, noomo]
-related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub, pointer-fluid-wake-reveal, scroll-scrub-model-morph, inner-scroller-chapters, drag-mix-point-cloud, blob-reveal, sticky-stage-slide-over, fixed-stage-scrub-playhead]
+seen_in: [landonorris, newmix, heatbureau, petrillo, noomo, studioloop, odama, fr-umbra,
+    fr-theonolan, fr-studiohrse, fr-foldfolio]
+related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub,
+    pointer-fluid-wake-reveal, scroll-scrub-model-morph, inner-scroller-chapters,
+    drag-mix-point-cloud, blob-reveal, sticky-stage-slide-over, fixed-stage-scrub-playhead]
 status: demo
 notes: >-
   On petrillo the gate owns no canvas at all: the thing it parks is media. The site loads
@@ -155,3 +301,50 @@ notes: >-
   keep the draw list small on a single fixed stage, while the renderer itself never
   stopped (antialias off, shadow map off, pixel ratio already tuned). The band numbers
   quoted are the ones listed in the entry's act triggers.
+
+  Added from the studioloop study, where the gate has no canvas to govern at all: the
+  page chunk carries an IntersectionObserver over the hero that pauses the vector
+  animation's playhead, the deck's repeating timeline and the clips inside the fan,
+  with rootMargin '600px 0px' and visibilitychange/pageshow handlers beside it. The 600
+  px band, the play helper and the handler list are read from that code; the enum names,
+  the mixed option and the play-helper default are ours. The study also measured the
+  cost honestly: 120 requests and one 1.89 MB page chunk carrying the animation inline,
+  which is what a gate is for and what it cannot fix.
+
+
+  2026-12-03: the odama study is the cautionary case: 54 canvas
+  elements in the delivered HTML (45 sized as block h-full w-full, 2 fixed
+  snapshot layers left hidden, 1 full-window cursor overlay), 61 enumerated
+  live with 51 reporting webgl2 and 46 still at the default 300 x 150. The
+  entry's advice for any remake is one shared renderer; the context cap,
+  not the frame budget, is the first thing to break. Sizes and counts above
+  are the probe's, our rules are the knobs.
+
+  Added from the fr-umbra study, the one-screen case: a page that never scrolls still runs
+  the gate, because what it gates is cost rather than choreography. An IntersectionObserver
+  over the hero stops the draw loop when the block leaves the viewport, the frame loop clamps
+  dt to 1/30 of a second, teardown calls the context's lose-context extension, and
+  prefers-reduced-motion drops the listeners and the loop and paints one static frame with
+  the drift uniform forced to zero. The dt clamp, the lose-context and the aria-hidden knobs
+  above are read from that component; on a single-viewport page the gate will almost
+  never fire, and that is the honest cost of a one-screen build - the value is in teardown
+  and in what a returning tab is allowed to do.
+
+  2026-12-03: from fr-theonolan, the same gate aimed at a loop that owns no canvas.
+  Its hero is CSS 3D, so there is no context to share and no draw list to trim: an
+  IntersectionObserver on the host plus a document.hidden check decides whether the
+  loop accumulates time at all, dt is clamped to 50 ms, the loop stays off while the
+  entrance plays, and under prefers-reduced-motion the setter is called once with the
+  finished value (2.6) instead of starting. The visible proof is three screenshots of
+  the same page with three different items front-most; the observer, the clamp and the
+  50 ms are read from the shipped component. What the gate buys on such a page is
+  battery and fan noise rather than frames, which is why it is still worth wiring.
+  2026-12-03: from the fr-studiohrse study, the other half of the same discipline. That
+  page runs two loops - a glyph shader over a full-container quad and a CSS-3D card
+  rig - and its component source parks each with an energy decay (energy *= .95) rather
+  than a viewport test, which is the only sane park on a document about 900 px tall
+  where nothing scrolls out of view. Read off the component: the decay constant, the
+  idle-out-when-off-screen-or-inactive behaviour, and pixelRatio capped at 2 with
+  antialias, depth and stencil off. Not read: the park threshold, which is ours, and
+  whether a single shared frame loop drives both - the page carries a lenis instance
+  and a motion library, so two loops are plausible; keep it at one in a remake.

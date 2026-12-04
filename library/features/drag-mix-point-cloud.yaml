@@ -35,6 +35,18 @@ how: |
   144 fps, and let particles at rest ease back to their home points so the shape
   regenerates. Draw once per frame and park the loop whenever the hero is off screen
   or a different chapter owns the screen.
+  Hover-shove variant seen on a one-screen monochrome page, where the cloud is a solid rather
+  than a ground and nobody holds a button down: the radius test runs every frame on plain
+  pointer move, in screen space after the projection, so a point is pushed by how close it
+  draws to the cursor rather than how close it is in world space. The displacement falls off
+  as the square of (1 - distance / radius) and adds a term proportional to the pointer's
+  own measured speed, which is what makes a fast swipe lean into the direction of travel
+  instead of leaving a dent exactly under the cursor. Each point is held by a spring rather
+  than an eased value: current, target and velocity arrays plus two damping constants per
+  point, the second the square root of the first, integrated with the frame's delta time,
+  and the loop parks itself once the fastest point has fallen under a small velocity floor.
+  The same shove lives as knobs on particle-image-solid when the cloud is a solid object, so
+  only one of the two owns the physics on any page.
 knobs:
   - name: point-count
     type: number
@@ -199,6 +211,44 @@ knobs:
     range: [0.2, 5]
     unit: "s"
     effect: "length of the entrance"
+  - name: velocity-lean
+    type: number
+    default: 0
+    range: [0, 12000]
+    effect: "how much of the pointer's measured speed is added to the displacement, so a fast
+      swipe throws further than a slow cursor parked at the same point; the studied shove used
+      about 4000 times the pointer velocity"
+  - name: shove-falloff
+    type: enum
+    default: squared
+    options: [squared, linear, smoothstep]
+    effect: "the shape of the falloff inside the force radius; squared is a firm dent with a hard
+      rim, linear is soft all the way out"
+  - name: shove-space
+    type: enum
+    default: world
+    options: [world, screen]
+    effect: "screen makes the radius test run on projected positions, which is what a 3D cloud needs
+      if a point near the cursor is to answer even when it sits behind the object"
+  - name: spring-pair
+    type: enum
+    default: single
+    options: [single, sqrt-pair]
+    effect: "two damping constants per point, the second the square root of the first, which is
+      what lets a displaced point settle without ringing; the studied solver did this"
+  - name: spring-impulse
+    type: number
+    default: 42
+    range: [1, 400]
+    effect: "the impulse multiplied into the pull toward the target; the study squared 6.5 times
+      its speed property, so the default here is that square"
+  - name: velocity-floor
+    type: number
+    default: 4
+    range: [0.5, 20]
+    unit: "px per second"
+    effect: "the speed under which the solver declares the cloud still and stops integrating,
+      which is how an idle hero costs nothing"
 cost: medium
 needs:
   - {lib: three.js, licence: "free (MIT)", use: install}
@@ -206,6 +256,17 @@ fallbacks:
   reduced_motion: keep the shape, drop the life - draw the cloud once in its final arrangement and let a click or a slow drift nudge it; never run force fields that the visitor cannot predict
   touch: pointer force arrives from a finger drag on the hero only, with a larger radius and lower force so a palm never smears the whole cloud
   no_webgl: draw the same point set to a 2D canvas (thousands of 1-to-2 px rects with globalAlpha is the honest cheap version) or show the mark as a still image with the drag affordance hidden
-seen_in: [newmix]
-related: [glyph-cloud-morph-scrub, shared-progress-colour-sync, pointer-fluid-wake-reveal, scroll-visibility-render-gate, cursor-image-trail]
+seen_in: [newmix, fr-umbra]
+related: [glyph-cloud-morph-scrub, shared-progress-colour-sync, pointer-fluid-wake-reveal, scroll-visibility-render-gate, cursor-image-trail, particle-image-solid, pointer-shove-bodies]
 status: demo
+notes: >-
+  The hover-shove reading comes from a one-screen monochrome page's point cloud (study only, no
+  code copied): a per-frame pass over every point against current/target/velocity arrays, two
+  damping constants per point where the second is the square root of the first, an impulse
+  formed by squaring 6.5 times a speed property, a radius of 140 px by default over a
+  property range of 40 to 400 px, a push property in the range 0 to 1, a displacement scaled
+  by (1 - d/r) squared plus about 4000 times the pointer's own velocity, and a "still" answer
+  once no point's velocity exceeds 4. The solver and these numbers were read in that page's
+  own component; whether a visitor ever sees the shove was a guess - the probe moved the
+  pointer and the cloud only turned - so the radius and lean defaults above are the source's
+  values, while the mode being switched on at all is our choice.

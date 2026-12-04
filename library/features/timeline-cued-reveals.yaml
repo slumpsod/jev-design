@@ -1,0 +1,162 @@
+id: timeline-cued-reveals
+name: Timeline-cued reveals
+category: transition
+slots: [loader, section-reveal, system]
+trigger: load
+what: >-
+  One animation timeline is the page's clock. The header, the wordmark and the
+  hero collage do not each run their own tween on load: they are cues fired when
+  the master animation's playhead passes a mark, so HTML and artwork land on the
+  same beat. The first pass plays once as an intro and the loop restarts after it,
+  and the page never waits for the animation - the same cues also fire from a
+  timeout, so content is never hostage to motion.
+how: |
+  Load the artwork animation once and treat it as the conductor. With lottie that
+  is loadAnimation with the SVG renderer, loop false and autoplay false, the
+  animation data either inlined in the bundle or fetched by path; a single
+  large animation (the studied one is a roughly 4000-frame sequence exported
+  through the lottie toolkit) is acceptable, several copies of it are not. Then
+  listen to the first rendered frame (enterFrame) and compare currentFrame against
+  an ordered list of marks in seconds - the studied build carried three marks at
+  2.5, 2 and 2 - and at each crossed mark call the matching reveal callback: show
+  the header, show the wordmarks, show the collage. Because the marks are
+  measured on the animation's own timeline, HTML reveals stay in step with the
+  drawn art at any playback rate and on any device.
+
+  The intro is the head of the same timeline. On `complete`, jump the playhead
+  back to just after the intro (goToAndPlay at (introSeconds + a hair) times
+  frameRate) so the entrance plays exactly once and then the artwork loops from
+  that mark; that single line replaces the usual pattern of a one-shot intro
+  animation plus a separate looping one. Where a design has no vector animation,
+  the same structure works with a plain GSAP timeline used only as a clock: the
+  marks become timeline positions and the callbacks are the same.
+
+  Three disciplines keep it honest. Park the animation with an IntersectionObserver
+  padded by roughly 600 px of root margin, and also handle visibilitychange and
+  pageshow, so an off-screen or backgrounded tab costs nothing. Under
+  prefers-reduced-motion, skip the intro and go straight to the loop mark (or
+  stop, depending on how loud the artwork is). And flip the reveal flags on a
+  timeout as well as on the marks - the studied fallbacks were 5 s and 8 s - so a
+  stalled or blocked animation leaves a complete page rather than a blank one. A
+  small set of dot or tick marks belonging to the artwork can share the clock:
+  scale them to 0 while the pointer is over them and back 500 ms later.
+knobs:
+  - name: clock
+    type: enum
+    options: [lottie-timeline, gsap-timeline, css-keyframe-timeline]
+    default: lottie-timeline
+    effect: what runs the master clock; any of the three exposes a playhead the cues can read
+  - name: animation-src
+    type: string
+    default: "one vector animation (inline JSON or a fetched path)"
+    effect: the artwork the clock drives; keep it to one animation for the whole hero
+  - name: renderer
+    type: enum
+    options: [svg, canvas, html]
+    default: svg
+    effect: lottie renderer; svg keeps the art crisp and lets CSS see it (studied)
+  - name: loop
+    type: bool
+    default: true
+    effect: "whether the artwork loops after the intro (studied: intro once, then loop from a mark)"
+  - name: autoplay
+    type: bool
+    default: false
+    effect: false plus the cue handler is the studied wiring - the animation is started by the page, not by the loader
+  - name: cues
+    type: number
+    default: 3
+    range: [1, 8]
+    effect: how many reveal cues the clock fires (header, wordmark, collage, CTA, footer...)
+  - name: cue-marks
+    type: string
+    default: "2.5s, 2s, 2s in timeline order"
+    effect: when each cue fires, in seconds on the animation's own clock (studied values)
+  - name: cue-targets
+    type: selector
+    default: "[data-reveal-cue]"
+    effect: elements that listen for a cue; each carries the name of the cue it answers
+  - name: intro-seconds
+    type: number
+    default: 4
+    range: [0, 12]
+    unit: s
+    effect: "length of the one-shot intro before the loop mark (studied: about 4 s at 30 fps)"
+  - name: loop-start-mark
+    type: number
+    default: 4
+    range: [0, 12]
+    unit: s
+    effect: where the playhead restarts after the first pass; adding a hair of a frame avoids a visible seam
+  - name: cue-mode
+    type: enum
+    options: [frame-marks, parallel-timeline]
+    default: frame-marks
+    effect: frame-marks is the studied single-clock version; parallel-timeline is the ordinary GSAP-on-load alternative, easier but drifts
+  - name: timeout-fallback
+    type: string
+    default: "5s, 8s"
+    unit: s
+    effect: the backstop that flips reveal flags if the animation never renders (studied values)
+  - name: gate-root-margin
+    type: number
+    default: 600
+    range: [0, 1200]
+    unit: px
+    effect: how early the animation wakes as it approaches the viewport (studied 600 px)
+  - name: frame-rate-cap
+    type: number
+    default: 30
+    range: [15, 60]
+    unit: fps
+    effect: the export/loop rate the artwork was authored at; keep cues in seconds, never frames
+  - name: art-scale
+    type: number
+    default: 2.63
+    range: [0.5, 4]
+    unit: x-viewport
+    effect: how much larger the vector stage is than the window (studied container measured about 263 percent), which is what lets the art run past the hero edges
+  - name: reactive-dots
+    type: bool
+    default: false
+    effect: small marks in the artwork scale to 0 under the pointer and back 500 ms later, on the same clock
+  - name: intro-once
+    type: bool
+    default: true
+    effect: whether the intro replays on route change or only on first load
+needs:
+  - {lib: lottie-web, licence: "Apache-2.0 (bodymovin)", use: install}
+  - {lib: gsap, licence: "free (Webflow)", use: install}
+cost: heavy
+fallbacks:
+  reduced_motion: >-
+    Skip the intro entirely, seek the playhead straight to the loop mark (or pause
+    it on its first frame if the art is loud), and flip every reveal flag immediately
+    rather than on a cue. The page must be complete without motion, which is the
+    same guarantee the timeout fallback exists for.
+  touch: >-
+    Unchanged - the clock is time-based, not pointer-based. Keep reactive-dots off,
+    and drop the loop on low-power devices: an intro that plays once and then holds
+    is the cheaper phone variant.
+  no_webgl: >-
+    Unaffected: lottie's SVG renderer produces DOM SVG, and the cue system is plain
+    callbacks. With no lottie at all, run the same cues off a GSAP timeline so the
+    composition keeps its single clock.
+seen_in: [studioloop]
+related: [hold-charge-timeline, intro-veil-collapse, scroll-visibility-render-gate, diagonal-card-conveyor, scroll-scrubbed-vector-artboard, webfont-text-gate, pinned-one-live-card-deck]
+status: described
+notes: >-
+  From the studioloop study: loadAnimation (renderer svg, loop false, autoplay
+  false), the inlined roughly 4000-frame animation JSON in a 1.89 MB page chunk
+  with its export marked @lottiefiles/toolkit-js 0.76.0, the enterFrame handler
+  comparing currentFrame against timeMarks [{2.5}, {2}, {2}] to fire the header,
+  wordmark and collage reveals, the complete handler jumping to (4 + 1001/30000)
+  times frameRate, the IntersectionObserver rootMargin '600px 0px', the
+  visibilitychange/pageshow handlers, the prefers-reduced-motion path and the 5 s
+  / 8 s reveal timeouts, plus orange dots scaled to 0 on pointer enter and back
+  500 ms later - all read out of the page chunk. The probe frames show the loop
+  art in different shapes across the three hero captures, which is consistent with
+  a self-playing timeline. What is ours: the cue-targets selector convention, the
+  gsap/css clock variants, frame-rate-cap, art-scale (the 263 percent figure is
+  measured, the knob idea is ours), intro-once, and the recommendation to cap cost
+  at `heavy` because the studied page pays it.

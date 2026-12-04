@@ -1,0 +1,202 @@
+id: pinned-device-screen-cascade
+name: A pinned device screen, read as a cascade of panels
+kind: portfolio
+based_on: [fr-foldfolio]
+licence_note: >-
+  our own composition after studying fr-foldfolio (study only - none of its code, copy, images, fonts or
+  brand are used, and the studied page is all-rights-reserved)
+summary: >-
+  One very long page whose first screen never changes. A phone or tablet mockup is pinned dead-centre at the
+  size of the window and the whole site is read INSIDE its screen, clipped by it, while thousands of pixels of
+  document scroll underneath. The device starts closed with a lock screen, unfolds over the first phase of
+  scroll into a two-panel spread, takes panel after panel of work - a photograph against a flat colour block
+  carrying a number, a title and one link - and closes on a contact screen with a round portrait and one
+  handle. The page's name is set enormous behind it in an extra-condensed 900, split into two halves that slide
+  apart to flank the device, and everything else is hairline chrome nailed in the corners: a small wordmark, a
+  pill of named scene options whose current one carries a filled plate, a capsule of swatches under the device
+  that repaints the hardware, and a badge. Off-white ground, near-black type, one tinted object. It suits a
+  photographer, a studio or an individual whose work should read as something being shown on a device rather
+  than printed on a page.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      four corners, nailed for the whole document and sitting above the pinned stage in z-order: a small
+      wordmark top-left with a superscript mark after it, a hairline pill of two to four named options
+      top-right whose current one carries a filled plate, a capsule of four colour swatches centred
+      under the device, and a small badge in the bottom-right. Nothing here recolours with a section,
+      and the studied page ran no cursor interaction of any kind
+    content: >-
+      the person's name or mark, the scene options as short words, the swatch row labelled with material
+      names rather than colour names, and at most a platform badge
+    slots: {nav: pinned-corner-chrome, system: scene-chip-radio-switcher}
+  - section: closed device
+    layout: >-
+      one sticky box at 100 percent of the viewport with overflow hidden, its child a portrait device
+      centred above a soft elliptical ground shadow; the page's name sits behind it at both edges in an
+      extra-condensed 900, its join hidden behind the object. The stage's height is the window's height,
+      so the pin never breaks at a resize
+    content: >-
+      a lock screen - a live time in the status strip, one short role-and-place line under it, one
+      portrait photograph, two notification rows each with a square mark and a two-line caption, one
+      mark at each end of the bottom row, and one pill inviting the next move
+    slots: {hero-visual: sticky-clip-device-stage, headline: full-width-wordmark-band, media: device-screen-furniture, system: live-clock-dial, loader: none}
+  - section: the fold
+    layout: >-
+      the first phase of scroll only: two panels hinged on one edge turn from closed to flat while the
+      body, glass, screen and shadow interpolate their corner radius and the rig slides sideways by a
+      quarter of the widening width to stay centred. The name halves push apart to flank the now-open
+      spread; where a design turns the object upward instead, the same maths runs on the other axis
+      below the breakpoint
+    content: >-
+      the closed state's own picture, then the pair of panels that will be read together, plus one
+      instruction line in the design's own words
+    slots: {section-reveal: css-3d-cover-fold, headline: full-width-wordmark-band, background: artwork-halo-backdrop}
+  - section: work panels
+    layout: >-
+      a stack of panels each about one screen tall, slid through the aperture by writing the stack's
+      offset in steps of one panel. Inside a panel, a two-column arrangement: one photograph against one
+      flat colour block carrying a large index number, a title and one link, with the in-screen nav pill
+      along the bottom of the screen and status marks in the strip
+    content: >-
+      one image and one statement per panel - a project title, an index number, one or two sentences,
+      one link; the colour block is a flat field rather than a gradient, and its colour is picked up
+      from the artwork beside it
+    slots: {gallery: sticky-clip-device-stage, media: device-screen-furniture, hover: page-hover-token-sheet, section-reveal: reveal-delay-scheduler}
+  - section: alternate scenes
+    layout: >-
+      the same stage under a different option from the corner pill: a blurred halo of the current
+      artwork bleeding out from behind the spread, or the project thumbnails laid on a flat ellipse
+      around it with depth from scale and opacity only, partly travelling outside the screen's edge.
+      Chosen by the radio pill rather than by scrolling, and both are additive modules reading one value
+    content: >-
+      the same set of work, seen as a cabinet rather than as a stack; no extra copy
+    slots: {background: artwork-halo-backdrop, hero-visual: css-3d-card-ring}
+  - section: closing screen
+    layout: >-
+      the last phase of the stage, held for its own stretch of scroll: the device closes or turns to a
+      single contact panel whose furniture is a round portrait, one subject line and one handle,
+      optionally a bar with a draggable knob on it
+    content: >-
+      one way to get in touch - a portrait, one line of intent, one email or handle - with the swatch
+      capsule still pinned under the device
+    slots: {footer: device-screen-furniture, hero-visual: sticky-clip-device-stage, hover: page-hover-token-sheet}
+type:
+  display:
+    style: >-
+      an extra-condensed grotesque at 900, all caps, leading 0.8 em, tracking -0.01 em, set to the width of
+      the window and split into two halves around the device. The face is never used at a smaller size - the
+      page has one display register and one small one, and the small one is not this face.
+    size: >-
+      each half is fitted by measurement rather than chosen from a scale: measure the half once, then solve
+      the size or a scale so it reaches about 0.86 of the window width (the studied name filled the window
+      edge to edge at 0.8 em leading). A single half suggested as clamp(3rem, 22vw, 15rem) - our reading,
+      the source solves it in code.
+    free_fonts: [Anton, Oswald, "Roboto Condensed", "Archivo Narrow", "PT Sans Narrow", "Bebas Neue"]
+  body:
+    style: >-
+      one neo-grotesque at 400 for anything read, the same face at 600 for the furniture inside the device's
+      screen; no italic, no second family used for emphasis, no colour used for emphasis either.
+    size: >-
+      16 to 18 px for reading copy with a 14 px floor on phones; the in-screen UI sits at 13 px at weight 600
+      with -0.01 em tracking, which is real type at a real size and is exactly why it stays crisp - do not
+      shrink page body type to imitate it.
+    free_fonts: [Inter, "IBM Plex Sans", "Space Grotesk", Archivo, "Guardian Sans Text (Fontshare)", "Colophon Sans (Fontshare)"]
+  mono:
+    style: one monospace for handles, index numbers and status labels, tabular figures throughout
+    size: 12 to 13 px
+    free_fonts: ["Geist Mono (open source)", "JetBrains Mono", "IBM Plex Mono"]
+  details: >-
+    uppercase 11 to 12 px labels at 0.04 to 0.08 em tracking, a superscript mark after the wordmark kept out
+    of the accessible name, one large index number per panel against its colour block, and nothing in sentence
+    case at display size. The studied page's own faces were Sofia Sans Extra Condensed 900, Geist, Geist Mono
+    and Inter: none of those are ours to use except Inter, which is free, and the condensed stand-ins above are
+    the closest honest match to an extra-condensed 900.
+palette:
+  bg: "#f8f7f6"
+  ink: "#111111"
+  device-body: "#111111"
+  chrome-muted: "#4c4c4f"
+  pill-fill: "#ffffff"
+  hardware-a: "#dda493"
+  hardware-b: "#bcc0b6"
+  swatch-row: ["#f8f7f6", "#111111", "#dda493", "#bcc0b6"]
+  artwork-derived: >-
+    a royal-blue block, an amber block and one green dot appeared on the in-screen panels in the probe
+    screenshots. Their values belong to the photographs and their flat fields, not to the page, so a design
+    should sample them (sampled-artwork-contrast, artwork-halo-backdrop) rather than copy them as roles.
+grid: >-
+  No column grid is visible in the probe, so treat this as ours: a centred stage box one viewport tall, the
+  name halves pinned to the two window edges, chrome nailed in the four corners, a swatch capsule under the
+  stage. Measure in viewport units and in the rig's own design canvas - the studied component shipped a 1200
+  by 820 canvas and swapped the stage height for the live window height at runtime. Inside the aperture each
+  panel is its own two-column grid with about 24 design px of gutter and a status strip pinned to its top
+  edge. viewport-scale-frame is deliberately unused: the stage resizes itself rather than scaling the page.
+motion:
+  scroll: sticky-clip-device-stage
+  scroll-note: >-
+    the smoothing belongs to the stage's own follower - a hand-written, frame-rate-normalised chase, with no
+    library on the studied page. Reach for smooth-scroll-lerp when a design wants the document eased
+    independently of the rig, and scroll-visibility-render-gate to stop every loop while the stage is off screen.
+  page-transition: none
+  cursor: none
+  easing: >-
+    the fold runs a hand-written cubic (e < 0.5 ? 4e^3 : 1 - (-2e + 2)^3 / 2) on its phase progress. The shared
+    hover grammar is cubic-bezier(0.16, 1, 0.3, 1) over 0.9 s for an image growing to 1.06 inside a clip, a 3 px
+    button lift with a deepening shadow, a 10 px row slide and a 4 px card rise. Entrances are one keyframe -
+    opacity 0 and a 14 px rise to opacity 1 - armed by classes the runtime adds. A 1.5 s sine sway on the device
+    keeps a still scroll position from reading as a dead frame.
+  system: [scene-chip-radio-switcher, device-screen-furniture, sampled-artwork-contrast, page-hover-token-sheet, scroll-visibility-render-gate]
+knobs:
+  - {name: palette, effect: "the roles above; the page is off-white ground plus near-black type with exactly one tinted object, so swapping the two hardware colours is a two-value change and the rest of the page does not move"}
+  - {name: device-shape, options: [phone-portrait, phone-landscape, tablet-landscape, open-spread], effect: which mockup the stage is, and therefore whether the fold turns sideways or upward below the breakpoint}
+  - {name: phase-lengths, effect: "the four scroll numbers - unfold, inner, close, outro - which are the composition's whole rhythm; shortening inner-px is how a small portfolio fits, not deleting panels"}
+  - {name: panel-count, options: [three, five, eight, twelve], effect: how many work panels travel through the screen; the studied page carried enough for roughly eight screens of inner scroll - our reading from its 8589 px document against a viewport-tall stage"}
+  - {name: scene-set, options: [one-scene, basic-plus-glow, basic-glow-orbit], effect: how many options the corner pill carries and which systems are paid for; one-scene drops artwork-halo-backdrop and css-3d-card-ring entirely}
+  - {name: name-split, options: [split-scroll, split-static, single-word, none], effect: whether the page's name flanks the device, sits once across the window, or stays a normal heading - none is a legitimate choice for a page that wants no display type at all}
+  - {name: background-mode, options: [flat, two-tone-split, halo, two-tone-split-and-halo], effect: "the studied page's own ground; two-tone-split is section-palette-scrub with split-vertical and repaints per panel on a 0.6 s ease"}
+  - {name: chrome-set, options: [all-four, identity-and-scenes, identity-only], effect: which corners carry anything; identity-only turns the page into a plain scroll page with a device hero}
+  - {name: hardware-finish, options: [one-finish, four-swatches, sampled], effect: whether the device body is fixed, chosen from a swatch capsule, or recoloured from the artwork beside it (scheme-swatch-token-swap with row-under-object)"}
+  - {name: motion-budget, options: [full, no-halo, no-orbit, reduced-motion], effect: what runs on a slow device or a visitor who asked for less motion; reduced-motion keeps the pin, the clip and the scenes but drops the fold's turn and every entrance"}
+  - {name: content-placement, options: [all-inside-device, device-hero-then-page], effect: "the honest fallback: read the whole site inside the screen (the studied page) or use the pinned stage for the hero only and let the rest of the page be normal sections - the second is safer for long copy and for SEO, and needs the stage's no-JS arrangement"}
+responsive: >-
+  The studied rig's own narrow-layout change is one axis switch: the fold runs on the other axis below its
+  breakpoint so the phone folds upward rather than sideways, with the same progress maths. Our recommendations
+  below that: the name halves drop to one line each and sit above and below the stage rather than at the edges,
+  because two halves flanking a 380 px-wide phone collide; the in-screen panels stop being two-column and take
+  the photograph over the full panel with the colour block under it; the corner pill moves to the top edge and
+  keeps at least 44 px per option; the swatch capsule stays centred under the device and grows its hit area
+  rather than shrinking its dots. Marked as ours: everything except the axis switch.
+fidelity:
+  - {technique: "phone-as-viewport stage pinned to the scroll", verdict: match, note: "sticky-clip-device-stage names the same build: a sticky 100vh overflow-hidden stage box, one number split into ordered phases, the inner stack offset through the aperture, a frame-rate-normalised rAF follower and an IntersectionObserver halt. The probe's own evidence holds - the bezel edges sat at the same x across six scroll depths while the screen changed."}
+  - {technique: "CSS 3D page-fold - the phone unfolds as you scroll", verdict: match, note: "css-3d-cover-fold carries perspective 2800, the partner rotateY(angle - 180), the visibility swap at 90 degrees, the radius interpolation on body, glass, screen and shadow, the quarter-width re-centring and the narrow-layout axis switch. Not yet rendered against the source, so match is against the module's own readable maths rather than frames."}
+  - {technique: "Basic / Glow / Orbit scene chips", verdict: close, note: "three parts cover it - scene-chip-radio-switcher for the radio pill, css-3d-card-ring with geometry-shape flat-ellipse for the orbit, artwork-halo-backdrop for the glow - and all three were seen working on the live page (the radio click repainted the hardware, two shots four seconds apart differed by about a fifth of the pixels because the orbit keeps turning). Our ellipse amplitudes are read from the module's maths, not measured from a frame."}
+  - {technique: "colour sampled from the artwork - auto-contrast UI and recoloured hardware", verdict: match, note: "sampled-artwork-contrast for the few-pixel sample and the near-black or near-white flip, with scheme-swatch-token-swap's row-under-object and one-part scope for the 145deg body repaint. The luminance flip was read in the module rather than watched frame by frame; the coral repaint was watched."}
+  - {technique: "viewport-wide name that splits open around the device", verdict: close, note: "full-width-wordmark-band gained the two-columns-scroll option plus fit-width-share and push-ease, and section-palette-scrub gained split-vertical for the hard two-tone ground repainted per panel. What is NOT claimed: a red and cyan fringe on the name in the probe screenshots, which we could not attribute to any code, so no feature reproduces it."}
+  - {technique: "one micro-interaction stylesheet for the whole page, with a reduced-motion off-switch", verdict: match, note: "page-hover-token-sheet holds the four hover values and the one entrance keyframe, the lite class and the reduced-motion restore; reveal-delay-scheduler gained once-per-visit for the first-load gate. The studied page had no pointer handlers at all, so cursor stays none here."}
+  - {technique: "device furniture - lock screen, notification rows, network and battery marks, contact screen", verdict: close, note: "device-screen-furniture is written from the screenshots (a 24-hour time, a role line, two rows with square marks, a pill of nav items with the current one plated, a round portrait with one handle). The drag bar's affordance has no feature behind it - see gaps."}
+  - {technique: "live status-bar clock", verdict: close, note: "live-clock-dial readout-only with refresh-interval at 15 s covers it, with no dial and no corner numerals; the studied page ran the interval only on desktop."}
+  - {technique: "a bar with a knob that must be dragged to act", verdict: missing, note: "the closing screen's slide-to-talk bar is a hold-to-confirm control and the library has nothing like it; the composition carries it as a knob on device-screen-furniture rather than pretending a hover or click feature covers it."}
+gaps:
+  - a hold-to-confirm or drag-to-set control (a track with a knob that performs an action while held or dragged, with a keyboard and screen-reader equivalent) - no feature exists, and the composition's closing screen wants one
+  - device status marks as assets - a network label and a battery glyph for a mock UI strip; library/assets/marks has glyphs but none of this family, so a remake would draw its own
+  - the first-visit intro's appearance: the studied page plays a 2.3 second intro on a first visit and later loads land already settled, but the probe only ever saw the settled state, so once-per-visit is wired to the entrances and the intro itself stays undescribed
+  - the chromatic fringe on the flanking display type, unattributed in the source, and therefore unreproduced
+notes: >-
+  Named for what it is rather than for the site: a pinned device screen with a cascade of panels read inside
+  it. Nothing in the existing index was the same composition, so this is a new template rather than an added
+  based_on - the closest relatives are dark-studio-sticky-stage (a stage held still while work passes over it,
+  outside any device) and fixed-viewport-act-scrub (a pinned viewport driven by a scrub track, but a WebGL
+  stage with no clip and no hardware). Read from the source and not invented: the sticky stage with its
+  phase-split progress and hand-written smoothing, the fold's maths, the three named scenes and how the
+  radio pill switches them, the few-pixel artwork sample and the 145deg hardware repaint, the two halves of
+  the name pushed apart by a measured fit, the four-part hover and entrance sheet with its reduced-motion and
+  lite switches, and the corner chrome with a plated current option. Ours rather than the source's: the
+  template's own panel count (the studied document was 8589 px against a viewport-tall stage, which reads as
+  roughly eight inner screens rather than a counted number), every free font suggestion, the responsive advice
+  beyond the fold's axis switch, the artwork-derived palette note (the blue, amber and green values are
+  screenshots of photographs and their flat fields, not palette roles), and the recommendation to keep the
+  in-screen nav pill non-operable with the live state in the real chrome. Marked as guesses where they are
+  guesses: the intro's appearance, the two-tone ground's colour pairs (the served markup ships both stops
+  identical, so only the repaint was visible), and the exact orbit amplitudes.
+status: described

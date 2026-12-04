@@ -62,6 +62,89 @@ how: |
   come from the state objects in that page's own markup and scripts: no capture caught
   an element mid-animation there, so treat them as the site's settings rather than
   as an observed frame.
+  Variant seen on studioloop, where the unit is a line of type rather than a block.
+  Each line of an editorial or call-to-action paragraph is its own unit (scope per-line),
+  starts a full block-height below where it will land - the studied value is yPercent
+  300 of the line itself, which for a 60 px line is twice the 150 px lift this preset
+  usually uses - and rises with a 300 ms gap between lines on a long-tail glide rather
+  than on expo-out. An underline span in the same block scales from 0 to 1 across
+  its own width in the same beat, so the emphasised phrase lands with its rule being
+  drawn under it. Because the lines are one paragraph, the stagger reads as the
+  paragraph typesetting itself; keep per-line staggering to text whose lines are
+  already authored (a hard break per line), or the stagger will follow whatever the
+  browser happened to wrap at.
+  Variant seen on fr-juicylads, on a page that never scrolls, where the cue is load
+  rather than entry: the served markup parks the whole 3D wrapper at scale(0) and
+  an appear config springs it to 1 (delay 0.8 s, duration 1.2 s, spring bounce 0.6),
+  so the object inflates into the poster instead of rising into it. The initial-
+  state-in-the-markup half of that is the same discipline as everywhere else in
+  this preset and is the half worth copying. The delay is the half worth not: the
+  study notes that a screenshot taken under 0.8 s shows an empty black page, which
+  is the same experience as a visitor on a slow connection. So keep the delay at
+  0, cap it in the low hundreds if a design insists on one, and fire the cue off
+  the object's own ready signal - its art decoded, its faces loaded - rather than
+  off a timer.
+
+  The distances, seen on fr-justin: one preset, four rise amounts. Copy rises
+  16 px, gallery cards 80 px with each card's delay set to its index times
+  0.1 s, a full-width fit line rises 400 px, and a heading's words - split
+  into inline-block spans, "Featured" and "work" on that page - rise 90 px
+  each, so the title assembles itself while its band lifts. The ease there is
+  cubic-bezier(0.12, 0.23, 0.17, 0.99): it crawls out of the start and lands
+  with a hard stop, the opposite feel from a spring and the right match for
+  type. Those same blocks also carry scroll-driven transform and opacity
+  referenced to a named other element, so a block ages out as its successor
+  approaches; that exit belongs to scroll-target-linked-fade, and the two
+  must agree on one opacity number for the element or the page fights itself.
+
+  A fourth preset, seen on fr-mondragon4: the same cue with no lift at all. Blocks
+  ship in the served markup with `opacity: 0.001; transform: scale(0.5)`, carry a
+  declared `transition: opacity 0.4s ease-out` and its transform twin, and are
+  tagged with an appear id that groups the elements of one band. The observer
+  (thresholds between 0.1 and 0.5 on that page, so a block can be a third of the
+  way in before it moves) only flips the two properties to 1: nothing is tweened
+  from script, which is the cheapest version of this feature - one class change
+  per band, no engine, no per-frame work, and the same hidden-in-markup rule that
+  is there to stop a flash of finished layout.
+
+  Scale and lift do different things, so choose deliberately. A block that grows
+  from half size reads as coming into focus, and it agrees with a page whose
+  hero is already a 3D rig or a saturated band; a block that rises reads as
+  printed matter arriving. Where the page has a CSS 3D object, let the pop and
+  the object share one duration and one ease, or an object settles its own
+  rotation on a different clock from its caption and the band feels assembled
+  twice.
+
+  A fifth parked voice, seen on fr-mondragon: three heights at once in one
+  document, and a very short spring. Every animated block is served with its
+  hidden state already in the markup - a `will-change: transform` container at
+  opacity 0 - and the authored parked states come in three sizes in the same
+  page: `translateY(40px)` for large panels, `translateY(20px) scale(0.9)`
+  for ordinary content and `scale(0)` for pieces that are meant to pop (that
+  page carries that state 132 times). Reveal duration 0.4 s with a spring at
+  bounce 0.2, no delay, and the same IntersectionObserver gate as everywhere
+  else. Two things worth taking from it. Setting one shared duration and
+  three lifts is what makes a long document feel written by one hand even
+  though its blocks are not all the same kind, so use `lift-by-role` rather
+  than a per-block preset list. And a stack of overlapping rows revealed in
+  reading order at that short duration is what makes the rows look as though
+  each one lands on top of the previous: when the composition overlaps its
+  own rows, keep the stagger at 60-120 ms, because anything faster hides the
+  landing and the overlap reads as a glitch.
+  A voice note from fr-nikastern, where the parked states are in the served markup
+  and the motion is entirely spring-driven. That document carries 118 animated
+  nodes, each already in its pre-state with `will-change: transform`, and its
+  parked set is unusually wide - translateY 64 px on ordinary blocks, translateY
+  36 px with scale 0.97 on quiet ones, translateX -400 px on a row entering from
+  the side, translateY 56 px with skewY 3 degrees on a micro label, and opacity
+  0.001 with scale 0 for the pops. There is no `@keyframes` rule in its roughly
+  320 KB of CSS, so every one of those states is a spring target written by a
+  script, which is why an interrupted reveal does not jump. Two habits worth
+  taking. Park only what animates - `will-change` on a node that never moves
+  costs a compositor layer for nothing. And keep one scale register: `scale(0.97)`
+  and `scale(0)` in the same document read as one hand only when they share one
+  duration and one spring.
+
 knobs:
   - name: preset
     type: enum
@@ -81,6 +164,17 @@ knobs:
     range: [0, 400]
     unit: px
     effect: how far below its resting place a block starts (studied value 150 px)
+  - name: lift-unit
+    type: enum
+    options: [px, percent-of-block]
+    default: px
+    effect: what the lift is measured in; percent-of-block lets a line of type start one or two of its own heights down (the studied page used about 300 percent of the line), which is how a paragraph can arrive from below its own rule
+  - name: lift-percent
+    type: number
+    default: 100
+    range: [0, 400]
+    unit: percent
+    effect: the lift when lift-unit is percent-of-block (studied about 300)
   - name: scale-start
     type: number
     default: 0.2
@@ -201,6 +295,77 @@ knobs:
     default: 0
     range: [0, 1]
     effect: "a shadow that lands with the block"
+  - name: cue
+    type: enum
+    default: entry
+    options: [entry, load, ready]
+    effect: what fires the preset; entry is an IntersectionObserver, load and ready are for a one-screen page whose hero is on screen from the start
+  - name: appear-delay
+    type: number
+    default: 0
+    range: [0, 1200]
+    unit: ms
+    effect: the gap before the preset runs; the studied page shipped 800 ms of empty page, which is why the default here is 0
+  - name: ready-signal
+    type: string
+    default: the hero's own ready state (art decoded, faces loaded)
+    effect: what cue=ready waits for instead of a timer, which is the honest replacement for a long delay
+  - name: bounce
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: spring overshoot on a scale-in (the studied appear used 0.6); only for objects meant to inflate rather than rise
+  - name: lift-by-role
+    type: bool
+    default: false
+    effect: >-
+      one preset usually means one lift; set true and let roles carry their
+      own amount under the same ease - 16 px copy, 80 px cards and a 400 px
+      fit line in the fr-justin instance - which is what makes a band feel
+      written rather than stamped
+  - name: word-spans
+    type: bool
+    default: false
+    effect: >-
+      split a heading into inline-block word spans and run the same preset
+      on each with its own delay (90 px there), so headings assemble; keep
+      the spans' combined box identical to the unsplit line
+  - name: mechanism
+    type: enum
+    default: script-tween
+    options: [script-tween, css-transition]
+    effect: a css-transition page ships the hidden state and the transition in the markup and lets the observer flip two properties - no animation engine on the page at all, which is how the fr-mondragon4 instance works
+  - name: band-groups
+    type: bool
+    default: true
+    effect: tagged elements carry a shared appear id, so a band flips as one unit when the group enters rather than each node firing its own observer
+  - name: lift-ladder
+    type: string
+    default: 40 px for large panels, 20 px with a 0.9 scale for content, scale 0 for pops
+    effect: one short list of parked heights shared by the whole document, which is what makes a long page feel written by one hand
+  - name: spring-voice
+    type: enum
+    default: expo-out
+    options: [expo-out, quint-out, spring-short, spring-long, fade-only]
+    effect: the whole document's settle; the fr-mondragon voice is 0.4 s on a spring at bounce 0.2 with no delay
+  - name: pop-overlap-stagger
+    type: number
+    default: 90
+    range: [0, 220]
+    unit: ms
+    effect: where rows overlap each other, the stagger is what shows each block landing on top of the one above
+  - name: skew-start
+    type: number
+    default: 0
+    range: [-16, 16]
+    unit: deg
+    effect: a skew the parked state carries and the spring unwinds with the rise - skewX on display type, the smaller skewY on a micro label; at 0 the preset stays a pure lift
+  - name: side-preset-px
+    type: number
+    default: 400
+    range: [60, 800]
+    unit: px
+    effect: how far a slide preset starts off to one side, which needs more room than a lift because a block entering horizontally collides with its own column
 cost: light
 needs: []
 fallbacks:
@@ -211,6 +376,39 @@ fallbacks:
     the lift and let the blocks fade
   no_webgl: unaffected - the preset is DOM transform and opacity, and it is the same recipe on a
     page with no canvas at all
-seen_in: [thibaut, rohith]
-related: [device-screen-loop, bloom-glow-backdrop, pinned-corner-chrome, clip-path-wipe-reveal, sticky-stage-slide-over, scroll-visibility-render-gate, smooth-scroll-lerp, italic-tail-headline]
+seen_in: [thibaut, rohith, studioloop, fr-juicylads, fr-justin, fr-mondragon4, fr-mondragon, fr-nikastern]
+related: [device-screen-loop, bloom-glow-backdrop, pinned-corner-chrome, clip-path-wipe-reveal, sticky-stage-slide-over, scroll-visibility-render-gate, smooth-scroll-lerp, italic-tail-headline, timeline-cued-reveals, scroll-target-linked-fade]
 status: demo
+notes: >-
+  Added from the studioloop study, where the reveal is read out of the page chunk:
+  lines starting at yPercent 300, a stagger of .3 on a GSAP CustomEase named
+  'editorialGlide', and an underline span growing from scaleX 0 to 1 in the same
+  section. That block is below everything the probe captured, so the arrangement is
+  code-only evidence and the frames show none of it; the ease's numeric curve was not
+  recorded, only its name, which is why the preset keeps its own enum of easing names.
+  2026-12-03: fr-juicylads adds the load-cued variant on a page that never scrolls:
+  the served markup carries the 3D wrapper at scale(0) with an appear config of
+  delay 0.8 s, duration 1.2 s and spring bounce 0.6, read in the markup rather than
+  animated in a frame, and the study records that a capture taken under that delay
+  is an empty black page - hence the appear-delay default of 0 and the cue enum.
+  lift-unit, lift-percent and the warning about browser-wrapped lines are ours.
+
+  2026-12-03: from the fr-mondragon study (study only), read from the served
+  markup and the page's motion data rather than from its code: every animated
+  block ships already-hidden (a class ending in -container with
+  `will-change: transform` and `opacity: 0`), the parked states authored at
+  translateY(40px), translateY(20px) scale(0.9) and scale(0) - the last one
+  132 times across the document - and the reveal data is springs with bounce
+  0.2, delay 0 and duration 0.4 s, gated by IntersectionObserver. The probe's
+  3 s 4 s scroll pair differs by about 60 percent of its pixels, which is what
+  shows reveals happening at all; per-element timing was never traced, so the
+  ladder in `lift-ladder` is the authored set, and the 60-120 ms stagger for
+  overlapping rows is our recommendation, not a measurement. Note the one place
+  this file's advice differs from that page: it ships literal `opacity: 0`,
+  which is exactly what `start-opacity` at 0.001 exists to avoid.
+  2026-12-03, from the fr-nikastern study (study only). Seen in the served markup:
+  118 animated nodes shipped in pre-state with `will-change: transform`, the
+  parked values listed above, and zero `@keyframes` rules in the document's CSS.
+  Not seen: any mid-animation frame - everything is settled in the load frame, and
+  the two scroll frames differ by 78 percent of their pixels, which is evidence of
+  reveals rather than a picture of one. `skew-start` and `side-preset-px` are ours.

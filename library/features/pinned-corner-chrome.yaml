@@ -1,7 +1,7 @@
 id: pinned-corner-chrome
 name: Corner-pinned page chrome
 category: navigation
-slots: [nav, footer]
+slots: [nav, footer, page-transition]
 trigger: load
 what: >-
   On a page many times taller than the window, the identity block never scrolls away.
@@ -106,6 +106,174 @@ how: |
   size and one weight (12 to 14 px from a variable face, tracking about
   -0.02em on the labels and up to 0.06em on the uppercase readouts), and
   both rows are pinned by the same inset.
+  The studied bar's inversion is a section event rather than a scroll fraction. Each
+  section that would make the bar illegible carries a marker attribute, and one
+  IntersectionObserver per section adds or clears one class on the bar; the observer's
+  rootMargin is derived from innerHeight, so the flip happens as the section's edge
+  reaches the bar instead of when the section is half on screen. That is the cheapest
+  way to keep one bar legible over a dark hero, a cream document and a dark
+  photograph band without any colour sampler in the loop, and it fails honestly -
+  a section without the marker simply leaves the bar as it is.
+
+  A page may need only part of this chrome. The lightest version is **edge
+  labels alone**: one short word pinned at each side margin, vertically centred, set
+  small and in the muted ink - what the page is (a category, a discipline) rather than
+  who runs it. Drop the wordmark block, the control pills and the info card, keep the
+  pinning rule (fixed, never scrolls, colour follows the section it is over) and the
+  same inset and hit-area rules, and the identity block can live in one short pill
+  group elsewhere instead. This is the shape a page takes when the hero is an object
+  being operated and any heavier chrome would compete with it.
+
+  Full-width top bar variant, seen on a white one-screen portfolio page whose hero is
+  a ring of photo cards: instead of blocks in corners, one row pinned to the top edge,
+  about 44 px tall, holding four readings in one line - an identity pair at the left
+  (a person's name over their role in the muted register), a place line and a live
+  local-time readout in the middle third, then a row of four short uppercase section
+  links at about 12 px with negative tracking, and closing the row, two-letter social
+  handles with no separators. Nothing is boxed: no pills, no card, no rules, and
+  `bar-fill` runs transparent where the page ground is the page ground. What that
+  page adds for any design whose imagery passes under the bar is the frost band -
+  `bar-edge-frost` - which hands the legibility to frost-legibility-band (a page-coloured
+  wash over a heavy backdrop blur) instead of painting an opaque strip across the
+  picture. Keep the two-line identity and the muted role line: it is what makes a
+  portfolio header read as a person rather than as a shop.
+
+  The barest shape in the family, seen on fr-justin: no plate, no card, no pill -
+  the wordmark at one end of the top edge and four sentence-case labels at the
+  other, nothing between them. Two things carry it. The wrapper is pinned
+  itself (position fixed, top 0, left 50 percent, pulled back by half its
+  width, max-width 2460 px, z-index 10) and painted with mix-blend-mode
+  difference, over a hero pinned in its own right (position sticky, top 0,
+  min-height 100vh, overflow clip, z-index 1): full-ink furniture then
+  becomes its own negative wherever a bright card or a drifting cut-out
+  passes under it, with no JS, no second colour and no per-section logic.
+  That wrapper also names itself for CSS view transitions while the page sets
+  those pseudo-elements to animation none, which is why the chrome holds
+  perfectly still across a route change. Both details are knobs because both
+  break easily - the blend needs ink at full white and clean saturation
+  underneath, and a pinned wrapper that takes part in the view transition
+  slides or ghosts on every route change.
+  Variant seen on fr-louver: a fourth shape, a row of floating pills. Not a bar and not four corners: a fixed
+  strip about 88 px tall with three independent pills sitting in it - a wordmark
+  pill at the left inset, the whole menu inside a pill centred on the page axis,
+  and a status pill at the right inset carrying a filled accent dot plus a short
+  availability sentence and a date. Each pill is its own plate with its own
+  radius, so they can differ in width and still read as one fixture; two are
+  ink-on-paper and the centred menu pill is the reverse (paper on ink), which is
+  how the interactive one is picked out without an underline. Nothing is inset
+  below the strip here - the document scrolls under the pills and they simply
+  reserve a clear band, so the first line of every section has to start below
+  about 88 px plus the page's own top inset, and the pill row keeps its own
+  z-layer above whatever the hero does. On phones keep the three pills but
+  let the status pill wrap under the wordmark rather than shrinking its type.
+
+  The same floating-pill row on a light ground and with no status pill, seen on
+  fr-studiohrse: a strip pinned along the top edge with three groups in it and no
+  plate behind them - a small figurative mark plus the wordmark at the left inset,
+  four short uppercase section links each in its own pale plate about 8 px padded
+  with a 4 px radius (a chip, not a full pill) centred on the page axis, and one
+  action chip at the right inset filled with the page's ink and lettered in the
+  ground colour. That one inverse-filled chip is how a page carrying a single
+  colour picks out the thing worth clicking; the nav plates stay in the page's
+  greys and only darken one step on hover, while their labels re-roll (see
+  scramble-decode-headline - that component owns the letters, this one owns the
+  chip). Two extra blocks complete this shape: under the corner statement at the
+  bottom-left, one inline row of three to five platform-name links in a muted
+  grey, each a real link; and in the opposite bottom corner an optional
+  attribution pill naming whatever published the page. On a page that is one
+  screen tall nothing needs pushing out of the way - the strip is planned around,
+  and the clear-band rule only matters once the document scrolls.
+
+  A third shape, seen on fr-mondragon4: a sticky top bar that is planned around
+  rather than floated over. Wordmark monogram at the left inset, the section list
+  as one row of plain sentence-case labels, and at the right inset one small chip
+  filled with the page's ink carrying a status phrase and a dot - the inverse-filled
+  chip is what picks out the one thing worth reading in the header. Under the bar
+  the page's micro data columns begin immediately (`micro-data-columns` owns that
+  block; this one owns only what stays pinned). The bar is a separate sticky variant
+  per breakpoint rather than one bar that shrinks, so a phone gets a different
+  composition rather than a crowded one, and the same nav reappears in the page
+  foot in the ground colour over the closing colour band - the echo is a second
+  instance of the same list, not a menu left open, so only one of the two should
+  hold the current-section marker.
+
+  A fourth shape, seen on fr-mondragon: a bar that is blended into the page
+  instead of painted on top of it. One square logo tile at the left inset - and
+  the hero's chain of photo masks crosses in front of it, so the bar is a
+  layer the composition may cross, not a frame that sits above everything -
+  one row of uppercase letter-spaced section links across the middle, and at
+  the right inset one hairline-outlined hamburger pill, a filled rounded
+  square about 44 px tall. The measured bar is 92 px, which is `bar-height`
+  set at the top of its range; the hero's first block starts under it, and
+  the bar stays pinned for a document reported at 14570 px tall.
+
+  What makes that bar special is the colour rule. Its type, and several
+  absolutely positioned display labels and the section-index column elsewhere
+  on the same page, carry `mix-blend-mode: difference`, so one single
+  black value reads as black on the off-white ground and as its own
+  complement - white on near-black - wherever a dark section passes
+  underneath. Thirteen such blend rules shipped there, which means the blend
+  is a house rule for page furniture rather than one trick on the header:
+  pin the bar, the index column and the big floating labels in the same
+  blend, and no section has to tell the chrome what colour to be. The
+  practical cautions, in order of how often they bite. A blended element
+  needs its own stacking context and an opaque page under it, so a bar in
+  difference over a transparent background blends with whatever the
+  document's own ground is and not with the section it is over; text set in
+  difference is anti-aliased against the blend, which is fine at display
+  sizes and muddy at micro sizes; and difference over a mid-grey photo
+  produces a colour nobody chose, so keep blended type over flat grounds
+  only, and let photographs carry their own unblended captions. Use
+  `invert-with-section` when the design would rather know which section it
+  is in, and the blend when the design wants one ink to survive every
+  section without being told.
+
+  The same page pins a second bar further down, and it is worth knowing
+  because it is the common failure: a solid ink strip carrying two contact
+  icons, a short contact phrase and a cut-out portrait at the right edge,
+  pinned while a different part of the document scrolls. Two pinned bars
+  can coexist as long as only one of them claims the current-section
+  marker, and the second should be a different shape (a filled strip, not
+  another bar of links) or the visitor cannot tell which one is the menu.
+  The pinned chrome can also be the reason a route change looks clean, seen on
+  fr-nikastern. The site ships a component whose only job is to pin chrome
+  through a CSS view transition: per instance it writes a rule naming each
+  persistent layer - the navigation, the grain overlay, the element that hosts the
+  custom cursor - with its own `view-transition-name`, then sets that group's
+  old and new pseudo-elements to `display: none` and `animation: none`, so the
+  body of the page cross-fades while the furniture holds absolutely still. The
+  component's own settings name those layers and give the transition a dark
+  backdrop colour (rgb(10, 9, 8) in the studied instance), plus extra selectors
+  for the things that must not be caught by the fade. Two things make this
+  variant fail if done carelessly. Every pinned layer needs its *own* name -
+  one name shared by nav and grain makes the two cross-fade as a single flat
+  rectangle, and the seams show. And anything animated (a cursor dot, a marquee
+  roll) has to be in the pinned set too, or it ghosts into its own after-image
+  during the transition. Pinning is worth doing per layer rather than globally
+  because a global `animation: none` on the transition root also cancels the
+  page transition a design asked for.
+
+
+  fr-foldfolio is the four-corner case on a page whose hero never moves: a small
+  wordmark with a superscript trademark mark top-left, a mode-chip pill top-right where
+  the chosen option carries a filled plate and the others stay plain text (the thing it
+  switches is scene-chip-radio-switcher, not a route), a hairline capsule of four colour
+  swatches pinned bottom-centre under the object (scheme-swatch-token-swap with
+  row-under-object), and the platform's own badge bottom-right. All four stay nailed
+  while an 8589 px document scrolls under a sticky 100vh stage, so nothing here may
+  recolour with a section - that is what `over-fixed-stage` declares.
+  motionsites-hero, seen 2026-12-03 (study only), is a third bar shape: one full-width
+  bar stuck to the top edge in the document's own flow rather than floating over it,
+  one step darker than the page ground (#0f0f0f over #121212) so it reads as furniture
+  while the page colour stays put, a wordmark at the left, and a row of six to nine
+  short section labels at 11 to 14 px. Two of those labels wear a small state chip -
+  a two- or three-letter marker set in front of the word - which is why badge-chips
+  belongs to the label and not to the bar: the chip has to travel with its label when
+  the row wraps. Nothing on that bar recolours with a section. The same study saw a
+  second strip pinned to the bottom edge in the page's one accent colour carrying a
+  countdown owned by a third-party promos widget; that widget is not part of the
+  library and was never read, so promo-strip reserves the slot and the shape - one
+  pinned bar holding one number - and nothing more.
 
 knobs:
   - name: blocks
@@ -538,6 +706,310 @@ knobs:
     default: 400
     range: [100, 900]
     effect: the single weight all chrome labels share when the face is variable; hairline type over a busy scene wants 300 to 500, and the studied face carried a full weight axis
+  - name: invert-driver
+    type: enum
+    options: [observer-on-marked-sections, section-state-fraction, colour-sample]
+    default: observer-on-marked-sections
+    effect: "how the bar learns it must flip; one observer per marked section is the studied wiring, the fraction reuses section-palette-scrub, sampling the pixels behind the bar is accurate but costly"
+  - name: invert-marker
+    type: selector
+    default: "[data-header-invert]"
+    effect: the attribute a section carries when the bar should change skin over it
+  - name: invert-root-margin
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "what fraction of innerHeight the observer's rootMargin is, so the bar flips as the section edge arrives (studied page computed it from innerHeight; the fraction is ours)"
+  - name: invert-time
+    type: number
+    default: 320
+    range: [0, 900]
+    unit: ms
+    effect: the bar's colour cross-fade when it flips; 0 is a cut, which reads as a snap on a fast scroll
+  - name: invert-scope
+    type: enum
+    options: [whole-bar, wordmark-only, links-only]
+    default: whole-bar
+    effect: which parts of the bar change skin - on the studied page the whole row went from paper to section ink over cream
+  - name: edge-labels
+    type: string
+    default: "two short words, one pinned to each side margin at vertical centre"
+    effect: the lightest form of this chrome - what the page is, not who runs it
+  - name: edge-label-size
+    type: number
+    default: 12
+    range: [9, 18]
+    unit: px
+    effect: edge labels are micro-type; below 11 px they stop being readable on light grounds
+  - name: edge-label-tone
+    type: color
+    default: "#8c8c8c"
+    effect: muted on purpose - they are page furniture, not content
+  - name: edge-label-case
+    type: enum
+    options: [as-written, uppercase, lowercase]
+    default: as-written
+    effect: sentence case keeps two words from reading as section codes
+  - name: blocks
+    type: string
+    default: "the set of chrome blocks kept (wordmark, control pair, info card, edge labels)"
+    effect: >-
+      a design can now keep one or two of these; the pinning, insetting and
+      colour-follow rules apply to whichever subset survives
+  - name: time-readout
+    type: bool
+    default: false
+    effect: >-
+      a live local time inside the bar, in the small-caps register, tabular figures so
+      the minute change cannot nudge anything; the studied page labelled it Your time,
+      which turns a clock into a courtesy to the visitor
+  - name: time-readout-label
+    type: string
+    default: "Your time"
+    effect: the words beside the reading; drop them on a page that is about one place, where the time is furniture instead
+  - name: time-format
+    type: enum
+    default: "12-hour with am/pm marker"
+    options: ["12-hour with am/pm marker", "24-hour", "hours-and-minutes only"]
+    effect: the marker is what a small clock keeps from reading as a number; 24-hour suits a European studio, minutes-only suits a countdown
+  - name: time-tracking
+    type: number
+    default: -0.04
+    effect: tracking in ems on the readout; the studied page set it negative so 12 px type reads as one word
+  - name: location-readout
+    type: string
+    default: "one place line, city and region, in the muted register"
+    effect: the second line of the identity block or a middle reading; it is what tells a visitor who this is for and where from
+  - name: social-letter-links
+    type: string
+    default: "two-letter handle labels with hrefs, run together at the end of the row"
+    effect: >-
+      handles written as their platform abbreviation rather than as icons or words;
+      two letters each is legible at 12 px and keeps the row to one colour
+  - name: bar-edge-frost
+    type: bool
+    default: false
+    effect: >-
+      where imagery passes under the bar, mount a frost-legibility-band across its
+      bottom rather than filling the bar itself; `transparent` bar-fill plus this is
+      the studied combination, and it is the difference between type sitting on a
+      photograph and type fighting one
+  - name: chrome-blend
+    type: enum
+    options: [normal, difference, exclusion]
+    default: normal
+    effect: >-
+      difference on a wrapper at full ink makes the furniture invert over
+      content instead of sitting on a plate (seen on fr-justin); exclusion
+      keeps more hue, and normal remains the default for pages with colour
+      near the top edge
+  - name: blend-band-guard
+    type: bool
+    default: true
+    effect: keep saturated imagery out of the band the blend covers, since difference muddies hues rather than inverting them
+  - name: view-transition-exit
+    type: bool
+    default: false
+    effect: >-
+      name the pinned wrapper for CSS view transitions and set the group,
+      old and new pseudo-elements to animation none, so the chrome neither
+      slides nor flashes when the page changes route
+  - name: pill-count
+    type: number
+    default: 3
+    range: [1, 4]
+    unit: pills
+    effect: wordmark, menu, status and optionally a locale or theme pill in the same strip
+  - name: pill-alignment
+    type: enum
+    default: ends-and-centre
+    options: [ends-and-centre, all-left, spread-even]
+    effect: where the pills sit in the strip; centre-plus-ends is the studied arrangement
+  - name: status-dot-colour
+    type: color
+    default: the page's single accent
+    effect: the availability dot, which on this kind of page is the only place the accent appears in the chrome
+  - name: status-label
+    type: string
+    default: available - month year
+    effect: the short availability sentence in the status pill, set in the label face
+  - name: pill-radius
+    type: number
+    default: 999
+    range: [0, 999]
+    unit: px
+    effect: fully rounded pills, or a small radius when the page's other panels are square
+  - name: pill-invert-pair
+    type: enum
+    default: menu-reversed
+    options: [menu-reversed, all-plate, all-outline]
+    effect: which pills are filled plates and which carry the page's ink; the reversed one marks the interactive group
+  - name: pill-strip-height
+    type: number
+    default: 88
+    range: [48, 140]
+    unit: px
+    effect: the floating strip's height, which every section's top inset has to clear
+  - name: pill-gap
+    type: number
+    default: 8
+    range: [4, 32]
+    unit: px
+    effect: the breathing room between centred chips; several plate-filled links in a row read as one control until this gap lets each be its own target
+  - name: pill-fill
+    type: color
+    default: "#e4e4e7"
+    effect: the pale plate a nav chip carries on a light ground (a page grey, not an accent)
+  - name: pill-hover-fill
+    type: color
+    default: "#d4d4d8"
+    effect: one step darker on hover, which is the whole of the nav's own feedback when the label is doing its own scramble
+  - name: cta-chip
+    type: string
+    default: "two or three words plus an href, sitting at the far end of the row"
+    effect: the one inverse-filled action chip - page ink fill (#09090b) with ground-colour lettering - which marks the page's call to action without adding a colour
+  - name: credit-row
+    type: string
+    default: "three to five platform names as text links, run inline, under the corner statement"
+    effect: the colophon row; written as words rather than icons or two-letter handles when the page wants the links readable at 12 px
+  - name: credit-tone
+    type: color
+    default: "#a1a1aa"
+    effect: the muted grey of the credit row (our pick from the page's greys, not sampled); keep it above 3:1 against the ground since these are links
+  - name: attribution-pill
+    type: string
+    default: "none"
+    effect: an optional small pill in the bottom corner naming the tool that published the page; the studied page's was the platform's own watermark, and a real project should decide whether it wants one at all
+  - name: status-chip-live
+    type: bool
+    default: false
+    effect: the dot in the status chip breathes on a 2-3 s loop, which is what makes "available now" read as a state rather than a slogan; the studied chip's dot was static
+  - name: bar-nav-echo
+    type: bool
+    default: false
+    effect: the same section list reappears at the page foot in the ground colour over the closing colour band - one list twice, so at most one instance carries the current-section marker
+  - name: bar-sticky-variant
+    type: enum
+    default: per-breakpoint
+    options: [per-breakpoint, single, static]
+    effect: per-breakpoint ships a distinct pinned composition per width (the studied page had separate desktop and tablet sticky variants); single reflows one bar; static makes it an ordinary header
+  - name: blend-mode
+    type: enum
+    default: none
+    options: [none, difference, darken, plus-lighter]
+    effect: the fr-mondragon way of not deciding a colour; one ink reads against every section it passes over, at the cost of anti-aliasing at micro sizes and unchosen colour over mid-tone photographs
+  - name: blend-targets
+    type: string
+    default: the bar's wordmark and nav labels only
+    effect: which chrome parts share the blend; keep it to flat-ground type, and remember that blending each part separately makes overlaps add up
+  - name: blend-over-flat-ground
+    type: bool
+    default: true
+    effect: guard that refuses the blend where a photograph or a mid-tone sits under the chrome, and falls back to the section's own ink instead
+  - name: logo-tile
+    type: bool
+    default: true
+    effect: a filled or outlined square carrying the monogram at the left inset, rather than the wordmark drawn as flowing type
+  - name: logo-tile-size
+    type: number
+    default: 56
+    range: [28, 120]
+    unit: px
+    effect: the monogram tile, which hero imagery may cross; keep it under the bar height so the bar reads as one line
+  - name: hamburger-pill
+    type: bool
+    default: true
+    effect: the menu control as a filled or hairline rounded square at the right inset, so the collapse control is visible at desktop rather than only on phones
+  - name: hamburger-size
+    type: number
+    default: 44
+    range: [30, 72]
+    unit: px
+    effect: size of the menu pill, and its touch area
+  - name: second-bar
+    type: bool
+    default: false
+    effect: pin a second strip lower down the document (a contact strip, a status line); only one of the two may carry the current-section marker
+  - name: second-bar-content
+    type: string
+    default: two contact icons, one short contact phrase, and a cut-out portrait or avatar at the far edge
+    effect: what the second strip carries; a different shape from the first bar, so the two are not mistaken for each other
+  - name: second-bar-fill
+    type: enum
+    default: ink-plate
+    options: [ink-plate, page-ground, blended]
+    effect: a solid ink plate is the studied reading; blended lets it invert like the header
+  - name: pin-layers
+    type: string
+    default: "navigation, grain, cursor-host - one view-transition-name each"
+    effect: which persistent layers are cut out of the cross-fade; sharing one name across them is what makes the seams show
+  - name: pin-backdrop
+    type: color
+    default: "#0A0908"
+    effect: the colour shown between the old and new page during the transition (the studied instance used rgb(10, 9, 8)), which is what stops a white flash between two dark bands
+  - name: pin-extra-selectors
+    type: string
+    default: ""
+    effect: additional elements named out of the transition, usually the animated ones - a cursor dot, a rolling chip
+  - name: badge-clearance
+    type: bool
+    default: false
+    effect: a pinned chip at a bottom corner measures the lowest content above it and reserves room, instead of covering the footer's credit row
+  - name: state-pill-selected-plate
+    type: bool
+    default: true
+    effect: the chosen option inside the state pill sits on a filled plate; the others stay bare
+      text, so the current scene is legible at a glance
+  - name: state-pill-option-count
+    type: number
+    range: [2, 4]
+    unit: chips
+    default: 3
+    effect: options in the state pill; two reads as a toggle, four is the practical ceiling
+  - name: swatch-row-corner
+    type: enum
+    options: [bottom-centre, bottom-left, bottom-right, top-right]
+    default: bottom-centre
+    effect: which edge the colour capsule sits on when it belongs to the object rather than to a
+      page corner
+  - name: attribution-corner
+    type: enum
+    options: [bottom-right, bottom-left, top-right]
+    default: bottom-right
+    effect: which corner the made-in badge takes; it should not share a corner with the swatch
+      capsule
+  - name: bar-sticky
+    type: enum
+    options: [fixed-overlay, sticky-in-flow]
+    default: fixed-overlay
+    effect: whether the bar floats over the document or takes its own first row; sticky keeps content clear of it without a hand-set pad
+  - name: badge-chips
+    type: bool
+    default: false
+    effect: small uppercase state markers riding one or two nav labels, so a row of sections can mark its newest or its top entry
+  - name: badge-chip-size
+    type: number
+    default: 9
+    range: [8, 12]
+    unit: px
+    effect: the marker's type size; over about 12 px it competes with the label it rides
+  - name: badge-chip-fill
+    type: enum
+    options: [outline, accent-plate, page-plate]
+    default: outline
+    effect: how the marker is drawn; a filled chip on a bar already darker than the page turns the whole row into buttons
+  - name: promo-strip
+    type: enum
+    options: [none, countdown, promo-line]
+    default: none
+    effect: a second pinned bar on the opposite edge holding one number or one promo line; on the studied page that strip is a third-party widget, so this only reserves the slot
+  - name: bar-blur
+    type: number
+    default: 0
+    range: [0, 16]
+    unit: px
+    effect: ours and not seen on that page - a backdrop blur so a bar pinned above a scrolling media grid keeps its labels readable over moving pictures
+
 cost: light
 notes: >-
   The bar variant used to be named twice (bar-mode and chrome-shape) with two bar-height knobs; chrome-shape
@@ -560,13 +1032,102 @@ notes: >-
   sizes are ours except the 12 px active dot; the live count and the pill
   words are read off the frames, and the phone behaviour was not probed,
   so the phone rules above stay our design.
+  Added from the studioloop study, where the chrome is a single fixed row - a script
+  wordmark at one end, five short menu labels at the other - over a dark hero and a
+  cream document, and its whole job is legibility across that change: light paper ink
+  over the hero, section ink over the cream sections and over a dark photograph band,
+  driven by a marker attribute on the sections plus IntersectionObservers whose rootMargin
+  is derived from innerHeight. The label list and the inversion mechanism are read from
+  the frames and the page chunk respectively; its height, its insets and the new invert
+  knobs' numbers are ours, and no measured bar height was recorded for this site.
+  2026-12-03: from the odama study, seen in the frames: two micro-labels - one word
+  pinned at the left margin, one at the right, both at vertical centre in a muted grey on
+  the hero ground - and no corner wordmark card, control pills or info card at all; the
+  identity sits instead in a short pill group along the top edge (see centre-pill-index). The
+  edge labels stayed in the same place across the load frames, so they are pinned rather than
+  flowed. Later in the same document small section labels sit at the left edge of each band
+  ("About", a pricing label, two-digit numerals against photo rows), which is the flowed cousin
+  of these, not this feature - index-code-rule-strip is closer for those. Our additions: the
+  edge-label knobs above and the blocks-subset rule.
+  2026-12-03: from the fr-mondragon4 study, read from fetched markup rather than rendered
+  chrome: a sticky top bar carried as its own per-breakpoint variant ("Sticky Menu -
+  Desktop & Tablet" in the page's own naming), with a two-letter monogram at the left
+  inset, the section list beside it, a short second column of platform links, and at
+  the right inset a small chip filled with the page's ink and lettered in the ground
+  colour, carrying a status phrase and one green dot. The same five labels reappear
+  at the foot of the document in the ground colour, painted over that page's closing
+  colour band. What was NOT seen: the bar at a scrolled position (every probe frame
+  has it at the top) and the whole right-hand contact column, which the site's own
+  pinned promo panel covers in all five frames - so the right-hand chrome above is
+  read from code, not from pixels.
 needs: []
 fallbacks:
   reduced_motion: nothing moves here; keep the blocks and drop any colour-flip tween, switching palette instantly instead
   touch: unchanged, with the min-hit-area padding doing the work and the info card reduced to two lines on small screens
   no_webgl: unaffected - the chrome is DOM, and it sits above any canvas layer regardless of what that layer is doing
-seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo, noomo,
-  twomuch, k95]
-related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid, lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video, sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, perspective-lift-appear, on-page-tuning-pill, fixed-stage-scrub-playhead, ring-gauge-gate-screen, cursor-aimed-face-chips, viewport-scale-frame]
+seen_in: [landonorris, newmix, heatbureau, thibaut, petrillo, noomo, twomuch, k95, studioloop,
+    odama, fr-theonolan, fr-justin, fr-louver, fr-studiohrse, fr-mondragon4, fr-mondragon,
+    fr-nikastern, fr-foldfolio, motionsites-hero, motionsites-shadow]
+related: [section-palette-scrub, topographic-contour-field, notched-corner-card-grid,
+    lowercase-nav-strip, keycap-hint-legend, inner-scroller-chapters, footer-loop-video,
+    sticky-stage-slide-over, bracketed-label-columns, keycap-link-bank, micro-data-columns,
+    perspective-lift-appear, on-page-tuning-pill, fixed-stage-scrub-playhead,
+    ring-gauge-gate-screen, cursor-aimed-face-chips, viewport-scale-frame,
+    idle-wind-clock-drive, frost-legibility-band, css-3d-card-ring, notched-ticket-pill,
+    generated-grain-tile, velocity-sized-dot-cursor, scene-chip-radio-switcher,
+    scheme-swatch-token-swap]
 status: demo
+notes: >-
+  2026-12-03: the fr-theonolan reading (study only) is the top-bar form: a name over a
+  role line at the left, a place line and a live Your time clock in the middle, four
+  uppercase 12 px section links and two-letter social handles closing the row, all of
+  it above a turning card ring. Whether the bar is position:fixed beyond the CMS badge
+  container could not be verified - it holds its screen position across the scrolled
+  frames while the hero component forces its host to 100dvh - so one-screen pinning is
+  a reasonable guess, not a measurement. In one scrolled frame a single nav label reads
+  darker and underlined than its neighbours; that part of the bar sits over a blurred
+  photograph, the pixel sample came back unreliable, and so no hover colour is recorded
+  here.
 
+  2026-12-03: fr-studiohrse adds the light-ground pill row described above. Read
+  from that live page: four nav pills and one action chip as instances of a scramble
+  label component, chips 8 px padded with a 4 px radius, a 200 ms tween between two
+  background tokens, and a card-style hover on a spring at stiffness 400 damping
+  30; its palette came back #f4f4f5, #18181b, #e4e4e7, #d4d4d8, #09090b. The frames
+  show a muted grey row of four uppercase credit links bottom-left and a small pale
+  badge bottom-right, but no reliable colour sample for either, so `credit-tone` is
+  our pick from the page's greys and `attribution-pill` exists because the studied
+  page carried the platform's watermark - a real project will usually drop it. The
+  mark at the left of that row is a figurative animal glyph: a brand mark, deliberately
+  not a knob here - draw a monogram of your own from library/assets/marks.
+
+  2026-12-03: from the fr-mondragon study (Mondragon 1, study only). Read from the
+  shipped CSS and the probe frames: one bar 92 px tall, pinned via a fixed-position
+  custom property at z-index 8 with the hamburger container above it at 9, carrying
+  a monogram tile, five uppercase letter-spaced section links and a hamburger pill;
+  thirteen `mix-blend-mode: difference` rules on that page cover the bar's type,
+  several absolutely positioned display labels and the section-label column, so the
+  blend is the page's way of making one ink work over its off-white ground and its
+  near-black blocks at once. The frames show the reading both ways (dark type on
+  paper, and the bar over a dark section in one scroll frame), and the same page
+  pins a second ink strip lower down carrying two contact icons, a short contact
+  phrase and a cut-out portrait at its right edge. What was NOT seen: whether the
+  hamburger opens anything, so no open/close build is described here, and any
+  hover state on the bar's links. The blend and the 92 px bar are measurements;
+  the sizes, the guard knob and the second-bar contents are ours.
+  2026-12-03, from the fr-nikastern study (study only). Seen: the emitted CSS of
+  that page contains the pinning rules twice, once per page root - a
+  `view-transition-name` on the named Navigation node and `display: none` /
+  `animation: none` on its old and new pseudo-elements, for Navigation, Grain and
+  the cursor host, with knobs naming the layers, `screen: false` and a backdrop of
+  rgb(10, 9, 8). The site map (home, work, about, contact and four discipline
+  routes) is in the DOM, and a route change was clicked through in a browser, but
+  the transition itself was never timed, so the smooth cross-fade is inferred
+  from the emitted CSS.
+  2026-12-03, from the motionsites-hero study (study only): the sticky-in-flow form -
+  a full-width bar one step darker than its page, a wordmark at the left, a row of
+  short section labels at 11 to 14 px, two of them wearing a small state chip -
+  plus a promo strip pinned to the bottom edge whose countdown is owned by a
+  third-party widget and was never read, so only the slot is recorded here. The
+  bar colour #0f0f0f and the page colour #121212 are that study's samples (1_load.png); the label sizes are reads from the page's own type rules, and bar-blur
+  is ours.

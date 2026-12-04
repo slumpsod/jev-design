@@ -1,0 +1,486 @@
+id: css-3d-card-ring
+name: Photo cards standing on a turning CSS 3D ring
+category: 3d
+slots: [hero-visual, gallery, hover]
+trigger: time
+what: >-
+  Half the first screen is one object instead of a grid: 12 to 24 project pictures
+  standing on a circle, slowly turning past the viewer. The card nearest the front is
+  sharp, carries its name in a readout and is a real link; the cards on the far side
+  fade to a ghost and stop taking clicks. Everything is DOM - a perspective wrapper
+  and absolutely positioned anchors - so it costs no canvas, no WebGL and no 3D
+  library, and it survives places where a rendered carousel would be dropped.
+how: |
+  Shell. The host is the section itself, one band tall (the studied hero held its
+  section at `height: 100dvh` below 1200 px wide, so the ring never has to be
+  scrolled to). One wrapper div carries `perspective: 1400px`; inside it N =
+  max(6, card-count) children, each an anchor holding one image, styled
+  `position: absolute; transform-origin: 0 0; will-change: transform` and nothing
+  else. There is no CSS animation on the cards at all: one requestAnimationFrame
+  pass rewrites each card's transform, z-index and opacity every frame. With N
+  between 12 and 24 that is a few dozen transform strings per frame, which is
+  why the effect is affordable as DOM.
+
+  The maths, per frame, computed by hand rather than left to the compositor.
+  1. Front index: i = idle wind + damped scroll feed - N/4. The idle wind is
+  elapsed visible seconds times `idle-speed` (0.25 of a card per second at speed 1)
+  times a `speed` multiplier; the scroll feed accumulates wheel deltas at
+  `scroll-feed-per-px` units per pixel (0.006) and is smoothed frame-rate
+  independently, target chasing itself with `1 - exp(-dt * damping-k)`. Both come
+  from idle-wind-clock-drive; this feature only reads the resulting index.
+  2. Per card n: angle = (n - i) / N * 2PI - a quarter turn, then
+  x = cos(angle) * ring-radius and y = sin(angle) * ring-radius. The tilt applied
+  to the whole ring is what squashes that circle into an ellipse on screen, so
+  the ring reads as standing in space rather than as a flat carousel.
+  3. Depth: project the card's (x, y) against the ring's two tilt angles to get
+  one number in the range -100 (far) to +100 (near). The ring's own pose is partly
+  a function of the depth knob: yaw eases from `ring-tilt-start` (-30deg) to
+  `ring-tilt-end` (-16deg) across the intro and is then scaled by
+  (0.5 + ring-depth/200), so at the default depth 50 the pose is at half strength;
+  the tip eases from +8deg to +4deg the same way.
+  4. Transform: translate to the ring centre, `rotateY(yaw) rotateX(tip)`,
+  then translate by (x - card-width/2, y - card-height/2) so each card sits
+  centred on its own point of the circle.
+  5. Stacking and fading: z-index = z-base + round(1000 + depth), plus
+  `hover-z-lift` while a card is hovered; opacity = clamp((cos(angle) + 0.15)
+  / 0.45), which is what turns the far half of the ring into a ghost. Below
+  `click-through-opacity` (0.15) set `pointer-events: none`, so a faded card can
+  never steal a click from the front one. This hand-rolled depth sort is the
+  whole trick: DOM 3D has no depth buffer, so the sorting is arithmetic.
+
+  Intro. The first pass starts small and lands: card size and corner radius lerp
+  from an intro value up to `card-width` / `card-height`, ring radius opens out, and
+  the ring centre slides along x into its settled position, so the object assembles
+  sideways instead of popping into place. The same setter is what
+  `prefers-reduced-motion` calls - once, with the finished progress value - so the
+  composition lands fully formed and still reads as a ring.
+
+  Hover. Track the hovered card with pointerenter / pointerleave gated to
+  `pointerType === "mouse"`, and ease a value toward its target with
+  `1 - exp(-dt * hover-damping)` (12). While that value is above about .001, append
+  one more transform to that card alone which cancels the ring's yaw and tip, so
+  the hovered card turns to face the camera flat, and give it `hover-z-lift` in
+  the stack. Nobody has to click anything for the ring to keep moving.
+
+  Clicking. Every card is an anchor with its project title as `aria-label`. On
+  pointerdown record the card index, x, y and time; on pointerup of the wrapper,
+  navigate only when no meta/ctrl/shift was pressed, the pointer travelled less
+  than `tap-move-threshold` px (12) and less than `tap-duration-threshold` ms
+  (800). Without this guard a drag across the ring, or a fling of the page, opens
+  a project by accident.
+
+  Source list. N slots are filled from a shorter real list (the study had about a
+  dozen projects feeding 18 card slots), so `repeat-to-fill` repeats the list and
+  keeps its order rather than stretching one card. Keep at least `card-count` at
+  or below 1.5 x the real project count, or the same picture comes round twice in
+  one revolution and reads as a bug.
+
+  A second build, seen on fr-mondragon4 (its hero: six cards, twelve pictures).
+  Nothing is computed in JavaScript except one angle. Three nested divs do the
+  geometry: a scene carrying a very deep `perspective` (about 6000px, so the cards
+  barely change size as they swing, which is what keeps the cluster looking like
+  floating paper rather than a carousel), a camera div tilted with
+  `rotateX(66deg) rotateZ(-48deg)` and `transform-style: preserve-3d`, and one
+  card per 60deg step, six cards of about 380 px. Each card's transform is
+  `rotateX(globalRotation - itemAngle)
+  translateZ(-227px)`: the translate happens after the rotation, so the compositor
+  places the card on a circle whose plane is the camera div's tilt, and the ring
+  never has to be solved in code. Every card then carries a front face and a
+  `rotateY(180deg)` back face with `backface-visibility: hidden`, so six cards
+  show twelve images and the far half of the ring is never blank - a card turning
+  past the viewer reveals a different picture instead of the back of a card.
+  Speed is a constant: 360 / `spin-period` degrees per second, written into one
+  custom property on the scene per frame, with an exponentially damped velocity
+  a drag could add (that page's props allow drag, hover-slow and inverse drag;
+  all three were off, so the ring never answers the pointer). There is no front
+  label, no readout and no scroll feed in this instance: the object simply turns
+  while the page scrolls past it, and an IntersectionObserver plus a ResizeObserver
+  stop and restart the clock - on a document five screens tall, that pause is the
+  difference between an idle loop and a permanent one.
+
+  A third build, seen on fr-mondragon: the same machinery at component scale -
+  nine small rotors spread down a long document instead of one hero ring the
+  eye reads around. A square host (250 px at desktop, 170 px at tablet and
+  phone) carries `perspective: 1350px`, a grab cursor, `touch-action: pan-y`
+  and `user-select: none`, and ships hidden in the served markup until its
+  reveal runs; inside it a `preserve-3d` box pre-posed with a downward
+  offset of about half its height plus `rotateX(90deg) rotateY(90deg)
+  rotateZ(-67deg)`, and inside that four double-sided blades 90 degrees
+  apart, each blade holding two faces with `backface-visibility: hidden`
+  and a 50 px corner radius, so four photographs read twice over as the
+  box turns. With only four blades there is nothing to solve: `geometry-mode:
+  declared-chain` at `item-angle-step: 90` with a ring radius of about
+  half the card size puts the blades where they belong, and the only number
+  written per frame is the shared angle. That instance runs on its own clock
+  at about 22 degrees a second and takes drag as a direct mapping rather than
+  a fling - a 240 px horizontal drag added about 16.5 degrees, i.e. roughly
+  7 degrees per 100 px pulled, see `drag-degrees-per-100px`. Nine instances
+  on one page is why `pause-offscreen` is a requirement here and not an
+  optimisation.
+
+  fr-foldfolio's Orbit scene is the flat case of this ring: six project thumbs, no
+  perspective and no canvas - x = sin(angle) x amp, y = centre + cos(angle) x ampY,
+  scale = 0.72 + 0.38 x (cos + 1) / 2, plus a small sine wobble on y. Depth is scale and
+  opacity only, angle is pure time at about one revolution a minute with no scroll feed,
+  and the cards are deliberately allowed to pass over the phone's bezel and out of the
+  stage, which is what makes it read as a scene rather than a carousel. `spin-period`
+  alone gives the clock; `geometry-shape: flat-ellipse` plus `ellipse-height`,
+  `wobble-amplitude`, `scale-min` and `scale-max` give the rest.
+knobs:
+  - name: card-count
+    type: number
+    default: 18
+    range: [6, 40]
+    unit: cards
+    effect: how many panels stand on the circle; 6 is the hard floor below which the ring stops reading as a ring
+  - name: images
+    type: image-list
+    default: the project thumbnails, in site order
+    effect: the pictures stamped on the cards; fewer than card-count is allowed, see repeat-to-fill
+  - name: repeat-to-fill
+    type: bool
+    default: true
+    effect: cycle the real list to fill the slots; false stretches the last card or leaves gaps
+  - name: link-targets
+    type: string
+    default: one project url per card, in the same order as images
+    effect: what each card actually opens - the ring is the navigation, not a decoration
+  - name: card-width
+    type: number
+    default: 400
+    range: [160, 720]
+    unit: px
+    effect: settled card width in design pixels
+  - name: card-height
+    type: number
+    default: 250
+    range: [120, 560]
+    unit: px
+    effect: settled card height; 4:3 to 16:10 keeps the ring legible, a tall card puts neighbours off-screen
+  - name: corner-roundness
+    type: number
+    default: 0.07
+    range: [0, 0.5]
+    effect: border-radius as a fraction of the shorter card side, so one number rounds both a 400 px card and a 180 px one
+  - name: ring-radius
+    type: number
+    default: 0.42
+    range: [0.15, 0.9]
+    unit: fraction-of-min-dimension
+    effect: radius of the circle, taken from the smaller window dimension so phones get a smaller ring instead of a cropped one
+  - name: perspective
+    type: number
+    default: 1400
+    range: [600, 3000]
+    unit: px
+    effect: the wrapper's perspective; lower is more curved and more fish-eyed, higher is flatter and calmer
+  - name: ring-tilt-start
+    type: number
+    default: -30
+    range: [-70, 0]
+    unit: deg
+    effect: yaw at the start of the intro
+  - name: ring-tilt-end
+    type: number
+    default: -16
+    range: [-60, 20]
+    unit: deg
+    effect: settled yaw; near 0 the cards face the viewer and the ring flattens into a column
+  - name: ring-tip-start
+    type: number
+    default: 8
+    range: [-30, 30]
+    unit: deg
+    effect: tip at the start of the intro
+  - name: ring-tip-end
+    type: number
+    default: 4
+    range: [-30, 30]
+    unit: deg
+    effect: settled tip; a couple of degrees is enough to feel the table the cards stand on
+  - name: ring-depth
+    type: number
+    default: 50
+    range: [0, 100]
+    effect: how strongly the pose is applied (pose x (0.5 + this/200)); 0 is a flat carousel, 100 is a full tilt
+  - name: ring-centre-x
+    type: number
+    default: 0.66
+    range: [0.05, 0.95]
+    unit: fraction-of-width
+    effect: which half of the screen the object lives in; below about 0.55 it crowds a text column
+  - name: ring-centre-y
+    type: number
+    default: 0.5
+    range: [0.2, 0.9]
+    unit: fraction-of-height
+    effect: vertical centre of the ring; below 0.5 pushes the front card under the footer chrome
+  - name: idle-speed
+    type: number
+    default: 0.25
+    range: [0, 2]
+    unit: cards-per-second
+    effect: how fast the ring turns under its own steam; 0 hands all the motion to the wheel
+  - name: speed
+    type: number
+    default: 1
+    range: [0.2, 4]
+    effect: multiplier applied to the idle wind, so one number makes the whole object lazier or livelier
+  - name: scroll-feed-per-px
+    type: number
+    default: 0.006
+    range: [0, 0.05]
+    unit: cards-per-px
+    effect: how much the wheel turns the ring; 0.006 means about 170 px of scroll per card
+  - name: scroll-damping-k
+    type: number
+    default: 2.5
+    range: [0.5, 20]
+    effect: the exponential damping constant for the scroll feed; small is floaty and long, large is near-literal
+  - name: motion-mode
+    type: enum
+    default: push
+    options: [push, linear]
+    effect: push eases each card-to-card step with a cubic in-and-out so the ring advances in notches; linear slides continuously
+  - name: intro-seconds
+    type: number
+    default: 2.6
+    range: [0, 8]
+    unit: seconds
+    effect: length of the assemble (size, radius and centre-slide); with reduced motion this is skipped, not shortened
+  - name: intro-card-scale
+    type: number
+    default: 0.6
+    range: [0.2, 1]
+    effect: how big the cards are at the first frame of the intro
+  - name: intro-ring-radius
+    type: number
+    default: 0.28
+    range: [0.1, 0.9]
+    unit: fraction-of-min-dimension
+    effect: ring radius at the first frame; opening outward reads as the object arriving
+  - name: edge-fade-curve
+    type: string
+    default: "clamp((cos(angle) + 0.15) / 0.45)"
+    effect: the opacity rule for depth; change the two constants to keep more or less of the far side visible
+  - name: click-through-opacity
+    type: number
+    default: 0.15
+    range: [0, 0.5]
+    effect: cards fainter than this stop receiving pointer events
+  - name: z-base
+    type: number
+    default: 10
+    range: [0, 500]
+    effect: the stack floor the hand-computed z-index is added to; chrome above the ring needs a higher value here
+  - name: hover-untilt
+    type: bool
+    default: true
+    effect: hovered cards cancel the ring's pose and face the camera flat
+  - name: hover-damping
+    type: number
+    default: 12
+    range: [2, 40]
+    effect: how quickly a card straightens and relaxes back
+  - name: hover-z-lift
+    type: number
+    default: 2000
+    range: [0, 5000]
+    effect: extra stack height while hovered, so the straightened card clears its neighbours
+  - name: tap-move-threshold
+    type: number
+    default: 12
+    range: [0, 60]
+    unit: px
+    effect: pointer travel allowed before a press counts as a click; larger values suit touch
+  - name: tap-duration-threshold
+    type: number
+    default: 800
+    range: [150, 2000]
+    unit: ms
+    effect: how long a press may last and still open the link
+  - name: modifier-keys-block
+    type: bool
+    default: true
+    effect: meta/ctrl/shift presses are left to the browser (open in a new tab, save link)
+  - name: front-label
+    type: bool
+    default: true
+    effect: write the front card's title into a text node owned by the edge readout, so the name and the rule stack change together
+  - name: front-label-colour
+    type: color
+    default: "#0A0A0A"
+    effect: ink for the readout and its rules; keep one ink for all three edge parts
+  - name: image-fit
+    type: enum
+    default: cover
+    options: [cover, contain]
+    effect: cover keeps the ring a solid mass; contain turns thin-format work into lettered tiles
+  - name: card-shadow
+    type: enum
+    default: none
+    options: [none, hairline, soft]
+    effect: a picture-only ring needs none; soft suits cards with a coloured back panel
+  - name: back-face-hidden
+    type: bool
+    default: false
+    effect: hides cards that have turned past the far point; usually leave off, since the fade does the work
+  - name: faces-per-card
+    type: enum
+    default: single
+    options: [single, double]
+    effect: double gives each card a second picture on a rotateY(180deg) back face, so a 6-card ring carries 12 images and no card reads as blank
+  - name: back-face-images
+    type: image-list
+    default: the same list as images, offset by half a step
+    effect: what the far side of the ring shows when faces-per-card is double
+  - name: spin-period
+    type: number
+    default: 35
+    range: [6, 240]
+    unit: s per revolution
+    effect: a clock-only ring that always turns at 360 / spin-period degrees per second, with no scroll feed at all
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: IntersectionObserver and ResizeObserver stop the clock while the host section is out of view and re-measure when it resizes
+  - name: drag-boost
+    type: number
+    default: 0
+    range: [0, 720]
+    unit: deg per second
+    effect: how much a pointer drag adds to the spin; 0 keeps the ring purely clock-driven, as on the studied hero
+  - name: drag-damping
+    type: number
+    default: 6
+    range: [1, 30]
+    effect: how fast a fling's leftover velocity dies (1 - exp(-dt * k)), which is what makes a drag settle rather than snap
+  - name: geometry-mode
+    type: enum
+    default: computed
+    options: [computed, declared-chain]
+    effect: declared-chain lets CSS do the maths - tilt wrapper plus per-card rotateX(angle - index * item-step) translateZ(-ring-radius) - instead of writing x/y/z per frame
+  - name: item-angle-step
+    type: number
+    default: 60
+    range: [15, 180]
+    unit: deg
+    effect: the angle between neighbours when geometry-mode is declared-chain; 360 / card-count keeps the ring closed
+  - name: rotor-box-size
+    type: number
+    default: 250
+    range: [80, 520]
+    unit: px
+    effect: the square host of the small build; the source used 250 px at desktop and 170 px at tablet and phone
+  - name: pre-pose
+    type: string
+    default: drop by about half the box height, then rotateX(90deg) rotateY(90deg) rotateZ(-67deg)
+    effect: the standing pose of the small build, which is what tilts the rotor toward the viewer instead of flat
+  - name: drag-mapping
+    type: enum
+    default: fling
+    options: [fling, direct]
+    effect: fling adds velocity that damps out; direct maps the pulled distance onto the angle, as the source rotors did
+  - name: drag-degrees-per-100px
+    type: number
+    default: 7
+    range: [1, 40]
+    unit: deg per 100 px
+    effect: how sensitive a drag is in direct mode; measured on the source as about 16.5 degrees from a 240 px drag
+  - name: grab-affordance
+    type: bool
+    default: true
+    effect: the host shows a grab cursor, keeps touch-action pan-y and blocks text selection, so a draggable rotor looks draggable
+  - name: geometry-shape
+    type: enum
+    options: [ring, flat-ellipse]
+    default: ring
+    effect: >-
+      the path the cards ride: a perspective ring, or a flat ellipse drawn with sin/cos
+      and no 3D at all
+  - name: ellipse-height
+    type: number
+    range: [0.2, 1.0]
+    unit: ratio
+    default: 0.55
+    effect: how tall the flat ellipse is relative to its width, so the same set reads as a table
+      seen from above rather than a wheel
+  - name: wobble-amplitude
+    type: number
+    range: [0, 40]
+    unit: px
+    default: 6
+    effect: extra sine drift on each card's y, in px, so the set does not feel mechanically
+      rigid
+  - name: wobble-period
+    type: number
+    range: [1, 12]
+    unit: s
+    default: 3
+    effect: seconds per wobble cycle, staggered per card
+  - name: scale-min
+    type: number
+    range: [0.3, 1.2]
+    unit: ratio
+    default: 0.72
+    effect: scale at the far point of a flat ellipse
+  - name: scale-max
+    type: number
+    range: [0.5, 1.8]
+    unit: ratio
+    default: 1.1
+    effect: scale at the near point; keep scale-max above scale-min by a visible margin or depth
+      disappears
+  - name: bleed-past-stage
+    type: bool
+    default: true
+    effect: let cards travel outside the host stage's box; on a device-as-viewport page the
+      off-stage part is clipped by the stage, and the parts that clear it are the point
+needs:
+  - {lib: lenis, licence: MIT, use: optional - only to feed scroll into the ring; a bare wheel listener works without it}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    call the settled pose once with no wind and no scroll feed, so the ring appears
+    already turned; keep the front card's link and the edge readout, drop the hover
+    untilt or make it an instant change, and never let the front label change on its
+    own because that is the only thing a still viewer would notice.
+  touch: >-
+    no hover at all: the front card is the target. Raise `tap-move-threshold` to
+    about 24 px, keep the drag guard (a fling must not open a project), shrink
+    `card-width` / `card-height` to about 300 x 190 and `ring-radius` to 0.34 so
+    three cards rather than two-and-a-half fit a phone column, and put the front
+    label below the ring instead of beside it.
+  no_webgl: >-
+    unaffected - this is the DOM 3D fallback itself. It is the feature to reach for
+    when a WebGL carousel is too heavy or the images must be real anchors for
+    accessibility; the limit is card count, not the browser.
+seen_in: [fr-theonolan, fr-mondragon4, fr-mondragon, fr-foldfolio]
+related: [ring-spiral-card-carousel, css-3d-face-packshot, diagonal-card-conveyor,
+    pointer-steered-css-3d-rig, raycast-card-hover-label, idle-wind-clock-drive,
+    edge-rule-readout, frost-legibility-band, pinned-one-live-card-deck, smooth-scroll-lerp,
+    scene-chip-radio-switcher, artwork-halo-backdrop]
+built_from: []
+notes: >-
+  2026-12-03: from fr-theonolan (study only). Read from the shipped component, so the
+  maths above is described rather than measured; the visible part (two or three
+  cards at a time in a right-hand column at slightly different tilts, a different
+  project front-most in each frame, a grey rule stack and a project name at the
+  left edge, a speaker icon and the words SOUND OFF at the right edge) is in the
+  probe screenshots. That site's own defaults are kept as this feature's defaults:
+  18 cards at 400 x 250, corner-roundness 0.07, gap 48, depth 50, speed 1, motion
+  push, edge blur 64, title ink #0A0A0A. Its sound and indicator were OFF by default
+  and ON in that instance, so they are separate features here rather than defaults.
+
+  2026-12-03: the small rotor build was read from fr-mondragon's served markup
+  and live computed transforms (study only, no code or images taken). There the
+  rotors were 250 px boxes at desktop and 170 px below it, perspective 1350 px,
+  four blades 90 degrees apart with two faces each and 50 px corner radius,
+  drifting at 22.03 degrees a second with a further 16.52 degrees added by a
+  240 px drag, hidden in the served markup until revealed; nine instances sit
+  across the document. Those measurements are why this file now defaults
+  `rotor-box-size` to 250 and `drag-degrees-per-100px` to 7. What was not
+  seen: whether any of those rotors carry links or captions, and what the
+  rotor's still frame looks like in the probe frames (the page is 14570 px tall
+  and only two scroll frames were captured).
+status: described

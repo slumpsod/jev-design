@@ -1,0 +1,163 @@
+id: pinned-one-live-card-deck
+name: Pinned one-live-card deck
+category: layout
+slots: [gallery, scroll]
+trigger: scroll
+what: >-
+  An archive read through one window that stays put. A band is pinned to the viewport
+  while the page scrolls past it, and inside that band a long row of client or project
+  names lies on its side - rotated labels, dimmed, their pictures hidden - except
+  exactly one item, which is alive at a time: its card shows, its label is set in the
+  page's ink instead of faded. The band's scroll length is proportional to how many
+  items there are, and tapping any sideways label scrolls the page to that item, so
+  a whole body of work can be browsed without leaving the screen or opening a page.
+how: |
+  Pin the band itself and let the document do the scrolling. Create one scroll
+  trigger over the section holding the band: start 'top top', end '+= ' plus a
+  length derived from the content - the studied rule was max(8 * overflowWidth,
+  item-count * innerHeight * 0.6), i.e. enough travel for eight screens' worth of
+  the row's own overflow, or a fixed fraction of a screen per item, whichever is
+  longer. With pin enabled the band parks in the viewport for that whole span, so
+  the visitor is scrolling *through* the deck rather than scrolling the page.
+
+  Progress maps to an index, and only one item is ever rendered in full. On
+  scroll, index = progress * item-count (floored); give the nth item the "on"
+  state - its media visible, its label in full ink - and every other item the
+  "off" state: the label kept, the media `display: none`, the type at the page's
+  ink with a low alpha (the studied off colour was the page ink at about 30
+  percent, so the names still read as a row of quiet labels). In the same frame
+  write the row's own slide: the track is `width: max-content` with
+  `white-space: nowrap`, and its x = -overflowWidth * progress, which keeps the
+  row moving continuously under the pinned frame while the index steps item by
+  item. That separation - smooth slide, discrete aliveness - is what makes the
+  band feel like a physical deck passing a window.
+
+  Typography and art. The off labels sit at about 1.4 vw with 1.8 vw leading at
+  weight 500, rotated -90 degrees, so they read bottom-to-top as a picket fence of
+  names; the live card is a portrait taking about 5/8 of the band with a per-item
+  object-position so each picture is framed by hand. Clicking a rotated label
+  computes that item's own offset inside the pinned span (its index times the per
+  item travel, added to the section start) and calls the smooth-scroll instance's
+  scrollTo - the deck is navigable by name. Keep the labels real links with visible
+  focus and a keyboard path to the same jump, because the pointer has to hit a
+  sideways line of type.
+
+  On phones the same logic turns vertical: the track becomes a column, the
+  trigger end becomes about 6 * max(overflow, 1) of travel, and a light scrub
+  value (0.3) makes the column drag rather than jump. Nothing about the deck
+  changes conceptually - one live card, N quiet labels, click to jump.
+knobs:
+  - name: items
+    type: number
+    default: 10
+    range: [3, 40]
+    effect: how many clients/projects are in the deck, which sets the band's scroll length
+  - name: labels
+    type: string
+    default: "the client or project names, in reading order"
+    effect: the sideways labels; keep them short, they are read at 90 degrees
+  - name: images
+    type: image-list
+    default: one portrait per item, hand-framed
+    effect: the card each item shows when it is the live one
+  - name: orientation
+    type: enum
+    options: [horizontal, vertical]
+    default: horizontal
+    effect: horizontal at desktop, vertical under about 768 px (studied - same code, different axis)
+  - name: pin-length-rule
+    type: string
+    default: "max(8 * track-overflow, items * 0.6 * innerHeight)"
+    effect: how far the band stays pinned; the 0.6-per-item term is what scales the page with the archive
+  - name: live-width
+    type: number
+    default: 62
+    range: [30, 85]
+    unit: percent
+    effect: how much of the band the live card takes (studied 5/8)
+  - name: label-rotation
+    type: number
+    default: -90
+    range: [-180, 0]
+    unit: deg
+    effect: the sideways labels; 0 leaves them horizontal and the fence effect goes
+  - name: label-size
+    type: number
+    default: 1.4
+    range: [0.8, 2.6]
+    unit: vw
+    effect: label size and, with it, the density of the row (leading 1.8 vw)
+  - name: off-ink-alpha
+    type: number
+    default: 0.3
+    range: [0.08, 0.8]
+    effect: how visible the non-live labels are (studied about 30 percent of the page ink)
+  - name: hide-off-media
+    type: bool
+    default: true
+    effect: the off items drop their pictures entirely; this is the whole trick, one picture at a time
+  - name: active-accent
+    type: enum
+    options: [ink, accent, bold-ink]
+    default: bold-ink
+    effect: how the live item's label is marked; the studied frames show the active name darker than its neighbours
+  - name: click-to-jump
+    type: bool
+    default: true
+    effect: labels scroll the page to their item through the smooth-scroll instance
+  - name: scrub
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: 0 is stepped (the studied desktop deck); 0.3 is the phone drag where the index follows the finger
+  - name: track-slide
+    type: enum
+    options: [progress-linked, constant, none]
+    default: progress-linked
+    effect: progress-linked slides x = -overflow * progress; constant runs the row on its own clock (see seam-tile-drift); none holds it still
+  - name: per-item-focus
+    type: string
+    default: "an object-position per item, e.g. 50% 30%"
+    effect: hand-framing each picture inside the live card
+  - name: index-strip
+    type: bool
+    default: false
+    effect: a small code/label strip above the deck (see index-code-rule-strip) naming the current item
+  - name: min-hit-area
+    type: number
+    default: 44
+    range: [24, 80]
+    unit: px
+    effect: invisible padding on each sideways label so a pointer can hit rotated type
+needs:
+  - {lib: gsap, licence: "free (Webflow)", use: install}
+  - {lib: lenis, licence: MIT, use: install}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    Keep the deck but stop the pin: render it as one static row with the first item
+    live, or as an ordinary list. A keyboard jump to each item still works, and the
+    labels keep their hit areas.
+  touch: >-
+    Use the vertical variant by default under about 768 px with scrub 0.3, so a swipe
+    walks the deck; tap-to-jump needs the min-hit-area padding on rotated labels.
+  no_webgl: >-
+    Unaffected - the deck is DOM type and images with transforms; the only requirement
+    is a scroll-position source, which the page's smooth scroll already provides.
+seen_in: [studioloop]
+related: [inner-scroller-chapters, pinned-corner-chrome, inertia-drag-archive-grid, grid-stacked-sticky-clip, index-code-rule-strip, seam-tile-drift, smooth-scroll-lerp, notched-corner-card-grid]
+status: described
+notes: >-
+  From the studioloop study: the pin (start 'top top', end '+=' max(8 * overflowWidth,
+  count * innerHeight * .6), scrub true), the progress-to-index mapping with the nth
+  item getting an on-class while the others take the ink at 30 percent and
+  display:none on their media, the max-content nowrap track written x = -overflow *
+  progress, the -90deg labels at 1.4vw/1.8vw weight 500, the live card at 5/8 with
+  per-item object-position, the click that computes an item's own offset and calls
+  window.__lenis.scrollTo, and the vertical phone variant (mProject, 6 * max(overflow,
+  1), scrub .3) are all read out of the page chunk. 5_scroll2.png shows it: a cream
+  band carrying a row of grey sideways client names at staggered baselines with
+  exactly one portrait photograph, the active name darker than its neighbours, a
+  faint hairline above and a row of quiet logos below. What is ours: the knob
+  defaults for min-hit-area and index-strip, the keyboard path, the enum options,
+  and the statement that the band sits in a cream section rather than a dark one.

@@ -1,0 +1,196 @@
+id: url-pinned-featured-card
+name: A URL parameter that pins one item into the featured panel
+category: navigation
+slots: [system, card]
+trigger: load
+what: >-
+  One page sells hundreds of items by letting the address pick the subject. A
+  search parameter on the catalogue's own URL resolves to one row of the inventory
+  and renders it out of the grid, full-size: a large preview left of centre with a
+  narrow column docked at the right edge carrying that item's name, its category,
+  one solid pill action and a row of small icon buttons. Clicking a card in the
+  shelf below writes that card's id back into the same parameter, so the address
+  bar always names the item you are looking at, and a link can be sent to exactly
+  one demo.
+how: |
+  Resolve the pin before the grid paints, not after. Read the parameter off the
+  page's own location (the studied index pulled one search param off the incoming
+  request and matched it against the already-fetched item rows with a find on the
+  id), then render the winner once, outside the grid, in a featured layout. Two
+  things make or break this: the lookup must run before the shelf is built, so
+  the page never shows a default subject and then swaps it, and a miss must fall
+  back to a named default item rather than to an empty panel - the fallback is
+  what separates a shareable link from a broken one.
+
+  The featured panel differs from a card in fit, not only in size. Show the
+  pinned item's preview with object-contain against a panel colour, so no part of
+  the demo is cropped - the whole point of the section is to show the thing -
+  while the cards under it keep object-cover. Cap the panel's height in viewport
+  units so the sidebar stays beside it on a short window rather than falling under
+  it. The docked column is a fixed-width stack, in this order: the item's name at
+  the body's title step, one small uppercase category label under it, the primary
+  action as a solid pill in the page's own light ink (the studied page's pill is
+  white on dark, with a small glyph, and is the only commerce on the whole page
+  apart from the pinned promo strip), then a row of three or four small icon
+  buttons with words under them, and one further pill pinned to the foot of that
+  column. That column is the item's spec sheet: it is the difference between
+  "here is a picture" and "here is the thing, with its controls".
+
+  Write the parameter back on click. The card's own click handler sets the same
+  parameter for the same URL, with a state flag telling the app not to rebuild
+  the pin stack - so the address follows whichever card the pointer picks without
+  a route change and without re-rendering the shelf. Two details a worker gets
+  wrong. Use replace rather than push for these writes unless a design genuinely
+  wants a back-history of pins; and debounce the write so a pointer sweeping
+  across the shelf does not fire on every card it crosses. Do not let the write
+  reload the featured panel from a fetch - the row is already in memory.
+
+  One state is the truth, and the precedence between sources is a knob, not an
+  accident: the curated list (the studied page's server-side table of slot to
+  prompt-id pairs, plus its own ordering) decides who is featured by default, and
+  the URL parameter overrides that for the current visit. Say which wins. The
+  grid's "is this item featured" flag is derived from that decision, so the pinned
+  item can be excluded from the shelf below or repeated there; both are honest,
+  and one knob picks. A design with several curated slots can pin more than one
+  item at a time - one row of featured panels above the shelf - and the parameter
+  then names the first.
+
+  Keep the pinned item's media budget the same as any other item's. On the studied
+  page a pinned item whose motion sits behind a paywall served only a still
+  poster; that is the shop's commerce, not this feature's job, but the feature
+  must not assume the preview is a clip: poster-only previews have to look
+  finished. Hand the clip to hover-asset-warm-cache and the still to
+  measured-ratio-card-shelf as usual.
+knobs:
+  - name: param-name
+    type: string
+    default: "item"
+    effect: the query parameter that names the pinned row; one word, lowercase, stable forever, because it is the thing people paste into a message
+  - name: pin-precedence
+    type: enum
+    options: [url-first, curated-first, url-only]
+    default: url-first
+    effect: which decides the subject when the curated list and the address disagree
+  - name: fallback-pin
+    type: enum
+    options: [first-in-list, curated-flag, random-trending]
+    default: first-in-list
+    effect: what shows when the parameter names nothing that exists
+  - name: featured-count
+    type: number
+    default: 1
+    range: [1, 3]
+    unit: items
+    effect: how many items sit out of the grid; more than one turns the section into a row of panels
+  - name: featured-fit
+    type: enum
+    options: [contain, cover]
+    default: contain
+    effect: whether the pinned preview is letterboxed against the panel or cropped like the cards under it
+  - name: panel-fill
+    type: color
+    default: "#1a1a1a"
+    effect: the field behind a contain-ed preview, so the letterboxing reads as a frame and not as a gap
+  - name: max-preview-height
+    type: number
+    default: 78
+    range: [40, 92]
+    unit: vh
+    effect: the ceiling on the preview so the docked column stays beside it
+  - name: sidebar-width
+    type: number
+    default: 360
+    range: [240, 460]
+    unit: px
+    effect: the width of the spec column above the breakpoint where it drops under the panel
+  - name: sidebar-rows
+    type: string
+    default: "name, category label, primary pill, icon-button row, bottom pill"
+    effect: what the spec column holds, in order; drop a row rather than shrink the type
+  - name: category-label
+    type: bool
+    default: true
+    effect: the tiny uppercase line under the name - where an item is filed
+  - name: icon-buttons
+    type: number
+    default: 4
+    range: [0, 6]
+    unit: buttons
+    effect: the row of small labelled alternate actions under the pill
+  - name: ad-flags
+    type: bool
+    default: false
+    effect: whether any of those buttons carries a "sponsored" marker; the studied row carried one on two of its buttons, and a design that copies the layout should copy the honesty
+  - name: pill-label
+    type: string
+    default: one short verb phrase
+    effect: the page's one loud commerce action; keep it to two or three words
+  - name: bottom-pill
+    type: bool
+    default: true
+    effect: the second, quieter pill at the foot of the spec column
+  - name: write-back
+    type: bool
+    default: true
+    effect: whether clicking a card rewrites the parameter
+  - name: history-mode
+    type: enum
+    options: [replace, push, none]
+    default: replace
+    effect: replace keeps the back button on the page instead of on a trail of pins
+  - name: write-scope
+    type: enum
+    options: [media-only, whole-card]
+    default: whole-card
+    effect: what part of a card is a pin target; a phone needs the whole card
+  - name: debounce
+    type: number
+    default: 200
+    range: [0, 800]
+    unit: ms
+    effect: how long a pointer must sit on a card before the address follows it
+  - name: repeat-in-shelf
+    type: enum
+    options: [exclude, repeat]
+    default: exclude
+    effect: whether the pinned item also appears in the grid below itself
+  - name: curated-slots
+    type: number
+    default: 3
+    range: [0, 6]
+    unit: slots
+    effect: how many slots the curated list may fill when the address names nothing
+  - name: pin-note
+    type: string
+    default: "none"
+    effect: an optional one-line marker telling the visitor this subject came from a link rather than from the shelf
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: nothing here animates. The swap from one subject to the next is instant; a design that crossfades previews drops the fade and swaps the image.
+  touch: the parameter is the primary path on a phone - a shared link opens straight into one item - and tapping a card writes it the same way a click does. The tap target must be the whole card, not the icon-button row.
+  no_webgl: unaffected - this is one parameter, one lookup and one layout.
+seen_in: [motionsites-shadow]
+related: [pinned-one-live-card-deck, object-card-modal, measured-ratio-card-shelf, sentinel-scroll-pager, hover-asset-warm-cache, frosted-pill-glass-cta, index-code-rule-strip]
+status: described
+notes: >-
+  From the motionsites-shadow study (study only; all rights reserved, read and
+  described, nothing copied). Seen in DOM and code: one search parameter on the
+  catalogue URL is matched against the fetched item rows and rendered as the
+  featured panel; the same setter runs on a card click with a state flag
+  (pinStack:false) so the address follows the card the pointer picks; the grid's
+  default pins come from a server-side table of slot to item-id pairs and its
+  order from a separate trending call; the featured preview is object-contain where
+  the cards are object-cover. Seen in the probe frame (1_load.png, a 1440 px
+  window): the docked right column carrying a name, a tiny uppercase category
+  line, one white pill with a small glyph, a row of four labelled icon buttons
+  two of which carry a tiny sponsored marker, and a dark pill at the foot. The
+  earlier motionsites-hero study used the same parameter in its own URL, which is
+  why both studies show a pinned featured panel; it is left out of seen_in only
+  because that study recorded the mechanism nowhere. Guessed and recorded as
+  guesses: that the write-back uses history.replaceState rather than pushState
+  (the state object was read, the history call was not), what the docked column
+  does below about 1100 px, and every number in the sidebar-width range. Not
+  part of this feature and deliberately not implemented: the shop's payment
+  flow and its category-level gate, which is why one pinned item's preview was
+  only ever a still poster.

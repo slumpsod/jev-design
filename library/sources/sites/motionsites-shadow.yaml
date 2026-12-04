@@ -1,0 +1,189 @@
+id: motionsites-shadow
+name: "MotionSites AI"
+url: https://motionsites.ai/?prompt=shadow-3d
+kind: tool
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "React 19.2.8, streamed HTML (react-dom-sF8Euvcq.js modulepreload, `<!--$-->`
+    boundary comments and data-react-aria-top-layer in the DOM); one app chunk
+    index-0r3-cSyj.js plus Vite/Rollup route chunks under /assets/: Index-BtdsBYqE,
+    PromptCard-Bm295ygp, PromptDetailDialog-Da8yS5lo, BlackFridayHero-DswftCtV,
+    threeD-qy9o9U5D, useInfiniteScrollRef, VideoBackgroundCard, ManagedHlsVideo,
+    hls-CNyyJuiZ, Seo, featuredRanking, copyLog, useOwnedPrompts"
+  - "Tailwind CSS v4 (styles-CQChRdua.css @layer tokens: --background #121212,
+    --foreground #f5f5f5, --card/--popover/--muted #292929, --border/--secondary
+    #303030, --primary #1a40ff, --radius 1rem; site chrome also has own keyframes
+    shimmer / slide-up-banner)"
+  - 'three.js r180 (the one canvas carries data-engine="three.js r180") used as
+    WebGLRenderer + setPixelRatio, InstancedMesh with setMatrixAt, THREE.Shape
+    rounded-rect tiles, Raycaster ray.intersectPlane, and material patches via
+    onBeforeCompile; the bundle has no WebGPURenderer (0 matches) and no ShaderMaterial
+    construction in the app code'
+  - "@supabase/supabase-js: from(`featured_prompts`).select(`slot, prompt_id`),
+    rpc get_prompt_trending, from(`user_prompt_access`), from(`nav_tab_clicks`).insert,
+    functions.invoke(`create-payment`) -> checkout redirect"
+  - "React Query (queryKey/queryFn, staleTime 3e5 for trending and 3e4 for the featured
+    pins, refetchOnWindowFocus:false)"
+  - "Media pipeline: loop mp4s on pub-86dc5b54...r2.dev, posters as CloudFront PNGs
+    proxied through images.higgs.ai (output=webp&w=1280&q=85), Mux playback-ids turned
+    into image.mux.com/<id>/animated.webp?width=640&fps=15 previews and
+    thumbnail.webp?time=2 posters"
+  - "Parity Deals promo widget (cdn.paritydeals.com) owns the fixed Black Friday countdown
+    strip; lucide + Material Icons for the button glyphs"
+look: >-
+  The dark #121212 prompt marketplace, deep-linked so that one prompt sits in a
+  featured slot: a big rounded panel holding the prompt's preview poster (object-contain)
+  with a right sidebar - title "Shadow 3D", tiny uppercase category "Interactive 3D",
+  a white crown pill "Go Unlimited", Code / Claude / Manus / AI Studio buttons and a
+  "Customize with AI" pill - then the usual masonry of rounded poster cards, a violet
+  #9a5cf0 countdown strip pinned to the bottom and Geist type at small sizes. The
+  featured preview itself is loud and saturated by contrast: an orange #fa3302 rain-gear
+  page with black display type, cyan #07c4f8 accents and telemetry-style UI (sliders,
+  a percentage badge, a barcode strip). Catalogue, not portfolio: the work for sale is
+  prompt text you paste into an AI builder.
+techniques:
+  - name: pointer-lit instanced tile wall with an expanding ripple (three.js r180)
+    trigger: mouse
+    how: >-
+      BlackFridayHero lazily imports `./tile-wall-C-y9hGGQ.js` (dynamic import, then
+      `renderer.compileAsync` warmUp) and mounts a `-z-10 w-screen` layer: a CSS radial
+      pink glow div plus a canvas, the whole layer cut off at the bottom with
+      mask-image: linear-gradient(to bottom, black 50%, transparent) and faded in by
+      transition-opacity duration-700. Inside: an InstancedMesh of rounded-rectangle
+      tiles (THREE.Shape path with quadratic corners) whose per-instance matrices are
+      written each frame (position lift, tiltX/tiltY) from two gaussian terms - a hover
+      bulge around the pointer and a time-expanding ripple whose radius is
+      (elapsed)*speed*sigma; the pointer arrives as NDC via pointermove/pointerdown
+      (touch sets pointer null) and is turned into world xy by `ray.intersectPlane`, while
+      `lightX/lightY` default to the h1's rect through a ResizeObserver, so the light
+      follows the headline, not just the cursor. Tiles are re-batched only when the
+      visible col/row window changes. All three textures are baked from a 2D canvas
+      (1024x1024 radial hotspot in accent #ff2a77/deep #9c0b47/page #121212, 512x64
+      linear streak, 256x256 dot); lighting is added by patching the stock material with
+      onBeforeCompile (uniforms uLight, uRimColor, uRimStr, uRimPow, uFall, uWrap, uFace
+      injected into <emissivemap_fragment>). The rAF loop returns 0 when nothing is
+      animating (it self-suspends), and nothing runs at all under
+      prefers-reduced-motion.
+    seen: "code + DOM, not rendered: the page's only canvas has data-engine=\"three.js
+      r180\" and width=0 height=0 both in the probe and in my live browser session, so
+      the wall never painted (headless WebGL is software-rendered here); the
+      implementation is read off tile-wall-C-y9hGGQ.js and BlackFridayHero-DswftCtV.js"
+  - name: "?prompt=<id> deep link that pins a card into a featured slot"
+    trigger: load
+    how: >-
+      The Index chunk reads the `prompt` search param (`Q=it.get('prompt')`), resolves
+      it against the prompt rows (`Ot.find(e=>e.id===Q)`), and renders that card as the
+      featured panel: preview with `object-contain` instead of the grid's `object-cover`,
+      plus the info sidebar. The same setter is wired to card clicks
+      (`onCardClick` -> `z({prompt:e.id},{state:{pinStack:false}})`), so the URL param
+      follows whichever card you point at; the grid itself gets its pins from Supabase
+      `featured_prompts (slot, prompt_id)` ordered by slot
+      (`isFeatured:(wt??[]).some(e=>e.prompt_id===n.id)`) and its trending order from the
+      `get_prompt_trending` rpc. That is how one URL sells 700+ individual demos.
+    seen: "yes = 1_load.png/2_mouse.png on this URL show the 'Shadow 3D' featured panel
+      while 4_scroll.png/5_scroll2.png show the ordinary card grid; the pin code is in
+      Index-BtdsBYqE.js"
+  - name: poster-only card grid that attaches video only when you point at it
+    trigger: hover
+    how: >-
+      PromptCard's preview component gives the <video> element its `src` only inside
+      onMouseEnter (autoPlay:false, preload:metadata); the scroll-based path
+      (IntersectionObserver, rootMargin:'300px 0px', threshold 0.5) is gated behind a
+      UA test that is true only on real Safari, so on Chromium the grid is pure posters
+      until you hover, and each card's <video> is torn down with pause() +
+      removeAttribute('src') + load() when it unloads. Before the media arrives the cell
+      is a `bg-secondary` box with an inline `aspectRatio` and an
+      `absolute inset-0 -translate-x-full animate-shimmer
+      bg-gradient-to-r from-transparent via-white/10 to-transparent` sweep; the ratio
+      that box keeps comes from a Map seeded from localStorage key `motionsites:card-ratios`
+      (written on image onLoad from naturalWidth/naturalHeight) and drives the masonry
+      `rowSpan`, so the grid never reflows as previews land.
+    seen: "yes (DOM, live): 49 <video> elements on this page, only 24 of them carry a
+      src; the probe recorded 55 distinct mp4 URLs after its mouse sweeps; the shimmer box,
+      the ratio cache and the hover handler are in PromptCard-Bm295ygp.js"
+  - name: category-level paywall keyed on prompt id (why this demo is a still)
+    trigger: load
+    how: >-
+      `threeD-qy9o9U5D.js` is not a 3D scene: it exports a Set of gated ids (`shadow-3d`
+      is one of 15), a Supabase existence check
+      `from('user_prompt_access').select('id').eq('user_id',u).in('prompt_id',[...]).limit(1)`
+      that returns a boolean for the crown "Go Unlimited" pill, and an upgrade action
+      that runs `functions.invoke('create-payment',{body:{plan_id:'collection_3d',
+      referral, utm}})` and navigates to the returned checkout url. Consequence for
+      study: the featured preview of a gated prompt is one public poster
+      `<img alt="Shadow 3D">` (object-contain, transition-opacity 300) and no canvas of
+      its own - the motion in the collection is never served to a stranger.
+    seen: "yes for the poster img and the crown pill (DOM + 1_load.png), and yes for the
+      gate (read the chunk); I never saw this prompt's animation"
+  - name: telemetry panel and leader-line callout over a 3D hero
+    trigger: time
+    how: >-
+      The prompt's own poster shows the composition worth stealing: a thin-bordered
+      "TEST YOUR GEAR" panel top-left with a pause glyph and three labelled slider rows
+      (Rain intensity 35%, Drop speed 80%, Drop size 24%) - i.e. the simulation's
+      parameters exposed as knobs in the UI; a hairline leader line ending in a dot on
+      the garment, tied to a circular badge reading "01% / JACKET SURFACE WETNESS"
+      (a live value recomputed from the sim, not a caption); a framed secondary render
+      (goggle) with cyan corner brackets, and a barcode strip + caption as texture.
+      Likely a three.js rain particle system feeding a wetness percentage and CSS
+      absolutely-positioned callouts anchored to model parts.
+    seen: "yes in the public poster (images.higgs.ai -> CloudFront PNG, alt=\"Shadow
+      3D\"); that the sliders and badge update live is a guess"
+  - name: glow-laminated variable display type
+    trigger: load
+    how: >-
+      One font on two width axes and no image: `"Roboto Flex", var(--font-sans)` with
+      fontVariationSettings "wdth" 151 for the shouted headline and "wdth" 110 for
+      its sub-line, text-[44px] sm:text-[72px] font-extrabold uppercase leading-[0.95]
+      letterSpacing -0.04em, and three stacked textShadows (0 0 18px rgba(255,42,119,.9),
+      0 0 42px rgba(255,42,119,.55), 0 0 90px rgba(156,11,71,.6)) so the type reads as
+      a neon sign over the three.js field; the "% off" runs in a separate span in
+      #ffdbe8. The demo poster does the same trick with a hard split - white letters
+      then cyan ones inside the same word ("ne**ver**", "**ing**").
+    seen: "code (BlackFridayHero-DswftCtV.js) + DOM: the h1 'Black Friday50% off' is in
+      info.json headings; I could not read the glow off the probe screenshots, so the
+      bloom is inferred from the textShadow values"
+fonts:
+  - "Geist (site UI/nav; wght 400/500/600, Google Fonts link appended by JS in the
+    index chunk)"
+  - 'Roboto Flex (variable, "wdth" 151 / 110 used for the Black Friday display)'
+  - Inter
+  - "-apple-system / system-ui fallback"
+palette:
+  - "#121212"
+  - "#0f0f0f"
+  - "#f5f5f5"
+  - "#fa3302"
+  - "#07c4f8"
+recipe_ideas:
+  - "InstancedMesh tile field with a pointer-projected gaussian lift plus a time-expanding
+    ripple, a self-suspending rAF, and an onBeforeCompile rim-light uniform - the
+    pointer-lit hero without any GLSL file"
+  - "Deep-link catalogue: ?item=<id> pins one entry into a featured panel (object-contain
+    preview + spec sidebar), and clicking an entry writes the param back"
+  - "Poster-first media budget: cached natural ratios in localStorage drive the masonry
+    rowSpan, a shimmer placeholder holds the box, and the video src is attached on
+    pointerenter and detached on unmount"
+  - "Sell the knob, not the asset: expose a simulation's parameters as slider rows and
+    read one live value back in a badge with a leader line to the 3D subject"
+notes: >-
+  Same site as the motionsites-hero entry, one prompt deeper: ?prompt=shadow-3d pins
+  that card into the featured slot, so the page-level chrome (topbar #0f0f0f, masonry,
+  Parity Deals Black Friday strip) repeats and I only went deep on what the pin changes.
+  Headless caveats: info.json's `libs` hits "curtains/shaders" and "postprocessing" come
+  from the bundled three.js build - I found no WebGPURenderer (0 matches in the 548,932-byte
+    tile-wall bundle, 536 KiB) and the only custom GLSL is onBeforeCompile patching, which is real
+  and quoted above. The three.js canvas stayed 0x0 in the probe and in my live session,
+  so the tile wall and its ripple are code-verified, not seen. `threeD-*.js` turned out
+  to be a paywall module, not a scene: shadow-3d is inside the gated `collection_3d`
+  set, which is why the only public view of this prompt's motion is one still poster
+  (orange #fa3302 field, hooded figure, cyan #07c4f8 accents) that I fetched from
+  images.higgs.ai and read directly. Page is 3265 px tall with 189 requests and 76 video elements, 55 of them
+  holding an mp4 URL (54 distinct); most of them get that URL only when hovered. Analytics/pixel hosts
+  (GA4, DoubleClick, ads-twitter, connect.facebook.net, datafa.st) are the usual noise.
+  Assumptions I made, no one to ask: `kind: tool` (it sells prompts, not work) and the
+  default licence, since the footer only reads "(c) 2026 MotionSites AI - Operated by
+  Viktor Oddy, sole trader". I read HTML/CSS/chunks and looked at screenshots only: I
+  signed up for nothing, bought nothing, copied no prompt text, and clicked nothing that
+  could order or pay.

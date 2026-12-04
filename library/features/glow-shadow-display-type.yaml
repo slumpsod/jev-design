@@ -1,0 +1,215 @@
+id: glow-shadow-display-type
+name: A display line that carries its bloom as stacked text-shadows
+category: text
+slots: [headline, hero-visual]
+trigger: load
+what: >-
+  One all-caps shout, set wide and heavy on a variable face, whose colour is not a
+  blur filter but three of its own text-shadows at about 18, 42 and 90 px, each
+  paler than the last. The letterforms stay razor sharp while a halo of the same
+  hue sits behind them, and a narrower lighter line of the same family sits under
+  it as a subhead - one voice at two settings, not two faces.
+how: |
+  Declare the face once with its axes open on the @font-face rather than
+  depending on a stack of static weights - a weight range, a width or stretch
+  range, and an oblique range if the face has one. Then the headline parks the
+  width axis near its maximum and the weight near extrabold with
+  font-variation-settings, at a leading of about 0.95 and tracking of about
+  -0.04em, all caps. The width axis is the important part: a heavy static bold
+  condensed face and a heavy wide face are different gestures, and only a
+  variable face lets a design dial the width per breakpoint instead of swapping
+  files.
+
+  The bloom is three stacked text-shadows on the same text, no spread and
+  increasing blur radius with decreasing alpha - the studied stack was the accent
+  at 0.9 alpha at 18 px, the same hue at about 0.55 at 42 px, and a deeper hue at
+  0.6 at 90 px. Three reasons to write it this way instead of a filter. The
+  letterforms stay crisp, because the original paint is never touched. It costs
+  three paints of text rather than a filter pass over a composited layer. And the
+  halo follows the letterforms instead of the box, so a word with an empty middle
+  blooms around its own counters. Because the shadows are one property, a
+  recolour per section is a CSS variable write.
+
+  Order matters for legibility. The type's own ink stays at the page's
+  foreground colour - near-white on the studied page - so the halo never comes
+  between the reader and the letter; the bloom sits behind the glyphs, and the
+  colour wash behind the block is a separate background layer. Keep the bloom off
+  everything small: the studied page's chrome is 11 to 16 px sans with 0.08em
+  tracked uppercase labels and no glow at all, and a bloom over a card grid turns
+  into fog. Where the display line has to share a screen with moving media, reduce
+  the outer radius until the halo stops competing with the media's own motion.
+
+  A non-variable stand-in needs an honest fallback: take the static weight
+  nearest the setting and, if you truly need width, transform scaleX on the box
+  rather than fake-condensing with letter-spacing, and keep the shadow stack,
+  which works on any face. Set the display line's entrance as nothing - it is
+  simply there when the band is there - and let the band's own reveal do the
+  showing.
+
+  A second study of the same page, one catalogue item deeper, saw the same
+  treatment on the same band and one more device inside the shout: the figure of
+  a discount runs in its own span in the pale tint of the accent - not a second
+  face, one hue change inside one line - and the item's own poster art carries the
+  same trick harder, splitting a word letter by letter, near-white letters and then
+  accent letters with a hard edge and no gradient between them. Set the run as a
+  span, never as a background-clip gradient: the bloom is per-glyph and follows
+  whichever paint each glyph carries, and a clipped background would take the
+  halo's colour away from the text-shadows and make the whole thing one flat shape.
+
+knobs:
+  - name: line
+    type: string
+    default: "two to four words in caps"
+    effect: the shout itself
+  - name: case
+    type: enum
+    options: [uppercase, none]
+    default: uppercase
+    effect: caps carry the width axis better; sentence case makes the halo read as a mistake
+  - name: size
+    type: string
+    default: "clamp(2.6rem, 9vw, 7rem)"
+    effect: the display step
+  - name: leading
+    type: number
+    default: 0.95
+    range: [0.8, 1.5]
+    effect: the studied line-height, tight enough that a two-line shout becomes one block
+  - name: tracking
+    type: number
+    default: -0.04
+    range: [-0.12, 0.04]
+    unit: em
+    effect: negative tracking is what makes a wide heavy face look set rather than blown up
+  - name: weight-axis
+    type: number
+    default: 800
+    range: [100, 1000]
+    effect: the weight axis setting of the shout
+  - name: width-axis
+    type: number
+    default: 151
+    range: [50, 200]
+    effect: the width axis setting; at its top the word becomes a bar of type
+  - name: subhead-width-axis
+    type: number
+    default: 110
+    range: [50, 200]
+    effect: the subhead on the same face at a narrower setting - the second voice
+  - name: oblique-axis
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: deg
+    effect: a slant without a second file, where the face has an oblique axis
+  - name: bloom-layers
+    type: number
+    default: 3
+    range: [0, 6]
+    effect: how many stacked shadows; two is a glow, one is a hard drop, zero is plain ink
+  - name: bloom-inner-colour
+    type: color
+    default: "rgba(255,42,119,0.9)"
+    effect: the tight halo hugging the glyphs
+  - name: bloom-mid-colour
+    type: color
+    default: "rgba(255,42,119,0.55)"
+    effect: the middle wash at about 42 px
+  - name: bloom-outer-colour
+    type: color
+    default: "rgba(156,11,71,0.6)"
+    effect: the deep far field at about 90 px; a deeper hue than the inner two keeps the bloom from going chalky
+  - name: bloom-radii
+    type: string
+    default: "18px, 42px, 90px"
+    effect: the three blur radii; scale the set down for a phone so the halo does not fill the screen
+  - name: bloom-blur-cap
+    type: number
+    default: 90
+    range: [8, 160]
+    unit: px
+    effect: the largest radius a device is allowed; long radii are the cost of this treatment
+  - name: ink
+    type: color
+    default: "#f5f5f5"
+    effect: the glyphs' own colour, which must stay brighter than their halo
+  - name: contrast-floor
+    type: number
+    default: 4.5
+    effect: the minimum ratio between ink and the brightest bloom stop, checked before shipping the band
+  - name: subhead
+    type: string
+    default: "one short clarifying line, mixed case, about half the shout's size"
+    effect: the second setting of the same face
+  - name: pulse
+    type: bool
+    default: false
+    effect: an option, not the studied behaviour - a slow alpha modulation of the outer layer only
+  - name: pulse-time
+    type: number
+    default: 4
+    range: [1.5, 12]
+    unit: s
+    effect: the length of that modulation
+  - name: underlay
+    type: enum
+    options: [none, gradient-disc]
+    default: gradient-disc
+    effect: whether a colour wash sits behind the block as its own background layer (see bloom-glow-backdrop), separate from the bloom on the glyphs
+  - name: small-text-bloom
+    type: bool
+    default: false
+    effect: hard off for nav, labels and cards; this is the rule that keeps a page from turning to fog
+  - name: fallback-face
+    type: string
+    default: "a static bold grotesque plus scaleX(1.08) if width is needed"
+    effect: what the treatment looks like on a face without axes
+  - name: hue-run
+    type: enum
+    options: [none, trailing-run, mid-word, whole-word]
+    default: trailing-run
+    effect: how far a second hue reaches into the shout - the studied shout paints its trailing figure in the accent tint, and an item's own poster splits one word letter by letter
+  - name: hue-run-colour
+    type: color
+    default: "#ffdbe8"
+    effect: the second hue itself, a tint of the bloom's inner colour so the halo and the letters agree
+  - name: hue-run-edges
+    type: enum
+    options: [hard, soft]
+    default: hard
+    effect: a hard letter boundary reads as set type; a soft one reads as a gradient and fights the bloom
+  - name: run-contrast-floor
+    type: number
+    default: 4.5
+    effect: the second hue must clear the same ratio against the field as the main ink does, or the run becomes a smudge at display sizes
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: nothing in the studied treatment moves, so there is nothing to stop; if a pulse is mounted it holds its steady state.
+  touch: unaffected, except scale - under about 60 vw cut the bloom radii roughly in half and let the shout wrap to three lines rather than shrink.
+  no_webgl: unaffected - this is CSS text.
+seen_in: [motionsites-hero, motionsites-shadow]
+related: [bloom-glow-backdrop, webfont-text-gate, tracked-line-word-stagger, masked-line-rise, scramble-decode-headline, frost-legibility-band, measured-ratio-card-shelf]
+status: described
+notes: >-
+  From the motionsites-hero study (study only). Never seen rendered: the promo
+  block carries display:none on the studied URL, so no probe frame shows this
+  headline. What is read off that page: the h1's inline settings (extrabold, caps,
+  leading 0.95, tracking -0.04em, a width axis at 151), the three shadow stops
+  quoted above at 18, 42 and 90 px, the lighter width-110 subhead under it, and
+  the @font-face ranges declared as weight 100-1000, stretch 25-151 percent and
+  oblique 0-10 degrees. The studied face is self-hosted and is not suggested
+  here; see the template's free_fonts for the stand-ins. The pulse and the
+  contrast-floor knobs are ours, and the entry's note that its body chrome is 11-16
+  px sans with 0.08em tracked uppercase labels is the reason small-text-bloom
+  exists. One correction the second study makes: that page lists Roboto Flex and
+  Geist among its fonts, its host list includes fonts.googleapis.com and fonts
+  gstatic, and the quoted ranges - weight 100-1000, stretch 25-151 percent, oblique
+  0-10 degrees - are exactly what Google Fonts' own CSS for Roboto Flex publishes
+  (checked against fonts.googleapis.com: font-weight 100 1000, font-stretch 25%
+  151%), so the studied display face is most likely that free family and not a
+  self-hosted one. That is an inference and is marked as one; the width-axis knob
+  can then honestly default to the studied 151, and the template's free_fonts are
+  there for a design that wants a different voice rather than for licence reasons.
+  Nothing in either study ever framed this headline: the band carries display
+  none on both studied URLs, so the bloom stays a read-off-the-CSS claim.

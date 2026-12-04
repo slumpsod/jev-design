@@ -1,0 +1,181 @@
+id: css-3d-cover-fold
+name: A two-panel cover that folds open on scroll
+category: 3d
+slots: [hero-visual, card, section-reveal]
+trigger: scroll
+what: >-
+  A page that opens like a book. The hero is two panels hinged on one edge - a cover and
+  its back - and scrolling rotates the cover from closed to flat, so the first screen
+  turns from a single portrait object into a two-panel spread with no canvas, no model
+  and no picture sequence.
+how: |
+  Make the hinge the layout, not an effect. The wrapper carries transform-style
+  preserve-3d and a perspective (the studied rig used 2800 px, which is gentle: small
+  numbers turn the fold into a funnel). Both panels are absolutely positioned inside it
+  with their shared transform-origin on the spine - the left edge of the right panel,
+  the right edge of the left one. The cover gets rotateY from 0 to 180deg and the back
+  panel gets the partner rotateY(angle - 180deg) so it lands square instead of mirrored.
+  The two transforms are one number apart by construction: write both from the same
+  progress value.
+
+  Swap which face is visible at the far point, do not let it mirror. At 90 degrees the
+  cover is edge-on: that is where visibility (or backface-visibility) flips, so artwork
+  never appears reversed for half the travel. Keep the swap sharp rather than
+  cross-faded - a fade at 90 degrees reads as a ghost, a swap reads as paper.
+
+  Morph the shape while it turns. The body, the inner screen, the glass and the ground
+  shadow each interpolate their border-radius from the closed value to the open value (a
+  deep corner becomes a shallow one), and the whole rig translates sideways by a quarter
+  of the widening width so the spread stays centred instead of growing to one side.
+  Radius plus re-centring is what makes the object feel physical; rotation alone looks
+  like a card being flipped.
+
+  Drive it from the scroll phase and ease it by hand. Progress is the phase-local 0..1
+  of the fold's scroll distance; the studied rig used a hand-written cubic (e < 0.5 ?
+  4e^3 : 1 - (-2e + 2)^3 / 2), which accelerates out of the closed state and settles
+  flat without a library. On a narrow window the same maths runs on rotateX instead of
+  rotateY so the object folds upward rather than sideways - one axis switch at a
+  breakpoint, not a second implementation.
+
+  Cover the seam while it is closed. In the closed state the two panels are one surface:
+  the hinge sits behind whatever the device's frame or bezel draws on top, so a viewer
+  never sees a join in the artwork. Where there is no frame, a 1 px darker spine line on
+  the cover's leading edge is enough, and it disappears again once the angle passes 90
+  degrees.
+knobs:
+  - name: fold-axis
+    type: enum
+    default: y
+    effect: >-
+      the hinge axis: rotateY for a sideways fold on wide screens, rotateX for a fold that
+      opens upward on narrow ones
+  - name: perspective
+    type: number
+    range: [400, 4000]
+    unit: px
+    default: 2800
+    effect: perspective on the wrapper; 2800 is gentle, 900 turns the fold into a funnel
+  - name: panel-width
+    type: number
+    range: [0.3, 0.7]
+    unit: ratio
+    default: 0.5
+    effect: width of each panel as a share of the closed object's width, since the spread is
+      exactly twice the cover
+  - name: fold-distance-px
+    type: number
+    range: [200, 3000]
+    unit: px
+    default: 900
+    effect: scroll distance over which the fold runs; on this page it is the first phase
+  - name: fold-trigger
+    type: enum
+    options: [scroll, tap, timed-intro]
+    default: scroll
+    effect: >-
+      what drives the angle: scroll progress, a tap on the hint, or a timed intro pass
+  - name: fold-ease
+    type: enum
+    options: [linear, cubic-in-out, ease-out, spring]
+    default: cubic-in-out
+    effect: the easing on progress; the studied rig used a hand-written cubic rather than a
+      browser keyword
+  - name: face-swap-at
+    type: number
+    range: [60, 120]
+    unit: deg
+    default: 90
+    effect: degrees at which the visible face changes; off by a degree either way and the join
+      flickers
+  - name: corner-radius-closed
+    type: number
+    default: 44
+    effect: radius of body, screen, glass and shadow while closed
+  - name: corner-radius-open
+    type: number
+    default: 10
+    effect: the same four radii once flat
+  - name: recentre-shift
+    type: number
+    range: [0, 0.5]
+    unit: ratio
+    default: 0.25
+    effect: how far the rig slides sideways during the fold, as a share of the widening width,
+      to keep the spread centred
+  - name: hinge-edge
+    type: enum
+    default: centre
+    effect: >-
+      where the spine sits: the centre of the spread, or one edge for a book that opens to
+      the right
+  - name: cover-art
+    type: image-list
+    default: one cover picture
+    effect: the closed state's own picture, which is the first thing the visitor sees
+  - name: panel-art
+    type: image-list
+    default: "two frames, one per panel"
+    effect: the panels once open - the pairs of images that will be read side by side
+  - name: spine-line
+    type: bool
+    default: true
+    effect: a 1 px darker line on the cover's leading edge, visible only while the object is
+      near-closed
+  - name: thickness
+    type: number
+    range: [0, 24]
+    unit: px
+    default: 2
+    effect: translateZ offset between cover and back, so the closed object has a body rather
+      than being flat
+  - name: shadow-morph
+    type: bool
+    default: true
+    effect: the ground shadow widens and flattens as the spread opens, which is what sells the
+      weight
+  - name: scale-at-90
+    type: number
+    range: [0.9, 1.15]
+    unit: ratio
+    default: 1.0
+    effect: a dip or lift in scale at the edge-on moment; 1.0 leaves the size alone
+  - name: axis-breakpoint
+    type: number
+    range: [480, 1100]
+    unit: px
+    default: 760
+    effect: below this width the fold switches to the other axis
+  - name: aria-treatment
+    type: enum
+    default: static-both
+    effect: both states' text stays in the accessible tree - the fold is decoration, never a way
+      to hide content
+needs:
+cost: light
+fallbacks:
+  reduced_motion: >-
+    start open and skip the turn: no angle interpolation, no radius morph, no sideways
+    re-centring. If a design wants both states, offer a tap that swaps instantly, and
+    keep the closed-state copy in the DOM rather than hidden behind the fold.
+  touch: >-
+    the fold is scroll-driven so it survives a phone; keep fold-distance-px short enough
+    that a thumb flick completes it, and let the hint pill trigger the same phase change
+    by tap. Below the axis breakpoint switch to the upward fold, or the panels clip out
+    of a narrow screen.
+  no_webgl: >-
+    unaffected - this is CSS 3D on four divs. It is the right choice exactly where a
+    WebGL book or a flip sequence is too heavy: text stays selectable, images stay real,
+    and there is no context to lose.
+seen_in: [fr-foldfolio]
+related: [sticky-clip-device-stage, drag-scrub-page-turn, css-3d-face-packshot, perspective-lift-appear, css-3d-card-ring]
+built_from: []
+assets:
+  photos: >-
+    one cover image plus two side-by-side campaign frames; catalogue placeholders until
+    the project's own work arrives
+  models: >-
+    none - four divs and a transform
+  fonts: >-
+    one face for the panel captions and the mock UI inside them; the fold needs no
+    display face of its own
+status: described

@@ -1,0 +1,308 @@
+id: scramble-decode-headline
+name: Headline decoding out of scrambled filler
+category: text
+slots: [headline, section-reveal, nav, hover]
+trigger: scroll
+what: >-
+  A heading that does not fade in but assembles itself: the real words are
+  revealed character by character out of a field of random glyphs, and because
+  the reveal is tied to scroll position rather than to a timeline, scrolling
+  back up re-scrambles the same line. The visible text is rebuilt every frame
+  from the real target string kept in a data table, so the DOM copy stays
+  correct, selectable and searchable while what you see is a decode. A monospace
+  or pixel face is what stops the line from reflowing as it resolves; the
+  unresolved half can sit one step lighter, or burn to the page accent.
+how: |
+  One rAF-driven text writer per headline, no library required (GSAP is the
+  usual host for the tween, and SplitText is not - this is per-character, so
+  do not split the element in the DOM at all).
+
+  Keep the truth in data. For each headline hold the target strings in a
+  small table (`[{line: "...", line: "..."}]` - a two-line hero is two rows)
+  and render the visible layer as two spans of the same face and size. Never
+  let the scramble become the content: the real string stays in the element
+  (or in a visually hidden copy) so screen readers, copy, and search see it
+  once, not a hundred times. Mark the animated span `aria-hidden`.
+
+  Per frame, given progress `p` in 0..1: compute `revealed =
+  round(ease(p) * targetLen)`, then build a string of length
+  `max(targetLen, revealed)` where index `i < revealed` takes the real
+  character and everything else takes a glyph from the filler charset, chosen
+  from a seeded generator so the pattern is stable per line but different
+  between lines. Resample the filler only on a subset of frames (every 2nd
+  or 3rd, or only cells whose previous glyph is "old") - full resampling
+  every frame reads as TV static instead of a decode. When `revealed ==
+  targetLen` write the real string once and stop touching the node; the
+  feature should cost nothing once it is done.
+
+  Order and shape. The default reveal is left to right along the line, but
+  centre-out, right-to-left, and random-order are all honest reads of "decoding"
+  and each is a knob. Two-stage variants are worth offering: a `scramble-
+  length` of extra filler beyond the target (a line that resolves slightly
+  longer than its final width, then snaps), and a final pass that flicks
+  the last few settled characters once before they lock. Keep both off by
+  default; they are the difference between a decode and a scramble animation
+  that happens to end on the headline.
+
+  Binding to scroll, which is the point. Drive `p` from the same scrubbed
+  number the rest of the page uses (`scrub: 1` on the element's own Scroll
+  Trigger, start "top 86%" so the line is resolving as it enters, end
+  "top 24%"), with `once: false` so scrolling back up rewinds the decode. A
+  headline that re-decodes on every pass is a design decision: make it a
+  knob, and give the "play once, then stay resolved" variant as the default
+  for pages with a lot of type. A page whose scroll is eased (Lenis) must
+  feed the eased value, or the decode jitters against the motion.
+
+  Metrics are the trap. A variable-width face changes line length as the
+  glyphs change, so the line jumps and neighbours reflow. Fix it by using
+  `tabular-nums`/monospace for the animated line, or by pre-measuring each
+  cell once: measure the target string's advance widths first and write the
+  filler glyphs into absolutely positioned spans at those x offsets, so the
+  layout is locked to the real text and only the characters change. Reserve
+  the line box height before the webfont arrives (see webfont-text-gate) -
+  an unsized scramble line re-measures itself mid-animation.
+
+  Colour. Two-tone sells the read: unresolved characters at a lower
+  contrast than the settled ones, or settled ones carrying the accent so the
+  line appears to burn from hot to cool as it resolves. Keep the settled
+  text at full body contrast for a11y; do not decode low-contrast filler into
+  low-contrast text.
+
+  Hover variant, seen on fr-studiohrse: the same writer on a nav pill or a
+  call-to-action chip instead of a heading. Nothing is tied to scroll - the
+  trigger is `hover`, so on enter the component starts re-rolling random
+  characters from its scramble alphabet at about 20 characters per second, reveal
+  mode random, settling in 150 ms - and it paints three segment kinds instead of
+  two: hidden (opacity 0), scrambled (its own colour token, one step off the
+  settled ink) and revealed, so the word can build out of blank space as well as
+  out of itself. Accessibility matters more here, not less, because the thing
+  scrambling is a control: the real string sits in an sr-only span, the parent
+  carries the aria-label and the visual spans are aria-hidden, so the button is
+  announced and hit-testable while it looks like noise. Keep the chip's own
+  chrome (padding, radius, the 200 ms between two background tokens) in the
+  chrome feature - the scramble owns only the letters. Two watch-outs the studied
+  page could not answer: a hover decode needs a rate slow enough to finish before
+  a click lands, and a label still mid-scramble when it is clicked must snap to
+  its real word rather than wait for the effect.
+
+  A third shape, seen on fr-mondragon4: the decode is not tied to scroll but to
+  the page's own clock, so a hero line resolves once on arrival and never
+  re-scrambles - the same per-character writer, run at 24 characters per second inside an authored window (that page's props
+  read revealStart 0.76 -> revealEnd 0.4, which reads as a progress range rather
+  than seconds; how exactly that maps to time there is a guess).
+  Its letters also rise from below into their final positions while they decode,
+  so the line arrives and resolves at once, and a blinking caret sits after the
+  last resolved character, blended `screen` so it survives over the photograph
+  behind it. The colours there are a morph rather than a warning about contrast:
+  filler at rgb(191, 216, 245) settling to rgb(255, 255, 255) over art, which is
+  allowed precisely because the settled colour is the readable one and the filler
+  is only ever a moment's texture. Where this decode shares a line with
+  `kinetic-globe-ring-type`, the ring owns where the letters stand and this one
+  owns which character each slot shows; keep one rAF loop between them or the two
+  writers will fight over the same spans.
+knobs:
+  - name: targets
+    type: string
+    default: "the real headline lines, one row per line, held in a table"
+    effect: the truth the scramble resolves into; keep it out of the animated layer
+  - name: charset
+    type: string
+    default: '/\0@DA:.#*+~<>'
+    effect: filler glyphs; a set drawn from the same face as the headline avoids
+      metric gaps and, used deliberately, matches the page's cursor field
+  - name: reveal-order
+    type: enum
+    options: [left-to-right, right-to-left, centre-out, random]
+    default: left-to-right
+    effect: the character in which decoding appears to travel
+  - name: reveal-ease
+    type: enum
+    options: [linear, out-soft, in-out, stepped]
+    default: out-soft
+    effect: stepped reads as a machine resolving in chunks
+  - name: driver
+    type: enum
+    options: [scroll-progress, time, load]
+    default: scroll-progress
+    effect: scroll-driven lets the line be rewound; time-driven plays it once
+  - name: start-at
+    type: string
+    default: "top 86%"
+    effect: when the line starts decoding relative to the viewport
+  - name: end-at
+    type: string
+    default: "top 24%"
+    effect: when the line is fully resolved
+  - name: scrub
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: lag between the scrollbar and the decode; 0 is literal
+  - name: rerun-on-pass
+    type: bool
+    default: true
+    effect: re-decode each time the line is scrolled past, in both directions
+  - name: max-resolves
+    type: number
+    default: 0
+    range: [0, 8]
+    effect: cap how many times one line may re-decode per visit (0 = unlimited)
+  - name: resample-rate
+    type: number
+    default: 3
+    range: [1, 8]
+    effect: resample filler on one frame in this many; high values look like static
+  - name: scramble-length
+    type: number
+    default: 0
+    range: [0, 8]
+    unit: characters
+    effect: extra filler beyond the target, snapped off at the end
+  - name: settle-flicker
+    type: number
+    default: 0
+    range: [0, 4]
+    unit: characters
+    effect: the last N settled characters get one more flick before locking
+  - name: filler-color
+    type: color
+    default: "#8c8c8c"
+    effect: unresolved glyphs at one step lower contrast than the settled ink
+  - name: settled-color
+    type: color
+    default: "#161617"
+    effect: the real ink of the resolved text
+  - name: burn-color
+    type: color
+    default: "#ff5b01"
+    effect: optional accent on the characters that just settled, cooling to the ink
+  - name: accent-window
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: characters
+    effect: how many of the newest settled characters wear the burn colour
+  - name: lock-metrics
+    type: enum
+    options: [monospace, pre-measured-spans, none]
+    default: pre-measured-spans
+    effect: pre-measuring lets a proportional face decode without any reflow
+  - name: seed
+    type: number
+    default: 7
+    effect: per-line filler pattern; stable seeds stop the field looking random-noisy
+  - name: hold-until-font
+    type: bool
+    default: true
+    effect: do not start decoding before the display face has loaded
+  - name: sr-copy
+    type: bool
+    default: true
+    effect: a hidden copy of the real text so the decode is decoration, not content
+  - name: max-chars
+    type: number
+    default: 220
+    range: [20, 1200]
+    effect: ceiling on characters rewritten per frame; a long paragraph is the wrong
+      host for this feature
+  - name: trigger
+    type: enum
+    default: scroll
+    options: [scroll, load, hover, click]
+    effect: what drives the decode; hover makes it a control label that re-rolls while it is pointed at, click fires it once
+  - name: reroll-rate
+    type: number
+    default: 20
+    range: [4, 60]
+    unit: chars-per-second
+    effect: how fast the filler characters change; the studied nav labels re-rolled at 20 per second
+  - name: resolve-time
+    type: number
+    default: 150
+    range: [60, 1200]
+    unit: ms
+    effect: how long one label takes to settle once its trigger fires (the studied hover labels resolved in 150 ms)
+  - name: hidden-segment
+    type: bool
+    default: false
+    effect: a third character state, opacity 0, so the word builds out of blank space as well as out of filler; on for hover labels, off for headings
+  - name: restir-on-leave
+    type: bool
+    default: false
+    effect: for hover labels, whether the word re-scrambles when the pointer leaves; readable idle labels are usually the better default on a menu someone has to use
+  - name: caret
+    type: bool
+    default: false
+    effect: a block caret parked after the last resolved character, so the line reads as typed into place rather than as faded up
+  - name: caret-blink-ms
+    type: number
+    default: 600
+    range: [150, 2000]
+    unit: ms
+    effect: the blink period; 600 ms is the studied hero's, and anything near 200 ms reads as a fault
+  - name: caret-blend
+    type: enum
+    default: normal
+    options: [normal, screen, multiply, difference]
+    effect: how the caret behaves over a photograph or a colour band, where a plain ink caret disappears
+  - name: rise-offset
+    type: number
+    default: 0
+    range: [0, 160]
+    unit: px
+    effect: letters also travel up into place while decoding (the studied hero rose from below); 0 keeps it a pure decode
+  - name: rise-time
+    type: number
+    default: 0.4
+    range: [0.1, 1.5]
+    unit: s
+    effect: how long the rise takes - it should finish just after the decode, or the line lands before it resolves
+needs:
+  - {lib: gsap, licence: "free (Webflow)", use: optional}
+  - {lib: ScrollTrigger, licence: "free (Webflow)", use: optional}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    show the final string, no decode; if the design still wants the texture,
+    one static scramble state that resolves on the first scroll gesture only.
+    Never re-decode a line for a visitor who asked for less movement.
+  touch: >-
+    scroll-driven still works (touch scroll feeds the same progress), but cap
+    `resample-rate` at 4 and drop the burn colour: on a phone the decode is
+    small and the cost is not free while flinging.
+  no_webgl: unaffected - this is text. It is one of the pieces the lite tier keeps
+    unchanged, which is why the real string must stay in the DOM.
+seen_in: [odama, fr-studiohrse, fr-mondragon4]
+related: [masked-line-rise, tracked-line-word-stagger, split-wordmark-canvas-weave,
+  one-shot-glitch-pass, per-char-nav-roll, webfont-text-gate, ascii-cursor-bloom]
+status: described
+notes: >-
+  From the odama study. Directly seen: the hero h1 is two lines set bottom-left
+  in the load frame, and a later section heading is caught mid-cut at the
+  viewport edge, so headings enter on scroll; one probe frame carries a small
+  extra cluster of garbled characters over a portrait, which the entry calls a
+  live effect and attributes either to this scramble or to the cursor field -
+  which of the two it is stays a guess. Bundle evidence in the entry: the real
+  headline strings are kept in a table, split into two spans, and an onUpdate
+  loop calls a private scrambleClock()/scrambleGrow(target, targetLen,
+  revealed) so the visible text is rebuilt character by character out of
+  scrambled filler as ScrollTrigger progress moves with scrub:1; the same file
+  uses gsap.quickTo for damped follow and ScrollTrigger refreshInit min-height
+  locking. The study also notes a flame accent the headline "burns to", which
+  is why burn-color exists; the exact accent window is ours. Our additions:
+  the resample-rate and max-resolve caps, pre-measured spans, the sr-copy and
+  aria-hidden rules, and every colour default above.
+
+  From the fr-studiohrse study, added later: a hand-written ScrambleButton sat on
+  four nav pills and one call-to-action chip, with props read off the live page
+  (textScramble, scrambleChars, revealMode: random, speed: 20, trigger: hover),
+  three segment kinds (hidden / scrambled / revealed) with the scrambled ones on
+  a colour token of their own, and the accessible pattern - parent aria-label, an
+  sr-only span carrying the real text, aria-hidden on the visual spans. The pill
+  itself was a small chip: about 8 px padding, a 4 px radius, a 200 ms tween
+  between two background tokens, and a spring (stiffness 400, damping 30) on the
+  card-style hover - which belongs to the chrome feature, not to this one. What
+  that page did not show: whether a label had finished scrambling before a click
+  landed, or how long it stayed scrambled with no pointer over it, so `restir-on-leave`
+  and the snap-on-click warning are our answers to questions the study could not
+  answer.

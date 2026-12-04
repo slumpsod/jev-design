@@ -1,0 +1,168 @@
+id: studioloop
+name: "Studio Loop"
+url: https://www.studioloop.com.br
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "Next.js on Turbopack (chunks in /_next/static/chunks, next/font self-hosted OTF
+    files, app-router style with no __NEXT_DATA__; internal links go through
+    useTransitionRouter / pushWithSettledCapture for View Transitions)"
+  - "GSAP core + ScrollTrigger + CustomEase (registerPlugin calls in the page chunk;
+    CustomEase names 'collageMove' and 'editorialGlide')"
+  - "Lenis smooth scroll wired into GSAP: e.on('scroll', ScrollTrigger.update) +
+    ticker.add(raf), window.__lenis exposed and used for programmatic scrollTo"
+  - "lottie-web, SVG renderer (loadAnimation renderer:'svg', loop:false, autoplay:false;
+    one ~4000-frame animation JSON inlined in the 1.89 MB page chunk, other
+    animations loaded by path)"
+  - "No WebGL/WebGPU/curtains: THREE, PIXI, UnicornStudio false in info.json and no
+    WebGLRenderer/ShaderMaterial in any fetched chunk; the single <canvas> found
+    (1x1, class 'block h-full w-full') never sized headless"
+look: >-
+  A dark #2c180f 100dvh hero stage, then cream #f7f6f0 for the rest of the page:
+  a two-voice type system (neoFormaSans for nav and labels, neoFormaSerif including
+  italics for the words the studio wants to shout) set huge and tight (64px / 106.2px
+  line-height / -1.9px tracking) and placed across a 12-column grid where each
+  line starts in a different column. One signal colour, orange #fe3d06, over brown
+  and cream; the hero art is die-cut photo cards (chair, keyring of charms, books,
+  lamp) fanned over a hand-drawn orange loop. Mood: studio portfolio with
+  scrapbook/sticker energy, everything slightly rotated.
+techniques:
+  - name: hero card-ring conveyor
+    trigger: load
+    how: >-
+      HERO_RING_SIZE = 13 die-cut cards (webp objects, some webm/mp4/hevc clips) live
+      in a scale-to-fit artboard (width:1920, height:1080, scale =
+      max(w/1920, h/1080) from a ResizeObserver, origin 950.5/533.5). For index
+      k = -6..6 each card is placed at x = originX + 285*k, y = originY + 195*k,
+      rotation = 15*k, z-index = 100+k, size from a per-src table, with
+      filter: drop-shadow(-7px 27px 55px rgba(0, 0, 0, 0.8)). A GSAP timeline
+      {repeat:-1, repeatDelay:.32} tweens a proxy p.t 0 -> 1 (duration 1.05,
+      CustomEase 'collageMove' = 0.5, 0, 0, 1) with onUpdate recomputing every
+      position, and onRepeat decrements each card's k (wrapping past -6 back to
+      +6) - so the deck feeds one card forward forever, like a card trick. On
+      reveal the deck fades in from p.t = -13 -> 0 over 1.8s power2.inOut (the
+      'drift' variant; the 'fade' variant just starts after 1s). An
+      IntersectionObserver pauses the timeline when the hero leaves the viewport
+      and pauses/plays the video cards with a playRobust helper.
+    seen: "yes = 1_load / 2_mouse / 3_mouse2 and my own live hero capture all show the
+      same fanned objects at different offsets along the same diagonal"
+  - name: cursor-following sticker that leans into its own speed
+    trigger: mouse
+    how: >-
+      A desktop-only layer (hidden lg:block, pointer-events-none fixed left-0
+      top-0 z-50, width:120px) holds an SVG fetched at runtime and injected with
+      dangerouslySetInnerHTML. window 'mousemove' records the target as clientX+12,
+      clientY+12; a gsap.ticker loop springs the element with vx = (vx +
+      (target.x - x) * .26) * .6, then writes x, y and rotation = clamp(-40, 40,
+      (vx + vy) * 1.3), so the sticker tilts into its velocity instead of just
+      lagging. An inner wrapper scales scale(0) -> scale(1) with
+      transition-transform ease-[cubic-bezier(0.1, 0.9, 0.2, 1)] duration-700.
+    seen: "yes = an orange starburst sits mid-stage at different spots in 2_mouse.png
+      (beside the lamp) and 3_mouse2.png (over the yellow card), while 1_load shows only
+      the logo's own starburst in the left art slot; the live DOM carries the empty
+      fixed z-50 120px layer at scale(0) until the pointer moves (that it is the
+      starburst is inference)"
+  - name: magnetic stop-motion props on the CTA
+    trigger: mouse
+    how: >-
+      The CTA props carry CSS classes cta-stopmotion / -eye / -notebook whose @keyframes
+      set animation-timing-function: step-end with one-shot rotations (30deg, -40deg,
+      -25deg) - motion in discrete stop-motion beats rather than tweens. Over that, a
+      ticker loop keeps pointer velocity (r = clientX - previousX) and for each tracked
+      element whose centre is within 260px of the pointer applies force 8 * vx *
+      (1 - d/260)**3, then damps it with vx = (vx + (fx - x) * .035) * .8 into x,
+      y and rotation (rotation from .15 * fx). Reveal uses the same section: lines
+      start at yPercent:300 and rise with stagger:.3 on CustomEase 'editorialGlide'
+      while an underline span grows scaleX 0 -> 1.
+    seen: "guess - the CTA block is below the captured frames; both the step-end keyframes
+      and this ticker code ship in the page chunk"
+  - name: lottie as the master reveal timeline
+    trigger: load
+    how: >-
+      lottie.loadAnimation({renderer:'svg', loop:false, autoplay:false, animationData})
+      where the data is a ~4000-frame sequence ('Loop Logo_branco_sequence to
+      svg', meta @lottiefiles/toolkit-js 0.76.0) inlined in the JS. An enterFrame
+      listener compares currentFrame against timeMarks [{at:2.5}, {at:2}, {at:2}] and
+      fires the header / wordmarks / collage reveal callbacks, so the HTML reveals
+      run off the animation's own clock rather than a parallel GSAP timeline; on
+      'complete' it calls goToAndPlay((4 + 1001/30000) * frameRate), i.e. the first
+      ~4s plays once as an intro and the loop restarts from that mark. Kept cheap
+      by an IntersectionObserver (rootMargin '600px 0px'), by
+      visibilitychange/pageshow handlers, and by prefers-reduced-motion, which flips
+      the reveal flags on a 5s / 8s fallback so the page never waits on the
+      animation. The same pattern in the hero: <circle data-hero-dot fill-[#fe3d06]>
+      dots scaled to 0 on pointer enter and back 500ms later (useDotHover).
+    seen: "yes = the orange loop art changes shape between the three hero frames and is
+      mounted as an SVG container sized ~263% of the stage"
+  - name: pinned scroll-through work deck
+    trigger: scroll
+    how: >-
+      ScrollTrigger.create({trigger, pin, start:'top top', end:()=>'+=' + max(8 *
+      overflowWidth, count * innerHeight * .6), scrub:true}) over a
+      width:max-content, white-space:nowrap track of client projects. onUpdate maps
+      progress to an index: the nth .project gets the module __on class while the
+      others are color:#2b190f4d with their media display:none, and GSAP writes
+      x = -overflow * progress on the track - so one card is "alive" and the rest
+      are just labels. Those labels are transform:rotate(-90deg) with
+      font:500 normal 1.4vw / 1.8vw, and the live card is a 5/8 image with per-item
+      object-position. Clicking a rotated label computes that item's own scroll
+      offset and calls window.__lenis.scrollTo, making the pinned deck navigable.
+      Mobile keeps the same logic vertically (mProject, y, end 6 * max(overflow, 1),
+      scrub .3).
+    seen: "yes = 5_scroll2.png shows the cream pinned band with a row of grey rotated client
+      names and exactly one portrait photograph"
+  - name: seamless drifting tile seams
+    trigger: time
+    how: >-
+      A scallop divider whose SVG 'd' is generated in JS by looping one 85px tile 20
+      times into a 1700x135 viewBox, then rendered 20 * var(--tile-w) wide with
+      --tile-w: calc(700px * 85 / 1401), filled #F7F6F0, animated
+      animate-[divider-drift_5s_linear_infinite] where the keyframe translates
+      exactly -1 * var(--tile-w), and pulled up with a negative % margin so the next
+      section overlaps it. The client-logo strip uses the same seam math: a
+      duplicated width:max-content track at animation: 46s linear infinite with keyframes
+      translate(0) -> translate(-50%), logos at opacity .38 and --logo-scale .84 below
+      1024px. A 4px drawn rule between service rows is a tiled divider-line.svg.
+    seen: "yes = the thin drawn rule and the row of grey client logos are in 4_scroll.png /
+      5_scroll2.png; the scallop divider sits just outside the captured frames but its
+      keyframes ship in the page stylesheet"
+fonts:
+  - "neoFormaSans (400/700 + italic + bold italic, self-hosted .otf via next/font, Arial
+    fallback with size-adjust 101.3%)"
+  - "neoFormaSerif (400/700 + italic + bold italic; the italic is what carries the
+    emphasised words and the underlined last word)"
+  - "lateCinemaScript (script face for the 'loop' wordmark, size-adjust 158.98%)"
+  - "neoFormaIcons (icon font for the subscribe-arrow glyph)"
+palette:
+  - "#2C180F"
+  - "#F7F6F0"
+  - "#FE3D06"
+  - "#63544B"
+  - "#E4E1D8"
+recipe_ideas:
+  - "Endless card conveyor: n die-cut cards on one diagonal (x=285k, y=195k, rot=15k,
+    z=100+k) driven by a repeat:-1 timeline whose onRepeat decrements every index -
+    a whole hero from one proxy tween."
+  - "Velocity-aware cursor sticker: spring vx=(vx+(tx-x)*.26)*.6 plus
+    rotation=(vx+vy)*1.3 clamped to +-40 so the sticker leans as it chases the pointer."
+  - "Pinned progress deck: ScrollTrigger pin with end '+= n * vh * .6', progress ->
+    active class, track x = -overflow * progress, rotated labels that scrollTo their
+    own item."
+  - "Seam-tile motion: build the divider path by repeating one tile N times in JS, then
+    animate exactly -var(--tile-w) linear infinite; the same maths as a -50% logo marquee."
+notes: >-
+  Rendered fine headless because nothing is WebGL - the only canvas is a 1x1 'block h-full
+  w-full' element that never sized, and info.json's libs match gsap/ScrollTrigger/lenis/lottie
+  only. Heavy: 120 requests, one 1.89 MB page chunk carrying inline ~4000-frame lottie
+  JSON, hero webp preloads from 256w to 3840w plus webm/mp4/hevc video triplets (media.studioloop.com.br).
+  The hero lamp card blinks on and off on a random timer (srcOn luminaria.webp vs srcOff
+  luminaria-on.png, 1-3 blinks at 70-160ms, gaps 1.8-4.2s), so any single screenshot
+  may catch it in the wrong state. The fixed header inverts over light sections through
+  [data-header-invert] plus IntersectionObservers whose rootMargin is derived from innerHeight.
+  Broken-looking words in the screenshots ('Desi g n', the scattered 'studio loop') are per-word
+  serif-italic/underline spans and rotated wordmarks, not font loading failure. Client row
+  links are real (href=/work/schoolhouse, /work/food52, ...) at 0.38 opacity. The CTA form
+  POSTs an email to /api/newsletter with idle/submitting/done/error states - left untouched.
+  prefers-reduced-motion skips the intro and pauses the loops; reveal flags also flip after
+  5s/8s timeouts so content never depends on animation finishing.

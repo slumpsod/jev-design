@@ -1,0 +1,291 @@
+id: pointer-lit-tile-wall
+name: Pointer-lit instanced tile wall with a travelling wave
+category: 3d
+slots: [hero-visual, background]
+trigger: mouse
+what: >-
+  The band behind a headline is a wall of identical flat tiles that behaves like
+  a lit surface. An accent light rides a short way under the pointer, the tiles
+  nearest it rise and take the accent colour, and a click stamps a wave front that
+  travels outward across the rows and settles. When the pointer leaves the band the
+  drawing stops where it is instead of spinning on its own, so the wall only exists
+  while you are touching it.
+how: |
+  Two layers in one absolutely positioned band behind the type, and the fact that
+  they share a mask is what makes them read as one object: a CSS radial gradient
+  for the colour bloom, and a WebGL canvas over it, both cut away at the bottom edge
+  with a mask-image gradient running from opaque at about half height to transparent
+  at the lower edge, so the wall fades into the page ground instead of ending in a
+  line.
+
+  The wall itself is one InstancedMesh, not a mesh per tile. Build the grid from
+  the element: cols = ceil(width / tile-px), rows = ceil(height / tile-px), one
+  instance per cell, and rebuild the geometry buffers only when the cols:rows key
+  actually changes - a ResizeObserver compares that key and, when it changes, also
+  re-reads the headline's centre and hands the wall a parked light position. Per
+  frame, do one pass over the instances: the pointer's normalised device
+  coordinates go through raycaster.setFromCamera(pointer).ray .intersectPlane(z =
+  0) to get a point on the wall's own plane, that point is the light target, and
+  the light's current position chases it frame-rate-independently with S += (
+  target - S) * (1 - exp(-dt * k)), which is why the follow keeps the same feel
+  at 60 Hz and at 144 Hz. For each instance, distance from the light drives a
+  lift (a translate along the wall's own normal, written into the instance matrix)
+  and a colour (a mix from the tile colour to the deep colour to the hot colour,
+  written with setColorAt once per frame and one needsUpdate flag). Note what
+  the studied build does and does not do: it carries both an accent PointLight
+  and per-instance colour writes against a MeshBasicMaterial, so the tiles are
+  recoloured in the instance buffer by hand; the light is what would light any
+  lit material you add to the same band. Writing the colour yourself is cheaper
+  and survives a renderer without lights.
+
+  The wave is a timestamp, not an animation. playRipple() stamps T = performance
+  .now() and computes a lifetime E = (rows + 3 * width * sigma) / (speed * sigma)
+  - rows for how far the front has to travel, the sigma term for the width of the
+  band itself - and from then on each instance's lift and colour are offset by
+  its own distance from the ripple origin compared against (now - T) * speed, so
+  one scalar produces a front crossing the whole wall and the pass is the same
+  single pass it was before. Because it is a comparison rather than a tween list,
+  you can fire it on click, once on load, or on a slow idle loop for visitors who
+  never touch it.
+
+  Cost discipline is part of the design: the RAF loop is stopped when the pointer
+  leaves (pointerup and pointercancel send a null pointer), so an idle band costs
+  nothing; the first frame is preceded by renderer.compileAsync so the shader
+  compiles before the reveal rather than during it, and the canvas then goes from
+  opacity 0 to 1 over about 700 ms, which hides the first two ugly frames. The
+  renderer is created with antialias off, tone mapping off and a device pixel ratio
+  capped at 2, and the whole effect is skipped under prefers-reduced-motion.
+
+  A second study of the same page, one item deeper in its catalogue, re-read the
+  same chunk and is where the shape and the lighting patch can now be turned. The
+  instances are cut from a rounded-rectangle path - a Shape with quadratic corners
+  - not a plain plane; each instance's matrix carries a lean on the wall's own two
+  in-plane axes next to the lift; and the lit look is patched onto the stock
+  material rather than bought from a scene light: an onBeforeCompile injection
+  merging a light position, a rim colour and four rim, falloff and wrap scalars
+  into the emissive stage of the shader, so the rim belongs to the tile. The
+  band's three textures are generated at load from an offscreen 2D canvas - a
+  radial hotspot, a thin linear streak and a small dot - which is why the studied
+  band issues no image requests; a design that wants art there swaps the bake for
+  files and changes nothing else.
+
+knobs:
+  - name: tile-px
+    type: number
+    default: 64
+    range: [24, 160]
+    unit: px
+    effect: the cell size the grid is cut from; smaller cells read as fabric, larger as slabs
+  - name: tile-gap
+    type: number
+    default: 3
+    range: [0, 24]
+    unit: px
+    effect: the dark seam between tiles, which is where the page colour shows through
+  - name: lift-amount
+    type: number
+    default: 0.35
+    range: [0, 1.5]
+    unit: tile-thicknesses
+    effect: how far a tile rises out of the wall at the light's centre
+  - name: lift-radius
+    type: number
+    default: 260
+    range: [60, 900]
+    unit: px
+    effect: how wide the pointer's lift spreads before it falls back to flat
+  - name: light-colour
+    type: color
+    default: "#ff2a77"
+    effect: the hue the wall is lit with; the accent of the whole band
+  - name: hot-colour
+    type: color
+    default: "#ffdbe8"
+    effect: the colour at the light's core, where lift and colour are strongest
+  - name: deep-colour
+    type: color
+    default: "#9c0b47"
+    effect: the mid tone between a bare tile and the core
+  - name: tile-colour
+    type: color
+    default: "#2c0a19"
+    effect: the tile's own colour where nothing is touching it
+  - name: page-colour
+    type: color
+    default: "#121212"
+    effect: the ground the wall sits in and the colour the bottom mask fades to
+  - name: light-intensity
+    type: number
+    default: 38
+    range: [4, 120]
+    effect: how hard the lit core blows out; also multiplies the lift falloff
+  - name: follow-ease
+    type: number
+    default: 6
+    range: [1, 24]
+    effect: the k in 1 - exp(-dt * k); higher is a light that snaps to the pointer
+  - name: press-boost
+    type: number
+    default: 1.6
+    range: [1, 4]
+    effect: extra intensity and lift while the pointer is down, so a click feels pressed
+  - name: ripple-mode
+    type: enum
+    options: [off, on-click, on-load, idle-loop]
+    default: on-click
+    effect: what fires the wave; idle-loop is the phone and keyboard branch
+  - name: ripple-speed
+    type: number
+    default: 1
+    range: [0.2, 4]
+    effect: how fast the front crosses the wall
+  - name: ripple-sigma
+    type: number
+    default: 1.5
+    range: [0.3, 6]
+    unit: rows
+    effect: the width of the wave band in rows, and half of its lifetime formula
+  - name: ripple-period
+    type: number
+    default: 6
+    range: [2, 40]
+    unit: s
+    effect: in idle-loop, the gap between waves
+  - name: ripple-strength
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: how tall the travelling front is compared with the pointer's lift
+  - name: glow-layer
+    type: bool
+    default: true
+    effect: the CSS radial bloom under the canvas, sharing the same mask
+  - name: glow-size
+    type: string
+    default: "55vw disc centred behind the headline"
+    effect: where the bloom sits and how far it reaches
+  - name: bottom-mask
+    type: string
+    default: "linear-gradient(black 50%, transparent)"
+    effect: the mask applied to both layers so the band dissolves into the page
+  - name: reveal-time
+    type: number
+    default: 0.7
+    range: [0, 2]
+    unit: s
+    effect: the opacity ramp after compileAsync that hides the first frames
+  - name: stop-on-pointer-leave
+    type: bool
+    default: true
+    effect: whether the frame loop idles when the pointer leaves the band
+  - name: parked-light
+    type: enum
+    options: [headline-centre, wall-centre, last-pointer]
+    default: headline-centre
+    effect: where the light waits when there is no pointer, read from the ResizeObserver
+  - name: idle-breathe
+    type: bool
+    default: false
+    effect: a slow sine on the parked light so the wall is never completely dead
+  - name: max-tiles
+    type: number
+    default: 6000
+    range: [500, 20000]
+    effect: instance cap; beyond it the cell size grows rather than the mesh
+  - name: pixel-ratio-cap
+    type: number
+    default: 2
+    range: [1, 2.5]
+    effect: the drawing-buffer ceiling the studied renderer was built with
+  - name: antialias
+    type: bool
+    default: false
+    effect: off by default - the tile seams are straight and cheap, and the cap matters more
+  - name: grid-rebuild-on
+    type: enum
+    options: [cols-rows-change, every-resize]
+    default: cols-rows-change
+    effect: the ResizeObserver rule; rebuilding every frame is the classic stall here
+  - name: tile-shape
+    type: enum
+    options: [plane, rounded-rect]
+    default: rounded-rect
+    effect: the studied tiles are a rounded-rectangle path with quadratic corners; a plane is the cheap build and reads harder at the seams
+  - name: tile-corner
+    type: number
+    default: 6
+    range: [0, 30]
+    unit: world-units
+    effect: how round each tile is, in wall units; it scales with tile-px, so keep the ratio
+  - name: tilt-degrees
+    type: number
+    default: 0.06
+    range: [0, 0.35]
+    effect: how far a tile leans towards the light on the wall's two in-plane axes, written into the same instance matrix as the lift
+  - name: rim-light
+    type: bool
+    default: true
+    effect: patch the stock material's emissive stage with light and rim uniforms instead of lighting the scene - what the studied band does, and it survives a renderer with no lights
+  - name: rim-colour
+    type: color
+    default: "#ffdbe8"
+    effect: the hue tile edges catch
+  - name: rim-strength
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: how much rim rides tiles at grazing angles
+  - name: rim-power
+    type: number
+    default: 1.5
+    range: [0.5, 6]
+    effect: how tight the rim is; a high power is a hairline, a low one a wash
+  - name: face-falloff
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: the wrapped-lambert exponent that keeps a tile's face reading lit rather than flat
+  - name: texture-source
+    type: enum
+    options: [canvas-baked, image-files, none]
+    default: canvas-baked
+    effect: the band's three textures - radial hotspot, thin streak, small dot; baked from an offscreen canvas they cost no requests, none is the flat-shaded build
+  - name: bake-size
+    type: number
+    default: 1024
+    range: [256, 2048]
+    unit: px
+    effect: the square the hotspot is baked at; the studied set was 1024 for the hotspot, 512 by 64 for the streak and 256 for the dot
+needs:
+  - {lib: three.js, licence: MIT, use: "InstancedMesh, raycaster, setColorAt (r180 in the studied build)"}
+cost: medium
+fallbacks:
+  reduced_motion: the studied build does not mount the band at all. Keep the colour if a design needs it - the CSS gradient plus one static unlit grid of tiles, no RAF, no wave. Never a slow permanent animation.
+  touch: there is no hover, so write the light at the touch point and hold it for the touch's duration (the pointerdown path already does this), or park it and turn on idle-breathe plus an idle-loop ripple so the wall still answers a stranger.
+  no_webgl: the gradient bloom alone, or a pre-rendered still of one lit frame of the wall as a background image. Never a DOM of hundreds of animated tiles.
+seen_in: [motionsites-hero, motionsites-shadow]
+related: [pointer-proximity-surface-glow, velocity-bend-planes, click-ripple-wobble, css-3d-blade-wall, crosshair-mark-field, frame-time-pixel-ratio-governor, scroll-visibility-render-gate, bloom-glow-backdrop]
+status: described
+notes: >-
+  Provenance, from the motionsites-hero study (study only). Every figure above is
+  read off the site's own bundle and options bag: the accent/hot/deep/tile/page
+  colours, light intensity 38, the follow constant 6, the ripple lifetime formula,
+  the ResizeObserver rule that rebuilds the grid only when its cols:rows key changes, compileAsync then a duration-700 opacity
+  reveal, antialias off, tone mapping off and pixel ratio capped at 2. What was
+  NOT seen: the wall itself. The only canvas in the probe is 0x0 with a wrapper
+  carrying `hidden` on the studied URL, and headless WebGL is software-rendered
+  anyway, so no frame shows a single tile and the description above is a code read
+  with no visual confirmation. Two more honesty notes: the pairing of PointLight
+  with MeshBasicMaterial plus setColorAt is read from the chunk, and the reading
+  that the tiles are recoloured in the instance buffer rather than by the light is
+  ours; and the study's own info.json hits for "curtains/shaders" or WebGPU come
+  from the bundled three.js - there is no WebGPURenderer and no ShaderMaterial call
+  in that chunk, so plain instanced geometry is correct here. The same page was
+  studied a second time, one catalogue item deeper, and that chunk was read again
+  there: the rounded-rectangle tile path, the per-instance lean written next to
+  the lift, the material patched with rim uniforms instead of a scene light, and
+  the three textures baked from an offscreen 2D canvas are that second reading,
+  which is where tile-shape, tilt-degrees, the rim set and texture-source come
+  from. What both studies saw stays the same: the only canvas in either probe
+  measures 0x0, so no frame from either study shows a single tile - everything
+  above is a code read.

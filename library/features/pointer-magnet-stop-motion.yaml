@@ -1,0 +1,143 @@
+id: pointer-magnet-stop-motion
+name: Magnetic stop-motion props
+category: cursor
+slots: [hover, card, hero-visual]
+trigger: mouse
+what: >-
+  A small set of props beside a call to action reacts to the pointer like a hand
+  nudging a stack of paper: props near the pointer get pushed by its speed and
+  spring back, and the whole set also jitters in discrete stop-motion beats
+  rather than smooth tweens, so it reads as frame-stepped animation. Two
+  mechanisms, one on top of the other - CSS keyframes on `step-end` for the
+  hand-animated feel, a per-frame pointer-proximity force for the interaction.
+how: |
+  Give the props (two or three cut-out images, one of them possibly a short clip)
+  a shared class, and drive them from two independent layers.
+
+  Layer one, the stop-motion: @keyframes that change the prop's rotation in
+  one-shot steps with `animation-timing-function: step-end`, one keyframe per
+  beat. Because step-end holds each value until the next beat, the prop does not
+  interpolate between angles - it cuts to 30 degrees, holds, cuts to -40, holds -
+  which is the whole effect, and it costs nothing at runtime. Keep the beats
+  unsynchronised across props (different durations, or a negative animation-delay
+  per prop) so they never clump into one visible tick.
+
+  Layer two, the magnet: on pointer move, keep the pointer's own velocity
+  (r = clientX - previousX, and the same for y, decayed a little each frame so a
+  flick counts once). For each tracked prop, measure d = distance from the pointer
+  to the prop's measured centre; if d is under the reach (about 260 px), apply a
+  target offset of force * r * (1 - d / reach) ** 3 - the cube is what gives one
+  strong shove that dies quickly at the edge of the range. Then damp the written
+  position with vx = (vx + (targetX - x) * 0.035) * 0.8 and write x, y and a
+  rotation taken as a small fraction (about 0.15) of the same force, so a prop
+  leaning is proportional to how hard it was pushed. The damping makes props
+  overshoot and settle rather than sit still again.
+
+  Reveal for the block is its own step, not this feature: set the copy lines
+  well below their place (yPercent about 300), rise them with a per-line stagger
+  of about 0.3 on a long-tail glide, and grow an underline span from scaleX 0 to
+  1 so the emphasized phrase arrives with its rule already drawn. That reveal
+  belongs to the page's section-reveal choice; this feature only runs once the
+  props exist.
+knobs:
+  - name: targets
+    type: selector
+    default: "[data-stopmotion-prop]"
+    effect: which elements the two layers share; give each prop its own hit-free wrapper
+  - name: reach
+    type: number
+    default: 260
+    range: [80, 600]
+    unit: px
+    effect: how close the pointer has to be before a prop moves
+  - name: force
+    type: number
+    default: 8
+    range: [1, 40]
+    effect: how hard pointer velocity is turned into displacement
+  - name: falloff-exponent
+    type: number
+    default: 3
+    range: [1, 4]
+    effect: how fast the push dies with distance; 3 is a tight, snappy field
+  - name: settle-in
+    type: number
+    default: 0.035
+    range: [0.01, 0.3]
+    effect: how much of the target the prop chases per frame (slow = rubbery)
+  - name: settle-out
+    type: number
+    default: 0.8
+    range: [0.5, 0.98]
+    effect: damping of the written position; lower = the prop snaps back sooner
+  - name: rotation-factor
+    type: number
+    default: 0.15
+    range: [0, 0.6]
+    effect: how much of the shove shows up as tilt
+  - name: max-offset
+    type: number
+    default: 60
+    range: [10, 200]
+    unit: px
+    effect: clamp on the displacement, so a violent flick cannot throw a prop out of the layout
+  - name: stop-motion
+    type: bool
+    default: true
+    effect: whether the step-end keyframe layer runs at all (the magnet alone still reads, but calmer)
+  - name: jog-angles
+    type: string
+    default: "30deg, -40deg, -25deg, 0deg"
+    effect: the one-shot rotation beats of the keyframes; more entries = more beats per cycle
+  - name: beat-duration
+    type: number
+    default: 1.2
+    range: [0.4, 4]
+    unit: s
+    effect: the stop-motion cycle length; stagger it per prop with a negative delay
+  - name: step-mode
+    type: enum
+    options: [step-end, step-start, smooth]
+    default: step-end
+    effect: step-end holds each beat (studied); smooth is the fallback when the jitter should not tick
+  - name: also-scale
+    type: bool
+    default: false
+    effect: add a beat of scale to the keyframes, which makes props pop like cut-outs being re-stuck
+  - name: velocity-source
+    type: enum
+    options: [pointer-velocity, scroll-velocity, both]
+    default: pointer-velocity
+    effect: what speed drives the shove; scroll-velocity lets a long page push props as it passes
+  - name: idle-hold
+    type: bool
+    default: true
+    effect: props return to their authored placement when the pointer leaves; off leaves them where they were pushed
+needs:
+  - {lib: gsap, licence: "free (Webflow)", use: install}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    Drop both layers: no keyframe jitter, no pointer force. Keep the props in their
+    authored placement and rotation, and keep the block's copy reveal as a plain
+    opacity fade with no yPercent travel.
+  touch: >-
+    There is no pointer velocity to measure, so the stop-motion keyframes carry the
+    block on their own; add one small automatic shove per tap at the tap point (force
+    at reach 160 px) so a phone still gets one reaction per tap.
+  no_webgl: >-
+    Unaffected - the props are DOM images with transforms and CSS keyframes; no canvas
+    is involved.
+seen_in: [studioloop]
+related: [pointer-shove-bodies, pointer-proximity-surface-glow, hover-variant-swap-card, velocity-lean-cursor-sticker, oval-cta-hover-lift, muted-loop-video-block]
+status: described
+notes: >-
+  From the studioloop study: the shared classes and their `animation-timing-function:
+  step-end` one-shot rotations (30deg, -40deg, -25deg), and the ticker loop's
+  pointer velocity with reach 260 px, force 8 * vx * (1 - d/260)**3, damping
+  vx = (vx + (fx - x) * .035) * .8 and rotation from .15 * fx, are all read out of
+  the page chunk, as is the reveal (yPercent 300, stagger .3, CustomEase
+  'editorialGlide', underline span scaleX 0 to 1). The block itself sits below
+  the captured frames, so its visible arrangement is not seen - only the code
+  that ships. What is ours: the selector naming, max-offset, beat stagger, the
+  velocity-source and also-scale options, and the scroll-velocity variant.

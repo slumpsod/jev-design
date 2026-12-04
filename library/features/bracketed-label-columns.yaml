@@ -36,6 +36,39 @@ how: |
   scroll the index horizontally rather than turning the page into a long list. The
   panel is content, not chrome: it scrolls away with the document (see pinned-corner-chrome
   for the parts that stay), and it never sits under a photo band's caption.
+
+  Unbracketed, seen on fr-justin: the same grid with plain sentence-case words
+  as the column heads ("Sitemap", "Socials") at full ink and the items under
+  them in the muted role at body size - no bracket, no rule, no card. The
+  first column is not a link list but a call to action set larger than the
+  labels, with an email address beneath it in the muted role as that column's
+  only link, and the whole index sits under a repeat of the page's full-width
+  cropped wordmark, which is what turns a footer into a seam rather than a
+  panel. `bracket-style` set to none is that instance's setting; nothing else
+  about the panel changes, which is the point of keeping the brackets as a
+  knob rather than the identity of the feature.
+  Variant seen on fr-louver, with the brackets off: the four labels are plain mono
+  micro-caps (an index of the sections, social, contact, based-in), and two of the
+  columns carry values rather than links - an email and a phone number, then two
+  place-and-country pairs - which read as an index at the same size as the links
+  beside them. The panel then sits directly above the page's one oversized wordmark
+  line, so the group closes the page as a printed colophon and nothing needs a
+  rule: the shared outer inset and one tonal step above the panel do the grouping
+  the brackets were doing.
+  The plain-header variant, seen on fr-nikastern, where the four columns of the
+  contact band are headed by bare micro-caps words (Studio, Index, Disciplines,
+  Elsewhere) with the brackets used instead to open the *section* - `[ Contact ]`
+  sits above the group as its label - and hairline rules run between the columns
+  rather than around the panel. Two of those columns hold counts beside their
+  entries (`Art Direction [02]`), so the bracket is doing arithmetic there
+  rather than punctuation, and one column carries a live line - the studio clock -
+  marked with the same accent square that marks every other actionable row on
+  the page. Keep that live line visually inside the column (same baseline grid,
+  same size) or it reads as a widget parked on the footer rather than one more
+  entry in it. The social column is the only one whose links should look like
+  links; a column of values (an address, opening hours) must not be underlined,
+  and its rows are not focusable.
+
 knobs:
   - name: columns
     type: string
@@ -178,14 +211,39 @@ knobs:
     options: ["two-by-two", "stack", "fold"]
     default: "two-by-two"
     effect: "on a phone"
+  - name: value-lines
+    type: enum
+    default: links-only
+    options: [links-only, mixed, values-only]
+    effect: whether a column may hold plain values (an email, a phone, a place and country) instead of links; a value line is not focusable and must not look like a link
+  - name: wordmark-below
+    type: bool
+    default: false
+    effect: leave one clear band under the columns for a page-width wordmark line, sized to the same outer inset
+  - name: section-bracket
+    type: string
+    default: ""
+    effect: a bracketed label above the whole group rather than around each column heading, which is how the studied contact band named itself
+  - name: count-beside-entry
+    type: bool
+    default: false
+    effect: put a bracketed count after each entry, so a column of links doubles as an index of how much work sits behind each one
+  - name: live-line
+    type: bool
+    default: false
+    effect: let one column hold a live row (a clock, an availability line) so the footer answers a question the static columns cannot
+  - name: accent-bullet
+    type: color
+    default: "#EA2A1E"
+    effect: the mark leading that live line, shared with the page's pills and status rows
 needs: []
 cost: light
 fallbacks:
   reduced_motion: nothing moves by design; the only animated part is an underline growing on hover, so replace it with a static underline or a tone step and keep the focus ring
   touch: hit-area padding does the work; under 640 px stack the columns or scroll the index sideways rather than making the page taller
   no_webgl: unaffected - text and a grid
-seen_in: [heatbureau, petrillo]
-related: [pinned-corner-chrome, keycap-hint-legend, footer-rule-index-drawer, lowercase-nav-strip, strike-through-link-hover]
+seen_in: [heatbureau, petrillo, fr-justin, fr-louver, fr-nikastern]
+related: [pinned-corner-chrome, keycap-hint-legend, footer-rule-index-drawer, lowercase-nav-strip, strike-through-link-hover, live-clock-dial, index-code-rule-strip]
 status: demo
 notes: >-
   The label does not have to be bracketed. The petrillo setting prints each column's
@@ -200,3 +258,10 @@ notes: >-
   small (3 to 6 px) or the label starts reading as a button. The row of period pills
   is also the same shape the page uses for its corner controls, which is what makes a
   dense case-study screen feel like part of one system rather than a new layout.
+  2026-12-03, from the fr-nikastern study (study only). Seen in the frames: a four-
+  column block on a near-black contact band, headed by plain mono micro-labels,
+  columns separated by hairlines, one column listing disciplines each with a
+  bracketed count, one holding a live studio time led by an accent square, one
+  holding social handles. Brackets around the column headings are not present in
+  that instance - the bracket belongs to the section label - which is why
+  `section-bracket` is a separate knob from `bracket-style`.

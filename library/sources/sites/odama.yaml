@@ -1,0 +1,219 @@
+id: odama
+name: "Odama (Odama Studio - UI/UX, Web & Product Design Studio)"
+url: https://www.odama.io
+kind: portfolio
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "Next.js on Turbopack: /_next/static/immutable/chunks/* plus the turbopack runtime
+    chunk (base r=/_next/, dynamic chunks listed as static/immutable/chunks/*), no
+    __NEXT_DATA__, html classes js js-ready lenis lenis-stopped; React (compiled jsx/jsxs)
+    with React Three Fiber (bundle contains 'R3F: <x> is not part of the THREE
+    namespace!' and docs.pmnd.rs/react-three-fiber links); 54 canvas elements in the DOM,
+    200 network requests, page height 12112px"
+  - "three.js WebGL2 (WebGLRenderer, Raycaster, VideoTexture using
+    requestVideoFrameCallback, GLTFLoader + DRACOLoader with setDecoderPath('/draco/'))
+    loading /device/inquiry-device-5.glb and /services/service-icons.glb; custom ShaderMaterial
+    (39 hits, 19 gl_Position) - a Safari-only textureLoader registration hack is also
+    in the model loader"
+  - "GSAP core + ScrollTrigger (scrub) + SplitText v3.15.0, gsap.quickTo for damped
+    follow, a registered custom ease named 'odama'; Lenis smooth scroll (window.lenis
+    true in info.json)"
+  - "Tailwind v4 utility CSS with @theme tokens: --color-flame #ff5b01, --color-accent
+    #ff7021, --color-ink #0a0a0a, --color-bg #fff, --color-surface #f5f4f0, --color-muted
+    #6b6b6b, --radius-card 8px, --text-display clamp(4rem,31cqw,13.5rem); one in-house
+    module owns the ASCII overlay (AsciiFire + PALETTE_NEGATIVE)"
+  - "Web Audio API only (AudioContext + AnalyserNode, decodeAudioData, no library):
+    /device/sounds/tv-poweron.wav and /inquiry/01-step1.wav .. 12-feedback-last-step.wav"
+  - "MP4 media as scene material: /device/projects/{mimikry,karwa,banter,socialistic}.mp4,
+    /device/showreel-card.mp4 + showreel-poster.webp; SVG /logo-odama.svg, /footer/wordmark.svg"
+  - "Not used despite info.json libs text-matching them: WebGPU (0 WebGPURenderer), curtains
+    (0 'curtain'), lottie/bodymovin (0 hits), PIXI/UnicornStudio false in globals - the hits
+    are three.js shader strings"
+look: >-
+  One 12112px page on a flat #eeeeee hero and #fff/#f5f4f0 sections below: a
+  photoreal arcade machine rendered in the middle of the viewport with a small
+  dark pill nav floating over it (logo chip, three round icon chips, "Let's
+  Talk!", hamburger), micro-labels at the page edges (Digital / Agency), and
+  everything set in Geist Pixel - a small pixel-monospace face used for both
+  sans and mono, so body copy reads like a terminal. Black #161617 display type
+  (clamp to 13.5rem) with one hot accent, flame #ff5b01, and a handful of muted
+  render colours from the machine. Mood: a warm-grey hardware showroom you
+  operate, not a brochure.
+techniques:
+  - name: "cursor-burning ASCII field over the whole page (custom canvas engine)"
+    trigger: mouse
+    how: >-
+      One full-screen `<canvas class="pointer-events-none fixed inset-0 z-[95] h-full
+      w-full mix-blend-exclusion max-md:hidden">` runs an in-house `AsciiFire` engine
+      (not a known library) constructed with cell:9, glyphs "/\0@DA:.", palette
+      PALETTE_NEGATIVE, decay:3, spread:.45, fps:30, fontScale:1.24, fontWeight:"500",
+      intensity:.85, emitter:false, seed:7, maxDpr:2. A rAF loop damps the pointer
+      ((x-px)*.3) and calls setEmitter(x, y, radius*(.35+.65*m), m) where m itself eases
+      toward 1 at .11/frame and the radius is 10+8*press, so a harder press grows and
+      brightens the bloom; intensity = .85 + .15*press from a pressure getter/onPress
+      pair. When the engine reports idle the canvas gets `visibility: hidden`, and
+      `closest('a, button, summary, label, input, select, textarea, [role=link],
+      [role=button], [data-quench]')` quenches the emitter so controls stay clean -
+      the hero `<section data-quench="true">` deliberately opts out. Guarded by
+      canHover() and prefers-reduced-motion, stopped on document hidden, and
+      `body{cursor:none}` means the ASCII bloom is the cursor. mix-blend-exclusion
+      inverts the glyphs against whatever is under them (the dark pill nav carries
+      `data-cursor-overlay` and z-[90] so it sits under the field).
+    seen: "yes = 5_scroll2.png shows a cascade of overlapping pixel glyphs (read by
+      the image model as garbled characters, with diacritics) trailing straight down
+      from the mouse arrow over a testimonial photo; 1-3 have none because the pointer
+      is idle/quenched. Engine parameters read out of the bundle."
+  - name: "glTF device whose named parts are the actual UI"
+    trigger: click
+    how: >-
+      r3f renders /device/inquiry-device-5.glb (GLTFLoader + DRACOLoader) and the app
+      looks nodes up by `userData.name` regex - `WEB / Base Hardware`, `Front fascia`,
+      `left|right|select tactile keycap`, `LCD - replaceable video surface`,
+      `LCD inactive black glass` (Smoked material removed), `Marquee diode row`,
+      `Volume / Zoom`, `Speaker slot 1 interior`, `Chain Ball|Neck Chain|Chain Line|Chain
+      Stopper`, `Glass polished perimeter`. For the three keycaps it computes each
+      keycap centre plus its local up axis, creates pivot groups KEY_PREV/KEY_NEXT/KEY_SELECT
+      and reparents the caps so they can press along their own axis; the LCD
+      surface geometry is re-baked into a standalone mesh (three.js Box3 + geometry
+      conversion) and the rounded-rect mask {cx,cy,hw,hh,r} is fitted from the
+      perimeter mesh's projected vertices; the chain is analysed with a union-find
+      pass over vertex positions to find its links. Interaction is keyboard-first and
+      mirrored in an `sr-only` layer: "Showing project: Mimikry. Use the arrow
+      keys to change project and Enter to see the work, or F to watch the show
+      reel", plus buttons Previous/Next project and See the work, and a window
+      keydown listener drives the same model. Scroll drives it too: the hero
+      `<section>` is 100lvh tall with `--hero-h:calc(100lvh * (2 + 2.5 + 0.25))` = 4.75 x 100lvh
+      and holds a `sticky top-0 h-[100lvh]` stage, with a
+      `gsap.to({p:1, ease:'none', onUpdate, scrollTrigger:{start:'top top',
+      end:'bottom bottom', scrub:1, invalidateOnRefresh:false}})` tween feeding scene
+      progress (plus a self-scrollTo catch when progress stalls at the trigger
+      threshold), and a separate `createServiceScene` for /services/service-icons.glb.
+    seen: "yes = 1_load / 2_mouse / 3_mouse2 show the same grey arcade machine with
+      three big arrow/ENTER keycaps, a marquee strip, a knob and a pull chain, and
+      1->2 differs only inside the machine's bbox (x 455-1031, y 134-757) - the object
+      and its screen changed under a mouse move while all page type stayed put. The
+      keycap-pivot / mask fitting is read from the bundle (code, not pixels)."
+  - name: "hidden MP4 pool used as the machine's screen texture"
+    trigger: time
+    how: >-
+      The project clips are preloaded in an `aria-hidden` 1px/opacity-0 div
+      (`<video src="/device/projects/mimikry.mp4" muted loop playsInline preload="auto">`
+      etc.) and handed to the scene through a `getVideos` callback; the model node
+      `WEB / LCD - replaceable video surface` gets a three.js VideoTexture (its
+      requestVideoFrameCallback path is in the bundle) inside the fitted rounded-rect
+      mask, with an `lcd-scan` overlay div for CRT scanlines, so pressing left/right
+      key (or the sr-only Prev/Next buttons) swaps which client's app is playing on
+      the device, and F plays /device/showreel-card.mp4. `preload="auto"` on the
+      first clip only, `metadata`/`none` on the rest keeps the cost down; the same
+      videos get poster frames in the mobile/showreel fallback section
+      (`showreel-poster.webp`).
+    seen: "yes = the machine screen in 1_load shows a rendered laptop/app image on
+      the LCD, and the 5 project mp4s are listed in info.json videos; the texture
+      wiring itself is bundle evidence."
+  - name: "dot-matrix marquee generated from the model's diode meshes"
+    trigger: time
+    how: >-
+      Instead of a text mesh, `T(/^WEB \/ Marquee diode row/)` collects every diode
+      mesh, unions their Box3 geometries into one plane (three.js BufferGeometry
+      union), derives the row's dominant axis from the parent's world transform,
+      computes the diode pitch from sorted centres and `cols = Math.round(2*v/m)`,
+      builds a quad sized to the row plus one pitch with `userData.cols`, places a
+      MARQUEE group there at 7 diode units tall, then deletes the model's
+      `WEB / Marquee text` meshes - so "SITE PROJECT - MIMIKRY :: WEBSITE PROJECT"
+      is lit one diode at a time by a custom shader over the sampled grid rather
+      than drawn as type.
+    seen: "yes = the black strip under the LCD in 1_load / 2_mouse carries off-white
+      terminal text, and in 2_mouse it is clipped mid-scroll ('PROJECT - MIMORY a
+      WEBSITE PROJECT - MIM'), i.e. it scrolls; the diode-grid construction is
+      bundle evidence."
+  - name: "sound-reactive machine (analyser bands + a narrated inquiry flow)"
+    trigger: click
+    how: >-
+      One lazy AudioContext pipes every sound through a GainNode -> AnalyserNode
+      (fftSize 1024, minDecibels -85, maxDecibels -22, smoothingTimeConstant .55),
+      and `soundBands()` reads getByteFrequencyData into 7 bands cut at
+      [50,140,340,800,1800,4000,9000] Hz, mixing peak (0.6) and mean (0.4), squaring
+      the result *1.6 and clamping to 1 for the visual to consume - the machine
+      reacts to its own SFX. Sounds are fetched and decodeAudioData'd once into a
+      Map (/device/sounds/tv-poweron.wav, /inquiry/01-step1.wav through 12-feedback-last-step
+      -wav, i.e. a step/success/error/sending/reset soundtrack for the contact
+      flow), unlocked with the standard resume-on-pointerdown/keydown/touchend trick,
+      loop fades via linearRampToValueAtTime, and mute persists in localStorage
+      'odama-sound-muted' with a setMuted/onMutedChange hook.
+    seen: "guess for the visual reaction (no frame in the probe shows it; the analyser
+      band array and the wav inventory are read straight from the bundle). The audio
+      unlock path and mute key are code, not a guess."
+  - name: "scroll-scrubbed SplitText line masks plus a scramble-decode headline"
+    trigger: scroll
+    how: >-
+      Section headings run GSAP SplitText 3.15.0
+      (`SplitText.create(el, {type:'lines', linesClass:'split-line', mask:'lines',
+      autoSplit:false, onSplit})` -> `gsap.from(lines, {yPercent:125, duration:1.05,
+      ease:'odama', stagger:.09, scrollTrigger:{trigger:el, start:'top 86%', once:false}})`)
+      - a per-line masked rise that re-runs each time you scroll past. The hero h1 goes
+      further: it keeps the real headline strings in a table, splits them into two
+      spans, and an `onUpdate` loop calls a private `scrambleClock()` /
+      `scrambleGrow(target, targetLen, revealed)` so the visible text is rebuilt
+      character by character out of scrambled filler as ScrollTrigger progress moves
+      (scrub:1). Same file also uses `gsap.quickTo` for damped follow and
+      ScrollTrigger refreshInit min-height locking so scrub-driven 3D doesn't change
+      page height.
+    seen: "yes for the split-line reveal (info.json libs + the h1 is two lines bottom-left
+      in 1_load and the About h2 is mid-cut at the viewport edge in 4_scroll); the
+      scramble state is the likelier cause of the extra glyph cluster in 5_scroll2
+      (guess - it overlaps the ASCII field, which is also plausible)."
+fonts:
+  - "Geist Pixel (self-hosted woff2, 2 unicode-range subsets, html class geist_pixel_..._variable;
+    --font-sans and --font-mono both resolve to Geist Pixel, so display, body and mono
+    are one pixel-monospace face)"
+  - "CSS-only fallbacks/tokens in the same sheet: --font-serif -> Source Serif (Georgia fallback),
+    and a .blog-font scope that swaps sans/mono to Switzer (guess: loaded on /blog only)"
+palette:
+  - "#eeeeee (hero ground, inline style on the hero section)"
+  - "#fff (sections bg-bg; #f5f4f0 surface cards, #dcdad5/#cfcfcf greys)"
+  - "#161617 (display ink, text-[#161617] on the h1) / #0a0a0a --color-ink"
+  - "#ff5b01 --color-flame (accent the headline burns to) / #ff7021 --color-accent"
+  - "#6b6b6b --color-muted (and #8c8c8c for the edge micro-labels)"
+recipe_ideas:
+  - "ascii-cursor-bloom: fixed z-95 mix-blend-exclusion canvas running a glyph grid
+    (9px cell, 7-glyph alphabet, decay + spread), damped pointer emitter, radius/intensity
+    from press, visibility:hidden when idle, quenched over a/button/[data-quench], off for
+    touch and reduced motion"
+  - "gltf-part-names-as-ui: load one glb, look up parts by userData.name regex, build
+    per-key pivot groups from each part's centre + local axis, re-bake the screen part
+    into a mesh with a fitted rounded-rect mask, and mirror every control in an sr-only
+    keyboard layer (Prev/Next/See the work)"
+  - "video-as-texture: preload project mp4s in an aria-hidden 1px div, feed them to a
+    three.js VideoTexture on the fitted screen quad, swap clips on key press"
+  - "analyser-reactive-3d: one AudioContext + AnalyserNode, 7 Hz bands
+    (50/140/340/800/1800/4000/9000) normalised to 0-1 and fed to scene props, with
+    unlock-on-first-gesture and a localStorage mute flag"
+notes: >-
+  Headless probe did render the WebGL hero (the machine is fully drawn in 1_load), but
+  it is software-rendered so the render reads muddy: saturated pixels top out around
+  #892324 / #835c25 / #25657a where the CSS accent is flame #ff5b01, so treat the
+  screenshot accents as dimmed versions of the theme tokens. The delivered HTML holds
+  54 `<canvas>` elements (45 `block h-full w-full`, 2 fixed z-[70] snapshot layers left
+  `visibility:hidden`, 1 z-[95] ASCII overlay) while the probe enumerated 61, 51 of
+  them reporting webgl2 with 46 still at the default 300x150 - the site gives every
+  card its own three.js surface and only sizes what scrolls into view, so a remake
+  that does the same hits the browser's WebGL context cap; share one renderer.
+  `libs` entries "webgpu",
+  "curtains/shaders" and "lottie" are false text matches (0 hits for WebGPURenderer,
+  curtain, lottie/bodymovin in the chunks I fetched; WebGL2 + custom ShaderMaterial
+  only). The garbled glyph cluster over the portrait in 5_scroll2 is a live effect,
+  not broken text. Site has three render tiers chosen by the visitor through
+  `<form method="post" action="/api/mode">`: Full experience / Quick mode (lite,
+  selected through an `odama-mode` cookie plus a `switchToLite` helper, served with
+  still fallback art under /lite/homepage/showreel-N.webp; a client-side pass also
+  redraws every `<video>` and `<img>` into a canvas so the layout survives without
+  motion) / Machine mode at /machine (a 700 KB TEXT-FIRST page: 0 canvases, 0 glb,
+  ASCII rules, a full project index, and a "Go full experience? Motion, sound, one
+  step at a time. Your answers stay." offer to switch back); `data-snapshot-skip`
+  marks the animated bits.
+  Analytics sit behind a "Cookies!" consent panel (Accept All / Manage Cookies) and
+  "Let's Talk!" hands off to Calendly via a postMessage listener on
+  calendly.event_scheduled. Nav labels: Home / Work / Blog; project pages are two-column
+  case studies (e.g. /work/karwa) with a per-project 3D object, colour swatches and
+  type specimens, accordion Overview/The challenge/What we did/Outcome.

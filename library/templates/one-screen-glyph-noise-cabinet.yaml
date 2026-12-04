@@ -1,0 +1,233 @@
+id: one-screen-glyph-noise-cabinet
+name: One-screen glyph-noise cabinet
+kind: portfolio
+based_on: [fr-studiohrse]
+licence_note: our own composition after studying fr-studiohrse (a Framer marketplace template, study only - none of its code, copy, images, fonts, logo or brand marks are used here; the numbers below that are not read off the live page are ours and are marked as such)
+summary: >-
+  One pale window that never really scrolls, holding a wide band of punctuation glyphs
+  that spells the studio's name but stays disguised as texture until the cursor
+  inks it near-black; eight saturated project pictures ride a slowly turning invisible
+  sphere over that band, so the work is met as one object instead of a list. A fixed
+  top row carries the mark, four grey chips and one inverse-filled action chip, and
+  the whole page is closed by an uppercase statement bottom-left with a muted credit
+  row under it. Zinc greys on off-white with the pictures as the only colour, one
+  grotesque kept small everywhere: quiet, flat and typographic, and the wordmark is
+  a thing you find rather than a thing you are shown. Suits a studio, agency or
+  practice page that wants one confident screen and is willing to make the pointer
+  an instrument; it needs real work pictures, a short wordmark, and a visitor who
+  will accept that reading the name and finding the work both take a hand.
+page: one-screen
+system:
+  - scroll-visibility-render-gate (idle-energy-decay 0.95, idle-park-threshold 0.001,
+    park-when [idle, off-screen] - the page is barely one window tall, so the park
+    on inactivity matters more here than the viewport test)
+  - image-fallback-label (the cards are pictures, so a missing file gets an honest
+    labelled box rather than a hole in the rig)
+structure:
+  - section: chrome-row
+    layout: >-
+      one fixed row pinned to the top edge at a shared inset (clamp(16px, 2.4vw, 28px)),
+      no plate and no rule behind it, about 44 px tall with a 36 px minimum hit area on
+      every control: mark plus wordmark at the left inset, four short uppercase links
+      each in its own pale chip about 8 px padded with a 4 px radius sitting as one
+      centred group on the page axis, and one action chip at the right inset filled with
+      the page ink and lettered in the ground colour. The row reserves nothing: the
+      band below is planned around it.
+    content: >-
+      a drawn monogram (make your own from library/assets/marks - never reuse a studied
+      brand's mark), the wordmark in up to three words, four section names of one word
+      each, and a two-or-three-word call to action that goes to the work or the contact
+      route. Every chip is a real link with visible focus.
+    slots: {nav: pinned-corner-chrome, hover: scramble-decode-headline}
+  - section: cipher-band
+    layout: >-
+      a band dead-centre in the window, full width less the shared inset, taking
+      about 45 to 55 percent of the window height (the studied band measured roughly
+      1200 x 820 inside a 900 px page); no frame, no background plate of its own, the
+      canvas clears to the page ground so the field has no edge. Two or three cells of
+      clear air at each end so the band stops short of the window edges.
+    content: >-
+      one short wordmark or studio name as the mask - a lockup supplied as SVG, or the
+      plain string set in the display face - plus its real text kept in the DOM for
+      search, selection and screen readers. The glyph set is punctuation and
+      arithmetic symbols, eight to fourteen characters.
+    slots: {hero-visual: glyph-noise-wordmark-lens}
+  - section: work-orbit
+    layout: >-
+      the same middle band, one object rather than a grid: 6 to 10 cards standing on a
+      sphere whose radius is about 0.3 of the smaller window dimension, the wrapper
+      scaled rather than re-laid-out. Cards overlap by design and sit above the
+      cipher band (z above the canvas, below the chrome row); the near side of the
+      rig stays clear of the statement block at the bottom-left.
+    content: >-
+      one project per card: a 3:4 or 4:5 picture, its link, and alt text naming the
+      work. No captions in the rig - the picture is the caption, and the saturated
+      thumbnails are the page's only colour. One card at a time may take a name plate
+      if the design wants the list spoken as well as shown.
+    slots: {gallery: orbit-sphere-card-gallery, hover: orbit-sphere-card-gallery}
+  - section: statement
+    layout: >-
+      two lines set bottom-left above the credit row, on a measure of 40 to 48vw at
+      the desktop width and 88vw under 810; uppercase or sentence case at one size,
+      about clamp(1.5rem, 3.2vw, 2.6rem), tracked -0.01em, leading about 1.15, ink
+      #18181b. This is the page's one loud element and it is still small type.
+    content: >-
+      one sentence about what the practice does, 8 to 14 words, ending with a period
+      or a comma-and-continuation. It stays real selectable text.
+    slots: {headline: masked-line-rise}
+  - section: credits
+    layout: >-
+      one inline row of three to five text links at 11 to 12 px, tracked 0.02em, in
+      the muted grey, sitting under the statement at the left inset; in the opposite
+      bottom corner an optional small hairline pill naming whatever publishes the
+      page, off unless the design wants it. Both stay pinned while anything moves.
+    content: >-
+      three to five places the practice is present or made (social, archive,
+      platform, award) with real hrefs, plus an optional one-line attribution. No
+      icons at this size - words are more legible than two-letter handles.
+    slots: {footer: pinned-corner-chrome}
+type:
+  display:
+    style: >-
+      one quiet neutral grotesque, regular to 700 weight only, never condensed and
+      never expressive; it is used small and often, so its job is to stay out of the
+      way of the glyph field, which is the page's real display. One voice for the
+      statement, the same voice for the wordmark and the chips.
+    size: >-
+      statement clamp(1.5rem, 3.2vw, 2.6rem) with leading 1.15; wordmark 14 to 16 px
+      with the mark 24 to 32 px tall; nothing on the page exceeds about 42 px of
+      type - the giant mark is the glyph field, not a font size
+    free_fonts: [Archivo, Inter, Public Sans, Work Sans, Figtree, Manrope]
+  body:
+    style: small neutral grotesque at 400 and 500, sentence case for the credit row, no italic except a deliberate accent
+    size: 13 to 15 px with a 12 px floor for chips and credits
+    free_fonts: [Public Sans, IBM Plex Sans, Inter, Figtree, Red Hat Display]
+  mono:
+    style: a fixed-pitch face for the shader's glyph atlas only, baked once into a canvas at about 64 px, weight 700; it is never used for reading text
+    size: baked at 64 px, drawn into cells of grid-size
+    free_fonts: [IBM Plex Mono, Space Mono, Roboto Mono, JetBrains Mono]
+  details: >-
+    Chips and credits are uppercase at 11 to 12 px with 0.02em tracking; the statement
+    runs uppercase or sentence case at one size with -0.01em. Tabular figures anywhere
+    a number appears. Contrast: ink #18181b on #f4f4f5 is about 14:1; credit grey on
+    the same ground must stay above 4.5:1 because those links carry no underline -
+    underline on focus and hover, never as the resting state.
+palette:
+  bg: "#f4f4f5"
+  ink: "#18181b"
+  glyph-base: "#d4d4d8"
+  glyph-reveal: "#09090b"
+  chip-fill: "#e4e4e7"
+  chip-fill-hover: "#d4d4d8"
+  cta-fill: "#09090b"
+  cta-ink: "#f4f4f5"
+  credit-grey: "#a1a1aa"
+  hairline: "#e4e4e7"
+  photo-note: the only saturated colour on the page is inside the work pictures; if the palette is swapped, the pictures have to be re-shot or re-graded, not recoloured by a filter
+grid: >-
+  No column grid: one absolutely-placed window, all positions measured from a shared
+  inset of clamp(16px, 2.4vw, 28px) with 16 px floors, the band owning the middle 45
+  to 55 percent of the window height and the statement and credits owning the bottom
+  third. Design and test at three widths - 1200 and up, 810 to 1199, and 809 down
+  (the three the studied page shipped with, kept because they are ordinary widths
+  rather than because of where they came from). Layer stack: page ground 0, cipher
+  canvas 10, card rig 20, chrome row 40, credits 40.
+motion:
+  scroll: smooth-scroll-lerp
+  scroll-note: >-
+    the document is about 900 px tall, so smooth scroll is mostly latent here: its job
+    is to publish one eased value and its deltas to the cipher field and the card rig,
+    and its auto-toggle means no rAF loop runs on a page nobody is scrolling.
+  easing: >-
+    chip background tween 200 ms between two token steps; chip hover spring stiffness
+    400, damping 30; statement line reveal on cubic-bezier(.77, 0, .175, 1), 0.1 s
+    stagger, armed after a delay; cipher field pointer lerp 0.1 per frame with an
+    energy decay of 0.95 to park it; card rig auto spin about 6 deg per second with a
+    momentum damping around 0.9 so it keeps drifting after the hand lets go.
+  page-transition: none
+  transition-note: the gallery masks its own cards out with an inset clip and a scale-down when one of its links is clicked, then lets the browser navigate; no separate wipe feature is mounted on this page.
+  cursor-note: >-
+    the native cursor stays visible - the cipher field is a hero treatment, not a
+    pointer replacement, and a chip you cannot see the pointer on is not a control.
+knobs:
+  - name: cipher-legibility
+    options: [disguised 0.15, hinted 0.35, readable 0.55]
+    effect: how much of the wordmark's luma steers the glyph field (glyph-noise-wordmark-lens `luma-mix`); 0.15 hides the name until touched, 0.55 lets a phone visitor read it. This single dial decides whether the page is a puzzle or a portrait
+  - name: wordmark
+    effect: the string or lockup the band spells; two to three short words is the shape that survives a 3:4 phone window
+  - name: work-count
+    options: [airy 6, normal 8, crowded 11]
+    effect: how many cards stand on the sphere; above about 11 the near side overlaps and the list stops reading as separate work
+  - name: orbit-control
+    options: [auto+drag+wheel, auto+drag, auto-only, frozen]
+    effect: how much the visitor has to do to read the work; auto-only keeps the rig alive for a keyboard or reduced-motion visitor, frozen leaves the depth to the fog and scale alone
+  - name: chrome-shape
+    options: [floating-chips, full-width-bar, corner-blocks]
+    effect: which pinned-corner-chrome shape is used; floating chips with one inverse-filled action chip is this composition, the bar variant is for a document that scrolls
+  - name: palette
+    effect: the roles above; keep two greys plus ink plus the ground, and swap the work pictures at the same time - the pictures are the colour
+  - name: statement-placement
+    options: [bottom-left, top-left-under-chrome, bottom-right]
+    effect: where the one sentence sits, since the composition is placed rather than flowed; it must not be crossed by the near side of the rig
+  - name: density
+    options: [airy, normal, tight]
+    effect: band height 55 to 42 percent, chip padding 8 to 12 px, inset 2.4vw to 1.4vw, and the gap between the cipher band and the rig's near cards
+  - name: credits
+    options: [text-row, two-letter-handles, none]
+    effect: how the colophon row is written, or whether the page skips it
+  - name: cursor-role
+    options: [lens, none, click-ripples-only]
+    effect: whether the pointer paints the wordmark; with none, raise cipher-legibility, since the field then reads as texture only
+responsive: >-
+  Under 1200 px the band keeps its full width and the rig radius follows the smaller
+  window dimension, so the sphere simply gets smaller rather than the cards
+  re-flowing; the statement's measure widens to about 62vw. Under 810 px the four
+  chips drop to two (or move to a single wrapping row under the wordmark), the
+  action chip moves to the right of the wordmark line rather than staying at the row
+  end, the cipher grid drops to about 48 px cells so the field keeps its glyph
+  density instead of becoming three huge symbols, and the rig drops to 5 or 6 cards
+  with the near side allowed to spill past the band edges. On a short window
+  (landscape phone) the band shrinks to 30 percent of the height, the credits row
+  moves above the statement and the attribution pill hides. The page starts
+  scrolling at about 900 px of content height on narrow screens: that is where
+  smooth-scroll-lerp and the render gate become live. Keep every chip hit area
+  36 px or more, and add env(safe-area-inset-*) padding to the pinned row on phones.
+variants: >-
+  Two substitutions the composition survives unchanged. (1) Swap the rig for
+  css-3d-card-ring - one flat turning circle of cards instead of a sphere - when the
+  work set is 12 or more and a sphere's back half would be wasted; keep the exit
+  clip on click either way. (2) Swap the cipher band for
+  split-wordmark-canvas-weave when the studio's name must be legible on first paint
+  (a client brief, a search-result card): the band stops being a puzzle, the page
+  keeps its flatness and its single colour. With prefers-reduced-motion the rig
+  freezes at an authored angle and the band bakes once at readable legibility - no
+  pointer mask, no ripples, no loop - and the page reads as a printed sheet with a
+  halftone portrait in the middle.
+notes: >-
+  What is measured versus what is ours. Measured on the studied page: one page
+  roughly 900 px tall; an off-white ground #f4f4f5 with zinc steps #e4e4e7, #d4d4d8,
+  #18181b and #09090b; a fixed top row with a figurative mark plus wordmark left,
+  four pale chips centre and one inverse chip right; a band of punctuation glyphs
+  dead-centre with eight saturated picture cards over it, those cards being links
+  to case pages; an uppercase two-line statement bottom-left, a muted grey credit
+  row under it, and a small pale badge bottom-right. The glyph band is the effect
+  working, not broken text: the shader passes only about 15 percent of the artwork's
+  luma into glyph choice, so the wordmark stays scattered until the pointer's colour
+  mask inks it near-black, and in the two pointer frames the columns near the cursor
+  go dark while the far ends of the band stay pale - no circle outline is drawn.
+  Assumptions, marked as such: the small dark dot in those frames is the shader's
+  own hover ink rather than a cursor element (the probe found no cursor element and
+  none in the DOM); the exact word the band spells (the entry's read is that the
+  supplied lockup rasterises to the studio name, the frames only show unreadable
+  texture); the radius prop's unit; the credit row's grey (a pick from the page's
+  zinc steps, no reliable sample). The studied page is a Framer marketplace template
+  with a live "Made in Framer" badge and credits to social/award sites, so treat it
+  as a portfolio scaffold rather than a studio's own work - and its `attribution`
+  pill is that watermark, which a real project will normally drop. Cost, worth
+  copying: two rAF loops on one screen (a shader quad and a card rig), both of which
+  park themselves when off-screen or inactive, a pixelRatio cap of 2 with antialias
+  and depth off, and no video or audio at all; the payload is heavy for a one-screen
+  page (about 721 KB of framework plus about 940 KB of 3D and components), so a
+  remake should hand-write the shader and the quaternion rather than import three.js
+  for both.
+status: described

@@ -29,6 +29,14 @@ how: |
   the wipe is what uncovers the next panel instead of revealing an image - one number on
   a layer, no cross-fade, and the pinned bar above it never moves. See inner-scroller-chapters
   for the scroller that triggers it.
+  Variant seen on fr-louver: the rectangle without the scrub. The wrapper
+  is masked at about 12 percent on all four edges and runs to inset 0 as the node
+  arrives, while the picture inside counter-scales from about 1.06 to 1 over 900
+  ms; it fires once on intersection rather than tracking the scrollbar, and its
+  delay is read off the custom property the page's reveal scheduler writes, so a
+  grid of photographs opens top-to-left in a single pass. This is the cheapest
+  variant in the family - two properties, two elements, no scroll maths - and it
+  is the one to use when a page has many images and no smooth scroller.
 knobs:
   - name: shape
     type: enum
@@ -119,12 +127,22 @@ knobs:
     range: [1, 8]
     unit: px
     effect: "the travelling edge line's weight"
+  - name: delay-from
+    type: string
+    default: "--reveal-delay"
+    effect: a custom property written by the page's reveal scheduler, so image wipes start in the same order as the copy around them
+  - name: inset-start
+    type: number
+    default: 12
+    range: [0, 40]
+    unit: percent
+    effect: how far a four-sided rectangle mask is inset before it opens
 cost: light
 needs: []
 fallbacks:
   reduced_motion: set the final clip state with no travel and no image counter-move; the images simply exist
   touch: drive from in-view-once so the reveal runs once as the block arrives, which is the only mode a phone reliably reaches
   no_webgl: unaffected - clip-path is CSS and works in every current browser, including on SVG and canvas elements
-seen_in: [landonorris, newmix]
+seen_in: [landonorris, newmix, fr-louver]
 related: [notched-corner-card-grid, inertia-drag-archive-grid, section-palette-scrub, one-shot-glitch-pass, inner-scroller-chapters, photo-column-lateral-parallax]
 status: demo

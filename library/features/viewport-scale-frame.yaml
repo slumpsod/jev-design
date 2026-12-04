@@ -38,6 +38,17 @@ how: |
   type rather than with calc(N * unit) type, because on a page whose content is a
   running 3D field the answer to a small window is never smaller type; it is less
   scene and the same letterforms.
+  The same maths scoped to one stage rather than to the document, seen on studioloop:
+  the hero carries its own artboard (1920 x 1080) inside a section that may be any
+  size, and one scale factor is written from a ResizeObserver on that stage - scale
+  = max(stageW / artboardW, stageH / artboardH), which is cover-fit - not from the
+  window. Every card, dot and rule inside the stage is then placed in design units,
+  so the composition keeps its exact diagonal when the stage gets shorter and simply
+  crops at the edges; that is the opposite of contain-fit and is the right choice when
+  the artboard's centre of gravity matters more than its margins. The anchor is part
+  of the setting: the studied stage anchored at its own centre (950.5 / 533.5), and
+  a custom origin lets a fan hang off one corner of the viewport instead of sitting
+  in it.
 knobs:
   - name: artboard
     type: string
@@ -132,14 +143,32 @@ knobs:
     type: bool
     default: false
     effect: "sizes of the pinned pieces keep px values while positions use the unit; true is the twomuch reading, and it is what keeps type legible on a phone"
+  - name: scope
+    type: enum
+    options: [document, stage, section]
+    default: document
+    effect: what the unit is measured against; stage means one element's own box, measured from a ResizeObserver on that element, which is how a hero can keep its artboard while the rest of the page reflows
+  - name: origin
+    type: string
+    default: "50% 50%"
+    effect: the artboard's anchor inside the box it is fitted to (the studied stage anchored at its own centre, 950.5 / 533.5)
+  - name: measure-source
+    type: enum
+    options: [resize-observer, window-resize, container-query]
+    default: resize-observer
+    effect: how the scale is re-measured; an observer on the stage itself catches layout changes a window resize misses
+  - name: crop-allowed
+    type: bool
+    default: false
+    effect: under cover-fit the art may run past the box; on only when the composition's centre matters more than its margins
 needs: []
 cost: light
 fallbacks:
   reduced_motion: nothing moves because of this feature; still cut the pointer-reactive layers and animations it carries
   touch: same scale, larger hit areas (32-40px floors) and the touch hint variants
   no_webgl: not affected - this is CSS only
-seen_in: [found, petrillo, twomuch]
-related: [split-wordmark-canvas-weave, scattered-keepsake-cluster, inertia-drag-archive-grid, pinned-corner-chrome, gesture-orbit-camera]
+seen_in: [found, petrillo, twomuch, studioloop]
+related: [split-wordmark-canvas-weave, scattered-keepsake-cluster, inertia-drag-archive-grid, pinned-corner-chrome, gesture-orbit-camera, diagonal-card-conveyor]
 status: demo
 notes: >-
   One step further down the same idea is an atomic unit: one length, usually the side of
@@ -152,3 +181,11 @@ notes: >-
   the unit, and one control is enough to tune density per breakpoint. Keep the unit a
   plain length rather than an em or a rem so it can be multiplied by integers inside
   calc, and re-declare only the unit and the factor at a breakpoint, not the sizes.
+
+  Added from the studioloop study, which uses the stage-scoped half only: the document
+  itself reflows normally (a page about 11500 px tall), while the hero artboard is 1920
+  x 1080 with a cover scale - max(stageW / 1920, stageH / 1080) - written from a ResizeObserver
+  on the stage, anchored at 950.5 / 533.5. Those numbers are read from the page chunk.
+  Nothing on that site uses an artboard-wide unit for its type, so the page-wide half
+  of this feature stays unexercised there; the stage scope and its crop tolerance are
+  the study's reading of the code, not something measured off a frame.

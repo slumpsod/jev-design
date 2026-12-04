@@ -44,6 +44,84 @@ how: |
   `overflow: hidden` or `clip`, if the viewport is under a set width, or if the user
   agent is a phone, it removes itself before attaching anything, and it honours an
   author-level escape-hatch attribute so one unusual page can scroll natively.
+  Variant seen on studioloop: a library instance (Lenis) is not left to run on its own
+  ticker - the page binds its scroll event to ScrollTrigger.update and adds the library's
+  own raf to the GSAP ticker, so one frame loop drives the eased position, the scrubs and
+  the pinned decks. The instance is also published on the window so other code can ask
+  the page to travel: clicking a sideways label in a pinned deck calls that instance's
+  scrollTo with the item's own offset, which is the only honest way to jump inside a
+  pinned span (writing scrollTop directly fights the pin).
+
+  Publish the state where CSS can see it. The studied build left its
+  state on the html element as a pair of classes (the library's own plus a
+  "stopped" one), which lets the light tier disable smoothing with one rule
+  instead of a rebuild - and lets a design restyle anything that reads the
+  difference (a marquee that should stop dead, a scrub that should go literal)
+  from the same hook. Pair smoothing with ScrollTrigger the usual way: the
+  library's own frame loop drives both, and its scroll event calls
+  ScrollTrigger.update, so every scrub on the page samples the eased
+  number rather than the wheel.
+
+  Second wiring, seen on a white one-screen portfolio page: the document is held to
+  one window, so the eased value moves almost nothing and the page instead consumes
+  the *travel* of that value - accumulated wheel delta, about 0.006 of a carousel step
+  per pixel, damped with k around 2.5 - and hands it to a rig (see idle-wind-clock-drive
+  for the accumulator). The probe shows the same library state as elsewhere (the html
+  carrying the library's own class, overflow hidden on the html, Lenis active) and the
+  hero component forcing its host to 100dvh below 1200 px wide; whether the pinned
+  section is additionally position:fixed could not be verified, so treat "one window
+  tall, wheel feeds the rig" as the recipe and `pin-document-height` as the switch
+  for it. Nothing about the multiplier was measured on that page.
+
+  The control's name matters, seen on fr-justin: the page wraps Lenis in an
+  editor component whose only control is an intensity number, 10 by default
+  and 30 there. Read that as this feature's multiplier family - three times
+  the default is a heavy glide, and it pairs badly with a pointer trail, whose
+  own drift reads as slop once the page drags too. Lenis also writes its own
+  classes onto the html element (the library class, a smooth class and a
+  stopped class) and ships scroll-behavior auto on the smooth one and overflow
+  hidden on the stopped one; copying that pair is what makes anchor jumps and
+  a stop-on-scroll control behave. One caution that study gives: a probe can
+  report "ScrollTrigger" as a library on a page with no GSAP anywhere in its
+  modules, because the author named layers "Scroll Trigger" - confirm a
+  library in the shipped code before listing it as a need.
+
+  Auto-toggle, seen on fr-studiohrse: the same control ships as an editor
+  component with Smooth / Intensity / Infinite / Snap switches, and html carries
+  the library's own auto-toggle class. On a page barely taller than the window
+  that is the difference between one rAF loop that runs for the life of the page
+  and one that arms, eases a couple of hundred pixels of wheel, then stands
+  itself down - `multiplier` stays whatever the design wants and `auto-toggle`
+  decides how long it runs. The component also exposes an orientation switch, so
+  a desktop window gets the glide and a phone or portrait window keeps native
+  inertia. That page drove two other effects (a glyph field and a card rig) from
+  the eased value and its deltas rather than from the scrollbar, so both kept
+  answering to one motion value - the reason `published-handle` and
+  `velocity-output` exist - and both parked their own loops when their consumer
+  reported no movement, the same shape as scroll-visibility-render-gate.
+  A shipped-library variant, seen on fr-nikastern: the smoothing is the editor
+  platform's own smooth-scroll module rather than a script the page installed,
+  which shows up as the library's own prevent attribute (`data-lenis-prevent`)
+  on elements that must scroll natively, and as a URL switch - `?scroll=native`,
+  `?scroll=smooth`, `?scroll=auto` - that lets a visitor override the design's
+  choice without a settings panel. Take both from the same place. If the page
+  can be turned off by a URL parameter, the smoothing is a courtesy rather than a
+  dependency, and every effect that reads the eased value has to behave when the
+  value stops being eased - a wipe that only ever advances on eased deltas stalls
+  at the top of a native-scroll page. Two details that fall out. Announce the
+  native escape in the page's own docs or in the footer micro row if the page is
+  long enough that someone will complain about it; and put the prevent attribute
+  on the pinned bar's own scrollers rather than on the whole document, because
+  attribute-ing the root turns the feature off wholesale and then nobody can
+  tell which part of the page was ever eased.
+
+
+  fr-foldfolio runs this chase with no library at all: its own requestAnimationFrame
+  loop moves toward the raw scroll target by 1 - (1 - smoothing)^(dt / 16.67), so the
+  glide measures the same at 30 and at 144 Hz, and an IntersectionObserver on the pinned
+  stage stops the loop entirely while the stage is off screen. Nothing on that page is
+  moved by the follower - the smoothed number is only ever read, and the rig writes its
+  own transforms from it.
 knobs:
   - name: multiplier
     type: number
@@ -133,6 +211,86 @@ knobs:
     default: 0.28
     range: [0.05, 0.6]
     effect: "how much of the window near-anchors reaches"
+  - name: frame-wiring
+    type: enum
+    options: [library-ticker, gsap-ticker, own-raf]
+    default: library-ticker
+    effect: whose frame loop runs the ease; gsap-ticker binds the library's scroll event to ScrollTrigger.update and adds its raf to the GSAP ticker, so the ease and every scrub land in the same frame (studied)
+  - name: published-handle
+    type: enum
+    options: [none, window-global, custom-event]
+    default: window-global
+    effect: "expose the instance so other features can travel the page (studied: a window global read by the pinned deck)"
+  - name: jump-mode
+    type: enum
+    options: [eased, instant]
+    default: eased
+    effect: whether a programmatic scrollTo glides through the eased position or lands at once; eased is what makes a pinned deck navigable
+  - name: jump-seconds
+    type: number
+    default: 1.1
+    range: [0.2, 4]
+    unit: s
+    effect: length of an eased programmatic jump
+  - name: library
+    type: enum
+    options: [lenis, none-handwritten]
+    default: lenis
+    effect: which implementation runs; none-handwritten is the exponential-decay loop described above
+
+  - name: state-class
+    type: string
+    default: "a class pair on html - running and stopped"
+    effect: >-
+      the light tier and any CSS that wants literal scroll can switch smoothing
+      off with one rule instead of rebuilding the page
+  - name: allow-stop
+    type: bool
+    default: true
+    effect: >-
+      smoothing must be stoppable by the user and by the lite tier; a page
+      that cannot turn it off is the usual complaint about eased scrolling
+  - name: pin-document-height
+    type: bool
+    default: false
+    effect: >-
+      hold the document to one window (the studied one-screen page forced its hero
+      host to 100dvh below 1200 px wide) so the eased wheel exists to feed rigs
+      rather than to move a page; the feed's rate and damping live in
+      idle-wind-clock-drive, and this knob only decides how much of the page is
+      left to scroll
+  - name: auto-toggle
+    type: bool
+    default: false
+    effect: let the library arm and disarm itself (its own auto-toggle class on html) instead of easing for the life of the page; the right setting when the document is one window tall and the eased wheel only has to feed rigs
+  - name: orientation
+    type: enum
+    default: both
+    options: [both, portrait-only, landscape-only]
+    effect: which windows get eased at all, so a phone keeps native inertia and a desktop keeps the glide
+  - name: prevent-attribute
+    type: string
+    default: "data-lenis-prevent"
+    effect: the attribute that keeps one element on native scroll inside an eased page - carousels, inner scrollers, embedded media
+  - name: url-override
+    type: enum
+    options: [off, query-param, user-preference-only]
+    default: query-param
+    effect: a switch in the URL that turns smoothing to native, smooth or auto for the whole visit, which is what makes eased scrolling a courtesy rather than a dependency
+  - name: native-fallback-checked
+    type: bool
+    default: true
+    effect: prove that every scrub- or delta-driven effect still works when the page scrolls natively, because the override makes that a supported state
+  - name: frame-rate-normalise
+    type: bool
+    default: true
+    effect: write the step as 1 - (1 - smoothing)^(dt / 16.67) rather than a fixed fraction, so
+      the glide is identical at 30, 60 and 144 Hz
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: an IntersectionObserver on the observed host stops the rAF loop while it is out of
+      view and restarts on return; the studied page uses it on its one sticky stage
 cost: light
 needs:
   - {lib: lenis, licence: MIT, use: install}
@@ -140,6 +298,57 @@ fallbacks:
   reduced_motion: pass the raw scroll position through with no easing (multiplier 1) and keep every scrub working, since other features read the position, not the smoothing
   touch: touch-enabled true keeps flings gentle; if it fights native inertia, set it false and the page still smooths wheel and keyboard scrolling
   no_webgl: unaffected - this is a rAF loop over a scroll value
-seen_in: [landonorris, newmix, heatbureau]
-related: [scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal, scroll-scrub-model-morph, inner-scroller-chapters, photo-column-lateral-parallax, sticky-stage-slide-over, blob-reveal]
+seen_in: [landonorris, newmix, heatbureau, studioloop, odama, fr-theonolan, fr-justin,
+    fr-studiohrse, fr-nikastern, fr-foldfolio]
+related: [scroll-direction-marquee, scroll-visibility-render-gate, clip-path-wipe-reveal,
+    scroll-scrub-model-morph, inner-scroller-chapters, photo-column-lateral-parallax,
+    sticky-stage-slide-over, blob-reveal, pinned-one-live-card-deck, idle-wind-clock-drive,
+    css-3d-card-ring, sticky-clip-device-stage, css-3d-cover-fold]
 status: demo
+notes: >-
+  Added from the studioloop study, where the wiring is read out of the page chunk: a
+  Lenis instance hooked to GSAP (the library's scroll event calling ScrollTrigger.update,
+  and the library's raf added to gsap.ticker), with the instance published on the window
+  and used for programmatic scrollTo - the pinned work deck calls it to jump to one
+  client's own offset. The 0.08 to 0.14 multiplier advice, the jump-mode and jump-seconds
+  numbers, published-handle as an enum and the library knob are ours; the study records
+  no measured smoothing length for this site, so the multiplier stays a recommendation,
+  not a measurement.
+
+
+  2026-12-03: the odama study confirms the same wiring on a
+  very long single page (the probe read the html classes `lenis lenis-
+  stopped`, plus GSAP ScrollTrigger scrubs driven off the eased value, and
+  Lenis listed as active in the probe). Its lite mode stops smoothing
+  outright, which is the state-class case. Nothing new measured about
+  speed; the knob defaults stay from the earlier sources.
+
+
+  2026-12-03: fr-theonolan shows the opposite use of the same instance - a white
+  one-screen portfolio page where the document is held to one window (its hero host
+  forced to 100dvh below 1200 px wide, the html carrying the library's own class with
+  overflow hidden) so almost nothing scrolls and the eased wheel's accumulated delta
+  is instead multiplied by about 0.006 and damped at k=2.5 to turn a card ring. The
+  multiplier, the feed rate and the damping are read from that page's component, not
+  measured by eye; whether its pinned header is position:fixed beyond Framer's own
+  badge container is still unverified.
+
+
+  2026-12-03: fr-studiohrse is the third one-screen case, and the one it teaches
+  is idle cost rather than speed. The probe read the html classes `lenis
+  lenis-autoToggle` and the editor control's own switches (Smooth / Intensity /
+  Infinite / Snap), credited by that page to darkroom.engineering, with an
+  optional snap object (proximity / mandatory / lock, plus a threshold) from
+  lenis-snap - so `snapping` and `snap-threshold` were already right. The page
+  is about 900 px tall, so on that document the eased value is mostly latent:
+  it exists because a glyph shader and a CSS-3D card rig read wheel and scroll
+  deltas from it. Nothing was measured about multiplier or duration here, and
+  the page is a marketplace template, so treat its component as an example of
+  the wiring and not as evidence about a real studio's pacing.
+  2026-12-03, from the fr-nikastern study (study only). Seen: the page loads that
+  platform's own smooth-scroll module, its prevent attribute appears in the served
+  markup, and the module exposes a native/smooth/auto URL override. No eased frame
+  was captured and no scroll behaviour was traced by eye; the module's presence and
+  its switches are read from the shipped code and markup. That the site's reveals
+  sample the eased value is our assumption, which is exactly what
+  `native-fallback-checked` exists to test.

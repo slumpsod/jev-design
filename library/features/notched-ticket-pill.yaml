@@ -1,0 +1,213 @@
+id: notched-ticket-pill
+name: Tear-off stub pills for the page's actionable rows
+category: card
+slots: [card, nav, footer]
+trigger: hover
+what: >-
+  The rows a visitor can act on are drawn as ticket stubs: a low pill with a small
+  notch cut where the stub would be torn, a dashed perforation, a hairline "rider"
+  rule running out of it, and a square accent bullet before the words. Status
+  sentences, availability and short CTAs all live in them, in the pinned bar and
+  inline in the page, filled or outlined depending on how loud the row needs to
+  be.
+how: |
+  A small component with a lot of named parts; build it once and let the palette
+  do the rest.
+
+  (1) The plate: height 26-34 px, `border-radius` at least half the height,
+  `padding-inline` 12-16 px, one line of type at 12-13 px in the page's mono
+  face. Two fills, chosen per row and not per page: a solid plate in the ink
+  role with the page's paper colour as its text, or a hairline-outlined plate
+  with the page ground as its text and a 1 px border in ink at 40-70 percent.
+  The outlined one is the quiet sibling of the loud one, and the pair is what
+  makes a row of pills readable as a hierarchy rather than as a wall of chips.
+
+  (2) The notch. On the seam line - where the stub separates from the body of
+  the stub - cut a small semicircle out of each side, about 6 px across, in the
+  colour of whatever is behind the pill. Two ways, both cheap: two pseudo-
+  element circles the size of the notch positioned half-in and half-out on
+  the seam, filled with the section ground (works with any background, needs
+  the ground colour to be a variable), or a `clip-path` with two arcs, which
+  survives overlapping imagery but is harder to keep in step with a changing
+  palette. Keep the notch at one height for every pill on the page; a stub whose
+  notch sits at a different height in the next band is the detail that makes
+  the metaphor read as decoration.
+
+  (3) The perforation: a dashed rule along the seam, dash about 3 px and gap
+  about 3 px, at 30-50 percent of the plate's ink. The rider rule runs out of
+  the notch to the pill's edge or the row's edge on the same seam - a 1 px
+  hairline, same tint - so several pills in a row can be threaded on one line.
+
+  (4) The bullet: a square, not a dot, 6-8 px, in the accent role when the
+  plate is neutral and in the ink when the plate is the accent. Name the parts
+  in markup the way the studied component did (Stub, Notch Left / Notch Right,
+  Perforation, Rule Rider, Mark, Mark Red, Status, Live, Booked, Book) so the
+  states are greppable and each part can be recoloured without a rewrite.
+
+  (5) Behaviour: the plate is the control, not the bullet or the rule. Give the
+  whole pill a real link or a real button, a focus ring drawn outside the plate
+  (never inside the notch), and a hit area of at least 32 px tall even when the
+  plate looks 24 px tall - pad the wrapper, not the type. Hover is handed to
+  roll-word-pair-hover: the word changes and the plate does not have to.
+
+  (6) Palette is the whole trick, so make it token-driven. Each pill reads
+  ground, ink, accent from its section rather than owning colours; a page that
+  flips from a saturated band to an ink band repaints its pills for free, and
+  that is why the same component can appear in a pinned bar over a red page and
+  in a column of a near-black one.
+
+  (7) Placement modes: inside the pinned bar at the left or the right inset (the
+  studied bar carried one status pill and one CTA pill at the right inset), and
+  inline in a content row, where a stack of two or three pills reads as a
+  schedule. Never let a pill overlap the bar's own labels - reserve a clear
+  band, the same rule pinned-corner-chrome uses.
+knobs:
+  - name: items
+    type: string
+    default: "list of {label, href, note} - studied rows: 2 slots in November, Book a call, Replies within two days"
+    effect: what the pills say; a pill is a sentence, not a word
+  - name: pill-height
+    type: number
+    default: 30
+    range: [22, 44]
+    unit: px
+    effect: the plate height; anything taller stops being a stub and starts being a card
+  - name: pill-radius
+    type: number
+    default: 15
+    range: [0, 30]
+    unit: px
+    effect: half the height is a full pill, a quarter is a tab
+  - name: plate-mode
+    type: enum
+    options: [fill, outline, mixed]
+    default: mixed
+    effect: loud (ink-filled) and quiet (hairline-outlined) rows on the same page - the studied bar used one of each
+  - name: fill-colour
+    type: color
+    default: "#151111"
+    effect: the plate colour of a filled pill
+  - name: outline-colour
+    type: color
+    default: "#151111 at 55 percent"
+    effect: the 1 px border of an outlined pill
+  - name: plate-ink
+    type: color
+    default: "#F8F3F0"
+    effect: the text colour inside a filled plate; on an accent plate this flips to the ink
+  - name: notch-size
+    type: number
+    default: 6
+    range: [2, 14]
+    unit: px
+    effect: the diameter of the cut at the seam; keep one value for the whole page
+  - name: notch-place
+    type: enum
+    options: [left, right, both]
+    default: both
+    effect: which ends of the stub are torn
+  - name: notch-method
+    type: enum
+    options: [pseudo-circles, clip-path]
+    default: pseudo-circles
+    effect: pseudo-circles need the section ground as a variable, clip-path survives imagery and overlap
+  - name: perforation
+    type: bool
+    default: True
+    effect: the dashed rule at the seam
+  - name: perforation-dash
+    type: string
+    default: "dash 3 px, gap 3 px, at 40 percent of the plate ink"
+    effect: how the tear line reads
+  - name: rider-rule
+    type: bool
+    default: True
+    effect: the hairline running out of the notch, which is what lets a row of pills sit on one line
+  - name: bullet
+    type: enum
+    options: [square, dot, none]
+    default: square
+    effect: the leading mark; square is the studier, more printed answer
+  - name: bullet-size
+    type: number
+    default: 7
+    range: [4, 12]
+    unit: px
+    effect: the size of that mark
+  - name: bullet-colour
+    type: color
+    default: "#EA2A1E"
+    effect: accent on a neutral plate, ink on an accent plate
+  - name: label-size
+    type: number
+    default: 12
+    range: [10, 16]
+    unit: px
+    effect: the micro register of the pill's words
+  - name: label-face
+    type: font
+    default: the page's mono face
+    effect: keeps every pill in a bar on one baseline
+  - name: label-case
+    type: enum
+    options: [sentence, upper, lower]
+    default: sentence
+    effect: the studied pills read as ordinary sentences at micro size
+  - name: gap-in-bar
+    type: number
+    default: 8
+    range: [4, 24]
+    unit: px
+    effect: space between adjacent pills; a bar of pills that touch reads as one plate
+  - name: place
+    type: enum
+    options: [in-bar-right, in-bar-left, inline-row, pinned-corner]
+    default: in-bar-right
+    effect: where the pill lives; inline rows stack into a little schedule
+  - name: hover-mode
+    type: enum
+    options: [roll, invert, none]
+    default: roll
+    effect: roll hands off to roll-word-pair-hover; invert swaps plate and ink for one beat; none means the plate is a label, not a control - then it must not look clickable
+  - name: status-words
+    type: string
+    default: "Live / Booked / Open / Closed"
+    effect: the vocabulary a status pill trades between
+  - name: min-hit-area
+    type: number
+    default: 32
+    range: [24, 48]
+    unit: px
+    effect: the touch and click target, padded on the wrapper
+  - name: phone-stack
+    type: enum
+    options: [wrap, shrink, hide]
+    default: wrap
+    effect: what a row of pills does at 380 px
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    nothing here moves on its own: the notches, the perforation and the bullet
+    are static. The hover state falls back to a plate/ink swap with no
+    transition, and the words stay as they were.
+  touch: >-
+    pills are already tap targets once min-hit-area is respected; the notch
+    cut and the bullet are decorative and must never be the only signal that a
+    row is actionable.
+  no_webgl: >-
+    unaffected - borders, clip-path and one dashed rule.
+seen_in: [fr-nikastern]
+related: [roll-word-pair-hover, on-page-tuning-pill, frosted-pill-glass-cta, oval-cta-hover-lift, notched-corner-card-grid, bracketed-label-columns, pinned-corner-chrome]
+status: described
+notes: >-
+  From the fr-nikastern study. Seen in frames: a dark pill and a hairline-outlined
+  pill in the top bar ("2 slots in November", "Book a call"), a pill row repeated
+  under a profile card and again on the contact band, each carrying a small red
+  square mark before its words. Seen in the markup: the part names Stub, Notch
+  Left / Notch Right, Perforation, Rule Rider, Mark / Mark Red, Status, Live,
+  Booked, Book. What we did not see is the notch itself - at the size those pills
+  render in the probe frames the cut is not resolvable, and the component names
+  are the only evidence for it; the semicircle geometry, the 6 px size, the
+  30-34 px plate height and the dash rhythm are our authored numbers, chosen
+  to fit the names.

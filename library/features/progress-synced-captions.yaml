@@ -59,6 +59,16 @@ how: 'Do not time the captions, nest them. Build a second timeline of the captio
 
   caption with them.
 
+  Variant seen on fr-louver, where the clock is reversed: there the caption line is hidden
+  for the duration of the turn and printed only once the object has settled on a
+  face, which is what a fast-turning wall needs - a 10 to 13 px mono line cannot
+  be read against a picture that is fracturing. That band carries four parts in a
+  fixed order: a zero-padded figure pair of the form n of total, the title set in
+  an italic serif, one tracked micro-caps line giving client, discipline and year
+  after a spaced em-dash, and at the far end a short row of tick segments with
+  the current one heavier, which is the positional version of the same number.
+  The band sits on the lower edge of the stage on the standard page inset and holds
+  its clear band while the object moves above it.
   '
 knobs:
 - name: captions
@@ -188,6 +198,21 @@ knobs:
   type: string
   default: (none)
   effect: a scene handle whose progress is read every frame; with no host the module keeps its own clock
+- name: show-while-moving
+  type: bool
+  default: true
+  effect: whether the caption is legible during the turn; false hides it for the duration of a turn, which is the setting for a wall or object that moves fast
+- name: caption-parts
+  type: enum
+  default: counter-title-meta
+  options: [counter-title-meta, title-meta, title-only, counter-title-meta-ticks]
+  effect: what the band carries, in order, so a caption can be as short as a title or as dense as a printed key
+- name: tick-row
+  type: number
+  default: 0
+  range: [0, 12]
+  unit: count
+  effect: short rule segments under or beside the counter with the current one heavier, the positional form of the same figure
 cost: light
 needs:
 - lib: gsap
@@ -200,6 +225,7 @@ fallbacks:
   no_webgl: unchanged - this is DOM copy; it moves to sit beside the still or the cross-faded page renders
 seen_in:
 - whitekids
+- fr-louver
 related:
 - drag-scrub-page-turn
 - object-bounds-css-sync

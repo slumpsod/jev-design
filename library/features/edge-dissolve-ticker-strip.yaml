@@ -1,0 +1,213 @@
+id: edge-dissolve-ticker-strip
+name: Card strip that slides through a band and dissolves at both ends
+category: layout
+slots:
+- gallery
+- footer
+- hero-visual
+trigger: time
+what: >-
+  A single horizontal band of small cards - dates, notes, thumbnails, case names -
+  that slides sideways through a window clipped to the page width. The items are not
+  hard-cropped at the ends: a gradient plate the colour of the page ground covers each
+  end, so a card fades in at one side and out at the other, and the same plate trick
+  is what makes a neighbouring colour band look like it is bleeding into the paper.
+how: |
+  Three parts, and the middle one is the only tricky bit. (1) a band - a plain div
+  the full width of the page, one item tall, `overflow-x: clip`; (2) one long flex
+  row of identical items inside it; (3) two overlay plates, siblings of the row,
+  absolutely positioned over its left and right ends.
+
+  The row is longer than the band and wraps by one pitch. Lay the items out in a
+  flex row with a fixed `item-gap` and let it overshoot the window: repeat the
+  source list enough times that the row is at least window width plus one item
+  (two copies of eight items is the studied count, and it is enough up to very wide
+  screens). Then move the row by `travel-speed` px per second - accumulated from the
+  clock delta, never by a fixed amount per frame, or the strip runs at double speed
+  on a 120Hz display - and wrap that offset modulo one item pitch (`item-width` plus
+  gap). Wrapping on the pitch is what makes it seamless: at the wrap instant the
+  row looks identical, so there is no restart. If the offset were modulo the row
+  width instead, you would get a visible jump every few seconds. This is the same
+  "travel equals the tile" rule a running seam divider uses, with a card as the tile.
+
+  The ends are gradients, not masks, in the studied build: a div the band's height
+  with `background: linear-gradient(90deg, ground, ground at zero alpha)` pinned
+  over the left end, and the identical div with `transform: rotate(180deg)` over the
+  right end. Two divs and one colour token is why this trick is nearly free, and
+  why it matches the page exactly: when the ground colour changes, the plates follow
+  without touching the strip. The alternative is `mask-image` with a linear-gradient
+  on the row itself - the correct choice when the band sits over something that is
+  not the page colour (a photo, a shader), because a plate can only match one
+  colour. Offer both as one knob.
+
+  The entrance is authored in the served markup, not set by script: each item ships
+  with opacity about 0 and a `translateX(-20px)`, and one transition (about
+  0.4-0.6s, ease-out) takes the row to its resting state when the band is first
+  reached, with `stagger` per index so the cards file in one after another out of
+  the left plate. Because the start state is in the markup, there is no flash of a
+  full row before the script attaches - which is the same reason a scroll-appearance
+  preset puts its hidden state in the served HTML.
+
+  Two things were read directly and one was not: the band, the eight items with their
+  gap and their hidden start state, and the two mirrored fade plates are visible in
+  the fetched markup and live DOM; the sideways travel itself was never captured
+  between the probe screenshots, so it is a reasonable inference from a ticker that
+  has an entrance and clipped ends rather than an observed motion.
+
+  Housekeeping: IntersectionObserver stops the clock while the band is off screen
+  (a long page should not run a strip it cannot see). If items are links, generate
+  the repeat buffer with `aria-hidden` and no focusable children - otherwise the same
+  eight links appear in the tab order two or three times - or make the items
+  non-interactive and put the real links in the section beneath.
+knobs:
+  - name: items
+    type: image-list
+    default: 6-10 cards, each an image or a short string with an optional date or label
+    effect: what the strip carries
+  - name: item-width
+    type: number
+    default: 280
+    range: [120, 520]
+    unit: px
+    effect: card width; also the wrap pitch along with the gap
+  - name: item-height
+    type: number
+    default: 180
+    range: [80, 380]
+    unit: px
+    effect: band height - the strip is one row tall, never two
+  - name: item-gap
+    type: number
+    default: 20
+    range: [0, 80]
+    unit: px
+    effect: spacing inside the row; part of the pitch, so it changes travel speed too
+  - name: item-style
+    type: enum
+    default: image-card
+    options: [image-card, text-card, label-value, plain-string]
+    effect: how much furniture each card carries
+  - name: travel-speed
+    type: number
+    default: 30
+    range: [4, 220]
+    unit: px per second
+    effect: how fast cards cross; slow enough to read a title, fast enough to feel like traffic
+  - name: direction
+    type: enum
+    default: right
+    options: [right, left]
+    effect: which way the cards travel - the entrance plate is the one they emerge from
+  - name: drive
+    type: enum
+    default: clock
+    options: [clock, scroll-linked, hover-only]
+    effect: an independent ticker, one whose speed follows the scrollbar, or one that only moves while pointed at
+  - name: duplicate-count
+    type: number
+    default: 2
+    range: [2, 4]
+    effect: how many times the source list is repeated to overshoot the window
+  - name: fade-ends
+    type: enum
+    default: both
+    options: [both, left, right, none]
+    effect: which ends dissolve; none is a hard crop and reads as a mistake unless intended
+  - name: fade-width
+    type: number
+    default: 14
+    range: [2, 40]
+    unit: vw
+    effect: how long the dissolve is; a wide fade turns the strip into weather rather than a list
+  - name: fade-colour
+    type: color
+    default: "#f4f4f4"
+    effect: the page ground; the plates are painted with the same token as the paper
+  - name: fade-technique
+    type: enum
+    default: overlay-plates
+    options: [overlay-plates, mask-image, clip-only]
+    effect: plates are cheapest and match a flat ground; a mask works over any background; clip is the hard crop
+  - name: entrance-offset
+    type: number
+    default: 20
+    range: [0, 120]
+    unit: px
+    effect: how far each card starts to the left of where it lands
+  - name: entrance-time
+    type: number
+    default: 0.5
+    range: [0.1, 2]
+    unit: s
+    effect: the settle on first arrival
+  - name: entrance-stagger
+    type: number
+    default: 0.08
+    range: [0, 0.4]
+    unit: s
+    effect: the file-in between cards
+  - name: start-opacity
+    type: number
+    default: 0
+    range: [0, 0.3]
+    effect: shipped hidden state; a tiny non-zero value keeps the element on its own composited layer
+  - name: item-ground
+    type: color
+    default: "#ffffff"
+    effect: whether cards are their own white plates or only their images on the page ground
+  - name: item-radius
+    type: number
+    default: 0
+    range: [0, 24]
+    unit: px
+    effect: printed rectangles or soft chips
+  - name: hover-lift
+    type: bool
+    default: false
+    effect: a hovered card stops the row and lifts; on the studied page the strip never stopped for the pointer
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: the clock stops when the band leaves the window
+  - name: phone-items
+    type: number
+    default: 4
+    range: [2, 8]
+    effect: how many cards are kept on a narrow window before the row reads as a blur
+  - name: band-rules
+    type: bool
+    default: false
+    effect: hairlines above and below the band, which make it read as a printed ledger line
+needs:
+- lib: none
+  licence: "our own build; CSS clip, two gradient divs and one rAF loop"
+  use: "nothing to install"
+cost: light
+fallbacks:
+  reduced_motion: >-
+    stop the travel and show the row settled with its first card past the left fade;
+    keep the plates (they are not motion) and drop the entrance slide to a plain
+    opacity settle, or show the whole row at once with `fade-ends: none` and the
+    duplicate buffer removed.
+  touch: >-
+    unaffected - the strip runs on its own clock. Keep `hover-lift` off, shrink
+    `item-width` so two rather than three and a half cards sit in view, and make the
+    card's title itself the link rather than a hover affordance.
+  no_webgl: >-
+    unaffected; this is DOM. The strip is the right choice where a WebGL marquee
+    would cost more than the content it carries.
+seen_in:
+- fr-mondragon4
+related:
+- scroll-direction-marquee
+- diode-matrix-marquee
+- seam-tile-drift
+- raymarch-wave-band
+- perspective-lift-appear
+- diagonal-card-conveyor
+- pinned-one-live-card-deck
+built_from: []
+assets:
+  photos: "placeholders only, from the picsum catalogue (ids in library/assets/photos/picsum-list.json); a real project supplies its own card images"
+  fonts: "grotesk (one face; labels stay the page face, uppercase is optional)"
+status: described

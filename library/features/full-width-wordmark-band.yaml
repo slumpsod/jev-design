@@ -1,0 +1,288 @@
+id: full-width-wordmark-band
+name: The brand name as one full-bleed band of type under the hero
+category: layout
+slots: [headline, hero-visual, nav]
+trigger: load
+what: >-
+  The page's name is set as wide as the window and no taller than it needs to be:
+  one band of display-size capitals running edge to edge across the hero, its own
+  size solved from the width rather than chosen from a type scale. It sits low in
+  the first screen, often partly behind the hero imagery, and the page's real
+  headline and pitch sit far below it at ordinary sizes - so the name reads as
+  architecture, a lintel on the page, while the sentence that explains the
+  company stays small. Nothing about the band animates; it is the still thing
+  the rest of the screen moves around.
+how: |
+  Two builds, one rule: the band must touch both edges and its height must come
+  from the word, not from a fixed box.
+
+  Build A - real type (prefer this). Set the word once, in a condensed or
+  semi-condensed grotesque, uppercase, with negative tracking. Fit it by solving
+  for size instead of guessing: render it once in a hidden span, measure the
+  line's width, then set font-size = current-size * (available-width / measured)
+  and re-measure once (twice is enough at condensed widths); or, with no JS,
+  `font-size: clamp(2.4rem, 17.5vw / words-in-name, 9rem)` plus `white-space:
+  nowrap` and a `letter-spacing` of -0.02 to -0.04 em, which fits one word
+  reliably and two words approximately. Height of the band is then whatever the
+  font's cap height gives, roughly 0.7 x font-size: on a 1440 px window a single
+  word at 17vw lands near 150-170 px tall, which is the scale the studied page's
+  band had (its own band measured about 161 px tall at that width). Keep one
+  line: a second line makes it a poster rather than a band.
+
+  Build B - a lockup as one artwork, which is what the studied page actually
+  shipped. The name is exported as a single wide image or inline SVG whose
+  intrinsic ratio is the word's own; it is laid out `width: 100%; height: auto`,
+  positioned so its baseline sits on the section's baseline grid, and it is
+  `aria-hidden` with the real name in the accessible name of the block (a
+  visually hidden copy, or `aria-label` on the wrapping element). This survives
+  font licensing and letterfitting questions, and it is the only build that keeps
+  custom letterforms, ligatures or a cut mark intact. It costs a re-export on
+  every change and it never reflows, so at phone widths the band must either be
+  re-cropped (a second asset with fewer letters) or allowed to overflow with
+  `object-fit: cover` and the same left inset. Do not use this build for a
+  heading a screen reader should reach: the real h1 on the studied page was
+  a much smaller sentence, and the band was decorative.
+
+  Placement. The band is the last thing in the hero box, not the first: hero
+  imagery (a photo chain, a rotor, a picture) passes over or behind it, and the
+  micro label of the section - one uppercase 11-13 px line - sits above it as a
+  separate block. Give the band `z-index` below the imagery it should be crossed
+  by, and let it be partly covered: the studied band was clipped at its right
+  end by an overlapping panel and by the photo chain at its left, which is
+  what makes it feel like part of the composition rather than a caption. No
+  background plate, no rule, no box: the type is the band.
+
+  Relationship to the rest of the type. The band is the page's one exception to
+  its own type scale: the h1 underneath runs at body-to-2xl, and the contrast
+  between the two is the design. Do not scale the band with the same clamp as
+  other headings; solve it from width as above, and cap it so an 11-letter name
+  and a 3-letter name both stop at about 0.11 x viewport height in tall
+  windows. If the name is long (three words or more), let it wrap at word
+  boundaries and cap each line's height rather than shrinking below the body
+  size of the section: the band becomes a stack, which is a different look and
+  should be a decision.
+  Two half-tones and a watermark, seen on fr-nikastern. The band is not one word
+  fitted to the window: the name is split across the page's grid, one word per
+  column, both halves the same solved size, the left half in ink and the right
+  half one step darker than the page's own ground - a tone-on-tone red on a red
+  field, close enough to be found by looking and far enough that it is not a
+  second colour. Hairline column rules run behind the band, so the split reads as
+  the grid doing the work rather than as two separate headings. The same component
+  then reappears much lower on the page as a watermark: the identical wordmark set
+  edge to edge at the bottom of a dark band, one step above the ground in the
+  ground's own family, low enough contrast that it is felt rather than read, with
+  the copy of the page sitting in front of it. Two consequences. Keep the tone
+  step as a knob rather than a colour, so a design that changes its ground changes
+  the half-tone with it; and a watermark band must sit below the section's copy
+  and any imagery in the stack, or the giant letters eat the paragraph they were
+  put behind.
+
+
+  fr-foldfolio's band is two absolutely positioned slots, one word of the name each side
+  of the pinned object, at the same solved size: uppercase, extra-condensed 900,
+  line-height 0.8 em, tracking -0.01 em. Each half is measured once (a hidden span, or
+  canvas measureText) and fitted with scale = min(vw x 0.86 / measured-width,
+  height-fit); on scroll progress the halves are pushed apart by translateX(vw/2 - u)
+  where u = vw x 0.8 x eased(progress), so they start close together behind the object
+  and end up flanking it, the join still hidden behind the device at both ends. Nothing
+  re-wraps and the size never changes - the whole effect is two transforms and one
+  easing - and the two-tone ground behind it is section-palette-scrub's split-vertical,
+  not this band's business.
+knobs:
+  - name: word
+    type: string
+    default: the company or studio name, one to three words
+    effect: what the band says; keep the spelling identical to the accessible name
+  - name: build
+    type: enum
+    default: measured-type
+    options: [measured-type, artwork-lockup]
+    effect: real type that reflows, or one exported wide lockup that does not
+  - name: fit
+    type: enum
+    default: solve-to-width
+    options: [solve-to-width, clamp-vw, artwork-ratio]
+    effect: how the size is derived; solve-to-width measures once and re-measures, clamp never needs JS
+  - name: band-height-max
+    type: number
+    default: 180
+    range: [60, 320]
+    unit: px
+    effect: the cap on the solved size in tall windows; the studied band measured about 161 px
+  - name: bleed-x
+    type: number
+    default: 0
+    range: [-40, 40]
+    unit: px
+    effect: how far the band runs past the viewport edges; 0 touches them, negative lets it be cropped
+  - name: case
+    type: enum
+    default: uppercase
+    options: [uppercase, as-authored]
+    effect: capitals are what makes one word legible at band scale
+  - name: tracking
+    type: number
+    default: -30
+    range: [-80, 20]
+    unit: hundredths of an em
+    effect: negative tracking tightens the counters so the word reads as a solid mass
+  - name: face
+    type: font
+    default: a condensed or semi-condensed grotesque at weight 600-800, kept as close as possible to the body face
+    effect: the band's voice; a different family from the body type reads as a logo only
+  - name: weight
+    type: number
+    default: 700
+    range: [400, 900]
+    effect: heavier fills the counters and turns the band into a shape
+  - name: fill
+    type: enum
+    default: ink
+    options: [ink, ground-over-dark, outline, photo-masked]
+    effect: photo-masked lets the hero imagery show inside the letters
+  - name: ink-colour
+    type: color
+    default: "#000000"
+    effect: band colour on a light ground
+  - name: ground-colour
+    type: color
+    default: "#ffffff"
+    effect: band colour when it sits over a dark section or block
+  - name: invert-on-dark
+    type: bool
+    default: true
+    effect: repaint the band to the page ground over dark sections, or use the page's blend trick instead of a second colour
+  - name: lines
+    type: number
+    default: 1
+    range: [1, 3]
+    effect: more than one line changes the look from a band to a stack; allow it only for long names
+  - name: z-above-imagery
+    type: enum
+    default: below-imagery
+    options: [below-imagery, above-imagery]
+    effect: letting hero imagery cross the band is what makes it part of the composition
+  - name: top-label
+    type: string
+    default: one uppercase 11-13 px sector line above the band (what the company does)
+    effect: the small label that tells the visitor what the giant word is for
+  - name: pitch-below
+    type: string
+    default: the real h1 sentence, set at body to 2rem, well below the band
+    effect: the small real headline; the size jump between it and the band is the whole idea
+  - name: section-link
+    type: bool
+    default: true
+    effect: make the band a link home, with a visible focus ring on the whole line
+  - name: accessible-name
+    type: string
+    default: the word, as real text (hidden copy or aria-label) whatever the build
+    effect: an artwork band must never be the only place the name exists
+  - name: alt-text
+    type: string
+    default: empty (the name is in the accessible name, so the artwork is decorative)
+    effect: keeps screen readers from reading the name twice
+  - name: phone-crop
+    type: enum
+    default: re-crop
+    options: [re-crop, shrink, overflow-left]
+    effect: what happens to an artwork band at 390 px; shrink below about 11vw stops being a band
+  - name: animation
+    type: enum
+    default: none
+    options: [none, mask-rise, letter-stagger]
+    effect: the studied band was completely still; anything here is a design's own addition
+  - name: max-chars
+    type: number
+    default: 12
+    range: [3, 24]
+    effect: above this the fit solver stops and the band wraps instead of shrinking to unreadable
+  - name: split-halves
+    type: enum
+    options: [one-word, two-columns, two-columns-scroll]
+    default: one-word
+    effect: >-
+      one word fitted to the window; the name split one word per grid column at the same
+      solved size (the studied band ran NIKA left, STERN right); or the same two columns
+      pushed apart on scroll progress, starting behind the pinned object and ending up
+      flanking it - see fit-width-share and push-ease for that variant
+  - name: tone-half-colour
+    type: color
+    default: "#D32116"
+    effect: the second half of the band, one step from the page ground in the ground's own family - tone-on-tone rather than a second colour
+  - name: half-tone
+    type: bool
+    default: false
+    effect: whether the second half is tone-on-tone; off, both halves take the ink and the band is a plain wordmark
+  - name: column-rules
+    type: bool
+    default: false
+    effect: hairline rules running behind the band, on the grid the halves are split by, so the split reads as structure and not as a two-line heading
+  - name: watermark-mode
+    type: enum
+    options: [off, same-band, lower-band]
+    default: off
+    effect: the wordmark set again much lower on the page as a felt rather than read layer under a section's copy
+  - name: watermark-step
+    type: number
+    default: 6
+    range: [2, 20]
+    effect: how far above the ground the watermark sits, in lightness steps - about 6 keeps it legible as a shape and invisible as a word
+  - name: fit-width-share
+    type: number
+    range: [0.4, 1.0]
+    unit: vw-share
+    default: 0.86
+    effect: the share of the window each half may reach, used to solve the fit scale from the
+      measured width
+  - name: push-ease
+    type: enum
+    options: [linear, cubic-in-out, ease-out, spring]
+    default: cubic-in-out
+    effect: easing on the push; the studied rig used a hand-written cubic rather than a browser
+      keyword, so the halves accelerate out and settle
+  - name: line-height
+    type: number
+    range: [0.6, 1.3]
+    unit: em
+    default: 0.8
+    effect: leading of the band in em of its own size; extra-condensed faces want sub-1 leading
+      to stack tight
+cost: light
+needs:
+  - {lib: none, licence: "our own build; one measure pass, or one exported lockup", use: "nothing to install"}
+fallbacks:
+  reduced_motion: >-
+    unchanged - the band does not move by default, which is the point of it.
+  touch: >-
+    if the band is a link, keep at least 44 px of vertical touch area inside the
+    line box and a focus ring around the whole band, not around each glyph.
+  no_webgl: >-
+    unaffected; photo-masked fill is a CSS mask, not a shader.
+seen_in: [fr-mondragon, fr-nikastern, fr-foldfolio]
+related: [artword-sticker-inlay, svg-fit-line-wordmark, grain-seam-melt, pinned-corner-chrome,
+    micro-data-columns, tracked-line-word-stagger, hairline-letter-tile-grid,
+    webfont-text-gate, sticky-clip-device-stage, scene-chip-radio-switcher,
+    section-palette-scrub]
+built_from: []
+assets:
+  photos: "none, unless fill is photo-masked, in which case the hero photograph is re-used"
+  fonts: "condensed grotesques that are free: Archivo (variable width axis), Roboto Condensed, Oswald or Bebas Neue for a display-only band; Inter with a negative tracking and a high weight is the closest match to the studied page's own face"
+status: described
+notes: >-
+  Described from fr-mondragon (study only, 2026-12-03), where the hero's giant
+  name band was an image, not text (data-framer-name "Full Wide Logo"), full width
+  and about 161 px tall at the probe's 1440 px window, with the real h1 - a full
+  sentence about what the agency delivers - set much smaller underneath it, and
+  one small uppercase sector label above it. The band was crossed by the photo
+  chain at one end and covered by an overlapping panel at the other. No name,
+  artwork or font from that site is used here; the fit maths, the caps in the
+  knobs and every colour are ours.
+  2026-12-03, from the fr-nikastern study (study only). Seen in the frames: a two-
+  column band about 170 px tall of a name split left and right, the left half in
+  near-black ink and the right half a darker red sitting on the red page, with
+  hairline column seams running through the band; and, far down the same document,
+  the same wordmark at full width one step above a near-black ground under a row
+  of micro labels. The band is real type in that page, not an exported lockup, and
+  the size was measured from the frames rather than read off a stylesheet. The
+  `watermark-step` value is ours.

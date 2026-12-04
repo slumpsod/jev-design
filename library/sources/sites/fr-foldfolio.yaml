@@ -1,0 +1,56 @@
+id: fr-foldfolio
+name: "Foldfolio (Framer template; demo persona 'Lio Maren, art director & photographer - Rotterdam')"
+url: https://foldfolio.framer.website/
+kind: template
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "Framer (SSR page + runtime bundles: script_main.mjs -> rolldown-runtime / react / framer / motion .mjs on framerusercontent.com)"
+  - "Own Framer code component plugin: data-code-component-plugin-id='mcp001', module FoldfolioDevice.<hash>.mjs (React + hand-written requestAnimationFrame loop)"
+  - "Component micro-CSS layer inlined in the page (.ffm-on / ffm-hover / ffm-lite classes, @keyframes ffm-show)"
+  - "Tiny offscreen 2D canvas (getContext('2d'), DPR capped to 256/512) used only to sample image colours"
+  - "No GSAP / Three / Pixi / WebGL / WebGPU / Lottie; no Lenis either (info.json 'lenis' hit is a loose-match false positive)"
+look: "One very long single page (8589px) on off-white #f8f7f6: a phone mockup is pinned dead-centre and the whole site plays inside its screen, flanked edge-to-edge by the name LIO MAREN in Sofia Sans Extra Condensed 900, uppercase, line-height .8em. Near-black #111 type and white pill controls (mode chips, four colour swatches, Made in Framer badge); the phone body itself is the only tinted object, recoloured by the theme picker. Mood: clean gallery portfolio where the portfolio is a piece of hardware - lock screen, notification cards, 5G + battery bar, call screen."
+techniques:
+  - name: "Phone-as-viewport stage pinned to the scroll"
+    trigger: scroll
+    how: "FoldfolioDevice.mjs builds one relative section whose child is 'position: sticky; top: 0; height: <innerHeight> (design canvas 1200x820); overflow: hidden', so the device never leaves the screen while the page scrolls past it (SSR ships height:820px, the runtime swaps in the viewport height on resize). Progress is k = max(0, scrollY - stageTop), split into phases U1 (unfold) + innerPx (screen scroll) + U2 + U3, each clamped to 0..1; the inner screen layers are moved by writing 'top: -<inner px>' so a tall internal stack slides through the clipped screen. A rAF loop eases toward the raw target with '1 - (1 - smoothing)^(dt/16.67)' (Lenis-like smoothing, written by hand), and an IntersectionObserver on the stage halts the loop when it is off-screen."
+    seen: "yes - in my 1280-wide shots the bezel edges stay at x=99-108 and x=1172-1181 across six scroll depths while the screen content changes each time (lock screen, hero spread, 2-up project panels, call card)"
+  - name: "CSS 3D page-fold: the phone unfolds as you scroll"
+    trigger: scroll
+    how: "Two layers - 'leaf' (front cover) and 'cover' (back) - get 'transform: perspective(2800px) rotateY(0 -> 180deg)' and its partner 'rotateY(u - 180deg)' around the shared hinge, visibility swapping at 90 degrees; the same code path uses rotateX on the narrow layout (vertical fold) so the phone folds up rather than sideways. borderRadius interpolates between the closed value (cAll) and open value (cRight) on body, glass, screen and shadow, and the whole rig translates by -(progress * W/4) so the widening spread stays centred; easing is a hand-written cubic (e<.5 ? 4e^3 : 1 - (-2e+2)^3/2). Unfolding happens over the first U1 px of scroll, and the 'Scroll to unfold' hint is a button that calls 'scrollTo({top: stageTop + U1 + 2, behavior: smooth})'."
+    seen: "yes - probe 1_load (and my ffm_t0 at scroll 0) is a closed portrait phone with a lock screen, one page of scroll later it is an open two-panel spread; the transform strings are readable in the component module"
+  - name: "Basic / Glow / Orbit scene chips"
+    trigger: click
+    how: "The header pill is a radio group bound to the component's 'scene' prop; scene names in the code are fold, split, glow, orbit. scene='glow' paints the current section image as background-image on two blurred glow layers behind the device (framerusercontent URLs rewritten with '?scale-down-to=512'), picking the layer image by nearest 'top: i*600' and by brightness, with opacity tied to fold progress. scene='orbit' lays the project thumbs on an ellipse: angle = t*1.2e-4 + i*2pi/n (pure time, about one revolution per minute), x = sin(angle)*amp, y = cy + cos(angle)*ampY + a small wobble, scale = .72 + .38*(cos+1)/2 - depth comes from scale and opacity only, no 3D and no canvas."
+    seen: "yes - clicked the radios live: Basic keeps the phone closed, Glow adds a blue-top/pink-bottom halo bleeding out from behind the spread, Orbit sends six thumbs floating around and partly out of the phone; two shots 4s apart differ by 20 percent of pixels because the orbit keeps turning"
+  - name: "Colour sampled from the artwork: auto-contrast UI and recoloured hardware"
+    trigger: scroll
+    how: "For each panel in the screen stack the module walks down to the largest IMG, draws its currentSrc into a couple-of-pixels 2D canvas ('?scale-down-to=256', DPR capped 256/512) and reads luminance for the left and right halves; if lum > .6 the matching '[data-ffsb]' status-bar text is set to #111, else #fff (a tone: light/dark prop can pin it instead). Separately the four swatch radios under the device (Titanium, Graphite, Coral, Sage) feed four colours into 'linear-gradient(145deg, R2 0%, R0 30%, R1 55%, R0 75%, R3 100%)' on the phone body, plus an 'inset 0 1px 1px rgba(255,255,255,.25)' top edge and a matching drop shadow."
+    seen: "yes - clicking Coral repaints the entire phone body coral while the page stays white; the luminance sampling and the #111/#fff flip are in the module (I saw the effect on the hardware, and the bar colours in the panels)"
+  - name: "Viewport-wide name that splits open around the device"
+    trigger: scroll
+    how: "In scene='split' the h1 is shipped as two absolutely positioned slots, 'Slot · Name Left' = Lio and 'Slot · Name Right' = Maren, in Sofia Sans Extra Condensed 900, uppercase, line-height .8em, letter-spacing -.01em. The module measures each half (nameSize lw/lh), computes a fit scale min(vw*.86/lw, ...) and pushes the halves apart with 'transform: translate(calc(<vw/2 - u>px, ...) scale(o))' where u = vw*.8*eased(progress) - the two words start near the centre and slide out to flank the phone. The stage background is a hard two-tone 'linear-gradient(90deg, A 0%, A 50%, B 50%, B 100%)' repainted per section with 'transition: background .6s ease' (in SSR both stops are #f8f7f6, so it looks flat until the runtime recolours it)."
+    seen: "yes in the screenshots (LIO at the left edge, MAREN at the right, phone covering the join) and in the transform/gradient code; the red/cyan fringe on MAREN in the probe shots I could not attribute, so it is not claimed here"
+  - name: "One micro-interaction stylesheet for the whole page, with a reduced-motion off-switch"
+    trigger: hover
+    how: "The plugin inlines a single stylesheet and decorates the Framer markup by data-framer-name at runtime: image wrappers get overflow:hidden plus 'scale: 1.06' on hover (.9s cubic-bezier(.16,1,.3,1)), elements named Button lift -3px with a shadow and brighten, Row slides +10px, Card lifts -4px. Reveals use '@keyframes ffm-show' (opacity 0 and translateY 14px to 1,0) while elements tagged ffm-t / ffm-h / ffm-i / ffm-c - classes the runtime adds, they are not in the served HTML - start at opacity 0. A prefers-reduced-motion block restores them all (opacity 1, no animation, no clip-path), and an ffm-lite class nulls every backdrop-filter on the page. Plus a 2.3 s first-visit intro gated by sessionStorage 'ff-seen', and a live clock in the status bar refreshed every 15 s on desktop."
+    seen: "yes - the stylesheet is in the served HTML; ffm-t/ffm-h/ffm-i classes are absent from the SSR HTML and present in the live DOM after the runtime runs"
+fonts:
+  - "Sofia Sans Extra Condensed 900 (uppercase display name, line-height .8em, letter-spacing -.01em)"
+  - "Geist"
+  - "Geist Mono"
+  - "Inter (in-screen phone UI: font 600 13px/1, letter-spacing -.01em)"
+  - "'Sofia Sans Extra Condensed Placeholder' / 'Geist Placeholder' / 'Inter Placeholder' fallbacks + sans-serif"
+palette:
+  - "#f8f7f6"
+  - "#111111"
+  - "#dda493"
+  - "#bcc0b6"
+  - "#4c4c4f"
+recipe_ideas:
+  - "Device-as-viewport scroll: sticky 100vh clip window, the scroll distance split into open-px / inner-scroll-px / close-px, one lerped rAF follower, IntersectionObserver gate off-screen."
+  - "Book-fold card: perspective(2800px) rotateY 0->180 on a hinged cover plus a counter-rotated back, border-radius morphing closed->open, rotateX for the mobile fold axis."
+  - "Scene chips (Basic / Glow / Orbit): thumbnails on an ellipse with cos-driven scale for depth, and a downscaled copy of the current artwork as the glow source behind the card."
+  - "Colour-from-artwork logic: 2-pixel offscreen canvas sample -> #111/#fff for the UI on top of it, and a 4-swatch radio theme that repaints a 145deg gradient onto the device body."
+notes: "Nothing failed to render: info.json shows no canvases or videos because the only canvas is offscreen (colour sampling), and there is no WebGL/WebGPU/shader code in either the Framer bundles or FoldfolioDevice.mjs. The probe's libs hit 'lenis' is a false positive - no Lenis in the fetched modules, the smoothing is hand-written. There are zero pointermove/mousemove/hover handlers driving motion: the 1_load -> 2_mouse differences are the orbit turn, the idle sway 'Math.sin(t/1500)*5' and the 15 s clock tick. A closed phone at scroll 0 is the folded hero state, not a half-loaded page; a first visit plays a 2.3 s intro that sessionStorage 'ff-seen' then suppresses, so the same scroll position can read closed or open in different sessions (this is why my live load looked already-unfolded). Component is a Framer code-component plugin (mcp001), design canvas 1200x820, stage height = window innerHeight; the persona copy ('Lio Maren', Vela Motors, ADC Awards) is template placeholder content, and the site's own bar says 'Create a free website with Framer'."

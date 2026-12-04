@@ -1,0 +1,188 @@
+id: dated-media-card-deck
+name: Article deck - image, date, tags, title, arrow action
+category: layout
+slots:
+- gallery
+- footer
+trigger: hover
+what: >-
+  A band of notes, cases or insights shown as two to four equal cards in one row:
+  a picture across the top of each card, one micro date line, one tags line, a title
+  in the page ink, and at the bottom an action link that starts with an arrow and is
+  underlined. The cards are the page's ground colour on the page itself, separated
+  only by an even gutter, so the band reads as a printed run of three columns.
+how: |
+  One component, three or four fields, one fixed order. Each card is a grid
+  cell, not a flex item with an arbitrary width: the deck is a grid with
+  `cards-per-row` equal columns and one gutter, so three cards stay three cards
+  down to a tablet width and drop to one column at phone rather than reflowing into
+  an awkward two-plus-one. Inside a card, the same order for every card - image,
+  date, tags, title, action - is what lets the eye compare the cards; the fields
+  align across the row (dates on one line, titles on one line, actions on one line)
+  even when titles wrap to two lines, which means the title cell reserves its
+  height or the action line is pinned to the card's bottom with `margin-top: auto`.
+
+  Sizes come from the type scale, not from the card. The picture is one fixed
+  aspect (`card-aspect`: square or 4:3) at the full card width, so the whole
+  deck's height follows from the column width; the date and tags are one step of
+  micro type in the muted role; the title is one step above body (about 1.15-1.4rem)
+  in the ink and the page's regular weight, not the display weight - the deck is
+  content, not a headline. The action line is body-size ink with a leading arrow
+  glyph and an underline; it is the only part of the card that behaves, so it is
+  the part that must be a real, focusable link at least 24px tall.
+
+  Two of the fields are the informative ones and both are easy to over-style. The
+  date is one line set in tabular figures so three cards line up ("Jun 23, 2026");
+  the tags are a single line of comma-joined labels in the muted role, and where a
+  design wants tags to be filterable they become links - which then collides with
+  the action link, so make the card's title the link and the tags plain text, or
+  keep the action as the single link target and say so once in the card's
+  `aria-label`. Never stack three focusable things that go to the same URL: one
+  link per card, with the rest visual.
+
+  Behaviour. The studied deck did not move on hover - the underline and the arrow
+  were simply printed - so the honest default is no motion at all. The variants worth
+  offering: the underline under the action grows from one end (`underlay-rule-link-hover`
+  owns that), or the arrow steps 2-3px right, or the card's picture takes a slight
+  scale while the card keeps its ground. A card that lifts with a shadow is a different
+  vocabulary (see `hover-variant-swap-card`) and mixing the two is what makes a deck
+  look undecided.
+
+  Entrance is delegated to the page's appear preset (`perspective-lift-appear`, which
+  on this kind of page ships the hidden state in the served markup and flips one
+  class): the whole band as one unit, or per card at a small index-based stagger,
+  never a per-field cascade.
+knobs:
+  - name: cards
+    type: number
+    default: 3
+    range: [2, 6]
+    effect: cards per band; 4 is the widest that keeps the title readable
+  - name: cards-per-row
+    type: number
+    default: 3
+    range: [1, 4]
+    effect: the grid columns, and the phone value is 1
+  - name: images
+    type: image-list
+    default: one image per card, cropped to card-aspect
+    effect: the picture across each card's head
+  - name: dates
+    type: string
+    default: one publication date per card, e.g. Jun 23, 2026
+    effect: the micro line under the picture; tabular figures keep the row aligned
+  - name: date-format
+    type: enum
+    default: mon-month-year
+    options: [mon-month-year, iso, day-month-year, relative]
+    effect: how dated the deck feels - relative ("3 min read", "this month") ages far better
+  - name: tags
+    type: string
+    default: two to four comma-joined labels per card
+    effect: the second micro line; plain text unless the deck is filterable
+  - name: titles
+    type: string
+    default: two to six words per card
+    effect: the card's real content, and its best link text
+  - name: action-label
+    type: string
+    default: Read Article (or View case / Open note)
+    effect: what the action line says; keep it one verb and one noun
+  - name: arrow-glyph
+    type: string
+    default: "->"
+    options: ["->", "+", ">", "#"]
+    effect: the printed mark that makes the action read as a control before it is hovered
+  - name: underline-action
+    type: bool
+    default: true
+    effect: the rule under the action; the deck's only decoration
+  - name: card-aspect
+    type: number
+    default: 1
+    range: [0.6, 1.6]
+    effect: image aspect (height over width); square is the studied deck's, 1.33 gives a filmstrip feel
+  - name: gutter
+    type: number
+    default: 32
+    range: [8, 96]
+    unit: px
+    effect: space between cards; it is the only thing separating them
+  - name: card-ground
+    type: color
+    default: "#ffffff"
+    effect: the card's own plate, one step off the page ground; set it equal to the page for a borderless deck
+  - name: card-border
+    type: enum
+    default: none
+    options: [none, hairline]
+    effect: a hairline makes the deck a table; none makes it a run of columns
+  - name: title-size
+    type: number
+    default: 1.25
+    range: [0.95, 2]
+    unit: rem
+    effect: titles stay one step above body; at display size the deck turns into headlines and loses its order
+  - name: micro-size
+    type: number
+    default: 13
+    range: [11, 16]
+    unit: px
+    effect: the date and tags line; same guard as the page's other micro type
+  - name: hover-action
+    type: enum
+    default: none
+    options: [none, underline-grows, arrow-nudge, image-scale]
+    effect: what happens on hover; the studied deck had nothing, and none is a legitimate answer
+  - name: arrow-nudge-px
+    type: number
+    default: 3
+    range: [1, 12]
+    unit: px
+    effect: how far the arrow steps when hover-action is arrow-nudge
+  - name: reveal-stagger
+    type: number
+    default: 0.1
+    range: [0, 0.4]
+    unit: s
+    effect: per-card entrance delay, delegated to the page's appear preset
+  - name: reading-meta
+    type: bool
+    default: false
+    effect: swap the date line for a reading time, which stops the deck dating itself
+  - name: phone-title-lines
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: the reserve that keeps action lines aligned when one title wraps
+needs:
+- lib: none
+  licence: "our own build; a CSS grid and the page's type scale"
+  use: "nothing to install"
+cost: light
+fallbacks:
+  reduced_motion: >-
+    show the deck already in place (the appear preset crossfades opacity only, or is
+    dropped), and keep `hover-action: none` so nothing moves; nothing in this component
+    is motion.
+  touch: >-
+    the action line becomes the tap target, so give it `min-hit-area` 44px and make
+    the title text the same link rather than a second one; no hover affordance is
+    available, which is why `hover-action: none` is the default.
+  no_webgl: >-
+    unaffected - grid and type.
+seen_in:
+- fr-mondragon4
+related:
+- overflowing-media-card-row
+- notched-corner-card-grid
+- underlay-rule-link-hover
+- strike-through-link-hover
+- perspective-lift-appear
+- micro-data-columns
+- photo-pair-caption-row
+built_from: []
+assets:
+  photos: "placeholders only from the picsum catalogue (ids in library/assets/photos/picsum-list.json); a real project supplies its own card images"
+  fonts: "grotesk (one face for the page; the deck adds no type of its own)"
+status: described

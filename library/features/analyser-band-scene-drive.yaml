@@ -1,0 +1,197 @@
+id: analyser-band-scene-drive
+name: The page's own sound drives its props
+category: audio
+slots: [system, media]
+trigger: click
+what: >-
+  Sound is not an ornament under this page: it is an input to the picture. One
+  AudioContext runs every effect through an analyser, the spectrum is cut into
+  a handful of bands, each band is normalised to 0-1, and those numbers are handed
+  straight to scene properties - a dial jumps, a diode row brightens, a keycap
+  lifts, a light warms - so the object visibly reacts to the noise it just
+  made. Sound plays as a set of short event cues rather than a track (step,
+  sending, success, error, reset for a form the visitor is filling in), starts
+  only after a gesture, and the mute choice is remembered between visits.
+how: |
+  Everything runs off browser primitives; no audio library.
+
+  One graph. Create a single AudioContext lazily (a page that constructs it
+  at load pays for an idle graph and, on some browsers, gets a console
+  warning). Route every source through `source -> GainNode ->
+  AnalyserNode -> destination`, so one analyser sees the whole mix rather
+  than one per sound. The studied graph was `fftSize: 1024, minDecibels:
+  -85, maxDecibels: -22, smoothingTimeConstant: .55` - fftSize 1024 gives
+  512 bins, which is plenty for 7 bands and cheap enough to read every frame.
+
+  Decode once. Fetch the cues and `decodeAudioData` them into a Map keyed by
+  event name at first unlock; playing a cue is then `createBufferSource`
+  on an already-decoded buffer. Keep the files short (sub-second for ticks,
+  1 to 3 s for a narrated step) and preload none of them before the gesture
+  that needs them. A cue that has not decoded when clicked is the most common
+  silent-page bug: check `buffer` exists, and if it does not, start the
+  gesture's visual anyway and play when it lands.
+
+  Unlock. Browsers refuse to start audio until a gesture: call
+  `resume()` from a `pointerdown`, `keydown` and `touchend` listener (all
+  three, not one - a keyboard-only visitor never pointerdowns), and do it
+  once. Nothing should auto-play.
+
+  The bands. `getByteFrequencyData` into a Uint8Array, then for each band
+  take the bins between two Hz marks (the studied cut points were 50, 140,
+  340, 800, 1800, 4000, 9000 Hz) and reduce to one number: mix the band's
+  peak (weight .6) with its mean (weight .4), because a peak alone makes
+  flicker and a mean alone makes mush. `fftSize 1024` at a 48 kHz context
+  means each bin is `context.sampleRate / fftSize` Hz, so convert Hz to bin
+  index at runtime rather than hard-coding 512 bins - the sample rate differs
+  between devices and a 44 kHz context shifts every cut. Then square the
+  value and multiply by 1.6 and clamp to 1 (studied), which pushes quiet
+  room-tone to zero and keeps the loud end from blowing out. Hand the
+  array to consumers through a map: band index -> a scene property, each
+  consumer deciding its own amplitude. Peak-hold with a decay window is
+  what makes the reaction read as a physical response rather than a
+  strobe: raise fast, fall over 0.15 to 0.4 s.
+
+  Mixing. Fades use `linearRampToValueAtTime` on the GainNode (never
+  `setVolume` jumps); for a loop, ramp in over a second and out the same way.
+  Narration over ambient means two GainNodes: one for cues, one for the bed,
+  both feeding the analyser.
+
+  Mute, remembered. `setMuted(true/false)` plus an `onMutedChange` hook, and
+  persist the flag under a namespaced localStorage key (the studied key was
+  the site's own `...-sound-muted`; ours is the project's). Default to
+  muted or unmuted as a knob - a page whose sound is a designed part of the
+  interaction should start ready but silent until the first gesture, which
+  is what "unlock on gesture" already gives you.
+
+  Telling the visitor what sound means. Every cue that stands for a state
+  change (sent, success, error) must also change something visible, and
+  the state text must already say it: sound repeats the message, it never
+  carries it. `aria-live` on the status region is the a11y answer; the
+  analyser visual is decoration.
+knobs:
+  - name: cue-map
+    type: string
+    default: "{step: n audio files named by step, sending, success, error, reset}"
+    effect: which event plays which file; the set is the personality of the feature
+  - name: bands
+    type: string
+    default: "[50, 140, 340, 800, 1800, 4000, 9000]"
+    effect: the Hz cut points; 5 to 8 bands is where a visual reaction stays readable
+  - name: fft-size
+    type: number
+    default: 1024
+    range: [256, 2048]
+    effect: resolution against cost; 1024 is enough for a handful of bands
+  - name: min-decibels
+    type: number
+    default: -85
+    range: [-120, -40]
+    effect: floor of the analyser; higher kills room noise but flattens quiet cues
+  - name: max-decibels
+    type: number
+    default: -22
+    range: [-60, 0]
+    effect: ceiling; where the loudest cues top out
+  - name: smoothing
+    type: number
+    default: 0.55
+    range: [0, 0.95]
+    effect: the analyser's own smoothing, on top of any peak-hold
+  - name: peak-mean-mix
+    type: string
+    default: "{peak: 0.6, mean: 0.4}"
+    effect: the balance between flicker and mush
+  - name: response-curve
+    type: string
+    default: "{exponent: 2, gain: 1.6, clamp: 1}"
+    effect: how hard the normalisation pushes quiet values to zero
+  - name: peak-hold
+    type: number
+    default: 0.25
+    range: [0, 1]
+    unit: seconds
+    effect: decay window; 0 makes the props jitter with the signal
+  - name: consumers
+    type: string
+    default: "band index -> property, e.g. {0: dial-turn, 1: diode-brightness, 3: keycap-lift, 5: light-warmth}"
+    effect: what in the scene reacts; keep 3 to 5 consumers, more is visual noise
+  - name: amplitude
+    type: string
+    default: "per-consumer maximum excursion, in the property's own units"
+    effect: how far each prop may move; small amplitudes read as reacting, big as twitching
+  - name: mute-persist
+    type: string
+    default: namespaced localStorage key, e.g. <project>-sound-muted
+    effect: the visitor's choice survives navigation and visits
+  - name: start-muted
+    type: bool
+    default: false
+    effect: whether the page asks before it makes any sound
+  - name: unlock-gestures
+    type: string
+    default: "[pointerdown, keydown, touchend]"
+    effect: all three, or a keyboard-only visitor never unlocks the context
+  - name: gain-node-pair
+    type: bool
+    default: true
+    effect: separate cue and bed gains so narration can be mixed against ambience
+  - name: bed
+    type: string
+    default: "optional one long ambient file at low gain, or none"
+    effect: the difference between a soundtrack and a set of cues
+  - name: loop-fade
+    type: number
+    default: 1
+    range: [0, 3]
+    unit: seconds
+    effect: linear ramp length for any looping source
+  - name: master-gain
+    type: number
+    default: 0.8
+    range: [0, 1]
+    effect: a page-wide level the design can expose as a slider
+  - name: suspend-when-hidden
+    type: bool
+    default: true
+    effect: suspend the context when the tab hides; audio keeps running otherwise
+  - name: visual-fallback
+    type: bool
+    default: true
+    effect: with audio off, the props still react to a scripted pulse so the scene
+      is not dead - and the reaction is then purely decorative
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    keep the sound, stop the visual reaction (consumers list empty). The props
+    sit still while the cues still fire; state changes remain readable because
+    they were already stated in text.
+  touch: >-
+    unchanged except that `keydown` unlock is irrelevant; keep pointerdown and
+    touchend, and make the mute control at least 44 px.
+  no_webgl: >-
+    unaffected for the audio side. The react-to-bands half needs a surface, so
+    in the lite tier the consumers become DOM: a status lamp, a bar meter, or
+    the ticker's brightness, all off the same band numbers.
+seen_in: [odama]
+related: [synth-oscillator-sfx, muted-ambient-scroll-audio, named-glb-part-controls,
+  diode-matrix-marquee, live-clock-dial, on-page-tuning-pill]
+status: described
+notes: >-
+  From the odama study. The audio graph is code, not a guess: one lazy AudioContext
+  piping every sound through a GainNode into an AnalyserNode (fftSize 1024,
+  minDecibels -85, maxDecibels -22, smoothingTimeConstant .55); soundBands()
+  reading getByteFrequencyData into 7 bands cut at 50/140/340/800/1800/4000/9000
+  Hz, mixing peak .6 and mean .4, squaring the result times 1.6 and clamping to
+  1; sounds fetched and decodeAudioData'd once into a Map (/device/sounds/tv-
+  poweron.wav and /inquiry/01-step1.wav through 12-feedback-last-step.wav, i.e.
+  a step/success/error/sending/reset set for the contact flow); unlock via the
+  standard resume-on-pointerdown/keydown/touchend; loop fades by linearRampTo
+  ValueAtTime; mute persisted in a namespaced localStorage key with a
+  setMuted/onMutedChange hook. What the study explicitly marks a guess is the
+  visual reaction itself - no probe frame shows a prop reacting - so `consumers`
+  and `amplitude` are offered as knobs, the peak-hold window is ours, and the
+  `visual-fallback` knob exists so the scene does not depend on sound to look
+  alive. Our additions: every default above we did not read from the entry, the
+  Hz-to-bin conversion rule at runtime, and the "sound repeats the message,
+  never carries it" a11y rule.

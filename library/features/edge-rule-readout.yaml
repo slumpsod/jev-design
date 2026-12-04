@@ -1,0 +1,187 @@
+id: edge-rule-readout
+name: Edge rule stack naming the front item
+category: layout
+slots: [system, hero-visual, footer]
+trigger: scroll
+what: >-
+  Printed-sheet furniture doing two jobs at once. A stack of about nine hairline
+  rules sits at the page's edge, and their lengths, opacities and offsets shift as
+  an object turns; beside them one small text label carries the name of whatever is
+  currently front-most. The two change on the same frame, so the stack reads as a
+  gauge of the object's position rather than as decoration, and the label is the
+  only place on the page that says what you are looking at.
+how: |
+  Both parts live in one group and are written on the same frame pass as the
+  carousel's front index, which is the whole point: a readout that lags a frame
+  behind the object, or that is animated by its own scroll trigger, reads as a
+  separate widget. The rules are `rule-count` thin divs (9 in the study) stacked
+  at a fixed `rule-pitch` (9 px). Per frame, for rule k: offset = front - k;
+  translateY(offset x pitch) moves the whole stack so the rules appear to travel
+  with the object, while width follows a bump curve - longest at the reading line,
+  shortest at the ends, in the studied form width = base x (1 - 0.7 x i) with i
+  the normalised distance from the front position - and opacity = max(0, 1 - i x
+  i), so the end rules fade out instead of truncating against the stack's edge.
+  Re-scale, never re-create: the DOM stays put and only transform, width and
+  opacity are rewritten.
+
+  The label is one text node beside the stack, rewritten when the integer front
+  index changes: set its content to the front item's title. Keep it small (12 to
+  14 px), one line, in the same ink as the rules, with `title-colour` shared by
+  both so the fixture is one colour. Two details keep it from nudging the page:
+  reserve the label's height with an empty line, and use tabular figures wherever
+  numbers appear (an item count beside the title is the usual companion, padded
+  to two digits).
+
+  Off-screen honesty. If the object's own loop is gated by an
+  IntersectionObserver, gate this with the same one, and park it on the item that
+  is front-most when the section leaves rather than leaving a stale name. When
+  the section returns, one write is enough.
+
+  Sizing rules of thumb: the stack's total height should be under about a third
+  of the object's height, its longest rule about 44 px, and its inset from the
+  edge the same value the rest of the page's edge chrome uses, so it lines up with
+  the header. It is furniture for a page with one big moving object; on a page
+  with several it multiplies into noise.
+
+  Accessibility: the front card carries the real name as its link label, so the
+  readout is `aria-hidden` by default; turn it into a live region only when the
+  label is the thing a screen-reader user needs to know has changed.
+knobs:
+  - name: rule-count
+    type: number
+    default: 9
+    range: [3, 24]
+    unit: rules
+    effect: how many rules are in the stack; below 5 it reads as an underline, above 14 as a hatch
+  - name: rule-pitch
+    type: number
+    default: 9
+    range: [4, 30]
+    unit: px
+    effect: the vertical gap between rules; the unit the stack slides by
+  - name: rule-max-length
+    type: number
+    default: 44
+    range: [12, 240]
+    unit: px
+    effect: length of the rule nearest the reading line
+  - name: rule-thickness
+    type: number
+    default: 1
+    range: [1, 6]
+    unit: px
+    effect: hairline at 1; 3 or 4 turns the gauge into blocks
+  - name: length-curve
+    type: enum
+    default: bump
+    options: [bump, taper, staircase]
+    effect: bump is symmetric about the front rule; taper reads as a wedge; staircase steps between fixed widths
+  - name: opacity-curve
+    type: string
+    default: "max(0, 1 - i^2)"
+    effect: how fast rules fade toward the ends of the stack
+  - name: front-offset
+    type: number
+    default: 4
+    range: [0, 12]
+    effect: which rule sits level with the label, so the stack and the type share a baseline
+  - name: edge
+    type: enum
+    default: left
+    options: [left, right]
+    effect: which edge the fixture sits on; it should be the side facing the object, not the side the header ends on
+  - name: edge-inset
+    type: number
+    default: 24
+    range: [8, 96]
+    unit: px
+    effect: distance from the edge, matched to the rest of the page's chrome
+  - name: vertical-anchor
+    type: number
+    default: 0.42
+    range: [0.05, 0.95]
+    unit: fraction-of-height
+    effect: where the stack sits vertically; align it with the object's front card, not with the text column
+  - name: rule-alignment
+    type: enum
+    default: from-edge
+    options: [from-edge, from-inner, centred]
+    effect: which end of the rules stays nailed down while the other grows and shrinks
+  - name: label-text
+    type: string
+    default: the front item's title, written by the carousel feature
+    effect: what the label says; static copy turns the fixture into a caption
+  - name: label-size
+    type: number
+    default: 13
+    range: [10, 24]
+    unit: px
+    effect: the readout register; larger than about 16 and it competes with the headline
+  - name: label-case
+    type: enum
+    default: as-written
+    options: [as-written, uppercase, small-caps]
+    effect: as-written suits project names; uppercase makes it furniture and loses the names
+  - name: label-tracking
+    type: number
+    default: -0.02
+    range: [-0.06, 0.12]
+    effect: tracking in ems, negative for a grotesque readout
+  - name: label-colour
+    type: color
+    default: "#0A0A0A"
+    effect: ink for the label
+  - name: rule-colour
+    type: color
+    default: "#0A0A0A"
+    effect: keep one ink for label and rules; a separate grey for the rules is the common second option
+  - name: item-count
+    type: bool
+    default: false
+    effect: a padded position (03 / 12) beside the label; the reason to keep tabular figures
+  - name: swap-transition
+    type: enum
+    default: none
+    options: [none, fade-200, rise-200]
+    effect: how the label changes when the front item changes; none is what the study showed
+  - name: live-region
+    type: bool
+    default: false
+    effect: announce label changes to assistive tech; off by default because the card link already carries the name
+  - name: gate-with-host
+    type: bool
+    default: true
+    effect: share the object's visibility gate so the name never goes stale off-screen
+  - name: hide-below-px
+    type: number
+    default: 640
+    range: [0, 1200]
+    unit: px
+    effect: under this window width the fixture drops out, leaving the label alone or nothing at all
+  - name: stack-rotation
+    type: number
+    default: 0
+    range: [-90, 90]
+    unit: deg
+    effect: rotate the whole fixture to run along a top or bottom edge instead of a side
+cost: light
+fallbacks:
+  reduced_motion: >-
+    no sliding: keep the stack's shape frozen on the settled front item, with the
+    label set once. The gauge stays as composition, and nothing changes by itself.
+  touch: >-
+    unchanged and `pointer-events: none` on the whole fixture so taps reach the
+    card underneath; raise `label-size` to about 15 px for legibility.
+  no_webgl: unaffected - it is DOM rules and one text node.
+seen_in: [fr-theonolan]
+related: [index-code-rule-strip, css-3d-card-ring, idle-wind-clock-drive,
+  pinned-corner-chrome, geometry-readout-callouts, keycap-hint-legend,
+  mono-nav-dot-strip, frost-legibility-band]
+built_from: []
+notes: >-
+  2026-12-03: from fr-theonolan (study only). The rule stack and its changing
+  label are visible in the probe frames (same x, label reading one project name
+  after another across the four screenshots); the exact width and opacity curves
+  are read from the shipped component rather than measured, and the 64 px frosted
+  band that kept it legible over imagery is kept separate as frost-legibility-band.
+status: described

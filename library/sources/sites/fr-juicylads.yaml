@@ -1,0 +1,180 @@
+id: fr-juicylads
+name: 'JUICYLADS (free Framer marketplace template "Juicylads")'
+url: https://super-takeaways-242161.framer.app/
+kind: template
+licence: 'All rights reserved (live site); the wordmark pill reads "JUICYLADS ©2026". It is
+  an untouched Framer template preview - the "Edit Content" / "Create a free website with
+  Framer" badge overlay is still live, and the template is remixable in Framer.'
+use: study
+stack:
+  - 'Framer published site: div#main data-framer-hydrate-v2 (routeId augiA20Il), 3 breakpoints
+    (>=1200, 810-1199.98, <=809.98) crossed with 2 colour schemes; assets from
+    framerusercontent.com / framercanvas.com / events.framer.com / app.framerstatic.com,
+    errors to sentry o20425'
+  - 'shipped modules (modulepreload, all framerusercontent.com/sites/6IB3JAQGsNzmuN1YuhETlz/):
+    script_main 8 KB, framer 410 KB, toplevel-deps 263 KB (nav button + "Text Stagger"
+    components), motion 155 KB (spring / motion-value engine), react 145 KB (bundled React),
+    rolldown-runtime, plus one 235 KB site component module 3pH1GewlorONPk9f37ibof2gCCFkX9BT7DT2WSI6r6o.BE9TJPKJ.mjs (240,573
+    bytes)
+    holding the 3D carton + sticker components with their control-panel metadata'
+  - 'type: Google Fonts Barlow Semi Condensed 500/700 and Delicious Handrawn 400, plus 7
+    self-hosted woff2 on framerusercontent.com/assets; no canvas, no three.js, no WebGL/WebGPU,
+    no GSAP/ScrollTrigger, no Lenis - 0 <canvas> in the DOM and grep counts for
+    THREE/WebGL/webgl/lenis/gsap are 0 in the page HTML and in all 8 fetched modules
+    (info.json libs:[lenis] does not reproduce). Everything on screen is DOM + CSS 3D + images.'
+look: >-
+  One screen only (the layout template is min-height:100vh, nothing below it): pure black
+  field dusted with a hand-placed speckle overlay, a white pill nav row across the top
+  (JUICYLADS + ©2026 | Studio | Index | Ideas + a round colour-swatch button), and a
+  full-width poster wordmark "JUICYLADS" - heavy condensed caps drawn as image
+  art, not text - with
+  emoji/sticker accents stuck into the letterforms. Dead centre sits a tall rounded carton
+  (232x745 px, border-radius 76 px) standing in CSS 3D, its wrap-art in loud risograph
+  primaries - poster red, acid yellow, cobalt, olive - with a white fold-crease base and
+  paper lid. Bottom-left a hand-drawn signature mark. Mood: screen-printed zine poster,
+  high-contrast black/white with loud primaries; the type is quiet and tight (Barlow
+  Semi Condensed 600, 18 px, letter-spacing -0.02em), the art is loud.
+techniques:
+  - name: 'pointer-turned 3D object: pointer position -> degrees, spring-damped, written as CSS rotateX/rotateY'
+    trigger: mouse
+    how: >-
+      One Framer component instance named "Cursor Viewport - Look Cursor" wraps the whole
+      Packshot Section, so the entire carton (not each face) turns as a group. Read in its
+      module: pointer x is mapped by a linear scale over [0, innerWidth] and pointer y over
+      [0, innerHeight] onto a degree range, sign-flipped when movementDirection is `Opposite
+      Mouse` (panel title "Tilt Away") instead of `Follow Mouse` ("Tilt Towards"); with
+      independentAxes off, both axes reuse rangeX. This page sets rangeX 180 deg / rangeY
+      15 deg, so a horizontal sweep half-turns the carton while vertical travel stays gentle.
+      The mapped value is pushed into Framer motion values with a spring transition
+      {type: spring, stiffness 100, damping 35, mass 0.1, delay 0}, and those values are
+      bound to the CSS longhands `rotateX:` / `rotateY:` on a `transform-style: preserve-3d`
+      wrapper - no matrix maths on the pointer path at all. The base pose comes from a
+      separate contentTransform prop (desktop rotateX(-36) rotateY(143) y:-43, the mobile
+      breakpoint override rotateX(27) rotateY(69) y:-35), and the wrapper carries
+      `perspective: 3000` (the inline style shows perspective:3000px). Also wired but left
+      off on this page: enableScrollPerspective (perspective 3000 -> scrollPerspectiveTarget
+      687 across scrollDistance 360 px), spin {speed in RPM, seconds-per-turn = 60/speed},
+      enableBottomExit with bottomExitThreshold 50 plus a mouseleave-within-20px-of-the
+      viewport-bottom test, interactionDelay 0.5 s, and a `scroll` listener that re-runs
+      the pointer read.
+    seen: 'yes - 1_load / 2_mouse / 3_mouse2 / 4_scroll show the carton at clearly different
+      tilts (~15 deg to ~40 deg) with no canvas anywhere; the wrapper, perspective:3000px and
+      the props were read live from the DOM and the shipped module.'
+  - name: 'a cardboard packshot built from DOM faces, frosted with backdrop-filter'
+    trigger: load
+    how: >-
+      "Packshot Carton" is a 232x745 px box: `transform-style: preserve-3d`, border-radius
+      76 px, static `rotateX(16deg) rotateY(-7deg)` inside the mouse-driven parent. The four
+      sides are the *same* component ("Carton Face - Front") instantiated four times with
+      different art variants (variant ids sLEJ0dDkn / JZbWVakSY / I5F_Z9Fds / NxgdLmNxT) and
+      a Framer "transform template" per slot - style {z: 106}, {z: -106}, {originX: 1,
+      rotateY: 90, z: -106}, {originX: 1, rotateY: -90, z: -106} - which compiles to the
+      inline `translateX(-50%) translateZ(106px)` and `... translateZ(-106px) rotateY(90deg)`
+      seen in the HTML: a box 212 px deep, faces 493 px tall. Each face is a 1 px solid
+      rgb(34,34,34) panel carrying `backdrop-filter: blur(77px)` over a 768x1376 jpg
+      (Framer's frosted-glass image component), so the art through the panel reads as a
+      soft colour bleed instead of a printed photo. Lid, base and inner walls are made of
+      inline SVG symbols (`<use href="#svgNNN">`, `fill: var(--token-...)`) with `image-rendering:
+      pixelated` on the pixel-art glyphs, e.g. "Carton Base Face" `rotateX(90deg) rotate(90deg)`,
+      "Carton Inner - Back/Front" `translateZ(+/-106) rotate(+/-29deg) rotateY(90deg)`.
+      Because the fills are design tokens, switching the site's colour scheme recolours the
+      artwork along with the UI. The poster grid next to it places stickers at 92cqw / 68cqw
+      / 50cqw so they overflow their cells and overlap the wordmark.
+    seen: 'yes - faces, z/rotateY values, backdrop-filter blur(77px) and the SVG symbols are
+      in the live DOM; the screenshots show the box with a white fold-crease base and lid.'
+  - name: 'letter-roll nav labels: per-glyph slots, 25 ms stagger, fired on hover AND focus'
+    trigger: hover
+    how: >-
+      toplevel-deps.mjs defines the component ("Label - Text Stagger") with defaults that are
+      self-describing: text `HOVER TO STAGGER`, mode `roll`|`shift` ("Roll (Reveal)" / "Shift
+      (Lift)"), rollFlow `continuous`|`reversible`, staggerOrigin left/right, staggerDelay
+      0.025 s (5-200 ms), shiftDistance 10 px, staggerExit + exitStaggerOrigin same/reverse,
+      hoverColor #0066FF, transition spring {stiffness 400, damping 28, mass 0.8}. In the
+      rendered DOM every glyph is an inline-flex slot with `overflow: hidden` holding three
+      copies: one `visibility: hidden` copy that reserves the width, one absolutely
+      positioned at translateY(0), and a second at `translateY(100%)`, both `will-change:
+      transform` - so on hover the pair rolls up and the letter re-enters from below, one
+      letter at a time. The wrapper `<a>` sets role=link, aria-label and tabIndex=0 and binds
+      onMouseEnter/onFocus to the same handler (onMouseLeave/onBlur to the exit), so keyboard
+      focus triggers the same roll; the link itself also animates `width 0.25s ease, min-width
+      0.25s ease`, which is how the label grows when its text is swapped.
+    seen: 'yes for the markup (live DOM: the three-copy slots per letter, the translateY(100%)
+      copy, onFocus/onBlur handlers); the roll animating itself I did not capture in a screenshot
+      - the stagger/spring numbers come from the module defaults, so the exact feel is a
+      reading, not an observation.'
+  - name: 'grain as one hand-placed SVG, oversized and pushed off-canvas'
+    trigger: load
+    how: >-
+      The dust is not a shader and not feTurbulence: a single 2500x1080 SVG holding ~1033
+      `<circle r=.2-.9>` plus 301 micro-paths (80 KB, fetched and counted). It is used twice
+      - as "Texture" (`width: 151%; position: absolute; bottom: 0; right: -606px; z-index:
+      1; aspect-ratio: 2.3148`) and as "Hero Backdrop Image" (`width: 800px; bottom: 0;
+      left: 0`) - so the speckle field is deliberately wider than the viewport and anchored
+      partly outside it. The alternate colour-scheme rule adds `filter: invert(); opacity:
+      .24 / .15` with `will-change: var(--framer-will-change-filter-override, filter)`, i.e.
+      one file is flipped and faded per theme instead of shipping two.
+    seen: 'yes - specks in all five screenshots; the SVG itself downloaded and counted (1033 circles,
+      301 paths, 0 filters).'
+  - name: 'same rig on touch: device-orientation gyro (plus a quaternion grab-and-rotate that ships unused)'
+    trigger: mouse
+    how: >-
+      The component picks its input from interactionMode (Automatic / Mouse Cursor / Gyroscope):
+      the page's mobile breakpoint override sets `interactionMode: Gyroscope` with a different
+      base pose, so on phones the `deviceorientation` listener writes beta/gamma into motion
+      values scaled from [-45,45] into gyroSettings ranges (defaults 20 deg / 20 deg, panel
+      controls "Gyro Axis" auto|turn|tilt, "Gyro Range" 5-90 deg, "Gyro Invert") eased by a
+      spring {stiffness 100, damping 25, mass 1.5}; on iOS it first calls
+      DeviceOrientationEvent.requestPermission() from a click/touchend handler before attaching.
+      The same module has the drag path too: pointerdown/pointermove deltas -> axis-angle
+      quaternion `W(x, y, z, deg)`, accumulated into a running quaternion, normalised and
+      written as `matrix3d(...)` with grabInertia 0.99 / grabSensitivity 0.8 - here enableGrabRotate
+      is false, so the pointer path stays pure CSS rotateX/rotateY.
+    seen: 'guess (code only) - I read it in the shipped module and in the breakpoint override;
+      I did not test it on a phone, so the gyro behaviour on this page is inferred.'
+fonts:
+  - 'Barlow Semi Condensed (Google Fonts, 500/700; nav labels 18 px/600, letter-spacing -0.02em)'
+  - 'Delicious Handrawn (Google Fonts, 400; only the "©2026" in the wordmark pill, 20 px)'
+  - 'Inter Variable UI (Framer chrome, not the design)'
+  - 'sans-serif (page default)'
+palette:
+  - '#000000'
+  - '#ffffff'
+  - '#fb1825'
+  - '#fbf002'
+  - '#053a96'
+recipe_ideas:
+  - 'css-3d-packshot-box: one art component reused on 4 absolutely positioned faces (translateZ
+    +/-d/2, rotateY +/-90) plus SVG lid/base/inner faces on a preserve-3d parent, each face a
+    1px-bordered backdrop-filter frosted panel'
+  - 'pointer-to-degrees rig: linear-map clientX/clientY across the viewport into +/-range degrees,
+    spring it (stiffness/damping/mass), write the CSS rotateX/rotateY longhands - and a
+    deviceorientation variant of the same rig for touch'
+  - 'letter-roll nav: per-glyph overflow-hidden slot (hidden width copy + 2 stacked copies),
+    roll on hover AND keyboard focus with a 25 ms per-letter stagger and a spring'
+  - 'hand-placed SVG grain: ~1.3k speck shapes in one file, placed 151% wide and off-canvas,
+    recoloured per theme with filter: invert() + opacity instead of a noise shader'
+notes: >-
+  The probe recorded almost nothing (headings [], canvases [], height 900, bg white) yet the
+  screenshots are full: this is not a failed headless render. Framer puts copy in divs, the
+  giant "JUICYLADS" wordmark is images (alt="sticker"), the page really is one viewport
+  tall, and there is no WebGL/canvas at all - the 3D is CSS. Weight: the 9 shipped modules
+  total 1,224,158 bytes (~1.2 MB: framer 410,871 + toplevel-deps 263,405 + the carton component
+  240,573 + motion 154,787 + react 145,065 + script_main 7,839 + the 3 runtime/page stubs 1,618),
+  plus 4 face JPGs (768x1376, 183 KB at the largest size their srcset offers) and a
+  2634x1349 PNG sticker (488 KB);
+  the probe counted 447 requests. The hero pops in late: the SSR HTML ships the 3D wrapper
+  at `transform: scale(0)` with an appear config (vagfy9) spring scale 0 -> 1, delay 0.8 s,
+  duration 1.2 s, bounce 0.6, so a screenshot taken under 0.8 s shows an empty black page
+  (worth not copying). info.json's libs:[lenis] does not reproduce - no "lenis" string in
+  the page HTML or in any module I fetched; globals THREE/gsap/Lenis all false. Site is an
+  unmodified template preview: nav Studio/Index/Ideas point at /studio, /works, /archive
+  (all 200; /index and /ideas 404), /studio is a "Clients / Deliverable / Email / Availability"
+  index. The round top-right control is Framer's colour-scheme swatch menu (a
+  `color-rotator-trigger` div with `data-color-rotator-ignore`), and the artwork uses
+  `fill: var(--token-...)`, so a scheme switch recolours the illustration too. Accessibility
+  worth not copying: no headings reach the document, the wordmark is not selectable text, and
+  all four face JPGs are heavier than they need to be because they are only ever seen through
+  a 77 px backdrop blur. Assumptions I made (no one at the terminal): kind=template (Jed's
+  note plus the live template badge), licence left as All rights reserved (the wordmark says
+  "©2026"), fonts/palette read off the screenshots, and the mobile gyro behaviour is marked
+  as a guess.

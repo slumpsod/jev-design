@@ -1,0 +1,182 @@
+id: artword-sticker-inlay
+name: Wordmark drawn as poster art, with stickers stuck into the letters
+category: text
+slots:
+- headline
+- hero-visual
+trigger: load
+what: >-
+  The page's title is a poster, not a line of type: one heavy condensed word cut as
+  artwork spans most of the window, and two or five small accents sit inside the
+  letterforms - in counters, in joins, poking out from a stroke edge - so the word
+  and the props overlap like a paste-up on a wall rather than a word with an icon
+  next to it. The accents deliberately run past the cells they are placed in.
+how: |
+  Author the word as one piece of art, then place the accents against it. The studied
+  wordmark was a heavy condensed all-caps word spanning roughly the full width of
+  the window, shipped as an image rather than as text (its alt text read "sticker",
+  and the letters were never selectable). Ship it the same way - one SVG path set,
+  or a cut PNG at the size you will actually show it - and set its width in viewport
+  units (about 88-95 percent of the window, with a hard floor so it never becomes a
+  caption). Do not let it wrap: it is one layer that scales, so nothing reflows, and
+  at phone width the choice is to scale it down and let the hero object overlap it
+  more, or to author a two-line variant; there is no third option.
+
+  Keep the word as real text in the document even though it is art on screen. The
+  studied page shipped no headings at all and an unselectable wordmark, which the
+  study itself flags as worth not copying: give the image an aria-label carrying the
+  word, or put the word in a visually hidden heading, or both, and keep the display
+  face loaded anyway so the fallback is the same kind of type if the artwork is
+  missing. A poster wordmark and an accessible document are not in tension.
+
+  Fill the artwork from tokens. When the wordmark's fills are custom properties
+  (`fill: var(...)` on the paths rather than a hex), the page's scheme switch recolours
+  the title with the chrome in one beat - which is why the swap feature and this one
+  are usually mounted together. A raster wordmark cannot do this, so if the design
+  has a scheme switch, author paths.
+
+  Accents are placed by hand, per word. Two to five pieces (an emoji, a die-cut
+  sticker, a small illustration) anchored in percentages of the wordmark's own
+  box: the studied page had one wedged between two letters at the top, one tucked
+  into the upper curve of the last letter, one poking out between two mid-word
+  strokes. Anchor to the shapes, not to a grid, and give each a rotation - a
+  couple of degrees off square is what makes it a stuck-on thing instead of an
+  alignment mark. Size them relative to the wordmark, not the page: the study's
+  poster grid sized its pieces in container query units against the wordmark's
+  box (92cqw, 68cqw, 50cqw for three pieces), so the accents keep their relationship
+  to the letterforms at every width. Let them overflow the cell they sit in; the
+  overflow is the whole idea - a sticker that fits its cell reads as an icon in a
+  layout, one that crosses a letterform reads as a paste-up.
+
+  Finish with a ladder, not a stack. Field at the bottom, wordmark, accents one step
+  above it, the hero object above those, chrome last, and `pointer-events: none` on
+  the accents unless one of them is genuinely a link. Keep blend normal unless an
+  accent has to sit inside a saturated printed colour, where multiply is the way it
+  picks the colour up. One entrance at most on a one-screen page: the wordmark can
+  arrive on the same spring as the object, or not at all.
+knobs:
+  - name: word
+    type: string
+    default: one short word or compound wordmark (the studied page used its own name)
+    effect: the thing being drawn; two words maximum before the poster stops being legible at a glance
+  - name: art-format
+    type: enum
+    default: svg-paths
+    options: [svg-paths, cut-png, stacked-images]
+    effect: paths can take scheme tokens, a PNG cannot; stacked-images is how a wordmark gets built out of separate glyphs
+  - name: word-width
+    type: number
+    default: 92
+    range: [40, 100]
+    unit: vw
+    effect: how much of the window the poster spans; the studied wordmark ran nearly edge to edge
+  - name: word-min-width
+    type: number
+    default: 260
+    range: [120, 600]
+    unit: px
+    effect: the floor below which the art becomes a caption rather than a poster
+  - name: word-colour
+    type: color
+    default: "#ffffff"
+    effect: the ink of the drawn letters, taken from the scheme token rather than a hex
+  - name: token-fills
+    type: bool
+    default: true
+    effect: fills read custom properties, so a scheme switch recolours the title along with the chrome
+  - name: outline
+    type: string
+    default: "none; on a light scheme a 1-2px ink outline keeps a pale wordmark on top of art"
+    effect: a printed edge around the letters, which is what holds the poster together over a busy object
+  - name: accents
+    type: image-list
+    default: two to five die-cut stickers or emoji, each with x/y in percent of the wordmark box, size in cqw, rotation in degrees
+    effect: the inlay; every piece is authored per word, since the placement depends on the letterforms
+  - name: accent-count
+    type: number
+    default: 3
+    range: [0, 6]
+    effect: past five the word starts to read as a collage and the letterforms get eaten
+  - name: accent-sizes
+    type: string
+    default: "[92, 68, 50] in cqw of the wordmark box (the studied poster grid)"
+    effect: the three sizes the accents take, so their scale to the type survives any window width
+  - name: accent-place
+    type: enum
+    default: authored
+    options: [authored, poster-grid, random-jitter]
+    effect: authored is the studied placement against the shapes; poster-grid puts them in cells and lets them overflow; jitter is for a design that wants the paste-up to feel thrown
+  - name: accent-overflow
+    type: bool
+    default: true
+    effect: false clamps each piece inside its cell and the effect dies - keep true unless the wordmark is a logo lockup
+  - name: accent-rotation
+    type: number
+    default: 6
+    range: [0, 25]
+    unit: deg
+    effect: the jitter off square; small is stuck-on, large is a scrapbook
+  - name: accent-blend
+    type: enum
+    default: normal
+    options: [normal, multiply, screen, difference]
+    effect: multiply lets a piece sit inside a printed colour instead of on top of it
+  - name: z-above-wordmark
+    type: number
+    default: 1
+    range: [1, 6]
+    effect: the accents' step above the wordmark, and by convention the hero object's step above those
+  - name: heading-mode
+    type: enum
+    default: aria-label-and-hidden-h1
+    options: [aria-label, hidden-h1, aria-label-and-hidden-h1, none]
+    effect: how the word reaches the document; none is what the studied page did and what its own study called worth not copying
+  - name: fallback-font
+    type: string
+    default: the template's free condensed display face, used when the artwork is missing or when heading-mode ships real text
+    effect: the poster still reads if the art fails, in the same kind of type
+  - name: phone-mode
+    type: enum
+    default: scale
+    options: [scale, two-line, shrink-object]
+    effect: what the poster does under the phone breakpoint - scale down, swap to an authored two-line art, or shrink the hero object so the word keeps its span
+  - name: entrance
+    type: enum
+    default: none
+    options: [none, spring-in, rise-masked]
+    effect: the studied page's wordmark was simply there; spring-in shares the object's entrance, rise-masked brings it up through its own line window
+  - name: grain-under
+    type: bool
+    default: false
+    effect: let the page's dust field sit over the wordmark as well as the ground, which prints the title into the page instead of onto it
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    no entrance, no jitter change - the poster and its accents are static art, which
+    is also the cheapest version of this feature
+  touch: >-
+    unchanged; the accents are decorative, so make sure they are never the only
+    way to reach something (no tap targets hiding inside the letterforms)
+  no_webgl: >-
+    unaffected - one image layer plus absolutely positioned pieces. On a slow
+    connection, keep the fallback font and the real text so the page shows the
+    word before the artwork lands
+  no-art: >-
+    set the word in the free condensed display face at the same span and skip the
+    accents; it is a weaker poster but the same composition
+seen_in: [fr-juicylads]
+related: [scattered-keepsake-cluster, split-wordmark-canvas-weave, puffy-mark-relief, image-fallback-label, css-3d-face-packshot, scheme-swatch-token-swap, perspective-lift-appear]
+status: described
+notes: >-
+  From the fr-juicylads study. Seen in the screenshots: a white condensed all-caps
+  word spanning nearly the full width with three accents inlaid - one between the
+  first letters at the top, one in the last letter's upper curve, one poking out
+  between mid-word strokes - and the entry reads the wordmark as image art (alt
+  "sticker"), the poster grid sizing its pieces at 92cqw / 68cqw / 50cqw so they
+  overflow their cells and overlap the wordmark, and the artwork's fills as design
+  tokens. Not observed: any entrance animation on the wordmark, so `entrance`
+  defaults to none. What is ours: the heading-mode and fallback-font knobs (the
+  study flags the missing headings and unselectable wordmark as worth not copying),
+  the accent-place and jitter enums, grain-under, outline, and the phone-mode
+  options - the study gives no wordmark-specific breakpoint behaviour.

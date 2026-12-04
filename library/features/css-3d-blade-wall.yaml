@@ -1,0 +1,287 @@
+id: css-3d-blade-wall
+name: Blade wall that re-assembles one picture and turns on its own
+category: 3d
+slots: [hero-visual, section-reveal, gallery]
+trigger: time
+what: >-
+  The first screen is not a photograph but a wall of 12 to 24 narrow vertical blades.
+  Each blade is a triangular prism carrying three faces of one artwork, cut and offset so
+  that when every blade holds the same angle the pieces line up into one picture; on a
+  timer (or with the scrollbar) the wall turns a third of a revolution and the turn
+  crosses it left to right as a wave, so the page visibly re-assembles itself into the
+  next slide, its caption line changing with it. The blades nearest the pointer tip
+  away in a smooth bump, and each face is shaded darker as it leaves the viewer, which
+  is what sells the depth. All DOM and CSS transforms - no canvas, no WebGL, no 3D
+  library - so it survives places where a rendered carousel would be dropped.
+how: |
+  One shared number plus B identical columns. (1) Build B = round(blades) absolutely
+  positioned columns across the hero, each of width V = w/B. Each column is its own
+  3D stage: `perspective` is a multiple of its own width (about 1.4 x V, so roughly
+  1790 px at a 1280 px window with 20 blades) and `perspective-origin` is
+  `${w/2 - i*V}px 50%` - the shared vanishing point is the whole trick, because
+  each column then looks at the same point in space and the wall reads as one
+  object instead of B separate flippers. (2) Inside each column put a wrapper with
+  `transform-style: preserve-3d` that JS rewrites every frame as
+  `translateZ(-D) rotateY(-base deg)` where D = V / (2 * tan(180/faces)) - for three
+  faces that is V / (2 * sqrt(3)). Put `faces` children at
+  `rotateY(0)` then every `360/faces` degrees, each with `translateZ(+D)` and
+  `backface-visibility: hidden`; three of them form a triangular prism whose faces
+  meet exactly at the column's edges, so a blade seen head-on shows one face and
+  nothing else. (3) Every face holds the ENTIRE hero artwork: an absolutely positioned
+  layer sized to the artboard (the studied page used a 1440 by 900 frame) offset left
+  by the column's own left inset. The wall is therefore one picture cut into
+  vertical strips that happen to be standing on spinning prisms; the moment the
+  blades disagree, the picture fractures, and when they agree it is whole again.
+  Give the artwork layer `pointer-events: none` and keep the real links on the
+  columns, not on the art. (4) `base` is one number for the whole wall, stepped
+  in 360/faces increments. Autoplay mode: a rAF loop keeps its own clock and when
+  the elapsed time passes `interval` it calls turn(1), which advances the face
+  index (wrap with modulo, and allow a direction of right, left or "toward the
+  cursor") and adds one step to base. Scroll mode: base is read off progress
+  instead - target = progress times (slides-1) with one `scroll-length` (about
+  90vh) per turn - and an optional snap can call a smooth scroll to the nearest
+  whole step, which is what makes a scroll-driven wall feel like chapters. In
+  both modes damp base toward its target with an inertia constant so a fast
+  scroll or a late interval never produces a snap. (5) The wave. Do not rotate
+  the wall as one group: give each blade its own progress, p_i =
+  clamp((elapsed - i * stagger * spread) / duration) eased with the chosen curve,
+  and angle_i = base_prev + step * ease(p_i). `spread` is the amount of lag
+  (0 is the whole wall at once, 1 is a full left-to-right roll) and `stagger`
+  is the per-blade delay - the studied page used 38 ms across 20 blades with
+  duration 0.8 s, so a turn reads as a wave rather than a flutter. A cheaper
+  implementation keeps one Float32Array of blade offsets and eases each toward
+  its target at a fixed rate per frame; that is what the pointer tilt below
+  shares, and it is why both can run at once. (6) Fake lighting for free. For
+  every visible face compute its absolute angle theta (base plus the face offset
+  plus the blade's own wave or pointer offset), set alpha = (1 - cos theta) times
+  `shading`, and write
+  `background: linear-gradient(90deg, rgba(0,0,0,alpha), rgba(0,0,0,alpha*0.55))`
+  - flipping the gradient to 270deg whenever sin theta goes negative keeps the
+  dark edge on the side that is turning away. An optional inset box-shadow band,
+  scaled by blade width, is the sheen. The gap between blades is the same
+  technique in one line: an inset shadow (or a narrowed background box) in the
+  page's ground colour, which is why the seams read as physical depth rather than
+  as gutters. Budget: one style write per face per frame, B*3 composited layers
+  and no per-frame layout. (7) The caption under the wall (a slide counter, a
+  title, one line of tracked micro-caps meta, a row of ticks) is drawn by the
+  same component and faded out while a turn is running, so the wall never has
+  to be read against a fractured image. (8) Accessibility is part of the
+  build, not an afterthought: the hero is a region with a carousel
+  role-description and an accessible name equal to the current slide's title;
+  it is focusable and ArrowLeft/ArrowRight turn it; a drag or swipe longer than
+  about 40 px turns it too; each face can be a real link, so a click on the
+  wall navigates. Under prefers-reduced-motion hold the wall at the nearest
+  whole face, no autoplay, no stagger, no pointer tilt, and the caption simply
+  changes. (9) Cost guard: cap blades per breakpoint (the studied page shipped
+  20 above 600 px and 7 below), pause the loop when the hero leaves the
+  viewport, and never rebuild the DOM on resize - re-measure V, D and the
+  perspective origin instead.
+knobs:
+  - name: blades
+    type: number
+    default: 20
+    range: [4, 40]
+    unit: count
+    effect: how many columns the wall is cut into; low numbers read as slats, high numbers as a woven image
+  - name: blades-per-breakpoint
+    type: enum
+    default: [20, 12, 7]
+    effect: blade count at desktop, tablet and phone; the phone value keeps the effect readable on 375px
+  - name: faces
+    type: number
+    default: 3
+    range: [3, 6]
+    unit: count
+    effect: sides of each blade's prism; 3 is the triangular studied case, 4 turns each blade into a box at 90deg steps
+  - name: slides
+    type: image-list
+    default: the template's project images
+    effect: the artwork each face carries, whole rather than cropped, in turn order
+  - name: cover-card
+    type: enum
+    default: accent-wordmark-card
+    options: [accent-wordmark-card, ink-wordmark-card, plain-field, none]
+    effect: whether one face of every blade is a flat colour card carrying the wordmark instead of a photo, so the wall spells the name as it turns
+  - name: cover-colour
+    type: color
+    default: "#FF3D17"
+    effect: the card face's fill; one accent only, used nowhere else in the hero
+  - name: mode
+    type: enum
+    default: autoplay
+    options: [autoplay, scroll, manual]
+    effect: time drives the turn, scroll position drives it, or only keyboard and clicks turn it
+  - name: interval
+    type: number
+    default: 2.2
+    range: [0.6, 12]
+    unit: seconds
+    effect: autoplay dwell between turns
+  - name: turn-duration
+    type: number
+    default: 0.8
+    range: [0.2, 2.5]
+    unit: seconds
+    effect: how long one blade's own turn takes
+  - name: blade-stagger
+    type: number
+    default: 38
+    range: [0, 140]
+    unit: ms
+    effect: delay added per blade index
+  - name: spread
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: how far the turn lags across the wall; 0 is a single slab, 1 is a full roll
+  - name: easing
+    type: enum
+    default: smooth
+    options: [smooth, snappy, overshoot, linear]
+    effect: the curve each blade's turn follows; overshoot lets a blade lean past its face and settle back
+  - name: smoothing
+    type: number
+    default: 0.8
+    range: [0, 1]
+    effect: inertia on the shared base angle; higher is stiffer, lower is more eager
+  - name: turn-direction
+    type: enum
+    default: right
+    options: [right, left, cursor]
+    effect: which way the wave travels; cursor makes the wall turn toward the pointer's side
+  - name: scroll-length
+    type: number
+    default: 90
+    range: [40, 200]
+    unit: vh
+    effect: scroll distance per turn in scroll mode
+  - name: snap
+    type: bool
+    default: false
+    effect: settle to the nearest whole face when the visitor stops scrolling, so slides behave like chapters
+  - name: perspective
+    type: number
+    default: 1.4
+    range: [0.6, 4]
+    effect: each column's perspective in multiples of its own width; small is a flat wall, large is a hard funnel
+  - name: cursor-tilt
+    type: bool
+    default: true
+    effect: whether the pointer bends nearby blades
+  - name: tilt-deg
+    type: number
+    default: 30
+    range: [0, 80]
+    unit: deg
+    effect: how far the blade nearest the pointer tips, with the sign flipping on either side of it
+  - name: tilt-radius
+    type: number
+    default: 1.8
+    range: [0.4, 8]
+    unit: blades
+    effect: width of the Gaussian bump around the pointer, in blade units
+  - name: tilt-ease
+    type: number
+    default: 0.12
+    range: [0.02, 0.6]
+    effect: how fast the tilt array eases toward its target each frame
+  - name: shading
+    type: number
+    default: 0.85
+    range: [0, 1.6]
+    effect: strength of the per-face gradient; 0 leaves the wall flat and photo-only
+  - name: sheen
+    type: bool
+    default: true
+    effect: an inset highlight band along each blade, scaled by blade width
+  - name: sheen-width
+    type: number
+    default: 12
+    range: [2, 40]
+    unit: percent-of-blade
+    effect: how wide the highlight band sits
+  - name: gap
+    type: number
+    default: 2
+    range: [0, 12]
+    unit: px
+    effect: the dark seam written inside each face so the blades read as separate objects
+  - name: gap-colour
+    type: color
+    default: "#0D0D0B"
+    effect: seam colour, normally the page ground
+  - name: caption
+    type: enum
+    default: counter-title-meta-ticks
+    options: [counter-title-meta-ticks, counter-title, title-only, none]
+    effect: what the overlay line under the wall carries
+  - name: caption-hide-while-turning
+    type: bool
+    default: true
+    effect: fade the overlay out during a turn so it is never read against a fractured picture
+  - name: tick-row
+    type: number
+    default: 5
+    range: [0, 12]
+    unit: count
+    effect: small rule segments showing which slide is current, the current one heavier
+  - name: face-links
+    type: bool
+    default: true
+    effect: whether each face is a real link, so clicking the wall navigates to that project
+  - name: keyboard-turn
+    type: bool
+    default: true
+    effect: ArrowLeft and ArrowRight on the focused hero turn the wall; swipe and drag longer than about 40 px do the same
+  - name: artboard-aspect
+    type: enum
+    default: "1440x900"
+    options: ["1440x900", "1200x1500", "square", "1920x1080"]
+    effect: the frame every face is cut against, so slides of different ratios still line up
+  - name: start-face
+    type: enum
+    default: cover-card
+    options: [cover-card, slide-1, random]
+    effect: which face the wall shows on arrival
+  - name: hero-height
+    type: number
+    default: 100
+    range: [40, 100]
+    unit: dvh
+    effect: how tall the wall sits; below 100 the wall is a band and the page scrolls normally under it
+  - name: pause-when-offscreen
+    type: bool
+    default: true
+    effect: stop the rAF loop once the hero is out of view
+cost: medium
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the wall holds the nearest whole face with no autoplay, no wave, no pointer tilt and
+    no shading animation; the caption simply changes and the slides are still reachable
+    by keyboard, by click and, in scroll mode, by a plain anchor list.
+  touch: >-
+    no pointer tilt (there is no hover), but swipe and drag still turn the wall and the
+    first tap focuses the region so the arrow keys work; drop the blade count one step so
+    the compositing stays smooth on a phone.
+  no_webgl: >-
+    unaffected - it is DOM and CSS transforms. Keep it on the lite tier with blades cut
+    to about 8 and shading off.
+seen_in: [fr-louver]
+related: [css-3d-face-packshot, css-3d-card-ring, pointer-steered-css-3d-rig,
+  velocity-bend-planes, pointer-proximity-surface-glow, progress-synced-captions,
+  slat-curtain-route-wipe, counter-roll-up, reveal-delay-scheduler, image-fallback-label]
+status: described
+notes: >-
+  From the fr-louver study. Seen in the probe frames: the wall itself caught mid-turn
+  (1_load.png shows the same picture re-assembling across slats with darker and lighter
+  faces), 20 dark vertical seams over a full-bleed image (2_mouse.png, 3_mouse2.png),
+  the caption line "01 / 05 / Solstice / VOGUE ITALIA - FASHION - 2026" and the row of
+  tick segments (1_load.png), and a different counter and title in each later frame
+  (03 / 05 Terracotta Hour). Reported by the site entry rather than seen: the exact
+  perspective-origin arithmetic, the 38 ms stagger and 0.6 spread, the pointer bump
+  formula, the shading gradient, and the live DOM's accumulated 52 turns, which is
+  what says the published page runs autoplay rather than the scroll mode. Our own
+  additions: faces as a general prism (translateZ from tan(180/faces)) so boxes work
+  too, the per-breakpoint blade cap, the pause-when-offscreen guard, the start-face and
+  cover-card knobs, and the caption fade being a knob instead of a constant.

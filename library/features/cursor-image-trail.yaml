@@ -51,6 +51,26 @@ how: |
   tile-size instead. The pool was parked by resize and intersection observers whenever
   the host layer left the viewport, with a 10 s backstop releasing any tile a stalled
   tween had failed to expire.
+
+  A trail of object cut-outs rather than photographs, seen on fr-justin: 9
+  transparent PNGs of glossy 3D-rendered things (balloon letters, a hand, tote
+  bags, a car, a disc) stamped every 72 px of pointer travel rather than 24,
+  capped at 30 live stamps instead of 32 pooled tiles, and sized at 30vh with
+  their own aspect kept. Two behaviour differences matter to a design. Travel
+  is accumulated inside the component's own box (client coordinates converted
+  to local), so the trail stops at the host layer's edges and nothing spills
+  into the next section; that layer also carries touch-action pan-y and a
+  perspective of 800 px, which is what makes the stamps' rotateX and rotateY
+  read as solids. And a stamp is placed, not dragged: it is born at the point
+  on the pointer's path where it was stamped, then tweens by the pointer's
+  later movement times a multiplier (1 in that instance, 4 in the component's
+  own default) over 1.6 s on cubic-bezier(0.22, 1, 0.36, 1) - which is why a
+  frame of the cluster sits left of the path that made it, with a fading
+  scatter of ghosts behind it. Each stamp draws a random Z spin of plus or
+  minus 15 degrees and leaves on a spring, stiffness 200 damping 60, to opacity
+  0 and scale 0; the instance set its visible time to 0, so stamps die only
+  on that exit and the cap of 30 is what keeps the page at about 30 live
+  img elements with no canvas.
 knobs:
   - name: images
     type: image-list
@@ -155,6 +175,57 @@ knobs:
     options: [baked-grain-images, clean-images-plus-overlay, svg-shapes]
     default: baked-grain-images
     effect: whether the printed texture lives inside the pictures (studied, cheapest), as a CSS overlay on each tile, or as vector shapes with no photos at all
+  - name: chip-height
+    type: number
+    default: 30
+    range: [8, 60]
+    unit: vh
+    effect: >-
+      size the stamps at when the trail has to read at any window size; the
+      fr-justin instance stamps cut-outs 30vh tall rather than 150 px tiles,
+      and the same pictures do double duty as its gallery cards
+  - name: spin-range
+    type: number
+    default: 15
+    range: [0, 45]
+    unit: deg
+    effect: >-
+      a random Z rotation drawn per stamp (plus or minus 15 degrees there,
+      12 in that component's default); the `tilt` knob above is pointer-led
+      instead, so a design usually picks one
+  - name: drift-multiplier
+    type: number
+    default: 1
+    range: [0, 6]
+    effect: >-
+      how far a stamp slides after placement - the pointer's later movement
+      times this factor. 1 keeps a stamp near where it was dropped with a
+      lazy smear; the component's own default of 4 sends stamps swimming
+      across the page, which is the loud end
+  - name: drift-duration
+    type: number
+    default: 1600
+    range: [200, 4000]
+    unit: ms
+    effect: the long ease-out a stamp slides on, cubic-bezier(0.22, 1, 0.36, 1) at the studied value
+  - name: stamp-perspective
+    type: number
+    default: 800
+    range: [0, 2000]
+    unit: px
+    effect: the wrapper's perspective, which lets rotateX and rotateY read as objects in space; 0 is flat
+  - name: hold-until-recycled
+    type: bool
+    default: false
+    effect: >-
+      the studied instance set its visible time to 0 and killed stamps only
+      on their exit spring, so the trail accumulates until the cap takes a
+      stamp back; true is the accumulation look, false the ribbon look
+  - name: fit
+    type: enum
+    options: [natural, contain, cover]
+    default: natural
+    effect: cut-outs keep their own aspect (the studied stamps were fit, not squares); photo tiles usually want cover
 needs:
   - {lib: gsap, licence: "free (Webflow)", use: install}
   - {lib: lenis, licence: MIT, use: install}
@@ -173,7 +244,7 @@ fallbacks:
   no_webgl: >-
     Unaffected - the whole effect is DOM `<img>` elements and GSAP tweens; there is no
     WebGL/WebGPU anywhere in the demo.
-seen_in: [heatbureau]
+seen_in: [heatbureau, fr-justin]
 related: [spider-silk-weaver, glass-dom-magnifier, scattered-keepsake-cluster, sticky-stage-slide-over]
 built_from:
   - {source: codrops-motion-trail, files: [js/image.js, js/demo1/imageTrail.js, js/trail.js], licence: MIT}

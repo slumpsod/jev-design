@@ -42,6 +42,14 @@ how: |
   Because a state swap can move an image across the whole card, put the reveal of
   the whole list on perspective-lift-appear and reserve the swap for pointer input
   only, so scroll motion and hover motion never compete.
+  A third use of the same component needs no pointer at all. One card in a hero
+  holds two authored states - the same object photographed lit and unlit - and the
+  states are swapped on a random clock: a burst of one to three swaps at 70 to 160
+  ms each, then a gap of 1.8 to 4.2 s before the next burst. Because the two states
+  are both already authored and the swap is a class flip, this costs one timer and
+  no tween, and it gives a static hero collage a heartbeat: the visitor who looks
+  twice sees the lamp come on. Keep it to one or two cards on a page and let the
+  burst end on the resting state, so the effect never becomes a strobe.
   Accessibility: the same swap must fire on focus-visible, since the card is a link
   and keyboard users get no hover; the card's accessible name should be its title
   text and stay constant between states. On touch there is no hover, so a tap
@@ -152,9 +160,9 @@ knobs:
     effect: "roll | cut"
   - name: trigger
     type: enum
-    options: ["hover", "press", "in-view"]
+    options: ["hover", "press", "in-view", "timer-blink"]
     default: "hover"
-    effect: "hover | press | in-view (the card nearest the middle of the window)"
+    effect: "hover | press | in-view (the card nearest the middle of the window) | timer-blink, where the states swap themselves on a random clock"
   - name: dim-others
     type: number
     default: 0.45
@@ -165,12 +173,45 @@ knobs:
     default: 0.5
     range: [0.0, 1.0]
     effect: "piece shadow"
+  - name: blink-times
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: how many swaps a blink burst runs before it stops (a lamp flickering twice is alive, a lamp flickering forever is a fault)
+  - name: blink-length
+    type: string
+    default: "70-160ms per swap"
+    unit: ms
+    effect: how long each state is held during a burst; short enough to read as a blink, long enough to see both states
+  - name: blink-gap
+    type: string
+    default: "1.8-4.2s between bursts"
+    unit: s
+    effect: the random gap before the next burst, so the swap never settles into a visible period
+  - name: resting-state
+    type: enum
+    options: [state-a, state-b, random]
+    default: state-a
+    effect: which state the card returns to after a burst; random makes a still hero hard to predict between bursts
+  - name: blink-weight
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: how many cards on the page are allowed to blink at once; 0 turns the clock off for everything
 cost: light
 needs: []
 fallbacks:
   reduced_motion: swap the state instantly with no spring and no nudge, or keep every card in its resting state and rely on the title plus the accent letter to carry it; the two states must be equally legible if one is always shown
   touch: use swap-trigger first-tap or pointerdown with persist-after-tap on, so the first tap shows the big state and a second follows the link; never navigate with no visible feedback
   no_webgl: unaffected - the card is two DOM state trees and a transform; no canvas and no library involved
-seen_in: [rohith]
-related: [notched-corner-card-grid, object-card-modal, render-hotspot-glow, blend-difference-row-wipe, perspective-lift-appear, scroll-scrub-spring-scale, keycap-link-bank]
+seen_in: [rohith, studioloop]
+related: [notched-corner-card-grid, object-card-modal, render-hotspot-glow, blend-difference-row-wipe, perspective-lift-appear, scroll-scrub-spring-scale, keycap-link-bank, diagonal-card-conveyor]
 status: demo
+notes: >-
+  Added from the studioloop study, where the timer variant is a code read rather than a
+  frame observation: one hero card carries a lit and an unlit source (a WebP and a PNG
+  of the same lamp) and the page's own timer runs one to three swaps of 70 to 160 ms
+  with 1.8 to 4.2 s between bursts. The study explicitly warns that a single screenshot
+  may catch that card in either state, which is why the variant is described as a
+  component behaviour and not as a look. The knob names, resting-state, blink-weight and
+  the advice to cap how many cards may blink are ours.

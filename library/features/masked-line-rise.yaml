@@ -1,0 +1,331 @@
+id: masked-line-rise
+name: Heading lines rising out of their own masks, re-run on every pass
+category: transition
+slots: [section-reveal, headline]
+trigger: scroll
+what: >-
+  A heading whose lines rise from below their own baseline through a hard
+  mask - each wrapped line sits in a box that clips it, and the line inside
+  slides up from about one line-height below. The catch that makes it a
+  scroll feature rather than a load animation: the trigger is not
+  "play once when visible", it fires every time the heading crosses the
+  viewport, in either direction, so scrolling back up sinks the lines and
+  scrolling down raises them again. Long documents read as headings that
+  are always being written as you pass them.
+how: |
+  Split the heading into lines, give each line its own clipping box, and
+  animate the inner line by a percentage of its own height. Either GSAP
+  SplitText (v3: `SplitText.create(el, {type: lines, linesClass: split-line,
+  mask: lines, autoSplit: false, onSplit})` then `gsap.from(lines, {yPercent:
+  125, duration: 1.05, ease: <registered ease name>, stagger: .09, scroll
+  Trigger: {trigger: el, start: "top 86%", once: false}})`), or the same thing
+  by hand: wrap each measured line in a `<span class="line-mask">` with
+  `display: block; overflow: hidden` containing a `<span class="line-inner">`
+  translated by `translateY(125%)`. The hand version is worth keeping as the
+  default when SplitText's licence or footprint is unwanted for a page that
+  only needs lines - the words/chars variants are the reason to buy SplitText.
+
+  The masking detail is where implementations go wrong. Masking a *line*
+  requires the mask box to be exactly the line box, so the descenders of the
+  next line are not clipped by the previous box: set the mask box height to
+  the line-height and give the inner line the same line-height, and add
+  `padding-bottom` of a couple of px on the mask (with a matching negative
+  margin, or with the inner span's own padding) if the type has deep descenders
+  - otherwise the tail of a `g` disappears at rest. Alternatively use
+  `clip-path: inset(0 ...)` on the inner span, which follows the box exactly.
+
+  Re-triggering is the point of the feature. `once: false` plus an
+  `enter`/`leave` pair: on enter `yPercent` 125 -> 0, on leave 125 (or a
+  mirrored sink to -125 for a "continues past the top" feel), with the
+  stagger reversed on the leave so the last line leaves first. Guard against
+  re-entering while a tween is running (kill the previous tween on that element
+  rather than stacking them; stacked tweens on the same target are the usual
+  cause of headings that settle at half-moved). A heading already fully in
+  frame at load can either play once or start resolved - make it a knob, and
+  do not let both happen on the same element.
+
+  Re-split on change. With `autoSplit: false` you own the split, so re-split
+  when the line count changes: on resize, on a font swap (the webfont usually
+  rewraps everything), and when text changes. The safe pattern is: if
+  `lines().length` differs from what you split into, revert and split again
+  before tweening. Reserve the heading's height before the font arrives so
+  the re-split does not shove the layout (see webfont-text-gate).
+
+  Trigger placement: `start: "top 86%"` (the heading's top passing 86 percent
+  down the viewport) means the reveal is finished well before the heading
+  reaches the middle, which is what makes it read as arriving rather than
+  as animating forever. Expose the trigger string as a knob: for a heading
+  pinned in a sticky stage you want the reveal keyed to when it *enters*
+  the stage, not when it enters the window, which is a different anchor.
+  Variant seen on fr-louver: the same mask taken down to one character on
+  a display line whose face is too heavy and too condensed to survive a word split.
+  The whole line keeps one clip box, and inside it one span per character carries
+  its own index, rising about 105 percent of the line height with a delay of
+  index times 45 ms, so a 900-weight grotesque assembles letter by letter while
+  its tracking never changes. That pass arms once, when the line enters the
+  viewport - not on every crossing - and its delay comes off the same custom
+  property the page uses for the copy and photographs beside it, which is what
+  keeps a headline, a paragraph and an image wipe starting in one readable order.
+  With per-character delay the cap matters more than the travel: past about 30
+  characters, clamp the index so a long word does not queue for two seconds.
+
+  Unmasked three-dimensional variant, seen on fr-studiohrse: the lines do not
+  rise through a clip on entry, they arrive on a tilted plane. A hidden measuring
+  clone of the element lays the text out as word spans and groups those spans by
+  their top offset, which yields the real line breaks at that width - a wrapped
+  source string, not a split guessed at a breakpoint - and each resulting line
+  becomes a layer that starts at rotateX 100 degrees, about 120 px low and 50 px
+  toward the viewer at scale 0.8, under a perspective of 1000, and animates to
+  identity with a 0.1 s stagger after a fixed delay, eased on
+  cubic-bezier(.77, 0, .175, 1); an exit twin takes the same lines back out under
+  a mask when the block leaves. The trigger is an IntersectionObserver at
+  threshold 0.1 rather than a scrubbed tween, so on a page barely taller than the
+  window it fires once and no visitor ever scrubs it. `tilt`, `perspective`,
+  `depth` and `start-scale` are only read in this variant; with them at their
+  defaults the feature stays the flat masked rise.
+  A word-column variant, seen on fr-nikastern, where the mask is the grid column and
+  not the line. The hero is a name split into two words, one per column, and each
+  word rises through its own clip in a stack of three wrappers: the outer one is
+  `overflow: clip`, the one inside it is parked at about 264 px below its place and
+  the innermost - the glyphs themselves - is parked at 300 px and skewed by -16
+  degrees. So the offsets differ by design: the wrapper and the glyphs land at
+  different moments, and the skew unwinds on the way up, which is what makes a
+  two-word band feel wound rather than merely slid. Two things to copy and one to
+  watch. Copy: the pre-state is in the served markup, so the reveal can never flash
+  unstyled, and there is no `@keyframes` anywhere in that document - about 320 KB
+  of CSS contains none - so a spring writes the transform once the node enters
+  the viewport. Watch: with the mask on a column rather than a line, the mask box
+  is much taller than the type, and a 300 px park inside a 340 px column means the
+  glyph is only briefly hidden; if the design wants the glyph genuinely off-screen
+  at the start, park it past the mask height, not at one line-height below.
+
+knobs:
+  - name: targets
+    type: string
+    default: "selector for the headings that use it (h1/h2 by default, not body copy)"
+    effect: the feature belongs to headings; body copy on a long page re-triggering
+      forever reads as broken
+  - name: split-by
+    type: enum
+    options: [lines, words, chars]
+    default: lines
+    effect: lines is the calm, printable option; chars is where the licence cost pays off
+  - name: travel
+    type: number
+    default: 125
+    range: [50, 200]
+    unit: percent-of-line
+    effect: how far the line rises; above about 140 the line visibly starts outside
+      its mask gap
+  - name: duration
+    type: number
+    default: 1.05
+    range: [0.3, 2]
+    unit: seconds
+    effect: long enough to read the rise, short enough not to delay the section
+  - name: stagger
+    type: number
+    default: 0.09
+    range: [0, 0.25]
+    unit: seconds
+    effect: per-line delay; on a two-line heading 0.09 is already a clear beat
+  - name: stagger-from
+    type: enum
+    options: [first, last, middle]
+    default: first
+    effect: from-last suits headings whose bottom line is pinned near an edge
+  - name: easing
+    type: string
+    default: "one registered custom ease name shared by the page's motion (the studied
+      build registered its own; we register ours once, per site)"
+    effect: sharing one ease across scrub tweens, cursor damping and this reveal is what
+      makes a page feel authored
+  - name: start-at
+    type: string
+    default: "top 86%"
+    effect: where in the viewport the reveal begins
+  - name: end-at
+    type: string
+    default: "top 24%"
+    effect: where it finishes; keep the span short so the reveal is over early
+  - name: re-run
+    type: bool
+    default: true
+    effect: the signature knob - false makes it an ordinary one-shot reveal
+  - name: leave-sink
+    type: enum
+    options: [back-down, past-top, none]
+    default: back-down
+    effect: whether scrolling up sinks the lines the same way or sends them off the top
+  - name: load-behaviour
+    type: enum
+    options: [play-once, stay-resolved]
+    default: play-once
+    effect: what happens to a heading already on screen at first paint
+  - name: trigger-anchor
+    type: string
+    default: the heading element itself
+    effect: anchor to the section instead when the heading lives in a sticky stage
+  - name: mask-padding-bottom
+    type: number
+    default: 2
+    range: [0, 8]
+    unit: px
+    effect: room for descenders; too small clips the tails of g/p/y at rest
+  - name: hold-until-font
+    type: bool
+    default: true
+    effect: split after the display face loads, then reserve the height in the gap
+  - name: re-split-on
+    type: enum
+    options: [resize, resize-or-font, never]
+    default: resize-or-font
+    effect: with autoSplit off, re-splitting is yours to remember
+  - name: overlap-guard
+    type: bool
+    default: true
+    effect: kill the running tween on the same heading instead of stacking tweens
+  - name: stagger-direction-on-leave
+    type: enum
+    options: [same, reversed]
+    default: reversed
+    effect: reversed leaves in the order the line arrived, which reads tidier
+  - name: accent-rule
+    type: bool
+    default: false
+    effect: optional hairline under the heading that draws in with the last line
+  - name: per-unit-delay
+    type: number
+    default: 45
+    range: [0, 140]
+    unit: ms
+    effect: the beat between one character and the next when split-by is characters
+  - name: unit-travel
+    type: number
+    default: 105
+    range: [0, 200]
+    unit: percent-of-line
+    effect: how far a unit starts below its own line box; over 100 guarantees the glyph is fully hidden at the start
+  - name: delay-cap
+    type: number
+    default: 30
+    range: [1, 80]
+    unit: units
+    effect: how many units before the rest start together, so a long word does not queue
+  - name: delay-from
+    type: string
+    default: "--reveal-delay"
+    effect: a custom property written by the page's reveal scheduler, so the line starts in step with the copy and images around it
+  - name: measure-lines
+    type: bool
+    default: false
+    effect: get the line breaks by cloning the element into a hidden div, laying it out as word spans and grouping the spans by top offset, so the split matches the real wrap instead of a guessed one
+  - name: tilt
+    type: number
+    default: 0
+    range: [0, 100]
+    unit: deg
+    effect: the rotateX a line starts at; 0 is the masked rise, 100 is the studied 3-D slideUp that unfolds the line off its own baseline
+  - name: perspective
+    type: number
+    default: 1000
+    range: [400, 2000]
+    unit: px
+    effect: the perspective written on the line's parent, only meaningful with a non-zero tilt
+  - name: depth
+    type: number
+    default: 0
+    range: [0, 120]
+    unit: px
+    effect: how far toward the viewer a line starts (the studied slideUp used 50)
+  - name: start-scale
+    type: number
+    default: 1
+    range: [0.4, 1]
+    effect: the line's scale at entry; the studied variant started at 0.8 and grew into place
+  - name: appear-delay
+    type: number
+    default: 0
+    range: [0, 4]
+    unit: s
+    effect: a fixed delay before the reveal arms (the studied instance carried 2.5 s, so on a one-screen page the line is already sitting in place before a visitor finishes reading the hero)
+  - name: observer-threshold
+    type: number
+    default: 0.1
+    range: [0, 1]
+    effect: the IntersectionObserver ratio at which the reveal arms when the driver is enter/leave rather than scroll position
+  - name: exit-easing
+    type: string
+    default: none
+    effect: an easing for the leave tween separate from the entry easing, so a line can arrive on a slow-out curve and leave on a quick-in one
+  - name: skew-start
+    type: number
+    default: 0
+    range: [-24, 24]
+    unit: deg
+    effect: the skewX a unit is parked at before it rises (the studied hero carried -16 degrees); like tilt, it unwinds with the rise, and at 0 the feature stays a plain masked rise
+  - name: nested-park
+    type: bool
+    default: False
+    effect: >-
+      park the clip wrapper and the glyphs at different offsets - the studied pair was 264 px on the wrapper and 300 px on the glyphs - so
+      the rise self-staggers with no delay table at all
+  - name: mask-granularity
+    type: enum
+    options: [line, word-column, block]
+    default: line
+    effect: what holds the clip - one line box, one grid column carrying a whole word, or a block of mixed content; a column mask is much taller than the type, so the park distance has to be measured against the mask, not the line
+needs:
+  - {lib: gsap, licence: "free (Webflow)", use: optional}
+  - {lib: "gsap SplitText", licence: "free (Webflow)", use: optional}
+  - {lib: ScrollTrigger, licence: "free (Webflow)", use: install}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    no rise at all: the heading is simply present. Keep its reserved height and
+    the final split so the layout does not change with the motion.
+  touch: >-
+    touch flinging crosses the same triggers, so the feature works; drop `re-run`
+    to false on touch, where fast flicks up and down make headings flicker.
+  no_webgl: unaffected - it is DOM text. The lite tier keeps it, minus the re-run.
+seen_in: [odama, fr-louver, fr-studiohrse, fr-nikastern]
+related: [scramble-decode-headline, tracked-line-word-stagger, webfont-text-gate,
+  per-char-nav-roll, clip-path-wipe-reveal, progress-synced-captions]
+status: described
+notes: >-
+  From the odama study. Directly seen: the two-line hero h1 set bottom-left in
+  the load frame and a section heading caught mid-cut at the viewport edge in a
+  later frame, i.e. headings enter as they cross the viewport. Bundle evidence
+  in the entry: SplitText 3.15.0 created with type lines, linesClass split-line
+  and mask lines, autoSplit false with an onSplit callback, and a tween from
+  yPercent 125, duration 1.05, stagger .09, an ease name registered in the same
+  file, on a ScrollTrigger with start "top 86%" and once false - so the reveal
+  re-runs on each pass. Not seen: the leave direction (the frames caught entry,
+  never exit), and whether headings in the sticky stage re-run (guess: yes,
+  which is why re-run is a knob). Our additions: the descender-padding and
+  clip-path notes, the tween-overlap guard, the reserved-height rule, load
+  behaviour, every default we did not read above, and the hand-written DOM
+  variant so the effect is available without SplitText.
+
+  Added from the fr-studiohrse study: the same job done unmasked and in 3-D, with
+  the real line breaks measured out of a hidden clone (word spans grouped by their
+  top offset), a slideUp preset of rotateX 100 deg, y 120, z 50, scale 0.8 under
+  perspective 1000, a 0.1 s stagger after a 2.5 s delay on
+  cubic-bezier(.77, 0, .175, 1), an IntersectionObserver at threshold 0.1 as the
+  trigger, and an exit twin that masks the lines back out. Two instances wrapped
+  the same two-line statement on that page, and only their settled state appears
+  in the probe frames - the animation itself was never watched, so the timing
+  above is code evidence rather than observation. Whether that variant re-runs
+  on a scroll-back was not determined; on the studied page there is barely any
+  scroll to go back up.
+  2026-12-03, from the fr-nikastern study (study only - no remake run). Read in the
+  served markup rather than animated in a frame: the hero nests three wrappers
+  (Glyph Clip 1 at overflow clip, Glyph Lift 1 at translateY 264 px, Glyph 1 at
+  translateY 300 px skewX -16 degrees), and other parked states in the same
+  document sit at translateY 64 px, translateY 56 px skewY 3 degrees, translateX
+  -400 px, translateY 150 px skewX -16 degrees, opacity 0.001 with scale 0, and
+  translateY 36 px scale 0.97. The probe's scroll pair differs by 78 percent of
+  its pixels, which is evidence that reveals are happening; no mid-animation frame
+  exists, and everything is settled in the load frame. `skew-start`, `nested-park`
+  and `mask-granularity` are ours, added because the earlier knob set could not
+  express a skew or a column-height mask.

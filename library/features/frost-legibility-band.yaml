@@ -1,0 +1,158 @@
+id: frost-legibility-band
+name: Frosted band over moving imagery
+category: layout
+slots: [system, nav, footer]
+trigger: load
+what: >-
+  Where imagery has to pass under pinned type, one rectangular band of frosted
+  page-coloured glass sits above the imagery and below the chrome: a heavy
+  backdrop blur under a translucent wash of the page ground. The pictures stay
+  present - they go soft and milky rather than vanishing - and the caption, readout
+  or menu row sitting on the band stays readable without a text shadow or an
+  opaque plate.
+how: |
+  One absolutely positioned div, `pointer-events: none`, with a z-index chosen
+  deliberately: above the moving content, below the chrome it protects. Two
+  properties do the whole effect - a background of the page ground at about 30 to
+  55 percent alpha, and `backdrop-filter: blur(N px)` (the studied band: 24 px of
+  blur under rgba(255,255,255,0.4), 64 px tall). Nothing about the imagery is
+  touched, which is why the effect survives a repaint of the layer under it.
+
+  Shape. The band is as wide as the thing it protects: full-bleed under a pinned
+  header, or the object's own width at its end (the studied band sat at the lower
+  edge of a turning ring, so the cards appear to pass behind frosted glass as they
+  come down). `band-height` is a design number, not a magic one: it has to cover
+  the tallest element sitting on it plus that element's inset, and no more, or
+  the imagery loses too much of itself.
+
+  Edge treatment. A hard edge on both sides reads as a bar. So the wash is
+  usually painted with a gradient - transparent at the outer edge, up to the
+  wash alpha where the type sits - or a hairline rule is drawn on one edge to
+  make it deliberate. The studied band was a flat wash, which works only because
+  it butted against the viewport edge.
+
+  Contrast, not taste. Decide `wash-alpha` by measurement rather than feel: sample
+  the worst-case luminance of the imagery that passes under the band (the mean
+  over a few frames is enough, since the whole point is that the imagery moves),
+  then tune the alpha and blur until the label on top clears 4.5:1. On a white
+  page with dark photography 40 percent is usually enough; over bright or
+  saturated imagery, or on a dark ground with light imagery, it is not.
+
+  Cost. `backdrop-filter` is one of the most expensive things a compositor does,
+  and it is expensive precisely when the layer under it animates. Keep the
+  band's position and height static, never animate the blur radius, re-measure
+  only on resize, and make sure the band is not also inside a scrolling container.
+  On a low-power tier the band is the first element to cut: replace it with a
+  solid plate of the page ground, or drop it and shorten the imagery's travel.
+knobs:
+  - name: band-height
+    type: number
+    default: 64
+    range: [16, 320]
+    unit: px
+    effect: height of the band; must cover the type sitting on it plus its inset
+  - name: band-width
+    type: enum
+    default: full-bleed
+    options: [full-bleed, host-width, custom]
+    effect: whether the band spans the window or only the object it protects
+  - name: custom-width
+    type: number
+    default: 420
+    range: [80, 1600]
+    unit: px
+    effect: used when band-width is custom; usually the object's own width
+  - name: edge
+    type: enum
+    default: bottom
+    options: [bottom, top, left, right]
+    effect: which edge of the host the band hugs
+  - name: inset
+    type: number
+    default: 0
+    range: [0, 160]
+    unit: px
+    effect: distance from that edge; 0 puts the frost against the viewport edge
+  - name: wash-colour
+    type: color
+    default: "#FFFFFF"
+    effect: the page ground; on a dark page this becomes the dark ground, not black
+  - name: wash-alpha
+    type: number
+    default: 0.4
+    range: [0, 1]
+    effect: the contrast control; raise until the type on top clears 4.5:1
+  - name: blur-radius
+    type: number
+    default: 24
+    range: [0, 80]
+    unit: px
+    effect: how much detail is removed; below about 8 px the imagery still competes, above 40 the band looks like a plate
+  - name: inner-edge
+    type: enum
+    default: gradient
+    options: [hard, gradient, hairline]
+    effect: gradient keeps the band from reading as a bar; hard is only safe against a viewport edge
+  - name: hairline-colour
+    type: color
+    default: "#0A0A0A"
+    effect: used with inner-edge hairline; one rule at about 20 percent alpha
+  - name: gradient-strength
+    type: number
+    default: 0.55
+    range: [0, 1]
+    effect: how far in from the edge the wash ramps up
+  - name: z-above-content
+    type: number
+    default: 2500
+    range: [0, 9999]
+    effect: the stacking value that puts the band over the moving layer and under the chrome
+  - name: pointer-events-off
+    type: bool
+    default: true
+    effect: taps and hovers must reach the cards under the band
+  - name: static-band
+    type: bool
+    default: true
+    effect: keep position and blur fixed for the life of the page; this is the performance clause, so expose it
+  - name: resize-re-measure
+    type: bool
+    default: true
+    effect: recompute width and height on resize only, never per frame
+  - name: fallback-alpha
+    type: number
+    default: 0.75
+    range: [0.4, 1]
+    effect: alpha used where backdrop-filter is unsupported, so contrast comes from opacity alone
+  - name: dark-ground-adjust
+    type: bool
+    default: true
+    effect: on dark grounds, bright imagery needs a darker wash and more blur for the same ratio
+  - name: debug-outline
+    type: bool
+    default: false
+    effect: shows the band's box and its measured worst-case luminance while tuning
+cost: medium
+fallbacks:
+  reduced_motion: unaffected - the band is not motion. Keep it; it is what makes pinned captions legible while a still image sits under them.
+  touch: >-
+    unchanged, and `pointer-events: none` matters more, not less: the band often
+    sits exactly where a thumb would tap a card. Verify the tap target under it
+    still hits.
+  no-backdrop-filter: >-
+    where the property is unsupported or compositing is disabled, raise the wash
+    to `fallback-alpha` (a solid-looking plate), or substitute a pre-blurred
+    still of the imagery under the band if the milky look is the point. Never
+    substitute a text shadow: it fixes contrast but smears the type.
+  low-power: first element to cut when the page is over budget - replace with a solid plate of the page ground and shorten the imagery's travel so nothing needs protecting.
+seen_in: [fr-theonolan]
+related: [pinned-corner-chrome, css-3d-card-ring, glass-dom-magnifier, edge-rule-readout, blend-difference-row-wipe, viewport-scale-frame, scroll-visibility-render-gate]
+built_from: []
+notes: >-
+  2026-12-03: from fr-theonolan (study only). The studied band's numbers (height 64
+  px, rgba(255,255,255,0.4), 24 px blur, z-index 2500, pointer events off) are read
+  from the shipped component; in the probe it is not separately distinguishable, so
+  its visible contribution is a judgement. Where the pinned header crosses a bright
+  photograph the bar area does read milky rather than crisp white, which matches
+  the code.
+status: described

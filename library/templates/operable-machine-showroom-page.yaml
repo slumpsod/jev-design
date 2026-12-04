@@ -1,0 +1,326 @@
+id: operable-machine-showroom-page
+name: Operable machine showroom, one long light page
+kind: portfolio
+based_on: [odama]
+licence_note: >-
+  our own composition after studying odama (study only - none of its code, copy,
+  images, 3D assets, fonts, brand marks or routes are used here; the machine
+  described below is our own object brief, and the words in the sections are
+  our own)
+summary: >-
+  A warm-grey hardware showroom you operate rather than a brochure you read.
+  The document is one long light page whose first few screens are a sticky
+  stage holding one photoreal machine in the middle of the window; the machine
+  is the interface - named parts press by keyboard, its fitted screen plays
+  the client's clips, its own diode strip names what is showing - and a
+  page-wide ASCII glyph field burns under the pointer instead of a cursor.
+  Below the stage the page becomes printed: a project band, a statement band,
+  numbered quote rows on hairlines, a contact block with narrated cues, a
+  small end index. One hot accent on a near-white ground, one pixel-monospace
+  face carrying display, body and mono, and micro-labels at the page margins.
+  Suits a studio or agency that wants to be handled; it needs a real model, a
+  real keyboard story and short copy.
+page: scroll
+structure:
+  - section: hero-stage
+    layout: >-
+      one sticky stage holding a full window (the studied hero section ran
+      4.75 screens of scroll travel around a 100dvh sticky stage - one
+      section tall enough that the machine can be walked through several
+      states without the stage ever leaving the window), flat hero ground
+      #eeeeee, the object centred and sized to about a fifth of the window
+      width, the display line bottom-left at up to 13.5rem, and the whole
+      stage under one full-window glyph canvas at the top of the stack
+    content: >-
+      one machine, one display line (one plain statement of what the studio
+      does, set as the largest type on the page, two lines), a wordmark chip,
+      a keyboard route for every machine action with a hidden sentence that
+      states what is showing now, and the object's own screen carrying a clip
+    slots: {hero-visual: named-glb-part-controls, cursor: ascii-cursor-bloom,
+      headline: scramble-decode-headline, nav: centre-pill-index}
+  - section: stage-strip
+    layout: >-
+      inside the stage, one horizontal panel beneath the object's screen:
+      about seven diode rows tall, its extent measured off the model's own
+      hardware, running left. It is part of the object, not a band of the page,
+      so it inherits the stage's scroll travel and its bounds come from the
+      model rather than the window
+    content: one short upper-case line naming what the machine is currently
+      showing, plus a status or price line as a second string
+    slots: {hero-visual: diode-matrix-marquee}
+  - section: stage-furniture
+    layout: >-
+      the page's identity and section names live in the margins, not in a
+      header band: one short word pinned to each side margin at vertical
+      centre, and at the ends of later bands one small grey label at the left
+      edge facing its content across the column; measured and re-positioned
+      against the object's own on-screen bounds on every resize
+    content: two category words (what the studio is, twice), and one short
+      label per band further down (About, a pricing word, two-digit numerals)
+    slots: {nav: pinned-corner-chrome}
+  - section: work-band
+    layout: >-
+      the first printed band after the stage: a full-width still of a real
+      device on a surface with one short overlay pill on it, the page ground
+      cutting hard to #fff below the photo (seen as a straight boundary in the
+      study's scroll frame), then a two-line statement facing a left-edge
+      label
+    content: one project still with a poster, one pill that plays the show
+      reel, one paragraph of fine print about the project, then the studio's
+      one-paragraph self-description
+    slots: {media: device-screen-loop, section-reveal: masked-line-rise}
+  - section: quote-band
+    layout: >-
+      three to five rows, each a full-width cut closed by one hairline
+      rule: a muted two-digit numeral at the page's left inset, one small
+      square photo left of centre, the quote in the right half at a 62ch
+      measure, the author and their company in the muted ink underneath
+    content: short endorsements from named people with a name and company line
+      each, one square portrait per row with real alt text
+    slots: {gallery: numbered-quote-rows}
+  - section: inquiry-band
+    layout: >-
+      a left-edge label facing a two-line statement on the right, then the
+      form itself as a short stacked block - one line per step, hairline
+      separated - with the machine still visible in the sticky stage above
+      while it is on screen
+    content: >-
+      how the studio works with a client and what it costs to work with them
+      (a small set of choices and one clear action), plus the step/sending/
+      success/error/reset sound cues that also narrate what just happened
+    slots: {media: analyser-band-scene-drive, section-reveal: masked-line-rise}
+  - section: end-notes
+    layout: >-
+      one short band closing the document on the same near-white ground: a
+      wordmark line, a row of coded micro-strings, and a two-line address
+      block. Arrangement is our plan - the study only confirms a footer
+      wordmark file exists; nothing else about the page's end was captured
+    content: wordmark, a couple of labels with values, the legal and contact
+      links, and the key legend the stage's keyboard route needs
+    slots: {footer: keycap-hint-legend}
+  - section: text-first-mode
+    layout: >-
+      the same page as a second route: a real document of rules, short labels
+      and one column - no canvas, no model, no video - reachable by a choice
+      the visitor makes and remembered between visits, offering the full
+      experience back in one line
+    content: the whole project index as text, every band's copy, and the offer
+      to return to the animated page
+    slots: {background: none, loader: none}
+type:
+  display:
+    style: >-
+      one pixel-monospace face used for display, body and mono at once, so the
+      whole page reads like a terminal; display is set enormous and bottom-
+      left aligned, with tight leading and no tracking. A mono is mandatory
+      for the scramble headline and the diode strip (fixed advance stops both
+      reflowing and jittering)
+    size: >-
+      clamp(4rem, 31cqw, 13.5rem) for the one display line; every other
+      heading sits a step under it, around 2 to 3.4rem, so only one line on
+      the page is huge
+    free_fonts: >-
+      pixel/mono suggestions: Silkscreen, Pixelify Sans or VT323 (Google Fonts)
+      for the pixel look; JetBrains Mono, IBM Plex Mono, Space Mono or
+      Courier Prime (Google Fonts) for a softer terminal face if the pixel
+      one is too loud for body copy
+  body:
+    style: >-
+      the same mono as the display at reading size, 1.6 leading, sentence
+      case; paragraphs are short (two or three lines) because mono wraps
+      badly in long measures
+    size: 15 to 17px, quotes 18px, micro-labels and numerals 12 to 16px
+    free_fonts: >-
+      JetBrains Mono, IBM Plex Mono, Space Mono (Google Fonts); Switzer
+      (Fontshare - the source's own token font) or Public Sans if the design
+      needs real body copy, kept for paragraphs only and never for the
+      display line or the strips
+  details: >-
+    uppercase is allowed on the diode strip and on nothing else; micro-labels
+    at the page margins are 12px in a muted grey; numerals are 16px, zero-
+    padded, same mono as the type above them; the pill chrome sets 34px
+    round icon chips with a one-word label; 1px hairlines everywhere, never
+    boxes with borders all round. Contrast rules: muted ink on #fff is used
+    only for labels and attributions at 12px and above; body copy stays at
+    the display ink or one step lighter.
+palette:
+  hero-bg: "#eeeeee"
+  bg: "#ffffff"
+  surface: "#f5f4f0"
+  ink: "#161617"
+  ink-token: "#0a0a0a"
+  quote-ink: "#3d3d3d"
+  muted: "#6b6b6b"
+  edge-label: "#8c8c8c"
+  accent: "#ff5b01"
+  accent-soft: "#ff7021"
+  grey-line: "#dcdad5"
+  grey-line-2: "#cfcfcf"
+  chrome-plate: "#3a3a3a"
+  chrome-ink: "#ffffff"
+  diode-ink: "#f2efe9"
+  diode-ground: "#0a0a0a"
+  note: >-
+    the probe was software-rendered and desaturated the saturated pixels, so
+    the frames' accent reads dimmed - the theme tokens above are the reference
+    for colour, and the render's own colours (blues, ochres, teals on the
+    object) are material colours, not palette roles
+grid: >-
+  No visible column grid. Sections are full-width bands with a page inset
+  of max(20px, 3vw) and their own vertical rhythm (about 90 to 140 px per
+  band). The stage measures itself off the object: the pill chrome, the edge
+  labels and the display line are positioned against the rendered machine's
+  on-screen bounds (object-bounds-css-sync), not against the window. Inside
+  the quote band there is a real three-part split (numeral at the inset,
+  photo column at about a third, text to the right edge) and a 62ch measure
+  for the quote. Bands cut hard - a straight edge between grounds, never a
+  gradient seam.
+system:
+  - fixed-stage-scrub-playhead (stage-mode sticky-in-tall-section, height-lock
+      and stall-recover on, one scene per band sharing one renderer)
+  - scroll-visibility-render-gate (one-for-all renderer, max-live-contexts 4)
+  - object-bounds-css-sync (the stage furniture positions off the machine)
+  - low-power-capability-gate (chooser visitor-chooses-and-it-persists, tiers
+      [full, quick, text-first], still-swap on)
+  - named-glb-part-controls also carries the sr-only control layer and the live
+      status sentence, so the keyboard route exists even when the machine is
+      frozen
+motion:
+  scroll: smooth-scroll-lerp
+  stage: >-
+    one scrubbed 0-1 progress number from the stage section drives the
+    machine's timeline (ease none on the tween, scrub 1); the number is
+    shared with the copy and the diode strip so words, screen and object
+    change together
+  cursor: >-
+    the glyph field follows the pointer damped (.3 of the delta per frame),
+    grows and brightens with press, and is quenched over every control;
+    the native cursor is hidden while it is armed
+  reveals: >-
+    heading lines rise out of their own masks with a .09 stagger and
+    re-run on every pass; the display line decodes out of scrambled filler
+    on the same scroll number; no parallax on the printed bands
+  easing: >-
+    one registered custom ease used by the scrub tweens, the reveals and
+    the chip springs (name it once per site); springs on chrome at about
+    stiffness 500 damping 34, cursor damping at .3 per frame, diode advance
+    linear
+  page-transition: none (unfilled; see unfilled-slots)
+knobs:
+  - {name: stage-travel, effect: how many screens the sticky stage owns (1 to 6);
+      more travel means more machine states and a longer hero}
+  - {name: machine, effect: the model and its part-name table; renaming a part
+      moves a control without touching code}
+  - {name: cursor-field, options: [full-page, stage-only, "off"], effect: where the
+      glyph bloom runs; stage-only keeps the printed bands clean}
+  - {name: accent-count, options: [one, two], effect: one flame accent is the
+      studied look; a second accent belongs only to the diode strip's status line}
+  - {name: tiers, options: [full, quick, text-first], effect: which build the
+      page serves; text-first is a real index page, not a stub}
+  - {name: band-order, options: [work-quotes-inquiry, inquiry-early, quotes-last],
+      effect: the printed bands are interchangeable once each one's label is
+      re-pointed}
+  - {name: density, options: [airy, normal, tight], effect: band padding (140/
+      100/64 px), quote row gap (40/28/16 px), stage object scale (.22/.20/
+      .18 of the window width)}
+  - {name: sound, options: [off-until-chosen, cues-on, cues-and-bed], effect:
+      whether the machine reacts to anything; with sound off the props
+      react to a scripted pulse or not at all}
+  - {name: copy-length, options: [one-line, two-line, three-line], effect: how
+      long the display line may run before it stops being the biggest thing
+      on the page}
+  - {name: marquee-source, options: [state-driven, fixed-line], effect: the
+      strip announcing what is showing, or a static line}
+responsive: >-
+  Tablet (about 700 to 1100 px): the machine narrows to about 22 vw and the
+  display line drops to 8 to 10rem; the edge labels stay at the margins and
+  the pill chrome keeps its three groups. Phone and portrait: the stage drops
+  to a still render plus a poster-driven showreel block (the study ships a
+  mobile/showreel fallback section with webp posters for exactly this), the
+  glyph field is off below the md breakpoint (seen in the study, the canvas
+  is a max-md:hidden element), keyboard hints swap to tap hints on the
+  object's own parts with 44 px tap areas, the quote band stacks numeral,
+  square photo, quote, attribution per row with the rule between rows, the
+  pill chrome collapses to one row of chips under 560 px, and the display
+  line goes to 14 to 18vw with a 40px floor. Reduced motion: stage holds
+  its poster state, reveals resolve without travel, the glyph field and the
+  diode scroll stop, sound stays available, and the text-first mode is
+  offered as the plainest reading.
+unfilled-slots:
+  background: >-
+    nothing fills it. The page's ground is flat fields with hard cuts between
+    them (#eeeeee hero, #fff and #f5f4f0 bands) - seen in the study's scroll
+    frame as a straight boundary. section-palette-scrub would recolour one
+    layer across bands and was not seen here, so it is a design's choice, not
+    this composition's.
+  hover: >-
+    not observed. The study's frames show dark pill chips with labels and
+    icons but never a hover state on anything; blend-difference-row-wipe (a
+    plate sweeping a row) or strike-through-link-hover would fill it honestly
+    in the printed bands, and both would be our invention.
+  page-transition: >-
+    not observed: the study's own case-study routes (two-column project pages
+    with their own object, swatches and type specimens) are separate documents
+    with no authored transition recorded. clip-path-wipe-reveal would be our
+    addition.
+  loader: >-
+    no intro or loading state was captured; the study shows the machine fully
+    drawn in the load frame. A design wanting a veil can use intro-veil-collapse
+    or webfont-text-gate (the last is the honest one for a page whose mono face
+    carries the whole layout and must not re-split the headings when it swaps).
+  footer: >-
+    only partly filled. The study confirms a footer wordmark file and a
+    text-first index route, nothing else about the end of the page; the end-notes
+    arrangement above (wordmark, coded micro-strings, address block, key
+    legend) is our plan. index-code-rule-strip or bracketed-label-columns would
+    fill the index part of it.
+variants:
+  - name: quick-mode
+    effect: >-
+      the same composition with every moving surface redrawn from its own
+      still: the machine becomes a poster with DOM hotspots over the parts the
+      part-map names, the diode strip becomes text in a black plate, the glyph
+      field is off, smooth scroll is stopped by the state class, and the
+      quote and inquiry bands are untouched. This is the layout the study
+      itself serves (still art under a lite path, plus a client-side pass
+      redrawing every video and image), so the composition has to survive it.
+  - name: text-first-mode
+    effect: >-
+      one column of short labels, hairline rules and the whole project index
+      with no canvas and no model, carrying the same copy and one line offering
+      the animated page back. Cheapest build of the composition and a genuine
+      route a visitor can choose and return from.
+  - name: project-page
+    effect: >-
+      the same tokens and type as a two-column case study - one object per
+      project, a row of its colour swatches, its type specimens, and an
+      accordion of the challenge, what was done and the outcome. Observed in
+      the study as separate routes; not built here, since it is a second
+      composition on the same system rather than a mode of this one.
+status: described
+notes: >-
+  Read from the study, not guessed, and marked as such: a warm-grey one-screen
+  hero (ground #eeeeee) holding one photoreal machine with arrow and ENTER
+  keycaps, a knob, a pull chain, a stickered bezel and a black ticker strip
+  under its screen, with three dark pill chip groups along the top edge, one
+  word pinned at each side margin, and a two-line display statement bottom-
+  left in black. Between two probe frames only pixels inside the machine's
+  bounding box changed, so the object answered the pointer while the type
+  stayed put. The printed bands below (a project still with a showreel pill,
+  an About label facing a grey statement, two numbered quote rows with square
+  photos on hairlines, and a pricing label facing a two-line block) are seen
+  in the later frames. The stage's scroll travel, the sticky stage, the
+  scrubbed scene progress, the part-name table, the fitted screen mask, the
+  hidden keyboard layer, the analyser bands, the marquee's diode grid, the
+  SplitText line reveals, the scramble-decode headline, the glyph field's
+  parameters and the three render tiers are all code evidence recorded in the
+  study rather than things a frame proved. What we invented here: the
+  end-notes band, the hover and page-transition decisions (left unfilled on
+  purpose), every size not stated above as read, the free-font suggestions,
+  the quote band's exact offsets, and the `text-first` and `quick` mode
+  variants as compositions of library parts (the tiers themselves are the
+  site's, described in its entry). The study's one caution for a remake:
+  the delivered page carried 54 canvas elements (51 reporting a live WebGL2
+  context, 46 still at the default 300x150 because only what scrolls into
+  view is sized), so one shared renderer and a hard context ceiling are part
+  of this composition, not an optimisation.

@@ -4,6 +4,7 @@ category: layout
 slots:
 - hero-visual
 - headline
+- footer
 trigger: time
 what: The hero is a working clock, built out of plain DOM and SVG. A dial the width of the middle of the window shows the real hour, minute and second, and the same
   reading is set enormous in the four corners - hour, minute, month, day - so the first screen is never the same picture twice and always looks placed rather than
@@ -66,6 +67,39 @@ how: 'One rAF loop, one truth. Every frame reads the current Date once and deriv
 
   a live region - a clock that announces every second is noise.
 
+  Readout-only variant, on a white one-screen portfolio page where the clock is
+  furniture inside a pinned top bar instead of the hero: a small label, Your time,
+  then the visitors local time at 12 px with letter-spacing about -0.04em and tabular
+  figures, set beside the city line. No dial, no hands, no entrance spin - the only
+  animation is the minute changing, and the tabular figures are what stop the bar
+  jittering when it does. The same page exposes a trap worth writing down: its
+  server HTML carries a placeholder time, hidden until a date and locale patch runs
+  for the viewer, so a screenshot of it shows the render host time and not the
+  visitors time. Never hard-code a time string into markup, and never let a clock
+  value seen in a screenshot drive a design decision.
+
+  A studio-line variant, seen on fr-nikastern: the clock is not the hero, it is one
+  bulleted line inside a column of address furniture, and the page''s own markup
+  carries a placeholder - `--:-- in the studio` - that the script replaces after
+  load. The line is the time in the studio''s hour system, in tabular figures, set
+  in the page''s mono register at about 13 px, led by the accent square that marks
+  every actionable row on that page, and it reads as a sentence rather than a
+  readout because the words after the time are part of the copy. That component
+  also ships an offset string comparing the studio hour with the visitor''s -
+  shipped wording is "{h}h ahead of you", and "same time as you" when the
+  difference is nil - which is what makes a distant studio feel like a place
+  instead of a fact. Two cautions this instance underlines. Never let a server
+  placeholder for a time be visible for a frame, because a screenshot of the page
+  records the render host''s clock and any decision made from it is wrong. And
+  derive the offset from two zones rather than typing it: a hand-written "4h ahead"
+  is already false at the top of the next hour.
+
+  fr-foldfolio keeps only the readout: HH:MM inside the device''s own status bar,
+  refreshed on a 15 second interval on desktop and left alone while the stage is off
+  screen - dial off, no corner numerals, one ticking number inside a mock UI. It is
+  the cheapest way to make a portfolio screen look alive, and worth copying on any
+  device-shaped page: a status strip with a live time, a network label and a battery
+  is a whole genre of believability.
   '
 knobs:
 - name: clock-source
@@ -234,6 +268,81 @@ knobs:
   type: string
   default: one aria-label on the dial group, refreshed on change, nothing live
   effect: what a screen reader is told about the clock
+- name: dial-mode
+  type: enum
+  options:
+  - dial-only
+  - readout-only
+  - dial-plus-readout
+  default: dial-only
+  effect: readout-only is the chrome variant - the label and the time, no dial - and it is the whole feature on a page whose hero is something else
+- name: readout-label
+  type: string
+  default: Your time
+  effect: the words above or beside the reading; naming the clock makes it a gift to the visitor rather than page decoration
+- name: readout-size
+  type: number
+  default: 12
+  range:
+  - 10
+  - 120
+  unit: px
+  effect: readout-only runs at the chrome register (12 px studied); as a hero it can go enormous
+- name: readout-tracking
+  type: number
+  default: -0.04
+  range:
+  - -0.1
+  - 0.15
+  effect: tracking in ems for the readout; negative keeps a small clock from reading as letterspaced furniture
+- name: readout-place
+  type: enum
+  options:
+  - in-pinned-chrome
+  - hero-corner
+  - page-edge
+  default: in-pinned-chrome
+  effect: where the readout lives; in-pinned-chrome hands the layout to pinned-corner-chrome rather than owning a position
+- name: locale-source
+  type: enum
+  default: visitor-locale
+  options:
+  - visitor-locale
+  - fixed-locale
+  effect: the studied page patched the time for the visitor after load; a fixed locale suits a page that really is about one place
+- name: static-time-guard
+  type: bool
+  default: true
+  effect: write the time from code and never accept one from the markup, because a server placeholder can flash for a frame and can name the wrong zone
+- name: studio-zone
+  type: string
+  default: "the studio's IANA zone, e.g. Europe/Amsterdam"
+  effect: the second half of the comparison - with no zone named there is a local time and no offset to state
+- name: copy-after-time
+  type: string
+  default: "in the studio"
+  effect: the words that follow the reading, so the line is a sentence rather than a number
+- name: offset-copy
+  type: string
+  default: "{h}h ahead of you; same time as you when the difference is nil"
+  effect: the comparison between studio hour and visitor hour, kept as a template so it can never go stale
+- name: row-marker
+  type: enum
+  options: [square, dot, none]
+  default: none
+  effect: the accent mark leading the line, shared with that page's other actionable rows so the clock reads as one of them
+- name: hour-system
+  type: enum
+  options: [visitor-system, studio-system, 24h]
+  default: studio-system
+  effect: which clock the digits belong to - a studio on a different hour system should not print the visitor's hour
+- name: refresh-interval
+  type: number
+  range: [1, 300]
+  unit: s
+  default: 15
+  effect: seconds between readout updates when the clock is a plain text readout rather than a
+    sweeping dial
 cost: light
 needs: []
 fallbacks:
@@ -242,17 +351,38 @@ fallbacks:
   touch: unchanged - the dial needs no pointer. Tip and marker hit targets widen to 44 px if a drag feature is mounted on the hands, and on a phone the numerals drop
     to two corners so the dial keeps its size.
   no_webgl: unaffected - this is DOM and SVG with transform writes; that is exactly why it renders in a headless browser.
-seen_in:
-- petrillo
-related:
-- drag-jog-object
-- dom-gravity-collapse
-- live-radio-player-card
-- index-code-rule-strip
-- viewport-scale-frame
-- synth-oscillator-sfx
-- pinned-corner-chrome
-- inner-scroller-chapters
+seen_in: [petrillo, fr-theonolan, fr-nikastern, fr-foldfolio]
+related: [drag-jog-object, dom-gravity-collapse, live-radio-player-card, index-code-rule-strip,
+    viewport-scale-frame, synth-oscillator-sfx, pinned-corner-chrome,
+    inner-scroller-chapters, bracketed-label-columns, sticky-clip-device-stage]
 status: demo
-notes: '2026-12-02: the sweep, ticks, minute events and count-up never ran (they read missing fields or the wrong clock) and now do; --u may be any css length; a
-  countdown shows what is left.'
+notes: >-
+  2026-12-02: the sweep, ticks, minute events and count-up never ran (they read
+  missing fields or the wrong clock) and now do; --u may be any css length; a
+  countdown shows what is left.
+
+  2026-12-03: fr-theonolan adds the readout-only reading (study only) - the label Your
+  time plus a 12 px locale-patched clock with -0.04em tracking and tabular figures
+  inside a pinned top bar; the served placeholder time and the fact that a headless
+  screenshot therefore carries the render host reading are both read off that page.
+  2026-12-03, from the fr-nikastern study (study only). Seen: the served markup
+  holds the placeholder `--:-- in the studio` and a later frame shows a filled
+  studio time in the same place, in tabular figures, led by the page's accent
+  square. The component's own definition ships a 12h/24h switch, an offset string
+  with the wording quoted above, and part colours #111113 / #98989F - read off
+  that published definition, not watched changing. `hour-system` and `row-marker`
+  are ours.
+  2026-12-03, from the fr-nikastern study (study only). Seen: the served markup
+  holds the placeholder `--:-- in the studio` and a later frame shows a filled
+  studio time in the same place, in tabular figures, led by the page's accent
+  square. The component's own definition ships a 12h/24h switch, an offset string
+  with the wording quoted above, and part colours #111113 / #98989F - read off
+  that published definition, not watched changing. `hour-system` and `row-marker`
+  are ours.
+  2026-12-03, from the fr-nikastern study (study only). Seen: the served markup
+  holds the placeholder `--:-- in the studio` and a later frame shows a filled
+  studio time in the same place, in tabular figures, led by the page's accent
+  square. The component's own definition ships a 12h/24h switch, an offset string
+  with the wording quoted above, and part colours #111113 / #98989F - read off
+  that published definition, not watched changing. `hour-system` and `row-marker`
+  are ours.

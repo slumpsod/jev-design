@@ -1,0 +1,193 @@
+id: diagonal-card-conveyor
+name: Diagonal card conveyor
+category: layout
+slots: [hero-visual, gallery]
+trigger: load
+what: >-
+  The first screen is a deck of die-cut object cards fanned along one diagonal, and the
+  deck feeds itself forever: at the end of every cycle each card takes the place of the
+  card in front of it, so one card leaves the tail and joins the head while the rest of
+  the fan looks untouched - a card trick running on a loop. Everything is DOM images,
+  a transform and a shadow; there is no 3D engine anywhere. It suits a studio, label
+  or brand whose hero should be a pile of real things (products, prints, garments,
+  stills) rather than one picture, and that wants a hero with a heartbeat rather than
+  a slideshow.
+how: |
+  Lay the deck out on a fixed artboard rather than on the viewport: a stage element
+  sized to the design units (the studied build used 1920 x 1080), then one scale
+  factor measured from the real stage box with a ResizeObserver, scale = max(stageW /
+  artboardW, stageH / artboardH) so the artboard always covers its box (cover-fit),
+  with the fan anchored at the artboard's own origin (the studied origin was the
+  artboard centre, 950.5 / 533.5). Every card is placed by its index k, which runs
+  from -(N - 1)/2 to +(N - 1)/2 for an odd N: x = originX + stepX * k, y = originY +
+  stepY * k, rotate = rotStep * k, z-index = zBase + k. The step is what composes
+  the fan: the studied fan advanced 285 px horizontally and 195 px vertically with
+  15 degrees per card, so the diagonal reads as a slide down and to the right while
+  each card is more turned than the last; z climbing with k puts the head card in
+  front. Card sizes come from a small per-asset table (portrait, landscape, square,
+  clip) rather than from the file's natural size, so the fan keeps its silhouette
+  when the pictures change. One shared drop-shadow filter on every card - offset
+  down and slightly back, large blur, page ink at high alpha (-7px 27px 55px rgba(0,
+  0, 0, 0.8) as studied) - is what makes them read as stacked paper instead of
+  sprites.
+
+  The motion is one proxy, not N tweens. A timeline with repeat: -1 and a small
+  repeatDelay tweens a single object p from t = 0 to 1 over one cycle (1.05 s
+  studied) on a custom ease that leaves fast and settles hard (cubic-bezier(0.5,
+  0, 0, 1)); its onUpdate recomputes every card's placement from k + t, so the
+  whole fan slides exactly one slot; its onRepeat decrements every k and wraps a
+  card that falls off the end back to the other end, so the layout after a cycle is
+  the layout before it, one card later. Recomputing from the proxy (instead of
+  animating each element) is what keeps 13 cards cheap and keeps them in lockstep.
+  Entrance is the same proxy run from -(N) to 0 over about 1.8 s on a power2.inOut
+  curve, which drifts the deck in from off-stage card by card; the cheaper variant
+  waits a second and fades the whole fan in, and both must leave the fan in its
+  resting position so the loop can start.
+
+  Two practicalities. The deck is parked by an IntersectionObserver on the stage
+  when it leaves the viewport (pause the timeline, and pause any video cards through
+  a play/pause helper that survives autoplay rejection and a backgrounded tab), and
+  one card may hold two authored states (a lit and an unlit photo) swapped on a
+  random timer - 1 to 3 quick blinks of 70 to 160 ms, 1.8 to 4.2 s apart - which
+  gives a still object in the fan a bit of life without another animation on the
+  page. Keep a `data-*` index on each card so a click can name which item is head.
+knobs:
+  - name: card-count
+    type: number
+    default: 13
+    range: [5, 21]
+    effect: how many cards are in the fan (odd keeps one card on the axis); fewer cards means a shorter, steeper fan
+  - name: step-x
+    type: number
+    default: 285
+    range: [60, 520]
+    unit: design-px
+    effect: horizontal distance between neighbouring cards; together with step-y it sets the fan's angle
+  - name: step-y
+    type: number
+    default: 195
+    range: [-260, 420]
+    unit: design-px
+    effect: vertical distance between neighbours; a negative value fans up instead of down
+  - name: rotation-step
+    type: number
+    default: 15
+    range: [0, 45]
+    unit: deg
+    effect: extra rotation per card, so the head card is the most turned; 0 makes the fan a flat ladder
+  - name: z-base
+    type: number
+    default: 100
+    range: [0, 900]
+    effect: stacking base that climbs with the index, so the head card crosses in front
+  - name: artboard
+    type: string
+    default: 1920 x 1080
+    effect: the design units the fan is laid out in; every knob above is in these units
+  - name: fit
+    type: enum
+    options: [cover, contain]
+    default: cover
+    effect: cover always fills the hero stage (studied); contain keeps the whole fan visible on short windows
+  - name: origin
+    type: enum
+    options: [artboard-centre, custom]
+    default: artboard-centre
+    effect: where the fan's index 0 sits; custom lets the fan hang off one corner of the stage
+  - name: card-images
+    type: image-list
+    default: the design's object cut-outs, one per card
+    effect: the die-cut pictures, in fan order; transparent PNG/WebP cut-outs are what make them read as cards
+  - name: card-sizes
+    type: string
+    default: "portrait 300x430, landscape 340x260, square 320x320, clip 340x280 (design px)"
+    effect: the per-class size table every card is measured against, so the silhouette survives new pictures
+  - name: shadow
+    type: string
+    default: "-7px 27px 55px rgba(0, 0, 0, 0.8)"
+    effect: one shared drop shadow on every card; shrink the blur for a flatter, printed look
+  - name: cycle-time
+    type: number
+    default: 1.05
+    range: [0.4, 4]
+    unit: s
+    effect: how long one feed step takes - the whole deck's pace
+  - name: repeat-delay
+    type: number
+    default: 0.32
+    range: [0, 2]
+    unit: s
+    effect: the beat between steps; a larger gap reads as a pause, then a shove
+  - name: feed-ease
+    type: string
+    default: "cubic-bezier(0.5, 0, 0, 1)"
+    effect: the step's curve - fast out, hard settle (studied CustomEase 'collageMove'); a symmetric curve makes it a glide
+  - name: entrance
+    type: enum
+    options: [drift, fade, none]
+    default: drift
+    effect: drift runs the proxy from -N to 0 (studied), fade waits then fades the fan, none starts already set
+  - name: entrance-time
+    type: number
+    default: 1.8
+    range: [0.3, 4]
+    unit: s
+    effect: length of the entrance drift, on an in/out power curve
+  - name: wrap
+    type: enum
+    options: [wrap, drop-and-refill]
+    default: wrap
+    effect: wrap teleports the tail card to the head (studied); drop-and-refill fades it out at the tail and in at the head
+  - name: video-cards
+    type: number
+    default: 2
+    range: [0, 6]
+    effect: how many cards carry a muted looping clip instead of a still (webm + mp4 pair), paused off-screen
+  - name: blinking-card
+    type: bool
+    default: false
+    effect: one card swaps two authored states (lit/unlit) on a random timer; off by default because a demo should not blink for no reason
+  - name: blink-times
+    type: string
+    default: "1-3 blinks, 70-160 ms each, 1.8-4.2 s apart"
+    effect: the random blink pattern when blinking-card is on
+  - name: head-highlight
+    type: enum
+    options: [none, label, accent-rule]
+    default: none
+    effect: optional cue naming the head card - nothing (studied), a small caption, or an accent hairline
+  - name: park-offscreen
+    type: bool
+    default: true
+    effect: IntersectionObserver pauses the timeline and the video cards once the stage is out of view
+needs:
+  - {lib: gsap, licence: "free (Webflow)", use: install}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    No feed and no blink: draw the fan once in its resting placement and leave it.
+    The entrance is a plain 0.4 s opacity fade, or nothing. Everything above still
+    reads - the composition is the point, the conveyor is its energy.
+  touch: >-
+    There is nothing to hover, so the deck runs unchanged; drop card-count to 7-9
+    and switch fit to contain under about 700 px so the fan keeps its diagonal
+    inside a short window instead of being cropped by cover-fit.
+  no_webgl: >-
+    Unaffected. This feature is DOM images plus transform and filter; no WebGL,
+    WebGPU or canvas is involved, which is why the studied page rendered fine headless.
+seen_in: [studioloop]
+related: [scattered-keepsake-cluster, ring-spiral-card-carousel, zero-g-physics-collage, hover-variant-swap-card, viewport-scale-frame, scroll-visibility-render-gate, seam-tile-drift]
+status: described
+notes: >-
+  From the studioloop study: the layout numbers (13 cards, 285/195 step, 15 deg,
+  z 100+k, artboard 1920x1080 with a cover scale measured by ResizeObserver, origin
+  950.5/533.5, shadow -7px 27px 55px rgba(0,0,0,0.8)), the proxy tween (1.05 s,
+  repeat -1, repeatDelay .32, CustomEase 'collageMove' = 0.5,0,0,1), the -N to 0
+  drift entrance over 1.8 s power2.inOut, the observer parking, and the on/off
+  lamp blink (70-160 ms, 1.8-4.2 s) are all read out of the page's own chunk. What
+  is ours: the enum options (wrap vs drop-and-refill, fit contain, head-highlight),
+  the size classes and their numbers, the phone counts, and the recommendation to
+  leave blinking-card off in a demo. The probe frames (1_load / 2_mouse / 3_mouse2
+  plus a live hero capture) all show the same fan at different offsets along the
+  same diagonal, which is the evidence for the feed; the exact card sizes are a
+  table in the code, not something measured off a screenshot.

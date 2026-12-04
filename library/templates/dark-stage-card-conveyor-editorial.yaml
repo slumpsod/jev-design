@@ -1,0 +1,243 @@
+id: dark-stage-card-conveyor-editorial
+name: Dark stage of a card conveyor, cream editorial with a pinned work deck
+kind: portfolio
+based_on: [studioloop]
+licence_note: >-
+  our own composition after studying studioloop (study only: none of its code, copy,
+  images, fonts, wordmarks or brand marks are used here, and the numbers below are
+  either read off that entry's own code and frames or are ours, marked as such)
+summary: >-
+  A portfolio that opens on one dark screen of real objects and then becomes a long
+  printed document. The first viewport is a brown stage holding a fan of die-cut
+  cards that feeds itself forever over a drawn ribbon of vector art, with one prop
+  chasing the pointer and leaning into its own speed; a scalloped seam hands that
+  stage to a cream document set in two type voices, where emphasised words are
+  italic and the last one arrives under a rule being drawn. The body of work is read
+  through a pinned band: a fence of sideways client names with exactly one live
+  portrait card, and you can jump to any name by clicking it. It suits a studio or
+  small practice with a lot of clients and not much text, that wants its work met
+  as objects and its clients met as a row, without a single grid of thumbnails.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      one bar fixed to the top edge for the whole document, 56 to 80 px tall on desktop;
+      a short script wordmark at the left end, four or five menu labels right-aligned
+      at 14 to 17 px in one row, no fills, no rules; the frames read work, about,
+      careers, blog and a project label, and nothing else is pinned
+    content: >-
+      wordmark and menu, and the bar never gains a background - it changes ink instead
+      of growing a plate. No state pill, badge or counter was seen on this page's
+      bar; the two frames differ on one menu label, which is noted rather than resolved
+    slots: {nav: pinned-corner-chrome}
+  - section: hero-stage
+    layout: >-
+      a 100dvh stage in the dark ground; inside it a stage-scoped artboard (1920 x
+      1080 design units) scaled to cover with one CSS variable measured from the stage
+      box, anchored at its own centre; the fan runs from the stage's upper-left down
+      to its lower-right across the middle two-thirds (the studied steps were 285 px
+      right and 195 px down per card, each card 15 degrees more turned than the last),
+      one self-playing vector ribbon under it, and the wordmark's pieces near the
+      stage's left and right edges rather than one centred lockup
+    content: >-
+      the object cards (products, prints, garments, stills, one or two carrying a
+      muted clip) and the wordmark's own scattered pieces at the stage's edges; the
+      studied hero carried no headline, no buttons and no scroll cue, and the copy
+      lives in the sections below. A few accent dots sit in the stage as well - the
+      page's code names them hero dots and hides them under the pointer, though
+      the frames only show similar dots down in the cream sections
+    slots:
+      hero-visual: diagonal-card-conveyor
+      cursor: velocity-lean-cursor-sticker
+      loader: timeline-cued-reveals
+      section-reveal: timeline-cued-reveals
+  - section: seam
+    layout: >-
+      a band about 135 px tall at the stage's lower edge, filled with the next
+      section's ground and pulled up by a negative margin so the cream document sits
+      on it; it walks sideways by exactly one tile width, forever
+    content: no copy at all, only the seam and optionally one drifting hairline
+    slots: {background: seam-tile-drift}
+  - section: statement
+    layout: >-
+      the cream document starts here, 12 columns with roughly 48 px outer margins;
+      three to five display lines each starting in a different column of the
+      grid - ragged by authoring, never by wrapping (the studied page did exactly
+      this; the column numbers below are our example, not a measurement), set at
+      about 64 px with 106 px
+      leading and about -0.03em tracking; one masthead row of small tracked codes
+      sitting on one baseline between two hairlines under the lines
+    content: >-
+      the studio's position in two or three sentences of display type with its
+      key words in true italic and its last word under a grown rule; a masthead
+      strip (studio name, three run-together words, a bracketed phrase, a year)
+    slots:
+      headline: italic-tail-headline
+      section-reveal: perspective-lift-appear
+      system: index-code-rule-strip
+  - section: work-deck
+    layout: >-
+      a band pinned in the viewport for a scroll length proportional to the number
+      of items; inside it a max-content row of client names rotated -90 degrees at
+      about 1.4 vw, dimmed to about 30 percent of the ink, with exactly one item
+      live - a portrait card taking about 5/8 of the band, its name in full ink;
+      below the band, one quiet row of client marks at about 0.38 opacity that
+      scrolls by its own tile maths
+    content: >-
+      the client or project list as names, each with one hand-framed portrait and
+      a real link to its own page; the live card changes as the band is pinned,
+      and clicking a name travels the page to it
+    slots:
+      gallery: pinned-one-live-card-deck
+      section-reveal: perspective-lift-appear
+  - section: service-rows
+    layout: >-
+      a plain cream list, one row per line, small type at about 0.38 opacity, each
+      row joined to the next by a 4 px drawn rule that is a tiled asset and may
+      drift (the studied page's own divider-line.svg). The frames show real client
+      links at that opacity; what the rows themselves list was not captured, so
+      their content is our assumption
+    content: one short label per row, each a link; no thumbnails, no dates
+    slots: {background: seam-tile-drift}
+  - section: call-to-action
+    layout: >-
+      one closing block, still cream: a short display promise, a plain form or
+      email link, and two or three die-cut props stacked beside it, each free to
+      be a still or a short clip; the props sit within reach of the pointer, not
+      inside it
+    content: >-
+      the promise, one input or one email link, and the props - an eye, a notebook,
+      a pill of looping video are what the studied page used; the form's states
+      are content, not a feature
+    slots:
+      card: pointer-magnet-stop-motion
+      hover: pointer-magnet-stop-motion
+      media: muted-loop-video-block
+      section-reveal: perspective-lift-appear
+  - section: close
+    layout: >-
+      the document ends below the last captured frame of the study; plan for a
+      short printed close - a rule, a few labels, a year - and keep it on the
+      same 12-column grid
+    content: legal line, a contact, the year, at most one repeat of the wordmark
+    slots: {}
+system:
+  - viewport-scale-frame
+  - scroll-visibility-render-gate
+type:
+  display:
+    style: >-
+      a text serif with a true italic and a true bold italic, set large with
+      negative tracking and generous leading rather than condensed and tight;
+      emphasised words are italic islands, and one word (the wordmark) is set in
+      a casual script at a different scale, adjusted so it sits on the serif's
+      baseline
+    size: "display clamp(2.2rem, 6vw, 4rem) - the studied line is 64px with 106.2px leading and -1.9px tracking; the pinned labels 1.4vw with 1.8vw leading at weight 500"
+    free_fonts: ["Fraunces (Google Fonts)", "Newsreader (Google Fonts)", "Source Serif 4 (Google Fonts)", "Bookeney (Fontshare)"]
+  body:
+    style: >-
+      a neutral grotesque for nav, labels and any running text - nothing expressive,
+      since the serif carries the voice; micro-labels uppercase or sentence case at
+      11 to 14px with slightly negative tracking
+    size: "15 to 16px paragraphs, 14 to 17px nav, 11 to 13px masthead codes at -0.02 to -0.06em"
+    free_fonts: ["General Sans (Fontshare)", "Public Sans (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Instrument Sans (Google Fonts)"]
+  details: >-
+    one script face for the wordmark only ("Yellowtail", "Kaushan Script" or
+    "Caveat" from Google Fonts stand in), given its own size-adjust so it shares
+    the serif's baseline; the italic and the underline are the only emphasis
+    devices, and nothing is bolded for emphasis; client names sit at about 0.38
+    opacity and stay legible at -90 degrees; tabular figures for the year in
+    the masthead row.
+palette:
+  stage-bg: "#2C180F"
+  paper: "#F7F6F0"
+  ink: "#2B190F"
+  accent: "#FE3D06"
+  muted: "#63544B"
+  hairline: "#E4E1D8"
+  inactive-ink: "#2B190F"
+  inactive-alpha: 0.3
+grid: >-
+  the studied page places its display lines on a 12-column grid, each line starting
+  in a different column; the 24 px gutters and the about-48 px (4vw) outer margins
+  are ours, chosen to match where the frames show a photo column beginning.
+  Display lines start in authored columns - 1, then 4, then 2 is our example, not
+  a reading - and never all at the left edge; the hero stage ignores the grid
+  entirely and places itself in its own artboard units; the pinned deck bleeds
+  past the outer margins and only its live card respects them.
+motion:
+  scroll: smooth-scroll-lerp
+  easing: >-
+    the deck feeds on a fast-out hard-settle curve, cubic-bezier(0.5, 0, 0, 1)
+    (that page's own custom ease), 1.05 s per step with a 0.32 s beat; editorial
+    reveals run on a long-tail glide whose curve was named in the source but not
+    recorded - our stand-in is cubic-bezier(0.16, 0.84, 0.24, 1) with a 300 ms
+    per-line stagger; the cursor prop runs a velocity spring (pull 0.26, damp 0.6,
+    rotation (vx + vy) * 1.3 clamped to 40 degrees), which is a spring, not a curve;
+    seam drift is linear by definition.
+  page-transition: none
+knobs:
+  - {name: palette, effect: "the six roles above; the composition needs one dark ground, one paper ground and one accent, everything else may go"}
+  - {name: hero-mode, options: [conveyor, still-fan, single-image], effect: whether the fan feeds itself, sits still, or is replaced by one picture - still-fan is the reduced-motion shape of the same composition"}
+  - {name: card-count, options: [7, 9, 13, 17], effect: length of the fan and therefore how much of the stage the objects own (13 is the studied number)"}
+  - {name: fan-diagonal, effect: "step-x, step-y and rotation-step together set the fan's angle; try 285/195/15 (studied), 240/240/10 (steeper), 320/90/6 (flatter)"}
+  - {name: blink-one-card, options: [off, one, two], effect: how many hero cards hold two authored states swapped on a random clock - a lamp coming on twice is the studied gesture"}
+  - {name: cursor-prop, options: [velocity-lean, image-trail, native], effect: what the pointer carries; velocity-lean is the studied choice, native turns the hero into plain DOM"}
+  - {name: vector-art, options: [self-playing, scroll-scrubbed, static], effect: whether the ribbon under the fan plays on its own clock (studied), scrubs with scroll, or is one still path"}
+  - {name: reveal-clock, options: [timeline-cued, per-section-lift, none], effect: whether the header, wordmark and fan are cued off one master timeline or each section lifts on its own trigger"}
+  - {name: type-voice, options: [two-voice, single-sans, all-serif], effect: how many faces carry emphasis; two-voice (grotesque plus serif italic) is the studied voice, single-sans is the accessible fallback"}
+  - {name: emphasis-count, options: [one-word, three-words, every-keyword], effect: how many italic islands sit in a display paragraph - the tail-only gesture versus the scrapbook voice"}
+  - {name: line-columns, options: [authored-ragged, flush-left, centred], effect: whether display lines start in different grid columns; authored-ragged is the studied layout and needs hard line breaks"}
+  - {name: deck-axis, options: [horizontal, vertical], effect: the pinned deck's direction (horizontal at desktop, vertical under about 768 px, same logic)"}
+  - {name: deck-items, options: [6, 10, 16, 24], effect: how many clients in the deck, which sets the document's length through the pin rule"}
+  - {name: seam-count, options: [0, 1, 3, 5], effect: how many drifting seams and hairlines the page runs; 0 makes the stage/document join a hard edge"}
+  - {name: quiet-row-opacity, options: [0.3, 0.38, 0.55], effect: how faint the client marks and inactive deck labels are (studied 0.38 and about 0.3)"}
+  - {name: header-invert, options: [observer, section-state, off], effect: how the fixed bar learns to change ink over light sections; off means the bar needs its own plate"}
+  - {name: section-order, effect: "statement, work-deck and client-rows may swap; the stage, the seam and the call-to-action stay where they are"}
+  - {name: density, options: [airy, normal, tight], effect: gutters, the stage's card step, the deck's label size, and the display leading (1.66 to 1.3)"}
+responsive: >-
+  under about 900 px the menu leaves the bar and the wordmark stays; the hero stage
+  keeps its 100dvh and its artboard but the fan drops to 7 to 9 cards and, if the
+  window is short, switches its fit from cover to contain so the fan is not cropped
+  in half; display lines drop their column offsets and set flush left at about 9
+  vw, one line per authored break; the pinned deck turns vertical with a light scrub
+  so a swipe walks it, and its labels keep about 44 px hit areas since they are
+  rotated type; the cursor prop is not mounted at all (the studied page hid it below
+  the desktop breakpoint); masthead codes drop to 9 to 11 px and the quiet client
+  row shrinks by about 0.84. Cost falls by parking off-screen timelines and clips
+  (the render gate does this by itself) and by dropping the vector art to one
+  still frame on low-power devices.
+status: described
+unfilled-slots:
+  hover: >-
+    not observed. The study saw real client links at 0.38 opacity and underline-styled
+    labels in the frames, but never a hover state; strike-through-link-hover or
+    blend-difference-row-wipe would fill it, and either would be our invention.
+  footer: >-
+    not observed. The captured frames stop above the end of the document, so the
+    close's arrangement is a guess: bracketed-label-columns or footer-rule-index-drawer
+    would fit, and the copy above (a rule, a few labels, a year) is our plan rather
+    than a reading.
+  page-transition: >-
+    the source moves between pages with the browser's own View Transitions on internal
+    links (read from its stack note), which is a platform primitive and not a library
+    feature, so nothing fills the slot. A design that wants an authored wipe can put
+    clip-path-wipe-reveal here.
+notes: >-
+  What the study actually saw: the dark #2C180F stage with the fan at different
+  offsets across four captures (the feed), one orange starburst prop moving between
+  two pointer captures (the cursor prop, identified by inference), the cream
+  document with a masthead strip and a photo column, and the pinned band with a
+  row of grey sideways client names, one portrait and a quiet logo row. What it
+  read in code and never saw framed: the CTA block's stop-motion props and
+  pointer magnet, the scalloped seam's keyframes, the tiled 4 px rule, the View
+  Transitions routing, and the exact curves behind the two named custom eases.
+  Everything about the close of the page is planned, not studied. Two more
+  provenance details: the ink and its 30 percent form come from a colour written
+  in the source's own code (#2b190f4d for the non-live deck labels), and the
+  64px / 106.2px / -1.9px figures, the 1.4vw labels, the 5/8 live card, the
+  0.38 opacity of client marks and the whole pinned-deck rule are code reads,
+  not measurements off a frame. What is ours throughout: the section named
+  service-rows and its content, the close, the palette role names, the free-font
+  suggestions, every responsive rule under 900 px that the study did not
+  probe, and the stand-in curve for the source's named but unrecorded ease.

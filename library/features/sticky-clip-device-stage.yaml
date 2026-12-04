@@ -1,0 +1,229 @@
+id: sticky-clip-device-stage
+name: "A device pinned as the viewport, with the page read inside it"
+category: scroll
+slots: [scroll, hero-visual, system]
+trigger: scroll
+what: >-
+  One picture-frame holds the whole site. A device mockup - a phone, a tablet, an open
+  spread - is pinned dead-centre at the size of the window and never leaves it, while
+  the page scrolls for thousands of pixels underneath; every section of the site is
+  content that travels THROUGH the device's screen, clipped by it. Reading the page
+  means watching one object open, receive its content and close again.
+how: |
+  Build the stage, then the track. The stage is a section whose only child is a box set
+  `position: sticky; top: 0; height: <one viewport>; overflow: hidden` inside a
+  relatively positioned parent. Sticky is what keeps the device nailed while the
+  document scrolls past it - no fixed positioning, so the box still participates in
+  layout and the page's height stays honest. Give the box a design height at build time
+  (the studied canvas was 1200 x 820 px) and let a resize handler overwrite it with the
+  live window height: a stage taller than the viewport breaks the pin and the child
+  starts travelling instead of parking.
+
+  One number drives everything: k = max(0, scrollY - stageTop), split into ordered
+  phases and clamped to 0..1 inside each. The studied split was open-px (the device
+  unfolds), then inner-px (its screen's own stack scrolls), then close-px (the spread
+  folds back), plus one short outro phase held on the closing screen. Keep the phase
+  lengths as numbers a design can dial: the boundaries are the whole composition, and
+  the content between them is a stack of panels each about one screen tall.
+
+  The content moves, the device does not. Inside the clipped screen the stack is offset
+  by writing `top: -<inner px>` (or a translateY, cheaper and the reason to make it a
+  knob) so tall panels slide through the aperture. Measure the stack once, per panel,
+  and step the offset by the panel height so each panel centres in the screen; that is
+  also how an unfold-over-the-first-N-px cue is timed.
+
+  Ease the follower, not the elements. A requestAnimationFrame loop chases the raw
+  scroll value with a frame-rate-normalised step, 1 - (1 - smoothing)^(dt / 16.67), so a
+  30 Hz and a 144 Hz browser glide identically; hand it the smoothed number and write
+  transforms from it. An IntersectionObserver on the stage stops the loop when the stage
+  is off screen and restarts it on return, which is what makes a long document carrying
+  one pinned stage affordable. No scroll library is required - the studied page ships
+  none.
+
+  Two small things sell it: an idle sway on the device itself (a sine on time, a couple
+  of degrees, a period near 1.5 s) so a still moment is not a dead frame, and a hint
+  control inside the screen - a pill labelled as the next move that calls
+  scrollTo(stageTop + open-px + 2, {behavior: 'smooth'}) so the visitor can start the
+  unfold without guessing the wheel distance.
+knobs:
+  - name: device-shape
+    type: enum
+    options: [phone-portrait, phone-landscape, tablet-landscape, open-spread]
+    default: phone-portrait
+    effect: >-
+      which mockup the stage is: a portrait phone, a landscape phone, a tablet, or an open
+      two-panel spread
+  - name: stage-height
+    type: number
+    range: [50, 100]
+    unit: percent
+    default: 100
+    effect: the sticky box's height in percent of the viewport; below 100 the device starts
+      travelling and the pin reads as parallax
+  - name: design-canvas
+    type: string
+    default: 1200 x 820
+    effect: the build-time stage size, before a resize handler swaps in the live window height
+  - name: unfold-px
+    type: number
+    range: [200, 3000]
+    unit: px
+    default: 900
+    effect: scroll distance of the opening phase, in which the device changes shape
+  - name: inner-px
+    type: number
+    range: [600, 20000]
+    unit: px
+    default: 4800
+    effect: scroll distance spent reading the stack inside the screen; this is where the site's
+      real content lives
+  - name: close-px
+    type: number
+    range: [200, 3000]
+    unit: px
+    default: 900
+    effect: scroll distance of the closing phase
+  - name: outro-px
+    type: number
+    range: [0, 3000]
+    unit: px
+    default: 700
+    effect: distance held on the final screen (a contact or closing panel) before the document
+      ends
+  - name: phase-order
+    type: string
+    default: "open, inner, close, outro"
+    effect: the sequence of phases; repeating a pair gives two chapters out of one stage
+  - name: panel-height
+    type: number
+    range: [300, 2000]
+    unit: px
+    default: 760
+    effect: height of one panel inside the screen, in design px; panels step through the
+      aperture one at a time
+  - name: panels
+    type: image-list
+    default: "the project set, five to eight panels"
+    effect: one image plus its caption block per panel; these are the site's work, not
+      decoration
+  - name: offset-property
+    type: enum
+    options: [transform, top]
+    default: transform
+    effect: >-
+      how the inner stack is moved: a translateY (cheap, composited) or top (what the
+      studied rig wrote)
+  - name: smoothing
+    type: number
+    range: [0.02, 0.4]
+    default: 0.12
+    effect: how hard the follower chases the scroll position; 0 is a literal wheel, 0.3 is a
+      slow glide
+  - name: frame-rate-normalise
+    type: bool
+    default: true
+    effect: step as 1 - (1 - smoothing)^(dt / 16.67), identical at 30, 60 and 144 Hz
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: an IntersectionObserver on the stage halts the rAF loop while it is out of view
+  - name: clip-aperture
+    type: bool
+    default: true
+    effect: overflow hidden on the stage box; without it the inner stack overflows the device
+      and the illusion is gone
+  - name: aperture-inset
+    type: number
+    default: 18
+    effect: px between the device's bezel and its screen, so the stack is clipped by the glass
+      and not by the body
+  - name: corner-radius-closed
+    type: number
+    default: 44
+    effect: radius of body, glass, screen and shadow while the device is closed
+  - name: corner-radius-open
+    type: number
+    default: 10
+    effect: radius once open; interpolating the two with phase progress is what stops the object
+      looking cut out
+  - name: bezel-colour
+    type: color
+    default: "#111111"
+    effect: the frame's colour; usually the darkest thing on the page, and it sets the contrast
+      for everything inside
+  - name: bezel-width
+    type: number
+    default: 14
+    effect: thickness of the frame in px; it reads fatter when the device opens
+  - name: body-gradient
+    type: image-list
+    default: four colours sampled from the artwork
+    effect: fed into a 145deg gradient on the body, alternating through five stops so the device
+      reads as one material
+  - name: body-shadow
+    type: string
+    default: "0 60px 90px rgba(0,0,0,0.18)"
+    effect: soft elliptical ground shadow - width, blur, offset - scaled with the open progress
+  - name: idle-sway-deg
+    type: number
+    range: [0, 6]
+    unit: deg
+    default: 1.5
+    effect: degrees of idle sine sway so a still scroll position is not a dead frame
+  - name: idle-sway-period
+    type: number
+    range: [0.5, 8]
+    unit: s
+    default: 1.5
+    effect: seconds per sway cycle
+  - name: hint-label
+    type: string
+    default: scroll to unfold
+    effect: the pill inside the screen that starts the next phase; often the only affordance on
+      the whole page
+  - name: hint-scroll-behavior
+    type: enum
+    options: [smooth, instant]
+    default: smooth
+    effect: whether the hint jumps to the phase boundary or scrolls there smoothly
+  - name: chrome-keep-pinned
+    type: bool
+    default: true
+    effect: identity, mode chips and the colour capsule stay nailed in the page corners above
+      the stage
+needs:
+  []
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    keep the pin and the clip, drop the lerped follower: read scrollY directly and put
+    snap points on the phase boundaries, so the device opens in one move rather than a
+    glide. The inner offset must snap to whole panel heights, so a panel is never left
+    half-travelled.
+  touch: >-
+    the hint pill becomes the primary control - a tap smooth-scrolls one phase. Raise
+    panel-height against the smaller viewport so one panel fills a phone screen, and
+    widen the aperture inset: a phone-on-phone composition at 380 px wide needs a fatter
+    frame to read as a device at all.
+  no_webgl: >-
+    unaffected - there is no canvas in this rig. Offscreen colour sampling of the
+    artwork, if a design wants it, is sampled-artwork-contrast and not a requirement
+    here.
+  no_js: >-
+    ship the closed device with its first panel visible and the remaining panels in
+    normal document flow below the stage, so the page still reads as an ordinary scroll
+    page when the script never runs.
+seen_in: [fr-foldfolio]
+related: [css-3d-cover-fold, smooth-scroll-lerp, scroll-visibility-render-gate, device-screen-loop, pinned-corner-chrome, live-clock-dial, full-width-wordmark-band, inner-scroller-chapters]
+built_from: []
+assets:
+  photos: >-
+    one portrait for the closed screen and two or three still lifes or campaign frames
+    for the in-screen panels; catalogue placeholders until a real project brings its own
+  models: >-
+    none - the device is DOM, not a render
+  fonts: >-
+    an extra-condensed 900 for the type behind the device (Archivo with its width axis
+    pulled in, Roboto Condensed or Oswald as free stand-ins) plus one small grotesque at
+    500-600 for the mock UI inside the screen
+status: described

@@ -208,6 +208,22 @@ knobs:
     range: [0, 120]
     unit: "px"
     effect: "how far the light leans toward the pointer"
+  - name: bottom-mask
+    type: string
+    default: "linear-gradient(black 50%, transparent)"
+    effect: cuts the disc away at the band's lower edge so the glow dissolves into the page ground instead of ending in a line
+  - name: mask-start
+    type: number
+    default: 50
+    range: [0, 100]
+    unit: "%-of-disc-height"
+    effect: where the fade to transparent begins
+  - name: mask-layers
+    type: enum
+    options: [this-layer-only, this-and-layer-above]
+    default: this-and-layer-above
+    effect: when a canvas shares the band, the same mask goes on both so the light and the picture dissolve as one object rather than two
+
 cost: light
 needs: []
 fallbacks:
@@ -217,6 +233,15 @@ fallbacks:
     wash; a tap-driven scroller has no hover to reveal it
   no_webgl: unaffected - the disc is a CSS gradient, and this feature is precisely the background
     treatment for a page that runs no canvas at all
-seen_in: [thibaut, rohith]
-related: [perspective-lift-appear, device-screen-loop, render-hotspot-glow, section-palette-scrub, shared-progress-colour-sync, keycap-link-bank, crosshair-mark-field, topographic-contour-field]
+seen_in: [thibaut, rohith, motionsites-hero]
+related: [pointer-lit-tile-wall, perspective-lift-appear, device-screen-loop, render-hotspot-glow, section-palette-scrub, shared-progress-colour-sync, keycap-link-bank, crosshair-mark-field, topographic-contour-field]
 status: demo
+notes: >-
+  2026-12-03, from the motionsites-hero study (study only): that page's promo
+  band sets a CSS radial glow in its accent #ff2a77 in the same layer as a
+  three.js canvas, with one mask-image gradient cutting both away at the bottom
+  - which is why the three mask knobs above exist and why mask-layers defaults
+  to covering both. Read in that page's CSS and DOM only: the promo block carries
+  display:none on the studied URL, so no probe frame shows this disc, and no
+  size or position here is a measurement off that site. The two source studies
+  remain thibaut and rohith for everything else in this file.

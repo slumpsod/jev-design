@@ -41,6 +41,20 @@ how: |
   (msdf-scene-type's mirror knob) and give the acts a keyboard path: PageDown / arrow keys
   nudge the same progress number, which also gives a reduced-motion branch a way to move
   (the studied page had neither).
+
+  The stage can be sticky instead of fixed, and the track below it can
+  carry real content. The variant: the hero is a section a few viewport-heights
+  tall (`--hero-h: calc(100lvh * (2 + 2.5 + 0.25))`) whose inner stage is
+  `sticky top-0 h-[100lvh]`, so the object holds its frame while the scroll
+  travels, and unlike the studied page here the document *continues* after it -
+  sections you can read, not only a blank track. The scrub is then a plain
+  numeric tween (`ease: none`) writing one progress number from the section's
+  own top-to-bottom range, with two guards: lock the body's minimum height
+  during the refresh pass so scrub-driven scene changes never change page
+  height and move the trigger, and when progress sits exactly on a threshold
+  issue one tiny self-scrollTo so the stage never looks frozen. Keep a
+  separate scene for the section further down rather than adding props to
+  the hero: one renderer, one frame loop, several scenes.
 knobs:
   - name: track-length
     type: number
@@ -159,6 +173,44 @@ knobs:
     type: enum
     default: feature
     effect: "feature pads the document with its own invisible track; page keeps the page copy honest about the length"
+
+  - name: stage-mode
+    type: enum
+    options: [fixed, sticky-in-tall-section]
+    default: fixed
+    effect: >-
+      sticky is the variant for a page that scrolls on past the stage - the
+      stage holds its frame for the section's travel and then lets go
+  - name: track-height
+    type: string
+    default: "one or two screens per act, measured in lvh multiples for the hero section"
+    effect: how much invisible scroll the stage owns; the studied hero ran 4.75 x 100lvh
+  - name: height-lock
+    type: bool
+    default: false
+    effect: >-
+      lock the body min-height on the refresh pass; with real content below
+      the stage, a scene change that resizes the document re-anchors every
+      trigger and the scrub starts feeding the wrong numbers
+  - name: stall-recover
+    type: bool
+    default: false
+    effect: >-
+      one small self-scrollTo when progress sticks at a trigger threshold,
+      so a scrub never reads as a dead stage
+  - name: content-below
+    type: enum
+    options: [blank-track, real-sections]
+    default: blank-track
+    effect: >-
+      real sections below the stage means the document height is content, not
+      travel, so height-lock stops being optional
+  - name: scene-per-section
+    type: bool
+    default: true
+    effect: >-
+      a second scene lower on the page (its own glb) rather than more props
+      in the hero; shares the renderer and the frame loop
 needs:
   - {lib: gsap, licence: free (Webflow), use: install}
   - {lib: ScrollTrigger, licence: free (Webflow), use: install}
@@ -177,7 +229,7 @@ fallbacks:
     one still render per act, cross-faded by the same progress number, with the pinned
     labels, header and pills intact - the act structure and the copy survive, the geometry
     does not
-seen_in: [noomo]
+seen_in: [noomo, odama]
 related: [scene-timeline-scroll-rig, scroll-visibility-render-gate, section-palette-scrub,
   shared-progress-colour-sync, ice-transmission-material, hold-charge-timeline,
   rigid-body-collision-swarm, scroll-scrub-model-morph, intro-veil-collapse]
@@ -198,3 +250,17 @@ notes: >-
   size, the aria-live act announcements, the poster-progress branch and the shared frame
   loop. The keyboard path and the mirrored headline are explicitly not on the source, which
   had neither.
+
+
+  2026-12-03: the odama study adds the sticky variant. Read in the CSS and
+  bundle: the hero section is 100lvh tall with `--hero-h: calc(100lvh * (2 +
+  2.5 + 0.25))` - 4.75 screens of travel - holding a `sticky top-0 h-[100lvh]`
+  stage, driven by a `gsap.to({p: 1, ease: "none", onUpdate})` tween on a
+  ScrollTrigger spanning the section top-to-bottom with `scrub: 1`, plus a
+  self-scrollTo catch when progress stalls at the threshold, and a
+  `refreshInit` min-height lock so scrub-driven 3D cannot change page height;
+  a separate `createServiceScene` exists for the icons glb lower on the page
+  (the entry counts 54 canvases in the delivered HTML, which is why one
+  shared renderer is required). Seen in the frames: the same machine in the
+  load and mouse frames with only its own bounding box changed. Ours: the
+  knob names above and the content-below rule.

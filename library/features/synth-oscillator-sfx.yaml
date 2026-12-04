@@ -55,6 +55,25 @@ how: 'One AudioContext, created lazily on the first genuine user gesture - a bro
 
   autoplay, which is the reason audio on the web gets turned off by default.
 
+  Second context, seen on a white one-screen portfolio page whose hero is a ring of
+  photo cards: there the sound is not a draggable control but a tick fired once per
+  change of a carousel front index, so the page rustles about once every four seconds
+  and speeds up when the visitor flings. Each voice there is a small table of partials
+  - triples of frequency ratio, gain and duration - rendered as sine oscillators run
+  through gain envelopes that ramp exponentially from near zero up to the partial and
+  back down again, which is how wood, chime and glass can be synthesised with no
+  sample at all. The percussive voices (click, bubble, dial) are noise buffers instead:
+  random values decayed as a fourth power of position, so the burst starts hard and
+  dies fast, passed through a low-pass sweeping from about 2400 Hz down to 300 Hz with
+  a high-pass at 3200 Hz. That sweep, not the noise, is what reads as a physical click
+  rather than a beep. The studied instance shipped its sound, its switch and its edge
+  indicator OFF in the component defaults and ON in the page, at 60 of 100 master
+  gain, with the switch sitting at the page edge as a speaker glyph plus the words
+  Sound on or Sound off - copy the fact that the glyph changes with the state, since a
+  silent page has to say so visibly rather than by volume alone. Nothing was heard
+  during the study: the tone tables and the sweep numbers are read from the shipped
+  module.
+
   '
 knobs:
 - name: voices
@@ -165,6 +184,69 @@ knobs:
   type: bool
   default: true
   effect: the page starts silent and says so; the knob is the visitor's yes
+- name: trigger-event
+  type: enum
+  options:
+  - user-gesture
+  - collision
+  - velocity
+  - front-index-change
+  default: user-gesture
+  effect: front-index-change fires one voice per step of a carousel or deck - subscribe to the tick event that idle-wind-clock-drive publishes, and this is the setting a one-object portfolio page wants
+- name: tone-preset
+  type: enum
+  options:
+  - dial
+  - click
+  - bubble
+  - wood
+  - chime
+  - glass
+  default: dial
+  effect: which partial table a voice reads; dial and click are noise-based and percussive, wood, chime and glass are stacked sine partials
+- name: partial-table
+  type: string
+  default: per voice, triples of frequency ratio, gain and duration
+  effect: the whole timbre lives here - a handful of triples is enough to tell wood from glass without a single sample
+- name: noise-decay-curve
+  type: string
+  default: (1 - i/n)^4
+  effect: the shape written into a noise buffer; the exponent is what gives a click its hard start and fast tail
+- name: lowpass-sweep
+  type: string
+  default: 2400 to 300 Hz
+  effect: a downward low-pass sweep across the burst; the single trick that turns noise into a physical click
+- name: highpass-cut
+  type: number
+  default: 3200
+  range:
+  - 500
+  - 8000
+  unit: Hz
+  effect: keeps the hiss out of the top end so a tick never sounds like static
+- name: volume-percent
+  type: number
+  default: 60
+  range:
+  - 0
+  - 100
+  effect: master gain as a percentage; the studied page sat at 60 of 100, and anything above about 70 reads as loud against a quiet page
+- name: switch-badge
+  type: bool
+  default: false
+  effect: draw the mute state as a small badge at a page edge instead of a draggable slider knob; for a page whose only sound is a carousel tick, a badge is the honest control
+- name: switch-labels
+  type: string
+  default: Sound on / Sound off
+  effect: the two states in words; the label and the icon change together, so the state is readable at a glance and to a screen reader
+- name: switch-inset
+  type: number
+  default: 24
+  range:
+  - 8
+  - 96
+  unit: px
+  effect: inset of the badge, matched to the rest of the page chrome so it lines up with the other edge furniture
 cost: light
 needs: []
 fallbacks:
@@ -176,11 +258,22 @@ fallbacks:
     about working.
 seen_in:
 - petrillo
+- fr-theonolan
 related:
 - muted-ambient-scroll-audio
 - dom-gravity-collapse
 - drag-jog-object
 - live-clock-dial
 - pinned-corner-chrome
+- css-3d-card-ring
+- idle-wind-clock-drive
 status: demo
-notes: '2026-12-02: no voice was ever bound while start-on-gesture-only was on; the first press now arms it. Muting keeps the level.'
+notes: >-
+  2026-12-02: no voice was ever bound while start-on-gesture-only was on; the first
+  press now arms it. Muting keeps the level.
+
+  2026-12-03: fr-theonolan adds the carousel-tick reading (study only) - one voice
+  per change of a card ring front index, tone tables and a 2400 to 300 Hz low-pass
+  sweep read off the shipped module, never heard, and a page-edge badge whose
+  speaker glyph changes with the state instead of the draggable gain knob this
+  feature was first written for.

@@ -59,6 +59,24 @@ how: |
   (a box around the letter windows), never on individual spans; and the
   whole effect sits behind one flag, so a build can turn it into an
   ordinary colour change instead of shipping a half-working version.
+  Variant seen on fr-juicylads, where the rig is a component of its own (a
+  "Text Stagger" label): the same three-copy slot - one hidden copy reserving the
+  width, two stacked copies ready to travel - but shipped with two modes. Roll
+  (Reveal) is the windowed slot above. Shift (Lift) moves each glyph up by its
+  shiftDistance (10 px in those defaults) with no re-entry copy at all, which is
+  the calmer sibling: the word lifts out of its line instead of turning through
+  it. Those same defaults are tighter than ours, a 25 ms stagger and a spring
+  transition (stiffness 400, damping 28, mass 0.8) in place of an eased tween;
+  a staggerOrigin of left or right; and a separate exit stagger with its own
+  origin (same or reverse), so the word can unwind in the opposite order to the
+  one it arrived in. A hoverColour (#0066ff there) rolls in with each letter
+  rather than recolouring the whole label at once, and where the label's text
+  itself changes on hover the link animates width and min-width over 0.25 s
+  ease, which is how a row grows instead of jumping. Its wrapper binds mouse
+  enter and focus to one handler, and mouse leave and blur to the exit, so the
+  keyboard path is the site's own behaviour rather than an addition - and, as
+  at k95, the stagger numbers come from the shipped defaults, so the exact feel
+  is a reading and not an observation.
 knobs:
   - name: targets
     type: string
@@ -158,6 +176,52 @@ knobs:
     default: rest-only
     options: [rest-only, dim-others, tint-current]
     effect: whether the rest of the menu steps down while one label rolls, which is what makes a one-line header readable at a glance
+  - name: roll-mode
+    type: enum
+    default: roll
+    options: [roll, shift]
+    effect: shift drops the window and lifts each glyph by shift-distance instead, the calmer sibling of the roll
+  - name: shift-distance
+    type: number
+    default: 10
+    range: [2, 40]
+    unit: px
+    effect: how far a shifted label lifts (the studied module's default was 10 px)
+  - name: spring-stiffness
+    type: number
+    default: 400
+    range: [50, 600]
+    effect: spring stiffness of the letters' arrival, in place of an eased tween (the studied default was 400)
+  - name: spring-damping
+    type: number
+    default: 28
+    range: [5, 100]
+    effect: lower damping overshoots; on a single letter that reads as a bounce rather than a roll
+  - name: spring-mass
+    type: number
+    default: 0.8
+    range: [0.1, 5]
+    effect: heavier mass lags behind the cursor, which is what makes a long label trail
+  - name: stagger-origin
+    type: enum
+    default: left
+    options: [left, right]
+    effect: which end of the label starts the roll
+  - name: exit-stagger-origin
+    type: enum
+    default: reverse
+    options: [same, reverse]
+    effect: the direction letters unwind on exit; reverse reads as the word pulled back in the order it arrived
+  - name: hover-colour
+    type: color
+    default: "#0066ff"
+    effect: the colour a letter rolls INTO (the studied default) - the change arrives one letter at a time instead of recolouring the label
+  - name: swap-time
+    type: number
+    default: 250
+    range: [0, 600]
+    unit: ms
+    effect: how long the label's width and min-width take when its text changes on hover, which is what stops the row jumping
 needs: []
 cost: light
 fallbacks:
@@ -174,9 +238,9 @@ fallbacks:
   no_webgl: >-
     unaffected - this is pure DOM and it is the same on a page with no scene
     at all.
-seen_in: [k95]
+seen_in: [k95, fr-juicylads]
 related: [tracked-line-word-stagger, mono-nav-dot-strip, lowercase-nav-strip,
-  blend-difference-row-wipe, strike-through-link-hover, pinned-corner-chrome]
+  blend-difference-row-wipe, strike-through-link-hover, pinned-corner-chrome, roll-word-pair-hover]
 status: described
 notes: >-
   From the k95 study, read in the live entry CSS; the animation itself was
@@ -187,5 +251,10 @@ notes: >-
   active link whose 12 px dot scales from 0 to 1. Seen in the frames only as
   the resting state: a hairline white uppercase row of short labels across the
   top of the page, and three micro labels in the footer. Our numbers, not the
-  site's: roll-time, easing, the long-label switch, the weight-swap idea, and
   every fallback rule.
+  2026-12-03: the fr-juicylads study shows the same rig as a shipped component, and
+  there the defaults are live on the page (a 25 ms stagger, a spring of 400 / 28 /
+  0.8, shiftDistance 10 px, hoverColour #0066ff, staggerOrigin and a separate
+  exit stagger with its own origin). Its markup binds mouseenter and focus to
+  one handler and mouseleave and blur to the exit, so focus parity is the site's
+  own behaviour, and again the animation itself was never captured in a frame.
