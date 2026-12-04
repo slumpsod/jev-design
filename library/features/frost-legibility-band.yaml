@@ -48,90 +48,74 @@ knobs:
   - name: band-height
     type: number
     default: 64
-    range: [16, 320]
-    unit: px
-    effect: height of the band; must cover the type sitting on it plus its inset
+    range: [16, 300]
+    effect: "px height of the band"
   - name: band-width
     type: enum
-    default: full-bleed
-    options: [full-bleed, host-width, custom]
-    effect: whether the band spans the window or only the object it protects
+    default: "full-bleed"
+    options: ["full-bleed", "custom"]
+    effect: "full width, or a set width"
   - name: custom-width
     type: number
     default: 420
-    range: [80, 1600]
-    unit: px
-    effect: used when band-width is custom; usually the object's own width
+    range: [100, 1200]
+    effect: "px width when custom"
   - name: edge
     type: enum
-    default: bottom
-    options: [bottom, top, left, right]
-    effect: which edge of the host the band hugs
+    default: "bottom"
+    options: ["bottom", "top"]
+    effect: "which edge the band sits on"
   - name: inset
     type: number
     default: 0
-    range: [0, 160]
-    unit: px
-    effect: distance from that edge; 0 puts the frost against the viewport edge
+    range: [0, 100]
+    effect: "px from that edge"
   - name: wash-colour
     type: color
-    default: "#FFFFFF"
-    effect: the page ground; on a dark page this becomes the dark ground, not black
+    default: "#ffffff"
+    effect: "colour of the wash (match the page)"
   - name: wash-alpha
     type: number
     default: 0.4
     range: [0, 1]
-    effect: the contrast control; raise until the type on top clears 4.5:1
+    effect: "opacity of the wash over the blur"
   - name: blur-radius
     type: number
     default: 24
-    range: [0, 80]
-    unit: px
-    effect: how much detail is removed; below about 8 px the imagery still competes, above 40 the band looks like a plate
+    range: [0, 60]
+    effect: "px of backdrop blur"
   - name: inner-edge
     type: enum
-    default: gradient
-    options: [hard, gradient, hairline]
-    effect: gradient keeps the band from reading as a bar; hard is only safe against a viewport edge
+    default: "gradient"
+    options: ["gradient", "hairline", "none"]
+    effect: "how the band meets the pictures"
   - name: hairline-colour
     type: color
-    default: "#0A0A0A"
-    effect: used with inner-edge hairline; one rule at about 20 percent alpha
+    default: "#0a0a0a"
+    effect: "hairline colour"
   - name: gradient-strength
     type: number
     default: 0.55
     range: [0, 1]
-    effect: how far in from the edge the wash ramps up
+    effect: "share of the band that fades out"
   - name: z-above-content
     type: number
     default: 2500
-    range: [0, 9999]
-    effect: the stacking value that puts the band over the moving layer and under the chrome
+    range: [1, 9999]
+    effect: "z-index of the band"
   - name: pointer-events-off
     type: bool
     default: true
-    effect: taps and hovers must reach the cards under the band
-  - name: static-band
-    type: bool
-    default: true
-    effect: keep position and blur fixed for the life of the page; this is the performance clause, so expose it
-  - name: resize-re-measure
-    type: bool
-    default: true
-    effect: recompute width and height on resize only, never per frame
+    effect: "clicks pass through the band"
   - name: fallback-alpha
     type: number
     default: 0.75
-    range: [0.4, 1]
-    effect: alpha used where backdrop-filter is unsupported, so contrast comes from opacity alone
-  - name: dark-ground-adjust
-    type: bool
-    default: true
-    effect: on dark grounds, bright imagery needs a darker wash and more blur for the same ratio
+    range: [0, 1]
+    effect: "wash opacity where backdrop blur is missing"
   - name: debug-outline
     type: bool
     default: false
-    effect: shows the band's box and its measured worst-case luminance while tuning
+    effect: "outline the band"
 cost: medium
 fallbacks:
   reduced_motion: unaffected - the band is not motion. Keep it; it is what makes pinned captions legible while a still image sits under them.
@@ -155,4 +139,5 @@ notes: >-
   its visible contribution is a judgement. Where the pinned header crosses a bright
   photograph the bar area does read milky rather than crisp white, which matches
   the code.
-status: described
+  2026-12-04: module and demo written for the fr-theonolan remake (Mara Quist); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
+status: demo

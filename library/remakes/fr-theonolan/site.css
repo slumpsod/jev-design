@@ -1,0 +1,16 @@
+:root { --ground: #FFFFFF; --ink: #0A0A0A; --grey: #6F6F6F; }
+html, body { height: auto; margin: 0; background: var(--ground); color: var(--ink); overflow-x: clip; } body { font: 400 12px/1.3 "Geist", system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; } :focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+.bar { position: absolute; inset: 0 0 auto; z-index: 3000; display: flex; align-items: flex-start; padding: 16px 32px; letter-spacing: -.02em; pointer-events: none; } .bar > * { pointer-events: auto; }
+.who { display: flex; gap: 0; } .who p { display: grid; margin: 0; width: 350px; } .who b { font-weight: 600; } .who span { color: var(--grey); } .clock { color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.bar nav { position: absolute; left: 52%; translate: -50% 0; display: flex; gap: 18px; font-weight: 500; text-transform: uppercase; font-size: 11px; } .bar nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.soc { margin: 0 0 0 auto; display: flex; gap: 14px; font-weight: 500; font-size: 11px; }
+main { position: relative; height: 100vh; min-height: 640px; overflow: hidden; }
+.lead { position: absolute; left: 32px; top: 136px; z-index: 3000; margin: 0; max-width: 410px; font: 500 24px/1.08 "Geist", sans-serif; letter-spacing: -.035em; }
+.ring { position: absolute; left: 44%; width: 36%; top: 0; bottom: 0; }
+.sound { position: absolute; right: 32px; top: 50%; translate: 0 -50%; z-index: 3000; display: flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: 500 11px "Geist", sans-serif; text-transform: uppercase; cursor: pointer; } .sound svg { width: 14px; } .sound .w { opacity: 0; } .sound[aria-pressed="true"] .w { opacity: 1; }
+.hint { position: absolute; left: 32px; bottom: 32px; z-index: 3000; margin: 0; font-weight: 500; }
+@media (max-width: 809px) {
+  .bar { padding: 14px 16px; } .bar nav, .who p + p { display: none; } .who p { width: auto; } .lead { left: 16px; right: 16px; top: 80px; font-size: 20px; }
+  .ring { left: 0; right: 0; width: auto; top: 230px; overflow: hidden; } .sound { right: 16px; top: auto; bottom: 26px; translate: none; } .hint { left: 16px; bottom: 30px; }
+}

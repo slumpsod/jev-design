@@ -1,0 +1,23 @@
+# library/remakes/fr-theonolan/recipe.yaml
+# How this page was rebuilt from library parts. Read with library/templates/one-screen-card-ring-ledger.yaml and
+# library/sources/sites/fr-theonolan.yaml (the study). Every effect is imported by site.js; nothing is copied into the page.
+site: fr-theonolan
+template: one-screen-card-ring-ledger
+model: claude-opus-5-5 (page, three modules and the card ring's arc layout built 2026-12-04 from the probe; the site entry, template and feature YAMLs are Strata's)
+date: 2026-12-04
+fonts: {all: "Geist 400-600 (Google Fonts, OFL)", stands_in_for: "the studied grotesque; we used another free one"}
+palette: {ground: "#FFFFFF", ink: "#0A0A0A", grey: "#6F6F6F"}
+features:
+  - {slot: hero-visual, feature: css-3d-card-ring, knobs: {layout: arc, card-count: 12, card-width: 480, card-height: 340, ring-radius: 820, arc-yaw: -22, arc-pitch: 5, spin-period: 0, card-shadow: none}, note: "the arc layout was added for this page: six placeholder photographs repeated to twelve, running up a tilted circle; drag turns it"}
+  - {slot: scroll, feature: idle-wind-clock-drive, knobs: {wind-rate: 0.25, scroll-feed-per-px: 0.006, feed-source: wheel, intro-hold: 2.6}, note: "one card every four visible seconds with a notch, the wheel adds on top; drives the ring through spinTo"}
+  - {slot: system, feature: edge-rule-readout, knobs: {vertical-anchor: 0.45, label-size: 13}, note: "rule dial and the front project's name at the left edge, following ring:turn"}
+  - {slot: system, feature: frost-legibility-band, knobs: {band-height: 64, wash-alpha: 0.4, blur-radius: 24}, note: "at the foot of the ring"}
+  - {slot: media, feature: synth-oscillator-sfx, knobs: {volume-knob: false, voices: [tick], default-muted: true}, note: "a tick per card when the page's Sound switch is on; no sound files"}
+  - {slot: headline, feature: tracked-line-word-stagger, knobs: {split: char, arrival: rise, start: now}, note: "the lead"}
+dropped:
+  - "pinned-corner-chrome: the corner text is page markup"
+  - "live-clock-dial: only a digital 'your time' is shown, a few lines of page JS"
+  - "the builder's remix and badge pills"
+assets: {photos: "picsum, kit catalogue ids 39 237 835 1062 312 1059"}
+measured: "page height 900 at 1440x900 (studied 900, one screen); three cards stacked up the right of centre with the front one level with the edge readout in all five probe frames, lead top-left"
+not_checked: "real phones (390 px emulated only); the sound was not listened to; the studied cards hold their tilt per card slightly differently - ours share one plane"
