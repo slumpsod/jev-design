@@ -45,111 +45,62 @@ how: |
 knobs:
   - name: fold-axis
     type: enum
-    default: y
-    effect: >-
-      the hinge axis: rotateY for a sideways fold on wide screens, rotateX for a fold that
-      opens upward on narrow ones
+    default: "y"
+    options: ["y", "none"]
+    effect: "fold on the vertical hinge, or not at all (fade)"
   - name: perspective
     type: number
-    range: [400, 4000]
-    unit: px
     default: 2800
-    effect: perspective on the wrapper; 2800 is gentle, 900 turns the fold into a funnel
-  - name: panel-width
-    type: number
-    range: [0.3, 0.7]
-    unit: ratio
-    default: 0.5
-    effect: width of each panel as a share of the closed object's width, since the spread is
-      exactly twice the cover
-  - name: fold-distance-px
-    type: number
-    range: [200, 3000]
-    unit: px
-    default: 900
-    effect: scroll distance over which the fold runs; on this page it is the first phase
-  - name: fold-trigger
-    type: enum
-    options: [scroll, tap, timed-intro]
-    default: scroll
-    effect: >-
-      what drives the angle: scroll progress, a tap on the hint, or a timed intro pass
+    range: [600, 6000]
+    effect: "px perspective of the turning leaf"
   - name: fold-ease
     type: enum
-    options: [linear, cubic-in-out, ease-out, spring]
-    default: cubic-in-out
-    effect: the easing on progress; the studied rig used a hand-written cubic rather than a
-      browser keyword
+    default: "cubic-in-out"
+    options: ["cubic-in-out", "linear"]
+    effect: "curve of the fold"
   - name: face-swap-at
     type: number
-    range: [60, 120]
-    unit: deg
     default: 90
-    effect: degrees at which the visible face changes; off by a degree either way and the join
-      flickers
+    range: [45, 135]
+    effect: "deg at which the leaf shows its back"
   - name: corner-radius-closed
     type: number
     default: 44
-    effect: radius of body, screen, glass and shadow while closed
+    range: [0, 80]
+    effect: "px corner radius when closed"
   - name: corner-radius-open
     type: number
     default: 10
-    effect: the same four radii once flat
+    range: [0, 60]
+    effect: "px corner radius when open"
   - name: recentre-shift
     type: number
-    range: [0, 0.5]
-    unit: ratio
     default: 0.25
-    effect: how far the rig slides sideways during the fold, as a share of the widening width,
-      to keep the spread centred
-  - name: hinge-edge
-    type: enum
-    default: centre
-    effect: >-
-      where the spine sits: the centre of the spread, or one edge for a book that opens to
-      the right
-  - name: cover-art
-    type: image-list
-    default: one cover picture
-    effect: the closed state's own picture, which is the first thing the visitor sees
-  - name: panel-art
-    type: image-list
-    default: "two frames, one per panel"
-    effect: the panels once open - the pairs of images that will be read side by side
+    range: [0, 0.5]
+    effect: "share of a panel the rig slides to stay centred"
   - name: spine-line
     type: bool
     default: true
-    effect: a 1 px darker line on the cover's leading edge, visible only while the object is
-      near-closed
+    effect: "a line marks the hinge"
   - name: thickness
     type: number
-    range: [0, 24]
-    unit: px
     default: 2
-    effect: translateZ offset between cover and back, so the closed object has a body rather
-      than being flat
+    range: [0, 8]
+    effect: "px edge on the glass back"
   - name: shadow-morph
     type: bool
     default: true
-    effect: the ground shadow widens and flattens as the spread opens, which is what sells the
-      weight
-  - name: scale-at-90
-    type: number
-    range: [0.9, 1.15]
-    unit: ratio
-    default: 1.0
-    effect: a dip or lift in scale at the edge-on moment; 1.0 leaves the size alone
+    effect: "the shadow changes from closed to open"
   - name: axis-breakpoint
     type: number
-    range: [480, 1100]
-    unit: px
     default: 760
-    effect: below this width the fold switches to the other axis
-  - name: aria-treatment
-    type: enum
-    default: static-both
-    effect: both states' text stays in the accessible tree - the fold is decoration, never a way
-      to hide content
+    range: [0, 1400]
+    effect: "window width below which it fades instead of folding"
+  - name: glass-back
+    type: number
+    default: 0.08
+    range: [0, 0.6]
+    effect: "opacity of the glass on the back of the leaf"
 needs:
 cost: light
 fallbacks:
@@ -178,4 +129,6 @@ assets:
   fonts: >-
     one face for the panel captions and the mock UI inside them; the fold needs no
     display face of its own
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-foldfolio remake (Noor Vale); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

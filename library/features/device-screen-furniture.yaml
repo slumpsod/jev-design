@@ -41,108 +41,51 @@ how: |
   scale the whole furniture group with one transform rather than changing font sizes, so
   the strip, cards and pill keep their proportions.
 knobs:
-  - name: parts
-    type: string
-    default: "status strip, notification rows, in-screen nav pill, contact block"
-    effect: which of the four parts a given panel carries; not every panel needs all of them
   - name: time-mode
     type: enum
-    options: [live, fixed, none]
-    default: live
-    effect: a real ticking clock (readout-only, one interval), a fixed time that sells a still
-      frame, or none
+    default: "live"
+    options: ["live", "fixed"]
+    effect: "a live clock or a fixed time"
   - name: time-format
-    type: string
-    default: "HH:MM 24h"
-    effect: >-
-      the studied strip showed a 24-hour HH:MM; a 12-hour variant with an AM/PM mark is
-      the alternative
-  - name: role-line
-    type: string
-    default: one short identity line
-    effect: the line under the time - a role and a city, e.g. an occupation and where the person
-      works
-  - name: network-mark
-    type: string
-    default: network label + battery glyph
-    effect: the two marks at the far end of the strip that make it a device rather than a header
-  - name: rows
-    type: number
-    range: [0, 4]
-    unit: rows
-    default: 2
-    effect: notification rows per panel; two reads as a stack, four stops reading as
-      notifications
-  - name: row-mark
     type: enum
-    options: [square-glyph, circle, plain-chip]
-    default: square-glyph
-    effect: >-
-      the mark at each row's head: a rounded square with a glyph, a circle, or a plain
-      coloured chip
+    default: "24h"
+    options: ["24h", "12h"]
+    effect: "24 or 12 hour"
   - name: row-title-size
     type: number
-    range: [10, 22]
-    unit: px
     default: 14
-    effect: px of the row's title; it must stay above the meta line by a step or the row reads
-      flat
-  - name: row-meta
-    type: string
-    default: ONE uppercase micro line with separators
-    effect: >-
-      the meta line, in 10-12 px uppercase tracking 0.04 to 0.08 em: what it is and when
-      it happened
-  - name: nav-pill-items
-    type: string
-    default: "Home, Work, Archive, About, Contact"
-    effect: the in-screen pill's items - keep them the same words as the page's real nav, and
-      hide the copy from assistive tech
-  - name: nav-pill-current-plate
-    type: bool
-    default: true
-    effect: the current item sits on a filled plate; this is what makes the pill read as a state
-  - name: contact-portrait
-    type: string
-    default: one round portrait
-    effect: the circular portrait on the closing panel, in its own clipped box
-  - name: contact-subject
-    type: string
-    default: one short subject line
-    effect: the one line of intent above the handle, in the design's own words
-  - name: contact-handle
-    type: string
-    default: one email or handle in mono
-    effect: the single settable handle; make it a real link in a real project
-  - name: confirm-bar
-    type: bool
-    default: false
-    effect: a horizontal bar with a draggable knob and an instruction to drag it, as a
-      hold-to-confirm affordance; off unless the action behind it exists
+    range: [10, 20]
+    effect: "px of the notification titles"
+  - name: hint-label
+    type: enum
+    default: "Scroll to unfold"
+    options: ["Scroll to unfold", "Swipe up", "Open"]
+    effect: "text of the hint pill"
+  - name: social-glyphs
+    type: enum
+    default: "instagram, x"
+    options: ["instagram, x", "dribbble, x", "instagram, dribbble"]
+    effect: "the two glyphs either side of the hint"
+  - name: network
+    type: enum
+    default: "5G"
+    options: ["5G", "LTE", "Wi-Fi"]
+    effect: "network label in the status strip"
   - name: ui-size
     type: number
     default: 13
-    effect: base px of the in-screen UI type; keep it near 13 so it stays legible at the
-      mockup's own scale
+    range: [10, 18]
+    effect: "px of the screen type"
   - name: ui-weight
     type: number
     default: 600
-    effect: weight of the in-screen UI type; a mid-weight holds a hairline stroke at mockup
-      scale
+    range: [400, 800]
+    effect: "weight of the screen type"
   - name: ui-tracking
     type: number
     default: -0.01
-    effect: tracking of the in-screen UI type, in em
-  - name: scale-with-device
-    type: bool
-    default: true
-    effect: scale the whole furniture group with one transform when the device scales, so
-      proportions survive a resize
-  - name: social-glyphs
-    type: string
-    default: "two marks, one each end of the bottom row"
-    effect: optional marks at the bottom row's ends; in a real project these are the person's
-      real links
+    range: [-0.06, 0.1]
+    effect: "em letter spacing of the screen type"
 needs:
 cost: light
 fallbacks:
@@ -167,4 +110,6 @@ assets:
   fonts: >-
     the page's body grotesque at 600 for the strip and rows, and a mono for the handle
     (JetBrains Mono or IBM Plex Mono as free stand-ins)
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-foldfolio remake (Noor Vale); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

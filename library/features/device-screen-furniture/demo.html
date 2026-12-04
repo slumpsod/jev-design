@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>device-screen-furniture: The furniture that makes a screen a phone, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --disp: "Big Shoulders Display", Impact, sans-serif; --mono: "JetBrains Mono", monospace; } html, body { margin: 0; height: auto; background: #f8f7f6; color: #111; font: 400 15px/1.45 "Inter", system-ui, sans-serif; } p.i { max-width: 62ch; color: #4c4c4f; margin: 0; } a { color: inherit; } main { padding: 40px; } .row { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 24px; } .ph { position: relative; width: 260px; height: 520px; border-radius: 36px; overflow: hidden; background: #e7e6e3; border: 7px solid #c9cacc; } .ph.dk { background: center/cover; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"><main><p class="i">One mount per part: a lock screen with a big time, an identity line, a portrait, notification rows and a hint pill; a status strip and a floating nav pill over a picture; and a closing call screen whose slide-to-talk knob opens the contact link when it is dragged home.</p><div class="row"><div class="ph" id="a"></div><div class="ph dk" id="b"></div><div class="ph" id="c"></div></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const P = (id, w = 600, h = 800) => `https://picsum.photos/id/${id}/${w}/${h}`;
+document.getElementById("b").style.backgroundImage = `url(${P(1080, 500, 1000)})`;
+const K = knobs("Screen furniture", {"time-mode": {"value": "live", "options": ["live", "fixed"]}, "time-format": {"value": "24h", "options": ["24h", "12h"]}, "row-title-size": {"value": 14, "min": 10, "max": 20, "step": 1}, "hint-label": {"value": "Scroll to unfold", "options": ["Scroll to unfold", "Swipe up", "Open"]}, "social-glyphs": {"value": "instagram, x", "options": ["instagram, x", "dribbble, x", "instagram, dribbble"]}, "network": {"value": "5G", "options": ["5G", "LTE", "Wi-Fi"]}, "ui-size": {"value": 13, "min": 10, "max": 18, "step": 1}, "ui-weight": {"value": 600, "min": 400, "max": 800, "step": 100}, "ui-tracking": {"value": -0.01, "min": -0.06, "max": 0.1, "step": 0.01}}, (v) => api.update(v));
+const api = await mount(document.getElementById("a"), { ...K.values, part: "lock", portrait: P(64, 500, 1000), "role-line": "Art director \u00b7 Porto", rows: [{ title: "Red season is live", meta: "Launch film \u00b7 now", src: P(1080, 80, 80) }, { title: "Amber hour \u2014 shortlisted", meta: "Print awards \u00b7 2h ago", src: P(835, 80, 80) }], "display-face": "var(--disp)", "mono-face": "var(--mono)" });
+await mount(document.getElementById("b"), { part: "status", network: "5G" }); await mount(document.getElementById("b"), { part: "nav", current: 1 });
+await mount(document.getElementById("c"), { part: "call", name: "Noor Vale", subject: "Incoming call \u00b7 your next project", portrait: P(64, 300, 300), handle: "hello@noorvale.example", href: "mailto:hello@noorvale.example", "display-face": "var(--disp)", "mono-face": "var(--mono)" });
+window.demo = api; ready();
+</script>
+</body>
+</html>

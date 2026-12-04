@@ -35,96 +35,55 @@ how: |
 knobs:
   - name: layers
     type: number
-    range: [0, 4]
-    unit: layers
     default: 2
-    effect: halo layers behind the object; 0 turns the scene off, 1 is a single wash, 3 is
-      usually too much
-  - name: source
-    type: enum
-    options: [current-panel, authored, hero-artwork]
-    default: current-panel
-    effect: >-
-      where the picture comes from: the panel currently in the aperture, an authored
-      image, or the artwork already used in the hero
-  - name: bucket-px
-    type: number
-    range: [200, 1600]
-    unit: px
-    default: 600
-    effect: step size used to decide which panel is 'current', in design px
-  - name: split-by-brightness
-    type: bool
-    default: true
-    effect: put the lighter of the two pictures on the upper layer and the darker below, which
-      is what makes the halo read as light rather than as colour
-  - name: derivative-width
-    type: number
-    range: [96, 1024]
-    unit: px
-    default: 512
-    effect: width of the shrunken copy that gets blurred and upscaled; the whole performance
-      case rests on this
+    range: [1, 4]
+    effect: "blurred layers"
   - name: blur
     type: number
-    range: [0, 200]
-    unit: px
     default: 70
-    effect: blur radius in px on top of the upscale
+    range: [10, 160]
+    effect: "px of blur"
   - name: spread
     type: number
-    range: [1, 2]
-    unit: ratio
     default: 1.25
-    effect: how far past the viewport each layer reaches, so the blurred edge is never inside
-      the window
+    range: [0.6, 2.5]
+    effect: "how far past the frame the halo reaches"
   - name: offset-y
     type: number
-    range: [-30, 30]
-    unit: percent
     default: -6
-    effect: vertical offset of the upper layer in percent of the viewport, so the halo sits
-      behind the object rather than on the baseline
-  - name: opacity-link
-    type: enum
-    options: [fold-progress, section-progress, fixed]
-    default: fold-progress
-    effect: >-
-      what the halo's opacity follows: the fold phase, section progress, or a fixed value
+    range: [-40, 40]
+    effect: "percent the layers are pushed up and down"
   - name: opacity-max
     type: number
-    range: [0.2, 1.4]
     default: 0.9
-    effect: the halo's peak opacity; below 0.5 the colour reads as a cast shadow, above 1 it
-      starts eating the copy on top
+    range: [0, 1]
+    effect: "opacity at full strength"
   - name: blend
     type: enum
-    options: [normal, multiply, screen, soft-light]
-    default: normal
-    effect: how the halo mixes with the page ground; multiply keeps an off-white page off-white,
-      screen is for dark grounds
+    default: "normal"
+    options: ["normal", "multiply", "screen"]
+    effect: "blend mode of the layers"
   - name: top-colour
     type: color
     default: "#dda493"
-    effect: fallback tint for the upper layer when there is no artwork to sample yet
+    effect: "colour before a picture loads (top)"
   - name: bottom-colour
     type: color
     default: "#bcc0b6"
-    effect: fallback tint for the lower layer
-  - name: text-guard
-    type: bool
-    default: true
-    effect: keep a legibility band or a minimum contrast under the page's own copy where the
-      halo passes behind it
+    effect: "colour before a picture loads (bottom)"
   - name: swap-time
     type: number
     default: 0.6
-    effect: seconds of the cross-fade when the source picture changes; the studied page
-      repainted its ground on a 0.6 s ease
+    range: [0, 2]
+    effect: "s of the cross-fade"
+  - name: text-guard
+    type: bool
+    default: true
+    effect: "fade the halo out toward the page edges so text stays legible"
   - name: scene-off
     type: bool
     default: false
-    effect: a design can park this halo entirely and switch it on only in the glow scene
+    effect: "hide the halo"
 needs:
 cost: light
 fallbacks:
@@ -148,4 +107,6 @@ assets:
     none
   fonts: >-
     none of its own
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-foldfolio remake (Noor Vale); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

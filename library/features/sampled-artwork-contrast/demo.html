@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sampled-artwork-contrast: Ink that reads the picture under it, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --disp: "Big Shoulders Display", Impact, sans-serif; --mono: "JetBrains Mono", monospace; } html, body { margin: 0; height: auto; background: #f8f7f6; color: #111; font: 400 15px/1.45 "Inter", system-ui, sans-serif; } p.i { max-width: 62ch; color: #4c4c4f; margin: 0; } a { color: inherit; } main { padding: 40px; } .row { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 24px; } .card { position: relative; width: 300px; height: 220px; border-radius: 14px; background: center/cover; overflow: hidden; } .card p { position: absolute; top: 10px; margin: 0; font: 600 13px "Inter"; transition: color .3s; } .card .l { left: 12px; color: var(--ink-left, #fff); } .card .r { right: 12px; color: var(--ink-right, #fff); } .card .v { left: 12px; bottom: 10px; top: auto; font: 500 11px var(--mono); color: var(--ink, #fff); }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"><main><p class="i">Each picture is drawn small, the luminance of the top of its left and right halves is averaged, and above the threshold the ink turns dark, below it light. The labels on each card follow --ink-left and --ink-right.</p><div class="row" id="r"></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const P = (id, w = 600, h = 800) => `https://picsum.photos/id/${id}/${w}/${h}`;
+const ids = [1080, 835, 1062, 21, 1059, 312], r = document.getElementById("r"), apis = [];
+r.innerHTML = ids.map((i) => `<div class="card" style="background-image:url(${P(i, 600, 440)})"><p class="l">09:41</p><p class="r">5G</p><p class="v"></p></div>`).join("");
+const K = knobs("Sampled contrast", {"sample-grid": {"value": 4, "min": 1, "max": 12, "step": 1}, "derivative-width": {"value": 64, "min": 16, "max": 256, "step": 8}, "threshold": {"value": 0.6, "min": 0, "max": 1, "step": 0.01}, "luma-formula": {"value": "weighted", "options": ["weighted", "average"]}, "ink-dark": {"value": "#111111", "type": "color"}, "ink-light": {"value": "#ffffff", "type": "color"}, "per-half": {"value": true, "type": "boolean"}, "tone-override": {"value": "auto", "options": ["auto", "light", "dark"]}, "transition-time": {"value": 0.3, "min": 0, "max": 1.5, "step": 0.05}}, (v) => { apis.forEach((a) => a.update(v)); run(); });
+for (const c of r.children) apis.push(await mount(c, K.values));
+async function run() { for (let i = 0; i < ids.length; i++) { const v = await apis[i].from(P(ids[i], 600, 440)); r.children[i].querySelector(".v").textContent = `L ${v.left.toFixed(2)}  R ${v.right.toFixed(2)}`; } }
+await run(); window.demo = apis[0]; ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# library/remakes/fr-foldfolio/recipe.yaml
+# How this page was rebuilt from library parts. Read with library/templates/pinned-device-screen-cascade.yaml and
+# library/sources/sites/fr-foldfolio.yaml (the study). Every effect is imported by site.js; nothing is copied into the page.
+site: fr-foldfolio
+template: pinned-device-screen-cascade
+model: claude-opus-5-5 (page and six modules built 2026-12-04 from the probe; the site entry, template and feature YAMLs are Strata's)
+date: 2026-12-04
+fonts: {display: "Big Shoulders Display 800-900 (Google Fonts, OFL)", ui: "Inter 400-600 (OFL)", mono: "JetBrains Mono 500 (OFL)", stands_in_for: "the studied extra-condensed display and its sans and mono; we used other free faces"}
+palette: {ground: "#F8F7F6", ink: "#111111", coral: "#DDA493", sage: "#BCC0B6", graphite: "#4C4C4F"}
+features:
+  - {slot: hero-visual, feature: sticky-clip-device-stage, knobs: {lead-px: 300, unfold-px: 1112, close-px: 900, outro-px: 309, smoothing: 0.14}, note: "eight panels slide through the open screen; the phase lengths were set so the page is 8589 px tall at 1440x900 and the second project sits in the spread at 2700, as in the probe"}
+  - {slot: section-reveal, feature: css-3d-cover-fold, knobs: {corner-radius-closed: 44, corner-radius-open: 12, perspective: 2800}, note: "opens on the way down, closes again at the end"}
+  - {slot: media, feature: device-screen-furniture, knobs: {part: "lock, call, status, nav"}, note: "the lock screen on the cover at the start, the call screen on it at the end, the status strip and nav pill inside the spread"}
+  - {slot: system, feature: scene-chip-radio-switcher, knobs: {options: "Basic, Glow, Orbit", pill-height: 32}, note: "Glow turns on the halo, Orbit sends the thumbnails round the device (a few lines of page JS)"}
+  - {slot: background, feature: artwork-halo-backdrop, knobs: {blur: 80, opacity-max: 0.85}, note: "follows the panel on show in the Glow scene"}
+  - {slot: system, feature: sampled-artwork-contrast, knobs: {threshold: 0.6}, note: "status bar ink from the left picture; the right ink comes from the panel's colour"}
+dropped:
+  - "full-width-wordmark-band: the two name halves flanking the device are page markup fitted by a few lines of JS"
+  - "scheme-swatch-token-swap: its control is a pop-over; the four always-visible hardware swatches are page code"
+  - "page-hover-token-sheet and live-clock-dial (the lock time is fixed, as studied)"
+  - "the builder's badge pill"
+assets: {photos: "picsum, kit catalogue ids 64 1080 835 535 1062 21 102 488 674 493 1059 312 1005"}
+measured: "page height 8589 at 1440x900 (studied 8589); closed phone with the lock screen and the name either side at load and through the mouse frames; at 2700 the open spread shows the foot of the first project and the second project; at the bottom the phone is shut on the call screen"
+not_checked: "real phones (390 px emulated only; there the cover fades instead of folding, the studied site folds on a horizontal hinge); Safari's 3D and clip-path together; the Glow and Orbit scenes were not compared with the original's"
