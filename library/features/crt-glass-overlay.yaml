@@ -80,155 +80,102 @@ how: |
   forced-colors mode, and in print. The page has to read perfectly with the
   glass off, so never let a colour or a contrast decision depend on it.
 knobs:
-  - name: palette-source
-    type: string
-    default: "the page's own tokens: ground, ink, accent (studied: #EA2A1E ground, #151111 ink, #D32116 accent step)"
-    effect: the hexes the filter matrices and the glow tint are computed from; changing the page palette without re-running this is why glow so often matches nothing
   - name: warp-strength
     type: number
     default: 35
     range: [0, 120]
-    unit: px
-    effect: feDisplacementMap scale at full strength; 0 makes the warp layer inert and saves a filter lookup
+    effect: "px of barrel displacement at full strength; 0 drops the warp layer"
   - name: warp-boot-time
     type: number
     default: 700
     range: [150, 3000]
-    unit: ms
-    effect: how long the scale takes to climb from 0 while the page boots
+    effect: "ms the warp takes to swell in at load"
   - name: warp-hold
     type: enum
-    options: [decay-to-zero, hold, breathe]
-    default: decay-to-zero
-    effect: what the warp does once it has arrived (the source was never filmed past the climb, so this is where the design decides)
+    default: "decay-to-zero"
+    options: ["decay-to-zero", "hold", "breathe"]
+    effect: "after the boot the warp decays to nothing, holds, or breathes slowly"
   - name: glow-strength
     type: number
     default: 20
     range: [0, 100]
-    effect: how much of the blurred copy the arithmetic composite adds back
+    effect: "how much of the blurred copy is added back (percent)"
   - name: colour-glow
     type: number
     default: 50
     range: [0, 100]
-    effect: the coloured half of the glow - the studied instance set the neutral amount to 20 and the coloured amount to 50, which is why the red page glows red rather than grey
-  - name: glow-blur-passes
-    type: string
-    default: "1.5, 6, 12"
-    effect: the three feGaussianBlur stdDeviation values, tight to wide; one pass is a haze, three is a screen
+    effect: "how saturated the glow is, so a red page glows red"
   - name: glow-size
     type: number
     default: 12
     range: [2, 48]
-    unit: px
-    effect: the radius of the outer pass, which the two tighter passes are scaled from
+    effect: "px radius of the wide blur; the tight one is an eighth of it"
   - name: glow-while-scrolling
     type: bool
-    default: True
-    effect: keep both glows alive during scroll (the studied setting, and the expensive one); false fades them out mid-scroll and back in at rest
+    default: true
+    effect: "keep the glow during scroll; off fades it out mid-scroll to save filter work"
   - name: scanline-alpha
     type: number
     default: 0.102
     range: [0, 0.4]
-    effect: how dark each scanline is; past about 0.18 type on the page starts to stripe
+    effect: "darkness of each scanline"
   - name: scanline-pitch
     type: number
     default: 4
     range: [2, 12]
-    unit: px
-    effect: the vertical repeat of one scanline; 3 px or less turns to moir over any photography
+    effect: "px repeat of one scanline"
   - name: scanline-thickness
     type: number
     default: 2
     range: [1, 4]
-    unit: px
-    effect: the width of the dark line inside that pitch
+    effect: "px of dark in each repeat"
   - name: vignette-strength
     type: number
     default: 25
     range: [0, 100]
-    effect: depth of the corner darkening
-  - name: vignette-shape
-    type: string
-    default: "ellipse 72% 78% at 50% 50%, transparent to 58%"
-    effect: where the clear centre ends; a bigger clear centre keeps the copy readable and only frames the edges
+    effect: "how dark the tinted corners get (percent)"
   - name: vignette-tint
     type: color
-    default: "#22160A"
-    effect: the corner colour, at about 10 percent alpha - warm reads as print, neutral reads as screen
+    default: "#22160a"
+    effect: "colour of the vignette and inset shadow"
   - name: vignette-inset-shadow
     type: number
     default: 126
     range: [0, 320]
-    unit: px
-    effect: the inset box-shadow on the same layer, which pulls the edges in rather than only darkening them
+    effect: "px blur of the inset shadow round the edge"
   - name: glass-tint
     type: number
     default: 0
     range: [0, 40]
-    effect: a flat wash across the whole viewport, like looking at a page through a pane; off in the studied instance
-  - name: wear-layer
-    type: bool
-    default: False
-    effect: a second tiled plate of scuffs and dust over the glass, for a more physical screen
-  - name: wear-image
-    type: image
-    default: a tiled 256 px scuff plate from the assets folder
-    effect: what the wear layer draws
-  - name: fringe
-    type: number
-    default: 0
-    range: [0, 10]
-    unit: px
-    effect: a channel offset on the flat layers, so letter edges pick up a red/blue edge; 0 in the studied instance
+    effect: "percent of warm white laid over everything"
   - name: glitch
     type: bool
-    default: True
-    effect: the tear band, off between fires
+    default: true
+    effect: "tear a band sideways every so often (never while scrolling)"
   - name: glitch-interval
     type: number
-    default: 25
+    default: 6
     range: [4, 180]
-    unit: seconds
-    effect: seconds between tears; anything under about 8 turns the page into a glitch reel
+    effect: "s between tears, give or take 30 percent"
   - name: glitch-strength
     type: number
     default: 40
     range: [0, 120]
-    effect: displacement inside the band while it fires
+    effect: "px of sideways tear"
   - name: glitch-band-height
     type: number
     default: 33
     range: [4, 160]
-    unit: px
-    effect: the height of the strip; the studied band sat 33 px tall parked at 745 px down
-  - name: glitch-suppress-while
-    type: enum
-    options: [scrolling-or-typing, always, scrolling]
-    default: scrolling-or-typing
-    effect: when a tear is refused, because a frame that is already moving does not need help to look broken
+    effect: "px height of the torn band"
   - name: phone-layers
     type: enum
-    options: [all, flat-only, off]
-    default: flat-only
-    effect: below the tablet break (about 810 px) keep scanlines, vignette and grain, drop the warp and the glows
-  - name: z-above-everything
-    type: number
-    default: 2147483000
-    range: [1000, 2147483647]
-    effect: how far above the page chrome the glass sits; leave headroom for dialogs and menus the visitor must actually use
-  - name: view-transition-pin
-    type: bool
-    default: True
-    effect: name the wrapper for CSS view transitions and take it out of the animation, so the pane holds still across a route change
-  - name: section-scope
-    type: enum
-    options: [whole-document, per-band]
-    default: whole-document
-    effect: one pane over everything, or a separate pane per colour band so each band can carry its own glow values
+    default: "flat-only"
+    options: ["all", "flat-only", "none"]
+    effect: "on phones: every layer, the flat ones only (scanlines, vignette), or none"
   - name: accessibility-guards
     type: bool
-    default: True
-    effect: hide the whole wrapper under prefers-contrast, forced-colors and print
+    default: true
+    effect: "drop the glass under more-contrast and forced colours, and stop the warp and tears under reduced motion"
 needs: []
 cost: medium
 fallbacks:
@@ -246,7 +193,7 @@ fallbacks:
     with no canvas and no GPU scene anywhere.
 seen_in: [fr-nikastern]
 related: [generated-grain-tile, one-shot-glitch-pass, device-screen-loop, svg-speckle-dust-field, section-palette-scrub, scroll-visibility-render-gate]
-status: described
+status: demo
 notes: >-
   From the fr-nikastern study. Seen in the live DOM and in the served markup: every
   layer of the stack (the warp layer carrying two backdrop-filter url()s, the
@@ -262,3 +209,4 @@ notes: >-
   published component code, not watched. The cost note about fading the glow
   while scrolling is the source's own documented trade; that instance leaves it
   on.
+  2026-12-04: module and demo written for the fr-nikastern remake (Vera Holm); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

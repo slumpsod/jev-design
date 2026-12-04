@@ -58,71 +58,60 @@ knobs:
     type: number
     default: 180
     range: [64, 512]
-    unit: px
-    effect: the side of the noise square; bigger tiles repeat less, smaller ones keep the data URI tiny
+    effect: "px side of the noise square"
   - name: seed
     type: number
     default: 1
-    range: [1, 999999]
-    effect: which noise the page gets; fixing it makes the grain identical on every load, which is what stops overlap shimmer
+    range: [1, 999]
+    effect: "which noise; fixed means the same grain every load"
   - name: contrast
     type: number
     default: 40
     range: [8, 128]
-    effect: the spread around mid grey; over about 80 the page looks dirty rather than printed
+    effect: "spread of the noise around mid grey"
   - name: opacity
     type: number
     default: 0.12
     range: [0, 0.3]
-    effect: how present the grain is; the studied value was 0.12 and it is still visible over a saturated red
+    effect: "how present the grain is"
   - name: blend-mode
     type: enum
-    options: [normal, overlay, soft-light, multiply]
-    default: normal
-    effect: normal over flat grounds, overlay or soft-light when the grain has to bite photography
+    default: "normal"
+    options: ["normal", "overlay", "soft-light", "multiply"]
+    effect: "how the grain mixes with the page"
   - name: inset
     type: number
     default: 140
     range: [0, 400]
-    unit: px
-    effect: how far the layer runs past the viewport, so parallax and resizes never reveal a clean edge
+    effect: "px the fixed layer runs past the window"
   - name: pixel-scale
     type: number
     default: 1
     range: [1, 3]
-    effect: rendering the tile at 2 or 3 px per noise cell makes the grain coarser, closer to newsprint
+    effect: "px per noise cell; 2 or 3 is coarser, like newsprint"
   - name: tint
     type: color
-    default: ""
-    effect: an optional warm or cool tint baked into the tile; empty keeps it neutral
+    default: "#ffffff"
+    effect: "colour multiplied into the noise; white is neutral"
   - name: scope
     type: enum
-    options: [whole-document, per-section]
-    default: whole-document
-    effect: one layer over the page, or a per-band layer so each colour band can carry its own strength
+    default: "whole-document"
+    options: ["whole-document", "per-section"]
+    effect: "one fixed layer, or one layer inside each [data-grain] band (its value sets the opacity)"
   - name: animate-jitter
     type: bool
-    default: False
-    effect: the film-grain wobble, at the cost of a full-viewport repaint per step
+    default: false
+    effect: "step the layer between whole-pixel offsets for a film wobble"
   - name: jitter-frames
     type: number
     default: 6
     range: [2, 12]
-    effect: how many whole-pixel positions the jitter cycles through
+    effect: "how many offsets the jitter cycles"
   - name: jitter-ms
     type: number
     default: 90
     range: [40, 300]
-    unit: ms
-    effect: how fast it cycles
-  - name: layer-order
-    type: string
-    default: "above imagery and type, below pinned chrome and any cursor layer"
-    effect: where the tile sits in the stack - above everything but the furniture is what makes it read as print
-  - name: regenerate-on-scheme
-    type: bool
-    default: False
-    effect: rebuild the tile when a colour scheme changes; only needed when tint is in use
+    effect: "ms per jitter step"
 needs: []
 cost: light
 fallbacks:
@@ -138,7 +127,7 @@ fallbacks:
     and 2D canvas is a baseline capability.
 seen_in: [fr-nikastern]
 related: [crt-glass-overlay, svg-speckle-dust-field, seam-tile-drift, layered-print-parallax, device-screen-loop, grain-seam-melt]
-status: described
+status: demo
 notes: >-
   From the fr-nikastern study. Seen: the grain texture reads across all five probe
   frames, and the live layer carries an inset of 140 px and opacity 0.12. The
@@ -148,3 +137,4 @@ notes: >-
   fixed seed makes the tile identical between loads is our reading of "seeded",
   not something we verified by reloading and diffing; the contrast, tint and jitter
   knobs are ours.
+  2026-12-04: module and demo written for the fr-nikastern remake (Vera Holm); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

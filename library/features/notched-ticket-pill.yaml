@@ -62,128 +62,98 @@ how: |
   schedule. Never let a pill overlap the bar's own labels - reserve a clear
   band, the same rule pinned-corner-chrome uses.
 knobs:
-  - name: items
-    type: string
-    default: "list of {label, href, note} - studied rows: 2 slots in November, Book a call, Replies within two days"
-    effect: what the pills say; a pill is a sentence, not a word
   - name: pill-height
     type: number
     default: 30
     range: [22, 44]
-    unit: px
-    effect: the plate height; anything taller stops being a stub and starts being a card
+    effect: "px height of the plate"
   - name: pill-radius
     type: number
-    default: 15
-    range: [0, 30]
-    unit: px
-    effect: half the height is a full pill, a quarter is a tab
-  - name: plate-mode
-    type: enum
-    options: [fill, outline, mixed]
-    default: mixed
-    effect: loud (ink-filled) and quiet (hairline-outlined) rows on the same page - the studied bar used one of each
+    default: 4
+    range: [0, 22]
+    effect: "px corner radius"
   - name: fill-colour
     type: color
     default: "#151111"
-    effect: the plate colour of a filled pill
+    effect: "plate of a fill ticket"
   - name: outline-colour
     type: color
-    default: "#151111 at 55 percent"
-    effect: the 1 px border of an outlined pill
+    default: "#5a4a48"
+    effect: "hairline of an outline ticket (and the rider)"
+  - name: accent-colour
+    type: color
+    default: "#EA2A1E"
+    effect: "plate of an accent ticket"
   - name: plate-ink
     type: color
     default: "#F8F3F0"
-    effect: the text colour inside a filled plate; on an accent plate this flips to the ink
+    effect: "text on a fill plate"
+  - name: accent-ink
+    type: color
+    default: "#151111"
+    effect: "text and bullet on an accent plate"
   - name: notch-size
     type: number
     default: 6
     range: [2, 14]
-    unit: px
-    effect: the diameter of the cut at the seam; keep one value for the whole page
+    effect: "px diameter of each notch"
   - name: notch-place
     type: enum
-    options: [left, right, both]
-    default: both
-    effect: which ends of the stub are torn
-  - name: notch-method
-    type: enum
-    options: [pseudo-circles, clip-path]
-    default: pseudo-circles
-    effect: pseudo-circles need the section ground as a variable, clip-path survives imagery and overlap
+    default: "both"
+    options: ["left", "right", "both", "none"]
+    effect: "which ends are torn"
   - name: perforation
     type: bool
-    default: True
-    effect: the dashed rule at the seam
-  - name: perforation-dash
-    type: string
-    default: "dash 3 px, gap 3 px, at 40 percent of the plate ink"
-    effect: how the tear line reads
+    default: true
+    effect: "dashed tear line after the bullet"
   - name: rider-rule
     type: bool
-    default: True
-    effect: the hairline running out of the notch, which is what lets a row of pills sit on one line
+    default: false
+    effect: "hairline running on from the stub"
+  - name: rider-length
+    type: number
+    default: 40
+    range: [8, 200]
+    effect: "px of the rider"
   - name: bullet
     type: enum
-    options: [square, dot, none]
-    default: square
-    effect: the leading mark; square is the studier, more printed answer
+    default: "square"
+    options: ["square", "dot", "none"]
+    effect: "shape of the bullet"
   - name: bullet-size
     type: number
-    default: 7
+    default: 6
     range: [4, 12]
-    unit: px
-    effect: the size of that mark
+    effect: "px of the bullet"
   - name: bullet-colour
     type: color
     default: "#EA2A1E"
-    effect: accent on a neutral plate, ink on an accent plate
+    effect: "colour of the bullet"
   - name: label-size
     type: number
     default: 12
     range: [10, 16]
-    unit: px
-    effect: the micro register of the pill's words
-  - name: label-face
-    type: font
-    default: the page's mono face
-    effect: keeps every pill in a bar on one baseline
+    effect: "px of the label"
   - name: label-case
     type: enum
-    options: [sentence, upper, lower]
-    default: sentence
-    effect: the studied pills read as ordinary sentences at micro size
-  - name: gap-in-bar
+    default: "as-authored"
+    options: ["as-authored", "upper", "lower"]
+    effect: "case of the label"
+  - name: pad-x
     type: number
-    default: 8
-    range: [4, 24]
-    unit: px
-    effect: space between adjacent pills; a bar of pills that touch reads as one plate
-  - name: place
-    type: enum
-    options: [in-bar-right, in-bar-left, inline-row, pinned-corner]
-    default: in-bar-right
-    effect: where the pill lives; inline rows stack into a little schedule
+    default: 12
+    range: [6, 28]
+    effect: "px side padding"
   - name: hover-mode
     type: enum
-    options: [roll, invert, none]
-    default: roll
-    effect: roll hands off to roll-word-pair-hover; invert swaps plate and ink for one beat; none means the plate is a label, not a control - then it must not look clickable
-  - name: status-words
-    type: string
-    default: "Live / Booked / Open / Closed"
-    effect: the vocabulary a status pill trades between
+    default: "invert"
+    options: ["invert", "none"]
+    effect: "hover inverts the plate, or nothing (leave the word to a roll)"
   - name: min-hit-area
     type: number
     default: 32
     range: [24, 48]
-    unit: px
-    effect: the touch and click target, padded on the wrapper
-  - name: phone-stack
-    type: enum
-    options: [wrap, shrink, hide]
-    default: wrap
-    effect: what a row of pills does at 380 px
+    effect: "px height of the pointer target, however low the plate"
 needs: []
 cost: light
 fallbacks:
@@ -199,7 +169,7 @@ fallbacks:
     unaffected - borders, clip-path and one dashed rule.
 seen_in: [fr-nikastern]
 related: [roll-word-pair-hover, on-page-tuning-pill, frosted-pill-glass-cta, oval-cta-hover-lift, notched-corner-card-grid, bracketed-label-columns, pinned-corner-chrome]
-status: described
+status: demo
 notes: >-
   From the fr-nikastern study. Seen in frames: a dark pill and a hairline-outlined
   pill in the top bar ("2 slots in November", "Book a call"), a pill row repeated
@@ -211,3 +181,4 @@ notes: >-
   are the only evidence for it; the semicircle geometry, the 6 px size, the
   30-34 px plate height and the dash rhythm are our authored numbers, chosen
   to fit the names.
+  2026-12-04: module and demo written for the fr-nikastern remake (Vera Holm); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

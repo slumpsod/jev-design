@@ -89,165 +89,97 @@ how: |
   easing - and the two-tone ground behind it is section-palette-scrub's split-vertical,
   not this band's business.
 knobs:
-  - name: word
-    type: string
-    default: the company or studio name, one to three words
-    effect: what the band says; keep the spelling identical to the accessible name
-  - name: build
-    type: enum
-    default: measured-type
-    options: [measured-type, artwork-lockup]
-    effect: real type that reflows, or one exported wide lockup that does not
   - name: fit
     type: enum
-    default: solve-to-width
-    options: [solve-to-width, clamp-vw, artwork-ratio]
-    effect: how the size is derived; solve-to-width measures once and re-measures, clamp never needs JS
-  - name: band-height-max
+    default: "solve-to-width"
+    options: ["solve-to-width", "none"]
+    effect: "solve the size from the width, or leave the CSS size"
+  - name: fit-width-share
     type: number
-    default: 180
-    range: [60, 320]
-    unit: px
-    effect: the cap on the solved size in tall windows; the studied band measured about 161 px
+    default: 0.92
+    range: [0.4, 1]
+    effect: "share of the box (or of its half) the widest word fills"
+  - name: max-size
+    type: number
+    default: 260
+    range: [60, 400]
+    effect: "px cap on the solved font size"
   - name: bleed-x
     type: number
     default: 0
     range: [-40, 40]
-    unit: px
-    effect: how far the band runs past the viewport edges; 0 touches them, negative lets it be cropped
+    effect: "px the band runs past the box on each side"
   - name: case
     type: enum
-    default: uppercase
-    options: [uppercase, as-authored]
-    effect: capitals are what makes one word legible at band scale
+    default: "uppercase"
+    options: ["uppercase", "as-authored"]
+    effect: "capitals or as written"
   - name: tracking
     type: number
-    default: -30
-    range: [-80, 20]
-    unit: hundredths of an em
-    effect: negative tracking tightens the counters so the word reads as a solid mass
-  - name: face
-    type: font
-    default: a condensed or semi-condensed grotesque at weight 600-800, kept as close as possible to the body face
-    effect: the band's voice; a different family from the body type reads as a logo only
+    default: -4
+    range: [-10, 4]
+    effect: "letter spacing in hundredths of an em"
   - name: weight
     type: number
     default: 700
     range: [400, 900]
-    effect: heavier fills the counters and turns the band into a shape
+    effect: "font weight"
+  - name: line-height
+    type: number
+    default: 0.8
+    range: [0.6, 1.3]
+    effect: "line height of the band"
   - name: fill
     type: enum
-    default: ink
-    options: [ink, ground-over-dark, outline, photo-masked]
-    effect: photo-masked lets the hero imagery show inside the letters
+    default: "ink"
+    options: ["ink", "outline", "tone"]
+    effect: "solid ink, outlined, or the tone colour"
   - name: ink-colour
     type: color
-    default: "#000000"
-    effect: band colour on a light ground
-  - name: ground-colour
-    type: color
-    default: "#ffffff"
-    effect: band colour when it sits over a dark section or block
-  - name: invert-on-dark
-    type: bool
-    default: true
-    effect: repaint the band to the page ground over dark sections, or use the page's blend trick instead of a second colour
-  - name: lines
-    type: number
-    default: 1
-    range: [1, 3]
-    effect: more than one line changes the look from a band to a stack; allow it only for long names
-  - name: z-above-imagery
-    type: enum
-    default: below-imagery
-    options: [below-imagery, above-imagery]
-    effect: letting hero imagery cross the band is what makes it part of the composition
-  - name: top-label
-    type: string
-    default: one uppercase 11-13 px sector line above the band (what the company does)
-    effect: the small label that tells the visitor what the giant word is for
-  - name: pitch-below
-    type: string
-    default: the real h1 sentence, set at body to 2rem, well below the band
-    effect: the small real headline; the size jump between it and the band is the whole idea
-  - name: section-link
-    type: bool
-    default: true
-    effect: make the band a link home, with a visible focus ring on the whole line
-  - name: accessible-name
-    type: string
-    default: the word, as real text (hidden copy or aria-label) whatever the build
-    effect: an artwork band must never be the only place the name exists
-  - name: alt-text
-    type: string
-    default: empty (the name is in the accessible name, so the artwork is decorative)
-    effect: keeps screen readers from reading the name twice
-  - name: phone-crop
-    type: enum
-    default: re-crop
-    options: [re-crop, shrink, overflow-left]
-    effect: what happens to an artwork band at 390 px; shrink below about 11vw stops being a band
-  - name: animation
-    type: enum
-    default: none
-    options: [none, mask-rise, letter-stagger]
-    effect: the studied band was completely still; anything here is a design's own addition
-  - name: max-chars
-    type: number
-    default: 12
-    range: [3, 24]
-    effect: above this the fit solver stops and the band wraps instead of shrinking to unreadable
-  - name: split-halves
-    type: enum
-    options: [one-word, two-columns, two-columns-scroll]
-    default: one-word
-    effect: >-
-      one word fitted to the window; the name split one word per grid column at the same
-      solved size (the studied band ran NIKA left, STERN right); or the same two columns
-      pushed apart on scroll progress, starting behind the pinned object and ending up
-      flanking it - see fit-width-share and push-ease for that variant
+    default: "#151111"
+    effect: "colour of the band (and of the outline)"
   - name: tone-half-colour
     type: color
     default: "#D32116"
-    effect: the second half of the band, one step from the page ground in the ground's own family - tone-on-tone rather than a second colour
+    effect: "the tone colour, and the second half with half-tone on"
   - name: half-tone
     type: bool
-    default: false
-    effect: whether the second half is tone-on-tone; off, both halves take the ink and the band is a plain wordmark
-  - name: column-rules
+    default: true
+    effect: "set the second half in the tone colour"
+  - name: split-halves
+    type: enum
+    default: "two-columns"
+    options: ["one-word", "two-columns"]
+    effect: "one line, or one word per half of the grid"
+  - name: drop
+    type: number
+    default: 1.15
+    range: [0, 2]
+    effect: "em the second half sits lower"
+  - name: phone-stack
     type: bool
-    default: false
-    effect: hairline rules running behind the band, on the grid the halves are split by, so the split reads as structure and not as a two-line heading
-  - name: watermark-mode
+    default: true
+    effect: "stack the halves on narrow screens"
+  - name: animation
     type: enum
-    options: [off, same-band, lower-band]
-    default: off
-    effect: the wordmark set again much lower on the page as a felt rather than read layer under a section's copy
-  - name: watermark-step
+    default: "mask-rise"
+    options: ["none", "mask-rise", "letter-stagger"]
+    effect: "no reveal, each half rises from its mask, or letter by letter"
+  - name: rise-skew
     type: number
-    default: 6
-    range: [2, 20]
-    effect: how far above the ground the watermark sits, in lightness steps - about 6 keeps it legible as a shape and invisible as a word
-  - name: fit-width-share
+    default: -16
+    range: [-30, 30]
+    effect: "deg of skew while rising"
+  - name: rise-time
     type: number
-    range: [0.4, 1.0]
-    unit: vw-share
-    default: 0.86
-    effect: the share of the window each half may reach, used to solve the fit scale from the
-      measured width
-  - name: push-ease
-    type: enum
-    options: [linear, cubic-in-out, ease-out, spring]
-    default: cubic-in-out
-    effect: easing on the push; the studied rig used a hand-written cubic rather than a browser
-      keyword, so the halves accelerate out and settle
-  - name: line-height
+    default: 1.1
+    range: [0.2, 3]
+    effect: "s of the rise"
+  - name: stagger
     type: number
-    range: [0.6, 1.3]
-    unit: em
-    default: 0.8
-    effect: leading of the band in em of its own size; extra-condensed faces want sub-1 leading
-      to stack tight
+    default: 60
+    range: [0, 300]
+    effect: "ms between halves or letters"
 cost: light
 needs:
   - {lib: none, licence: "our own build; one measure pass, or one exported lockup", use: "nothing to install"}
@@ -268,7 +200,7 @@ built_from: []
 assets:
   photos: "none, unless fill is photo-masked, in which case the hero photograph is re-used"
   fonts: "condensed grotesques that are free: Archivo (variable width axis), Roboto Condensed, Oswald or Bebas Neue for a display-only band; Inter with a negative tracking and a high weight is the closest match to the studied page's own face"
-status: described
+status: demo
 notes: >-
   Described from fr-mondragon (study only, 2026-12-03), where the hero's giant
   name band was an image, not text (data-framer-name "Full Wide Logo"), full width
@@ -286,3 +218,4 @@ notes: >-
   of micro labels. The band is real type in that page, not an exported lockup, and
   the size was measured from the frames rather than read off a stylesheet. The
   `watermark-step` value is ours.
+  2026-12-04: module and demo written for the fr-nikastern remake (Vera Holm); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
