@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>css-3d-cover-fold: A device that opens like a book, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --disp: "Big Shoulders Display", Impact, sans-serif; --mono: "JetBrains Mono", monospace; } html, body { margin: 0; height: auto; background: #f8f7f6; color: #111; font: 400 15px/1.45 "Inter", system-ui, sans-serif; } p.i { max-width: 62ch; color: #4c4c4f; margin: 0; } a { color: inherit; }.rig { position: relative; width: min(560px, 86vw); height: 380px; margin: 30px auto 0; } .body { background: #c9cacc; padding: 6px; box-sizing: border-box; } .scr { position: absolute; inset: 6px; overflow: hidden; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; } .scr div { background: center/cover; } .scr p { margin: 0; padding: 14% 8%; background: #e8a33a; color: #fff; font: 900 64px/.85 var(--disp); } .face { background: #c9cacc; padding: 6px; box-sizing: border-box; } .cov { width: 100%; height: 100%; border-radius: 30px; background: center/cover; display: grid; place-items: center; color: #fff; font: 900 56px var(--disp); text-shadow: 0 2px 20px rgba(0,0,0,.4); } main { padding: 40px; } .ctl { display: flex; align-items: center; gap: 12px; margin-top: 16px; font: 500 12px var(--mono); } input { width: 260px; } @media (max-width: 700px) { .rig { height: 300px; } }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"><main><p class="i">The cover lies over the right panel and turns on the centre hinge; its back is a sheet of glass, and the clip on the spread follows the leaf's edge so the left panel is revealed exactly under it. The rig slides so closed and open are both centred. Drag the slider (a page would drive it from scroll). Below the axis breakpoint the cover fades instead.</p><div class="ctl"><label for="u">open</label><input id="u" type="range" min="0" max="1" step="0.001" value="0.42"><button id="pl" type="button">Play</button></div><div class="rig" id="rig"><div class="body" data-fold-body><div class="scr"><div id="ph"></div><p>02<br>Amber</p></div></div><div data-fold-leaf><div class="face"><div class="cov" id="cv">14:32</div></div><div></div></div></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const P = (id, w = 600, h = 800) => `https://picsum.photos/id/${id}/${w}/${h}`;
+document.getElementById("ph").style.backgroundImage = `url(${P(835, 400, 500)})`; document.getElementById("cv").style.backgroundImage = `url(${P(64, 400, 600)})`;
+const K = knobs("Cover fold", {"fold-axis": {"value": "y", "options": ["y", "none"]}, "perspective": {"value": 2800, "min": 600, "max": 6000, "step": 50}, "fold-ease": {"value": "cubic-in-out", "options": ["cubic-in-out", "linear"]}, "face-swap-at": {"value": 90, "min": 45, "max": 135, "step": 1}, "corner-radius-closed": {"value": 44, "min": 0, "max": 80, "step": 1}, "corner-radius-open": {"value": 10, "min": 0, "max": 60, "step": 1}, "recentre-shift": {"value": 0.25, "min": 0, "max": 0.5, "step": 0.01}, "spine-line": {"value": true, "type": "boolean"}, "thickness": {"value": 2, "min": 0, "max": 8, "step": 1}, "shadow-morph": {"value": true, "type": "boolean"}, "axis-breakpoint": {"value": 760, "min": 0, "max": 1400, "step": 10}, "glass-back": {"value": 0.08, "min": 0, "max": 0.6, "step": 0.01}}, (v) => api.update(v));
+const api = await mount(document.getElementById("rig"), K.values);
+const u = document.getElementById("u"); u.oninput = () => api.set(+u.value); api.set(+u.value);
+document.getElementById("pl").onclick = () => { let t0 = performance.now(), from = api.value, to = from > .5 ? 0 : 1; (function f(now) { const k = Math.min(1, (now - t0) / 1400); api.set(from + (to - from) * k); u.value = api.value; if (k < 1) requestAnimationFrame(f); })(t0); };
+window.demo = api; ready();
+</script>
+</body>
+</html>

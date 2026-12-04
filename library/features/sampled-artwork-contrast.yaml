@@ -38,87 +38,46 @@ how: |
 knobs:
   - name: sample-grid
     type: number
-    range: [2, 16]
-    unit: px
     default: 4
-    effect: pixels the image is crushed to before reading (4 gives a rough average, 8 a local
-      one)
+    range: [1, 12]
+    effect: "samples across each half"
   - name: derivative-width
     type: number
-    range: [48, 1024]
-    unit: px
-    default: 256
-    effect: width of the copy that gets sampled; never sample the full-resolution original
-  - name: dpr-cap
-    type: number
-    default: 512
-    effect: cap on the sample canvas resolution, so a retina screen does not quadruple the work
+    default: 64
+    range: [16, 256]
+    effect: "px width of the small copy sampled"
   - name: threshold
     type: number
-    range: [0.3, 0.85]
     default: 0.6
-    effect: the luma at which the ink flips; 0.5 is neutral, higher keeps pale artwork
-      dark-inked
+    range: [0, 1]
+    effect: "luminance above which ink goes dark"
   - name: luma-formula
     type: enum
-    options: [weighted, mean]
-    default: weighted
-    effect: weighted (0.299r + 0.587g + 0.114b) or mean of channels; weighted matches perceived
-      lightness far better on saturated colour
+    default: "weighted"
+    options: ["weighted", "average"]
+    effect: "weighted (Rec. 709) or plain average"
   - name: ink-dark
     type: color
     default: "#111111"
-    effect: the dark ink it chooses, which should be the page's own ink rather than pure black
+    effect: "dark ink"
   - name: ink-light
     type: color
     default: "#ffffff"
-    effect: the light ink it chooses
+    effect: "light ink"
   - name: per-half
     type: bool
     default: true
-    effect: read left and right halves separately; off, the whole frame gets one decision
-  - name: regions
-    type: string
-    default: "status bar, caption block, on-screen nav pill"
-    effect: which parts of the chrome over the picture are allowed to flip
+    effect: "left and right halves get their own ink"
   - name: tone-override
     type: enum
-    options: [auto, light, dark]
-    default: auto
-    effect: pin a region light or dark when sampling is wrong (a logo, a face, an overlapped
-      panel)
-  - name: resample-on
-    type: enum
-    options: [panel-change, image-load, resize, frame]
-    default: panel-change
-    effect: >-
-      when to re-read: on panel change, on image load, on resize, or (avoid) every frame
+    default: "auto"
+    options: ["auto", "light", "dark"]
+    effect: "pin the ink light or dark"
   - name: transition-time
     type: number
-    range: [0, 1.2]
-    unit: s
     default: 0.3
-    effect: seconds the ink takes to change; the flip should be visible as a decision, not a
-      flicker
-  - name: scrim-guard
-    type: bool
-    default: true
-    effect: account for a plate or gradient scrim between picture and text before deciding
-  - name: contrast-floor
-    type: number
-    default: 4.5
-    effect: if the chosen pair would fall under this ratio, add a legibility band instead of
-      trusting the flip
-  - name: cache-per-panel
-    type: bool
-    default: true
-    effect: store one decision per panel, so scrolling back and forth does not re-decode the
-      image
-  - name: debug-outline
-    type: bool
-    default: false
-    effect: draw the sampled swatch and the chosen ink beside each region while tuning the
-      threshold
+    range: [0, 1.5]
+    effect: "s the ink takes to change"
 needs:
 cost: light
 fallbacks:
@@ -141,4 +100,6 @@ assets:
     none
   fonts: >-
     none of its own
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-foldfolio remake (Noor Vale); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

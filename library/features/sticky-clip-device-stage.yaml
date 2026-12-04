@@ -46,151 +46,63 @@ how: |
   scrollTo(stageTop + open-px + 2, {behavior: 'smooth'}) so the visitor can start the
   unfold without guessing the wheel distance.
 knobs:
-  - name: device-shape
-    type: enum
-    options: [phone-portrait, phone-landscape, tablet-landscape, open-spread]
-    default: phone-portrait
-    effect: >-
-      which mockup the stage is: a portrait phone, a landscape phone, a tablet, or an open
-      two-panel spread
   - name: stage-height
     type: number
-    range: [50, 100]
-    unit: percent
     default: 100
-    effect: the sticky box's height in percent of the viewport; below 100 the device starts
-      travelling and the pin reads as parallax
-  - name: design-canvas
-    type: string
-    default: 1200 x 820
-    effect: the build-time stage size, before a resize handler swaps in the live window height
+    range: [60, 100]
+    effect: "vh height of the pinned stage"
+  - name: lead-px
+    type: number
+    default: 300
+    range: [0, 1200]
+    effect: "px of scroll the closed device holds before opening"
   - name: unfold-px
     type: number
-    range: [200, 3000]
-    unit: px
     default: 900
-    effect: scroll distance of the opening phase, in which the device changes shape
+    range: [0, 2400]
+    effect: "px of scroll the opening takes"
   - name: inner-px
     type: number
-    range: [600, 20000]
-    unit: px
-    default: 4800
-    effect: scroll distance spent reading the stack inside the screen; this is where the site's
-      real content lives
+    default: 0
+    range: [0, 8000]
+    effect: "px of screen scroll (0 = the stack height less the screen)"
   - name: close-px
     type: number
-    range: [200, 3000]
-    unit: px
     default: 900
-    effect: scroll distance of the closing phase
+    range: [0, 2400]
+    effect: "px of scroll the closing takes"
   - name: outro-px
     type: number
-    range: [0, 3000]
-    unit: px
-    default: 700
-    effect: distance held on the final screen (a contact or closing panel) before the document
-      ends
-  - name: phase-order
-    type: string
-    default: "open, inner, close, outro"
-    effect: the sequence of phases; repeating a pair gives two chapters out of one stage
-  - name: panel-height
-    type: number
-    range: [300, 2000]
-    unit: px
-    default: 760
-    effect: height of one panel inside the screen, in design px; panels step through the
-      aperture one at a time
-  - name: panels
-    type: image-list
-    default: "the project set, five to eight panels"
-    effect: one image plus its caption block per panel; these are the site's work, not
-      decoration
-  - name: offset-property
-    type: enum
-    options: [transform, top]
-    default: transform
-    effect: >-
-      how the inner stack is moved: a translateY (cheap, composited) or top (what the
-      studied rig wrote)
+    default: 400
+    range: [0, 2000]
+    effect: "px held at the end"
   - name: smoothing
     type: number
-    range: [0.02, 0.4]
     default: 0.12
-    effect: how hard the follower chases the scroll position; 0 is a literal wheel, 0.3 is a
-      slow glide
+    range: [0.02, 1]
+    effect: "share of the gap to the scroll closed per frame"
   - name: frame-rate-normalise
     type: bool
     default: true
-    effect: step as 1 - (1 - smoothing)^(dt / 16.67), identical at 30, 60 and 144 Hz
+    effect: "the smoothing is the same at any frame rate"
   - name: pause-offscreen
     type: bool
     default: true
-    effect: an IntersectionObserver on the stage halts the rAF loop while it is out of view
-  - name: clip-aperture
+    effect: "stop when the section is off screen"
+  - name: offset-property
+    type: enum
+    default: "transform"
+    options: ["transform", "top"]
+    effect: "move the stack by transform or by top"
+  - name: panel-fit
     type: bool
     default: true
-    effect: overflow hidden on the stage box; without it the inner stack overflows the device
-      and the illusion is gone
-  - name: aperture-inset
-    type: number
-    default: 18
-    effect: px between the device's bezel and its screen, so the stack is clipped by the glass
-      and not by the body
-  - name: corner-radius-closed
-    type: number
-    default: 44
-    effect: radius of body, glass, screen and shadow while the device is closed
-  - name: corner-radius-open
-    type: number
-    default: 10
-    effect: radius once open; interpolating the two with phase progress is what stops the object
-      looking cut out
-  - name: bezel-colour
-    type: color
-    default: "#111111"
-    effect: the frame's colour; usually the darkest thing on the page, and it sets the contrast
-      for everything inside
-  - name: bezel-width
-    type: number
-    default: 14
-    effect: thickness of the frame in px; it reads fatter when the device opens
-  - name: body-gradient
-    type: image-list
-    default: four colours sampled from the artwork
-    effect: fed into a 145deg gradient on the body, alternating through five stops so the device
-      reads as one material
-  - name: body-shadow
-    type: string
-    default: "0 60px 90px rgba(0,0,0,0.18)"
-    effect: soft elliptical ground shadow - width, blur, offset - scaled with the open progress
-  - name: idle-sway-deg
-    type: number
-    range: [0, 6]
-    unit: deg
-    default: 1.5
-    effect: degrees of idle sine sway so a still scroll position is not a dead frame
-  - name: idle-sway-period
-    type: number
-    range: [0.5, 8]
-    unit: s
-    default: 1.5
-    effect: seconds per sway cycle
-  - name: hint-label
-    type: string
-    default: scroll to unfold
-    effect: the pill inside the screen that starts the next phase; often the only affordance on
-      the whole page
+    effect: "panels take the height of the screen"
   - name: hint-scroll-behavior
     type: enum
-    options: [smooth, instant]
-    default: smooth
-    effect: whether the hint jumps to the phase boundary or scrolls there smoothly
-  - name: chrome-keep-pinned
-    type: bool
-    default: true
-    effect: identity, mode chips and the colour capsule stay nailed in the page corners above
-      the stage
+    default: "smooth"
+    options: ["smooth", "auto"]
+    effect: "how the unfold hint scrolls"
 needs:
   []
 cost: medium
@@ -226,4 +138,6 @@ assets:
     an extra-condensed 900 for the type behind the device (Archivo with its width axis
     pulled in, Roboto Condensed or Oswald as free stand-ins) plus one small grotesque at
     500-600 for the mock UI inside the screen
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-foldfolio remake (Noor Vale); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

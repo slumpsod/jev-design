@@ -40,103 +40,60 @@ how: |
   options has a real width.
 knobs:
   - name: options
-    type: string
+    type: enum
     default: "Basic, Glow, Orbit"
-    effect: the option names as the visitor sees them; keep them shorter than a word and a half
-  - name: option-count
-    type: number
-    range: [2, 4]
-    unit: chips
-    default: 3
-    effect: options in the pill; two reads as a toggle, four is the ceiling before it becomes a
-      settings page
+    options: ["Basic, Glow, Orbit", "Day, Night", "Grid, List, Map, Wall"]
+    effect: "scene names, comma separated"
   - name: default-scene
-    type: string
-    default: Basic
-    effect: the state a first visit lands in, and the one a page with no script lands in
-  - name: internal-names
-    type: string
-    default: "fold, split, glow, orbit"
-    effect: the values each option writes; keep them stable, they are the handle every scene
-      module reads
-  - name: corner
     type: enum
-    default: top-right
-    effect: which corner of the viewport carries the pill
-  - name: shape
-    type: enum
-    options: [pill, capsule, bare-text]
-    default: pill
-    effect: >-
-      the control's container: a pill, a hairline capsule, or bare text with an underline
-      on the current one
-  - name: selected-plate
-    type: bool
-    default: true
-    effect: a filled plate behind the chosen option; this is the whole affordance
+    default: "Basic"
+    options: ["Basic", "Glow", "Orbit"]
+    effect: "scene chosen at load"
   - name: plate-fill
     type: color
     default: "#111111"
-    effect: plate colour, and the option text inverts over it
+    effect: "colour of the plate under the chosen chip"
   - name: unselected-tone
     type: color
     default: "#4c4c4f"
-    effect: the colour of the options that are not current - a step from the ink, not grey on
-      white
+    effect: "colour of the other chips"
   - name: pill-height
     type: number
-    range: [28, 64]
-    unit: px
     default: 40
-    effect: height of the pill in px; below 40 the options stop being tappable
+    range: [24, 60]
+    effect: "px height of the pill"
   - name: min-hit-area
     type: number
     default: 44
-    effect: tap target per option, padding included
+    range: [24, 60]
+    effect: "px smallest touch target"
   - name: keyboard
     type: bool
     default: true
-    effect: native radios or an arrow-key loop, so the choice is operable without a pointer
+    effect: "arrow keys move along the group"
   - name: announce
     type: bool
     default: true
-    effect: an aria-live polite announcement of the new scene, in the design's words rather than
-      its internal name
+    effect: "announce the scene to screen readers"
   - name: swap-time
     type: number
     default: 0.3
-    effect: seconds of the cross-fade between scenes; 0 is a hard cut
-  - name: swap-mode
-    type: enum
-    options: [cross-fade, cut, handoff]
-    default: cross-fade
-    effect: >-
-      how scenes change hands: fade both, cut, or hand a shared progress value over (see
-      fixed-stage-scrub-playhead for that case)
-  - name: pause-hidden-scenes
-    type: bool
-    default: true
-    effect: a scene that is not current stops its clock; this is what keeps a four-scene hero
-      affordable
-  - name: keep-loaded
-    type: bool
-    default: true
-    effect: pre-load every scene's images so a switch does not flash blank
+    range: [0, 1.2]
+    effect: "s the plate takes to slide"
   - name: persist
     type: enum
-    options: [none, session, local]
-    default: none
-    effect: remember the choice for the session, remember it forever, or always start in the
-      default
-  - name: reveal-on-scroll
-    type: bool
-    default: false
-    effect: show the control only once the stage is in view, so the first screen carries no
-      chrome at all
+    default: "none"
+    options: ["none", "session"]
+    effect: "remember the scene for the session"
   - name: hover-grow
     type: number
     default: 1.06
-    effect: how much an option grows under a pointer, on the page's shared hover timing
+    range: [1, 1.2]
+    effect: "scale of a hovered chip"
+  - name: ground
+    type: color
+    default: "#ffffff"
+    effect: "pill colour"
 needs:
 cost: light
 fallbacks:
@@ -163,4 +120,6 @@ assets:
   fonts: >-
     one small grotesque, the page's label face; the pill's type is never bigger than the
     identity mark
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-foldfolio remake (Noor Vale); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
