@@ -76,37 +76,142 @@ how: |
   browser is not handed sub-pixel churn; keep the DOM's real links, alt text and
   heading semantics on the cards, since the effect is a transform, not a re-render.
 knobs:
-  - {name: cards, type: number, default: 8, range: [4, 24], effect: how many works stand on the sphere; above about 20 the near side starts overlapping and the list stops being readable}
-  - {name: images, type: image-list, default: "one picture per card, 3:4 or 4:5 portrait", effect: the work thumbnails; they are the content, there is no separate caption grid}
-  - {name: links, type: string, default: "one internal href per card, in card order", effect: where each card goes; the same click also fires the exit mask}
-  - {name: card-width, type: number, default: 200, range: [120, 360], unit: px, effect: the base card width before the wrapper scale}
-  - {name: card-height, type: number, default: 250, range: [150, 460], unit: px, effect: the base card height}
-  - {name: radius, type: number, default: 320, range: [120, 900], unit: px, effect: the sphere radius in design px; keep it near a third of the smaller window dimension so the rig has air around it}
-  - {name: radius-jitter, type: number, default: 0.18, range: [0, 0.5], effect: per-card variation of the radius, which is what stops a lattice reading as a diagram}
-  - {name: size-jitter, type: number, default: 0.25, range: [0, 0.6], effect: per-card variation of card size}
-  - {name: seed, type: number, default: 11, effect: the hash seed for the jitter; re-rolls the scatter without changing the distribution}
-  - {name: spin-speed, type: number, default: 6, range: [0, 40], unit: deg-per-second, effect: the constant drift; 0 makes the rig respond only to input}
-  - {name: drag-sensitivity, type: number, default: 0.35, range: [0.05, 1.5], unit: deg-per-px, effect: how directly the hand turns the sphere}
-  - {name: wheel-sensitivity, type: number, default: 0.12, range: [0, 1], unit: deg-per-px, effect: how much scrolling nudges the rig; the studied page read both axes}
-  - {name: momentum-damping, type: number, default: 0.9, range: [0.6, 0.99], effect: how long the rig keeps drifting after release; higher is heavier and harder to stop}
-  - {name: velocity-park, type: number, default: 0.02, range: [0.001, 0.2], unit: deg-per-frame, effect: the velocity under which the loop stops writing transforms}
-  - {name: pitch-limit, type: number, default: 45, range: [0, 90], unit: deg, effect: how far the rig may tumble before cards invert (ours, the studied clamp was not read)}
-  - {name: depth-scale-min, type: number, default: 0.8, range: [0.5, 1], effect: the scale a card takes at the back of the rig}
-  - {name: depth-scale-max, type: number, default: 1.15, range: [1, 1.5], effect: the scale a card takes at the front}
-  - {name: fog-intensity, type: number, default: 0.8, range: [0, 1], effect: how much the page-ground overlay washes the back of the rig; 0 leaves the depth to scale alone}
-  - {name: fog-colour, type: color, default: "#f4f4f5", effect: the overlay colour, matched to the page ground so cards recede into it rather than going grey}
-  - {name: saturation-min, type: number, default: 0.2, range: [0, 1], effect: the saturate() floor at the back of the rig; saturated thumbnails are the page's only colour, so this is where that colour is spent}
-  - {name: cull-depth, type: number, default: -0.4, range: [-0.9, 0.1], effect: the normalised z below which a card goes visibility-hidden}
-  - {name: intro-cluster-scale, type: number, default: 0.4, range: [0, 1], effect: how bunched the cards start before the set spreads out}
-  - {name: intro-time, type: number, default: 0.9, range: [0.2, 3], unit: s, effect: the spread-out duration, with a small overshoot at landing}
-  - {name: exit-on-internal-link, type: bool, default: true, effect: listen for a click on an internal link and mask the whole set out before navigating}
-  - {name: exit-clip, type: enum, default: inset, options: [inset, none, scale-only], effect: the mask used on exit; none leaves the rig to the route change}
-  - {name: exit-scale, type: number, default: 0.6, range: [0.2, 1], effect: how far cards shrink as they mask out}
-  - {name: exit-stagger, type: number, default: 26, range: [0, 120], unit: ms, effect: the per-card delay, which turns n separate masks into one gesture}
-  - {name: exit-time, type: number, default: 380, range: [120, 1200], unit: ms, effect: the mask duration, and how long the visitor waits before the new page arrives}
-  - {name: hover-lift, type: number, default: 1.06, range: [1, 1.4], effect: how much the hovered card grows; the studied page declares a card-hover trigger but what it does was not captured, so treat the exact treatment as a design decision}
-  - {name: labels, type: bool, default: false, effect: a name plate on the nearest card; off keeps the picture as the caption, which is what the studied page did}
-  - {name: shared-frame, type: bool, default: true, effect: join the page's one rAF loop (and its smooth scroll) instead of starting another}
+  - name: card-width
+    type: number
+    default: 200
+    range: [60, 360]
+    effect: "px card width"
+  - name: card-height
+    type: number
+    default: 250
+    range: [60, 420]
+    effect: "px card height"
+  - name: card-fit
+    type: enum
+    default: "cover"
+    options: ["cover", "contain"]
+    effect: "how a picture fills its card"
+  - name: radius
+    type: number
+    default: 320
+    range: [80, 600]
+    effect: "px radius of the sphere"
+  - name: radius-jitter
+    type: number
+    default: 0.18
+    range: [0, 0.6]
+    effect: "how much each card sits nearer or farther"
+  - name: size-jitter
+    type: number
+    default: 0.25
+    range: [0, 0.8]
+    effect: "how much card sizes vary"
+  - name: seed
+    type: number
+    default: 11
+    range: [1, 99]
+    effect: "seed of the per-card jitter"
+  - name: spin-speed
+    type: number
+    default: 6
+    range: [-40, 40]
+    effect: "deg per second it turns on its own"
+  - name: drag-sensitivity
+    type: number
+    default: 0.35
+    range: [0.05, 1.5]
+    effect: "deg per px of drag"
+  - name: wheel-sensitivity
+    type: number
+    default: 0.12
+    range: [0, 1]
+    effect: "how much the wheel throws it"
+  - name: momentum-damping
+    type: number
+    default: 0.9
+    range: [0.5, 0.99]
+    effect: "share of the throw kept each frame"
+  - name: pitch-limit
+    type: number
+    default: 45
+    range: [0, 89]
+    effect: "deg it can be tipped up or down"
+  - name: tilt
+    type: number
+    default: 14
+    range: [-45, 45]
+    effect: "deg of tilt at rest"
+  - name: depth-scale-min
+    type: number
+    default: 0.8
+    range: [0.3, 1]
+    effect: "scale of the farthest card"
+  - name: depth-scale-max
+    type: number
+    default: 1.15
+    range: [1, 2]
+    effect: "scale of the nearest card"
+  - name: fog-intensity
+    type: number
+    default: 0.8
+    range: [0, 1]
+    effect: "how much the page colour covers far cards"
+  - name: fog-colour
+    type: color
+    default: "#f4f4f5"
+    effect: "fog colour (match the page)"
+  - name: saturation-min
+    type: number
+    default: 0.2
+    range: [0, 1]
+    effect: "saturation of the farthest card"
+  - name: cull-depth
+    type: number
+    default: -0.4
+    range: [-1.1, 1]
+    effect: "depth below which cards are hidden (-1 = farthest)"
+  - name: intro-cluster-scale
+    type: number
+    default: 0.4
+    range: [0, 1]
+    effect: "how tight the set starts"
+  - name: intro-time
+    type: number
+    default: 0.9
+    range: [0.1, 3]
+    effect: "s the set takes to open"
+  - name: exit-on-internal-link
+    type: bool
+    default: true
+    effect: "clicking an internal card link shrinks the set away first"
+  - name: exit-scale
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: "scale cards shrink to on exit"
+  - name: exit-stagger
+    type: number
+    default: 26
+    range: [0, 120]
+    effect: "ms between cards leaving"
+  - name: exit-time
+    type: number
+    default: 380
+    range: [100, 1500]
+    effect: "ms one card takes to leave"
+  - name: hover-lift
+    type: number
+    default: 1.06
+    range: [1, 1.4]
+    effect: "scale of a hovered card"
+  - name: labels
+    type: bool
+    default: false
+    effect: "print each card label on it"
+  - name: fit-to-box
+    type: bool
+    default: true
+    effect: "shrink the sphere to fit its box"
 needs:
   - {lib: none, licence: "our own build; CSS 3D transforms and one rAF loop", use: "n absolutely positioned boxes with transform-style preserve-3d"}
   - {lib: three.js, licence: MIT, use: "install only if wanted for Quaternion/slerp; the same two lines are easy to hand-write"}
@@ -133,7 +238,7 @@ seen_in: [fr-studiohrse]
 related: [css-3d-card-ring, ring-spiral-card-carousel, pointer-steered-css-3d-rig,
   scattered-keepsake-cluster, clip-path-wipe-reveal, inertia-drag-archive-grid,
   scroll-visibility-render-gate, webfont-text-gate, viewport-scale-frame]
-status: described
+status: demo
 notes: >-
   From the fr-studiohrse study (study only - a Framer marketplace template). Seen
   directly: the live DOM carries the animated wrappers, each card a
@@ -153,3 +258,4 @@ notes: >-
   CSS perspective is set on the wrapper - the measured transforms are parallel
   (translate3d plus scale), which is why depth is done by scale here rather than
   by projection.
+  2026-12-04: module and demo written for the fr-studiohrse remake (Studio Wren); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

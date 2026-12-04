@@ -77,145 +77,121 @@ how: |
   "mystery until touched" and "readable at a glance", and a design that must be
   legible for SEO or on a phone turns it up.
 knobs:
-  - name: text
-    type: string
-    default: "one word or a two-word lockup, up to about 14 characters"
-    effect: what the band spells; used to rasterise the mask when no artwork file is supplied
-  - name: artwork
-    type: string
-    default: "an SVG or PNG lockup (or empty, in which case `text` is set in the display face and rasterised)"
-    effect: the mask the glyph field is built from; aspect-fitted, never stretched
   - name: glyph-set
-    type: string
-    default: "!@#$%&*+/?%;:<>"
-    effect: the characters the atlas holds and the shader can pick from; more symbols means a busier, less readable band
+    type: enum
+    default: "!@#$%&*+/?;:<>"
+    options: ["!@#$%&*+/?;:<>", "01", ".:-=+*#%@", "/\\|-"]
+    effect: "the glyphs the grid draws from"
   - name: atlas-face
-    type: font
-    default: "bold 64px monospace (any fixed-pitch face; a mono face keeps every glyph the same width so cells never shift)"
-    effect: the drawing face of the atlas
-  - name: atlas-cell
-    type: number
-    default: 64
-    range: [32, 128]
-    unit: px
-    effect: the atlas cell the glyphs are baked at; larger only costs upload time, not per-frame work
+    type: enum
+    default: "bold 64px monospace"
+    options: ["bold 64px monospace", "64px monospace", "bold 64px serif"]
+    effect: "face the glyph atlas is baked in (fixed pitch keeps cells even)"
   - name: grid-size
     type: number
     default: 80
-    range: [24, 200]
-    unit: px
-    effect: the cell size of the field; small cells read as fine engraving, large cells read as chunky symbols
+    range: [30, 200]
+    effect: "cells across the box on wide screens"
   - name: phone-grid-size
     type: number
     default: 48
-    range: [24, 96]
-    unit: px
-    effect: the cell size below the tablet breakpoint, since 80 px cells leave only a handful across a narrow window
+    range: [20, 120]
+    effect: "cells across under 810 px"
   - name: glyph-scale
     type: number
     default: 0.8
-    range: [0.5, 1.3]
-    effect: how much of each cell the glyph fills; past 1.0 glyphs collide and the band turns solid
+    range: [0.3, 1.2]
+    effect: "share of a cell a glyph fills"
   - name: luma-mix
     type: number
     default: 0.15
-    range: [0.05, 0.8]
-    effect: how much of the artwork's luma steers glyph choice; 0.15 disguises the word, 0.5 and above makes it readable before the pointer arrives
+    range: [0, 1]
+    effect: "how much a per-cell random overrides coverage when picking glyphs"
   - name: scatter-strength
     type: number
     default: 1
-    range: [0, 2]
-    effect: how far a glyph may sit from its cell centre, scaled by the per-cell random
+    range: [0, 3]
+    effect: "how ragged the letter edges are"
+  - name: fit-width
+    type: number
+    default: 0.96
+    range: [0.4, 1]
+    effect: "share of the box width the word spans"
   - name: base-ink
     type: color
     default: "#d4d4d8"
-    effect: the un-hovered glyph colour, a step off the page ground
+    effect: "glyph colour outside the lens"
   - name: reveal-ink
     type: color
     default: "#09090b"
-    effect: the colour a hovered cell's glyph takes; only this changes on hover
+    effect: "glyph colour inside the lens"
   - name: ground
     type: color
     default: "#f4f4f5"
-    effect: the canvas clear colour, matching the page so the band has no plate
+    effect: "background colour"
   - name: hover-radius
     type: number
     default: 8
-    range: [2, 30]
-    effect: the radius of the reveal circle in the shader's own units (the studied prop read 8 next to a gridSize of 80; a practical setting is one to two cells - the unit is inferred, not read)
+    range: [1, 30]
+    effect: "lens radius in cells"
   - name: radius-jitter
     type: number
     default: 0.4
-    range: [0, 0.9]
-    effect: how much per-cell noise breaks the reveal circle's edge; 0 draws a visible coin, 0.4 draws a ragged patch
+    range: [0, 1.5]
+    effect: "how much each card sits nearer or farther"
   - name: mouse-follow
     type: number
     default: 0.1
-    range: [0.02, 0.5]
-    effect: the lerp toward the pointer per frame; lower lags more and smears flicks longer
+    range: [0.02, 1]
+    effect: "how quickly the lens follows the pointer"
   - name: trail-slots
     type: number
     default: 10
-    range: [0, 24]
-    effect: how many past pointer positions are remembered
+    range: [1, 16]
+    effect: "lens copies left behind as a trail"
   - name: trail-push
     type: number
     default: 40
-    range: [0, 120]
-    unit: px
-    effect: how far cells near the path are nudged along it
+    range: [1, 100]
+    effect: "how fast the trail catches up"
   - name: ripple-count
     type: number
     default: 4
-    range: [0, 8]
-    effect: simultaneous clicks the field can answer at once; 0 removes click response
+    range: [0, 4]
+    effect: "rings a click can keep going at once"
   - name: ripple-band
     type: number
     default: 1.5
-    range: [0.3, 5]
-    unit: cells
-    effect: the thickness of the expanding ring
+    range: [0.5, 5]
+    effect: "ring width in cells"
   - name: ripple-life
     type: number
     default: 0.7
     range: [0.2, 3]
-    unit: s
-    effect: how long a ripple takes to cross and fade; driven by a JS motion value, not the shader clock
-  - name: idle-decay
+    effect: "s a ring lasts"
+  - name: lens-noise
     type: number
-    default: 0.95
-    range: [0.8, 0.995]
-    effect: the per-frame multiplier on the loop's energy; closer to 1 keeps animating longer after the pointer stops
-  - name: park-threshold
-    type: number
-    default: 0.001
-    range: [0.0001, 0.05]
-    effect: the energy under which the rAF loop cancels itself until the next pointer event
+    default: 0.18
+    range: [0, 1]
+    effect: "share of empty cells that show a glyph inside the lens"
   - name: idle-drift
     type: bool
     default: false
-    effect: an optional slow time-driven shimmer so the band lives without a pointer; the studied page kept this off
+    effect: "keep drawing when nothing moves"
   - name: dpr-cap
     type: number
     default: 2
-    range: [1, 2]
-    effect: the ceiling on the drawing buffer scale
+    range: [1, 3]
+    effect: "highest device pixel ratio drawn"
   - name: sr-copy
     type: bool
     default: true
-    effect: keeps the real string in the DOM (text or aria-label plus sr-only) and the canvas aria-hidden
-  - name: fallback-image
-    type: bool
-    default: true
-    effect: when WebGL is unavailable, show the lockup as an ordinary image tinted to the base ink instead of an empty band
-  - name: native-cursor
-    type: bool
-    default: true
-    effect: the page keeps its own cursor; this feature is a hero treatment, not a pointer replacement
+    effect: "a visually hidden copy of the word for screen readers"
   - name: seed
     type: number
     default: 7
-    effect: the hash seed for the per-cell random; changing it re-rolls the whole field
+    range: [0, 100]
+    effect: "seed of the per-cell random"
 needs:
   - {lib: none, licence: "our own build; WebGL is a browser API, no library is required",
     use: "one program, two baked textures, one quad"}
@@ -242,7 +218,7 @@ seen_in: [fr-studiohrse]
 related: [ascii-cursor-bloom, pointer-fluid-wake-reveal, glyph-cloud-morph-scrub,
   split-wordmark-canvas-weave, webfont-text-gate, scroll-visibility-render-gate,
   low-power-capability-gate, crosshair-mark-field, image-fallback-label]
-status: described
+status: demo
 notes: >-
   From the fr-studiohrse study (a Framer marketplace template, study only). Read off
   the page module, so certain: a three.js r160 fullscreen pass (canvas carries
@@ -260,3 +236,4 @@ notes: >-
   which word the mask spells - the entry's read is that the supplied SVG rasterises
   to the site's own wordmark, while the frames only show an unreadable glyph field at
   that size. Not present anywhere: WebGPU, and the shader clock for ripples.
+  2026-12-04: module and demo written for the fr-studiohrse remake (Studio Wren); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
