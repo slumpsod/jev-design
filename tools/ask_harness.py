@@ -17,7 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JEVH = Path(os.environ.get("JEVH_EXE", Path.home() / "Projects/jev-harness/.venv/Scripts/jevh.exe"))
-STRATA = os.environ.get("JEVD_STRATA", "http://127.0.0.1:8083")
+# The harness's main model (2026-12-04: Qwen4 35B A3B on :8086; was Strata on :8083). The worker key stays "strata".
+STRATA = os.environ.get("JEVD_STRATA", "http://127.0.0.1:8086")
 
 # The workers: Strata (the strong model, 3090) and SenseNova Loop 9B (the 4080). Separate GPUs, one slot each, so
 # a job only goes to a worker whose slot is free; neither slows the other. `model` None = the harness's main model.
