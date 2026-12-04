@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>timeline-cued-reveals: Knot school, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #f4efe3; color: #133227; } #a { position: fixed; inset: 0; } [data-reveal-cue] { opacity: 0; transform: translateY(16px); transition: opacity .7s, transform .9s cubic-bezier(.16,.84,.24,1); } [data-reveal-cue].is-cued { opacity: 1; transform: none; } nav { position: fixed; top: 26px; left: 32px; right: 220px; display: flex; gap: 30px; font: 500 17px var(--font-body); z-index: 2; } h1 { position: fixed; left: 32px; bottom: 24px; margin: 0; z-index: 2; font: 400 clamp(46px, 8vw, 132px)/.9 var(--font-display); } p { position: fixed; right: 34px; bottom: 30px; max-width: 24ch; margin: 0; z-index: 2; text-align: right; font: 500 17px/1.4 var(--font-body); } @media (max-width: 700px) { nav { top: 60px; left: 18px; } h1 { left: 18px; bottom: 110px; } p { left: 18px; right: auto; text-align: left; } }
+</style>
+</head>
+<body>
+<div id="a"></div><nav data-reveal-cue="1"><span>Bowline</span><span>Hitch</span><span>Reef</span></nav><h1 data-reveal-cue="2">Tie it<br><i>twice</i></h1><p data-reveal-cue="3">One clock draws the rope and lets the page in, piece by piece.</p>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const K = knobs("Cued clock", {"art": {"value": "ribbon", "options": ["ribbon", "none"]}, "ribbon-colour": {"value": "#1d7a4f", "type": "color"}, "ribbon-width": {"value": 110, "min": 8, "max": 240, "step": 2}, "loops": {"value": 3, "min": 1, "max": 7, "step": 1}, "loop-size": {"value": 0.62, "min": 0.1, "max": 1.2, "step": 0.02}, "wobble": {"value": 0.35, "min": 0, "max": 1, "step": 0.02}, "art-scale": {"value": 0.8, "min": 0.2, "max": 1.4, "step": 0.02}, "intro-seconds": {"value": 2.2, "min": 0, "max": 8, "step": 0.1}, "loop-seconds": {"value": 9, "min": 1, "max": 30, "step": 0.5}, "timeout-fallback": {"value": 5, "min": 1, "max": 15, "step": 0.5}, "pause-offscreen": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("a"), { ...K.values, "cue-marks": "0.5, 1.2, 1.9", ...(innerWidth < 700 && { "ribbon-width": 46, "art-scale": .9 }) }); window.demo = api; await new Promise((r) => setTimeout(r, 300)); ready();
+</script>
+</body>
+</html>

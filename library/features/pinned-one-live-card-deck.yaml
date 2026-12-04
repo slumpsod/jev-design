@@ -47,88 +47,63 @@ how: |
   value (0.3) makes the column drag rather than jump. Nothing about the deck
   changes conceptually - one live card, N quiet labels, click to jump.
 knobs:
-  - name: items
+  - name: pin-per-item
     type: number
-    default: 10
-    range: [3, 40]
-    effect: how many clients/projects are in the deck, which sets the band's scroll length
-  - name: labels
-    type: string
-    default: "the client or project names, in reading order"
-    effect: the sideways labels; keep them short, they are read at 90 degrees
-  - name: images
-    type: image-list
-    default: one portrait per item, hand-framed
-    effect: the card each item shows when it is the live one
-  - name: orientation
-    type: enum
-    options: [horizontal, vertical]
-    default: horizontal
-    effect: horizontal at desktop, vertical under about 768 px (studied - same code, different axis)
-  - name: pin-length-rule
-    type: string
-    default: "max(8 * track-overflow, items * 0.6 * innerHeight)"
-    effect: how far the band stays pinned; the 0.6-per-item term is what scales the page with the archive
-  - name: live-width
+    default: 0.6
+    range: [0.2, 1.5]
+    effect: "windows of scroll each item holds the band"
+  - name: label-size
     type: number
-    default: 62
-    range: [30, 85]
-    unit: percent
-    effect: how much of the band the live card takes (studied 5/8)
+    default: 1.6
+    range: [0.8, 4]
+    effect: "label size and, with it, the density of the row (leading 1.8 vw)"
   - name: label-rotation
     type: number
     default: -90
-    range: [-180, 0]
-    unit: deg
-    effect: the sideways labels; 0 leaves them horizontal and the fence effect goes
-  - name: label-size
+    range: [-90, 90]
+    effect: "the sideways labels; 0 leaves them horizontal and the fence effect goes"
+  - name: label-gap
     type: number
-    default: 1.4
-    range: [0.8, 2.6]
-    unit: vw
-    effect: label size and, with it, the density of the row (leading 1.8 vw)
+    default: 3.2
+    range: [0.5, 8]
+    effect: "vw between labels"
+  - name: live-width
+    type: number
+    default: 34
+    range: [15, 60]
+    effect: "vw width of the live card"
+  - name: live-ratio
+    type: number
+    default: 0.8
+    range: [0.4, 1.6]
+    effect: "width over height of the live card"
   - name: off-ink-alpha
     type: number
     default: 0.3
-    range: [0.08, 0.8]
-    effect: how visible the non-live labels are (studied about 30 percent of the page ink)
+    range: [0, 1]
+    effect: "how visible the non-live labels are (studied about 30 percent of the page ink)"
+  - name: ink
+    type: color
+    default: "#16202b"
+    effect: "the ink of labels"
   - name: hide-off-media
     type: bool
     default: true
-    effect: the off items drop their pictures entirely; this is the whole trick, one picture at a time
-  - name: active-accent
-    type: enum
-    options: [ink, accent, bold-ink]
-    default: bold-ink
-    effect: how the live item's label is marked; the studied frames show the active name darker than its neighbours
+    effect: "the off items drop their pictures entirely; this is the whole trick, one picture at a time"
   - name: click-to-jump
     type: bool
     default: true
-    effect: labels scroll the page to their item through the smooth-scroll instance
-  - name: scrub
+    effect: "labels scroll the page to their item through the smooth-scroll instance"
+  - name: ease
+    type: number
+    default: 0.18
+    range: [0.03, 1]
+    effect: "how quickly the row follows the scroll; 1 is locked"
+  - name: top-offset
     type: number
     default: 0
-    range: [0, 1]
-    effect: 0 is stepped (the studied desktop deck); 0.3 is the phone drag where the index follows the finger
-  - name: track-slide
-    type: enum
-    options: [progress-linked, constant, none]
-    default: progress-linked
-    effect: progress-linked slides x = -overflow * progress; constant runs the row on its own clock (see seam-tile-drift); none holds it still
-  - name: per-item-focus
-    type: string
-    default: "an object-position per item, e.g. 50% 30%"
-    effect: hand-framing each picture inside the live card
-  - name: index-strip
-    type: bool
-    default: false
-    effect: a small code/label strip above the deck (see index-code-rule-strip) naming the current item
-  - name: min-hit-area
-    type: number
-    default: 44
-    range: [24, 80]
-    unit: px
-    effect: invisible padding on each sideways label so a pointer can hit rotated type
+    range: [0, 160]
+    effect: "px the band sits below a fixed header"
 needs:
   - {lib: gsap, licence: "free (Webflow)", use: install}
   - {lib: lenis, licence: MIT, use: install}
@@ -146,7 +121,7 @@ fallbacks:
     is a scroll-position source, which the page's smooth scroll already provides.
 seen_in: [studioloop]
 related: [inner-scroller-chapters, pinned-corner-chrome, inertia-drag-archive-grid, grid-stacked-sticky-clip, index-code-rule-strip, seam-tile-drift, smooth-scroll-lerp, notched-corner-card-grid]
-status: described
+status: demo
 notes: >-
   From the studioloop study: the pin (start 'top top', end '+=' max(8 * overflowWidth,
   count * innerHeight * .6), scrub true), the progress-to-index mapping with the nth
@@ -161,3 +136,4 @@ notes: >-
   faint hairline above and a row of quiet logos below. What is ours: the knob
   defaults for min-hit-area and index-strip, the keyboard path, the enum options,
   and the statement that the band sits in a cream section rather than a dark one.
+  2026-12-04: module and demo written for the studioloop remake; knobs are the ones the module reads, with its own ranges.

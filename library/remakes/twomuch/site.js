@@ -13,16 +13,16 @@ import { mount as chips } from "../../features/cursor-aimed-face-chips/feature.j
 const root = document.getElementById("field");
 // name, centre in px of a 1440 x 900 window, depth, size in world units (260 px each), rotation, label
 const LAYOUT = [
-  ["timer", 130, 88, -.5, .92, [.05, -.1, 0], "Egg timer", "time"], ["blob", 195, 272, 1.5, 1.08, [0, .2, .1], "Knuckle", "clay"], ["book", 222, 490, 1.9, 1.06, [.1, .42, .17], "A Field Guide", "print"],
-  ["carton", 60, 678, -.2, .82, [0, .06, 0], "Unmarked carton", "box"], ["tap", 165, 720, -.9, .98, [.9, -.3, .2], "Tap, no pipe", "steel"], ["ribbon", 570, 138, -.5, 1.75, [0, 0, .12], "Doodle ring", "paper"],
-  ["crate", 688, 365, .75, 1.95, [.05, -.12, -.53], "Screen crate", "film"], ["capsule", 732, 315, 1.7, 1.02, [0, 0, 0], "Capsule", "card"], ["racer", 905, 126, 1.1, 1.28, [.42, -.55, .1], "Number seven", "toy"],
+  ["timer", 130, 88, -.5, .92, [.05, -.1, 0], "Egg timer", "time"], ["blob", 205, 250, 1.5, 1.0, [0, .2, .1], "Knuckle", "clay"], ["book", 235, 470, 1.6, .86, [.1, .42, .17], "A Field Guide", "print"],
+  ["carton", 70, 640, -.2, .74, [0, .06, 0], "Unmarked carton", "box"], ["tap", 165, 720, -.9, .98, [.9, -.3, .2], "Tap, no pipe", "steel"], ["ribbon", 570, 138, -.5, 1.75, [0, 0, .12], "Doodle ring", "paper"],
+  ["crate", 610, 330, .4, 1.3, [.05, -.12, -.53], "Screen crate", "film"], ["capsule", 800, 345, 1.7, 1.02, [0, 0, 0], "Capsule", "card"], ["racer", 905, 126, 1.1, 1.28, [.42, -.55, .1], "Number seven", "toy"],
   ["slab", 1012, 130, .4, 1, [0, .1, -.42], "Pet rock", "stone"], ["plane", 1225, 118, 1.2, 1.02, [.2, -.5, .12], "Short hopper", "toy"], ["disc", 1372, 250, -.7, .98, [0, -.25, 0], "Side B", "sound"],
   ["globe", 1205, 350, -.3, 1, [.2, .4, .3], "Wire world", "wire"], ["letters", 1012, 290, .9, .78, [.1, .1, .2], "Balloon type", "foil"], ["shard", 1368, 405, .2, .98, [0, .3, .1], "Swirl stone", "glaze"],
-  ["flask", 1373, 545, .8, 1.15, [.05, 0, 0], "Camp flask", "steel"], ["dog", 872, 505, .1, 1.2, [0, -.2, -.05], "Balloon dog", "rubber"], ["foil", 520, 682, -.4, .86, [0, .2, .1], "Two foils", "foil"],
+  ["flask", 1373, 545, .8, 1.15, [.05, 0, 0], "Camp flask", "steel"], ["dog", 872, 505, .1, 1.2, [0, -.2, -.05], "Balloon dog", "rubber"], ["foil", 500, 660, -.4, .86, [0, .2, .1], "Two foils", "foil"],
   ["bubble", 775, 672, -.2, 1.42, [0, 0, -.04], "Speech, unsaid", "foil"], ["tile", 685, 805, .7, .98, [0, 0, 0], "Relief tile", "resin"], ["duo", 375, 835, 1.5, 1, [-.1, -.2, .26], "Two moods", "resin"],
-  ["pebble", 1100, 597, .5, .99, [0, 0, 0], "Night pebble", "glass"], ["horn", 1085, 588, 1.35, .84, [0, .1, .06], "Dial horn", "sound"], ["lockup", 1262, 634, .3, .96, [.2, .5, .05], "Double lock", "steel"], ["roll", 1130, 205, -1.2, .95, [.3, 0, .1], "Geared roll", "clay"],
+  ["pebble", 1120, 760, .5, .99, [0, 0, 0], "Night pebble", "glass"], ["horn", 1085, 588, 1.35, .84, [0, .1, .06], "Dial horn", "sound"], ["lockup", 1290, 690, .3, .96, [.2, .5, .05], "Double lock", "steel"], ["roll", 1130, 205, -1.2, .95, [.3, 0, .1], "Geared roll", "clay"],
 ];
-const CUT = [["camera_01", 1300, 238, 1.7, 1.0, "One good eye", "metal"], ["rubber_duck_toy", 1130, 345, .6, .62, "Duck", "rubber"], ["vintage_video_camera", 1330, 800, 0, .7, "Home movies", "film"], ["boombox", 105, 828, -1.3, .9, "Loud box", "sound"]];
+const CUT = [["camera_01", 1300, 238, 1.7, 1.0, "One good eye", "metal"], ["rubber_duck_toy", 1130, 345, .6, .62, "Duck", "rubber"], ["vintage_video_camera", 1330, 800, 0, .82, "Home movies", "film"], ["boombox", 105, 828, -1.3, .9, "Loud box", "sound"]];
 const at = (x, y, z) => [(x - 720) / 720, (450 - y) / 450, (z - .42) * 1.35];
 
 (async () => {

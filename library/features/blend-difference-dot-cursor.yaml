@@ -64,80 +64,51 @@ how: |
 knobs:
   - name: dot-size
     type: number
-    default: 15
-    range: [8, 40]
-    unit: px
-    effect: the resting dot; above about 18 px it starts covering the copy it passes over
+    default: 26
+    range: [4, 80]
+    effect: "the resting dot; above about 18 px it starts covering the copy it passes over"
   - name: ring-size
     type: number
-    default: 45
-    range: [24, 90]
-    unit: px
-    effect: how big the ring gets over something interactive
+    default: 150
+    range: [20, 260]
+    effect: "how big the ring gets over something interactive"
   - name: ring-border
     type: number
-    default: 1
-    range: [1, 3]
-    unit: px
-    effect: the ring's stroke; on a busy ground a 2 px ring survives where a hairline does not
+    default: 0
+    range: [0, 8]
+    effect: "the ring's stroke; on a busy ground a 2 px ring survives where a hairline does not"
   - name: dot-colour
     type: color
-    default: "#FFFFFF"
-    effect: the pre-blend colour - white is the studied choice and gives the most contrast; a coloured dot pre-blends into something nobody specified
+    default: "#ffffff"
+    effect: "the pre-blend colour - white is the studied choice and gives the most contrast; a coloured dot pre-blends into something nobody specified"
   - name: blend
     type: enum
     default: difference
-    options: [difference, exclusion, screen, multiply, none]
-    effect: exclusion is a softer, more patterned inversion; none turns the dot into an ordinary overlay and forces you to pick an accent
+    options: [difference, exclusion, screen, multiply, normal]
+    effect: "exclusion is a softer, more patterned inversion; none turns the dot into an ordinary overlay and forces you to pick an accent"
   - name: follow-ease
     type: number
-    default: 1.0
-    range: [0.2, 1.0]
-    effect: 1 is exact (the studied calm), lower values give the dot weight
+    default: 0.3
+    range: [0.05, 1]
+    effect: "1 is exact (the studied calm), lower values give the dot weight"
   - name: state-time
     type: number
-    default: 200
-    range: [80, 400]
-    unit: ms
-    effect: how fast the dot becomes a ring
-  - name: state-ease
-    type: enum
-    default: ease-out
-    options: [ease-out, ease-in-out, spring-light]
-    effect: the ring should arrive without overshoot unless the page is playful everywhere
-  - name: hover-flag
-    type: enum
-    default: dom-and-canvas
-    options: [dom-and-canvas, dom-only, canvas-only]
-    effect: what drives the ring - hover or focus on DOM targets, and the is-hovering flag the card-hover feature publishes over a canvas
+    default: 260
+    range: [0, 1000]
+    effect: "how fast the dot becomes a ring"
+  - name: click-pulse
+    type: bool
+    default: true
+    effect: "a one-off ring collapse on click, which is the only place a spring on this element is worth it"
   - name: hide-native-cursor
     type: bool
     default: false
-    effect: the studied page left the native cursor visible and added the dot; hiding it is a design decision with accessibility consequences
-  - name: click-pulse
-    type: bool
-    default: false
-    effect: a one-off ring collapse on click, which is the only place a spring on this element is worth it
+    effect: "the studied page left the native cursor visible and added the dot; hiding it is a design decision with accessibility consequences"
   - name: idle-hide
     type: number
     default: 0
-    range: [0, 5000]
-    unit: ms
-    effect: fade the dot out after this much pointer stillness (0 keeps it always on; the studied page kept it on)
-  - name: z-top
-    type: bool
-    default: true
-    effect: sits above every layer including modals and page transitions; turning it off is how you let an overlay cover the pointer honestly
-  - name: text-protected
-    type: bool
-    default: true
-    effect: when the pointer is over running body copy, shrink the dot to a hairline caret so paragraphs are never inverted under a disc
-  - name: touch-size
-    type: number
-    default: 0
-    range: [0, 60]
-    unit: px
-    effect: for coarse pointers, 0 means the feature stands down entirely (the studied behaviour); a value sets a tap marker instead
+    range: [0, 6000]
+    effect: "fade the dot out after this much pointer stillness (0 keeps it always on; the studied page kept it on)"
 needs: []
 cost: light
 fallbacks:
@@ -158,7 +129,7 @@ fallbacks:
 seen_in: [k95]
 related: [blend-difference-row-wipe, cursor-image-trail, cursor-aimed-face-chips,
   spider-silk-weaver, raycast-card-hover-label, velocity-sized-dot-cursor]
-status: described
+status: demo
 notes: >-
   From the k95 study, read in the live CSS and seen in the frames: one fixed
   about 15 px white element with mix-blend-mode difference at the top of the
@@ -171,3 +142,4 @@ notes: >-
   guard, the idle hide, the click pulse, the touch marker and every
   accessibility rule. The exact 15 / 45 pairing is the entry's; the 200 ms
   state time is ours (the animation was not captured in a frame).
+  2026-12-03: module and demo written for the k95 remake; knobs are the ones the module reads, with its own ranges.

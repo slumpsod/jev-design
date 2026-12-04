@@ -41,89 +41,59 @@ how: |
   small set of dot or tick marks belonging to the artwork can share the clock:
   scale them to 0 while the pointer is over them and back 500 ms later.
 knobs:
-  - name: clock
+  - name: art
     type: enum
-    options: [lottie-timeline, gsap-timeline, css-keyframe-timeline]
-    default: lottie-timeline
-    effect: what runs the master clock; any of the three exposes a playhead the cues can read
-  - name: animation-src
-    type: string
-    default: "one vector animation (inline JSON or a fetched path)"
-    effect: the artwork the clock drives; keep it to one animation for the whole hero
-  - name: renderer
-    type: enum
-    options: [svg, canvas, html]
-    default: svg
-    effect: lottie renderer; svg keeps the art crisp and lets CSS see it (studied)
-  - name: loop
-    type: bool
-    default: true
-    effect: "whether the artwork loops after the intro (studied: intro once, then loop from a mark)"
-  - name: autoplay
-    type: bool
-    default: false
-    effect: false plus the cue handler is the studied wiring - the animation is started by the page, not by the loader
-  - name: cues
+    default: ribbon
+    options: [ribbon, none]
+    effect: "our ribbon tied in loops, or none (cues only)"
+  - name: ribbon-colour
+    type: color
+    default: "#1d7a4f"
+    effect: "ribbon colour"
+  - name: ribbon-width
+    type: number
+    default: 110
+    range: [8, 240]
+    effect: "ribbon thickness, px"
+  - name: loops
     type: number
     default: 3
-    range: [1, 8]
-    effect: how many reveal cues the clock fires (header, wordmark, collage, CTA, footer...)
-  - name: cue-marks
-    type: string
-    default: "2.5s, 2s, 2s in timeline order"
-    effect: when each cue fires, in seconds on the animation's own clock (studied values)
-  - name: cue-targets
-    type: selector
-    default: "[data-reveal-cue]"
-    effect: elements that listen for a cue; each carries the name of the cue it answers
-  - name: intro-seconds
+    range: [1, 7]
+    effect: "how many loops the ribbon ties"
+  - name: loop-size
     type: number
-    default: 4
-    range: [0, 12]
-    unit: s
-    effect: "length of the one-shot intro before the loop mark (studied: about 4 s at 30 fps)"
-  - name: loop-start-mark
+    default: 0.62
+    range: [0.1, 1.2]
+    effect: "loop size against their spacing"
+  - name: wobble
     type: number
-    default: 4
-    range: [0, 12]
-    unit: s
-    effect: where the playhead restarts after the first pass; adding a hair of a frame avoids a visible seam
-  - name: cue-mode
-    type: enum
-    options: [frame-marks, parallel-timeline]
-    default: frame-marks
-    effect: frame-marks is the studied single-clock version; parallel-timeline is the ordinary GSAP-on-load alternative, easier but drifts
-  - name: timeout-fallback
-    type: string
-    default: "5s, 8s"
-    unit: s
-    effect: the backstop that flips reveal flags if the animation never renders (studied values)
-  - name: gate-root-margin
-    type: number
-    default: 600
-    range: [0, 1200]
-    unit: px
-    effect: how early the animation wakes as it approaches the viewport (studied 600 px)
-  - name: frame-rate-cap
-    type: number
-    default: 30
-    range: [15, 60]
-    unit: fps
-    effect: the export/loop rate the artwork was authored at; keep cues in seconds, never frames
+    default: 0.35
+    range: [0, 1]
+    effect: "how much each loop breathes"
   - name: art-scale
     type: number
-    default: 2.63
-    range: [0.5, 4]
-    unit: x-viewport
-    effect: how much larger the vector stage is than the window (studied container measured about 263 percent), which is what lets the art run past the hero edges
-  - name: reactive-dots
-    type: bool
-    default: false
-    effect: small marks in the artwork scale to 0 under the pointer and back 500 ms later, on the same clock
-  - name: intro-once
+    default: 0.8
+    range: [0.2, 1.4]
+    effect: "art width as a share of its box"
+  - name: intro-seconds
+    type: number
+    default: 2.2
+    range: [0, 8]
+    effect: "the intro draws the ribbon in"
+  - name: loop-seconds
+    type: number
+    default: 9
+    range: [1, 30]
+    effect: "after the intro, the clock loops this long"
+  - name: timeout-fallback
+    type: number
+    default: 5
+    range: [1, 15]
+    effect: "s after which every cue fires anyway"
+  - name: pause-offscreen
     type: bool
     default: true
-    effect: whether the intro replays on route change or only on first load
+    effect: "pause offscreen"
 needs:
   - {lib: lottie-web, licence: "Apache-2.0 (bodymovin)", use: install}
   - {lib: gsap, licence: "free (Webflow)", use: install}
@@ -144,7 +114,7 @@ fallbacks:
     composition keeps its single clock.
 seen_in: [studioloop]
 related: [hold-charge-timeline, intro-veil-collapse, scroll-visibility-render-gate, diagonal-card-conveyor, scroll-scrubbed-vector-artboard, webfont-text-gate, pinned-one-live-card-deck]
-status: described
+status: demo
 notes: >-
   From the studioloop study: loadAnimation (renderer svg, loop false, autoplay
   false), the inlined roughly 4000-frame animation JSON in a 1.89 MB page chunk
@@ -160,3 +130,4 @@ notes: >-
   gsap/css clock variants, frame-rate-cap, art-scale (the 263 percent figure is
   measured, the knob idea is ours), intro-once, and the recommendation to cap cost
   at `heavy` because the studied page pays it.
+  2026-12-04: module and demo written for the studioloop remake; knobs are the ones the module reads, with its own ranges.

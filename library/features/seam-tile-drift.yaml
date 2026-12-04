@@ -42,88 +42,68 @@ how: |
   and a logo row off the same function, each with its own phase. Pause off-screen
   instances the way any other moving element is paused; nothing here needs canvas.
 knobs:
+  - name: mode
+    type: enum
+    default: seam
+    options: [seam, marquee]
+    effect: "a drifting edge, or a marquee of the children"
   - name: seam-shape
     type: enum
-    options: [scallop, wave, zigzag, straight-rule, tick-rule, logo-strip]
     default: scallop
-    effect: which tile the instance repeats; scallop is the studied section joint
-  - name: tile-asset
-    type: string
-    default: "one SVG tile (a scallop path, a 4px drawn rule, or a logo cell)"
-    effect: the single motif repeated; keep it one file per instance, not one file per seam
+    options: [scallop, wave, zigzag, rule]
+    effect: "which tile the instance repeats; scallop is the studied section joint"
   - name: tile-width
     type: number
     default: 85
-    range: [20, 400]
-    unit: px
-    effect: the tile's design width; the drift distance is always exactly this
-  - name: tile-count
+    range: [20, 300]
+    effect: "the tile's design width; the drift distance is always exactly this"
+  - name: seam-height
     type: number
-    default: 20
-    range: [4, 60]
-    effect: how far the element overshoots the window; enough repeats to survive any phase and resize
+    default: 90
+    range: [6, 240]
+    effect: "the divider's height; at 4 px the same instance becomes a drawn rule"
+  - name: tile-depth
+    type: number
+    default: 0.5
+    range: [0.1, 1]
+    effect: "share of the seam height the shape bites"
+  - name: fill-colour
+    type: color
+    default: "#ffd84d"
+    effect: "the next section ground"
+  - name: line-colour
+    type: color
+    default: "#000000"
+    effect: "draws the edge as a line instead of a fill (black in the demo means off)"
+  - name: line-width
+    type: number
+    default: 4
+    range: [1, 16]
+    effect: "line width"
   - name: drift-seconds
     type: number
     default: 5
-    range: [1, 90]
-    unit: s
-    effect: loop length; set it from the tile width so on-screen speed stays constant across instances (studied 5 s scallop, 46 s logos)
-  - name: drift-direction
+    range: [0.5, 60]
+    effect: "loop length; set it from the tile width so on-screen speed stays constant across instances (studied 5 s scallop, 46 s logos)"
+  - name: direction
     type: enum
-    options: [left, right]
     default: left
-    effect: which way the seam walks; a scroll-linked variant exists in scroll-direction-marquee
-  - name: seam-height
-    type: number
-    default: 135
-    range: [4, 400]
-    unit: px
-    effect: the divider's height; at 4 px the same instance becomes a drawn rule
-  - name: fill-colour
-    type: color
-    default: the next section's ground
-    effect: the divider carries the incoming section's colour so it reads as that section arriving
-  - name: overlap
-    type: number
-    default: -2
-    range: [-12, 2]
-    unit: percent
-    effect: negative margin that pulls the next section onto the seam - the joint itself
-  - name: marquee-mode
-    type: enum
-    options: [dual-track-minus-50, tile-math]
-    default: dual-track-minus-50
-    effect: two equivalent builds of the same loop; the doubled track at -50% is the CSS one, the tile path is the generated one
+    options: [left, right]
+    effect: "which way it walks"
   - name: item-opacity
     type: number
     default: 0.38
-    range: [0.1, 1]
-    effect: how quiet the logos or words in a strip are (studied 0.38)
-  - name: item-scale-phone
-    type: number
-    default: 0.84
-    range: [0.5, 1.2]
-    effect: strip items shrink under the desktop breakpoint (studied --logo-scale 0.84)
+    range: [0, 1]
+    effect: "how quiet the logos or words in a strip are (studied 0.38)"
   - name: item-gap
     type: number
     default: 48
-    range: [8, 160]
-    unit: px
-    effect: spacing between strip cells, which sets the tile width for a logo strip
-  - name: phase-offset
-    type: number
-    default: 0
-    range: [0, 1]
-    effect: fraction of a tile each instance starts at, so several seams on one page are not in step
+    range: [0, 200]
+    effect: "spacing between strip cells, which sets the tile width for a logo strip"
   - name: pause-offscreen
     type: bool
     default: true
-    effect: instances out of the viewport stop their animation and any clip inside them
-  - name: seam-count
-    type: number
-    default: 3
-    range: [0, 12]
-    effect: how many seams a page runs - dividers, hairlines between rows, one logo strip
+    effect: "instances out of the viewport stop their animation and any clip inside them"
 needs: []
 cost: light
 fallbacks:
@@ -139,7 +119,7 @@ fallbacks:
     transform keyframes, with no canvas, shader or per-frame script.
 seen_in: [studioloop]
 related: [scroll-direction-marquee, index-code-rule-strip, grain-seam-melt, pinned-one-live-card-deck, diagonal-card-conveyor, topographic-contour-field]
-status: described
+status: demo
 notes: >-
   From the studioloop study: the 85 px scallop tiled 20 times into a 1700x135 viewBox
   in JS, rendered at 20 * var(--tile-w) with --tile-w = calc(700px * 85 / 1401), filled
@@ -153,3 +133,4 @@ notes: >-
   page stylesheet, which is why it is recorded as seen-in-code. What is ours: the
   seam-shape enum (wave, zigzag, tick-rule), phase-offset, seam-count, the on-screen
   speed rule stated as design guidance, and pause-offscreen as an explicit knob.
+  2026-12-04: module and demo written for the studioloop remake; knobs are the ones the module reads, with its own ranges.

@@ -64,102 +64,99 @@ how: |
   (browsers resample the transform rather than re-deriving the line width),
   so keep the cell size large there and drop the intersection marks.
 knobs:
-  - name: ground-colour
-    type: color
-    default: the page background
-    effect: the field the grid is drawn on; the grid and the page must be one colour or the seam shows
+  - name: shape
+    type: enum
+    default: floor
+    options: [floor, drum]
+    effect: "inside of a drum, or a floor"
   - name: line-colour
     type: color
-    default: ground colour lightened by about 8 percent
-    effect: the hairline colour - a step, not an accent
+    default: "#ff5a1f"
+    effect: "the hairline colour - a step, not an accent"
   - name: line-weight
     type: number
-    default: 1
-    range: [0.6, 2.5]
-    unit: device-px
-    effect: line thickness, derived from screen derivatives so it stays a hairline at depth
-  - name: cell-size
-    type: number
-    default: 120
-    range: [30, 400]
-    unit: scene-units
-    effect: grid spacing on the floor; read it against the panel width of whatever stands on it
-  - name: grid-style
-    type: enum
-    default: crossed
-    options: [crossed, one-way, crossed-two-scales]
-    effect: floor, wall, or technical drawing
-  - name: fine-grid-opacity
-    type: number
-    default: 0.35
-    range: [0, 1]
-    effect: the opacity of the second, finer scale when grid-style is crossed-two-scales
-  - name: extent
-    type: number
-    default: 40
-    range: [10, 200]
-    effect: how far the plane reaches beyond the frame, in cell counts; too small and the corners run out of grid
-  - name: tilt
-    type: number
-    default: 76
-    range: [50, 88]
-    unit: deg
-    effect: how far the plane leans away; more tilt pushes the horizon up and flattens the cells
-  - name: plane-height
-    type: number
-    default: -260
-    unit: px
-    effect: where the grid sits relative to the subject, i.e. whether the objects stand on it or float above it
-  - name: horizon-fade
-    type: number
-    default: 0.28
-    range: [0, 0.8]
-    effect: how much of the depth fades into the ground colour before the vanishing line
-  - name: edge-fade-radius
-    type: number
-    default: 0.85
-    range: [0.3, 1.5]
-    effect: where the radial fade to nothing starts, as a fraction of the half-diagonal; the difference between a diagram and an environment
+    default: 1.2
+    range: [0.5, 5]
+    effect: "line thickness, derived from screen derivatives so it stays a hairline at depth"
   - name: max-opacity
     type: number
-    default: 0.35
-    range: [0.05, 1]
-    effect: how visible the nearest lines are; the control for keeping copy on top of it legible
+    default: 1
+    range: [0, 1]
+    effect: "how visible the nearest lines are; the control for keeping copy on top of it legible"
+  - name: cell-size
+    type: number
+    default: 2
+    range: [0.5, 6]
+    effect: "grid spacing on the floor; read it against the panel width of whatever stands on it"
+  - name: cell-ratio
+    type: number
+    default: 1
+    range: [0.3, 3]
+    effect: "cell height to width"
+  - name: grid-style
+    type: enum
+    default: crossed-two-scales
+    options: [crossed, verticals, horizontals, crossed-two-scales]
+    effect: "floor, wall, or technical drawing"
+  - name: fine-grid-opacity
+    type: number
+    default: 0.3
+    range: [0, 1]
+    effect: "the opacity of the second, finer scale when grid-style is crossed-two-scales"
+  - name: tilt
+    type: number
+    default: 90
+    range: [60, 120]
+    effect: "how far the plane leans away; more tilt pushes the horizon up and flattens the cells"
+  - name: plane-height
+    type: number
+    default: -2.2
+    range: [-6, -0.5]
+    effect: "where the grid sits relative to the subject, i.e. whether the objects stand on it or float above it"
+  - name: drum-radius
+    type: number
+    default: 12.5
+    range: [8, 24]
+    effect: "radius of the drum"
+  - name: horizon-fade
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: "how much of the depth fades into the ground colour before the vanishing line"
+  - name: edge-fade-radius
+    type: number
+    default: 1.3
+    range: [0.4, 2.5]
+    effect: "where the radial fade to nothing starts, as a fraction of the half-diagonal; the difference between a diagram and an environment"
   - name: intersection-marks
     type: enum
-    default: none
+    default: plus
     options: [none, plus, dot]
-    effect: a small mark where lines cross, for a measured rather than decorative grid
+    effect: "a small mark where lines cross, for a measured rather than decorative grid"
   - name: mark-size
     type: number
-    default: 6
-    range: [2, 20]
-    unit: px
-    effect: the size of those marks
-  - name: mark-radius
-    type: number
-    default: 0.5
-    range: [0, 1]
-    effect: how far from the centre the marks survive, so they thin out toward the edges
-  - name: bend-linked
-    type: bool
-    default: true
-    effect: whether the grid shares the scene's velocity bend (see velocity-bend-planes) - the bowing backdrop
-  - name: phase-drift
+    default: 7
+    range: [2, 24]
+    effect: "the size of those marks"
+  - name: mark-colour
+    type: color
+    default: "#11131a"
+    effect: "mark colour"
+  - name: bend
     type: number
     default: 0
-    range: [0, 0.4]
-    unit: cells/s
-    effect: an optional slow travel of the grid under a still scene
-  - name: vignette-under-subject
-    type: bool
-    default: false
-    effect: darken or lighten the ground immediately under the subject so it reads as standing on something
-  - name: css-fallback
-    type: enum
-    default: gradients
-    options: [gradients, image, none]
-    effect: what the no-WebGL page gets; two repeating gradients on a rotateX plane is close enough at large cell sizes
+    range: [-1, 1]
+    effect: "current bend, fed by the page"
+  - name: bend-strength
+    type: number
+    default: 1.4
+    range: [0, 4]
+    effect: "how far the lines bow"
+  - name: phase-drift
+    type: number
+    default: 0.5
+    range: [-3, 3]
+    effect: "an optional slow travel of the grid under a still scene"
 needs:
   - {lib: three.js, licence: MIT}
 cost: light
@@ -178,7 +175,7 @@ fallbacks:
 seen_in: [k95]
 related: [velocity-bend-planes, ring-spiral-card-carousel, crosshair-mark-field,
   topographic-contour-field, dot-dome-ground, bloom-glow-backdrop]
-status: described
+status: demo
 notes: >-
   Seen in the k95 probe frames (a deep blue field carrying a lighter blue
   wireframe grid receding to a horizon, and grid lines visibly arched across
@@ -189,3 +186,4 @@ notes: >-
   Whether the studied grid is one plane with a procedural shader or a mesh of
   line geometry is unverified; the bowing is the entry's read, the hairline
   derivation is ours.
+  2026-12-03: module and demo written for the k95 remake; knobs are the ones the module reads, with its own ranges.

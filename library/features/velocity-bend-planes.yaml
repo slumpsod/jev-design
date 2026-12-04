@@ -73,95 +73,49 @@ how: |
 knobs:
   - name: depth-strength
     type: number
-    default: 0.22
-    range: [0.0, 0.6]
-    effect: maximum displacement as a fraction of panel size; the studied value, and the point past which pictures stop reading
+    default: 0.45
+    range: [0, 0.9]
+    effect: "maximum displacement as a fraction of panel size; the studied value, and the point past which pictures stop reading"
   - name: bend-h
     type: number
-    default: 1.0
+    default: 1
     range: [0, 2]
-    effect: how strongly horizontal turning bends the panels; 0 keeps the wave and drops the reaction
+    effect: "how strongly horizontal turning bends the panels; 0 keeps the wave and drops the reaction"
   - name: bend-v
     type: number
-    default: 1.0
+    default: 1
     range: [0, 2]
-    effect: how strongly scroll or drag speed bends them vertically
-  - name: velocity-gain
-    type: number
-    default: 0.004
-    range: [0.001, 0.02]
-    unit: per-pixel
-    effect: how much of the wheel delta enters the speed accumulator
-  - name: velocity-clamp
-    type: number
-    default: 2
-    range: [0.5, 6]
-    effect: the hard ceiling on the accumulator; this is what stops a flick overshooting
-  - name: velocity-decay
-    type: number
-    default: 0.9
-    range: [0.7, 0.99]
-    effect: how fast the bend relaxes once the wheel stops; 0.9 settles in well under a second
+    effect: "how strongly scroll or drag speed bends them vertically"
   - name: arch-mode
     type: enum
     default: single-sine
     options: [single-sine, linear-ramp, two-lobe, twist]
-    effect: the shape of the deformation - pushed, skewed, flapping, or wrung
+    effect: "the shape of the deformation - pushed, skewed, flapping, or wrung"
+  - name: speed-full
+    type: number
+    default: 0.04
+    range: [0.01, 0.15]
+    effect: "the turn speed, radians a frame, that counts as a full bend"
+  - name: velocity-decay
+    type: number
+    default: 0.92
+    range: [0.7, 0.98]
+    effect: "how fast the bend relaxes once the wheel stops; 0.9 settles in well under a second"
   - name: idle-amplitude
     type: number
-    default: 0.06
+    default: 0.05
     range: [0, 0.3]
-    effect: the resting wave; this is the only motion allowed when nobody is interacting
+    effect: "the resting wave; this is the only motion allowed when nobody is interacting"
   - name: idle-frequency
     type: number
     default: 2.2
-    range: [0.3, 8]
-    effect: waves across a panel; low is a slow swell, high is a shimmer
+    range: [0, 8]
+    effect: "waves across a panel; low is a slow swell, high is a shimmer"
   - name: idle-speed
     type: number
     default: 0.35
-    range: [0.05, 2]
-    unit: rad/s
-    effect: how fast the idle wave travels
-  - name: per-panel-phase
-    type: enum
-    default: by-index
-    options: [by-index, by-angle, uniform, random]
-    effect: whether panels pulse together; together looks like one banner, random looks like noise
-  - name: stiffness-per-panel
-    type: string
-    default: one coefficient per panel from the same data row (1 = full bend, 0 = rigid)
-    effect: lets the hero work stay flat while its neighbours flap
-  - name: tessellation
-    type: number
-    default: 20
-    range: [2, 60]
-    effect: plane subdivisions per panel; the cost control - keep count x tessellation^2 under about 20000 vertices
-  - name: apply-to
-    type: string
-    default: [panels, ground-grid]
-    effect: which surfaces wear the bend; panels only is a calmer page, ground only is a backdrop effect
-  - name: ground-bend-strength
-    type: number
-    default: 1.4
-    range: [0, 3]
-    effect: the grid bends more than the pictures because hairlines can afford to move
-  - name: ground-grid-colour
-    type: color
-    default: one step lighter than the page ground
-    effect: the grid's line colour (see perspective-wire-grid for the rest of its look)
-  - name: velocity-output
-    type: bool
-    default: true
-    effect: publish the normalised velocity to the DOM as an attribute and a CSS variable so html furniture can react to the same gesture
-  - name: bend-readout
-    type: bool
-    default: false
-    effect: show the live velocity number in a corner while tuning; off in production
-  - name: hover-independent
-    type: bool
-    default: true
-    effect: whether a hovered panel keeps its bend or snaps flat, which makes the hovered work read as picked up
+    range: [0, 2]
+    effect: "how fast the idle wave travels"
 needs:
   - {lib: three.js, licence: MIT}
 cost: medium
@@ -185,7 +139,7 @@ fallbacks:
 seen_in: [k95]
 related: [ring-spiral-card-carousel, perspective-wire-grid, smooth-scroll-lerp,
   gesture-orbit-camera, scroll-velocity-rgb-wave, tilt-parallax-planes]
-status: described
+status: demo
 notes: >-
   From the k95 study, where the code was read and the effect is visible: cards
   and the blue grid are both visibly arched across the probe frames, and the
@@ -197,3 +151,4 @@ notes: >-
   value. The entry guesses that the app's separate full-screen distort canvas
   never painted in the probe; that belongs to scroll-velocity-rgb-wave, not
   here, and is noted there.
+  2026-12-03: module and demo written for the k95 remake; knobs are the ones the module reads, with its own ranges.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pointer-magnet-stop-motion: Desk drawer, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #24413a; color: #f0e9d8; } #p { position: fixed; inset: 0; } #p > img { position: absolute; filter: drop-shadow(-6px 22px 26px rgba(0,0,0,.45)); } h1 { position: fixed; left: 32px; top: 26px; margin: 0; font: 800 clamp(40px, 6vw, 100px)/.9 var(--font-display); letter-spacing: -.04em; pointer-events: none; } p { position: fixed; left: 34px; bottom: 30px; margin: 0; max-width: 30ch; font: 500 18px/1.4 var(--font-body); pointer-events: none; } @media (max-width: 700px) { h1 { left: 18px; top: 60px; } p { left: 18px; } }
+</style>
+</head>
+<body>
+<div id="p"></div><h1>Rattle<br>the drawer</h1><p>Sweep the pointer past the things. They twitch on their own a frame at a time, and get knocked by your speed.</p>
+<script type="module">
+import { knobs, fonts, ready, cutouts } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Magnet and stop-motion", {"reach": {"value": 260, "min": 40, "max": 600, "step": 10}, "force": {"value": 8, "min": 0, "max": 30, "step": 0.5}, "falloff-exponent": {"value": 3, "min": 0.5, "max": 6, "step": 0.1}, "settle-in": {"value": 0.035, "min": 0.005, "max": 0.2, "step": 0.005}, "settle-out": {"value": 0.8, "min": 0.3, "max": 0.98, "step": 0.01}, "rotation-factor": {"value": 0.15, "min": 0, "max": 1, "step": 0.01}, "max-offset": {"value": 60, "min": 0, "max": 200, "step": 2}, "stop-motion": {"value": true, "type": "boolean"}, "beat-duration": {"value": 1.2, "min": 0.15, "max": 4, "step": 0.05}, "beat-offset": {"value": 0.35, "min": 0, "max": 2, "step": 0.05}}, (v) => api.update(v));
+const objs = await cutouts({ ids: ["vintage_stapler", "magnifying_glass_01", "pocket_watch", "vintage_lighter", "round_spectacles", "seadogs_compass", "vintage_flashlight"] }), P = [[14, 34, 22], [40, 18, 18], [66, 26, 15], [30, 62, 12], [52, 58, 20], [78, 60, 14], [86, 18, 9]], p = document.getElementById("p");
+objs.forEach((o, i) => { const im = new Image(); im.src = o.src; im.alt = ""; im.dataset.stopmotionProp = ""; const [l, t, w] = P[i % P.length]; im.style.cssText = `left:${l}%;top:${t}%;width:${w}vw;min-width:90px`; p.append(im); });
+const api = await mount(p, K.values); window.demo = api; ready();
+</script>
+</body>
+</html>
