@@ -247,6 +247,16 @@ knobs:
     type: bool
     default: true
     effect: "grab cursor over the ring"
+  - name: layout
+    type: enum
+    default: "ring"
+    options: ["ring", "paddle"]
+    effect: "cards on a cylinder (ring), or fanned round one shared axis like paddles"
+  - name: paddle-offset
+    type: number
+    default: 0
+    range: [-0.5, 0.5]
+    effect: "paddle layout: share of a card width each card sits out from the axis (0 centred)"
 needs:
   - {lib: lenis, licence: MIT, use: optional - only to feed scroll into the ring; a bare wheel listener works without it}
 cost: medium

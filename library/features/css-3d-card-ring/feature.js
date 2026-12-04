@@ -11,7 +11,7 @@ export const defaults = {
   "ring-radius": 0, "ring-gap": 1.08, perspective: 1400, "ring-tilt": -14, "ring-tip": 0, "ring-roll": 0, // radius 0 = from card width and count
   "spin-period": 35, direction: 1, "drag-degrees-per-100px": 18, "drag-damping": 4, "edge-fade": 0.25, "click-through-opacity": 0.35,
   "front-label": true, "image-fit": "cover", "card-shadow": "soft", "back-face-hidden": false, "wobble-amplitude": 0, "wobble-period": 3,
-  "pause-offscreen": true, "grab-affordance": true,
+  "pause-offscreen": true, "grab-affordance": true, layout: "ring", "paddle-offset": 0, // ring (cards on a cylinder) | paddle (cards fanned round one shared axis)
 };
 
 export async function mount(root, knobs = {}) {
@@ -27,7 +27,7 @@ export async function mount(root, knobs = {}) {
     ring.innerHTML = Array.from({ length: n }, (_, i) => { const c = src[i % src.length]; return `<a class="cr-card" href="${c.href || "#"}" draggable="false" aria-label="${c.title || "Card " + (i + 1)}">${c.src ? `<img src="${c.src}" alt="" draggable="false" loading="lazy">` : ""}</a>`; }).join("");
     cards = [...ring.children].map((el, i) => ({ el, title: src[i % src.length].title || "" }));
   }
-  const R = () => k["ring-radius"] || (k["card-width"] * k["ring-gap"] * cards.length) / (2 * Math.PI);
+  const R = () => (k.layout === "paddle" ? 0 : k["ring-radius"] || (k["card-width"] * k["ring-gap"] * cards.length) / (2 * Math.PI));
   function style() {
     css.textContent = `.${id} .cr-stage{position:absolute;inset:0;perspective:${k.perspective}px;${k["grab-affordance"] ? "cursor:grab;" : ""}touch-action:pan-y;user-select:none}.${id}.is-drag .cr-stage{cursor:grabbing}
 .${id} .cr-ring{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
@@ -38,11 +38,11 @@ export async function mount(root, knobs = {}) {
   }
   function place() {
     const n = cards.length, step = 360 / n, r = R(), now = performance.now(), wob = k["wobble-amplitude"] * Math.sin(now / 1000 / k["wobble-period"] * 2 * Math.PI);
-    ring.style.transform = `translateZ(${-r}px) rotateZ(${k["ring-roll"]}deg) rotateX(${k["ring-tilt"] + wob}deg) rotateZ(${k["ring-tip"]}deg) rotateY(${ang}deg)`;
+    ring.style.transform = `translateZ(${k.layout === "paddle" ? 0 : -r}px) rotateZ(${k["ring-roll"]}deg) rotateX(${k["ring-tilt"] + wob}deg) rotateZ(${k["ring-tip"]}deg) rotateY(${ang}deg)`;
     let best = -2, bi = 0;
     cards.forEach((c, i) => {
       const a = i * step, f = Math.cos(((a + ang) * Math.PI) / 180); // 1 = facing the viewer
-      c.el.style.transform = `rotateY(${a}deg) translateZ(${r}px)`;
+      c.el.style.transform = k.layout === "paddle" ? `rotateY(${a}deg) translateX(${k["paddle-offset"] * k["card-width"]}px)` : `rotateY(${a}deg) translateZ(${r}px)`;
       const o = Math.max(k["edge-fade"], Math.min(1, (f + .15) / .45)); c.el.style.opacity = o.toFixed(3);
       const live = o >= k["click-through-opacity"]; c.el.style.pointerEvents = live ? "" : "none"; c.el.tabIndex = live ? 0 : -1;
       if (f > best) { best = f; bi = i; }

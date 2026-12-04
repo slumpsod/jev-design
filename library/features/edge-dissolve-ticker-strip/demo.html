@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>edge-dissolve-ticker-strip: A ticker that dissolves at both ends, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4; color: #000; font: 400 16px/1.35 "Inter Tight", var(--font-body); letter-spacing: -.01em; } p.i { max-width: 56ch; font-size: 16px; color: #444; margin: 0; } a { color: inherit; text-decoration: none; } main { padding: 60px 0; } .i { margin: 0 40px 50px; } #t2 { margin-top: 40px; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap"><main><p class="i">One band of small cards slides sideways through a page-wide window; the ends are covered by plates the colour of the ground, so cards melt in and out instead of being cut. Hover slows it down. Below, the same strip as text cards with a mask fade.</p><div id="t"></div><div id="t2"></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const P = (i) => `https://picsum.photos/id/${i}/560/360`, I = [[1015, "Tidewater", "Booking, 2025"], [1018, "North pier", "Identity, 2025"], [1025, "Quiet type", "Typeface, 2024"], [1039, "Orchard", "App, 2024"], [1043, "Signal", "Site, 2024"], [1048, "Paper Co", "Packaging, 2023"], [1069, "Mark", "Logo, 2023"], [1084, "Fieldwork", "Print, 2022"]];
+const K = knobs("Edge ticker", {"item-width": {"value": 280, "min": 120, "max": 520, "step": 4}, "item-height": {"value": 180, "min": 80, "max": 380, "step": 4}, "item-gap": {"value": 20, "min": 0, "max": 80, "step": 1}, "travel-speed": {"value": 30, "min": 0, "max": 220, "step": 2}, "direction": {"value": "right", "options": ["right", "left"]}, "drive": {"value": "clock", "options": ["clock", "scroll-linked"]}, "hover-slow": {"value": 0.25, "min": 0, "max": 1, "step": 0.05}, "fade-ends": {"value": "both", "options": ["both", "left", "right", "none"]}, "fade-width": {"value": 14, "min": 2, "max": 40, "step": 1}, "fade-colour": {"value": "#f4f4f4", "type": "color"}, "fade-technique": {"value": "overlay-plates", "options": ["overlay-plates", "mask-image"]}, "entrance-offset": {"value": 20, "min": 0, "max": 120, "step": 2}, "entrance-time": {"value": 0.5, "min": 0.1, "max": 2, "step": 0.05}, "entrance-stagger": {"value": 0.08, "min": 0, "max": 0.4, "step": 0.01}, "item-ground": {"value": "#ffffff", "type": "color"}, "item-radius": {"value": 0, "min": 0, "max": 24, "step": 1}, "hover-lift": {"value": false, "type": "boolean"}, "pause-offscreen": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("t"), { ...K.values, items: I.map(([i, title, note]) => ({ src: P(i), title, note })) });
+await mount(document.getElementById("t2"), { items: I.map(([, title, note]) => ({ title, note })), "item-style": "text-card", "item-height": 70, "item-width": 200, direction: "left", "fade-technique": "mask-image", "fade-width": 20 });
+window.demo = api; ready();
+</script>
+</body>
+</html>

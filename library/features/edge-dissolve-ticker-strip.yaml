@@ -60,124 +60,92 @@ how: |
   eight links appear in the tab order two or three times - or make the items
   non-interactive and put the real links in the section beneath.
 knobs:
-  - name: items
-    type: image-list
-    default: 6-10 cards, each an image or a short string with an optional date or label
-    effect: what the strip carries
   - name: item-width
     type: number
     default: 280
     range: [120, 520]
-    unit: px
-    effect: card width; also the wrap pitch along with the gap
+    effect: "px width of a card"
   - name: item-height
     type: number
     default: 180
     range: [80, 380]
-    unit: px
-    effect: band height - the strip is one row tall, never two
+    effect: "px height of a card picture"
   - name: item-gap
     type: number
     default: 20
     range: [0, 80]
-    unit: px
-    effect: spacing inside the row; part of the pitch, so it changes travel speed too
-  - name: item-style
-    type: enum
-    default: image-card
-    options: [image-card, text-card, label-value, plain-string]
-    effect: how much furniture each card carries
+    effect: "px between cards"
   - name: travel-speed
     type: number
     default: 30
-    range: [4, 220]
-    unit: px per second
-    effect: how fast cards cross; slow enough to read a title, fast enough to feel like traffic
+    range: [0, 220]
+    effect: "px per second (scroll-linked: px per 100 px of scroll)"
   - name: direction
     type: enum
-    default: right
-    options: [right, left]
-    effect: which way the cards travel - the entrance plate is the one they emerge from
+    default: "right"
+    options: ["right", "left"]
+    effect: "which way the band travels"
   - name: drive
     type: enum
-    default: clock
-    options: [clock, scroll-linked, hover-only]
-    effect: an independent ticker, one whose speed follows the scrollbar, or one that only moves while pointed at
-  - name: duplicate-count
+    default: "clock"
+    options: ["clock", "scroll-linked"]
+    effect: "a clock or the page scroll"
+  - name: hover-slow
     type: number
-    default: 2
-    range: [2, 4]
-    effect: how many times the source list is repeated to overshoot the window
+    default: 0.25
+    range: [0, 1]
+    effect: "share of the speed kept under the pointer"
   - name: fade-ends
     type: enum
-    default: both
-    options: [both, left, right, none]
-    effect: which ends dissolve; none is a hard crop and reads as a mistake unless intended
+    default: "both"
+    options: ["both", "left", "right", "none"]
+    effect: "which ends dissolve"
   - name: fade-width
     type: number
     default: 14
     range: [2, 40]
-    unit: vw
-    effect: how long the dissolve is; a wide fade turns the strip into weather rather than a list
+    effect: "percent of the band each fade covers"
   - name: fade-colour
     type: color
     default: "#f4f4f4"
-    effect: the page ground; the plates are painted with the same token as the paper
+    effect: "the ground colour the plates fade from"
   - name: fade-technique
     type: enum
-    default: overlay-plates
-    options: [overlay-plates, mask-image, clip-only]
-    effect: plates are cheapest and match a flat ground; a mask works over any background; clip is the hard crop
+    default: "overlay-plates"
+    options: ["overlay-plates", "mask-image"]
+    effect: "ground-coloured plates over the ends, or a mask on the row"
   - name: entrance-offset
     type: number
     default: 20
     range: [0, 120]
-    unit: px
-    effect: how far each card starts to the left of where it lands
+    effect: "px each card slides in from"
   - name: entrance-time
     type: number
     default: 0.5
     range: [0.1, 2]
-    unit: s
-    effect: the settle on first arrival
+    effect: "s of the entrance"
   - name: entrance-stagger
     type: number
     default: 0.08
     range: [0, 0.4]
-    unit: s
-    effect: the file-in between cards
-  - name: start-opacity
-    type: number
-    default: 0
-    range: [0, 0.3]
-    effect: shipped hidden state; a tiny non-zero value keeps the element on its own composited layer
+    effect: "s between cards entering"
   - name: item-ground
     type: color
     default: "#ffffff"
-    effect: whether cards are their own white plates or only their images on the page ground
+    effect: "card colour"
   - name: item-radius
     type: number
     default: 0
     range: [0, 24]
-    unit: px
-    effect: printed rectangles or soft chips
+    effect: "px corner radius"
   - name: hover-lift
     type: bool
     default: false
-    effect: a hovered card stops the row and lifts; on the studied page the strip never stopped for the pointer
+    effect: "cards lift under the pointer"
   - name: pause-offscreen
     type: bool
     default: true
-    effect: the clock stops when the band leaves the window
-  - name: phone-items
-    type: number
-    default: 4
-    range: [2, 8]
-    effect: how many cards are kept on a narrow window before the row reads as a blur
-  - name: band-rules
-    type: bool
-    default: false
-    effect: hairlines above and below the band, which make it read as a printed ledger line
+    effect: "stop when off screen"
 needs:
 - lib: none
   licence: "our own build; CSS clip, two gradient divs and one rAF loop"
@@ -210,4 +178,6 @@ built_from: []
 assets:
   photos: "placeholders only, from the picsum catalogue (ids in library/assets/photos/picsum-list.json); a real project supplies its own card images"
   fonts: "grotesk (one face; labels stay the page face, uppercase is optional)"
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-mondragon4 remake (Ada Brandt); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
