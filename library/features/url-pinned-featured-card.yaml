@@ -63,107 +63,61 @@ how: |
   measured-ratio-card-shelf as usual.
 knobs:
   - name: param-name
-    type: string
-    default: "item"
-    effect: the query parameter that names the pinned row; one word, lowercase, stable forever, because it is the thing people paste into a message
-  - name: pin-precedence
     type: enum
-    options: [url-first, curated-first, url-only]
-    default: url-first
-    effect: which decides the subject when the curated list and the address disagree
+    default: "item"
+    options: ["item", "pick", "p"]
+    effect: "the search parameter that names the pinned item"
   - name: fallback-pin
     type: enum
-    options: [first-in-list, curated-flag, random-trending]
-    default: first-in-list
-    effect: what shows when the parameter names nothing that exists
-  - name: featured-count
-    type: number
-    default: 1
-    range: [1, 3]
-    unit: items
-    effect: how many items sit out of the grid; more than one turns the section into a row of panels
-  - name: featured-fit
-    type: enum
-    options: [contain, cover]
-    default: contain
-    effect: whether the pinned preview is letterboxed against the panel or cropped like the cards under it
-  - name: panel-fill
-    type: color
-    default: "#1a1a1a"
-    effect: the field behind a contain-ed preview, so the letterboxing reads as a frame and not as a gap
-  - name: max-preview-height
-    type: number
-    default: 78
-    range: [40, 92]
-    unit: vh
-    effect: the ceiling on the preview so the docked column stays beside it
-  - name: sidebar-width
-    type: number
-    default: 360
-    range: [240, 460]
-    unit: px
-    effect: the width of the spec column above the breakpoint where it drops under the panel
-  - name: sidebar-rows
-    type: string
-    default: "name, category label, primary pill, icon-button row, bottom pill"
-    effect: what the spec column holds, in order; drop a row rather than shrink the type
-  - name: category-label
-    type: bool
-    default: true
-    effect: the tiny uppercase line under the name - where an item is filed
-  - name: icon-buttons
-    type: number
-    default: 4
-    range: [0, 6]
-    unit: buttons
-    effect: the row of small labelled alternate actions under the pill
-  - name: ad-flags
-    type: bool
-    default: false
-    effect: whether any of those buttons carries a "sponsored" marker; the studied row carried one on two of its buttons, and a design that copies the layout should copy the honesty
-  - name: pill-label
-    type: string
-    default: one short verb phrase
-    effect: the page's one loud commerce action; keep it to two or three words
-  - name: bottom-pill
-    type: bool
-    default: true
-    effect: the second, quieter pill at the foot of the spec column
+    default: "first"
+    options: ["first", "none"]
+    effect: "what shows when the address names nothing"
   - name: write-back
     type: bool
     default: true
-    effect: whether clicking a card rewrites the parameter
+    effect: "picking a card writes its id into the address"
   - name: history-mode
     type: enum
-    options: [replace, push, none]
-    default: replace
-    effect: replace keeps the back button on the page instead of on a trail of pins
-  - name: write-scope
+    default: "replace"
+    options: ["replace", "push"]
+    effect: "replaceState keeps one history entry; push makes back/forward walk the picks"
+  - name: featured-fit
     type: enum
-    options: [media-only, whole-card]
-    default: whole-card
-    effect: what part of a card is a pin target; a phone needs the whole card
-  - name: debounce
+    default: "contain"
+    options: ["contain", "cover"]
+    effect: "contain shows the whole preview; cover crops it like a card"
+  - name: panel-fill
+    type: color
+    default: "#1d1d1d"
+    effect: "colour behind a letterboxed preview"
+  - name: frame-fill
+    type: color
+    default: "#151515"
+    effect: "colour of the rounded frame around panel and column"
+  - name: max-preview-height
     type: number
-    default: 200
-    range: [0, 800]
-    unit: ms
-    effect: how long a pointer must sit on a card before the address follows it
-  - name: repeat-in-shelf
+    default: 78
+    range: [40, 95]
+    effect: "vh cap on the preview"
+  - name: sidebar-width
+    type: number
+    default: 320
+    range: [220, 480]
+    effect: "px width of the docked column"
+  - name: radius
+    type: number
+    default: 16
+    range: [0, 40]
+    effect: "px corner radius of the preview"
+  - name: back-button
+    type: bool
+    default: true
+    effect: "a round back arrow on the preview"
+  - name: scroll
     type: enum
-    options: [exclude, repeat]
-    default: exclude
-    effect: whether the pinned item also appears in the grid below itself
-  - name: curated-slots
-    type: number
-    default: 3
-    range: [0, 6]
-    unit: slots
-    effect: how many slots the curated list may fill when the address names nothing
-  - name: pin-note
-    type: string
-    default: "none"
-    effect: an optional one-line marker telling the visitor this subject came from a link rather than from the shelf
+    default: "smooth"
+    options: ["smooth", "instant", "none"]
+    effect: "how a pick scrolls the panel into view"
 needs: []
 cost: light
 fallbacks:
@@ -172,7 +126,7 @@ fallbacks:
   no_webgl: unaffected - this is one parameter, one lookup and one layout.
 seen_in: [motionsites-shadow]
 related: [pinned-one-live-card-deck, object-card-modal, measured-ratio-card-shelf, sentinel-scroll-pager, hover-asset-warm-cache, frosted-pill-glass-cta, index-code-rule-strip]
-status: described
+status: demo
 notes: >-
   From the motionsites-shadow study (study only; all rights reserved, read and
   described, nothing copied). Seen in DOM and code: one search parameter on the
@@ -194,3 +148,4 @@ notes: >-
   part of this feature and deliberately not implemented: the shop's payment
   flow and its category-level gate, which is why one pinned item's preview was
   only ever a still poster.
+  2026-12-04: module and demo written for the motionsites-shadow remake (Loopyard); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

@@ -58,107 +58,44 @@ how: |
   page, so gate on engine support you check, not on a sniffed browser name.
 
 knobs:
-  - name: warm-targets
-    type: image-list
-    default: "the image and clip the target panel shows"
-    effect: which assets the hovered control warms; one image and one clip is the studied shape
-  - name: warm-count
+  - name: gate-on
+    type: enum
+    default: "pointer"
+    options: ["pointer", "any", "none"]
+    effect: "pointer: hover-capable devices only; any: keyboard focus too; none: off"
+  - name: preload-level
+    type: enum
+    default: "auto"
+    options: ["auto", "metadata"]
+    effect: "how much of the clip the browser fetches on attach"
+  - name: crossfade-ms
     type: number
-    default: 1
-    range: [1, 4]
-    unit: assets
-    effect: how many assets may sit warm at once; this is the cap that keeps a grid from becoming a download storm
-  - name: warm-on
-    type: enum
-    options: [pointerenter, focus, both, tap]
-    default: both
-    effect: which gestures are allowed to start a fetch
-  - name: decode-call
+    default: 300
+    range: [0, 1500]
+    effect: "ms the clip fades in over the poster"
+  - name: enter-delay
+    type: number
+    default: 60
+    range: [0, 800]
+    effect: "ms the pointer must stay before the clip is attached"
+  - name: detach-on-leave
     type: bool
     default: true
-    effect: calls decode() where available so the first frame is decoded rather than fetched only
-  - name: reuse-on-open
-    type: bool
-    default: true
-    effect: appends the warmed node instead of creating a fresh one
-  - name: poster-first
-    type: bool
-    default: true
-    effect: the panel paints its poster while the clip finishes warming
-  - name: hide-mode
-    type: enum
-    options: [size-zero, offscreen, display-none]
-    default: size-zero
-    effect: how the warmed nodes are hidden; display-none is offered for experiments only, and is known to lose the fetch on some engines
+    effect: "tear the clip down (pause, drop src) when the pointer leaves"
+  - name: warm-budget
+    type: number
+    default: 8
+    range: [1, 30]
+    effect: "warmed assets kept at once"
   - name: evict-after
     type: number
     default: 60
     range: [5, 600]
-    unit: s
-    effect: how long a warm entry may sit unused before it is dropped
-  - name: evict-offscreen
-    type: bool
-    default: true
-    effect: drops entries whose panel has scrolled well away
-  - name: warm-priority
-    type: enum
-    options: [nearest-target, first-in-list, hovered-only]
-    default: hovered-only
-    effect: which asset wins when several controls are near the pointer
-  - name: retry-once
-    type: bool
-    default: true
-    effect: a single retry if the warm fetch fails, then give up quietly
-  - name: warm-budget
-    type: number
-    default: 8
-    range: [1, 24]
-    unit: MB-guessed
-    effect: a rough size ceiling on what may be warming at once, so a slow connection still opens the panel with its poster
-  - name: idle-scroll-warm
-    type: bool
-    default: false
-    effect: an option, not the studied behaviour - warm the next item during a scroll pause
-  - name: restart-on-ended
-    type: bool
-    default: true
-    effect: rewinds a clip that is meant to loop forever
+    effect: "s a warmed asset is kept unused"
   - name: enabled
     type: bool
     default: true
-    effect: the master switch; with it off the panel must still open carrying its poster, which is the test that this feature only moves latency and never decides whether a design has media
-  - name: attach-mode
-    type: enum
-    options: [warm-only, attach-on-enter, both]
-    default: attach-on-enter
-  - name: preload-level
-    type: enum
-    options: [metadata, auto, none]
-    default: metadata
-    effect: metadata is enough for a card that only needs to be ready to start; auto is for the one item a design is actually about to show
-  - name: autoplay-on-attach
-    type: bool
-    default: false
-    effect: the studied cards attach without playing; a design that starts the loop on entry should say so here, not in markup
-  - name: detach-on-leave
-    type: bool
-    default: true
-    effect: pause, drop the source attribute and reload the element when the card leaves - this is what keeps a shelf of clips from becoming a download storm
-  - name: detach-scope
-    type: enum
-    options: [pointer-leave, unmount, offscreen]
-    default: unmount
-    effect: when the teardown runs; offscreen is the cheaper answer for a long scrolling shelf
-  - name: gate-on
-    type: enum
-    options: [pointer, intersection, both]
-    default: pointer
-    effect: what may attach media at all; a scroll-driven attach path is fine, but only if every engine takes the same branch
-  - name: engine-check
-    type: enum
-    options: [feature-test, ua-string, none]
-    default: feature-test
-    effect: how the attach path decides it is allowed; the studied page used a ua-string test only Safari passed, which is recorded here as the thing not to copy
+    effect: "turns the hover attach off without unmounting"
 needs: []
 cost: light
 fallbacks:
@@ -167,7 +104,7 @@ fallbacks:
   no_webgl: unaffected - this is fetch and decode, not a shader.
 seen_in: [motionsites-hero, motionsites-shadow]
 related: [muted-loop-video-block, measured-ratio-card-shelf, object-card-modal, frosted-pill-glass-cta, image-fallback-label, low-power-capability-gate, frame-time-pixel-ratio-governor]
-status: described
+status: demo
 notes: >-
   From the motionsites-hero study (study only). The mechanism is a read off the
   site's own card chunk: the copy control's pointerenter and focus handlers call a
@@ -188,3 +125,4 @@ notes: >-
   as well: grey placeholder cards with a diagonal sheen sitting inside a four
   column shelf at a 1440 px window. What is still a guess: what a clip does once
   its card has attached it, because neither study ever opened one.
+  2026-12-04: module and demo written for the motionsites-shadow remake (Loopyard); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

@@ -67,185 +67,72 @@ how: |
 
 knobs:
   - name: columns-ladder
-    type: string
-    default: "2 by default, 3 at 900px, 4 at 1200px, 5 at 1600px"
-    effect: the breakpoint ladder; the last step is where a wide monitor becomes a wall of cards
+    type: enum
+    default: "0:2, 900:3, 1200:4, 1600:5"
+    options: ["0:2, 900:3, 1200:4, 1600:5", "0:1, 700:2, 1100:3", "0:2, 800:4, 1400:6"]
+    effect: "window width : columns steps"
   - name: gap
     type: number
     default: 12
     range: [0, 40]
-    unit: px
-    effect: the gutter between cards, which is the page ground showing through
+    effect: "px between columns"
   - name: outer-margin
     type: number
     default: 16
-    range: [0, 96]
-    unit: px
-    effect: how close the shelf runs to the window edge; a shelf that bleeds to the edge reads as a catalogue
+    range: [0, 60]
+    effect: "px at the shelf edges"
   - name: auto-row-px
     type: number
     default: 8
-    range: [4, 48]
-    unit: px
-    effect: the fine implicit row every span multiplies by; finer rows pack heights better
-  - name: row-span-source
-    type: enum
-    options: [data-field, from-cached-ratio, uniform]
-    default: from-cached-ratio
-    effect: where a card's height comes from; uniform is the flat grid a portfolio usually wants
-  - name: ratio-source
-    type: enum
-    options: [authored, cache-first, measure-once]
-    default: cache-first
-    effect: which of the three ratio sources wins on the first paint
+    range: [2, 40]
+    effect: "px of one grid row a card spans many of"
+  - name: caption-height
+    type: number
+    default: 46
+    range: [24, 90]
+    effect: "px of the caption row under the media"
   - name: ratio-cache
     type: bool
     default: true
-    effect: whether measured ratios are remembered between visits at all
-  - name: cache-key
-    type: string
-    default: "site:card-ratios"
-    effect: the localStorage key holding the shelf's ratios
-  - name: cache-scope
-    type: enum
-    options: [per-origin, per-session, per-user]
-    default: per-origin
-    effect: how far the remembered ratios travel; a redesign with different crops wants a new key
-  - name: remeasure-on
-    type: enum
-    options: [column-count-change, every-resize, never]
-    default: column-count-change
-    effect: the resize rule; re-measuring every card on every resize is the stall this avoids
-  - name: skeleton-count
+    effect: "remember each poster's measured ratio in localStorage"
+  - name: default-ratio
     type: number
-    default: 24
-    range: [0, 60]
-    unit: cards
-    effect: how many placeholder cards fill a cold shelf (studied 24)
-  - name: skeleton-shimmer
-    type: bool
-    default: true
-    effect: the shine sweep across placeholder cards
-  - name: shimmer-time
-    type: number
-    default: 1.8
-    range: [0.6, 6]
-    unit: s
-    effect: how fast the shine crosses a placeholder
-  - name: shimmer-colour
-    type: color
-    default: "rgba(255,255,255,0.10)"
-    effect: the brightness of the sweep; keep it low enough that the placeholder still reads as a placeholder
-  - name: shimmer-angle
-    type: enum
-    options: [horizontal, diagonal]
-    default: horizontal
-    effect: the direction the sweep travels
-  - name: skeleton-bars
-    type: bool
-    default: true
-    effect: the two grey bars standing in for a title and a label
-  - name: card-fill
-    type: color
-    default: "#262626"
-    effect: the card's own plate behind the media
-  - name: card-hairline
-    type: string
-    default: "none"
-    effect: a 1 px outline on cards and placeholders, which is what makes a cold shelf legible
-  - name: corner-radius
-    type: number
-    default: 12
-    range: [0, 28]
-    unit: px
-    effect: how die-cut the cards feel
-  - name: media-mode
-    type: enum
-    options: [poster-only, poster-then-video, video-only]
-    default: poster-then-video
-    effect: whether a card shows a still, a still dissolving into a loop, or the loop alone (see muted-loop-video-block for the swap)
+    default: 1.4
+    range: [0.5, 2.5]
+    effect: "width over height used before a ratio is known"
   - name: max-media-height
     type: number
     default: 78
     range: [30, 100]
-    unit: vh
-    effect: the ceiling on a featured card's media so one demo does not eat a screen
-  - name: badge-pills
-    type: enum
-    options: [none, marker-only, count-only, marker-and-count]
-    default: marker-and-count
-    effect: which of the two overlay pills a card wears
-  - name: badge-glyphs
-    type: string
-    default: "crown for a premium item, heart for a count"
-    effect: the two marks; swap them for the ones your items actually earn
-  - name: badge-fill
+    effect: "vh cap on a tall poster"
+  - name: skeleton-shimmer
+    type: bool
+    default: true
+    effect: "skeleton cards sweep a shine"
+  - name: shimmer-time
+    type: number
+    default: 1.8
+    range: [0.4, 5]
+    effect: "seconds one sweep takes"
+  - name: card-fill
     type: color
-    default: "rgba(0,0,0,0.6)"
-    effect: the pill behind the mark, sitting over moving media
-  - name: badge-blur
+    default: "#262626"
+    effect: "colour of the plate behind media and skeletons"
+  - name: corner-radius
     type: number
-    default: 8
-    range: [0, 24]
-    unit: px
-    effect: the backdrop blur that keeps 11 px type readable over a busy picture
-  - name: badge-size
-    type: number
-    default: 11
-    range: [9, 15]
-    unit: px
-    effect: pill type size, uppercase and slightly tracked
-  - name: badge-corners
-    type: enum
-    options: [top-corners, bottom-row, none]
-    default: top-corners
-    effect: where the pills sit over the media; top corners keep the subject clear
-  - name: count-figures
-    type: enum
-    options: [tabular, proportional]
-    default: tabular
-    effect: whether a live count can change the pill's width
-  - name: label-case
-    type: enum
-    options: [uppercase, sentence]
-    default: uppercase
-    effect: the category label's case; at 11 px with 0.08em tracking uppercase is the studied choice
+    default: 12
+    range: [0, 40]
+    effect: "px corner radius of the media"
   - name: title-size
     type: number
-    default: 15
-    range: [12, 22]
-    unit: px
-    effect: the card's title line
-  - name: column-count-readout
-    type: bool
-    default: false
-    effect: writes the live column count to a data attribute, which is what a layout test then checks
-  - name: empty-cell-policy
-    type: enum
-    options: [fill-with-skeleton, collapse-row]
-    default: fill-with-skeleton
-    effect: what a card with no media yet looks like
-  - name: ratio-carried-as
-    type: enum
-    options: [inline-aspect-ratio, explicit-height, padding-block-start]
-    default: inline-aspect-ratio
-    effect: how the cell holds its height before the media arrives; the studied shelf writes an inline aspect-ratio, and the row span is derived from it
-  - name: ratio-write-when
-    type: enum
-    options: [image-load, media-metadata, never]
-    default: image-load
-    effect: when a measured ratio is written back to the cache - the natural size is only known once the picture has arrived, which is why the first visit reflows and the second does not
-  - name: sweep-in-cell
-    type: enum
-    options: [in-cell, page-background, off]
-    default: in-cell
-    effect: where the shine runs; inside the placeholder box it reads as a waiting card, on the page background it reads as a loading page
-  - name: reflow-budget
+    default: 18
+    range: [11, 30]
+    effect: "px of the title"
+  - name: category-size
     type: number
-    default: 0
-    range: [0, 4]
-    unit: layout passes
-    effect: how many times a shelf may move after first paint; the studied build aims for none once the cache is warm, and this is the number to measure
+    default: 13
+    range: [9, 20]
+    effect: "px of the grey category"
 needs: []
 cost: light
 fallbacks:
@@ -254,7 +141,7 @@ fallbacks:
   no_webgl: unaffected - this is CSS grid, one aspect-ratio and localStorage.
 seen_in: [motionsites-hero, motionsites-shadow]
 related: [muted-loop-video-block, sentinel-scroll-pager, overflowing-media-card-row, notched-corner-card-grid, hairline-letter-tile-grid, inertia-drag-archive-grid, image-fallback-label, hover-asset-warm-cache, scroll-visibility-render-gate]
-status: described
+status: demo
 notes: >-
   From the motionsites-hero study (study only). Seen: the exact grid classes and inline
   aspect-ratio styles in the live DOM, two different column counts across probe frames (3 at
@@ -285,3 +172,4 @@ notes: >-
   The discrepancy about the badges is unchanged by it; the storage key, the
   write-on-image-load rule and the inline aspect-ratio are re-reads of the same
   chunk rather than new observations.
+  2026-12-04: module and demo written for the motionsites-shadow remake (Loopyard); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

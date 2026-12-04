@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sentinel-scroll-pager: Endless shelf, one batch at a time, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #121212; color: #f5f5f5; font: 400 15px/1.45 var(--font-body); } main { padding: 24px; } h1 { margin: 0 0 6px; font: 700 28px var(--font-display); } p { color: #a3a3a3; } #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; } .it { height: 150px; border-radius: 12px; background: #262626 center / cover; display: flex; align-items: end; padding: 10px; box-sizing: border-box; font-weight: 600; } .sk { background: linear-gradient(90deg, #262626, #303030, #262626); } .ssp-more { display: block; margin: 22px auto; padding: 10px 18px; border-radius: 999px; border: 1px solid #333; background: #1d1d1d; color: #f5f5f5; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<main><h1>Scroll down</h1><p>When the sentinel at the end comes within reach, one batch is fetched (a lock stops a second), skeletons stand in, and it stops at the page cap. The button does the same for keyboards.</p><div id="list"></div><div id="tail"></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const list = document.getElementById("list"); let n = 0;
+const add = (k) => { list.querySelectorAll(".sk").forEach((s) => s.remove()); for (let i = 0; i < k; i++, n++) { const d = document.createElement("div"); d.className = "it"; d.style.backgroundImage = `url(https://picsum.photos/id/${10 + (n % 80)}/400/300)`; d.textContent = "Card " + (n + 1); list.append(d); } };
+add(12);
+const K = knobs("Pager", {"sentinel-margin": {"value": 800, "min": 0, "max": 2000, "step": 50}, "batch-size": {"value": 12, "min": 4, "max": 48, "step": 1}, "pages-max": {"value": 5, "min": 1, "max": 20, "step": 1}, "stop-on-empty": {"value": true, "type": "boolean"}, "load-more-button": {"value": true, "type": "boolean"}, "announce": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("tail"), { ...K.values, load: async (page, size) => { await new Promise((r) => setTimeout(r, 500)); add(size); return [...Array(size)]; }, skeleton: (k) => { for (let i = 0; i < k; i++) { const s = document.createElement("div"); s.className = "it sk"; list.append(s); } } });
+window.demo = api; ready();
+</script>
+</body>
+</html>

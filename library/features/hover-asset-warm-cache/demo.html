@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>hover-asset-warm-cache: Clips only when pointed at, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #121212; color: #f5f5f5; font: 400 15px/1.45 var(--font-body); } main { padding: 24px; } h1 { margin: 0 0 6px; font: 700 28px var(--font-display); } p { color: #a3a3a3; max-width: 60ch; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 20px; } .card { position: relative; aspect-ratio: 4/3; border-radius: 12px; overflow: hidden; background: #262626; outline: none; } .card:focus-visible { outline: 2px solid #8f6bff; } .card img, .card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .card video { opacity: 0; } .card video.on { opacity: 1; } .card b { position: absolute; left: 10px; bottom: 8px; z-index: 2; font-size: 14px; } #live { color: #f5f5f5; }
+</style>
+</head>
+<body>
+<main><h1>Point at a card</h1><p>Each card is a still until the pointer arrives; then its clip is attached, plays, and fades in. When the pointer leaves the clip is torn down again. Clips attached now: <b id="live">0</b>.</p><div class="grid" id="g"></div></main>
+<script type="module">
+import { knobs, fonts, ready, asset } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const C = ["screen_tide", "screen_scope", "screen_roll", "bust_turn", "camera_keyed", "duck_keyed", "apple_chroma", "pouch_keyed"], g = document.getElementById("g");
+g.innerHTML = C.map((c) => `<div class="card" tabindex="0" data-clip="${asset(`clips/${c}.mp4`)}"><img alt="" src="${asset(`clips/${c}${/keyed/.test(c) && c !== "duck_keyed" && c !== "camera_keyed" ? "" : "_poster"}.webp`)}"><b>${c.replace("_", " ")}</b></div>`).join("");
+g.querySelectorAll("img").forEach((i) => (i.onerror = () => { i.style.background = "#333"; i.removeAttribute("src"); }));
+const K = knobs("Warm cache", {"gate-on": {"value": "pointer", "options": ["pointer", "any", "none"]}, "preload-level": {"value": "auto", "options": ["auto", "metadata"]}, "crossfade-ms": {"value": 300, "min": 0, "max": 1500, "step": 50}, "enter-delay": {"value": 60, "min": 0, "max": 800, "step": 10}, "detach-on-leave": {"value": true, "type": "boolean"}, "warm-budget": {"value": 8, "min": 1, "max": 30, "step": 1}, "evict-after": {"value": 60, "min": 5, "max": 600, "step": 5}, "enabled": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(g, K.values); setInterval(() => (document.getElementById("live").textContent = api.live), 300);
+window.demo = api; ready();
+</script>
+</body>
+</html>
