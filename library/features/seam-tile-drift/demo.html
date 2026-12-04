@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>seam-tile-drift: Beach hut, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #ffd84d; color: #000; font: 500 18px/1.45 var(--font-body); } .top { background: #ff5b3a; color: #fff; padding: 22vh 34px 4vh; } h1 { margin: 0; font: 800 clamp(54px, 10vw, 170px)/.86 var(--font-display); letter-spacing: -.05em; } #seam { background: #ff5b3a; } .body { padding: 6vh 34px 10vh; } .body p { max-width: 36ch; margin: 0 0 6vh; } #m { padding: 20px 0; border-top: 2px solid #000; border-bottom: 2px solid #000; } #m span { font: 800 34px var(--font-display); text-transform: uppercase; white-space: nowrap; } @media (max-width: 700px) { .top { padding: 18vh 18px 3vh; } .body { padding: 5vh 18px 8vh; } }
+</style>
+</head>
+<body>
+<div class="top"><h1>Open<br>till sundown</h1></div><div id="seam"></div><div class="body"><p>The edge walks sideways by exactly one scallop and starts again, so it never jumps. The strip below runs the same maths.</p><div id="m"><span>Ice</span><span>Deckchairs</span><span>Towels</span><span>Kites</span><span>Lost things</span><span>Tea</span></div></div>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Seam drift", {"mode": {"value": "seam", "options": ["seam", "marquee"]}, "seam-shape": {"value": "scallop", "options": ["scallop", "wave", "zigzag", "rule"]}, "tile-width": {"value": 85, "min": 20, "max": 300, "step": 1}, "seam-height": {"value": 90, "min": 6, "max": 240, "step": 2}, "tile-depth": {"value": 0.5, "min": 0.1, "max": 1, "step": 0.02}, "fill-colour": {"value": "#ffd84d", "type": "color"}, "line-colour": {"value": "#000000", "type": "color"}, "line-width": {"value": 4, "min": 1, "max": 16, "step": 0.5}, "drift-seconds": {"value": 5, "min": 0.5, "max": 60, "step": 0.5}, "direction": {"value": "left", "options": ["left", "right"]}, "item-opacity": {"value": 0.38, "min": 0, "max": 1, "step": 0.02}, "item-gap": {"value": 48, "min": 0, "max": 200, "step": 2}, "pause-offscreen": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const v = { ...K.values }; if (v["line-colour"] === "#000000") v["line-colour"] = ""; const api = await mount(document.getElementById("seam"), v), wrap = { update(n) { const x = { ...n }; if (x["line-colour"] === "#000000") x["line-colour"] = ""; api.update(x); } };
+await mount(document.getElementById("m"), { mode: "marquee", "drift-seconds": 18, "item-gap": 60, "item-opacity": 1 }); window.demo = api; ready();
+</script>
+</body>
+</html>

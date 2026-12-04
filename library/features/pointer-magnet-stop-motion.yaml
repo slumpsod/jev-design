@@ -40,79 +40,55 @@ how: |
   belongs to the page's section-reveal choice; this feature only runs once the
   props exist.
 knobs:
-  - name: targets
-    type: selector
-    default: "[data-stopmotion-prop]"
-    effect: which elements the two layers share; give each prop its own hit-free wrapper
   - name: reach
     type: number
     default: 260
-    range: [80, 600]
-    unit: px
-    effect: how close the pointer has to be before a prop moves
+    range: [40, 600]
+    effect: "how close the pointer has to be before a prop moves"
   - name: force
     type: number
     default: 8
-    range: [1, 40]
-    effect: how hard pointer velocity is turned into displacement
+    range: [0, 30]
+    effect: "how hard pointer velocity is turned into displacement"
   - name: falloff-exponent
     type: number
     default: 3
-    range: [1, 4]
-    effect: how fast the push dies with distance; 3 is a tight, snappy field
+    range: [0.5, 6]
+    effect: "how fast the push dies with distance; 3 is a tight, snappy field"
   - name: settle-in
     type: number
     default: 0.035
-    range: [0.01, 0.3]
-    effect: how much of the target the prop chases per frame (slow = rubbery)
+    range: [0.005, 0.2]
+    effect: "how much of the target the prop chases per frame (slow = rubbery)"
   - name: settle-out
     type: number
     default: 0.8
-    range: [0.5, 0.98]
-    effect: damping of the written position; lower = the prop snaps back sooner
+    range: [0.3, 0.98]
+    effect: "damping of the written position; lower = the prop snaps back sooner"
   - name: rotation-factor
     type: number
     default: 0.15
-    range: [0, 0.6]
-    effect: how much of the shove shows up as tilt
+    range: [0, 1]
+    effect: "how much of the shove shows up as tilt"
   - name: max-offset
     type: number
     default: 60
-    range: [10, 200]
-    unit: px
-    effect: clamp on the displacement, so a violent flick cannot throw a prop out of the layout
+    range: [0, 200]
+    effect: "clamp on the displacement, so a violent flick cannot throw a prop out of the layout"
   - name: stop-motion
     type: bool
     default: true
-    effect: whether the step-end keyframe layer runs at all (the magnet alone still reads, but calmer)
-  - name: jog-angles
-    type: string
-    default: "30deg, -40deg, -25deg, 0deg"
-    effect: the one-shot rotation beats of the keyframes; more entries = more beats per cycle
+    effect: "whether the step-end keyframe layer runs at all (the magnet alone still reads, but calmer)"
   - name: beat-duration
     type: number
     default: 1.2
-    range: [0.4, 4]
-    unit: s
-    effect: the stop-motion cycle length; stagger it per prop with a negative delay
-  - name: step-mode
-    type: enum
-    options: [step-end, step-start, smooth]
-    default: step-end
-    effect: step-end holds each beat (studied); smooth is the fallback when the jitter should not tick
-  - name: also-scale
-    type: bool
-    default: false
-    effect: add a beat of scale to the keyframes, which makes props pop like cut-outs being re-stuck
-  - name: velocity-source
-    type: enum
-    options: [pointer-velocity, scroll-velocity, both]
-    default: pointer-velocity
-    effect: what speed drives the shove; scroll-velocity lets a long page push props as it passes
-  - name: idle-hold
-    type: bool
-    default: true
-    effect: props return to their authored placement when the pointer leaves; off leaves them where they were pushed
+    range: [0.15, 4]
+    effect: "the stop-motion cycle length; stagger it per prop with a negative delay"
+  - name: beat-offset
+    type: number
+    default: 0.35
+    range: [0, 2]
+    effect: "s each prop is out of step with the last"
 needs:
   - {lib: gsap, licence: "free (Webflow)", use: install}
 cost: light
@@ -130,7 +106,7 @@ fallbacks:
     is involved.
 seen_in: [studioloop]
 related: [pointer-shove-bodies, pointer-proximity-surface-glow, hover-variant-swap-card, velocity-lean-cursor-sticker, oval-cta-hover-lift, muted-loop-video-block]
-status: described
+status: demo
 notes: >-
   From the studioloop study: the shared classes and their `animation-timing-function:
   step-end` one-shot rotations (30deg, -40deg, -25deg), and the ticker loop's
@@ -141,3 +117,4 @@ notes: >-
   the captured frames, so its visible arrangement is not seen - only the code
   that ships. What is ours: the selector naming, max-offset, beat stagger, the
   velocity-source and also-scale options, and the scroll-velocity variant.
+  2026-12-04: module and demo written for the studioloop remake; knobs are the ones the module reads, with its own ranges.

@@ -39,86 +39,65 @@ how: |
   leaves the window or goes idle, so a mouse that stops does not leave a prop
   parked in the middle of the copy.
 knobs:
-  - name: prop
-    type: string
-    default: "one die-cut SVG or PNG prop (a starburst, a sticker, a cut-out word)"
-    effect: what the layer shows; the same layer can be re-pointed per page
   - name: size
     type: number
-    default: 120
-    range: [40, 320]
-    unit: px
-    effect: the layer's width; the prop scales inside it
+    default: 130
+    range: [40, 300]
+    effect: "the layer's width; the prop scales inside it"
   - name: follow
     type: number
     default: 0.26
-    range: [0.05, 0.6]
-    effect: how eagerly the prop chases the pointer (the spring's pull term)
+    range: [0.02, 1]
+    effect: "how eagerly the prop chases the pointer (the spring's pull term)"
   - name: damping
     type: number
     default: 0.6
-    range: [0.3, 0.95]
-    effect: how much of that chase gets springy overshoot; lower damp = a longer swing and a bigger lean
-  - name: lead-offset
-    type: string
-    default: "+12, +12"
-    unit: px
-    effect: offset of the tracked point from the pointer, so the prop clears the hotspot
+    range: [0, 0.95]
+    effect: "how much of that chase gets springy overshoot; lower damp = a longer swing and a bigger lean"
+  - name: lead-x
+    type: number
+    default: 12
+    range: [-80, 80]
+    effect: "px the sticker sits right of the pointer"
+  - name: lead-y
+    type: number
+    default: 12
+    range: [-80, 80]
+    effect: "px the sticker sits below the pointer"
   - name: max-rotation
     type: number
     default: 40
     range: [0, 90]
-    unit: deg
-    effect: the clamp on the lean; 0 turns the whole feature into a plain lag
+    effect: "the clamp on the lean; 0 turns the whole feature into a plain lag"
   - name: lean-gain
     type: number
     default: 1.3
-    range: [0.2, 4]
-    effect: how hard pointer velocity is turned into rotation
+    range: [0, 4]
+    effect: "how hard pointer velocity is turned into rotation"
   - name: enter
     type: enum
-    options: [scale-pop, fade, immediate]
     default: scale-pop
-    effect: how the prop appears on the first pointer move
+    options: [scale-pop, fade, none]
+    effect: "how the prop appears on the first pointer move"
   - name: enter-time
     type: number
     default: 700
-    range: [150, 1600]
-    unit: ms
-    effect: the entrance transition's length
-  - name: enter-ease
-    type: string
-    default: "cubic-bezier(0.1, 0.9, 0.2, 1)"
-    effect: the overshoot curve of the entrance (studied)
-  - name: second-prop
-    type: bool
-    default: false
-    effect: a second sticker on the same rule with its own follow/damp, so two props lag differently
-  - name: hide-native-cursor
-    type: bool
-    default: false
-    effect: whether the prop replaces the pointer or rides beside it
+    range: [0, 2000]
+    effect: "the entrance transition's length"
+  - name: min-pointer-width
+    type: number
+    default: 0
+    range: [0, 1400]
+    effect: "px of window under which the sticker is not shown"
   - name: idle-fade
     type: number
     default: 0
-    range: [0, 10]
-    unit: s
-    effect: fade the prop out after this much pointer idle (0 = never, studied behaviour is never)
-  - name: min-pointer-width
-    type: number
-    default: 1024
-    range: [600, 1600]
-    unit: px
-    effect: "below this width the layer is not mounted at all (studied: desktop-only)"
-  - name: z-above
-    type: enum
-    options: [hero-art, header, all-content]
-    default: hero-art
-    effect: what the prop crosses in front of; keeping it under the header stops it smearing over the menu
-  - name: rotate-origin
-    type: string
-    default: "50% 50%"
-    effect: the prop's pivot; anchoring near its base makes it tip like a physical sticker
+    range: [0, 6000]
+    effect: "ms still before it fades; 0 never"
+  - name: hide-native-cursor
+    type: bool
+    default: false
+    effect: "whether the prop replaces the pointer or rides beside it"
 needs:
   - {lib: gsap, licence: "free (Webflow)", use: install}
 cost: light
@@ -137,7 +116,7 @@ fallbacks:
     already owns one).
 seen_in: [studioloop]
 related: [cursor-image-trail, velocity-bend-planes, pointer-magnet-stop-motion, pointer-proximity-surface-glow, blend-difference-dot-cursor, cursor-aimed-face-chips]
-status: described
+status: demo
 notes: >-
   From the studioloop study: the fixed desktop-only 120 px layer at z-50 with
   pointer-events none, the +12/+12 lead, the spring (vx = (vx + (target - x) *
@@ -149,3 +128,4 @@ notes: >-
   that the starburst in the frames is this layer is the study's inference, not
   something seen directly. What is ours: second-prop, idle-fade, enter variants,
   z-above, rotate-origin, and the phone follow/damp numbers.
+  2026-12-04: module and demo written for the studioloop remake; knobs are the ones the module reads, with its own ranges.

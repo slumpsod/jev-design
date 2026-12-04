@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>diagonal-card-conveyor: The sample shelf, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #c9d8e6; color: #10233a; } #s { position: fixed; inset: 0; } h1 { position: fixed; left: 32px; bottom: 26px; margin: 0; z-index: 400; font: 600 clamp(40px, 6.5vw, 108px)/.9 var(--font-display); letter-spacing: -.04em; } p { position: fixed; right: 34px; bottom: 30px; margin: 0; z-index: 400; max-width: 26ch; text-align: right; background: #c9d8e6; padding: 10px 14px; border-radius: 8px; font: 500 18px/1.4 var(--font-body); } @media (max-width: 700px) { p { left: 18px; right: auto; top: 60px; bottom: auto; text-align: left; } h1 { left: 18px; } }
+</style>
+</head>
+<body>
+<div id="s"></div><h1>Things we<br>keep by the till</h1><p>A new one comes round every second. None of them is for sale.</p>
+<script type="module">
+import { knobs, fonts, ready, cutouts } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Card conveyor", {"card-count": {"value": 11, "min": 5, "max": 21, "step": 2}, "step-x": {"value": 285, "min": 60, "max": 520, "step": 5}, "step-y": {"value": 195, "min": -260, "max": 420, "step": 5}, "rotation-step": {"value": 15, "min": -30, "max": 30, "step": 1}, "rotation-jitter": {"value": 0, "min": 0, "max": 20, "step": 1}, "card-scale": {"value": 0.62, "min": 0.3, "max": 1.6, "step": 0.02}, "fit": {"value": "cover", "options": ["cover", "contain"]}, "cycle-time": {"value": 1.05, "min": 0.2, "max": 4, "step": 0.05}, "repeat-delay": {"value": 0.32, "min": 0, "max": 3, "step": 0.02}, "direction": {"value": "up", "options": ["up", "down"]}, "entrance": {"value": "drift", "options": ["drift", "fade", "none"]}, "entrance-time": {"value": 1.8, "min": 0.2, "max": 5, "step": 0.1}, "shadow": {"value": 0.8, "min": 0, "max": 1, "step": 0.05}, "park-offscreen": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const objs = await cutouts({ ids: ["binoculars", "vintage_stapler", "pocket_watch", "magnifying_glass_01", "gamepad", "seadogs_compass", "vintage_lighter", "digital_wrist_watch", "retro_multimeter", "carved_wooden_elephant", "portable_cassette_player"] });
+const api = await mount(document.getElementById("s"), { ...K.values, cards: objs.map((o) => ({ src: o.src, w: 420, h: 420 * o.h / o.w, blink: o.id === "vintage_lighter" })) });
+window.demo = api; await new Promise((r) => setTimeout(r, 400)); ready();
+</script>
+</body>
+</html>
