@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>css-3d-blade-wall: A wall of turning blades, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --serif: "Newsreader", Georgia, serif; --mono: "DM Mono", monospace; } html, body { margin: 0; height: auto; background: #0D0D0B; color: #EFECE4; font: 400 16px/1.5 "Inter", system-ui, sans-serif; } p.i { max-width: 60ch; font-size: 16px; color: #b9b5ab; margin: 0; } a { color: inherit; text-decoration: none; } .mono { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; } main { padding: 40px; } .i { margin-bottom: 30px; } #w { position: relative; height: 78vh; min-height: 520px; } .cap { position: absolute; left: 30px; bottom: 26px; z-index: 3; display: flex; gap: 22px; align-items: baseline; } .cap .t { font: italic 400 32px var(--serif); } .tk { position: absolute; right: 30px; bottom: 36px; z-index: 3; display: flex; gap: 6px; } .tk i { width: 40px; height: 2px; background: rgba(239,236,228,.35); } .tk i.on { background: #EFECE4; } .card { position: absolute; inset: 0; color: #0b0b09; } .card b { position: absolute; left: 24px; bottom: -20px; font: 400 clamp(120px, 26vw, 380px)/.9 "Anton"; } .card em { position: absolute; right: 8%; top: 38%; font: italic 400 54px var(--serif); }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Newsreader:ital,opsz,wght@1,6..72,400&family=DM+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"><main><p class="i">Twenty narrow prisms, three faces each. Every face shows its own slice of one full-size picture, so the slices line up when the blades rest; a turn sweeps across the wall left to right. Move the pointer over it to tip the blades nearest the cursor; arrow keys turn it when focused.</p><div id="w" data-bw-for="w"><div class="cap"><span class="mono" data-bw-count></span><span class="t" data-bw-title></span><span class="mono" data-bw-meta></span></div><div class="tk" data-bw-ticks></div></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const P = (i, w, h) => `https://picsum.photos/id/${i}/${w}/${h}`;
+const S = [{ card: true, title: "Nina Soler", meta: "Photographer" }, { src: P(1027, 1600, 1000), title: "Solstice", meta: "Fashion \u2014 2026" }, { src: P(1036, 1600, 1000), title: "Low Tide", meta: "Sport \u2014 2026" }, { src: P(21, 1600, 1000), title: "Red Hour", meta: "Objects \u2014 2025" }];
+const K = knobs("Blade wall", {"blades": {"value": 20, "min": 4, "max": 40, "step": 1}, "phone-blades": {"value": 7, "min": 3, "max": 16, "step": 1}, "mode": {"value": "autoplay", "options": ["autoplay", "manual"]}, "interval": {"value": 2.2, "min": 0.8, "max": 8, "step": 0.1}, "turn-duration": {"value": 0.8, "min": 0.2, "max": 3, "step": 0.05}, "blade-stagger": {"value": 38, "min": 0, "max": 160, "step": 2}, "spread": {"value": 0.6, "min": 0, "max": 2, "step": 0.05}, "easing": {"value": "smooth", "options": ["smooth", "snappy", "overshoot", "linear"]}, "turn-direction": {"value": "right", "options": ["right", "left"]}, "perspective": {"value": 1.4, "min": 0.4, "max": 4, "step": 0.05}, "cursor-tilt": {"value": true, "type": "boolean"}, "tilt-deg": {"value": 30, "min": 0, "max": 80, "step": 1}, "tilt-radius": {"value": 1.8, "min": 0.4, "max": 6, "step": 0.1}, "tilt-ease": {"value": 0.12, "min": 0.02, "max": 1, "step": 0.01}, "shading": {"value": 0.85, "min": 0, "max": 1, "step": 0.05}, "sheen": {"value": true, "type": "boolean"}, "sheen-width": {"value": 12, "min": 0, "max": 50, "step": 1}, "gap": {"value": 2, "min": 0, "max": 12, "step": 1}, "gap-colour": {"value": "#0D0D0B", "type": "color"}, "cover-colour": {"value": "#FF3D17", "type": "color"}, "start-face": {"value": "card", "options": ["card", "slide-1"]}, "pause-when-offscreen": {"value": true, "type": "boolean"}, "keyboard-turn": {"value": true, "type": "boolean"}, "hide-caption-while-turning": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("w"), { ...K.values, slides: S, "card-html": '<div class="card"><em>nina</em><b>SOLER</b></div>' });
+window.demo = api; ready();
+</script>
+</body>
+</html>

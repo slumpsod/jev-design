@@ -38,117 +38,66 @@ how: |
   is off-screen never tweens: unobserve once it settles and re-arm only if
   re-run is on, and under prefers-reduced-motion write the final figure.
 knobs:
-  - name: target
-    type: number
-    default: 5
-    range: [1, 10000]
-    unit: count
-    effect: the figure the roll settles on; read from the markup when the page supplies it
   - name: from
     type: number
     default: 0
-    range: [0, 10000]
-    unit: count
-    effect: where the roll starts; a number below the target is a roll up and above it is a roll down
+    range: [0, 50]
+    effect: "number counting starts from"
   - name: duration
     type: number
     default: 1200
     range: [200, 4000]
-    unit: ms
-    effect: how long one odometer takes
+    effect: "ms of the count"
   - name: easing
     type: enum
-    default: cubic-out
-    options: [cubic-out, expo-out, linear, spring]
-    effect: the curve of the count; out-eased reads as a settle, linear as a gauge
+    default: "cubic-out"
+    options: ["cubic-out", "expo-out", "linear"]
+    effect: "curve of the count"
   - name: zero-pad
     type: bool
     default: true
-    effect: pad the roll to the target's digit count so 5 shows as 05
+    effect: "pad with zeros"
   - name: pad-to
     type: number
     default: 2
-    range: [1, 6]
-    unit: digits
-    effect: fixed digit width when the design wants a stable column of figures
-  - name: prefix
-    type: string
-    default: ""
-    effect: a glyph before the figure, for example a downward arrow, set in the same mono face so it does not jump
+    range: [1, 4]
+    effect: "digits to pad to"
   - name: format
     type: enum
-    default: plain
-    options: [plain, index-of-total, percent, thousands, decimal-1]
-    effect: how the figure is written; index-of-total gives "02 / 05" and thousands adds separators
-  - name: total
-    type: number
-    default: 5
-    range: [1, 10000]
-    unit: count
-    effect: the denominator in the index-of-total form
-  - name: suffix-word
-    type: string
-    default: stories
-    effect: the unit printed after the figure, tracked like the rest of the label
+    default: "plain"
+    options: ["plain", "index-of-total", "percent", "thousands", "decimal-1"]
+    effect: "how the figure is written"
   - name: tabular-figures
     type: bool
     default: true
-    effect: tabular figures so the words beside the number cannot shift while it rolls
+    effect: "equal-width figures"
   - name: reserve-width
     type: bool
     default: true
-    effect: reserve the settled figure's width before the roll starts
-  - name: delay-from
-    type: string
-    default: "--reveal-delay"
-    effect: the custom property the page's scheduler writes, so the counter starts in the same order as its neighbours
+    effect: "reserve the width of the final value so nothing moves"
   - name: driven-by
     type: enum
-    default: intersection
-    options: [intersection, scroll-range, element-progress, time]
-    effect: what drives the roll - coming into view, a scrubbed stretch of page, a carousel's own state, or clock time
-  - name: scroll-range
-    type: number
-    default: 60
-    range: [10, 400]
-    unit: vh
-    effect: the stretch of page over which the counter climbs when driven by scroll
+    default: "intersection"
+    options: ["intersection", "reveal-event"]
+    effect: "start on its own view, or on the reveal event"
   - name: re-run
     type: bool
     default: false
-    effect: whether the roll replays when the visitor scrolls back over it
-  - name: colour-step
-    type: bool
-    default: false
-    effect: set the figure in the accent and leave its unit muted, which is how a rolled number gets read first
+    effect: "count again each time it comes into view"
   - name: tick-row
     type: number
     default: 0
     range: [0, 12]
-    unit: count
-    effect: a row of short rules under the figure with the current one heavier, the positional version of the same data
+    effect: "ticks drawn under the figure that fill as it counts (0 = none)"
   - name: tick-thickness
     type: number
     default: 3
     range: [1, 8]
-    unit: px
-    effect: the heavier current tick
-  - name: size
-    type: number
-    default: 12
-    range: [9, 72]
-    unit: px
-    effect: figure size; the same value usually drives the tick row's height
-  - name: tracking
-    type: number
-    default: 0.08
-    range: [-0.05, 0.3]
-    unit: em
-    effect: letter-spacing on the micro-caps label around the figure
-  - name: announce
-    type: bool
-    default: true
-    effect: keep the settled sentence readable to assistive tech while the digits themselves stay decorative
+    effect: "px height of a tick"
+  - name: tick-colour
+    type: color
+    default: "#EFECE4"
+    effect: "tick colour"
 cost: light
 needs: []
 fallbacks:
@@ -163,7 +112,7 @@ fallbacks:
 seen_in: [fr-louver]
 related: [progress-synced-captions, index-code-rule-strip, live-clock-dial, serif-chapter-index,
   reveal-delay-scheduler, css-3d-blade-wall, name-year-index-columns, tracked-line-word-stagger]
-status: described
+status: demo
 notes: >-
   From the fr-louver study. Seen: the figure lines themselves in the probe frames - "01 / 05"
   beside the hero caption in 1_load.png, "03 / 05" in the two later frames, and a
@@ -173,3 +122,4 @@ notes: >-
   ease-out, zero padding on). Not seen: the roll in progress - no frame caught a partial
   number - so the durations are reported, and the accent colouring, driven-by and tick
   knobs are our additions rather than the site's.
+  2026-12-04: module and demo written for the fr-louver remake (Soler); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
