@@ -1,0 +1,154 @@
+id: viewport-armed-media-cards
+name: Heavy animated cards armed one screen before entry
+category: media
+slots: [card, gallery, media]
+trigger: scroll
+what: >-
+  A shelf of cards, each carrying a heavy animated picture - a Rive vector scene, a Lottie
+  animation, a small WebGL loop - but every card starts as a still poster and only comes
+  alive when the visitor is nearly there: an observer one screen ahead arms the card, its
+  runtime boots, and the motion cross-fades in over the poster. A long page of living cards
+  costs one card's worth of runtime at a time, not a shelf's worth.
+how: |
+  The build, in our own words. Every card is two layers in one box: a poster image (webp,
+  the animation's first frame or a still of it) painted immediately, and an absolutely
+  positioned animation layer above it at opacity 0. The box carries the card's final size
+  from the start - an authored aspect or a fixed height - so nothing reflows when the
+  runtime arrives. The studied page ran these as content cards with roughly 560px-wide
+  canvases inside a chapter's column; the same box works as a grid cell, a shelf item or a
+  full-width feature card.
+
+  One IntersectionObserver serves the whole gallery, not one per card. Its rootMargin
+  reaches one viewport height ahead of the window (the studied page used 100%), so a card
+  is armed while it is still a screen below the fold. Arming is not booting: the observer
+  waits a short lead - the studied build waited 300ms on desktop and 600ms on mobile - and
+  only then fetches the animation asset and instantiates the runtime into the card's
+  canvas. A card the visitor scrolls past in less than that time never pays for its
+  runtime. When the runtime reports its first frame ready, the animation layer fades in
+  over the poster (the studied page used a 700ms opacity transition) and the poster stays
+  underneath as the thing to fall back to.
+
+  Budget, because a shelf of runtimes is a shelf of decoders. Cap the number of live
+  runtimes (max-concurrent) and queue any arms beyond the cap by distance from the
+  viewport, nearest first. Evict behind: when a card has travelled more than a screen or
+  two past the viewport, stop its runtime and release it, so a very long page holds a
+  handful of live canvases at any moment; re-arming on the way back is cheap because the
+  asset is now in cache. Pause-not-evict is the middle option for pages where a card's
+  state matters - a Rive state machine mid-interaction: pause offscreen runtimes instead
+  of destroying them, and accept the memory.
+
+  One switch for the whole system: a URL parameter - the studied page used ?no-rive -
+  swaps every card to its poster (or a lightweight animated alternative) before any
+  runtime is imported. It is the honest path for low-power devices, for support staff who
+  need the page to behave, and for crawlers; it also doubles as the reduced-motion build.
+
+  What goes in the animation is the design's choice, and the feature does not care: a Rive
+  scene (.riv), a Lottie JSON, a small WebGL loop or a muted video all mount the same way -
+  poster, observer, lead, fade, budget. The media-kind knob picks the runtime; everything
+  else in this file is the same.
+knobs:
+  - name: media-kind
+    type: enum
+    options: [rive, lottie, webgl, video, gif]
+    default: rive
+    effect: what each card's animation is; the studied page used Rive (.riv files)
+  - name: runtime
+    type: string
+    default: "@rive-app/canvas (the Rive web runtime)"
+    effect: the library that boots per card; lottie-web, three.js or a plain video element are the other branches
+  - name: sources
+    type: image-list
+    default: one animation asset per card, in display order
+    effect: the .riv / .lottie / clip / shader paths the runtime loads
+  - name: posters
+    type: image-list
+    default: one webp still per card
+    effect: painted first, kept underneath, and the whole fallback when the system is opted out
+  - name: card-count
+    type: number
+    default: 6
+    range: [1, 24]
+    effect: how many cards the shelf carries
+  - name: card-width
+    type: number
+    default: 560
+    range: [240, 900]
+    unit: px
+    effect: the card's box width at desktop; the studied canvases ran 563px
+  - name: arm-distance
+    type: number
+    default: 100
+    range: [0, 200]
+    unit: "% of viewport height"
+    effect: the observer's rootMargin ahead of the viewport - how early a card is armed
+  - name: arm-lead
+    type: number
+    default: 300
+    range: [0, 2000]
+    unit: ms
+    effect: pause between arming and booting the runtime, so a card merely glimpsed never boots
+  - name: mobile-lead-multiplier
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: the studied page doubled the lead to 600ms on mobile, where the network is slower
+  - name: fade-time
+    type: number
+    default: 700
+    range: [0, 2000]
+    unit: ms
+    effect: the opacity cross-fade of the animation layer over the poster
+  - name: max-concurrent
+    type: number
+    default: 3
+    range: [1, 8]
+    effect: cap on live runtimes; arms beyond it queue by proximity to the viewport
+  - name: evict-behind
+    type: number
+    default: 2
+    range: [0, 8]
+    unit: screens
+    effect: how far past the viewport a card must travel before its runtime is stopped and released; 0 never evicts
+  - name: pause-not-evict
+    type: bool
+    default: false
+    effect: pause offscreen runtimes instead of releasing them - keeps card state, costs memory
+  - name: loop
+    type: bool
+    default: true
+    effect: whether a card's animation repeats once armed
+  - name: opt-out-param
+    type: string
+    default: "?no-rive"
+    effect: a URL parameter that swaps every card to its poster before any runtime is imported
+  - name: poster-first-paint
+    type: bool
+    default: true
+    effect: never leave a card blank - the poster paints before the runtime is even imported
+  - name: badge
+    type: string
+    default: ""
+    effect: an optional small tag on each card (the studied cards carried a "New" tag)
+  - name: copy
+    type: string
+    default: "an icon, a name and one short line per card"
+    effect: the card's label furniture beside or under its picture
+needs:
+  - {lib: "rive-js (@rive-app/canvas, shipped from the rive-wasm repo)", licence: "MIT per the repo badge - re-check before shipping", use: install, only when media-kind is rive}
+  - {lib: lottie-web, licence: MIT, use: install, only when media-kind is lottie}
+  - {lib: "three.js", licence: MIT, use: install, only when media-kind is webgl}
+cost: heavy
+fallbacks:
+  reduced_motion: posters only - no runtime boots at all, or one static frame per card where the runtime can render a single frame
+  touch: the same arming; the longer mobile lead is the touch branch, and raising evict-behind keeps a phone from holding runtimes while scrolling back
+  no_webgl: a webgl card falls back to its poster or a short clip; a rive canvas-2d card still runs without WebGL
+seen_in: [shopifyeditions]
+related: [muted-loop-video-block, hover-asset-warm-cache, device-screen-loop,
+  scroll-visibility-render-gate, overflowing-media-card-row, dated-media-card-deck,
+  low-power-capability-gate]
+built_from: []
+assets:
+  photos: []
+  models: []
+  hdri: null
+status: described

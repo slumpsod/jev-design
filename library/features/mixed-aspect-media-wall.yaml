@@ -1,0 +1,161 @@
+id: mixed-aspect-media-wall
+name: Vertical media wall with per-card aspect ratio
+category: layout
+slots: [gallery]
+trigger: time
+what: >-
+  A wall of community media - portrait and landscape clips and images mixed in
+  the same columns, each card captioned with its author's handle - that loops
+  vertically forever. Card heights come from each item's own aspect ratio, so
+  nothing is cropped to fit a row and the column ends stay ragged, the way a
+  real feed of other people's work looks.
+how: |
+  The build in our own words.
+
+  Columns. The wall is N vertical tracks side by side (three columns on the
+  studied page's desktop, two or one on smaller screens); items deal out into
+  the columns round-robin or column-fill. Each track is a flex column that
+  translates upward; when the content has moved exactly one copy's height, the
+  offset resets to zero and the loop is seamless.
+
+  Infinite loop by duplication. The track's DOM is duplicated once (twice on
+  short viewports, so the seam is never visible), and the travel distance is
+  measured - getBoundingClientRect on the first copy after the media has laid
+  out, not guessed - then re-measured on resize and whenever items load. A
+  linear or gently eased conveyor moves the track; the studied wall reads as a
+  slow drift rather than a race (its exact speed was not captured - a guess,
+  30-60 px/s is the honest band).
+
+  Per-card aspect ratio - the point of the feature. Each card carries its own
+  aspect as a custom property (--ar: 9/16, 16/9, 1/1, ...); the media box sets
+  aspect-ratio: var(--ar) and its height follows from the column width, so
+  portrait clips stand tall, landscapes stay short, and the columns' bottoms
+  never line up. That raggedness is the look; do not "fix" it with a uniform
+  crop. If the source data has no aspect, ship a uniform default instead
+  (knob).
+
+  Cards. Two types mix in one wall on the studied page: media cards (a video
+  with poster, or an image, cover-fit inside its --ar box) and text-only
+  quote cards (a square initial avatar, the quote, the handle, a source mark).
+  Captions sit under the media, never over it: a handle at 12-13 px in muted
+  ink, or quote + name + handle. The duplicated buffer is aria-hidden with no
+  focusable children, so the same links do not appear in the tab order twice;
+  the original set carries the links.
+
+  Idling and manners. One IntersectionObserver pauses the conveyor when the
+  wall is off screen and document.hidden pauses it with the tab; the pointer
+  over the wall can slow or stop it (a knob). Videos inside the wall are
+  muted, loop, poster-backed and handed to lazy-video-play-gate - a wall of
+  thirty clips must not decode thirty at once. Cards can simply be present
+  (the wall is content, not a reveal), or fade in column by column.
+knobs:
+  - name: items
+    type: image-list
+    default: 14-20 cards mixing media and quotes, each with an aspect
+    effect: what the wall carries; the list is duplicated for the loop
+  - name: card-types
+    type: image-list
+    default: ["media", "quote"]
+    effect: which card types appear; quote cards carry avatar initial, text, handle
+  - name: columns
+    type: number
+    default: 3
+    range: [1, 5]
+    effect: tracks side by side (2 on tablet, 1 on phone is the studied shape)
+  - name: card-width
+    type: number
+    default: 360
+    range: [240, 480]
+    unit: px
+    effect: one column's width; card heights follow from --ar
+  - name: gap
+    type: number
+    default: 20
+    range: [8, 48]
+    unit: px
+    effect: space between cards and between columns
+  - name: travel-speed
+    type: number
+    default: 45
+    range: [0, 150]
+    unit: px per second
+    effect: the conveyor's speed; 0 parks the wall (the studied speed was a guess)
+  - name: direction
+    type: enum
+    default: up
+    options: [up, down]
+    effect: which way the wall travels
+  - name: duplicate-count
+    type: number
+    default: 2
+    range: [2, 4]
+    effect: how many copies of the item list the track holds
+  - name: aspect-source
+    type: enum
+    default: per-item
+    options: [per-item, uniform]
+    effect: per-item reads --ar from each item; uniform forces one ratio for every card
+  - name: uniform-aspect
+    type: string
+    default: 4/5
+    effect: the ratio used when aspect-source is uniform
+  - name: caption-style
+    type: enum
+    default: handle
+    options: [handle, quote-avatar, none]
+    effect: what sits under each media card - a bare handle, a quote card's full furniture, or nothing
+  - name: caption-size
+    type: number
+    default: 13
+    range: [11, 16]
+    unit: px
+    effect: caption type size, muted ink
+  - name: videos
+    type: bool
+    default: true
+    effect: media cards may be clips (muted, loop, poster); hand them to lazy-video-play-gate
+  - name: hover-pause
+    type: bool
+    default: true
+    effect: the conveyor stops (or slows to 0.2) while the pointer is over the wall
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: stop the loop when the wall leaves the viewport or the tab hides
+  - name: fade-ends
+    type: bool
+    default: true
+    effect: gradient plates in the page colour over the wall's top and bottom edges, so cards dissolve in and out instead of hard-cutting
+  - name: fade-width
+    type: number
+    default: 10
+    range: [0, 30]
+    unit: vw
+    effect: how long the end dissolves are
+  - name: entrance
+    type: enum
+    default: present
+    options: [present, column-fade]
+    effect: cards are simply there, or each column fades up once on first view
+needs:
+  - {lib: none, licence: n/a, use: "DOM tracks, CSS transforms, IntersectionObserver; videos via lazy-video-play-gate"}
+cost: medium
+fallbacks:
+  reduced_motion: the conveyor stops and the wall becomes a plain multi-column grid of the same cards
+  touch: hover-pause is meaningless; the conveyor keeps drifting or parks on tap; column count drops to 1
+  no_webgl: unaffected - plain DOM
+seen_in: [asciimagic]
+related: [edge-dissolve-ticker-strip, overflowing-media-card-row, scroll-direction-marquee, lazy-video-play-gate, muted-loop-video-block]
+built_from: []
+assets:
+  photos: []
+  fonts: none-of-its-own
+notes: >-
+  From the asciimagic study. Seen directly in a live frame: three columns of
+  mixed-aspect cards, media cards with handle captions plus text-only quote
+  cards with initial avatars, and a duplicated item list (the same handles
+  appear twice in the page text, which is the DOM-duplication loop showing).
+  The entry describes the vertical loop and the per-card --ar custom property
+  but marks the ticker's motion a guess, so the travel speed is ours and is
+  marked a guess in the knobs; the duplicated-DOM build is the entry's.
+status: described

@@ -1,0 +1,163 @@
+id: vcr-static-intro
+name: VCR static canvas intro
+category: transition
+slots: [loader, hero-visual, background]
+trigger: load
+what: >-
+  The page opens on a screen of grey television static with a slow VCR
+  tracking band drifting across it and a pixel-font label over the noise; when
+  the hero's media is ready the whole veil fades out in under half a second.
+  The intro reads as a tape loading, not a spinner - it sets the retro-media
+  mood before a single pixel of the product has appeared.
+how: |
+  The build in our own words.
+
+  Canvas, not CSS. One canvas sits over the hero (or the whole page), sized to
+  the stage. Render it at a low internal resolution (0.2-0.35 scale) and let
+  the browser upscale it with image-rendering: pixelated - the chunky grain is
+  the point, and a low-res noise fill is cheap enough to run all day.
+
+  Noise. Per frame, fill the buffer with random grey: either write an
+  ImageData of random luminance, or - cheaper - pre-render one noise tile at
+  load and draw it at random offsets each frame. Keep the noise monochrome
+  (or tinted by one knob) so the page's colour stays in the label and the
+  media.
+
+  Tracking band. A soft-edged horizontal band - a gradient strip, a few rows
+  of it brighter than the rest, with a thin bright line at its leading edge -
+  drifts vertically at a slow speed (20-60 px/s) and wraps at the edge, the
+  way a bad tape's tracking rolls. This one moving element is what makes the
+  static read as VCR rather than as TV snow.
+
+  Label. A pixel or mono face word over the static, uppercase, wide tracking,
+  in white or the page accent - the studied page labels the hero content while
+  it loads. The label sits above the noise, fades with the veil.
+
+  Exit. The veil is gated: when the hero media is decoded (or a minimum hold
+  time has passed, whichever is later, with a maximum wait so a dead network
+  still delivers the page), the canvas fades to opacity 0 over about 0.45 s
+  and is removed from the DOM. The content underneath is already painted, so
+  there is no second load behind the fade.
+
+  Manners. Click or any keypress skips it immediately; a once-per-visit flag
+  (sessionStorage) keeps a returning visitor from seeing it again;
+  prefers-reduced-motion replaces the noise loop with a still dark veil plus
+  the label, fading out on the same gate.
+knobs:
+  - name: scope
+    type: enum
+    default: hero
+    options: [hero, full-page]
+    effect: whether the static covers the first screen only or the whole window
+  - name: noise-scale
+    type: number
+    default: 0.25
+    range: [0.15, 0.5]
+    effect: the canvas's internal resolution as a fraction of its size; lower is chunkier and cheaper
+  - name: pixel-size
+    type: number
+    default: 3
+    range: [2, 6]
+    unit: px
+    effect: "the upscale's chunk size (image-rendering: pixelated)"
+  - name: noise-contrast
+    type: number
+    default: 0.8
+    range: [0.2, 1]
+    effect: how hot the static runs, dark grey to bright grey
+  - name: tint
+    type: color
+    default: "#808080"
+    effect: the static's cast - neutral grey by default, warm or cool if the page wants one
+  - name: tracking-band
+    type: bool
+    default: true
+    effect: the drifting VCR band; off leaves plain static
+  - name: band-height
+    type: number
+    default: 80
+    range: [24, 200]
+    unit: px
+    effect: the band's thickness
+  - name: band-speed
+    type: number
+    default: 40
+    range: [10, 150]
+    unit: px per second
+    effect: how fast the band rolls down (or up) the screen
+  - name: band-brightness
+    type: number
+    default: 0.5
+    range: [0.1, 1]
+    effect: how much brighter the band is than the static
+  - name: label
+    type: string
+    default: the product name or a one-word cue
+    effect: the word over the noise; pixel or mono face, uppercase, wide tracking
+  - name: label-size
+    type: number
+    default: 16
+    range: [12, 28]
+    unit: px
+    effect: the label's size
+  - name: label-colour
+    type: color
+    default: "#ffffff"
+    effect: the label's ink - white, or the page accent
+  - name: gate
+    type: enum
+    default: media-ready
+    options: [media-ready, min-time, both]
+    effect: what opens the exit - the hero media decoded, a minimum hold, or both with a max wait
+  - name: hold
+    type: number
+    default: 900
+    range: [300, 3000]
+    unit: ms
+    effect: the minimum time the veil stays up
+  - name: max-wait
+    type: number
+    default: 4000
+    range: [1000, 10000]
+    unit: ms
+    effect: after this long the veil leaves whether the media is ready or not
+  - name: fade-time
+    type: number
+    default: 450
+    range: [100, 1200]
+    unit: ms
+    effect: the opacity fade on exit (the studied veil faded in 0.45 s)
+  - name: skippable
+    type: bool
+    default: true
+    effect: click or keypress removes the veil at once
+  - name: once-per-visit
+    type: bool
+    default: false
+    effect: sessionStorage flag so returning visitors skip the intro
+  - name: z-place
+    type: string
+    default: above the hero, below the nav
+    effect: stacking - the nav should survive the intro if the page has one
+needs:
+  - {lib: none, licence: n/a, use: "one 2D canvas, ImageData or a noise tile, CSS opacity fade"}
+cost: light
+fallbacks:
+  reduced_motion: no noise loop - a still dark veil with the label, fading out on the same gate
+  touch: tap to skip works; the veil is short enough that touch users barely meet it
+  no_webgl: unaffected - 2D canvas only
+seen_in: [asciimagic]
+related: [intro-veil-collapse, crt-glass-overlay, webfont-text-gate, generated-grain-tile]
+built_from: []
+assets:
+  photos: []
+  fonts: none-of-its-own
+notes: >-
+  From the asciimagic study. The site entry describes the veil (grayscale
+  static, a slow VCR tracking band, image-rendering: pixelated, a pixel-font
+  label over the hero, a 0.45 s opacity fade on exit) but marks its capture a
+  guess - the probe screenshots were taken after the hero media had loaded, so
+  no frame shows the static itself; the build above is read from the entry's
+  description rather than from a probe frame. The fade time and the pixelated
+  rendering are the entry's values.
+status: described

@@ -1,0 +1,146 @@
+id: clip-split-compare-slider
+name: Before/after compare slider with switchable media pairs
+category: media
+slots: [hero-visual, gallery, media]
+trigger: mouse
+what: >-
+  Two stacked media layers in one frame with a draggable divider between
+  them: drag the handle (or click anywhere, or use the arrow keys) and the
+  "after" side wipes across the "before" side, so the visitor scrubs between
+  the original and the rendered result themselves. A row of named style pills
+  along the media's bottom edge swaps which pair is being compared, and each
+  pair is decoded before it is shown so both sides paint together.
+how: |
+  The build in our own words.
+
+  Stack. One positioned box holds both media (images or videos) absolutely,
+  same object-fit: cover, same aspect ratio. The top layer (the "after" side)
+  is clipped with clip-path: inset(0 0 0 var(--split)) - one custom property
+  holds the split as a percentage, and writing it once moves the clip edge and
+  the handle together (the handle sits at left: var(--split)), so there is no
+  second source of truth to keep in sync.
+
+  Handle. A vertical rule down the split plus a circular grip carrying
+  left/right arrows. Drag with pointer events and setPointerCapture so the
+  pointer can leave the element mid-drag; clicking anywhere on the media jumps
+  the split to that x; the grip is a real role="slider" with
+  aria-valuenow/min/max and arrow keys (one keypress moves a percent, shift
+  for ten). On touch the grip is fatter (56 px or more) because the finger
+  covers the edge it is dragging.
+
+  Corner tags. BEFORE and AFTER as small uppercase plates pinned to the top
+  left and top right corners of the media, optionally fading out when the
+  split has passed their corner - the tag on a side only makes sense while
+  that side is visible.
+
+  Pairs and pills. The slider holds an ordered list of {before, after} pairs
+  and a row of one-word pills beneath or over the media's bottom edge; the
+  selected pill carries the outline, the rest are bare. Choosing a pill swaps
+  the pair - but only after both new images are fetched and decoded (fetch +
+  createImageBitmap or decode()), so the two sides appear on the same frame
+  instead of one side flashing empty. The studied page hosts its media on a
+  bucket with no edge cache and warms images for exactly this reason: with a
+  cold origin the pre-warm is the difference between a swap and a strobe. If
+  the pairs are videos, pre-load the next pair's sources the same way.
+
+  Ambient backdrop (optional). A blurred, slightly enlarged copy of the media
+  behind the frame - one layer per side, or a single backdrop that crossfades
+  to the after side - so the frame sits in a glow of its own artwork instead
+  of on flat black. Blur around 48 px, scale about 1.1, opacity around 0.6.
+
+  The slider is an input, not decoration: it must work exactly the same under
+  prefers-reduced-motion (no ambient pulse, no transition on the clip - the
+  split follows the pointer 1:1 anyway).
+knobs:
+  - name: pairs
+    type: image-list
+    default: four or five before/after pairs of the same subject (photo on one side, render on the other)
+    effect: what the slider compares; one pair per pill
+  - name: media-kind
+    type: enum
+    default: image
+    options: [image, video, mixed]
+    effect: whether pairs are stills, clips, or a mix; videos must be muted and loop
+  - name: aspect
+    type: string
+    default: 16/10
+    effect: the frame's aspect ratio; both sides are authored to it
+  - name: initial-split
+    type: number
+    default: 50
+    range: [0, 100]
+    unit: "%"
+    effect: where the divider starts; 50 shows both halves, a value near 35 leans on the render
+  - name: split-line
+    type: color
+    default: "#ffffff"
+    effect: the divider rule's colour, 2 px wide
+  - name: handle
+    type: enum
+    default: arrows-circle
+    options: [arrows-circle, plain-bar, none]
+    effect: the grip's look; arrows-circle is a filled disc with < > glyphs, plain-bar is the rule alone
+  - name: handle-size
+    type: number
+    default: 44
+    range: [28, 72]
+    unit: px
+    effect: the grip's diameter (touch builds use 56+)
+  - name: tags
+    type: bool
+    default: true
+    effect: show BEFORE/AFTER corner plates; set the texts and the plate style (dark plate, uppercase 11-12 px, wide tracking)
+  - name: pill-switch
+    type: bool
+    default: true
+    effect: show the row of style pills that swap pairs; off leaves a single static pair
+  - name: pills
+    type: image-list
+    default: one-word style names (Characters, Dither, Pixel Art, Mosaic, LED Matrix...)
+    effect: the pill labels, in order; the selected one carries a white outline
+  - name: pill-place
+    type: enum
+    default: overlay-bottom
+    options: [overlay-bottom, below-media]
+    effect: the pill row sits over the media's bottom edge (the studied placement) or beneath it on the ground
+  - name: prewarm
+    type: bool
+    default: true
+    effect: fetch and decode both sides of a pair before swapping to it
+  - name: ambient-backdrop
+    type: bool
+    default: true
+    effect: the blurred glow layer behind the frame
+  - name: backdrop-blur
+    type: number
+    default: 48
+    range: [12, 120]
+    unit: px
+    effect: how far the backdrop is blurred
+  - name: keyboard
+    type: bool
+    default: true
+    effect: arrow-key control on the focused handle
+  - name: click-to-jump
+    type: bool
+    default: true
+    effect: clicking or tapping the media moves the split to the pointer
+  - name: drag-ease
+    type: enum
+    default: none
+    options: [none, lerp]
+    effect: none follows the pointer 1:1 (the honest read); lerp (about .2 per frame) adds weight
+needs:
+  - {lib: none, licence: n/a, use: "plain DOM, clip-path, pointer events, decode()"}
+cost: light
+fallbacks:
+  reduced_motion: the slider is an input and stays fully usable; drop the ambient pulse and any transition on the clip
+  touch: pointer drag works the same; fatten the grip to 56 px and let the pill row scroll horizontally with overflow
+  no_webgl: unaffected - no WebGL anywhere
+seen_in: [asciimagic]
+related: [scene-chip-radio-switcher, hover-asset-warm-cache, lazy-video-play-gate]
+built_from: []
+assets:
+  photos: []
+  fonts: none-of-its-own
+status: described

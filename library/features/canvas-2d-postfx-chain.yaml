@@ -1,0 +1,182 @@
+id: canvas-2d-postfx-chain
+name: Canvas 2D post-processing chain over video
+category: media
+slots: [media, hero-visual]
+trigger: time
+what: >-
+  A clip plays through a 2D canvas that repaints every frame through a stack
+  of switchable effects - vignette, scanlines, bloom, chromatic aberration,
+  RGB split, glitch, halftone, pixelate, film grain and dust - with a panel of
+  toggle buttons and intensity sliders over it. The visitor flips effects on
+  and drags their strength while the picture answers live: the product demo is
+  the interface.
+how: |
+  The build in our own words.
+
+  Pipeline. A video element (hidden, or standing in for the canvas) feeds one
+  visible canvas. Each frame: drawImage the video onto the working canvas,
+  then run each enabled effect function in a fixed order. Order is part of the
+  look - scanlines and vignette belong near the end, grain and dust last -
+  and the order itself should be a knob. getContext('2d',
+  {willReadFrequently: true}) when any effect reads pixels back.
+
+  The effects, as small pure functions of the working canvas:
+  - vignette: a radial gradient darkening the corners, multiplied over the
+    frame;
+  - scanlines: dark 1 px lines at a fixed pitch (a pre-rendered pattern tile
+    drawn once per frame beats per-row strokes);
+  - bloom: draw the frame into an offscreen canvas, keep only the bright
+    pixels (a luminance threshold - fill with a threshold colour using
+    globalCompositeOperation tricks, or read pixels and clamp), blur that
+    buffer, then composite it back with 'lighter' at the strength;
+  - chromatic aberration / RGB split: draw the frame two or three more times,
+    offset a few pixels per channel and tinted, with 'screen' blending, so
+    red and blue drift apart at the edges;
+  - glitch: copy random horizontal bands of the frame and offset them
+    sideways, occasionally shifting one channel; fire a burst every second or
+    two rather than every frame;
+  - halftone: draw a grid of dots whose radius follows the local luminance -
+    sample the frame at the cell pitch (drawImage into a tiny canvas, read the
+    pixels, draw arcs back at full size);
+  - pixelate: draw the frame into a canvas a fraction of the size, then scale
+    it back up with imageSmoothingEnabled = false;
+  - film grain / dust: a pre-rendered noise tile drawn at random offsets each
+    frame at low alpha, plus a few bright specks for dust.
+
+  Performance rules the studied page obeys and any remake must keep:
+  pre-allocate every scratch and offscreen canvas once at media size (allocating
+  per frame is how this kind of demo dies of GC churn); render at a reduced
+  internal resolution (0.5-0.75 scale, upscaled) if the chain is heavy; cap the
+  frame rate (30 fps is plenty for a demo); skip any effect whose intensity is
+  zero; and pause the whole loop when the canvas is off screen (wire it into
+  lazy-video-play-gate rather than building a second observer).
+
+  Controls. One toggle button per effect - a real <button> with
+  aria-pressed - in a panel over the media (the studied panel sits over the
+  canvas's left edge) or in a bar beneath it, each row carrying its intensity
+  slider (0-100, thin track, value readout optional). Toggles and sliders
+  write into one config object the chain reads; nothing re-mounts. The studied
+  bench carried fourteen toggles - vignette, scanlines, CRT curvature,
+  chromatic aberration, noise, bloom, film grain, glitch, RGB split,
+  blur, halftone, pixelate, film dust, colour overlay (two reads of the
+  live page disagreed on one or two names; the set above is the knob
+  default) - on a canvas about 860 x 754.
+
+  The canvas is a picture, not a puzzle: give it a poster frame, keep it below
+  754 px tall on phones, and never let the sliders fight the page's own
+  scroll (sliders capture the pointer, not the wheel).
+knobs:
+  - name: source
+    type: image-list
+    default: one or two clips (landscape nature, city, portrait) plus a poster
+    effect: what the chain processes; videos must be muted, loop, playsinline
+  - name: effects
+    type: image-list
+    default: ["vignette", "scanlines", "crt-curvature", "chromatic-ab", "noise", "bloom", "film-grain", "glitch", "rgb-split", "blur", "halftone", "pixelate", "film-dust", "color-overlay"]
+    effect: the toggle rows, in order; each row is name + default intensity
+  - name: effect-order
+    type: image-list
+    default: vignette, scanlines, ..., halftone, pixelate, grain, dust
+    effect: the order the chain runs in; reorder to change the look
+  - name: control-panel
+    type: enum
+    default: overlay-left
+    options: [overlay-left, bar-below, corner-pill]
+    effect: where the toggles and sliders live; the studied bench overlays the panel on the media's left edge
+  - name: sliders
+    type: bool
+    default: true
+    effect: an intensity slider per effect row; off leaves on/off toggles only
+  - name: work-scale
+    type: number
+    default: 0.75
+    range: [0.25, 1]
+    effect: internal render resolution as a fraction of the canvas; the cheapest performance knob there is
+  - name: fps-cap
+    type: number
+    default: 30
+    range: [12, 60]
+    unit: fps
+    effect: the loop's ceiling
+  - name: canvas-size
+    type: string
+    default: 860x754
+    effect: the canvas's authored size (the studied post-fx canvas measured 859 x 754)
+  - name: pixelate-cell
+    type: number
+    default: 8
+    range: [2, 32]
+    unit: px
+    effect: the pixelate block size
+  - name: scanline-pitch
+    type: number
+    default: 3
+    range: [2, 8]
+    unit: px
+    effect: distance between scanlines
+  - name: bloom-threshold
+    type: number
+    default: 0.7
+    range: [0.2, 0.95]
+    effect: how bright a pixel must be to bloom
+  - name: bloom-radius
+    type: number
+    default: 12
+    range: [2, 48]
+    unit: px
+    effect: the bloom buffer's blur
+  - name: grain-opacity
+    type: number
+    default: 0.12
+    range: [0, 0.5]
+    effect: film grain's alpha
+  - name: grain-tile
+    type: number
+    default: 128
+    range: [64, 512]
+    unit: px
+    effect: the size of the pre-rendered noise tile
+  - name: glitch-frequency
+    type: number
+    default: 2000
+    range: [400, 8000]
+    unit: ms
+    effect: how often a glitch burst fires
+  - name: rgb-split-px
+    type: number
+    default: 3
+    range: [0, 12]
+    unit: px
+    effect: the channel offset at full strength
+  - name: halftone-cell
+    type: number
+    default: 6
+    range: [3, 16]
+    unit: px
+    effect: the dot grid's pitch
+  - name: tint
+    type: color
+    default: none
+    effect: an optional colour overlay composited over the chain
+  - name: pixelated-render
+    type: bool
+    default: true
+    effect: "image-rendering: pixelated on the upscaled canvas - the retro read"
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: stop the loop when the canvas leaves the viewport (shared with lazy-video-play-gate)
+needs:
+  - {lib: none, licence: n/a, use: "Canvas 2D only - no WebGL, no library"}
+cost: heavy
+fallbacks:
+  reduced_motion: render one still frame through the chain and hold it; toggles and sliders still re-render the still
+  touch: sliders work as touch inputs; on narrow screens move the panel below the canvas or behind a toggle chip
+  no_webgl: unaffected - this is 2D canvas by design, which is its point
+seen_in: [asciimagic]
+related: [bloom-dof-post-chain, one-shot-glitch-pass, generated-grain-tile, crt-glass-overlay, on-page-tuning-pill, parameter-readout-panel, lazy-video-play-gate]
+built_from: []
+assets:
+  photos: []
+  fonts: none-of-its-own
+status: described

@@ -1,0 +1,130 @@
+id: typewriter-word-rotator
+name: Typewriter word rotator in a brace slot
+category: text
+slots: [headline, hero-visual]
+trigger: time
+what: >-
+  A headline whose last word types itself out letter by letter, holds, deletes
+  back and types the next word - an endless cycle of terms the product can
+  render - with a closing brace that rides along with the word so the sentence
+  frame never jumps. It is the oldest trick on the internet and still the
+  clearest way to say "and anything else you can imagine".
+how: |
+  The build in our own words.
+
+  Frame. The headline is one line: a static lead-in ("Turn your images and
+  videos into"), an optional opening brace, a span holding the rotating word,
+  and a closing brace. The braces are the studied site's - the word sits
+  inside { } like a value being plugged in - but they are a knob, not the
+  point.
+
+  Loop. A timer types the next word one character at a time (75 ms per
+  character on the studied page), holds the finished word for about 1.9 s,
+  deletes it one character at a time (55 ms - deletion is faster than typing,
+  which reads as natural), then advances. One word per cycle, in order,
+  looping.
+
+  Layout stability - the part that makes or breaks it. Give the word span a
+  min-width in ch (16 ch on the studied page) so the line never reflows as
+  words grow and shrink; the closing brace is placed directly after the span,
+  so as the span's width grows with each typed character the brace is pushed
+  along and appears to hug the typing edge. This only looks right in a
+  monospace or pixel face, where every character has the same advance and the
+  ch unit means what it says; in a proportional face the brace wobbles and
+  the line jitters.
+
+  Accessibility. The animated span is aria-hidden and a visually hidden copy
+  of the full sentence (or a polite live region that announces each settled
+  word, never each character) carries the content once. Screen readers should
+  read the headline, not watch it.
+
+  Idling. Pause the loop when the tab is hidden (document.hidden) and when
+  the headline is off screen (one IntersectionObserver) - a typing loop on a
+  page nobody is looking at is battery tax. Reduced motion: show the first
+  word complete and static; no loop, no caret blink.
+knobs:
+  - name: words
+    type: image-list
+    default: ["ASCII Art", "LED Matrix", "Oil Paint", "Watercolor", "Halftone", "Voxel"]
+    effect: the rotating terms, in order; keep them near the min-width's length or the brace travels too far
+  - name: lead-in
+    type: string
+    default: "Turn your images and videos into"
+    effect: the static part of the line before the brace slot
+  - name: braces
+    type: bool
+    default: true
+    effect: wrap the word in { } - off leaves a bare rotator; the brace characters are a string knob if you want [ ] or < >
+  - name: min-width
+    type: number
+    default: 16
+    range: [8, 32]
+    unit: ch
+    effect: the word span's fixed minimum; the longest word should fit inside it without reflow
+  - name: type-speed
+    type: number
+    default: 75
+    range: [30, 200]
+    unit: ms per character
+    effect: how fast letters arrive
+  - name: delete-speed
+    type: number
+    default: 55
+    range: [20, 150]
+    unit: ms per character
+    effect: how fast letters leave; keep it faster than typing
+  - name: hold-time
+    type: number
+    default: 1900
+    range: [500, 5000]
+    unit: ms
+    effect: how long the finished word rests before deleting
+  - name: start-delay
+    type: number
+    default: 400
+    range: [0, 3000]
+    unit: ms
+    effect: a beat after load before the first word types, so the headline is read first
+  - name: caret
+    type: bool
+    default: false
+    effect: a blinking block cursor after the word (blink about 530 ms); typewriter purists leave it off
+  - name: word-colour
+    type: color
+    default: inherit
+    effect: the word can sit in the page accent while the lead-in stays ink; inherit keeps the line one colour
+  - name: brace-colour
+    type: color
+    default: muted
+    effect: the braces one step lighter than the ink, so the word is the bright thing
+  - name: loop
+    type: bool
+    default: true
+    effect: cycle forever, or stop after the last word
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: stop the loop when the headline leaves the viewport or the tab is hidden
+  - name: size
+    type: string
+    default: "clamp(2rem, 5vw, 4.5rem)"
+    effect: the headline's size; the rotator reads at display scale
+  - name: aria
+    type: enum
+    default: hidden-copy
+    options: [hidden-copy, live-region, off]
+    effect: how assistive tech gets the words - a static hidden copy, a polite announcer per settled word, or nothing
+needs:
+  - {lib: none, licence: n/a, use: "setInterval or a rAF accumulator; no library"}
+cost: light
+fallbacks:
+  reduced_motion: render the first word complete and static; no typing, no caret, no loop
+  touch: unchanged - the feature has no pointer dependency
+  no_webgl: unaffected - plain DOM text
+seen_in: [asciimagic]
+related: [scramble-decode-headline, tracked-line-word-stagger, italic-tail-headline]
+built_from: []
+assets:
+  photos: []
+  fonts: none-of-its-own
+status: described

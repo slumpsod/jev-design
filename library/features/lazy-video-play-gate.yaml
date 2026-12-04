@@ -1,0 +1,120 @@
+id: lazy-video-play-gate
+name: Page-wide lazy video play gate
+category: layout
+slots: [system]
+trigger: scroll
+what: >-
+  Every video on the page obeys one rule set: nothing autoplays or preloads
+  until its block is nearly on screen, plays while visible, pauses when it
+  leaves - and clips the script inserts later are caught by the same rule. On
+  a media-heavy landing page with thirty-plus clips this is the difference
+  between a page that loads and a page that melts the phone.
+how: |
+  The build in our own words.
+
+  This is a system feature, not a component: the page wires it once and every
+  media block inherits the discipline. (The studied page carries 36 videos on
+  one document - the gate is why the page still behaves.)
+
+  One observer. A single IntersectionObserver with a generous rootMargin -
+  about 300 px, one approach-screen - watches every video element. A
+  MutationObserver watches the DOM as well, so videos inserted by scripts
+  later (framework renders, lazy galleries, the duplicated buffers of a wall
+  or marquee) get observed by the same rule instead of escaping it.
+
+  Resting state. Every video ships with its autoplay attribute stripped and
+  preload="none" (or "metadata"), so the browser fetches nothing until the
+  block is approached. On intersect: play(), catching the rejection -
+  autoplay policy and iOS low-power mode refuse quietly, and a muted
+  playsinline clip is the usual way through. On exit: pause(). A poster frame
+  under every clip means the resting state is a picture, not a black box.
+
+  Exclusions - the part that keeps features from fighting. Media driven by
+  something else must be excluded from the gate: a compare slider's two
+  layers, a canvas demo's source video, anything a scrubber controls. The
+  studied page excludes exactly these - its slider and post-fx sources - so
+  the gate and the other features do not yank the same element in two
+  directions at once. An exclude selector list is a knob.
+
+  Caps and nudges. Cap concurrent plays (three to six on desktop, lower on
+  phones); over the cap, the clip nearest the viewport centre wins and the
+  rest hold their posters. If play() rejects, retry on the first pointer,
+  scroll or tap - the nudge is what survives strict browsers.
+
+  Data-saver and reduced motion: hold everything on its poster, or honour the
+  user's choice with a knob. Debug mode: a small badge per video showing its
+  state, which is the only sane way to find out whether a clip ever plays.
+knobs:
+  - name: root-margin
+    type: number
+    default: 300
+    range: [0, 800]
+    unit: px
+    effect: how far ahead of the viewport a clip starts loading and playing
+  - name: preload
+    type: enum
+    default: none
+    options: [none, metadata]
+    effect: what the browser fetches at rest
+  - name: max-concurrent
+    type: number
+    default: 4
+    range: [1, 12]
+    effect: how many clips may play at once; over the cap the nearest clip wins
+  - name: mobile-cap
+    type: number
+    default: 2
+    range: [1, 6]
+    effect: a lower cap on phones
+  - name: nudge-on-interaction
+    type: bool
+    default: true
+    effect: retry play() on the first pointer, scroll or tap after a rejection
+  - name: exclude
+    type: image-list
+    default: ["[data-gate-exclude]"]
+    effect: selectors the gate leaves alone - slider layers, canvas sources, scrubbed media
+  - name: mutation-watch
+    type: bool
+    default: true
+    effect: observe the DOM so later-inserted videos join the gate
+  - name: poster-required
+    type: bool
+    default: true
+    effect: insist every gated video carries a poster
+  - name: release-offscreen
+    type: bool
+    default: false
+    effect: drop the src when a clip leaves the screen and re-attach it on approach - frees memory on long pages, costs a refetch
+  - name: reduced-motion
+    type: enum
+    default: posters
+    options: [posters, allow]
+    effect: what happens under prefers-reduced-motion - hold every poster, or let clips play
+  - name: debug-badge
+    type: bool
+    default: false
+    effect: a small state badge per clip (loading / playing / paused / excluded) while developing
+needs:
+  - {lib: none, licence: n/a, use: "IntersectionObserver + MutationObserver + play()/pause(); no library"}
+cost: light
+fallbacks:
+  reduced_motion: every video holds its poster unless the reduced-motion knob says allow
+  touch: the same gate applies; the mobile cap matters more than the desktop one
+  no_webgl: unaffected - it manages <video> elements, not canvases
+seen_in: [asciimagic]
+related: [scroll-visibility-render-gate, muted-loop-video-block, viewport-armed-media-cards, hover-asset-warm-cache, mixed-aspect-media-wall]
+built_from: []
+assets:
+  photos: []
+  fonts: none-of-its-own
+notes: >-
+  From the asciimagic study. The entry describes the gate (IntersectionObserver
+  with a 300 px rootMargin, autoplay stripped and preload=none at rest, play on
+  intersect and pause offscreen, a MutationObserver for JS-inserted videos, and
+  the slider and canvas sources excluded so the gate does not fight them) but
+  marks it a guess - the mechanics are read from the entry's description of the
+  page's code rather than from a probe frame. The 36-video count and the
+  r2.dev hosting (no edge cache) are from the entry and info.json. The root
+  margin, the concurrent cap and the nudge behaviour are ours.
+status: described

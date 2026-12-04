@@ -1,0 +1,171 @@
+id: canvas-chaptered-campaign
+name: Canvas chaptered campaign
+kind: campaign
+based_on: [shopifyeditions]
+licence_note: our own composition after studying shopifyeditions (study only - none of its code, copy, images, fonts, 3D assets or brand marks are used here)
+summary: >-
+  A campaign page many screens tall - the studied one ran about 54,000px for twelve
+  chapters - that reads as a set of staged paintings. One full-viewport WebGL canvas stays
+  pinned under the whole drive, each chapter is its own little world (a cast, a sky, props
+  in hot magenta against blue-grey skies), and the scroll dissolves one scene into the
+  next through a noise-and-mud wipe while flat editorial chapters on paper-sage ground
+  carry the reading: serif drop caps, bold grotesque headings, fanned clusters of animated
+  product cards. An ink-navy chrome bar with a torn-paper lower edge pins the wordmark,
+  menu, search and one white CTA pill; a roman-numeral ledger I-XII stands at the left
+  edge tracking the current chapter; the edition title sits inside a thin hand-drawn sketch
+  frame that draws itself while the scene loads. Suits a product launch or annual edition
+  that wants to be visited as a sequence of scenes rather than read as a document.
+page: chapters
+structure:
+  - section: hero
+    layout: >-
+      the first chapter fills the window on the fixed canvas: a staged set - figures,
+      props, a painted sky - in muted blue-grey and olive with hot-magenta accents.
+      Centred over it, a thin white drawn frame (about 3:4, a third to a half of the
+      window's width) holds the edition title, one pitch line and a vertical stack of the
+      chapter names; a column of roman numerals I-XII runs down the frame's right inner
+      edge. The frame draws itself stroke by stroke while the scene loads, then settles
+      as the title's permanent furniture
+    content: edition name and season, one-line pitch, twelve chapter names, twelve numerals
+    slots: {hero-visual: chaptered-stage-scenes, loader: sketch-frame-loader}
+  - section: chrome
+    layout: >-
+      a bar about 64-72px tall pinned to the top edge for the whole drive, ink-navy, its
+      lower edge a torn-paper tear: a jagged clip with a thin white underside strip
+      showing under the ink. Left: a small mark plus the edition name over two lines.
+      Middle: a menu label with a caret and a search control. Right: one plain text link
+      and one white pill CTA
+    content: wordmark lockup, two or three menu labels, search, one external link, one CTA pill
+    slots: {nav: torn-paper-chrome-bar}
+  - section: index
+    layout: >-
+      a narrow ledger pinned at the left edge for the whole drive at furniture scale: the
+      current chapter name set bold above a list of rows - name, dotted leader, trailing
+      roman numeral - every row a real button that jumps the drive and marks itself
+      aria-current
+    content: twelve chapter names and numerals
+    slots: {nav: serif-chapter-index}
+  - section: stage
+    layout: >-
+      one canvas at 100vw by 100dvh, position fixed, inset 0, under a document exactly as
+      tall as the chapter bands (the studied page ran about 4,500px per chapter, twelve
+      chapters, 54,129px total). The paper sections are opaque and cover the canvas as
+      they pass; the stage shows through only where a chapter band owns the screen. During
+      a chapter boundary the current and next scenes render to offscreen targets and the
+      crossfade blends them; outside a boundary exactly one scene draws straight to the
+      screen
+    content: nothing - the stage is the drive's ground; the DOM scrolls over and beside it
+    slots:
+      background: chaptered-stage-scenes
+      section-reveal: noise-dissolve-scene-crossfade
+      page-transition: noise-dissolve-scene-crossfade
+  - section: stage-life
+    layout: >-
+      the air inside the stage scenes: a few dozen instanced butterflies flapping on a
+      boundary radius, and a field of blinking motes over a noise texture, both thinning
+      per chapter; the camera leans toward the pointer over the layered planes - about
+      +/-0.1 rad of pan and tilt, damped at a 0.1 lerp - and yields while anything is
+      being dragged
+    content: nothing readable - weather and depth for the scenes
+    slots: {hero-visual: instanced-wing-swarms, background: pointer-parallax-camera}
+  - section: editorial
+    layout: >-
+      flat paper chapters on the sage ground between and after the stage chapters: a
+      single column of about 640-720px, left-aligned, a serif drop cap about three lines
+      tall opening the first paragraph, a bold grotesque heading above it, serif body copy
+      at a relaxed leading, and one small outlined link-button per chapter; an accent card
+      in dark olive with white type breaks the column where a chapter needs a louder beat
+    content: chapter heading, two to four paragraphs, one outlined doc-link per chapter, occasional accent cards
+    slots: {}
+  - section: media-shelf
+    layout: >-
+      inside the editorial chapters, clusters of rounded product cards - the studied page
+      fanned them in overlapping stacks of gradient thumbnails - each carrying a small
+      animated picture that stays a poster until the card is armed one screen before entry
+    content: six to a dozen cards, each an icon, a name, a "New" tag and one animated picture
+    slots: {gallery: viewport-armed-media-cards, card: viewport-armed-media-cards}
+  - section: foot
+    layout: a quiet end of page on the paper ground - one small line of legal text and two or three policy links, nothing else
+    content: copyright line, terms, privacy
+    slots: {}
+type:
+  display:
+    style: >-
+      two voices. Chapter and section headings are a bold neo-grotesque at 700 with tight,
+      even spacing (the studied page ran PP Neue Montreal 700); the editorial headings and
+      the drop cap are an old-style serif with small-cap manners (the studied page ran
+      HWCigars). Free stand-ins: Archivo, Manrope or Space Grotesk for the grotesque;
+      Fraunces, Newsreader or Literata for the serif
+    size: "chapter headings clamp(2.5rem, 5vw, 4.5rem); the hero title about 2rem inside the frame; the drop cap about three lines tall"
+    free_fonts: [Archivo (Google Fonts), Manrope (Google Fonts), Space Grotesk (Google Fonts), General Sans (Fontshare)]
+  body:
+    style: >-
+      chapter copy is set in an old-style reading serif (the studied page set its body in
+      the same HWCigars family); the interface - menu, search, labels, buttons - in a
+      neutral grotesque (the studied page ran Inter)
+    size: 17-18px serif copy at about 1.55 leading; 14-15px UI text
+    free_fonts: [Fraunces (Google Fonts), Newsreader (Google Fonts), Literata (Google Fonts), Inter (Google Fonts)]
+  details:
+    style: >-
+      roman numerals I-XII set small beside the chapter names in the frame and the index;
+      small uppercase labels for tags ("New") and the outlined link-buttons; an optional
+      script accent face for one flourish word per chapter (the studied page carried an
+      ImperialScript accent - treat as optional, one word, never body text)
+    size: 11-13px, 0.04-0.08em tracking
+    free_fonts: [Pinyon Script (Google Fonts), for the optional flourish only]
+palette:
+  bg: "#dcdcd0"         # paper sage - the editorial ground
+  ink: "#070e1c"        # ink navy - the chrome bar and the headings on paper
+  accent: "#eb167a"     # hot magenta - the props, the tags, one or two words
+  stage-sky: "#4f6878"  # muted blue-grey - the stage scenes' skies
+  muted: "#9f9f92"      # grey-olive - secondary type on paper
+  chrome: "#070e1c"     # the bar's ground
+grid: >-
+  no page grid: the hero frame centres on the window at a third to a half of its width;
+  the editorial column is a single 640-720px track left of centre; the index is a pinned
+  ledger of about 180-220px at the far left; the chrome bar runs the full width with its
+  furniture in three groups (lockup, menu+search, link+CTA)
+motion:
+  scroll: smooth-scroll-lerp
+  easing: >-
+    one lerp for the wheel (the studied page ran Lenis) feeding the chapter progress; the
+    camera lean damps at a 0.1 lerp; the dissolve runs on chapter-boundary progress, not
+    on a clock; the card fade is a 700ms opacity ease-in-out; nothing springs anywhere
+  page-transition: noise-dissolve-scene-crossfade
+  system: [scroll-visibility-render-gate, low-power-capability-gate]
+knobs:
+  - {name: palette, effect: swap the roles above - the paper sage can become any paper tone and the magenta any single accent}
+  - {name: chapter-count, options: [6, 8, 12], effect: how many chapters the stage, the index and the frame's stack carry}
+  - {name: index-register, options: [roman-numerals, arabic, none], effect: the numerals beside the chapter names, and whether the left ledger stands at all}
+  - {name: torn-edge, options: [torn-paper, straight], effect: the chrome bar's lower edge}
+  - {name: frame-title, options: [sketch-frame, plain], effect: whether the hero title sits inside the drawn sketch frame}
+  - {name: stage-budget, options: [full, light, stills], effect: full ships every chapter scene; light drops the ambient life and bloom; stills is the capability-gate fallback - one painted frame per chapter}
+  - {name: media-runtime, options: [rive, lottie, video, none], effect: what the editorial cards carry, or that they stay stills}
+  - {name: drop-cap, options: [on, off], effect: whether the editorial chapters open with a serif drop cap}
+  - {name: accent-density, options: [sparingly, per-chapter], effect: how often the magenta appears - props and tags only, or once per chapter}
+  - {name: cta-label, effect: the pill's words - one verb, two or three words}
+responsive: >-
+  on a phone the capability gate picks the stills or light build before any scene imports;
+  the index ledger collapses to a current-chapter chip pinned top-left or hides behind the
+  menu; the chrome bar keeps the wordmark, a menu icon and the CTA; the editorial track
+  goes full width with 24px margins; the sketch frame scales to fit the window with the
+  title inside it; the media cards drop to one per row at full width
+status: described
+notes: >-
+  Assumptions and gaps, flagged. The torn-paper lower edge of the chrome bar is our
+  reading of the screenshots - the entry records that its implementation was never traced,
+  so torn-paper-chrome-bar's tear shape is a design decision, not a transcription. Mid-
+  transition frames were not captured in the probe; the crossfade's mechanics (noise +
+  normal-map displacement, fwidth edge glow, a colour overlay wipe) are read in the entry
+  from the bundle source and should be treated as reported rather than seen. The video
+  thumbnail visible mid-bar in the fourth probe frame (a laptop screen with a play
+  button) is noted here as an optional featured-media element of the chrome bar; whether
+  it is resting furniture or a hover/preview state was not established, so no slot claims
+  it (a guess, flagged as such). The drop cap, the sage ground and the numeral column
+  inside the hero frame come from the entry's look and the probe frames; the pinned left
+  ledger with dotted leaders is the serif-chapter-index variant recorded from the same
+  frames. Chapter travel is about 4,500px (54,129px over twelve chapters, from the probe's
+  info.json); the per-chapter scene content is deliberately unwritten - each chapter is a
+  design decision the template leaves open. The paper chapters carry no scroll reveal of
+  their own: nothing in the entry describes one for them, and the dissolve is the chapter
+  hand-off.

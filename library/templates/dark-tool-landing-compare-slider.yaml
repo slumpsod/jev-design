@@ -1,0 +1,244 @@
+id: dark-tool-landing-compare-slider
+name: Dark tool landing, compare-slider hero
+kind: landing
+based_on: [asciimagic]
+licence_note: >-
+  our own composition after studying asciimagic (study only - none of its
+  code, copy, images, clips, fonts or brand marks are used here; the words in
+  the sections are our own placeholders)
+summary: >-
+  A near-black landing page for a browser tool whose first screen is the
+  working product, not a picture of it: a before/after compare slider with a
+  row of style pills, under it a pixel-mono headline whose last word types
+  itself out inside braces. The long scroll below is proof in bands - a logo
+  strip, a vertical community wall of mixed-aspect clips, a grid of style
+  cards, a cropped row of use cases, a live canvas post-fx bench with toggle
+  rows and intensity sliders, a recipe grid, an FAQ - closing on a CTA and a
+  footer of link columns with Ask-AI pills. Suits any tool or generator that
+  has to show its output rather than describe it; it needs real before/after
+  media and real user content for the wall to work.
+page: scroll
+structure:
+  - section: announcement
+    layout: >-
+      an optional thin full-width strip above the nav: an accent dot, one
+      announcement line with an arrow, a dismiss cross at the far right;
+      dismissed state persists for the visit
+    content: one short product announcement
+    slots: {}
+  - section: nav
+    layout: >-
+      a dark bar pinned to the top: sparkle mark plus wordmark at the left, a
+      row of text links in the middle (one carries a caret dropdown), a white
+      rectangular CTA button at the right; on narrow screens it collapses to
+      mark, CTA and a hamburger (seen in the probe frames)
+    content: 6-9 nav links, one dropdown, one CTA
+    slots: {nav: none}
+  - section: hero
+    layout: >-
+      the compare slider is the hero, not a picture of one: full content
+      width, roughly 16/10, BEFORE and AFTER corner tags, the style pill row
+      over the media's bottom edge with the selected pill outlined; under the
+      media the headline block - lead-in plus brace rotator on the left, the
+      white CTA button beside it, one paragraph below; a VCR-static intro veil
+      covers the hero until the media is ready, then fades in 0.45 s
+    content: >-
+      four or five before/after pairs (photo vs render), a row of style pills,
+      a headline with a rotating term inside { }, one CTA, one pitch paragraph
+    slots: {hero-visual: clip-split-compare-slider, headline: typewriter-word-rotator,
+      loader: vcr-static-intro, background: none, cursor: none}
+  - section: logo-strip
+    layout: >-
+      a slim band: an uppercase slash-prefixed eyebrow label, then a row of
+      muted wordmark logos, evenly spaced
+    content: 3-6 team or customer wordmarks
+    slots: {}
+  - section: community-wall
+    layout: >-
+      eyebrow, heading and one paragraph, then a "View all creations" link;
+      below, a full-bleed three-column wall of community media - video and
+      image cards with handle captions plus text-only quote cards with initial
+      avatars - looping vertically, heights from each card's own aspect
+    content: a heading, a pitch line, 14-20 wall cards
+    slots: {gallery: mixed-aspect-media-wall}
+  - section: styles-grid
+    layout: >-
+      eyebrow, heading ("100+ art styles, one source." on the studied page),
+      paragraph, then a three-column grid of style cards - thumbnail on top,
+      "Name, subtitle" title, one-line description, chevron - ending in an
+      outlined see-all button
+    content: 9-21 style cards, each linking to the tool with that style set
+    slots: {gallery: none}
+  - section: usecases-row
+    layout: >-
+      eyebrow, heading ("Where can this actually work..."), a submit button
+      beside it, then a single horizontal row of media cards cropped at both
+      ends, the last cards running off-frame; title and two-to-three-line
+      caption under each card; the row reads as a ticker and the pointer stops
+      it (the movement itself was a guess in the probe)
+    content: 4-6 use cases (websites, wallpapers, posters, video intros...)
+    slots: {gallery: overflowing-media-card-row}
+  - section: postfx-bench
+    layout: >-
+      eyebrow, heading, paragraph, then the working bench: a canvas (the
+      studied one measured 859 x 754) playing a clip through the 2D post-fx
+      chain, with a control panel over its left edge - one toggle row per
+      effect, each carrying an intensity slider - and a link out to the tool
+    content: ~14 effect toggles with sliders, one or two source clips
+    slots: {media: canvas-2d-postfx-chain}
+  - section: recipes-grid
+    layout: >-
+      eyebrow, heading ("One-click recipes for every look"), paragraph, then a
+      three-column grid of preset cards - thumbnail, name, one-line
+      description - ending in an outlined see-all button
+    content: 9-20 one-click recipe cards
+    slots: {gallery: none}
+  - section: ai-bands
+    layout: >-
+      two short bands for the AI-era foot: a generative-effects band and an
+      agent/MCP band, each eyebrow + heading + paragraph + link; optional, cut
+      for a tool without them
+    content: one heading and a paragraph each
+    slots: {}
+  - section: wall-of-love
+    layout: >-
+      eyebrow, heading ("Loved by people who make things."), then a grid of
+      short testimonial cards - quote, name, handle, source mark; optional
+    content: 6-12 quotes
+    slots: {gallery: none}
+  - section: faq
+    layout: >-
+      eyebrow, heading ("Some frequently asked questions."), then a single
+      column of disclosure rows - question, chevron, answer opens beneath;
+      plain native disclosure markup is enough
+    content: 4-8 questions
+    slots: {}
+  - section: press
+    layout: >-
+      an optional press band: featured-on logos, a press-kit line (logo file,
+      cover image, contact email); the studied site keeps its press kit on the
+      page's foot
+    content: logos, one paragraph, one email
+    slots: {}
+  - section: cta
+    layout: >-
+      the last screen: a slash-prefixed eyebrow, one big heading ("Photos and
+      videos into art, in your browser." on the studied page) and one white CTA
+      button, centred on the near-black ground
+    content: one heading, one CTA
+    slots: {}
+  - section: submit
+    layout: >-
+      an optional small form band ("Show off your use case"): a media drop, an
+      optional profile link, a send button; optional, cut if the wall is
+      curated by hand
+    content: one form, three fields
+    slots: {}
+  - section: footer
+    layout: >-
+      a dark end block: four to six columns of plain text link rows (product,
+      other tools, styles, comparisons, company, legal), then an "Ask AI about
+      this tool" row of pill buttons (agents file, Ask Claude, Ask ChatGPT,
+      Ask Gemini), then a bottom bar with the copyright and a friendly
+      one-liner
+    content: link columns, four Ask-AI pills, one line of goodwill
+    slots: {footer: none}
+type:
+  display:
+    style: >-
+      a pixel-monospace face for the headline, the brace rotator and the
+      corner tags - square, chunky, terminal-adjacent; a mono or pixel face is
+      mandatory for the rotator, because its min-width slot and the hugging
+      brace only hold in equal advances
+    size: >-
+      the headline at clamp(2rem, 5vw, 4.5rem) over the hero media; section
+      headings a step under at 2-2.75rem; the rotator's words inherit the
+      headline
+    free_fonts: >-
+      pixel suggestions: Silkscreen, Pixelify Sans, Handjet or VT323 (Google
+      Fonts) in place of the studied site's own pixel face; JetBrains Mono or
+      IBM Plex Mono (Google Fonts) if the design needs a calmer mono for the
+      rotator
+  body:
+    style: >-
+      a warm geometric grotesque for paragraphs, captions and nav - the
+      studied site pairs its pixel display with a Satoshi-like body face, and
+      the contrast is the look: one loud pixel voice, one quiet human one
+    size: 15-17px body, 13px captions, 12px labels
+    free_fonts: >-
+      General Sans (Fontshare), Manrope or Schibsted Grotesk (Google Fonts) as
+      the Satoshi stand-in
+  details: >-
+    section eyebrows are uppercase slash-prefixed labels (/STYLES,
+    /USECASES) at 12px, wide tracking, one step lighter than the ink; CTAs are
+    white rectangular buttons with black text; style pills are dark plates
+    with the selected one carrying a white outline; BEFORE/AFTER tags are
+    small uppercase plates pinned to the media's corners; hairline 1px rails
+    separate bands, never boxes with borders all round.
+palette:
+  bg: "#040406"
+  ink: "#FFFFFF"
+  muted: "#DDDDDD"
+  accent: "#ff8a3c"
+  accent-2: "#6fd07a"
+  surface: "near-black plate a step above the bg (the studied pill plates and effect panel read as such; the exact value was not measured)"
+  note: >-
+    the accent is kept off the product: the studied page spends orange only on
+    the announcement dot and the logo mark, and lets the rendered media carry
+    all the colour; accent-2 is in the source palette but where it is used was
+    not pinned down (a guess)
+grid: >-
+  No visible column grid. Full-width bands on the near-black ground with a
+  page inset of roughly max(20px, 3vw) (not measured - a reading of the
+  probe frames); the hero media runs the full content width; the style and
+  recipe grids are three columns with about a 24px gutter (a guess); the wall
+  is three columns. Bands cut hard into each other - no gradient seams.
+system:
+  - lazy-video-play-gate (root-margin 300, max-concurrent 4, mobile-cap 2,
+      excluding the compare slider's layers and the post-fx bench's source so
+      the gate does not fight those features)
+motion:
+  scroll: none
+  page-transition: none
+  easing: >-
+    no library motion anywhere - the probe found no smooth-scroll or animation
+    globals and the page reads as vanilla JS. The only timed motion is the
+    rotator's cadence (1900 ms hold, 75 ms type, 55 ms delete), the intro
+    veil's 0.45 s fade, and the wall's slow drift (its speed was a guess);
+    the compare slider follows the pointer 1:1 with no easing
+  reveals: none observed - sections are simply present; do not invent fades
+knobs:
+  - {name: palette, effect: swap the roles above; keep the accent off the product and let the media carry the colour}
+  - {name: announcement, options: [on, off], effect: whether the v2-style strip rides above the nav}
+  - {name: hero-pairs, effect: the before/after media pairs and the style names on their pills}
+  - {name: wall-source, options: [community, curated, off], effect: what feeds the vertical wall; off collapses it to a two-row static shelf}
+  - {name: section-order, effect: the proof bands are interchangeable - wall, styles, usecases, bench and recipes can reorder around the hero}
+  - {name: density, options: [airy, normal, tight], effect: band padding and the wall's column count (3/3/2 on desktop)}
+  - {name: postfx-defaults, effect: which effect toggles ship on and at what intensity on the bench}
+  - {name: askai-row, options: [on, off], effect: the footer's Ask-AI pill row - an MCP-era pattern that only suits a tool with an agent surface}
+  - {name: fonts, effect: swap the display pixel face and the body grotesque; keep the display face mono so the rotator holds}
+responsive: >-
+  Seen in the probe frames: the nav collapses to mark, CTA and a hamburger on
+  narrow screens. Suggested, not observed: the wall drops 3 -> 2 -> 1 columns;
+  the pill row scrolls horizontally instead of wrapping; the headline drops to
+  2rem and the CTA stacks under it; the post-fx panel moves below the canvas
+  on phones; the use-cases row keeps its crop and becomes drag-scrollable.
+status: described
+notes: >-
+  What was read: the section order, slash labels and headings from the live
+  DOM (/USED BY TEAMS AT, /COMMUNITY CREATIONS, /STYLES, /USECASES,
+  /POST-PROCESSING, /RECIPES, /GENERATIVE, /MCP, /WALL OF LOVE, /FAQS,
+  /FEATURED ON, /CREATE ART IN SECONDS, /SUBMIT); the hero's compare slider,
+  BEFORE/AFTER tags, pill row and selected-pill outline from the probe frames;
+  the wall's three columns, mixed media/quote cards and handle captions from a
+  live frame; the use-cases row cropped at both ends from a live frame; the
+  bench's toggle rows with intensity sliders and its 859 x 754 canvas from the
+  probe plus the DOM's pfx-row labels; the footer columns, Ask-AI pills and
+  bottom bar from a live frame; the palette, the two fonts, the 18,421px page
+  height and the 36 hosted clips from the entry and info.json. What is
+  guessed, and marked as such above: whether the use-cases row moves (the
+  entry marks it a guess - only still frames were captured); the wall's drift
+  speed; grid insets and gutters; every responsive behaviour except the
+  hamburger; where accent-2 (#6fd07a) is spent. Not used: the site's own
+  fonts (GeistPixel-Square, Satoshi), its name, copy, images and clips - the
+  free-font suggestions are ours.
