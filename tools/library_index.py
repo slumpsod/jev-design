@@ -56,6 +56,13 @@ def templates():
     return len(rows)
 
 
+def clip(rel):
+    """A card's preview video (tools/preview_clip.py writes <folder>/preview.mp4), or nothing."""
+    if not (LIB / rel / "preview.mp4").exists():
+        return ""
+    return f'\n  <video class="pv" src="{rel}/preview.mp4" muted loop playsinline preload="none"></video>'
+
+
 def gallery():
     """library/index.html: every feature as a card, demos first; the page the phone/laptop link opens."""
     import html as h
@@ -65,7 +72,8 @@ def gallery():
         has = (LIB / "features" / fid / "demo.html").exists()
         knobs = len([k for k in d.get("knobs") or [] if isinstance(k, dict)])
         link = f'<a class="go" href="features/{fid}/demo.html">Open demo →</a>' if has else '<span class="soon">no demo yet</span>'
-        cards.append((not has, fid, f'''<article class="{'live' if has else ''}">
+        vid = clip(f"features/{fid}")
+        cards.append((not has, fid, f'''<article class="{'live' if has else ''}">{vid}
   <div class="meta">{h.escape(str(d.get('category', '')))} · {h.escape(', '.join(d.get('slots') or []))} · {knobs} knobs</div>
   <h2>{h.escape(str(d.get('name', fid)))}</h2>
   <p>{h.escape(one_line(d.get('what'), 220))}</p>
@@ -91,7 +99,7 @@ def gallery():
                 what = f"{label} <code>{h.escape(sid)}</code> from {len(d.get('features') or [])} feature modules · {verdicts}"
             else:
                 what = h.escape(one_line(d.get("brief"), 220))
-            sites.append(f'''<article class="live site">
+            sites.append(f'''<article class="live site">{clip(f"{folder}/{sid}")}
   <div class="meta">{kind}</div>
   <h2>{h.escape(sid)}</h2>
   <p>{what}</p>
@@ -111,6 +119,7 @@ def gallery():
  .go {{ float: right; color: #0f0f10; background: #d4ff00; padding: 3px 10px; border-radius: 99px; text-decoration: none; font-weight: 600; }}
  .soon {{ float: right; }}
  h3 {{ margin: 22px 5vw 0; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: #8a8984; }}
+ .pv {{ display: block; width: calc(100% + 36px); margin: -16px -18px 12px; aspect-ratio: 16 / 10; border-radius: 13px 13px 0 0; background: #0b0b0c; object-fit: cover; }}
  article.site {{ border-color: #d4ff0055; }} article.site p code {{ color: #e9e7e1; }}
 </style></head><body>
 <header><h1>Jev Design · features</h1><p>{n} working demos of {len(cards)} features. Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
@@ -121,7 +130,12 @@ def gallery():
 <h3>Features</h3>
 <main>
 {chr(10).join(c[2] for c in cards)}
-</main></body></html>'''
+</main>
+<script>
+// play a card's preview only while it is on screen (a phone cannot decode a hundred videos at once)
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {{}}) : e.target.pause()), {{ rootMargin: "100px" }});
+document.querySelectorAll("video.pv").forEach(v => io.observe(v));
+</script></body></html>'''
     (LIB / "index.html").write_text(page, encoding="utf-8")
     return n
 
