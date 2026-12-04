@@ -1,0 +1,22 @@
+# library/remakes/motionsites-hero/recipe.yaml
+# How this page was rebuilt from library parts. Read with library/templates/dark-glow-hero-paged-card-shelf.yaml and
+# library/sources/sites/motionsites-hero.yaml (the study). Every effect is imported by site.js; nothing is copied into the page.
+# The catalogue shell (bar, panel frame, shelf, promo strip) is shared with ../motionsites-shadow: same site, another deep link.
+site: motionsites-hero
+template: dark-glow-hero-paged-card-shelf
+model: claude-opus-5-5 (page and module built 2026-12-04 from the probe; the site entry, template and feature YAMLs are Strata's)
+date: 2026-12-04
+fonts: {all: "Geist 400-800 (Google Fonts)", stands_in_for: "the studied site's Geist UI face"}
+palette: {page: "#121212", fg: "#f5f5f5", card: "#262626", promo: "#9a5cf0", preview-page: "#ffffff"}
+features:
+  - {slot: system, feature: url-pinned-featured-card, knobs: {param-name: item, pill-label: "Copy recipe"}, note: "the default subject is our own white landing page 'hush', drawn live"}
+  - {slot: hero-visual, feature: cursor-side-clip-switch, knobs: {dead-zone: 70, idle-alternate: 4}, note: "the CC0 bust_turn clip and its mirror: the bust turns to the pointer's side, rests at frame 0 in the middle (the studied preview only shows this as a recorded loop)"}
+  - {slot: gallery, feature: measured-ratio-card-shelf, knobs: {cache-key: "loopyard:card-ratios"}, note: "the first card is our Downpour 3D item from the shadow deep link, as the studied grid lists its sibling first; posters wear CSS page mocks, some a like-count pill"}
+  - {slot: media, feature: hover-asset-warm-cache, knobs: {attach-on: both, view-threshold: 0.5}, note: "here clips start as their card is half on screen (the studied poster -> video crossfade on scroll) as well as on hover"}
+  - {slot: system, feature: sentinel-scroll-pager, knobs: {batch-size: 8, pages-max: 3}}
+dropped:
+  - "pointer-lit-tile-wall, glow-shadow-display-type, bloom-glow-backdrop: on this deep link the promo stage's wrapper is hidden and its canvas never sized (study notes), so the load frame has none; not built"
+  - "pinned-corner-chrome: bar and promo strip are page CSS shared with motionsites-shadow"
+  - "muted-loop-video-block: hover-asset-warm-cache's in-view mode does the poster -> clip crossfade"
+assets: {clips: "bust_turn (subject, mirrored for the other side), helmet_alpha and kit clips on cards (CC0)", photos: "picsum posters"}
+not_checked: "real phones (390 px emulated only); the clip has a dark ground, so on the white landing page it is faded in with a mask rather than cut out like the studied portrait; the tile wall was never seen and is not built"

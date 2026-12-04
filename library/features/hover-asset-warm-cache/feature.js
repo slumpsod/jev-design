@@ -7,6 +7,8 @@ import { reducedMotion } from "../../demo-kit/kit.js";
 
 export const defaults = {
   targets: "[data-clip]",            // elements carrying data-clip; the clip is laid over their first <img>'s box
+  "attach-on": "hover",             // hover | in-view (attach while at least half of the card is on screen) | both
+  "view-threshold": 0.5,
   "gate-on": "pointer",              // pointer (hover-capable devices only) | any (focus as well) | none
   "preload-level": "auto",           // metadata | auto
   "crossfade-ms": 300, "enter-delay": 60, // ms the pointer must stay before the clip is attached
@@ -25,8 +27,8 @@ export async function mount(root, knobs = {}) {
   }
   function detach(t) { const v = live.get(t); if (!v) return; live.delete(t); v.classList.remove("on"); setTimeout(() => { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); }, k["crossfade-ms"]); }
   let timer = 0;
-  const over = (e) => { const t = e.target.closest?.(k.targets); if (!t || !scope.contains(t)) return; if (k["gate-on"] === "none" || (k["gate-on"] === "pointer" && !canHover && e.type !== "focusin")) return; if (e.type === "focusin" && k["gate-on"] === "pointer") return; clearTimeout(timer); timer = setTimeout(() => attach(t), k["enter-delay"]); };
-  const out = (e) => { const t = e.target.closest?.(k.targets); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; clearTimeout(timer); if (k["detach-on-leave"]) detach(t); };
+  const over = (e) => { if (k["attach-on"] === "in-view") return; const t = e.target.closest?.(k.targets); if (!t || !scope.contains(t)) return; if (k["gate-on"] === "none" || (k["gate-on"] === "pointer" && !canHover && e.type !== "focusin")) return; if (e.type === "focusin" && k["gate-on"] === "pointer") return; clearTimeout(timer); timer = setTimeout(() => attach(t), k["enter-delay"]); };
+  const out = (e) => { const t = e.target.closest?.(k.targets); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; clearTimeout(timer); if (k["detach-on-leave"] && k["attach-on"] === "hover") detach(t); };
   scope.addEventListener("mouseover", over, { signal: ac.signal }); scope.addEventListener("mouseout", out, { signal: ac.signal });
   scope.addEventListener("focusin", over, { signal: ac.signal }); scope.addEventListener("focusout", out, { signal: ac.signal });
   function warm(url) {
@@ -37,5 +39,9 @@ export async function mount(root, knobs = {}) {
     return p;
   }
   const sweep = setInterval(() => { const now = performance.now(); for (const [u, w] of warmed) if (now - w.at > k["evict-after"] * 1000) warmed.delete(u); }, 5000);
-  return { ok: true, warm, attach, detach, get live() { return live.size; }, update(n) { Object.assign(k, n); }, destroy() { ac.abort(); clearInterval(sweep); for (const t of [...live.keys()]) detach(t); warmed.clear(); } };
+  let io = null, mo = null;
+  function views() { io?.disconnect(); mo?.disconnect(); if (k["attach-on"] === "hover") return; io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting ? attach(e.target) : (k["attach-on"] === "in-view" || !e.target.matches(":hover")) && detach(e.target)), { threshold: k["view-threshold"], rootMargin: "300px 0px" });
+    const seen = new WeakSet(), scan = () => (scope.querySelectorAll ? scope : document).querySelectorAll(k.targets).forEach((t) => { if (!seen.has(t)) { seen.add(t); io.observe(t); } }); scan(); mo = new MutationObserver(scan); mo.observe(scope === document ? document.body : scope, { childList: true, subtree: true }); }
+  views();
+  return { ok: true, warm, attach, detach, get live() { return live.size; }, update(n) { Object.assign(k, n); if ("attach-on" in n || "view-threshold" in n) views(); }, destroy() { io?.disconnect(); mo?.disconnect(); ac.abort(); clearInterval(sweep); for (const t of [...live.keys()]) detach(t); warmed.clear(); } };
 }

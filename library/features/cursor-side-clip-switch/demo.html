@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cursor-side-clip-switch: Turns to the side you are on, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: 100%; background: #f4f3ef; color: #111; font: 400 15px/1.45 var(--font-body); overflow: hidden; } #st { position: fixed; inset: 0; } h1 { position: fixed; left: 28px; top: 20px; z-index: 2; margin: 0; font: 800 clamp(56px, 11vw, 170px)/.85 var(--font-display); font-style: italic; letter-spacing: -.07em; } p { position: fixed; left: 30px; bottom: 26px; z-index: 2; margin: 0; max-width: 34ch; } #side { position: fixed; right: 30px; bottom: 26px; z-index: 2; font-weight: 600; } .mid { position: fixed; left: 50%; top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(0,0,0,.25); z-index: 2; }
+</style>
+</head>
+<body>
+<div id="st"></div><div class="mid" aria-hidden="true"></div><h1>hush</h1><p>Move left or right of the dashed line: the bust turns to that side. Rest near the line and both films wait at their first frame.</p><b id="side" aria-live="polite"></b>
+<script type="module">
+import { knobs, fonts, ready, asset } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("grotesk");
+const clip = asset("clips/bust_turn.mp4"), poster = asset("clips/bust_turn_poster.webp");
+const K = knobs("Side switch", {"dead-zone": {"value": 60, "min": 0, "max": 300, "step": 5}, "fade-ms": {"value": 220, "min": 0, "max": 1200, "step": 20}, "fit": {"value": "cover", "options": ["cover", "contain"]}, "rewind-in-dead-zone": {"value": true, "type": "boolean"}, "idle-alternate": {"value": 4, "min": 0, "max": 15, "step": 0.5}, "track": {"value": "host", "options": ["host", "window"]}, "playback-rate": {"value": 1, "min": 0.25, "max": 2, "step": 0.05}}, (v) => api.update(v));
+const api = await mount(document.getElementById("st"), { ...K.values, left: { src: clip, poster }, right: { src: clip, poster, mirror: true } });
+const side = document.getElementById("side"); api.on((s) => (side.textContent = "looking " + s));
+window.demo = api; ready();
+</script>
+</body>
+</html>

@@ -58,6 +58,16 @@ how: |
   page, so gate on engine support you check, not on a sniffed browser name.
 
 knobs:
+  - name: attach-on
+    type: enum
+    default: "hover"
+    options: ["hover", "in-view", "both"]
+    effect: "hover: clips attach under the pointer; in-view: while half the card is on screen; both"
+  - name: view-threshold
+    type: number
+    default: 0.5
+    range: [0.1, 1]
+    effect: "share of a card that must be on screen for in-view"
   - name: gate-on
     type: enum
     default: "pointer"
