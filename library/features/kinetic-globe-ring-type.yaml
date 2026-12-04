@@ -98,154 +98,96 @@ how: |
   baseline costs readability, which is affordable for one two-word label and
   not for a paragraph.
 knobs:
-  - name: text
-    type: string
-    default: one short sentence or a run-together name, up to about 40 characters
-    effect: the string being worn by the rig
   - name: mode
     type: enum
-    default: globe
-    options: [globe, ring, arc, scatter]
-    effect: which placement table the glyphs are distributed over
+    default: "ring"
+    options: ["ring", "globe", "wave"]
+    effect: "ring, globe, or the flat wave"
   - name: radius
     type: number
     default: 260
     range: [60, 600]
-    unit: px
-    effect: how big the implied object is; scales with the container, not with the text
+    effect: "px radius of the ring or globe"
   - name: focal
     type: number
     default: 800
     range: [250, 2500]
-    unit: px
-    effect: perspective strength; short focal and big radius is the extreme, puffy look
+    effect: "px of perspective"
   - name: spin-speed
     type: number
     default: 0.32
     range: [0.02, 3]
-    unit: rad per second
-    effect: how fast the rig turns; under about 0.5 it reads as scattered rather than spinning
+    effect: "radians per second of turn (wave: drift speed)"
   - name: direction
     type: enum
-    default: cw
-    options: [cw, ccw]
-    effect: which way the letters travel
-  - name: stagger
+    default: "cw"
+    options: ["cw", "ccw"]
+    effect: "turning direction"
+  - name: tilt
     type: number
-    default: 0.16
-    range: [0, 1]
-    effect: per-glyph angle offset; 0 turns the word as one plate, 1 shears it into ribbons
+    default: -12
+    range: [-60, 60]
+    effect: "deg the ring is tipped"
   - name: echo-count
     type: number
-    default: 2
+    default: 0
     range: [0, 4]
-    unit: copies
-    effect: ghost rigs trailing behind the real one
+    effect: "ghost copies trailing behind"
   - name: echo-opacity
     type: number
     default: 0.16
     range: [0.02, 0.5]
-    effect: how visible the trail is
+    effect: "opacity of the ghosts"
   - name: echo-offset
     type: number
     default: 0.12
     range: [0, 0.5]
-    effect: angular gap between a ghost and the letters it trails
-  - name: tracking
-    type: number
-    default: -40
-    range: [-80, 120]
-    unit: px-equivalents (negative crams, positive fans)
-    effect: whether the letters read as one mass or as a wheel with gaps
-  - name: glyph-size
-    type: number
-    default: 5
-    range: [1.5, 12]
-    unit: rem
-    effect: the letter size before perspective scales it
+    effect: "radians each ghost trails by"
   - name: depth-fade
     type: number
     default: 0.7
     range: [0, 1]
-    effect: how much opacity follows distance; high keeps the far side legible, low turns it to atmosphere
+    effect: "how much the far letters fade"
   - name: hide-back
     type: bool
     default: false
-    effect: past a quarter turn a glyph is removed instead of faded
+    effect: "hide letters facing away"
   - name: back-mirror
     type: bool
     default: true
-    effect: whether far-side letters are allowed to read reversed; false adds a facing flip
-  - name: far-blur
-    type: number
-    default: 0
-    range: [0, 6]
-    unit: px
-    effect: depth-of-field on the far half, which is usually the cheaper way to sell depth
-  - name: colour-roles
-    type: color
-    default: one ink for the near letters, one accent for the echoes
-    effect: the two colours the rig is drawn with
-  - name: split-mode
-    type: enum
-    default: char
-    options: [char, word]
-    effect: whole words on the ring (calmer) or single letters (the studied look)
-  - name: lines
-    type: number
-    default: 1
-    range: [1, 3]
-    effect: stacked rigs share one clock but get different radii
-  - name: reveal
-    type: enum
-    default: none
-    options: [none, scramble-decode, fade-in]
-    effect: how the letters appear before the rig settles; scramble-decode mounts the sibling feature on the same spans
-  - name: pause-offscreen
-    type: bool
-    default: true
-    effect: the clock stops when the headline leaves the window
-  - name: pointer-steer
-    type: bool
-    default: false
-    effect: the pointer's x adds to the angle (a design choice; the studied page did not do it), damped so it never snaps
-  - name: max-glyphs
-    type: number
-    default: 40
-    range: [8, 120]
-    effect: the node budget - characters times (1 + echo-count)
-  - name: phone-radius
-    type: number
-    default: 120
-    range: [40, 320]
-    unit: px
-    effect: the radius under about 640px, where a full-size globe would be cropped by the window
-  - name: flat-2d
-    type: bool
-    default: false
-    effect: with spin-speed 0 this drops the perspective and the 3D wrapper, so letters ride a drawn arc in the plane; the cheap build, and the one that suits a section label
+    effect: "far letters read mirrored; off turns them to face you"
   - name: wave-amplitude
     type: number
-    default: 0
-    range: [0, 40]
-    unit: px
-    effect: how far the baseline of a parked word rises and falls across the line; this is the wave, not the ring
-  - name: letter-jitter
+    default: 22
+    range: [0, 60]
+    effect: "px height of the wave"
+  - name: wave-length
     type: number
-    default: 0
-    range: [0, 24]
-    unit: px
-    effect: per-letter lift off that baseline, plus a few degrees of tilt at the same seed; 0 keeps the word typeset
+    default: 7
+    range: [2, 30]
+    effect: "letters per wave"
   - name: letter-space-extra
     type: number
-    default: 0
-    range: [0, 60]
-    unit: hundredths of an em
-    effect: extra tracking on a parked word, which is what gives the jitter room to read as arrangement rather than as damage
+    default: 0.45
+    range: [0, 2]
+    effect: "em of extra space between letters in the wave"
   - name: parked
     type: bool
     default: false
-    effect: no rAF, no observer clock - the offsets are authored once at layout time, so cost drops to light and the word simply sits there badly-typeset on purpose
+    effect: "no clock: the shape holds still"
+  - name: pointer-steer
+    type: bool
+    default: false
+    effect: "the pointer turns the ring a little"
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: "stop turning off screen"
+  - name: reveal
+    type: enum
+    default: "fade-in"
+    options: ["fade-in", "none"]
+    effect: "fade the word in when it mounts"
 needs:
 - lib: none
   licence: "our own build; DOM 3D transforms and one rAF loop"
@@ -290,4 +232,5 @@ notes: >-
   part of the document. How it is built there was never traced, so `flat-2d`,
   `parked`, `wave-amplitude` and `letter-jitter` are our way of getting the same
   result without a clock; nothing from that site's word or copy is used.
-status: described
+  2026-12-04: module and demo written for the fr-mondragon remake (Calderwood); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
+status: demo

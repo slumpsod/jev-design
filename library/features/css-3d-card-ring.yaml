@@ -129,313 +129,124 @@ how: |
 knobs:
   - name: card-count
     type: number
-    default: 18
-    range: [6, 40]
-    unit: cards
-    effect: how many panels stand on the circle; 6 is the hard floor below which the ring stops reading as a ring
-  - name: images
-    type: image-list
-    default: the project thumbnails, in site order
-    effect: the pictures stamped on the cards; fewer than card-count is allowed, see repeat-to-fill
+    default: 12
+    range: [4, 40]
+    effect: "how many cards on the ring"
   - name: repeat-to-fill
     type: bool
     default: true
-    effect: cycle the real list to fill the slots; false stretches the last card or leaves gaps
-  - name: link-targets
-    type: string
-    default: one project url per card, in the same order as images
-    effect: what each card actually opens - the ring is the navigation, not a decoration
+    effect: "repeat the pictures to reach the count"
   - name: card-width
     type: number
-    default: 400
-    range: [160, 720]
-    unit: px
-    effect: settled card width in design pixels
+    default: 260
+    range: [120, 560]
+    effect: "px width of a card"
   - name: card-height
     type: number
-    default: 250
-    range: [120, 560]
-    unit: px
-    effect: settled card height; 4:3 to 16:10 keeps the ring legible, a tall card puts neighbours off-screen
+    default: 176
+    range: [80, 560]
+    effect: "px height of a card"
   - name: corner-roundness
     type: number
-    default: 0.07
+    default: 0.04
     range: [0, 0.5]
-    effect: border-radius as a fraction of the shorter card side, so one number rounds both a 400 px card and a 180 px one
+    effect: "corner radius as a share of the card width"
   - name: ring-radius
     type: number
-    default: 0.42
-    range: [0.15, 0.9]
-    unit: fraction-of-min-dimension
-    effect: radius of the circle, taken from the smaller window dimension so phones get a smaller ring instead of a cropped one
+    default: 0
+    range: [0, 1200]
+    effect: "px radius; 0 works it out from the card width and count"
+  - name: ring-gap
+    type: number
+    default: 1.08
+    range: [0.8, 2]
+    effect: "spacing factor between cards when the radius is worked out"
   - name: perspective
     type: number
     default: 1400
     range: [600, 3000]
-    unit: px
-    effect: the wrapper's perspective; lower is more curved and more fish-eyed, higher is flatter and calmer
-  - name: ring-tilt-start
+    effect: "px of perspective"
+  - name: ring-tilt
     type: number
-    default: -30
-    range: [-70, 0]
-    unit: deg
-    effect: yaw at the start of the intro
-  - name: ring-tilt-end
+    default: -14
+    range: [-60, 30]
+    effect: "deg the ring is tipped toward you"
+  - name: ring-tip
     type: number
-    default: -16
-    range: [-60, 20]
-    unit: deg
-    effect: settled yaw; near 0 the cards face the viewer and the ring flattens into a column
-  - name: ring-tip-start
-    type: number
-    default: 8
+    default: 0
     range: [-30, 30]
-    unit: deg
-    effect: tip at the start of the intro
-  - name: ring-tip-end
+    effect: "deg the ring is leaned sideways"
+  - name: ring-roll
     type: number
-    default: 4
+    default: -6
     range: [-30, 30]
-    unit: deg
-    effect: settled tip; a couple of degrees is enough to feel the table the cards stand on
-  - name: ring-depth
-    type: number
-    default: 50
-    range: [0, 100]
-    effect: how strongly the pose is applied (pose x (0.5 + this/200)); 0 is a flat carousel, 100 is a full tilt
-  - name: ring-centre-x
-    type: number
-    default: 0.66
-    range: [0.05, 0.95]
-    unit: fraction-of-width
-    effect: which half of the screen the object lives in; below about 0.55 it crowds a text column
-  - name: ring-centre-y
-    type: number
-    default: 0.5
-    range: [0.2, 0.9]
-    unit: fraction-of-height
-    effect: vertical centre of the ring; below 0.5 pushes the front card under the footer chrome
-  - name: idle-speed
-    type: number
-    default: 0.25
-    range: [0, 2]
-    unit: cards-per-second
-    effect: how fast the ring turns under its own steam; 0 hands all the motion to the wheel
-  - name: speed
-    type: number
-    default: 1
-    range: [0.2, 4]
-    effect: multiplier applied to the idle wind, so one number makes the whole object lazier or livelier
-  - name: scroll-feed-per-px
-    type: number
-    default: 0.006
-    range: [0, 0.05]
-    unit: cards-per-px
-    effect: how much the wheel turns the ring; 0.006 means about 170 px of scroll per card
-  - name: scroll-damping-k
-    type: number
-    default: 2.5
-    range: [0.5, 20]
-    effect: the exponential damping constant for the scroll feed; small is floaty and long, large is near-literal
-  - name: motion-mode
-    type: enum
-    default: push
-    options: [push, linear]
-    effect: push eases each card-to-card step with a cubic in-and-out so the ring advances in notches; linear slides continuously
-  - name: intro-seconds
-    type: number
-    default: 2.6
-    range: [0, 8]
-    unit: seconds
-    effect: length of the assemble (size, radius and centre-slide); with reduced motion this is skipped, not shortened
-  - name: intro-card-scale
-    type: number
-    default: 0.6
-    range: [0.2, 1]
-    effect: how big the cards are at the first frame of the intro
-  - name: intro-ring-radius
-    type: number
-    default: 0.28
-    range: [0.1, 0.9]
-    unit: fraction-of-min-dimension
-    effect: ring radius at the first frame; opening outward reads as the object arriving
-  - name: edge-fade-curve
-    type: string
-    default: "clamp((cos(angle) + 0.15) / 0.45)"
-    effect: the opacity rule for depth; change the two constants to keep more or less of the far side visible
-  - name: click-through-opacity
-    type: number
-    default: 0.15
-    range: [0, 0.5]
-    effect: cards fainter than this stop receiving pointer events
-  - name: z-base
-    type: number
-    default: 10
-    range: [0, 500]
-    effect: the stack floor the hand-computed z-index is added to; chrome above the ring needs a higher value here
-  - name: hover-untilt
-    type: bool
-    default: true
-    effect: hovered cards cancel the ring's pose and face the camera flat
-  - name: hover-damping
-    type: number
-    default: 12
-    range: [2, 40]
-    effect: how quickly a card straightens and relaxes back
-  - name: hover-z-lift
-    type: number
-    default: 2000
-    range: [0, 5000]
-    effect: extra stack height while hovered, so the straightened card clears its neighbours
-  - name: tap-move-threshold
-    type: number
-    default: 12
-    range: [0, 60]
-    unit: px
-    effect: pointer travel allowed before a press counts as a click; larger values suit touch
-  - name: tap-duration-threshold
-    type: number
-    default: 800
-    range: [150, 2000]
-    unit: ms
-    effect: how long a press may last and still open the link
-  - name: modifier-keys-block
-    type: bool
-    default: true
-    effect: meta/ctrl/shift presses are left to the browser (open in a new tab, save link)
-  - name: front-label
-    type: bool
-    default: true
-    effect: write the front card's title into a text node owned by the edge readout, so the name and the rule stack change together
-  - name: front-label-colour
-    type: color
-    default: "#0A0A0A"
-    effect: ink for the readout and its rules; keep one ink for all three edge parts
-  - name: image-fit
-    type: enum
-    default: cover
-    options: [cover, contain]
-    effect: cover keeps the ring a solid mass; contain turns thin-format work into lettered tiles
-  - name: card-shadow
-    type: enum
-    default: none
-    options: [none, hairline, soft]
-    effect: a picture-only ring needs none; soft suits cards with a coloured back panel
-  - name: back-face-hidden
-    type: bool
-    default: false
-    effect: hides cards that have turned past the far point; usually leave off, since the fade does the work
-  - name: faces-per-card
-    type: enum
-    default: single
-    options: [single, double]
-    effect: double gives each card a second picture on a rotateY(180deg) back face, so a 6-card ring carries 12 images and no card reads as blank
-  - name: back-face-images
-    type: image-list
-    default: the same list as images, offset by half a step
-    effect: what the far side of the ring shows when faces-per-card is double
+    effect: "deg the whole ring is rolled"
   - name: spin-period
     type: number
     default: 35
     range: [6, 240]
-    unit: s per revolution
-    effect: a clock-only ring that always turns at 360 / spin-period degrees per second, with no scroll feed at all
+    effect: "s for one idle turn"
+  - name: direction
+    type: number
+    default: 1
+    range: [-1, 1]
+    effect: "1 or -1, the idle turning direction"
+  - name: drag-degrees-per-100px
+    type: number
+    default: 18
+    range: [1, 60]
+    effect: "deg of turn per 100 px of drag"
+  - name: drag-damping
+    type: number
+    default: 4
+    range: [1, 30]
+    effect: "how fast a fling settles back to the idle speed"
+  - name: edge-fade
+    type: number
+    default: 0.25
+    range: [0, 1]
+    effect: "lowest opacity of a card facing away"
+  - name: click-through-opacity
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "cards fainter than this stop taking clicks and focus"
+  - name: front-label
+    type: bool
+    default: true
+    effect: "name the front card underneath"
+  - name: image-fit
+    type: enum
+    default: "cover"
+    options: ["cover", "contain"]
+    effect: "how pictures fill a card"
+  - name: card-shadow
+    type: enum
+    default: "soft"
+    options: ["none", "hairline", "soft"]
+    effect: "card edge"
+  - name: back-face-hidden
+    type: bool
+    default: false
+    effect: "hide cards from behind"
+  - name: wobble-amplitude
+    type: number
+    default: 0
+    range: [0, 40]
+    effect: "deg of slow tilt wobble"
+  - name: wobble-period
+    type: number
+    default: 3
+    range: [1, 12]
+    effect: "s of one wobble"
   - name: pause-offscreen
     type: bool
     default: true
-    effect: IntersectionObserver and ResizeObserver stop the clock while the host section is out of view and re-measure when it resizes
-  - name: drag-boost
-    type: number
-    default: 0
-    range: [0, 720]
-    unit: deg per second
-    effect: how much a pointer drag adds to the spin; 0 keeps the ring purely clock-driven, as on the studied hero
-  - name: drag-damping
-    type: number
-    default: 6
-    range: [1, 30]
-    effect: how fast a fling's leftover velocity dies (1 - exp(-dt * k)), which is what makes a drag settle rather than snap
-  - name: geometry-mode
-    type: enum
-    default: computed
-    options: [computed, declared-chain]
-    effect: declared-chain lets CSS do the maths - tilt wrapper plus per-card rotateX(angle - index * item-step) translateZ(-ring-radius) - instead of writing x/y/z per frame
-  - name: item-angle-step
-    type: number
-    default: 60
-    range: [15, 180]
-    unit: deg
-    effect: the angle between neighbours when geometry-mode is declared-chain; 360 / card-count keeps the ring closed
-  - name: rotor-box-size
-    type: number
-    default: 250
-    range: [80, 520]
-    unit: px
-    effect: the square host of the small build; the source used 250 px at desktop and 170 px at tablet and phone
-  - name: pre-pose
-    type: string
-    default: drop by about half the box height, then rotateX(90deg) rotateY(90deg) rotateZ(-67deg)
-    effect: the standing pose of the small build, which is what tilts the rotor toward the viewer instead of flat
-  - name: drag-mapping
-    type: enum
-    default: fling
-    options: [fling, direct]
-    effect: fling adds velocity that damps out; direct maps the pulled distance onto the angle, as the source rotors did
-  - name: drag-degrees-per-100px
-    type: number
-    default: 7
-    range: [1, 40]
-    unit: deg per 100 px
-    effect: how sensitive a drag is in direct mode; measured on the source as about 16.5 degrees from a 240 px drag
+    effect: "stop turning off screen"
   - name: grab-affordance
     type: bool
     default: true
-    effect: the host shows a grab cursor, keeps touch-action pan-y and blocks text selection, so a draggable rotor looks draggable
-  - name: geometry-shape
-    type: enum
-    options: [ring, flat-ellipse]
-    default: ring
-    effect: >-
-      the path the cards ride: a perspective ring, or a flat ellipse drawn with sin/cos
-      and no 3D at all
-  - name: ellipse-height
-    type: number
-    range: [0.2, 1.0]
-    unit: ratio
-    default: 0.55
-    effect: how tall the flat ellipse is relative to its width, so the same set reads as a table
-      seen from above rather than a wheel
-  - name: wobble-amplitude
-    type: number
-    range: [0, 40]
-    unit: px
-    default: 6
-    effect: extra sine drift on each card's y, in px, so the set does not feel mechanically
-      rigid
-  - name: wobble-period
-    type: number
-    range: [1, 12]
-    unit: s
-    default: 3
-    effect: seconds per wobble cycle, staggered per card
-  - name: scale-min
-    type: number
-    range: [0.3, 1.2]
-    unit: ratio
-    default: 0.72
-    effect: scale at the far point of a flat ellipse
-  - name: scale-max
-    type: number
-    range: [0.5, 1.8]
-    unit: ratio
-    default: 1.1
-    effect: scale at the near point; keep scale-max above scale-min by a visible margin or depth
-      disappears
-  - name: bleed-past-stage
-    type: bool
-    default: true
-    effect: let cards travel outside the host stage's box; on a device-as-viewport page the
-      off-stage part is clipped by the stage, and the parts that clear it are the point
+    effect: "grab cursor over the ring"
 needs:
   - {lib: lenis, licence: MIT, use: optional - only to feed scroll into the ring; a bare wheel listener works without it}
 cost: medium
@@ -483,4 +294,5 @@ notes: >-
   seen: whether any of those rotors carry links or captions, and what the
   rotor's still frame looks like in the probe frames (the page is 14570 px tall
   and only two scroll frames were captured).
-status: described
+  2026-12-04: module and demo written for the fr-mondragon remake (Calderwood); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
+status: demo

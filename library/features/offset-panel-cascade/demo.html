@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>offset-panel-cascade: Services as offset slips, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4 radial-gradient(circle, rgba(0,0,0,.09) 1px, transparent 1.5px) 0 0 / 44px 44px; color: #000; font: 400 16px/1.45 var(--font-body); } p.i { max-width: 52ch; font-size: 16px; color: #333; margin: 0; } .d { font-family: "Martian Mono", monospace; font-stretch: 75%; text-transform: uppercase; } main { padding: 70px 40px 120px; } .h { display: flex; justify-content: space-between; margin: 30px 0 40px; } .h b { font: 400 34px "Martian Mono", monospace; font-stretch: 78%; text-transform: uppercase; } #c h3 { font-family: "Martian Mono", monospace; font-weight: 400; font-stretch: 75%; text-transform: uppercase; } #c p { font-family: "IBM Plex Mono", monospace; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..600&family=IBM+Plex+Mono:wght@400&display=swap"><main><p class="i">One list in reading order; each row is shifted sideways by its own step and stacks over the one above, the micro line on alternating sides, one row inverted. Rows slide in from their side when the list scrolls into view.</p><div class="h"><b>Services</b><b>[02]</b></div><ul id="c"><li><h3>Web design</h3><p>UX/UI, design systems, prototypes.</p></li><li><h3>Web development</h3><p>Framer and Next.js, CMS, analytics.</p></li><li><h3>Brand strategy</h3><p>Positioning, story and values.</p></li><li><h3>Visual identity</h3><p>Logo, visual system, guidelines.</p></li><li><h3>Motion &amp; 3D</h3><p>Animation, micro-interactions, films.</p></li><li><h3>Content</h3><p>Copy, photography, social kits.</p></li></ul></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Panel cascade", {"offset-unit": {"value": "%", "options": ["%", "px"]}, "overlap": {"value": 0.02, "min": 0, "max": 0.6, "step": 0.01}, "row-height": {"value": 155, "min": 70, "max": 260, "step": 1}, "display-size": {"value": 72, "min": 20, "max": 120, "step": 1}, "micro-size": {"value": 13, "min": 10, "max": 18, "step": 1}, "micro-placement": {"value": "alternate", "options": ["alternate", "after-name", "before-name"]}, "pad-x": {"value": 52, "min": 10, "max": 120, "step": 2}, "gap": {"value": 48, "min": 10, "max": 120, "step": 2}, "ink-fill": {"value": "#1a1a1a", "type": "color"}, "ink-type": {"value": "#000000", "type": "color"}, "ground-type": {"value": "#f4f4f4", "type": "color"}, "row-fill": {"value": "#f2f2f2", "type": "color"}, "radius": {"value": 4, "min": 0, "max": 28, "step": 1}, "rules": {"value": false, "type": "boolean"}, "reveal": {"value": "slide", "options": ["slide", "fade", "none"]}, "reveal-order": {"value": "reading-order", "options": ["reading-order", "bottom-up"]}, "row-stagger": {"value": 90, "min": 0, "max": 220, "step": 5}, "slide-distance": {"value": 80, "min": 0, "max": 300, "step": 5}, "phone-collapse": {"value": "flush", "options": ["flush", "token-8px", "keep"]}}, (v) => api.update(v));
+const api = await mount(document.getElementById("c"), K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>
