@@ -62,112 +62,85 @@ how: |
   line becoming an answer line. Pairs belong to the component that owns the
   row, so the pill, the nav item and the card meta all read from one stepper.
 knobs:
-  - name: pairs
-    type: string
-    default: "list of {rest, hover} - studied examples: Live / Booked, Book / Book a call, Made in Framer / Try free"
-    effect: what each control says before and after the roll; author both halves, never generate the hover half
-  - name: targets
-    type: string
-    default: "[data-roll] - menu items, pills, status rows, card meta lines"
-    effect: which controls use the rig
   - name: roll-time
     type: number
     default: 200
     range: [80, 600]
-    unit: ms
-    effect: the length of one roll
+    effect: "ms of one roll"
   - name: roll-easing
-    type: string
-    default: "the page's shared ease, or a spring at stiffness 500, damping 30"
-    effect: the settle; sharing one ease with the page's reveals and cursor is what makes the page feel authored
+    type: enum
+    default: "spring"
+    options: ["spring", "ease-out", "linear"]
+    effect: "the settle of the roll"
   - name: axis
     type: enum
-    options: [x, y]
-    default: x
-    effect: which way the pair slides; y needs the track height to equal the line-height exactly, x needs the width measured
+    default: "x"
+    options: ["x", "y"]
+    effect: "slide sideways or upwards"
   - name: direction
     type: enum
-    options: [forward, reverse]
-    default: forward
-    effect: whether the hover word arrives from ahead or behind, which changes whether the exit reads as a rewind
-  - name: rest-word
-    type: string
-    default: "the shorter, plainer half of each pair"
-    effect: what a resting page says; the resting state is the one a visitor sees most
-  - name: hover-word
-    type: string
-    default: "the promise or status half"
-    effect: the word that arrives; keep it under about 22 characters or the row re-flows
+    default: "forward"
+    options: ["forward", "reverse"]
+    effect: "which side the second word arrives from"
   - name: track-width-source
     type: enum
-    options: [measured-widest, rest, min-width]
-    default: measured-widest
-    effect: how the track is sized; measured-widest is the only one that does not move neighbours
+    default: "measured-widest"
+    options: ["measured-widest", "rest"]
+    effect: "track as wide as the wider word (nothing moves) or as the resting word"
   - name: label-size
     type: number
-    default: 12
-    range: [10, 18]
-    unit: px
-    effect: the micro register the pairs are set in
-  - name: label-face
-    type: font
-    default: the page's mono face
-    effect: monospace keeps both copies on one baseline and keeps widths predictable while the roll runs
-  - name: label-case
-    type: enum
-    options: [sentence, upper, lower]
-    default: sentence
-    effect: the studied rows were sentence case at micro size
+    default: 0
+    range: [0, 18]
+    effect: "px of the words; 0 inherits"
   - name: tracking
     type: number
     default: 0
     range: [-0.05, 0.12]
-    unit: em
-    effect: letter spacing on the pair
+    effect: "letter spacing, em"
+  - name: label-case
+    type: enum
+    default: "as-authored"
+    options: ["as-authored", "upper", "lower"]
+    effect: "case of both words"
   - name: marker-glyph
     type: enum
-    options: [square, dot, none]
-    default: square
-    effect: a small leading mark before the word, in the accent role
+    default: "none"
+    options: ["none", "square", "dot"]
+    effect: "a small square or dot before each control"
   - name: marker-colour
     type: color
     default: "#EA2A1E"
-    effect: the accent of that mark, or the ink of the pill when the ground is the accent
+    effect: "colour of the marker"
   - name: colour-change
     type: bool
-    default: False
-    effect: whether the word also changes colour; off is the point - the word changing is the feedback
+    default: false
+    effect: "also change the colour on roll"
+  - name: hover-colour
+    type: color
+    default: "#F8F3F0"
+    effect: "the colour it changes to"
   - name: focus-parity
     type: bool
-    default: True
-    effect: bind focus/blur to the same handlers as hover, so keyboard users get the word change
+    default: true
+    effect: "keyboard focus rolls too"
   - name: tap-reveal-ms
     type: number
     default: 400
     range: [0, 1500]
-    unit: ms
-    effect: on touch, how long a tap holds the hover word before the destination paints (0 means do not roll on touch)
+    effect: "ms a tap shows the second word on touch"
   - name: auto-roll
     type: bool
-    default: False
-    effect: run the same track on a clock instead of on a pointer (the pinned chip variant)
+    default: false
+    effect: "roll the controls one by one on a timer"
   - name: auto-roll-seconds
     type: number
     default: 6
     range: [2, 30]
-    effect: seconds before the chip trades lines
-  - name: tag
-    type: string
-    default: ""
-    effect: a short tag pinned to the corner of the track (the studied chip carried "AD")
-  - name: meta-pair
-    type: bool
-    default: False
-    effect: let a card expose a second line (an answer to a question) from the same track system while its pill is lit
+    effect: "s between automatic rolls"
   - name: pause-when-hidden
     type: bool
-    default: True
-    effect: stop auto-roll while the tab is in the background
+    default: true
+    effect: "no automatic rolls in a hidden tab"
 needs: []
 cost: light
 fallbacks:
@@ -184,7 +157,7 @@ fallbacks:
     unaffected - one clipped track and two spans.
 seen_in: [fr-nikastern]
 related: [per-char-nav-roll, blend-difference-row-wipe, counter-roll-up, notched-ticket-pill, on-page-tuning-pill, mono-nav-dot-strip, bracketed-label-columns]
-status: described
+status: demo
 notes: >-
   From the fr-nikastern study. Seen in the markup: two text copies in every
   interactive component (93 nodes named "Roll", 27 named "Label Hover"), the
@@ -196,3 +169,4 @@ notes: >-
   two lines - both are read off the published component code. That the card meta
   line and the pill share one stepper is our reading of the naming, not something
   we traced.
+  2026-12-04: module and demo written for the fr-nikastern remake (Vera Holm); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

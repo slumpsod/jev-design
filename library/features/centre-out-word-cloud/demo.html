@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>centre-out-word-cloud: A list that springs out of the centre, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4 radial-gradient(circle, rgba(0,0,0,.09) 1px, transparent 1.5px) 0 0 / 44px 44px; color: #000; font: 400 16px/1.45 var(--font-body); } p.i { max-width: 52ch; font-size: 16px; color: #333; margin: 0; } .d { font-family: "Martian Mono", monospace; font-stretch: 75%; text-transform: uppercase; } main { padding: 50px 32px; display: grid; gap: 24px; } #w { height: 440px; margin: 0; padding: 0; list-style: none; background: #fff; border-radius: 8px; font: 400 12px "IBM Plex Mono", monospace; } button { width: max-content; font: inherit; padding: 8px 14px; border: 1px solid #000; background: none; border-radius: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..600&family=IBM+Plex+Mono:wght@400&display=swap"><main><p class="i">Every word starts on the dead centre of the box; a spring pushes them out to seeded places at mixed sizes. Drag the cluster (or focus it and use the arrow keys) and it springs home.</p><ul id="w" aria-label="Tools and values, drag to move"><li>Framer</li><li>Figma</li><li>Typography</li><li>Next.js</li><li>Balance</li><li>Node.js</li><li>Three.js</li><li>Motion</li><li>Copy</li><li>Grids</li><li>Restraint</li><li>Colour</li><li>Research</li></ul><button id="again" type="button">Spring out again</button></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Word cloud", {"scale-min": {"value": 0.9, "min": 0.2, "max": 1.5, "step": 0.05}, "scale-max": {"value": 2.3, "min": 0.5, "max": 4, "step": 0.05}, "radius-max": {"value": 330, "min": 40, "max": 600, "step": 5}, "radius-y": {"value": 0.55, "min": 0.2, "max": 1, "step": 0.01}, "radius-falloff": {"value": "even-disc", "options": ["even-disc", "ring", "spiral"]}, "seed": {"value": 4, "min": 1, "max": 99, "step": 1}, "jitter": {"value": 6, "min": 0, "max": 30, "step": 1}, "reveal": {"value": "spring-out", "options": ["spring-out", "fade-in-place", "none"]}, "spring-stiffness": {"value": 180, "min": 40, "max": 600, "step": 5}, "spring-damping": {"value": 14, "min": 4, "max": 40, "step": 1}, "stagger": {"value": 24, "min": 0, "max": 120, "step": 2}, "collision-avoid": {"value": true, "type": "boolean"}, "accent-item": {"value": 6, "min": -1, "max": 12, "step": 1}, "accent-colour": {"value": "#e51b1c", "type": "color"}, "pannable": {"value": true, "type": "boolean"}, "pan-limit": {"value": 40, "min": 0, "max": 200, "step": 5}, "pan-damping": {"value": 8, "min": 1, "max": 30, "step": 0.5}, "keyboard-pan": {"value": true, "type": "boolean"}, "replay-on-enter": {"value": false, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.getElementById("w"), K.values);
+document.getElementById("again").onclick = () => api.replay();
+window.demo = api; ready();
+</script>
+</body>
+</html>

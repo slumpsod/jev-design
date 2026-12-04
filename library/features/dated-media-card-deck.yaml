@@ -53,108 +53,79 @@ how: |
   class): the whole band as one unit, or per card at a small index-based stagger,
   never a per-field cascade.
 knobs:
-  - name: cards
-    type: number
-    default: 3
-    range: [2, 6]
-    effect: cards per band; 4 is the widest that keeps the title readable
   - name: cards-per-row
     type: number
     default: 3
     range: [1, 4]
-    effect: the grid columns, and the phone value is 1
-  - name: images
-    type: image-list
-    default: one image per card, cropped to card-aspect
-    effect: the picture across each card's head
-  - name: dates
-    type: string
-    default: one publication date per card, e.g. Jun 23, 2026
-    effect: the micro line under the picture; tabular figures keep the row aligned
-  - name: date-format
-    type: enum
-    default: mon-month-year
-    options: [mon-month-year, iso, day-month-year, relative]
-    effect: how dated the deck feels - relative ("3 min read", "this month") ages far better
-  - name: tags
-    type: string
-    default: two to four comma-joined labels per card
-    effect: the second micro line; plain text unless the deck is filterable
-  - name: titles
-    type: string
-    default: two to six words per card
-    effect: the card's real content, and its best link text
-  - name: action-label
-    type: string
-    default: Read Article (or View case / Open note)
-    effect: what the action line says; keep it one verb and one noun
-  - name: arrow-glyph
-    type: string
-    default: "->"
-    options: ["->", "+", ">", "#"]
-    effect: the printed mark that makes the action read as a control before it is hovered
-  - name: underline-action
-    type: bool
-    default: true
-    effect: the rule under the action; the deck's only decoration
-  - name: card-aspect
-    type: number
-    default: 1
-    range: [0.6, 1.6]
-    effect: image aspect (height over width); square is the studied deck's, 1.33 gives a filmstrip feel
+    effect: "cards in a row"
   - name: gutter
     type: number
-    default: 32
-    range: [8, 96]
-    unit: px
-    effect: space between cards; it is the only thing separating them
+    default: 10
+    range: [0, 96]
+    effect: "px between cards"
   - name: card-ground
     type: color
     default: "#ffffff"
-    effect: the card's own plate, one step off the page ground; set it equal to the page for a borderless deck
+    effect: "plate colour"
   - name: card-border
     type: enum
-    default: none
-    options: [none, hairline]
-    effect: a hairline makes the deck a table; none makes it a run of columns
+    default: "none"
+    options: ["none", "hairline"]
+    effect: "a hairline round each card"
+  - name: image-share
+    type: number
+    default: 0.64
+    range: [0.3, 1]
+    effect: "share of the card width the picture takes"
+  - name: image-aspect
+    type: number
+    default: 1.34
+    range: [0.6, 2]
+    effect: "picture width over height"
+  - name: plate-drop
+    type: number
+    default: 52
+    range: [0, 160]
+    effect: "px the plate starts below the picture top"
   - name: title-size
     type: number
-    default: 1.25
-    range: [0.95, 2]
-    unit: rem
-    effect: titles stay one step above body; at display size the deck turns into headlines and loses its order
+    default: 1.6
+    range: [0.95, 2.4]
+    effect: "rem of the title"
   - name: micro-size
     type: number
-    default: 13
-    range: [11, 16]
-    unit: px
-    effect: the date and tags line; same guard as the page's other micro type
+    default: 15
+    range: [11, 18]
+    effect: "px of the date and tags"
+  - name: underline-action
+    type: bool
+    default: true
+    effect: "underline the action link"
   - name: hover-action
     type: enum
-    default: none
-    options: [none, underline-grows, arrow-nudge, image-scale]
-    effect: what happens on hover; the studied deck had nothing, and none is a legitimate answer
+    default: "underline-grows"
+    options: ["underline-grows", "arrow-nudge", "image-scale", "none"]
+    effect: "what hover does"
   - name: arrow-nudge-px
     type: number
-    default: 3
+    default: 4
     range: [1, 12]
-    unit: px
-    effect: how far the arrow steps when hover-action is arrow-nudge
+    effect: "px the arrow moves on hover"
+  - name: reveal
+    type: enum
+    default: "scale-in"
+    options: ["scale-in", "rise", "none"]
+    effect: "how the cards arrive"
   - name: reveal-stagger
     type: number
     default: 0.1
     range: [0, 0.4]
-    unit: s
-    effect: per-card entrance delay, delegated to the page's appear preset
-  - name: reading-meta
-    type: bool
-    default: false
-    effect: swap the date line for a reading time, which stops the deck dating itself
-  - name: phone-title-lines
-    type: number
-    default: 2
-    range: [1, 4]
-    effect: the reserve that keeps action lines aligned when one title wraps
+    effect: "s between cards"
+  - name: date-format
+    type: enum
+    default: "as-given"
+    options: ["as-given", "iso"]
+    effect: "dates as written, or ISO"
 needs:
 - lib: none
   licence: "our own build; a CSS grid and the page's type scale"
@@ -185,4 +156,6 @@ built_from: []
 assets:
   photos: "placeholders only from the picsum catalogue (ids in library/assets/photos/picsum-list.json); a real project supplies its own card images"
   fonts: "grotesk (one face for the page; the deck adds no type of its own)"
-status: described
+status: demo
+notes: >-
+  2026-12-04: module and demo written for the fr-mondragon4 remake (Ada Brandt); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

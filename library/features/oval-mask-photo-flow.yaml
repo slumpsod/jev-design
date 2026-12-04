@@ -78,139 +78,115 @@ knobs:
   - name: mask-count
     type: number
     default: 15
-    range: [7, 26]
-    effect: how many windows the chain is cut into; above ~20 each window becomes too narrow to hold a face
+    range: [4, 26]
+    effect: "how many windows in the chain"
   - name: mask-shape
     type: enum
-    default: teardrop
-    options: [oval, teardrop, lens, lozenge, rectangle-round]
-    effect: the silhouette of each window; the studied chain was tall ovals tapering to a teardrop point
-  - name: mask-asset
-    type: string
-    default: a locally drawn SVG or Path2D per shape, not a stock shape
-    effect: the shape used when mask-shape needs a curve border-radius cannot make
-  - name: chain-angle
+    default: "teardrop"
+    options: ["teardrop", "oval", "lens", "capsule"]
+    effect: "shape of each window"
+  - name: mask-tilt
     type: number
-    default: 22
-    range: [-45, 45]
-    unit: deg
-    effect: the tilt of the chain; a diagonal keeps the hero from reading as a horizontal strip
-  - name: chain-inset
-    type: string
-    default: start at 4vw from the left, top edge at the nav bar height plus 8px
-    effect: where the chain starts, so it can pass behind a pinned header instead of fighting it
+    default: -32
+    range: [-60, 60]
+    effect: "deg each window leans"
+  - name: chain-start-x
+    type: number
+    default: -2
+    range: [-20, 50]
+    effect: "percent across where the chain starts"
+  - name: chain-start-y
+    type: number
+    default: 10
+    range: [-10, 90]
+    effect: "percent down where the chain starts"
+  - name: chain-end-x
+    type: number
+    default: 100
+    range: [50, 120]
+    effect: "percent across where it ends"
+  - name: chain-end-y
+    type: number
+    default: 74
+    range: [0, 110]
+    effect: "percent down where it ends"
+  - name: chain-bow
+    type: number
+    default: 8
+    range: [-30, 30]
+    effect: "percent the chain bows upward in the middle"
   - name: mask-width
     type: number
-    default: 13
-    range: [6, 30]
-    unit: percent-of-hero-width
-    effect: width of each window
+    default: 8.6
+    range: [3, 20]
+    effect: "vw width of a window"
   - name: mask-height
     type: number
-    default: 88
-    range: [40, 100]
-    unit: percent-of-hero-height
-    effect: how tall each window is; full height makes the band read as columns, shorter makes it a ribbon
-  - name: mask-overlap
+    default: 38
+    range: [15, 80]
+    effect: "vh height of a window"
+  - name: per-mask-shift
     type: number
-    default: 0.22
-    range: [0, 0.45]
-    effect: how much windows shoulder-overlap; this is what makes the chain one mass rather than a row
-  - name: ghost-opacity
-    type: number
-    default: 0.18
-    range: [0, 1]
-    effect: opacity of the far end of the ramp
-  - name: ghost-from
-    type: number
-    default: 0.35
-    range: [0.05, 1]
-    effect: the fraction of the chain over which the fade runs; 1 fades across the whole chain
-  - name: image
-    type: string
-    default: one supplied photograph, at least 1.6x the chain width so the flow never runs out of pixels
-    effect: the picture that travels through the windows
-  - name: per-mask-image
-    type: bool
-    default: false
-    effect: true gives every window its own picture and the band becomes a masked mosaic
-  - name: image-fit
-    type: enum
-    default: cover-width
-    options: [cover-width, contain, stretch]
-    effect: how the source is scaled into the chain box; cover-width keeps the photo's own proportions
+    default: 46
+    range: [0, 200]
+    effect: "px each window is further along the photo than the one before, so the seams read"
   - name: flow-speed
     type: number
     default: 42
-    range: [6, 240]
-    unit: px per second
-    effect: how fast the photograph travels; the source moved fast enough that a quarter of hero pixels changed in 1.2 s
+    range: [0, 240]
+    effect: "px per second the photos slide"
   - name: flow-direction
     type: enum
-    default: left-to-right
-    options: [left-to-right, right-to-left]
-    effect: which way the imagery runs
-  - name: flow-axis
-    type: enum
-    default: horizontal
-    options: [horizontal, along-chain]
-    effect: whether the photo slides across the page or along the chain's own tilt
-  - name: flow-loop
-    type: enum
-    default: wrap
-    options: [wrap, ping-pong, jump-cut]
-    effect: wrap is seamless and infinite, ping-pong reverses (calmer, visible turn), jump-cut repeats from a new photo
-  - name: photo-count
-    type: number
-    default: 1
-    range: [1, 6]
-    effect: how many photos cycle through the chain when flow-loop is jump-cut
-  - name: edge-softness
-    type: number
-    default: 0
-    range: [0, 24]
-    unit: px
-    effect: how much each mask edge is feathered; 0 keeps the hard cut that sells the collage
+    default: "left-to-right"
+    options: ["left-to-right", "right-to-left"]
+    effect: "which way they slide"
   - name: image-zoom
     type: number
-    default: 1
+    default: 1.15
     range: [1, 1.6]
-    effect: slight overscale so the photo's edges never show inside the windows
-  - name: scroll-coupled
-    type: bool
-    default: false
-    effect: feed the offset from scroll position as well as the clock; the studied page did not do this
+    effect: "how much bigger than the window the photo is drawn"
+  - name: photo-cycle
+    type: number
+    default: 3
+    range: [1, 10]
+    effect: "windows per photograph before the next photo takes over"
+  - name: rim
+    type: number
+    default: 0.5
+    range: [0, 4]
+    effect: "px of the hairline round each window"
+  - name: rim-colour
+    type: color
+    default: "#ffffff"
+    effect: "colour of the hairline"
   - name: pointer-coupled
     type: bool
-    default: false
-    effect: steer the offset by pointer x; not observed on the source (a 240 px pointer sweep changed no more than an idle run), so it is a knob here and not a default
+    default: true
+    effect: "the pointer nudges the flow"
+  - name: pointer-shift
+    type: number
+    default: 60
+    range: [0, 300]
+    effect: "px the pointer can nudge it"
+  - name: intro
+    type: enum
+    default: "windows-grow"
+    options: ["windows-grow", "already-there"]
+    effect: "windows grow in along the chain, or are there at once"
+  - name: intro-time
+    type: number
+    default: 1.2
+    range: [0.2, 4]
+    effect: "s of the grow-in"
   - name: pause-offscreen
     type: bool
     default: true
-    effect: IntersectionObserver stops the loop while the hero is out of view
-  - name: intro
-    type: enum
-    default: already-there
-    options: [already-there, windows-grow, chain-wipe]
-    effect: how the band arrives; windows-grow scales each mask from 0.6 to 1 on the page's spring, chain-wipe runs the flow from an empty chain
-  - name: mask-fill-fallback
-    type: color
-    default: "#1a1a1a"
-    effect: the flat colour the windows show if the photo fails to load, so the chain still reads as a shape
-  - name: accent-source
-    type: enum
-    default: photo-only
-    options: [photo-only, page-accent]
-    effect: the page's colour should come from the photograph, not be painted onto the masks
-  - name: nav-over-band
-    type: bool
-    default: true
-    effect: let the pinned header pass in front of the chain, as the studied hero did
+    effect: "stop drawing when the hero is off screen"
   - name: phone-masks
     type: number
     default: 9
     range: [4, 16]
-    effect: mask count at phone width, where 15 windows become unreadably thin
+    effect: "windows on phones"
 needs:
   - {lib: none, licence: "our own build; clip-path/mask-image or one 2D canvas", use: "nothing to install"}
 cost: medium
@@ -232,7 +208,7 @@ built_from: []
 assets:
   photos: "one supplied photograph per band, wide (>= 1.6x the chain width); in library demos the picsum catalogue via the kit's photos(), which is placeholder-only"
   fonts: "none - the band carries no type"
-status: described
+status: demo
 notes: >-
   Described from fr-mondragon (study only, 2026-12-03): measured there are a
   full-viewport canvas in the hero container at 1440 x 900 in the probe, painted
@@ -244,3 +220,4 @@ notes: >-
   screenshots, not measurements: the source painted the band inside an offscreen
   worker, so its geometry was never readable. No code, image or copy of the source
   is used here.
+  2026-12-04: module and demo written for the fr-mondragon remake (Calderwood); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

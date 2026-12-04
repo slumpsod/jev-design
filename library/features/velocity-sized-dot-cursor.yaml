@@ -65,104 +65,94 @@ knobs:
     type: number
     default: 10
     range: [4, 40]
-    unit: px
-    effect: the resting size of the dot
+    effect: "px of the dot at rest"
   - name: press-size
     type: number
     default: 7
     range: [2, 40]
-    unit: px
-    effect: the size while a press is held
+    effect: "px while pressed"
   - name: size-min
     type: number
     default: 6
     range: [2, 20]
-    unit: px
-    effect: the floor of the velocity clamp
+    effect: "px at the slow end of the speed clamp"
   - name: size-max
     type: number
     default: 17
     range: [8, 60]
-    unit: px
-    effect: the ceiling of the velocity clamp; past about 20 px the dot starts to cover what it points at
-  - name: velocity-range
-    type: string
-    default: "0 to 60 px per frame"
-    effect: the pointer speed that maps to size-max; smaller numbers make the dot react to a careful hand, larger ones only to a fast swipe
-  - name: follow-spring
-    type: string
-    default: "stiffness 900, damping 40"
-    effect: how closely the dot follows the pointer; a loose spring is a tail, which is a different feature
+    effect: "px at the fast end"
+  - name: velocity-max
+    type: number
+    default: 60
+    range: [10, 200]
+    effect: "px per frame of pointer speed that reaches size-max"
+  - name: stiffness
+    type: number
+    default: 900
+    range: [100, 2000]
+    effect: "spring stiffness of the follow"
+  - name: damping
+    type: number
+    default: 40
+    range: [5, 120]
+    effect: "spring damping of the follow"
   - name: dwell-min
     type: number
     default: 100
     range: [0, 400]
-    unit: ms
-    effect: how long the grown size is held at low speed
+    effect: "ms the grown size is held after a slow move"
   - name: dwell-max
     type: number
     default: 200
     range: [0, 800]
-    unit: ms
-    effect: the longest hold at high speed; the studied formula was min(200, max(100, speed x 1.8))
+    effect: "ms it is held after a fast one"
   - name: dot-colour
     type: color
     default: "#151111"
-    effect: the flat ink of the dot; it must contrast with every ground on the page, or use one of the variants below
-  - name: variants
-    type: string
-    default: "ink, labelled"
-    effect: which of the authored looks (ink, accent, image, labelled) the page actually uses, and which of them is assigned to interactive hosts
-  - name: variant-image
-    type: image
-    default: a small mark or a cropped photo tile, no larger than the dot
-    effect: what the image variant stamps
-  - name: label
-    type: string
-    default: "View case"
-    effect: the word shown beside the labelled variant - the studied page used exactly this one
+    effect: "ink of the dot"
+  - name: accent-colour
+    type: color
+    default: "#EA2A1E"
+    effect: "dot over accent hosts, and the dot inside the chip"
+  - name: chip-colour
+    type: color
+    default: "#151111"
+    effect: "plate of the labelled chip"
+  - name: chip-ink
+    type: color
+    default: "#F8F3F0"
+    effect: "text of the labelled chip"
   - name: label-size
     type: number
     default: 11
     range: [9, 16]
-    unit: px
-    effect: the micro register of the label, in the page's mono face, set in a plate so it stays readable over photographs
+    effect: "px of the chip label"
   - name: label-place
     type: enum
-    options: [right, left, above, below]
-    default: right
-    effect: which side of the dot the label sits on; flip it near the viewport edge
-  - name: host-attribute
-    type: string
-    default: "data-cursor-host"
-    effect: the attribute that marks the elements whose presence changes the dot
+    default: "right"
+    options: ["right", "left", "above", "below"]
+    effect: "where the chip sits from the pointer"
   - name: veil
     type: bool
-    default: True
-    effect: the transparent layer that returns the native cursor over links, buttons and fields
-  - name: veil-cursor
-    type: enum
-    options: [auto, pointer, default]
-    default: auto
-    effect: which native cursor the veil restores
+    default: true
+    effect: "native cursor back over form fields and [data-cursor-native]"
   - name: click-pulse
     type: bool
-    default: False
-    effect: a ring that leaves the dot on a click, for pages that want confirmation beyond the press state
+    default: false
+    effect: "a short pulse on press"
   - name: idle-hide-seconds
     type: number
     default: 0
     range: [0, 30]
-    unit: seconds
-    effect: fade the dot out when the pointer has been still for this long (0 keeps it always present, which is the safer default)
+    effect: "hide after this many still seconds; 0 never"
   - name: hide-native-cursor
     type: bool
-    default: True
-    effect: the body-wide cursor:none rule; false means the dot is an ornament next to the real cursor
+    default: true
+    effect: "hide the native cursor on fine pointers"
   - name: keyboard-parity
     type: bool
-    default: True
-    effect: keyboard focus must still show a visible focus ring; a hidden cursor with no focus ring is an unusable page
+    default: true
+    effect: "keyboard focus on a host shows its chip at the element"
 needs: []
 cost: light
 fallbacks:
@@ -178,7 +168,7 @@ fallbacks:
     unaffected - one DOM element, one rAF loop, no canvas.
 seen_in: [fr-nikastern]
 related: [blend-difference-dot-cursor, ascii-cursor-bloom, velocity-lean-cursor-sticker, cursor-image-trail, per-char-nav-roll, image-fallback-label]
-status: described
+status: demo
 notes: >-
   From the fr-nikastern study. Seen: the body carries the class that hides the
   native cursor site-wide, exactly two elements in the document host the custom
@@ -191,3 +181,4 @@ notes: >-
   component's props and, as a small pill on the edge of a photograph, in one
   scroll frame. Whether the pill on the photo and the dot variant are the same
   element is our reading, not a fact we checked.
+  2026-12-04: module and demo written for the fr-nikastern remake (Vera Holm); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

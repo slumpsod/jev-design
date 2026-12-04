@@ -1,0 +1,101 @@
+id: pointer-stretched-letter-columns
+name: Wordmark letters that stretch toward the pointer
+category: type
+slots: [headline, hero-visual]
+trigger: mouse
+what: >-
+  A poster wordmark that sags toward the hand: as the pointer crosses the window, the
+  letters nearest it grow taller - their stems lengthen downward while bowls, arms and
+  counters keep their shape - and the effect falls off with distance, so the bottom
+  edge of the word becomes a curve that follows the pointer and eases after it. The
+  tops stay on one line. Stickers or props stuck to a letter's foot travel with it.
+how: |
+  Each glyph is one inline-block holding three copies of the same character. CSS
+  clip-path cuts them into a top (0 to the cut), a thin slice (cut to cut + band) and a
+  bottom (from the cut down, overlapping the slice by a pixel so no seam shows). Per
+  glyph, JS writes --s (the stretch in px) and --m (1 + stretch / band): the bottom copy
+  translates down by --s, the slice scales on Y by --m from the cut line, and the glyph
+  box grows by --s. The cut sits at half height by default and can be set per glyph
+  (data-cuts) so it always lands in a straight run - lower for a P, higher for an S.
+  The target stretch per glyph is max-stretch times a falloff (gaussian, linear or
+  cosine) of the horizontal distance from the pointer to the glyph's centre, over
+  reach px; the current value eases toward it every frame. The word itself can be
+  squashed or stretched as a whole with scaleY, which is how a condensed free face is
+  pulled up to poster proportions. On touch a slow wave sweeps the word instead (or it
+  stays still); reduced motion snaps without easing. The text stays in the document as
+  the element's aria-label; the copies are aria-hidden.
+knobs:
+  - name: max-stretch
+    type: number
+    default: 0.62
+    range: [0, 1.5]
+    effect: "the most a glyph grows, as a share of its font size"
+  - name: reach
+    type: number
+    default: 1100
+    range: [100, 2000]
+    effect: "px of horizontal distance over which the stretch falls to nothing"
+  - name: falloff
+    type: enum
+    default: "cosine"
+    options: ["gaussian", "linear", "cosine"]
+    effect: "the shape of the curve the word's bottom edge makes"
+  - name: ease
+    type: number
+    default: 0.12
+    range: [0.02, 1]
+    effect: "share of the remaining stretch closed each frame"
+  - name: cut
+    type: number
+    default: 0.5
+    range: [0.1, 0.9]
+    effect: "where the slice sits, as a share of the glyph height (per glyph with data-cuts)"
+  - name: band
+    type: number
+    default: 0.02
+    range: [0.005, 0.1]
+    effect: "height of the stretched slice, as a share of the glyph"
+  - name: scale-y
+    type: number
+    default: 1.13
+    range: [0.6, 2]
+    effect: "vertical scale of the whole word"
+  - name: tracking
+    type: number
+    default: -0.01
+    range: [-0.08, 0.1]
+    effect: "letter spacing, em"
+  - name: rest-stretch
+    type: number
+    default: 0
+    range: [0, 0.5]
+    effect: "stretch every glyph keeps before and away from the pointer"
+  - name: touch-mode
+    type: enum
+    default: "wave"
+    options: ["wave", "still"]
+    effect: "on touch screens a slow wave sweeps the word, or nothing moves"
+  - name: wave-seconds
+    type: number
+    default: 6
+    range: [2, 20]
+    effect: "s for one sweep of the touch wave"
+  - name: leave-mode
+    type: enum
+    default: "hold"
+    options: ["hold", "relax"]
+    effect: "when the pointer leaves the window the shape stays, or settles back"
+needs: []
+cost: light
+fallbacks: >-
+  Without JS the word is plain text at rest. Reduced motion applies the stretch without
+  easing. Pick the cuts per glyph: a slice through a diagonal or a curve stretches into
+  a wedge.
+seen_in: [fr-juicylads]
+related: [artword-sticker-inlay, full-width-wordmark-band, svg-fit-line-wordmark]
+status: demo
+notes: >-
+  2026-12-04: seen in the fr-juicylads probe frames (the letters' bottoms follow the
+  pointer between 1_load, 2_mouse and 3_mouse2) though the study's technique list does
+  not name it; written from the frames, not from the site's code, which we did not read
+  for this. Module and demo written for the fr-juicylads remake (Loudcups).

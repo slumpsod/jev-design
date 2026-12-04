@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dated-media-card-deck: Dated cards with an arrow link, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4; color: #000; font: 400 16px/1.35 "Inter Tight", var(--font-body); letter-spacing: -.01em; } p.i { max-width: 56ch; font-size: 16px; color: #444; margin: 0; } a { color: inherit; text-decoration: none; } main { padding: 60px 40px 100px; } h2 { position: relative; display: inline-block; margin: 40px 0 60px; font: 500 64px/1 "Inter Tight"; letter-spacing: -.05em; } h2 small { position: absolute; left: 100%; top: -4px; font-size: 15px; letter-spacing: 0; white-space: nowrap; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap"><main><p class="i">A row of equal cards: the picture hangs off the card's top-left so the plate starts lower and the date and tags sit beside it, then a title and an arrow link at the foot - the only focusable thing in each card.</p><h2>Insights<small>Notes &amp; field reports</small></h2><div id="d"></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const C = [[1033, "Jun 23, 2026", "Design, Trends, AI", "Calmer interfaces in 2026"], [1060, "May 02, 2026", "Product, Craft", "Prototypes that ship"], [1074, "Mar 11, 2026", "Brand, Type", "Notes on a small type system"]];
+const K = knobs("Card deck", {"cards-per-row": {"value": 3, "min": 1, "max": 4, "step": 1}, "gutter": {"value": 10, "min": 0, "max": 96, "step": 1}, "card-ground": {"value": "#ffffff", "type": "color"}, "card-border": {"value": "none", "options": ["none", "hairline"]}, "image-share": {"value": 0.64, "min": 0.3, "max": 1, "step": 0.01}, "image-aspect": {"value": 1.34, "min": 0.6, "max": 2, "step": 0.01}, "plate-drop": {"value": 52, "min": 0, "max": 160, "step": 2}, "title-size": {"value": 1.6, "min": 0.95, "max": 2.4, "step": 0.05}, "micro-size": {"value": 15, "min": 11, "max": 18, "step": 1}, "underline-action": {"value": true, "type": "boolean"}, "hover-action": {"value": "underline-grows", "options": ["underline-grows", "arrow-nudge", "image-scale", "none"]}, "arrow-nudge-px": {"value": 4, "min": 1, "max": 12, "step": 1}, "reveal": {"value": "scale-in", "options": ["scale-in", "rise", "none"]}, "reveal-stagger": {"value": 0.1, "min": 0, "max": 0.4, "step": 0.01}, "date-format": {"value": "as-given", "options": ["as-given", "iso"]}}, (v) => api.update(v));
+const api = await mount(document.getElementById("d"), { ...K.values, cards: C.map(([i, date, tags, title]) => ({ src: `https://picsum.photos/id/${i}/700/520`, date, tags, title, href: "#" })) });
+window.demo = api; ready();
+</script>
+</body>
+</html>

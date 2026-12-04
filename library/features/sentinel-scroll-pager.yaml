@@ -45,81 +45,30 @@ knobs:
   - name: sentinel-margin
     type: number
     default: 800
-    range: [0, 2400]
-    unit: px
-    effect: how far ahead of the reader a batch is fetched (studied 800)
+    range: [0, 2000]
+    effect: "px before the end at which the next batch is asked for"
   - name: batch-size
     type: number
-    default: 24
-    range: [4, 96]
-    unit: items
-    effect: how many cards arrive per page; matching the shelf's skeleton count keeps the first screen identical
+    default: 12
+    range: [4, 48]
+    effect: "items asked for per batch"
   - name: pages-max
     type: number
-    default: 8
-    range: [1, 60]
-    unit: pages
-    effect: the hard ceiling, which is what stops an endless scroll from eating the tab
-  - name: in-flight-lock
-    type: bool
-    default: true
-    effect: no second request while one is running
-  - name: re-observe-frames
-    type: number
-    default: 2
-    range: [0, 6]
-    unit: frames
-    effect: how long to wait before re-observing the new sentinel
-  - name: idle-pulse
-    type: number
-    default: 400
-    range: [100, 2000]
-    unit: ms
-    effect: the interval that keeps fetching for a reader who stopped (studied 400)
-  - name: pulse-window
-    type: number
-    default: 800
-    range: [0, 2400]
-    unit: px-above-viewport
-    effect: how close the sentinel must be for the pulse to bother checking
+    default: 5
+    range: [1, 20]
+    effect: "batches before it stops"
   - name: stop-on-empty
     type: bool
     default: true
-    effect: the first page that returns nothing ends the list
-  - name: keep-offscreen
-    type: enum
-    options: [keep-all, drop-far-batches]
-    default: keep-all
-    effect: whether batches far above the window stay in the DOM
-  - name: handler-swap
-    type: bool
-    default: true
-    effect: allows the next-page handler to be replaced live without rebinding the observer
-  - name: prefetch-ahead
-    type: bool
-    default: false
-    effect: fetch the page after the next one while the reader is still on the current page
+    effect: "stop at the first empty batch"
   - name: load-more-button
     type: bool
     default: true
-    effect: a real button once pages run out, so the mechanism is not the only way in
-  - name: more-label
-    type: string
-    default: "Load more"
-    effect: the button's words
-  - name: progress-readout
-    type: bool
-    default: false
-    effect: writes the current page number and total to data attributes for tests and for a counter in the chrome
+    effect: "show a real button that does the same"
   - name: announce
     type: bool
-    default: false
-    effect: a polite live region on append, for readers whose content is the list itself
-  - name: skeleton-during-fetch
-    type: enum
-    options: [skeleton-cards, blank-gap, nothing]
-    default: skeleton-cards
-    effect: what the space below the last batch looks like while a page is in flight (pairs with the shelf's placeholders)
+    default: true
+    effect: "say in a live region how many loaded"
 needs: []
 cost: light
 fallbacks:
@@ -128,7 +77,7 @@ fallbacks:
   no_webgl: unaffected - this is one observer and one interval.
 seen_in: [motionsites-hero]
 related: [measured-ratio-card-shelf, scroll-visibility-render-gate, inner-scroller-chapters, reveal-delay-scheduler, overflowing-media-card-row, image-fallback-label]
-status: described
+status: demo
 notes: >-
   From the motionsites-hero study (study only). Seen in frames: 4_scroll.png and
   5_scroll2.png show two non-overlapping sets of card titles (Shadow 3D, MAREN
@@ -139,3 +88,4 @@ notes: >-
   are reads off the site's own scroll-ref chunk; how many pages its endpoint
   would actually return was never tested, so pages-max is our number, not a
   measurement.
+  2026-12-04: module and demo written for the motionsites-shadow remake (Loopyard); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

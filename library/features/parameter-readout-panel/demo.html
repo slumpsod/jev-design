@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parameter-readout-panel: Instrument over the picture, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #121212; color: #f5f5f5; font: 400 15px/1.45 var(--font-body); } main { padding: 20px; } #art { position: relative; aspect-ratio: 16/9; max-height: 86vh; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #fa3302; container-type: inline-size; } #rain { position: absolute; inset: 0; width: 100%; height: 100%; } #art h2 { position: absolute; left: 36%; top: 34%; margin: 0; font: 800 9cqw/.8 var(--font-display); letter-spacing: -.06em; color: #fff; } #art h2 em { font-style: normal; color: #07c4f8; } #blob { position: absolute; left: 52%; top: 40%; width: 18cqw; aspect-ratio: 1; border-radius: 46% 54% 40% 60%; background: #1a1a1a; }
+</style>
+</head>
+<body>
+<main><div id="art"><canvas id="rain"></canvas><div id="blob"></div><h2>stay<br>dr<em>y</em></h2></div></main>
+<script type="module">
+import { knobs, fonts, ready, cutouts } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("grotesk");
+const [spec] = await cutouts({ ids: ["round_spectacles"] }).catch(() => [null]); let wet = .01;
+const K = knobs("Readout", {"panel-width": {"value": 22, "min": 12, "max": 45, "step": 1}, "value-format": {"value": "percent", "options": ["percent", "raw"]}, "state-glyph": {"value": "pause", "options": ["pause", "none"]}, "refresh-time": {"value": 0.4, "min": 0.1, "max": 2, "step": 0.05}, "track-colour": {"value": "#ffffff", "type": "color"}, "track-fill": {"value": "#ffffff", "type": "color"}, "accent": {"value": "#07c4f8", "type": "color"}, "ink": {"value": "#ffffff", "type": "color"}, "label-size": {"value": 11, "min": 8, "max": 16, "step": 1}, "leader-width": {"value": 1, "min": 0.5, "max": 4, "step": 0.5}, "badge-size": {"value": 8, "min": 4, "max": 16, "step": 0.5}}, (v) => api.update(v));
+const api = await mount(document.getElementById("art"), { ...K.values, rows: [{ key: "intensity", label: "Rain intensity", value: .35 }, { key: "speed", label: "Drop speed", value: .8 }, { key: "size", label: "Drop size", value: .24 }], badge: { value: () => String(Math.round(wet * 100)).padStart(2, "0"), unit: "%", label: "Surface\nwetness", at: [77, 22], anchor: [60, 50] }, inset: spec ? { src: spec.src, at: [78, 52, 15], ratio: 1.25 } : null, barcode: { at: [78, 78, 15], caption: "Every value above is live\nmove a slider" } });
+const cv = document.getElementById("rain"), x = cv.getContext("2d"), art = document.getElementById("art"); let W, H, drops = [], last = performance.now(); const size = () => { W = cv.width = art.clientWidth; H = cv.height = art.clientHeight; }; size(); addEventListener("resize", size);
+(function f(now) { requestAnimationFrame(f); const dt = Math.min(.05, (now - last) / 1000); last = now; const s = api.state; if (s.paused) return; const want = 20 + s.intensity * 400 | 0; while (drops.length < want) drops.push({ x: Math.random() * W * 1.2, y: Math.random() * H, z: .4 + Math.random() * .6 }); drops.length = want; x.clearRect(0, 0, W, H); const sp = 500 + s.speed * 2400, len = 8 + s.size * 60; x.lineWidth = .6 + s.size * 2.6; for (const d of drops) { d.y += sp * d.z * dt; d.x -= sp * d.z * dt * .18; if (d.y > H + len) { d.y = -len; d.x = Math.random() * W * 1.2; } x.strokeStyle = `rgba(255,255,255,${.2 + d.z * .4})`; x.beginPath(); x.moveTo(d.x, d.y); x.lineTo(d.x + len * .18 * d.z, d.y - len * d.z); x.stroke(); } wet = Math.max(.01, Math.min(.99, wet + (s.intensity * (.4 + s.size) * (.5 + s.speed) * .05 - .012) * dt)); })(last);
+window.demo = api; ready();
+</script>
+</body>
+</html>

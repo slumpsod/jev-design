@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>overflowing-media-card-row: Filmstrip of work, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #000; color: #fff; font: 400 16px/1.4 var(--font-body); } main { padding: 70px 0 80px 28px; } h1 { margin: 0 0 36px; font: 500 clamp(36px, 4vw, 56px)/1.05 var(--font-display); letter-spacing: -.04em; } p.n { color: #969696; margin: 30px 0 0; max-width: 60ch; }
+</style>
+</head>
+<body>
+<main><h1>Featured work</h1><div id="r"></div><p class="n">One row, wider than the window, cut at the edge. Try motion = drag to throw it, or marquee for a slow drift that eases under the pointer.</p></main>
+<script type="module">
+import { knobs, fonts, ready, asset } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const C = [["Walker", "Moving people", 1011, .667, "bust_turn"], ["Harbourline", "A ferry line", 1036, 1.5], ["Field Office", "Type for planners", 1067, .667], ["Gaugeworks", "Readable instruments", 1062, 1.5, "screen_scope"], ["Daily Slate", "A newsroom voice", 1033, .667, "screen_roll"], ["Tidewater", "Booking for harbours", 1015, 1.5, "screen_tide"], ["Kiln & Co", "Ceramics online", 1060, .667]];
+const cur = new URLSearchParams(location.search).get("motion");
+const K = knobs("Card row", {"card-height": {"value": 420, "min": 200, "max": 700, "step": 10}, "gutter": {"value": 32, "min": 0, "max": 80, "step": 2}, "row-offset": {"value": 32, "min": 0, "max": 200, "step": 2}, "motion": {"value": "still", "options": ["still", "drag", "marquee"]}, "marquee-speed": {"value": 40, "min": 5, "max": 200, "step": 5}, "hover-slow": {"value": 0.2, "min": 0, "max": 1, "step": 0.05}, "caption-size": {"value": 16, "min": 11, "max": 24, "step": 1}, "caption-gap": {"value": 14, "min": 4, "max": 40, "step": 1}, "radius": {"value": 0, "min": 0, "max": 30, "step": 1}, "reveal-stagger": {"value": 0.1, "min": 0, "max": 0.4, "step": 0.01}, "reveal-rise": {"value": 80, "min": 0, "max": 200, "step": 5}, "play-when": {"value": "in-view", "options": ["in-view", "hover", "never"]}}, (v) => { if ("motion" in v && v.motion !== (cur || "still")) { location.search = "?motion=" + v.motion; return; } api.update(v); });
+const api = await mount(document.getElementById("r"), { ...K.values, motion: cur || K.values.motion, cards: C.map(([title, note, id, ratio, clip]) => ({ title, note, ratio, src: `https://picsum.photos/id/${id}/${ratio > 1 ? "900/600" : "600/900"}`, clip: clip ? asset(`clips/${clip}.mp4`) : "" })) });
+window.demo = api; ready();
+</script>
+</body>
+</html>

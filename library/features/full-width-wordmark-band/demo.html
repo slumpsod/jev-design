@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>full-width-wordmark-band: A name solved to the width, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #EA2A1E; color: #151111; font: 500 16px/1.4 var(--font-body); } .mono { font: 400 12px/1.3 ui-monospace, "JetBrains Mono", monospace; } main { padding: 120px 32px 0; } .lab { margin: 0 0 16px; } .spacer { height: 60vh; } .ink { background: #171111; color: #F8F3F0; padding: 120px 32px 40px; } .ink p { max-width: 44ch; font-size: 18px; }
+</style>
+</head>
+<body>
+<main><p class="lab mono">[ Art direction ] - split into two columns, second half one step darker</p><h1 id="a">Vera Holm</h1><div class="spacer"></div></main><section class="ink"><p>Below, the same name as a one-line watermark one step above the ground, rising letter by letter when it scrolls in.</p><p id="b">Vera Holm</p></section>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Wordmark band", {"fit": {"value": "solve-to-width", "options": ["solve-to-width", "none"]}, "fit-width-share": {"value": 0.92, "min": 0.4, "max": 1, "step": 0.01}, "max-size": {"value": 260, "min": 60, "max": 400, "step": 2}, "bleed-x": {"value": 0, "min": -40, "max": 40, "step": 1}, "case": {"value": "uppercase", "options": ["uppercase", "as-authored"]}, "tracking": {"value": -4, "min": -10, "max": 4, "step": 0.5}, "weight": {"value": 700, "min": 400, "max": 900, "step": 100}, "line-height": {"value": 0.8, "min": 0.6, "max": 1.3, "step": 0.01}, "fill": {"value": "ink", "options": ["ink", "outline", "tone"]}, "ink-colour": {"value": "#151111", "type": "color"}, "tone-half-colour": {"value": "#D32116", "type": "color"}, "half-tone": {"value": true, "type": "boolean"}, "split-halves": {"value": "two-columns", "options": ["one-word", "two-columns"]}, "drop": {"value": 1.15, "min": 0, "max": 2, "step": 0.01}, "phone-stack": {"value": true, "type": "boolean"}, "animation": {"value": "mask-rise", "options": ["none", "mask-rise", "letter-stagger"]}, "rise-skew": {"value": -16, "min": -30, "max": 30, "step": 1}, "rise-time": {"value": 1.1, "min": 0.2, "max": 3, "step": 0.05}, "stagger": {"value": 60, "min": 0, "max": 300, "step": 5}}, (v) => api.update(v));
+const api = await mount(document.getElementById("a"), K.values);
+const api2 = await mount(document.getElementById("b"), { "fit-width-share": .98, "max-size": 400, fill: "tone", "tone-half-colour": "#2a2120", animation: "letter-stagger", "rise-skew": -12, stagger: 45 });
+window.demo = api; ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>raymarch-wave-band: A loud wave band at the foot, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4; color: #000; font: 400 16px/1.35 "Inter Tight", var(--font-body); letter-spacing: -.01em; } p.i { max-width: 56ch; font-size: 16px; color: #444; margin: 0; } a { color: inherit; text-decoration: none; } main { min-height: 40vh; padding: 60px 40px; } #w { position: relative; height: 68vh; min-height: 480px; } .fin { position: absolute; left: 40px; bottom: 40px; z-index: 2; margin: 0; color: #fff; font: 500 clamp(56px, 9vw, 130px)/1 "Inter Tight"; letter-spacing: -.065em; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap"><main><p class="i">One fragment shader on a fullscreen quad: a short raymarch over a moving height field, shaded from three colours by height, with iridescent strands and fog back to the page ground so the top of the band melts into the sheet. Raw WebGL; a still gradient without it.</p></main><section id="w"><p class="fin">AdaBrandt</p></section>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Wave band", {"ground-colour": {"value": "#f4f4f4", "type": "color"}, "colour-1": {"value": "#7fd7e8", "type": "color"}, "colour-2": {"value": "#0039ff", "type": "color"}, "colour-3": {"value": "#ca6f90", "type": "color"}, "wave-height": {"value": 0.3, "min": 0.02, "max": 0.6, "step": 0.01}, "wave-frequency": {"value": 1.2, "min": 0.3, "max": 9, "step": 0.1}, "elevation": {"value": 0.32, "min": -0.5, "max": 0.9, "step": 0.01}, "tilt": {"value": 6, "min": -20, "max": 20, "step": 1}, "twist": {"value": 0.5, "min": 0, "max": 3, "step": 0.05}, "strand-density": {"value": 40, "min": 5, "max": 120, "step": 1}, "strand-strength": {"value": 0.6, "min": 0, "max": 1, "step": 0.01}, "fog-strength": {"value": 0.5, "min": 0, "max": 1, "step": 0.01}, "fly-speed": {"value": 0.35, "min": 0, "max": 2, "step": 0.01}, "march-steps": {"value": 48, "min": 12, "max": 128, "step": 1}, "dpr-cap": {"value": 1.25, "min": 0.6, "max": 2, "step": 0.05}, "pause-offscreen": {"value": true, "type": "boolean"}, "edge-fade-side": {"value": "none", "options": ["left", "right", "both", "none"]}, "edge-fade-width": {"value": 26, "min": 4, "max": 60, "step": 1}, "top-fade": {"value": 14, "min": 0, "max": 50, "step": 1}}, (v) => api.update(v));
+const api = await mount(document.getElementById("w"), K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

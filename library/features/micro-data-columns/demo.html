@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>micro-data-columns: Small print around big type, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4; color: #000; font: 400 16px/1.35 "Inter Tight", var(--font-body); letter-spacing: -.01em; } p.i { max-width: 56ch; font-size: 16px; color: #444; margin: 0; } a { color: inherit; text-decoration: none; } main { padding: 60px 40px; display: grid; grid-template-columns: repeat(4, auto); gap: 50px 70px; justify-content: start; } .i { grid-column: 1 / -1; } h1 { grid-column: 1 / -1; margin: 0; font: 500 clamp(70px, 12vw, 170px)/.85 "Inter Tight"; letter-spacing: -.06em; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap"><main><p class="i">Columns of small labels and values in a muted tone, figures that count up once when they come into view, and a live local time for a named city. The text is plain markup; the module styles it and reveals the columns one by one.</p><div data-micro-col><a href="#">Home</a><a href="#">About me</a><a href="#">Cases</a><a href="#">Insights</a></div><div data-micro-col><p>Interface design</p><p>Product design</p><p>Branding</p></div><div data-micro-col><p>Practising since</p><p data-figure="2014">2014</p><p style="margin-top:14px">Shipped</p><p><span data-figure="95+">95+</span> projects</p></div><div data-micro-col><p>Copenhagen</p><p data-clock>--:--</p><a href="mailto:hello@brandt.example">hello@brandt.example</a></div><h1>Ada<br>Brandt</h1></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Micro columns", {"label-size": {"value": 15, "min": 10, "max": 22, "step": 1}, "figure-size": {"value": 15, "min": 12, "max": 96, "step": 1}, "figure-weight": {"value": 500, "min": 400, "max": 900, "step": 100}, "label-tone": {"value": "#6b6b6b", "type": "color"}, "figure-tone": {"value": "#000000", "type": "color"}, "row-gap": {"value": 6, "min": 0, "max": 24, "step": 1}, "line-height": {"value": 1.35, "min": 1, "max": 2, "step": 0.05}, "tracking": {"value": -1, "min": -20, "max": 80, "step": 1}, "case": {"value": "none", "options": ["none", "uppercase"]}, "clock-format": {"value": "12h", "options": ["12h", "24h"]}, "count-up": {"value": true, "type": "boolean"}, "count-time": {"value": 1.2, "min": 0.2, "max": 4, "step": 0.1}, "reveal": {"value": "per-column", "options": ["per-column", "with-section", "none"]}, "reveal-stagger": {"value": 0.08, "min": 0, "max": 0.4, "step": 0.01}}, (v) => api.update(v));
+const api = await mount(document, K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

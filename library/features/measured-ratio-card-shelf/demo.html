@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>measured-ratio-card-shelf: Shelf that never jumps, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #121212; color: #f5f5f5; font: 400 15px/1.45 var(--font-body); } h1 { margin: 24px 16px 18px; font: 700 28px var(--font-display); letter-spacing: -.02em; } .row { display: flex; gap: 8px; margin: 0 16px 18px; } .row button { padding: 9px 14px; border: 1px solid #333; border-radius: 999px; background: #1d1d1d; color: #f5f5f5; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Twenty cards, laid out before the pictures land</h1><div class="row"><button type="button" id="more">Add four skeletons</button><button type="button" id="clear">Forget the cached ratios</button></div><div id="s"></div>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const R = [1.5, .8, 1.25, 1.7, 1, 1.4, .9, 1.6, 1.2, .75], items = [...Array(20)].map((_, i) => ({ id: "c" + i, title: ["Orbit", "Lumen", "Ridge", "Ledger", "Kiln", "Marble", "Signal", "Tide", "Crisp", "Visor"][i % 10] + (i > 9 ? " II" : ""), category: ["Agency", "AI", "Outdoor", "Finance", "Shop"][i % 5], poster: `https://picsum.photos/id/${1010 + i * 3}/800/${Math.round(800 / R[i % 10])}`, badge: i % 3 ? "crown" : "copy" }));
+const K = knobs("Shelf", {"columns-ladder": {"value": "0:2, 900:3, 1200:4, 1600:5", "options": ["0:2, 900:3, 1200:4, 1600:5", "0:1, 700:2, 1100:3", "0:2, 800:4, 1400:6"]}, "gap": {"value": 12, "min": 0, "max": 40, "step": 1}, "outer-margin": {"value": 16, "min": 0, "max": 60, "step": 1}, "auto-row-px": {"value": 8, "min": 2, "max": 40, "step": 1}, "caption-height": {"value": 46, "min": 24, "max": 90, "step": 1}, "ratio-cache": {"value": true, "type": "boolean"}, "default-ratio": {"value": 1.4, "min": 0.5, "max": 2.5, "step": 0.05}, "max-media-height": {"value": 78, "min": 30, "max": 100, "step": 1}, "skeleton-shimmer": {"value": true, "type": "boolean"}, "shimmer-time": {"value": 1.8, "min": 0.4, "max": 5, "step": 0.1}, "card-fill": {"value": "#262626", "type": "color"}, "corner-radius": {"value": 12, "min": 0, "max": 40, "step": 1}, "title-size": {"value": 18, "min": 11, "max": 30, "step": 1}, "category-size": {"value": 13, "min": 9, "max": 20, "step": 1}}, (v) => api.update(v));
+const api = await mount(document.getElementById("s"), { ...K.values, items, "cache-key": "demo:card-ratios" });
+document.getElementById("more").onclick = () => api.skeleton(4); document.getElementById("clear").onclick = () => { localStorage.removeItem("demo:card-ratios"); location.reload(); };
+window.demo = api; ready();
+</script>
+</body>
+</html>

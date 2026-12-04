@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>oval-mask-photo-flow: Photos flowing through fixed windows, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4 radial-gradient(circle, rgba(0,0,0,.09) 1px, transparent 1.5px) 0 0 / 44px 44px; color: #000; font: 400 16px/1.45 var(--font-body); } p.i { max-width: 52ch; font-size: 16px; color: #333; margin: 0; } .d { font-family: "Martian Mono", monospace; font-stretch: 75%; text-transform: uppercase; } main { position: relative; height: 100vh; min-height: 640px; overflow: hidden; } #f { position: absolute; inset: 0; } .i { position: absolute; left: 32px; bottom: 32px; z-index: 2; background: rgba(244,244,244,.85); padding: 14px 16px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..600&family=IBM+Plex+Mono:wght@400&display=swap"><main><div id="f"></div><p class="i">The windows never move; the photographs slide through all of them on one shared offset, each window a little further along so the seams read. Move the pointer to nudge the flow.</p></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const P = (i) => `https://picsum.photos/id/${i}/900/1200`, imgs = [1027, 978, 1014, 996, 550].map(P);
+const K = knobs("Photo flow", {"mask-count": {"value": 15, "min": 4, "max": 26, "step": 1}, "mask-shape": {"value": "teardrop", "options": ["teardrop", "oval", "lens", "capsule"]}, "mask-tilt": {"value": -32, "min": -60, "max": 60, "step": 1}, "chain-start-x": {"value": -2, "min": -20, "max": 50, "step": 1}, "chain-start-y": {"value": 10, "min": -10, "max": 90, "step": 1}, "chain-end-x": {"value": 100, "min": 50, "max": 120, "step": 1}, "chain-end-y": {"value": 74, "min": 0, "max": 110, "step": 1}, "chain-bow": {"value": 8, "min": -30, "max": 30, "step": 1}, "mask-width": {"value": 8.6, "min": 3, "max": 20, "step": 0.1}, "mask-height": {"value": 38, "min": 15, "max": 80, "step": 1}, "per-mask-shift": {"value": 46, "min": 0, "max": 200, "step": 2}, "flow-speed": {"value": 42, "min": 0, "max": 240, "step": 2}, "flow-direction": {"value": "left-to-right", "options": ["left-to-right", "right-to-left"]}, "image-zoom": {"value": 1.15, "min": 1, "max": 1.6, "step": 0.01}, "photo-cycle": {"value": 3, "min": 1, "max": 10, "step": 1}, "rim": {"value": 0.5, "min": 0, "max": 4, "step": 0.25}, "rim-colour": {"value": "#ffffff", "type": "color"}, "pointer-coupled": {"value": true, "type": "boolean"}, "pointer-shift": {"value": 60, "min": 0, "max": 300, "step": 5}, "intro": {"value": "windows-grow", "options": ["windows-grow", "already-there"]}, "intro-time": {"value": 1.2, "min": 0.2, "max": 4, "step": 0.1}, "pause-offscreen": {"value": true, "type": "boolean"}, "phone-masks": {"value": 9, "min": 4, "max": 16, "step": 1}}, (v) => api.update(v));
+const api = await mount(document.getElementById("f"), { ...K.values, images: imgs });
+window.demo = api; ready();
+</script>
+</body>
+</html>

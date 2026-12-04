@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>scheme-swatch-token-swap: One disc, a new colour scheme, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: var(--ground, #000); color: var(--ink, #fff); font: 500 16px/1.4 var(--font-body); } p.i { max-width: 52ch; font-size: 17px; opacity: .85; } body { transition: none; } main { padding: 90px 32px; display: grid; gap: 24px; } h1 { margin: 0; font: 700 clamp(60px, 10vw, 150px)/.9 var(--font-display); letter-spacing: -.04em; } .row { display: flex; gap: 10px; } .row span { width: 70px; height: 70px; border-radius: 50%; } .plate { width: max-content; padding: 12px 20px; border-radius: 24px; background: var(--plate); color: var(--plate-ink); font-weight: 600; } svg { width: 220px; }
+</style>
+</head>
+<body>
+<main><h1>Tokens</h1><p class="i">The disc at the top right opens the schemes. Picking one rewrites --ground, --ink, --plate, --plate-ink and four accents on the root; everything here reads those, including the drawing below.</p><div class="plate">A chip on the plate</div><div class="row"><span style="background:var(--accent-1)"></span><span style="background:var(--accent-2)"></span><span style="background:var(--accent-3)"></span><span style="background:var(--accent-4)"></span></div><svg viewBox="0 0 220 120" aria-hidden="true"><rect width="220" height="120" rx="14" style="fill:var(--accent-2)"/><circle cx="70" cy="60" r="38" style="fill:var(--plate)"/><circle cx="76" cy="60" r="22" style="fill:var(--accent-3)"/><circle cx="80" cy="58" r="9" style="fill:var(--ground)"/><path d="M130 40h70M130 60h50M130 80h60" style="stroke:var(--accent-1)" stroke-width="10" stroke-linecap="round"/></svg></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const S = [{ name: "Night", ground: "#000000", ink: "#ffffff", plate: "#ffffff", "plate-ink": "#000000", accents: ["#fb1825", "#fbf002", "#053a96", "#6f8f1c"] }, { name: "Paper", ground: "#f4f1ea", ink: "#0c0c0c", plate: "#0c0c0c", "plate-ink": "#f4f1ea", accents: ["#fb1825", "#fbf002", "#053a96", "#6f8f1c"] }, { name: "Cobalt", ground: "#053a96", ink: "#f4f1ea", plate: "#fbf002", "plate-ink": "#053a96", accents: ["#fbf002", "#fb1825", "#f4f1ea", "#9fd356"] }, { name: "Acid", ground: "#fbf002", ink: "#0c0c0c", plate: "#0c0c0c", "plate-ink": "#fbf002", accents: ["#fb1825", "#053a96", "#0c0c0c", "#6f8f1c"] }];
+const K = knobs("Scheme swap", {"control-shape": {"value": "disc", "options": ["disc", "square", "pill"]}, "control-size": {"value": 40, "min": 24, "max": 72, "step": 1}, "control-place": {"value": "top-left", "options": ["top-right", "top-left", "bottom-left", "bottom-right"]}, "open-on": {"value": "click", "options": ["click", "hover"]}, "chip-size": {"value": 22, "min": 12, "max": 44, "step": 1}, "chip-gap": {"value": 10, "min": 4, "max": 28, "step": 1}, "chip-label": {"value": "name", "options": ["name", "none"]}, "swap-time": {"value": 180, "min": 0, "max": 600, "step": 10}, "swap-mode": {"value": "colour-fade", "options": ["colour-fade", "snap"]}, "prefers-default": {"value": false, "type": "boolean"}, "remember": {"value": "none", "options": ["none", "local-storage"]}, "current-marker": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.body, { ...K.values, schemes: S });
+window.demo = api; ready();
+</script>
+</body>
+</html>

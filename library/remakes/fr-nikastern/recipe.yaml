@@ -1,0 +1,26 @@
+# library/remakes/fr-nikastern/recipe.yaml
+# How this page was rebuilt from library parts. Read with library/templates/single-hue-band-editorial.yaml and
+# library/sources/sites/fr-nikastern.yaml (the study). Every effect is imported by site.js; nothing is copied into the page.
+site: fr-nikastern
+template: single-hue-band-editorial
+model: claude-opus-5-5 (page and six modules built 2026-12-04 from the probe; the site entry, template and feature YAMLs are Strata's)
+date: 2026-12-04
+fonts: {sans: "Switzer 400-700 (Fontshare, free)", mono: "JetBrains Mono 400-500 (Fontshare, free)", stands_in_for: "the studied Geist / Geist Mono pair; we used other free faces so no font setting is carried over"}
+palette: {ground: "#EA2A1E", tone: "#D32116", deep: "#B5190F", ink: "#151111", paper: "#F8F3F0", contact: "#171111"}
+features:
+  - {slot: overlay, feature: crt-glass-overlay, knobs: {warp-strength: 35, glow-strength: 20, colour-glow: 50, vignette-tint: "#22160a", glitch-interval: 25}, note: "one fixed layer stack over everything; warp and glow are backdrop url() filters, so Chromium only - elsewhere and on phones only scanlines and vignette stay"}
+  - {slot: texture, feature: generated-grain-tile, knobs: {opacity: 0.12, contrast: 40, tile-size: 180, seed: 7}}
+  - {slot: headline, feature: full-width-wordmark-band, knobs: {split-halves: two-columns, half-tone: true, fit-width-share: 0.92, max-size: 250, drop: 1.12, animation: mask-rise, rise-skew: -16}, note: "the name split across the grid, the second word one step darker; again in the contact band as a one-line watermark rising letter by letter"}
+  - {slot: card, feature: notched-ticket-pill, knobs: {pill-height: 32, pill-radius: 3, notch-size: 6, hover-mode: invert}, note: "the availability and Book a call stubs in the bar, the profile card's two rows, the contact CTA"}
+  - {slot: hover, feature: roll-word-pair-hover, knobs: {roll-time: 260, roll-easing: spring}, note: "bar words, discipline rows and footer index; every hover word is written by hand"}
+  - {slot: cursor, feature: velocity-sized-dot-cursor, knobs: {dot-colour: "#151111", accent-colour: "#EA2A1E", label: "View case"}, note: "cards, rows and the services photo are label hosts; the contact band is an accent host so the dot shows red on near-black"}
+  - {slot: section-reveal, feature: masked-line-rise, knobs: {rise-from: 120}, note: "the four display headings"}
+  - {slot: section-reveal, feature: perspective-lift-appear, knobs: {preset: lift-up, lift: 110}, note: "work cards, index photos, approach steps"}
+  - {slot: scroll, feature: smooth-scroll-lerp, knobs: {multiplier: 0.12}}
+dropped:
+  - "pinned-corner-chrome / Transition Pins: one page, so there is no route change to pin the chrome through; the bar is page CSS"
+  - "live-clock-dial: the studio clock is one line of text, so it is a few lines in site.js rather than the dial"
+  - "the template's credit chip (bottom right): that is the studied template's own badge, not part of a portfolio"
+  - "bracketed-label-columns, index-code-rule-strip: the contact columns and index rows are page CSS"
+assets: {photos: "picsum, kit catalogue ids 1027, 21, 978, 1014, 823, 535, 550, 996, 1009"}
+not_checked: "real phones (390 px emulated only); the warp boot and the glitch tear are timed effects a still frame barely shows, and the study notes say headless shots under-report them too; the glass in Safari/Firefox (flat layers only, by design) was not opened"

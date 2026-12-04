@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>css-3d-card-ring: A ring of cards that turns past you, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4 radial-gradient(circle, rgba(0,0,0,.09) 1px, transparent 1.5px) 0 0 / 44px 44px; color: #000; font: 400 16px/1.45 var(--font-body); } p.i { max-width: 52ch; font-size: 16px; color: #333; margin: 0; } .d { font-family: "Martian Mono", monospace; font-stretch: 75%; text-transform: uppercase; } main { padding: 40px 32px 60px; } #r { height: 620px; margin-top: 20px; } #rotor { width: 260px; height: 300px; margin: 40px auto 0; } .cap { text-align: center; font: 400 12px "IBM Plex Mono", monospace; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..600&family=IBM+Plex+Mono:wght@400&display=swap"><main><p class="i">Twelve cards on a circle in CSS 3D. The one facing you is named underneath and is a real link; the far side fades and stops taking clicks. Drag or swipe to fling it. Below, the same module as a four-card rotor.</p><div id="r"></div><div id="rotor"></div><p class="cap">The rotor (4 cards)</p></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const W = [[1036, "Harbour line"], [1067, "Field office"], [1062, "Gauge works"], [1033, "Daily slate"], [1015, "Tidewater"], [1060, "Kiln & Co"], [1074, "Marble room"], [1011, "Walker"], [1018, "North pier"], [1025, "Quiet type"], [1039, "Orchard"], [1043, "Signal"]], P = (i, w, h) => `https://picsum.photos/id/${i}/${w}/${h}`;
+const K = knobs("Card ring", {"card-count": {"value": 12, "min": 4, "max": 40, "step": 1}, "repeat-to-fill": {"value": true, "type": "boolean"}, "card-width": {"value": 260, "min": 120, "max": 560, "step": 2}, "card-height": {"value": 176, "min": 80, "max": 560, "step": 2}, "corner-roundness": {"value": 0.04, "min": 0, "max": 0.5, "step": 0.01}, "ring-radius": {"value": 0, "min": 0, "max": 1200, "step": 10}, "ring-gap": {"value": 1.08, "min": 0.8, "max": 2, "step": 0.01}, "perspective": {"value": 1400, "min": 600, "max": 3000, "step": 20}, "ring-tilt": {"value": -14, "min": -60, "max": 30, "step": 1}, "ring-tip": {"value": 0, "min": -30, "max": 30, "step": 1}, "ring-roll": {"value": -6, "min": -30, "max": 30, "step": 1}, "spin-period": {"value": 35, "min": 6, "max": 240, "step": 1}, "direction": {"value": 1, "min": -1, "max": 1, "step": 2}, "drag-degrees-per-100px": {"value": 18, "min": 1, "max": 60, "step": 1}, "drag-damping": {"value": 4, "min": 1, "max": 30, "step": 0.5}, "edge-fade": {"value": 0.25, "min": 0, "max": 1, "step": 0.01}, "click-through-opacity": {"value": 0.35, "min": 0, "max": 1, "step": 0.01}, "front-label": {"value": true, "type": "boolean"}, "image-fit": {"value": "cover", "options": ["cover", "contain"]}, "card-shadow": {"value": "soft", "options": ["none", "hairline", "soft"]}, "back-face-hidden": {"value": false, "type": "boolean"}, "wobble-amplitude": {"value": 0, "min": 0, "max": 40, "step": 1}, "wobble-period": {"value": 3, "min": 1, "max": 12, "step": 0.5}, "pause-offscreen": {"value": true, "type": "boolean"}, "grab-affordance": {"value": true, "type": "boolean"}, "layout": {"value": "ring", "options": ["ring", "paddle"]}, "paddle-offset": {"value": 0, "min": -0.5, "max": 0.5, "step": 0.01}}, (v) => api.update(v));
+const api = await mount(document.getElementById("r"), { ...K.values, cards: W.map(([i, t]) => ({ src: P(i, 500, 340), title: t, href: "#" })) });
+await mount(document.getElementById("rotor"), { cards: [1048, 1069, 1084, 1003].map((i) => ({ src: P(i, 340, 460), title: "", href: "#" })), "card-count": 4, "card-width": 170, "card-height": 230, "ring-gap": 1.3, "ring-tilt": -8, "spin-period": 14, perspective: 1350, "front-label": false, "edge-fade": .9, "card-shadow": "none" });
+window.demo = api; ready();
+</script>
+</body>
+</html>

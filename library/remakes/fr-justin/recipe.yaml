@@ -1,0 +1,25 @@
+# library/remakes/fr-justin/recipe.yaml
+# How this page was rebuilt from library parts. Read with library/templates/black-cutout-trail-ruled-stack.yaml and
+# library/sources/sites/fr-justin.yaml (the study). Every effect is imported by site.js; nothing is copied into the page.
+site: fr-justin
+template: black-cutout-trail-ruled-stack
+model: claude-opus-5-5 (page and modules built 2026-12-04 from the probe; the site entry, template and feature YAMLs are Strata's)
+date: 2026-12-04
+fonts: {all: "Switzer 400-600 (Fontshare, free)", stands_in_for: "the studied site's own Switzer setting; the face itself is free, the settings and copy are ours"}
+palette: {ground: "#000000", ink: "#ffffff", muted: "#969696", hairline: "#1c1c1c"}
+features:
+  - {slot: cursor, feature: cursor-image-trail, knobs: {spacing: 105, pool-size: 30, tile-size: 240, visible-for: 600000, tile-assets: cutouts, hide-cursor: false}, note: "twelve CC0 kit cut-outs stamped whole and kept until the stack of 30 is full (the studied trail keeps its chips); the module gained the cutouts tile mode for this"}
+  - {slot: headline, feature: svg-fit-line-wordmark, knobs: {weight: 600, rise: 400}, note: "the name four times: across the bottom of the pinned hero, before the statement, before the footer and in the footer"}
+  - {slot: gallery, feature: overflowing-media-card-row, knobs: {motion: drag, card-height: "min(600, 62vh)"}, note: "eight made-up projects, picsum stills, CC0 kit clips playing in view"}
+  - {slot: hover, feature: underlay-rule-link-hover, knobs: {targets: "nav and footer links"}}
+  - {slot: section-reveal, feature: scroll-target-linked-fade, knobs: {start: 0.95, end: 0.35}, note: "the hero's lead fades as Featured work arrives"}
+  - {slot: card, feature: frosted-pill-glass-cta, knobs: {height: 46}, note: "both pills; the cut-outs drift under the hero one"}
+  - {slot: section-reveal, feature: perspective-lift-appear, knobs: {preset: slide-only, lift: 90}}
+  - {slot: scroll, feature: smooth-scroll-lerp, knobs: {multiplier: 0.1}}
+dropped:
+  - "pinned-corner-chrome: the bar is a fixed difference-blend header in page CSS"
+  - "sticky-stage-slide-over: the pinned hero is one sticky stage in a 150vh section, the bands slide over it in plain CSS"
+  - "bracketed-label-columns: the (Information) and footer columns are page CSS"
+  - "muted-loop-video-block: the card row plays its own clips in view"
+assets: {cutouts: "boombox, ukulele_01, gamepad, rubber_duck_toy, lemon, camera_01, vintage_lighter, alarm_clock_01, croissant, baseball_01, lightbulb_led, portable_cassette_player (CC0)", clips: "screen_scope, screen_roll, screen_tide, bust_turn (CC0)", photos: "picsum"}
+not_checked: "real phones (390 px emulated only); the studied gallery never rendered headless, so the card row's look is from the study's DOM notes; the studied cut-outs are glossy 3D letters and props, ours are kit photographs of objects"

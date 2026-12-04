@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>artword-sticker-inlay: Stickers stuck into a wordmark, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: var(--ground, #000); color: var(--ink, #fff); font: 500 16px/1.4 var(--font-body); } p.i { max-width: 52ch; font-size: 17px; opacity: .85; } main { position: relative; min-height: 100vh; overflow: hidden; padding: 30px 32px; box-sizing: border-box; } #w { margin: 40px 0 0; font: 700 21vw/.9 "Antonio", Impact, sans-serif; text-transform: uppercase; letter-spacing: -.01em; } #w span { position: relative; display: inline-block; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&display=swap"><main><p class="i">Die-cut accents placed in percent of a letter and sized against the word box, so they sit in counters and poke out past strokes, like a paste-up. Replay the entrance from the knobs.</p><h1 id="w"><span>L</span><span>O</span><span>U</span><span>D</span><span>C</span><span>U</span><span>P</span><span>S</span></h1></main>
+<script type="module">
+import { knobs, fonts, ready, cutouts } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const c = await cutouts({ ids: ["round_spectacles", "rubber_duck_toy", "lemon", "boombox", "gamepad", "croissant"] }).catch(() => []), s = Object.fromEntries(c.map((o) => [o.id, o.src]));
+const A = [{ src: s.round_spectacles, at: "span:nth-child(2)", x: 50, y: 12, size: 7 }, { src: s.rubber_duck_toy, at: "span:nth-child(4)", x: 48, y: 48, size: 5 }, { src: s.lemon, at: "span:nth-child(1)", x: 75, y: 86, size: 6 }, { src: s.boombox, at: "span:nth-child(8)", x: 60, y: 20, size: 6.5 }, { src: s.gamepad, at: "span:nth-child(6)", x: 50, y: 70, size: 7 }, { src: s.croissant, at: "span:nth-child(3)", x: 40, y: 30, size: 6 }].filter((a) => a.src);
+const K = knobs("Sticker inlay", {"accent-count": {"value": 4, "min": 0, "max": 6, "step": 1}, "accent-rotation": {"value": 6, "min": 0, "max": 25, "step": 1}, "accent-place": {"value": "authored", "options": ["authored", "random-jitter"]}, "accent-overflow": {"value": true, "type": "boolean"}, "accent-blend": {"value": "normal", "options": ["normal", "multiply", "screen", "difference"]}, "z-above-wordmark": {"value": 1, "min": 1, "max": 6, "step": 1}, "entrance": {"value": "spring-in", "options": ["none", "spring-in", "rise"]}, "entrance-stagger": {"value": 120, "min": 0, "max": 400, "step": 10}, "shadow": {"value": true, "type": "boolean"}, "counter-scale-y": {"value": 1, "min": 0.5, "max": 1.5, "step": 0.01}}, (v) => api.update(v));
+const api = await mount(document.getElementById("w"), { ...K.values, accents: A });
+window.demo = api; ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+id: cursor-side-clip-switch
+name: Two clips of one subject, switched by the pointer's side of the frame
+category: media
+slots: [hero-visual, media]
+trigger: mouse
+what: >-
+  A subject that answers where you are: two short clips of the same thing (a head
+  turning left, a head turning right) sit stacked, and the side of the frame the
+  pointer is on decides which one plays. A dead zone around the middle parks both
+  at their first frame and keeps showing the last one, so crossing the centre never
+  snaps a clip back to its start mid-motion. Without a pointer it can alternate on
+  its own clock.
+how: |
+  Two muted, looping, inline <video> elements stacked in one box, the inactive one at
+  opacity 0, a short opacity transition between them. One pointermove listener
+  (mouse only) measures the pointer against the box's centre (or the window's):
+  |dx| under the dead zone means "rest" - both clips pause and rewind to 0 once, on
+  entry, not every frame - and outside it the side decides which clip plays and
+  which pauses. Playing the same side again does nothing, so a clip is never
+  restarted while the pointer wanders on its own half. One clip can stand in for both
+  by mirroring it (scaleX(-1)) for the other side. A slow timer alternates the sides
+  when no pointer has moved for a few seconds, so touch and keyboard visitors still
+  see the effect. Reduced motion keeps the posters and plays nothing.
+knobs:
+  - name: dead-zone
+    type: number
+    default: 60
+    range: [0, 300]
+    effect: "px either side of the centre where both clips rest at frame 0"
+  - name: fade-ms
+    type: number
+    default: 220
+    range: [0, 1200]
+    effect: "ms of crossfade between the two clips"
+  - name: fit
+    type: enum
+    default: "cover"
+    options: ["cover", "contain"]
+    effect: "how the clips fill the box"
+  - name: rewind-in-dead-zone
+    type: bool
+    default: true
+    effect: "rewind both clips to their first frame on entering the dead zone"
+  - name: idle-alternate
+    type: number
+    default: 4
+    range: [0, 15]
+    effect: "s between automatic switches when no pointer has moved; 0 never"
+  - name: track
+    type: enum
+    default: "host"
+    options: ["host", "window"]
+    effect: "measure the pointer against the box's centre, or the window's"
+  - name: playback-rate
+    type: number
+    default: 1
+    range: [0.25, 2]
+    effect: "speed of both clips"
+needs: []
+cost: light
+fallbacks: >-
+  Reduced motion: both clips stay on their posters. Touch: the idle timer alternates
+  the sides. No video: the poster of the left clip.
+seen_in: [motionsites-hero]
+related: [hover-asset-warm-cache, muted-loop-video-block, url-pinned-featured-card]
+status: demo
+notes: >-
+  Seen only as a recorded loop of the studied prompt's preview (the studied page sells
+  the effect as a prompt and shows it as a video); the dead zone's size differed between
+  reads of that video, so 60 px is our default. Written 2026-12-04 by claude-opus-5-5
+  for the motionsites-hero remake; module, demo and knobs are ours.

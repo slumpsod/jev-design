@@ -66,113 +66,72 @@ knobs:
     type: number
     default: 232
     range: [80, 600]
-    unit: px
-    effect: the box's front width in design units
+    effect: "px width of the front"
   - name: height
     type: number
     default: 745
     range: [120, 1200]
-    unit: px
-    effect: the carton's height; a tall narrow box is what makes the vertical sweep worth steering
+    effect: "px height"
   - name: depth
     type: number
     default: 212
     range: [20, 800]
-    unit: px
-    effect: the one number the four faces agree on; faces sit at plus and minus half of it
+    effect: "px depth (the flank width)"
   - name: radius
     type: number
-    default: 76
-    range: [0, 160]
-    unit: px
-    effect: corner radius; large reads as a folded carton, 0 as a hard-edged package
-  - name: faces
-    type: image-list
-    default: one art panel reused four times, or four authored variants
-    effect: the wrap-art per side; four variants is the printed look, one reused is the cheap look
-  - name: face-aspect
-    type: string
-    default: "768 / 1376 (the art's own box; only the front needs the panel's ratio)"
-    effect: how much art each side carries, and why the flanks can be taller than the front
+    default: 6
+    range: [0, 60]
+    effect: "px corner radius of each panel"
+  - name: art-seed
+    type: number
+    default: 3
+    range: [1, 40]
+    effect: "which drawn wrap-art; each panel gets its own"
   - name: frost-blur
     type: number
-    default: 77
+    default: 0
     range: [0, 160]
-    unit: px
-    effect: the backdrop-filter radius; 60-90 is printed colour bleed, under 30 becomes a blurred photo, 0 is off
-  - name: face-border
-    type: string
-    default: "1px solid #222222"
-    effect: the hairline edge that keeps each face a panel rather than a floating picture
+    effect: "px backdrop blur laid over each panel; 0 keeps the art crisp"
   - name: panel-ink
     type: color
     default: "#222222"
-    effect: the border colour; on a light scheme this wants the page ink, not black
+    effect: "hairline and crease colour"
+  - name: base-colour
+    type: color
+    default: "#ffffff"
+    effect: "colour of the base, lid border and panel ground"
   - name: static-pose-x
     type: number
     default: 16
     range: [-45, 45]
-    unit: deg
-    effect: the box's own small tip, separate from the pointer rig's angles
+    effect: "deg the box is tipped inside the rig"
   - name: static-pose-y
     type: number
     default: -7
     range: [-45, 45]
-    unit: deg
-    effect: the box's own small yaw
+    effect: "deg the box is turned inside the rig"
   - name: base-plate
     type: bool
     default: true
-    effect: the drawn lid or base plate on its own plane (rotateX(90) plus a quarter turn)
-  - name: inner-walls
+    effect: "draw the creased base"
+  - name: lid
     type: bool
     default: true
-    effect: the inside of the fold, at plus and minus half the depth with a small in-plane rotation
-  - name: inner-rotation
-    type: number
-    default: 29
-    range: [-45, 45]
-    unit: deg
-    effect: how far the inner walls turn, which is what stops them reading as flat cards
-  - name: drawn-parts
-    type: image-list
-    default: inline SVG symbols for lid, base and inner faces
-    effect: the drawn artwork; one symbol per part, reused by reference rather than copied
-  - name: part-colours
-    type: color
-    default: the page's artwork tokens (four to six roles, one per printed colour)
-    effect: custom properties every drawn part fills from, so a scheme switch recolours the pack
+    effect: "draw the lid"
   - name: glyph-rendering
     type: enum
-    default: pixelated
-    options: [pixelated, smooth]
-    effect: hard-edged pixel glyphs or antialiased ones; the printed look needs pixelated
-  - name: art-overflow
-    type: bool
-    default: true
-    effect: let accent pieces sized in container query units run past their cells and overlap the wordmark
-  - name: overflow-sizes
-    type: string
-    default: "[92, 68, 50] in cqw of the poster cell"
-    effect: the three sizes the overlapping pieces take, so the cluster keeps its scale at any width
-  - name: z-ladder
-    type: string
-    default: "field 0, wordmark 5, accents 6, box 8, chrome 20"
-    effect: the order the overlap is meant to read in
+    default: "smooth"
+    options: ["smooth", "pixelated"]
+    effect: "pixelated keeps raster art crisp when scaled"
   - name: ground-shadow
     type: bool
     default: false
-    effect: a soft contact shadow under the base; the studied page had none, so this is ours
-  - name: face-count-distinct
-    type: number
-    default: 4
-    range: [1, 4]
-    effect: how many sides carry distinct art; two is the cheap build when the blur does the rest
+    effect: "a soft shadow under the box"
   - name: scale-on-phone
     type: number
     default: 0.62
     range: [0.3, 1.2]
-    effect: the box's scale under the phone breakpoint, so a tall carton still fits one viewport
+    effect: "scale of the box under 810 px"
 needs: []
 cost: medium
 fallbacks:
@@ -192,7 +151,7 @@ fallbacks:
     design with no art yet
 seen_in: [fr-juicylads]
 related: [pointer-steered-css-3d-rig, artword-sticker-inlay, svg-speckle-dust-field, glass-tile-ball, layered-print-parallax, notched-corner-card-grid, scheme-swatch-token-swap]
-status: described
+status: demo
 notes: >-
   From the fr-juicylads study. Read live in the DOM: the 232 x 745 px box with
   border-radius 76 px, its four face panels and their inline
@@ -204,3 +163,4 @@ notes: >-
   base and lid and the risograph colour blocks. What is ours: the ground shadow,
   face-count-distinct, scale-on-phone, the no-backdrop-filter recipe, and the
   sizing advice about shipping art no larger than the blur needs.
+  2026-12-04: module and demo written for the fr-juicylads remake (Loudcups); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

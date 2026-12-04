@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pointer-stretched-letter-columns: Letters that reach for the pointer, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: var(--ground, #000); color: var(--ink, #fff); font: 500 16px/1.4 var(--font-body); } p.i { max-width: 52ch; font-size: 17px; opacity: .85; } main { position: relative; min-height: 100vh; overflow: hidden; } .i { position: relative; z-index: 2; margin: 0; padding: 24px 32px 0; } #w { position: relative; margin: 24px 24px 0; font: 700 22vw/1 "Antonio", Impact, sans-serif; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&display=swap"><main><p class="i">Move across the word. Each letter is drawn three times and clipped: the bottom drops, a thin slice at the cut stretches to fill the gap, so stems lengthen and curves keep their shape. Letters near the pointer reach furthest.</p><h1 id="w" data-cuts="0.5,0.5,0.5,0.5,0.5,0.5,0.8,0.36">Loudcups</h1></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Stretch letters", {"max-stretch": {"value": 0.62, "min": 0, "max": 1.5, "step": 0.01}, "reach": {"value": 1100, "min": 100, "max": 2000, "step": 10}, "falloff": {"value": "cosine", "options": ["gaussian", "linear", "cosine"]}, "ease": {"value": 0.12, "min": 0.02, "max": 1, "step": 0.01}, "cut": {"value": 0.5, "min": 0.1, "max": 0.9, "step": 0.01}, "band": {"value": 0.02, "min": 0.005, "max": 0.1, "step": 0.005}, "scale-y": {"value": 1.13, "min": 0.6, "max": 2, "step": 0.01}, "tracking": {"value": -0.01, "min": -0.08, "max": 0.1, "step": 0.005}, "rest-stretch": {"value": 0, "min": 0, "max": 0.5, "step": 0.01}, "touch-mode": {"value": "wave", "options": ["wave", "still"]}, "wave-seconds": {"value": 6, "min": 2, "max": 20, "step": 0.5}, "leave-mode": {"value": "hold", "options": ["hold", "relax"]}}, (v) => api.update(v));
+const w = document.getElementById("w"), api = await mount(w, K.values);
+const fit = () => { w.style.fontSize = ""; const fs = parseFloat(getComputedStyle(w).fontSize), gw = api.glyphs.reduce((a, g) => a + g.getBoundingClientRect().width, 0); w.style.fontSize = (fs * w.clientWidth * .965 / gw).toFixed(1) + "px"; api.update({}); };
+await document.fonts.ready; fit(); addEventListener("resize", fit); api.aim(innerWidth * .4);
+window.demo = api; ready();
+</script>
+</body>
+</html>

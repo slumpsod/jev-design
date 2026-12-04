@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>kinetic-globe-ring-type: Type as a turning object, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #f4f4f4 radial-gradient(circle, rgba(0,0,0,.09) 1px, transparent 1.5px) 0 0 / 44px 44px; color: #000; font: 400 16px/1.45 var(--font-body); } p.i { max-width: 52ch; font-size: 16px; color: #333; margin: 0; } .d { font-family: "Martian Mono", monospace; font-stretch: 75%; text-transform: uppercase; } main { padding: 40px 32px 80px; display: grid; gap: 30px; } #g { height: 520px; font: 500 34px "Martian Mono", monospace; font-stretch: 80%; text-transform: uppercase; } #w { font: 400 22px "IBM Plex Mono", monospace; text-transform: uppercase; margin: 0 auto; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..600&family=IBM+Plex+Mono:wght@400&display=swap"><main><p class="i">Each letter sits on a ring (or a globe) that turns slowly in CSS 3D, so some face you, some are edge-on and the far side reads mirrored and faint. Below, the quiet cousin: the same word parked along a shallow wave.</p><h2 id="g">Made in one room</h2><h2 id="w">Testimonials</h2></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Ring type", {"mode": {"value": "ring", "options": ["ring", "globe", "wave"]}, "radius": {"value": 260, "min": 60, "max": 600, "step": 5}, "focal": {"value": 800, "min": 250, "max": 2500, "step": 10}, "spin-speed": {"value": 0.32, "min": 0.02, "max": 3, "step": 0.02}, "direction": {"value": "cw", "options": ["cw", "ccw"]}, "tilt": {"value": -12, "min": -60, "max": 60, "step": 1}, "echo-count": {"value": 0, "min": 0, "max": 4, "step": 1}, "echo-opacity": {"value": 0.16, "min": 0.02, "max": 0.5, "step": 0.01}, "echo-offset": {"value": 0.12, "min": 0, "max": 0.5, "step": 0.01}, "depth-fade": {"value": 0.7, "min": 0, "max": 1, "step": 0.01}, "hide-back": {"value": false, "type": "boolean"}, "back-mirror": {"value": true, "type": "boolean"}, "wave-amplitude": {"value": 22, "min": 0, "max": 60, "step": 1}, "wave-length": {"value": 7, "min": 2, "max": 30, "step": 1}, "letter-space-extra": {"value": 0.45, "min": 0, "max": 2, "step": 0.05}, "parked": {"value": false, "type": "boolean"}, "pointer-steer": {"value": false, "type": "boolean"}, "pause-offscreen": {"value": true, "type": "boolean"}, "reveal": {"value": "fade-in", "options": ["fade-in", "none"]}}, (v) => api.update(v));
+const api = await mount(document.getElementById("g"), K.values);
+await mount(document.getElementById("w"), { mode: "wave", parked: true, "wave-amplitude": 14, "wave-length": 9, "letter-space-extra": .55 });
+window.demo = api; ready();
+</script>
+</body>
+</html>
