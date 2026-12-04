@@ -51,7 +51,7 @@ async def record(page_path: str, steps: list, tmp: Path) -> tuple[Path, float, f
             await page.wait_for_function("window.__demoReady === true", timeout=15000)
         except Exception:
             pass                                   # sites do not call ready(); give them a settle instead
-        await page.add_style_tag(content=".lil-gui.root{display:none!important}")   # the demo kit's knob panel
+        await page.add_style_tag(content=".lil-gui.lil-root,.lil-gui.root{display:none!important}")   # the demo kit's knob panel
         await page.wait_for_timeout(1500)
         start = time.monotonic() - t0
         x, y = W / 2, H / 2
