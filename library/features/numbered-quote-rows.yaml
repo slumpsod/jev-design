@@ -57,104 +57,73 @@ how: |
   animate the photo, the rule or the numeral. If a design wants hover on
   the quote, use the row-wipe hover family - do not recolour text.
 knobs:
-  - name: rows
-    type: number
-    default: 3
-    range: [1, 12]
-    effect: how many endorsements the band holds; three reads as evidence, six as padding
-  - name: numeral-style
-    type: enum
-    options: [dom-counter, authored-string]
-    default: dom-counter
-    effect: a real ordered list keeps the numbering honest for readers and for reorder
-  - name: numeral-pad
-    type: number
-    default: 2
-    range: [1, 3]
-    unit: digits
-    effect: zero-padding keeps the numerals in one column
-  - name: numeral-size
-    type: number
-    default: 16
-    range: [11, 30]
-    unit: px
-    effect: the numeral is furniture, not a headline
-  - name: numeral-tone
-    type: color
-    default: "#8c8c8c"
-    effect: muted so the quote carries the row
-  - name: numeral-position
-    type: enum
-    options: [page-left-edge, text-column-left, above-photo]
-    default: page-left-edge
-    effect: sitting outside the text column is what makes the band read as an index
   - name: photo-size
     type: number
-    default: 132
-    range: [64, 260]
-    unit: px
-    effect: one small square; larger turns the row into a card and the band into a gallery
-  - name: photo-aspect
-    type: string
-    default: "1 / 1"
-    effect: square crops with a face hint; reserve the box so nothing jumps on decode
+    default: 110
+    range: [60, 200]
+    effect: "px of the square photo"
   - name: photo-column
-    type: string
-    default: "left of centre - about a third of the text width in from the inset"
-    effect: the offset the copy starts at; changing it re-cuts the whole band
+    type: number
+    default: 25.7
+    range: [0, 45]
+    effect: "percent from the left where the photo sits"
+  - name: text-column
+    type: number
+    default: 50.3
+    range: [30, 70]
+    effect: "percent from the left where the quote starts"
+  - name: measure
+    type: number
+    default: 36
+    range: [20, 60]
+    effect: "quote measure in ch"
+  - name: row-pad
+    type: number
+    default: 86
+    range: [20, 140]
+    effect: "px above and below each row"
+  - name: numeral-size
+    type: number
+    default: 15
+    range: [10, 24]
+    effect: "px of the numeral"
   - name: quote-size
     type: number
-    default: 18
-    range: [14, 26]
-    unit: px
-    effect: quotes are set at reading size, not display size
-  - name: quote-tone
-    type: color
-    default: "#3d3d3d"
-    effect: a step lighter than display ink so the wall of quotes is calm
-  - name: quote-max-width
-    type: string
-    default: "62ch"
-    effect: one measure for every row so the ragged edge stays even
-  - name: attribution-tone
-    type: color
-    default: "#8c8c8c"
-    effect: author and company, one step below the quote
-  - name: rule-thickness
+    default: 23
+    range: [14, 40]
+    effect: "px of the quote"
+  - name: name-size
     type: number
-    default: 1
-    range: [0, 2]
-    unit: px
-    effect: hairline; 0 separates rows by space alone
-  - name: rule-inset
-    type: string
-    default: "full width of the band"
-    effect: a rule that runs to the page edges ties the rows into one band
-  - name: row-gap
+    default: 16
+    range: [11, 22]
+    effect: "px of the attribution"
+  - name: rule
+    type: color
+    default: "#dcdad5"
+    effect: "hairline colour"
+  - name: ink
+    type: color
+    default: "#161617"
+    effect: "quote colour"
+  - name: muted
+    type: color
+    default: "#6b6b6b"
+    effect: "numeral and attribution colour"
+  - name: photo-radius
     type: number
-    default: 28
-    range: [12, 72]
-    unit: px
-    effect: the band's rhythm
-  - name: section-label
-    type: string
-    default: "one short word at the band's left edge, in details size"
-    effect: labels the band the way a printed index does, without a heading
-  - name: images
-    type: image-list
-    default: one square portrait per row, supplied by the client
-    effect: never a stock stand-in for a named person; alt text per image
-  - name: hover
+    default: 4
+    range: [0, 60]
+    effect: "px corner radius of the photo"
+  - name: photo-tone
     type: enum
-    options: [none, row-wipe, link-only]
-    default: none
-    effect: >-
-      nothing in a quote row needs to be interactive; if a row is a link,
-      the row-wipe family inverts the row instead of recolouring the words
-  - name: reveal
-    type: string
-    default: "inherit the page's section-reveal feature (masked-line-rise is enough)"
-    effect: the band should not add its own animation
+    default: "grey-until-hover"
+    options: ["colour", "grey", "grey-until-hover"]
+    effect: "photo colour treatment"
+  - name: reveal-distance
+    type: number
+    default: 18
+    range: [0, 60]
+    effect: "px the parts rise as a row arrives"
 cost: light
 needs: []
 fallbacks:
@@ -168,7 +137,7 @@ fallbacks:
 seen_in: [odama]
 related: [index-code-rule-strip, image-fallback-label, bracketed-label-columns,
   photo-column-lateral-parallax, blend-difference-row-wipe, masked-line-rise]
-status: described
+status: demo
 notes: >-
   From the odama study's probe frames, which is the only thing this feature
   claims. Directly seen: two rows in one frame - a small grey numeral (02 and
@@ -184,3 +153,4 @@ notes: >-
   pixels - the probe's screenshots are software-rendered and desaturate
   saturated colour, so the token colours in the study are the reference for
   tone, not the frames.
+  2026-12-04: module and demo written for the odama remake (Pellet); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

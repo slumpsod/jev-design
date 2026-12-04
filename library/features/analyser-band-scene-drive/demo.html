@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>analyser-band-scene-drive: Sound that moves the props, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; min-height: 100%; background: #eeeeee; color: #161617; font: 400 15px/1.45 var(--font-body); } main { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding: 12vh 6vw; } .bars { display: flex; gap: 8px; align-items: flex-end; height: 220px; padding: 16px; border-radius: 12px; background: #161617; } .bars i { flex: 1; height: 4%; border-radius: 3px; background: #ff5b01; transition: height .05s; } .rig { display: flex; gap: 30px; align-items: center; margin-top: 30px; } .dial { width: 90px; height: 90px; border-radius: 50%; background: #cfcfcf; position: relative; box-shadow: inset 0 -6px 12px rgba(0,0,0,.2); } .dial::after { content: ""; position: absolute; left: 50%; top: 8px; width: 6px; height: 30px; margin-left: -3px; border-radius: 3px; background: #161617; } .lamp { width: 70px; height: 70px; border-radius: 50%; background: #2f8fa6; } .pads { display: flex; flex-wrap: wrap; gap: 8px; } button { padding: 10px 14px; border: 0; border-radius: 8px; background: #4b4b4c; color: #fff; font: inherit; cursor: pointer; } #mute[aria-pressed="false"] { background: #ff5b01; } p { max-width: 40ch; } @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main><div><p>Sound starts off. Turn it on, then play the cues: the analyser cuts what you hear into seven bands and the dial, lamp and bars move with them. With sound off, a scripted pulse still moves them.</p><div class="pads"><button type="button" id="mute" aria-pressed="true">Sound off</button><button type="button" data-c="step">Step</button><button type="button" data-c="next">Next</button><button type="button" data-c="select">Select</button><button type="button" data-c="send">Send</button><button type="button" data-c="success">Success</button><button type="button" data-c="error">Error</button></div><div class="rig"><div class="dial" id="dial"></div><div class="lamp" id="lamp"></div></div></div><div class="bars" id="bars" aria-hidden="true"></div></main>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Bands", {"fft-size": {"value": "1024", "options": ["256", "512", "1024", "2048"]}, "min-db": {"value": -85, "min": -120, "max": -40, "step": 1}, "max-db": {"value": -22, "min": -40, "max": 0, "step": 1}, "smoothing": {"value": 0.55, "min": 0, "max": 0.95, "step": 0.01}, "peak": {"value": 0.6, "min": 0, "max": 1, "step": 0.05}, "mean": {"value": 0.4, "min": 0, "max": 1, "step": 0.05}, "gain": {"value": 1.6, "min": 0.5, "max": 4, "step": 0.1}, "volume": {"value": 0.5, "min": 0, "max": 1, "step": 0.05}, "idle-pulse": {"value": 0, "min": 0, "max": 1, "step": 0.05}}, (v) => api.update(v));
+const api = await mount(null, { ...K.values, "storage-key": "abd-demo-muted" });
+const bars = document.getElementById("bars"); bars.innerHTML = "<i></i>".repeat(7); const bs = [...bars.children], dial = document.getElementById("dial"), lamp = document.getElementById("lamp"), mute = document.getElementById("mute");
+api.on((b) => { b.forEach((v, i) => (bs[i].style.height = 4 + v * 96 + "%")); dial.style.rotate = b[1] * 140 + "deg"; lamp.style.boxShadow = `0 0 ${b[3] * 60}px ${b[3] * 20}px rgba(63,196,224,${b[3]})`; });
+api.onMuted((m) => { mute.setAttribute("aria-pressed", String(m)); mute.textContent = m ? "Sound off" : "Sound on"; }); mute.onclick = () => api.toggle();
+document.querySelector(".pads").addEventListener("click", (e) => { const c = e.target.dataset.c; if (c) api.play(c); });
+window.demo = api; ready();
+</script>
+</body>
+</html>

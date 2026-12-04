@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>numbered-quote-rows: Numbered quote rows, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #fff; color: #161617; font: 400 16px/1.45 "Geist Mono", ui-monospace, monospace; letter-spacing: -.02em; } main { padding: 10vh 16px; } h1 { margin: 0 0 40px 50.3%; font: 400 24px/1.05 "Geist Mono", ui-monospace, monospace; } #q { border-top: 1px solid #dcdad5; } @media (max-width: 760px) { h1 { margin-left: 0; } }
+</style>
+</head>
+<body>
+<main><h1>Kind words from the people we work with</h1><div id="q"></div></main>
+<script type="module">
+import { knobs, ready, photos } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap"; document.head.append(l);
+const ps = await photos({ n: 3, category: "portrait", w: 300, h: 300, seed: 9 }).catch(() => []);
+const quotes = [["They listened longer than anyone we've hired. The first prototype answered the question we'd argued about for a year.", "Mira Santos", "Harbourline"], ["They found the one screen our customers needed and made it impossible to get wrong.", "Theo Barreto", "Gaugeworks"], ["Quick, plain-spoken and careful. Our engineers asked to keep working with them.", "Ana Lindqvist", "Daily Slate"]].map(([text, name, org], i) => ({ text, name, org, photo: ps[i]?.src || "", alt: name }));
+const K = knobs("Quote rows", {"photo-size": {"value": 110, "min": 60, "max": 200, "step": 2}, "photo-column": {"value": 25.7, "min": 0, "max": 45, "step": 0.1}, "text-column": {"value": 50.3, "min": 30, "max": 70, "step": 0.1}, "measure": {"value": 36, "min": 20, "max": 60, "step": 1}, "row-pad": {"value": 86, "min": 20, "max": 140, "step": 2}, "numeral-size": {"value": 15, "min": 10, "max": 24, "step": 1}, "quote-size": {"value": 23, "min": 14, "max": 40, "step": 1}, "name-size": {"value": 16, "min": 11, "max": 22, "step": 1}, "rule": {"value": "#dcdad5", "type": "color"}, "ink": {"value": "#161617", "type": "color"}, "muted": {"value": "#6b6b6b", "type": "color"}, "photo-radius": {"value": 4, "min": 0, "max": 60, "step": 1}, "photo-tone": {"value": "grey-until-hover", "options": ["colour", "grey", "grey-until-hover"]}, "reveal-distance": {"value": 18, "min": 0, "max": 60, "step": 2}}, (v) => api.update(v));
+const api = await mount(document.getElementById("q"), { ...K.values, quotes });
+window.demo = api; ready();
+</script>
+</body>
+</html>

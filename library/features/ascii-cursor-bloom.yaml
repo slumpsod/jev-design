@@ -83,130 +83,76 @@ knobs:
   - name: cell-size
     type: number
     default: 9
-    range: [4, 24]
-    unit: px
-    effect: the glyph grid; small cells read as dense static, big cells as chunky type
-  - name: glyphs
-    type: string
-    default: '/\0@DA:.'
-    effect: the alphabet doubling as the brightness ramp, hottest cell gets the densest glyph
-  - name: font-scale
-    type: number
-    default: 1.24
-    range: [0.8, 1.8]
-    effect: glyph size against the cell; above 1.2 cells overlap and the field reads as one mass
-  - name: font-weight
-    type: number
-    default: 500
-    effect: stroke weight; thin glyphs vanish over light grounds
-  - name: face
-    type: font
-    default: "the page's monospace/pixel face, or any monospace at the same size"
-    effect: monospace is what stops the field from looking like random decoration
-  - name: base-intensity
-    type: number
-    default: 0.85
-    range: [0.2, 1]
-    effect: how hot the bloom is with no press
-  - name: press-intensity
-    type: number
-    default: 0.15
-    range: [0, 0.6]
-    effect: extra heat added while a button, trackpad or mouse button is pressed
-  - name: bloom-radius
-    type: number
-    default: 10
-    range: [4, 40]
-    unit: px
-    effect: emitter disc radius at rest
-  - name: press-radius
-    type: number
-    default: 8
-    range: [0, 30]
-    unit: px
-    effect: radius added by a full press; this is the "grows as you press" amount
-  - name: press-ease
-    type: number
-    default: 0.11
-    range: [0.02, 0.5]
-    effect: how fast the bloom reaches full size after a press; low values read as a swell
-  - name: follow-lag
-    type: number
-    default: 0.3
-    range: [0.05, 0.9]
-    effect: fraction of the pointer delta applied per frame; the smear length
+    range: [6, 20]
+    effect: "px per glyph cell"
   - name: decay
     type: number
     default: 3
-    range: [1, 12]
-    effect: how long glyphs linger behind the pointer
+    range: [1, 10]
+    effect: "frames-ish a lit cell takes to cool; higher is a longer trail"
   - name: spread
     type: number
     default: 0.45
-    range: [0, 1]
-    effect: how far a lit cell leaks into its neighbours; 0 is a hard disc, 1 is soft fog
+    range: [0.1, 1]
+    effect: "how soft the edge of the bloom is"
+  - name: fall
+    type: number
+    default: 0.8
+    range: [0, 0.98]
+    effect: "how much heat drips into the cell below each frame (the trail runs down)"
+  - name: radius
+    type: number
+    default: 10
+    range: [3, 30]
+    effect: "bloom radius in cells"
+  - name: press-radius
+    type: number
+    default: 8
+    range: [0, 20]
+    effect: "extra radius while pressed"
+  - name: intensity
+    type: number
+    default: 0.85
+    range: [0.1, 1]
+    effect: "heat added per frame at full warmth"
+  - name: follow
+    type: number
+    default: 0.3
+    range: [0.05, 1]
+    effect: "share of the pointer gap closed per frame"
+  - name: warm
+    type: number
+    default: 0.11
+    range: [0.02, 0.5]
+    effect: "how fast the emitter warms up and cools"
+  - name: still-after
+    type: number
+    default: 160
+    range: [0, 1000]
+    effect: "ms of stillness before the emitter cools"
+  - name: font-scale
+    type: number
+    default: 1.24
+    range: [0.6, 2]
+    effect: "glyph size against the cell"
+  - name: ink
+    type: color
+    default: "#ffffff"
+    effect: "lit diode colour"
+  - name: blend
+    type: enum
+    default: "exclusion"
+    options: ["exclusion", "difference", "normal"]
+    effect: "blend mode of the canvas against the page"
   - name: fps
     type: number
     default: 30
-    range: [15, 60]
-    unit: fps
-    effect: simulation rate, independent of the page's frame rate
-  - name: blend
-    type: enum
-    options: [exclusion, difference, screen, multiply, normal]
-    default: exclusion
-    effect: exclusion is what makes one ink work over light sections and dark photos at
-      once; normal gives a plain coloured field and lets you set an ink colour instead
-  - name: ink
-    type: color
-    default: "#161617 (only used when blend is normal)"
-    effect: the glyph colour in normal mode, and the base for the accent burn in the
-      related headline feature
-  - name: accent-burn
-    type: bool
-    default: false
-    effect: tint the hottest cells with the page accent so the bloom looks like it is
-      burning rather than only glowing
-  - name: accent-color
-    type: color
-    default: "#ff5b01"
-    effect: the burn tint when accent-burn is on
-  - name: z-index
-    type: number
-    default: 95
-    effect: where the field sits; page chrome you want inverts under it must be one step
-      lower, chrome you want untouched must be higher
-  - name: hide-native-cursor
+    range: [10, 60]
+    effect: "frames per second the field draws at"
+  - name: hide-cursor
     type: bool
     default: true
-    effect: the field becomes the pointer; controls keep their own cursor regardless
-  - name: quench-selector
-    type: string
-    default: "a, button, summary, label, input, select, textarea, [role=link], [role=button]"
-    effect: things the bloom never draws over, so controls stay usable and readable
-  - name: quench-attribute
-    type: string
-    default: data-quench
-    effect: any region a design marks to stay clean (a headline, a product render, a photo)
-  - name: idle-hide-seconds
-    type: number
-    default: 0.4
-    range: [0, 3]
-    effect: after this long with no pointer the canvas goes visibility hidden and the
-      overlay stops compositing
-  - name: seed
-    type: number
-    default: 7
-    effect: the per-cell glyph shuffle; changing it changes the texture, not the shape
-  - name: dpr-cap
-    type: number
-    default: 2
-    range: [1, 3]
-    effect: backing-store cap; 1 halves the cost on weak devices and the glyphs get chunkier
-  - name: edge-fade
-    type: bool
-    default: false
-    effect: fade the field out near the window edges so it does not read as a page frame
+    effect: "hide the native cursor while the field is armed"
 needs:
   - {lib: canvas-ui, licence: "MIT + Commons Clause", use: optional}
 cost: medium
@@ -225,7 +171,7 @@ fallbacks:
 seen_in: [odama]
 related: [blend-difference-dot-cursor, cursor-image-trail, velocity-lean-cursor-sticker,
   spider-silk-weaver, pointer-fluid-wake-reveal, scramble-decode-headline]
-status: described
+status: demo
 notes: >-
   From the odama study. Directly seen: 5_scroll2 shows a cascade of overlapping
   pixel glyphs, including accented characters, trailing straight down from the mouse
@@ -243,3 +189,4 @@ notes: >-
   so accent-burn is offered as a knob and defaults off). Everything in the fallbacks
   block, the idle-hide timing, the focus-ring and cursor-exception rules, and
   every knob default we did not read above is ours.
+  2026-12-04: module and demo written for the odama remake (Pellet); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

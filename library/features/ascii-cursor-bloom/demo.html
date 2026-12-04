@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ascii-cursor-bloom: Glyph bloom cursor, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; min-height: 100%; background: #f5f4f0; color: #161617; font: 400 16px/1.45 var(--font-body); } main { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 14vh 6vw; } h1 { margin: 0 0 20px; font: 500 clamp(40px, 6vw, 88px)/.95 var(--font-display); letter-spacing: -.04em; } .pic { aspect-ratio: 4/5; border-radius: 8px; background: #222 center / cover; } p { max-width: 40ch; } a { display: inline-block; margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #161617; color: #fff; text-decoration: none; } .clean { margin-top: 30px; padding: 18px; border: 1px dashed #bbb; border-radius: 8px; } @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main><div><h1>Move slowly over the page.</h1><p>The pointer is a bloom of typewriter glyphs that drips down behind it and inverts whatever it covers: dark on paper, light on the photo. Press to make it bigger. It stays off controls and off the dashed box.</p><a href="#">A control stays clean</a><div class="clean" data-quench>Declared clean area (data-quench)</div></div><div class="pic" id="pic"></div></main>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const [p] = await photos({ n: 1, category: "portrait", w: 900, h: 1100, seed: 3 }).catch(() => [null]); if (p) document.getElementById("pic").style.backgroundImage = `url(${p.src})`;
+const K = knobs("Glyph bloom", {"cell-size": {"value": 9, "min": 6, "max": 20, "step": 1}, "decay": {"value": 3, "min": 1, "max": 10, "step": 0.5}, "spread": {"value": 0.45, "min": 0.1, "max": 1, "step": 0.05}, "fall": {"value": 0.8, "min": 0, "max": 0.98, "step": 0.02}, "radius": {"value": 10, "min": 3, "max": 30, "step": 1}, "press-radius": {"value": 8, "min": 0, "max": 20, "step": 1}, "intensity": {"value": 0.85, "min": 0.1, "max": 1, "step": 0.05}, "follow": {"value": 0.3, "min": 0.05, "max": 1, "step": 0.05}, "warm": {"value": 0.11, "min": 0.02, "max": 0.5, "step": 0.01}, "still-after": {"value": 160, "min": 0, "max": 1000, "step": 20}, "font-scale": {"value": 1.24, "min": 0.6, "max": 2, "step": 0.02}, "ink": {"value": "#ffffff", "type": "color"}, "blend": {"value": "exclusion", "options": ["exclusion", "difference", "normal"]}, "fps": {"value": 30, "min": 10, "max": 60, "step": 5}, "hide-cursor": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document.body, K.values);
+if (api.ok) api.burst(innerWidth * .3, innerHeight * .45, 1);
+window.demo = api; ready();
+</script>
+</body>
+</html>

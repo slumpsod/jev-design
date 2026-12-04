@@ -69,96 +69,51 @@ how: |
   carries it. `aria-live` on the status region is the a11y answer; the
   analyser visual is decoration.
 knobs:
-  - name: cue-map
-    type: string
-    default: "{step: n audio files named by step, sending, success, error, reset}"
-    effect: which event plays which file; the set is the personality of the feature
-  - name: bands
-    type: string
-    default: "[50, 140, 340, 800, 1800, 4000, 9000]"
-    effect: the Hz cut points; 5 to 8 bands is where a visual reaction stays readable
   - name: fft-size
-    type: number
-    default: 1024
-    range: [256, 2048]
-    effect: resolution against cost; 1024 is enough for a handful of bands
-  - name: min-decibels
+    type: enum
+    default: "1024"
+    options: ["256", "512", "1024", "2048"]
+    effect: "analyser FFT size"
+  - name: min-db
     type: number
     default: -85
     range: [-120, -40]
-    effect: floor of the analyser; higher kills room noise but flattens quiet cues
-  - name: max-decibels
+    effect: "analyser floor"
+  - name: max-db
     type: number
     default: -22
-    range: [-60, 0]
-    effect: ceiling; where the loudest cues top out
+    range: [-40, 0]
+    effect: "analyser ceiling"
   - name: smoothing
     type: number
     default: 0.55
     range: [0, 0.95]
-    effect: the analyser's own smoothing, on top of any peak-hold
-  - name: peak-mean-mix
-    type: string
-    default: "{peak: 0.6, mean: 0.4}"
-    effect: the balance between flicker and mush
-  - name: response-curve
-    type: string
-    default: "{exponent: 2, gain: 1.6, clamp: 1}"
-    effect: how hard the normalisation pushes quiet values to zero
-  - name: peak-hold
+    effect: "analyser smoothing"
+  - name: peak
     type: number
-    default: 0.25
+    default: 0.6
     range: [0, 1]
-    unit: seconds
-    effect: decay window; 0 makes the props jitter with the signal
-  - name: consumers
-    type: string
-    default: "band index -> property, e.g. {0: dial-turn, 1: diode-brightness, 3: keycap-lift, 5: light-warmth}"
-    effect: what in the scene reacts; keep 3 to 5 consumers, more is visual noise
-  - name: amplitude
-    type: string
-    default: "per-consumer maximum excursion, in the property's own units"
-    effect: how far each prop may move; small amplitudes read as reacting, big as twitching
-  - name: mute-persist
-    type: string
-    default: namespaced localStorage key, e.g. <project>-sound-muted
-    effect: the visitor's choice survives navigation and visits
-  - name: start-muted
-    type: bool
-    default: false
-    effect: whether the page asks before it makes any sound
-  - name: unlock-gestures
-    type: string
-    default: "[pointerdown, keydown, touchend]"
-    effect: all three, or a keyboard-only visitor never unlocks the context
-  - name: gain-node-pair
-    type: bool
-    default: true
-    effect: separate cue and bed gains so narration can be mixed against ambience
-  - name: bed
-    type: string
-    default: "optional one long ambient file at low gain, or none"
-    effect: the difference between a soundtrack and a set of cues
-  - name: loop-fade
+    effect: "weight of the band peak"
+  - name: mean
     type: number
-    default: 1
-    range: [0, 3]
-    unit: seconds
-    effect: linear ramp length for any looping source
-  - name: master-gain
-    type: number
-    default: 0.8
+    default: 0.4
     range: [0, 1]
-    effect: a page-wide level the design can expose as a slider
-  - name: suspend-when-hidden
-    type: bool
-    default: true
-    effect: suspend the context when the tab hides; audio keeps running otherwise
-  - name: visual-fallback
-    type: bool
-    default: true
-    effect: with audio off, the props still react to a scripted pulse so the scene
-      is not dead - and the reaction is then purely decorative
+    effect: "weight of the band mean"
+  - name: gain
+    type: number
+    default: 1.6
+    range: [0.5, 4]
+    effect: "multiplier after squaring"
+  - name: volume
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: "output level when sound is on"
+  - name: idle-pulse
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: "with sound off, how much a scripted pulse moves the bands"
 needs: []
 cost: light
 fallbacks:
@@ -176,7 +131,7 @@ fallbacks:
 seen_in: [odama]
 related: [synth-oscillator-sfx, muted-ambient-scroll-audio, named-glb-part-controls,
   diode-matrix-marquee, live-clock-dial, on-page-tuning-pill]
-status: described
+status: demo
 notes: >-
   From the odama study. The audio graph is code, not a guess: one lazy AudioContext
   piping every sound through a GainNode into an AnalyserNode (fftSize 1024,
@@ -195,3 +150,4 @@ notes: >-
   alive. Our additions: every default above we did not read from the entry, the
   Hz-to-bin conversion rule at runtime, and the "sound repeats the message,
   never carries it" a11y rule.
+  2026-12-04: module and demo written for the odama remake (Pellet); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

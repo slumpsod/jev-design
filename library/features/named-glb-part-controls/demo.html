@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>named-glb-part-controls: Console you operate, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: 100%; background: #eeeeee; color: #161617; font: 400 15px/1.4 var(--font-body); overflow: hidden; } #stage { position: fixed; inset: 0; } .tip { position: fixed; left: 20px; bottom: 20px; z-index: 3; margin: 0; max-width: 40ch; } .tip b { font-weight: 600; } .row { position: fixed; right: 20px; bottom: 20px; z-index: 3; display: flex; gap: 6px; } .row button { padding: 8px 12px; border: 0; border-radius: 8px; background: #4b4b4c; color: #fff; font: inherit; cursor: pointer; } #say { position: fixed; left: 20px; top: 20px; z-index: 3; margin: 0; color: #6b6b6b; }
+</style>
+</head>
+<body>
+<div id="stage"></div><p id="say" aria-hidden="true"></p><p class="tip"><b>Arrow keys</b> change the project on the screen, <b>Enter</b> selects. Click a key cap to press it.</p><div class="row"><button type="button" data-a="prev">Prev</button><button type="button" data-a="select">Enter</button><button type="button" data-a="next">Next</button></div>
+<script type="module">
+import { knobs, fonts, ready, asset } from "../../demo-kit/kit.js";
+import { mount as rigMount } from "../scene-timeline-scroll-rig/feature.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const rig = await rigMount(document.getElementById("stage"), { stations: [{ name: "front", pos: [0, 3.9, 13.2], look: [0, 2.05, 0], fov: 30 }], background: "#eeeeee", environment: "studio", shadows: false, "look-x": .05, "look-y": .03, breathe: .012, "portrait-pull": 1.6, exposure: 1.15 });
+const projects = [{ name: "Tide chart", kind: "a booking app", src: asset("clips/screen_tide.mp4"), video: true }, { name: "Scope", kind: "lab readings", src: asset("clips/screen_scope.mp4"), video: true }, { name: "Roll", kind: "a type tool", src: asset("clips/screen_roll.mp4"), video: true }];
+const api = await mount(document.getElementById("stage"), { rig, projects });
+const K = knobs("Console", {"scale": {"value": 1, "min": 0.5, "max": 1.6, "step": 0.01}, "yaw": {"value": -0.36, "min": -1.2, "max": 1.2, "step": 0.01}, "pitch": {"value": 0, "min": -0.4, "max": 0.4, "step": 0.01}, "press-depth": {"value": 0.12, "min": 0, "max": 0.3, "step": 0.01}, "stiffness": {"value": 420, "min": 50, "max": 1000, "step": 10}, "damping": {"value": 22, "min": 2, "max": 60, "step": 1}, "chain-swing": {"value": 1, "min": 0, "max": 3, "step": 0.05}, "scan-lines": {"value": 0.18, "min": 0, "max": 0.6, "step": 0.01}, "switch-burst": {"value": 0.35, "min": 0, "max": 1, "step": 0.01}, "screen-tint": {"value": 0.06, "min": 0, "max": 0.3, "step": 0.01}, "keyboard": {"value": true, "type": "boolean"}, "hover": {"value": true, "type": "boolean"}}, (v) => api.update(v));
+api.update(K.values);
+const say = document.getElementById("say"); api.on((d) => { say.textContent = d.type === "show" ? `showing ${d.project.name}` : d.type === "select" ? `selected ${d.project.name}` : say.textContent; });
+document.querySelector(".row").onclick = (e) => { const a = e.target.dataset.a; if (a) api.press(a); };
+window.demo = api; ready();
+</script>
+</body>
+</html>

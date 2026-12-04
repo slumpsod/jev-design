@@ -81,122 +81,64 @@ how: |
   page; a browser caps live WebGL contexts (about 8 to 16), so share one
   renderer and one frame loop and paint per scene visibility.
 knobs:
-  - name: model-file
-    type: string
-    default: one Draco-compressed .glb, hero object
-    effect: the whole interface; swap it and the controls move with it
-  - name: part-map
-    type: string
-    default: "role -> name regex, e.g. screen: /^WEB / LCD/, cap-prev: /left tactile keycap/, cap-next: /right tactile keycap/, cap-select: /select tactile keycap/, marquee: /Marquee diode row/, dial: /Volume/, badge-chain: /Chain (Ball|Neck|Line|Stopper)/"
-    effect: the contract between the model and the app; every role the page needs is a row here
+  - name: scale
+    type: number
+    default: 1
+    range: [0.5, 1.6]
+    effect: "size of the whole object"
+  - name: yaw
+    type: number
+    default: -0.36
+    range: [-1.2, 1.2]
+    effect: "turn of the object, radians (negative shows its right side)"
+  - name: pitch
+    type: number
+    default: 0
+    range: [-0.4, 0.4]
+    effect: "px per diode when the panel has no fixed column count"
   - name: press-depth
     type: number
+    default: 0.12
+    range: [0, 0.3]
+    effect: "how far a key cap travels along its own up axis"
+  - name: stiffness
+    type: number
+    default: 420
+    range: [50, 1000]
+    effect: "spring stiffness of the key press"
+  - name: damping
+    type: number
+    default: 22
+    range: [2, 60]
+    effect: "spring damping of the key press"
+  - name: chain-swing
+    type: number
+    default: 1
+    range: [0, 3]
+    effect: "how much the hanging chain swings with turns and the pointer"
+  - name: scan-lines
+    type: number
+    default: 0.18
+    range: [0, 0.6]
+    effect: "strength of the screen scan lines"
+  - name: switch-burst
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: "seconds of static and roll when the project changes"
+  - name: screen-tint
+    type: number
     default: 0.06
-    range: [0.01, 0.2]
-    unit: model units
-    effect: how far a keycap travels along its own axis
-  - name: press-time
-    type: number
-    default: 140
-    range: [40, 400]
-    unit: ms
-    effect: press and release duration; a spring on the release reads as a real key
-  - name: press-axis
-    type: enum
-    options: [local-up, computed-from-geometry, authored]
-    default: local-up
-    effect: how the direction of a press is found; computed is right for curved panels
-  - name: key-roles
-    type: string
-    default: [prev, next, select]
-    effect: which named caps are controls; the rest of the model stays decoration
-  - name: screen-part
-    type: string
-    default: the part the map calls the display surface
-    effect: the quad that later carries video, a still, or a dot matrix
-  - name: screen-mask-radius
-    type: number
-    default: 0.02
-    range: [0, 0.12]
-    unit: model units
-    effect: corner radius of the fitted rounded-rect mask
-  - name: mask-fit
-    type: enum
-    options: [projected-from-bezel, authored]
-    default: projected-from-bezel
-    effect: fitting the mask from the bezel's projected vertices is what keeps the picture
-      inside the frame when the camera moves
-  - name: hotspots
-    type: string
-    default: named part regions clickable by raycast
-    effect: pointer route onto the same actions; keep it optional, the keyboard is primary
-  - name: keys
-    type: string
-    default: "{prev: ArrowLeft, next: ArrowRight, select: Enter, showreel: f}"
-    effect: the key map; also accept the same keys with modifiers ignored
-  - name: sr-only-layer
+    range: [0, 0.3]
+    effect: "green-grey tint laid over the screen picture"
+  - name: keyboard
     type: bool
     default: true
-    effect: real buttons plus a live status sentence for every object control
-  - name: status-sentence
-    type: string
-    default: "Showing <thing>. Use the arrow keys to change <thing>, Enter to confirm, F for the show reel."
-    effect: the text assistive tech reads; keep it in sync with what is actually enabled
-  - name: scroll-drive
+    effect: "arrow keys and Enter drive the object while it is on screen"
+  - name: hover
     type: bool
     default: true
-    effect: page progress scrubs the object's timeline as well as the keys
-  - name: stage-height
-    type: number
-    default: 4.75
-    range: [1, 10]
-    unit: dvh multiples
-    effect: how much invisible scroll travel the hero owns; more travel, slower scrub
-  - name: scrub-lag
-    type: number
-    default: 1
-    range: [0, 3]
-    effect: ScrollTrigger scrub value; 1 is tight, higher lags the scrollbar
-  - name: progress-easing
-    type: enum
-    options: [none, linear-out, soft]
-    default: none
-    effect: scrub progress must stay literal or scrolling up rewinds unevenly
-  - name: height-lock
-    type: bool
-    default: true
-    effect: lock the body min-height on refresh so scene changes cannot resize the page
-  - name: stall-recover
-    type: bool
-    default: true
-    effect: one small self-scrollTo when progress sits on a trigger threshold
-  - name: acts
-    type: number
-    default: 4
-    range: [1, 12]
-    effect: how many projects or states the scrub walks through
-  - name: idle-drift
-    type: bool
-    default: true
-    effect: a slow turn or bob while nothing is pressed, so the object looks operable
-  - name: env-intensity
-    type: number
-    default: 1
-    range: [0, 3]
-    effect: the object is a product render; its environment is half its look
-  - name: dpr-cap
-    type: number
-    default: 2
-    range: [1, 2]
-    effect: cap the backing store; this scene usually shares a renderer with others
-  - name: poster-frame
-    type: image-list
-    default: one still of the object, used by the lite tier and before decode
-    effect: the object as a picture when WebGL is off or the visitor chose lite
-  - name: touch-tap
-    type: bool
-    default: true
-    effect: tap on a hotspot does the same action as the key; keep tap targets 44 px
+    effect: "pointer cursor over a key cap"
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: "@react-three/fiber", licence: MIT, use: optional}
@@ -223,7 +165,7 @@ related: [keycap-hint-legend, keyboard-steered-scene, pointer-steered-glb-hero,
   hold-charge-timeline, render-hotspot-glow, raycast-card-hover-label,
   object-bounds-css-sync, diode-matrix-marquee, scroll-scrub-model-morph,
   fixed-stage-scrub-playhead]
-status: described
+status: demo
 notes: >-
   From the odama study, read in the bundle rather than in the frames. Directly
   seen: the same grey arcade machine in three frames, with three large arrow/ENTER
@@ -247,3 +189,4 @@ notes: >-
   unmatched-name inventory pass, the held-key set and e.repeat rule, the
   height-lock and stall-recover knobs as named options, focus-visible
   positioning, the 44 px tap rule, and every default we did not read above.
+  2026-12-04: module and demo written for the odama remake (Pellet); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

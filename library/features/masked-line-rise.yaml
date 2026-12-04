@@ -100,181 +100,40 @@ how: |
   at the start, park it past the mask height, not at one line-height below.
 
 knobs:
-  - name: targets
-    type: string
-    default: "selector for the headings that use it (h1/h2 by default, not body copy)"
-    effect: the feature belongs to headings; body copy on a long page re-triggering
-      forever reads as broken
-  - name: split-by
-    type: enum
-    options: [lines, words, chars]
-    default: lines
-    effect: lines is the calm, printable option; chars is where the licence cost pays off
-  - name: travel
+  - name: rise-from
     type: number
     default: 125
     range: [50, 200]
-    unit: percent-of-line
-    effect: how far the line rises; above about 140 the line visibly starts outside
-      its mask gap
+    effect: "percent of a line the text starts below its mask"
   - name: duration
     type: number
     default: 1.05
-    range: [0.3, 2]
-    unit: seconds
-    effect: long enough to read the rise, short enough not to delay the section
+    range: [0.2, 3]
+    effect: "seconds each line takes"
   - name: stagger
     type: number
     default: 0.09
-    range: [0, 0.25]
-    unit: seconds
-    effect: per-line delay; on a two-line heading 0.09 is already a clear beat
-  - name: stagger-from
-    type: enum
-    options: [first, last, middle]
-    default: first
-    effect: from-last suits headings whose bottom line is pinned near an edge
-  - name: easing
-    type: string
-    default: "one registered custom ease name shared by the page's motion (the studied
-      build registered its own; we register ours once, per site)"
-    effect: sharing one ease across scrub tweens, cursor damping and this reveal is what
-      makes a page feel authored
-  - name: start-at
-    type: string
-    default: "top 86%"
-    effect: where in the viewport the reveal begins
-  - name: end-at
-    type: string
-    default: "top 24%"
-    effect: where it finishes; keep the span short so the reveal is over early
-  - name: re-run
+    range: [0, 0.3]
+    effect: "seconds between lines"
+  - name: start-margin
+    type: number
+    default: 14
+    range: [0, 40]
+    effect: "percent of the window from the bottom where a heading triggers"
+  - name: repeat
     type: bool
     default: true
-    effect: the signature knob - false makes it an ordinary one-shot reveal
-  - name: leave-sink
+    effect: "sink when the heading leaves and rise again on return"
+  - name: leave-to
     type: enum
-    options: [back-down, past-top, none]
-    default: back-down
-    effect: whether scrolling up sinks the lines the same way or sends them off the top
-  - name: load-behaviour
+    default: "below"
+    options: ["below", "above"]
+    effect: "where lines go when the heading leaves"
+  - name: in-view-at-load
     type: enum
-    options: [play-once, stay-resolved]
-    default: play-once
-    effect: what happens to a heading already on screen at first paint
-  - name: trigger-anchor
-    type: string
-    default: the heading element itself
-    effect: anchor to the section instead when the heading lives in a sticky stage
-  - name: mask-padding-bottom
-    type: number
-    default: 2
-    range: [0, 8]
-    unit: px
-    effect: room for descenders; too small clips the tails of g/p/y at rest
-  - name: hold-until-font
-    type: bool
-    default: true
-    effect: split after the display face loads, then reserve the height in the gap
-  - name: re-split-on
-    type: enum
-    options: [resize, resize-or-font, never]
-    default: resize-or-font
-    effect: with autoSplit off, re-splitting is yours to remember
-  - name: overlap-guard
-    type: bool
-    default: true
-    effect: kill the running tween on the same heading instead of stacking tweens
-  - name: stagger-direction-on-leave
-    type: enum
-    options: [same, reversed]
-    default: reversed
-    effect: reversed leaves in the order the line arrived, which reads tidier
-  - name: accent-rule
-    type: bool
-    default: false
-    effect: optional hairline under the heading that draws in with the last line
-  - name: per-unit-delay
-    type: number
-    default: 45
-    range: [0, 140]
-    unit: ms
-    effect: the beat between one character and the next when split-by is characters
-  - name: unit-travel
-    type: number
-    default: 105
-    range: [0, 200]
-    unit: percent-of-line
-    effect: how far a unit starts below its own line box; over 100 guarantees the glyph is fully hidden at the start
-  - name: delay-cap
-    type: number
-    default: 30
-    range: [1, 80]
-    unit: units
-    effect: how many units before the rest start together, so a long word does not queue
-  - name: delay-from
-    type: string
-    default: "--reveal-delay"
-    effect: a custom property written by the page's reveal scheduler, so the line starts in step with the copy and images around it
-  - name: measure-lines
-    type: bool
-    default: false
-    effect: get the line breaks by cloning the element into a hidden div, laying it out as word spans and grouping the spans by top offset, so the split matches the real wrap instead of a guessed one
-  - name: tilt
-    type: number
-    default: 0
-    range: [0, 100]
-    unit: deg
-    effect: the rotateX a line starts at; 0 is the masked rise, 100 is the studied 3-D slideUp that unfolds the line off its own baseline
-  - name: perspective
-    type: number
-    default: 1000
-    range: [400, 2000]
-    unit: px
-    effect: the perspective written on the line's parent, only meaningful with a non-zero tilt
-  - name: depth
-    type: number
-    default: 0
-    range: [0, 120]
-    unit: px
-    effect: how far toward the viewer a line starts (the studied slideUp used 50)
-  - name: start-scale
-    type: number
-    default: 1
-    range: [0.4, 1]
-    effect: the line's scale at entry; the studied variant started at 0.8 and grew into place
-  - name: appear-delay
-    type: number
-    default: 0
-    range: [0, 4]
-    unit: s
-    effect: a fixed delay before the reveal arms (the studied instance carried 2.5 s, so on a one-screen page the line is already sitting in place before a visitor finishes reading the hero)
-  - name: observer-threshold
-    type: number
-    default: 0.1
-    range: [0, 1]
-    effect: the IntersectionObserver ratio at which the reveal arms when the driver is enter/leave rather than scroll position
-  - name: exit-easing
-    type: string
-    default: none
-    effect: an easing for the leave tween separate from the entry easing, so a line can arrive on a slow-out curve and leave on a quick-in one
-  - name: skew-start
-    type: number
-    default: 0
-    range: [-24, 24]
-    unit: deg
-    effect: the skewX a unit is parked at before it rises (the studied hero carried -16 degrees); like tilt, it unwinds with the rise, and at 0 the feature stays a plain masked rise
-  - name: nested-park
-    type: bool
-    default: False
-    effect: >-
-      park the clip wrapper and the glyphs at different offsets - the studied pair was 264 px on the wrapper and 300 px on the glyphs - so
-      the rise self-staggers with no delay table at all
-  - name: mask-granularity
-    type: enum
-    options: [line, word-column, block]
-    default: line
-    effect: what holds the clip - one line box, one grid column carrying a whole word, or a block of mixed content; a column mask is much taller than the type, so the park distance has to be measured against the mask, not the line
+    default: "play"
+    options: ["play", "settled"]
+    effect: "a heading already on screen plays, or starts settled"
 needs:
   - {lib: gsap, licence: "free (Webflow)", use: optional}
   - {lib: "gsap SplitText", licence: "free (Webflow)", use: optional}
@@ -291,7 +150,7 @@ fallbacks:
 seen_in: [odama, fr-louver, fr-studiohrse, fr-nikastern]
 related: [scramble-decode-headline, tracked-line-word-stagger, webfont-text-gate,
   per-char-nav-roll, clip-path-wipe-reveal, progress-synced-captions]
-status: described
+status: demo
 notes: >-
   From the odama study. Directly seen: the two-line hero h1 set bottom-left in
   the load frame and a section heading caught mid-cut at the viewport edge in a
@@ -329,3 +188,4 @@ notes: >-
   exists, and everything is settled in the load frame. `skew-start`, `nested-park`
   and `mask-granularity` are ours, added because the earlier knob set could not
   express a skew or a column-height mask.
+  2026-12-04: module and demo written for the odama remake (Pellet); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

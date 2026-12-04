@@ -60,116 +60,64 @@ how: |
   once per column), so a screen reader gets the content without a stream of
   fragments. Give a real text node fallback in the lite tier.
 knobs:
-  - name: source
-    type: enum
-    options: [derived-from-model, declared-grid]
-    default: derived-from-model
-    effect: deriving is what keeps the panel aligned with hardware you did not author
-  - name: model-pattern
-    type: string
-    default: "/^WEB / Marquee diode row/"
-    effect: which meshes the grid is measured from; the model's text meshes are then deleted
   - name: rows
     type: number
     default: 7
-    range: [3, 24]
-    unit: diodes
-    effect: panel height; 5 and 7 are the sizes a 5x7 pixel font fits without clipping
-  - name: cols
-    type: number
-    default: computed-from-pitch
-    range: [8, 240]
-    unit: diodes
-    effect: panel width; declared grids set this directly
+    range: [5, 14]
+    effect: "diode rows"
   - name: pitch
     type: number
-    default: computed-from-model
-    range: [0.01, 1]
-    unit: model units
-    effect: spacing between diodes; the smallest gap in the sorted centres when derived
-  - name: cell-shape
+    default: 6
+    range: [2, 20]
+    effect: "px per diode when the panel has no fixed column count"
+  - name: dot-size
+    type: number
+    default: 0.72
+    range: [0.2, 1]
+    effect: "share of the pitch a bead fills"
+  - name: shape
     type: enum
-    options: [round, square, hex]
-    default: round
-    effect: round reads as real diodes, square reads as an LED display module
+    default: "round"
+    options: ["round", "square"]
+    effect: "bead shape"
   - name: ink
     type: color
     default: "#f2efe9"
-    effect: lit diode colour (the studied panel was off-white on black, not accent)
-  - name: accent-ink
-    type: color
-    default: "#ff5b01"
-    effect: optional accent ink for one message, e.g. the price or an error line
-  - name: off-ink
-    type: color
-    default: "#242424"
-    effect: the unlit bead colour; visible unlit cells are what sell the panel
+    effect: "lit diode colour"
   - name: ground
     type: color
     default: "#0a0a0a"
-    effect: the panel's own plate behind the diodes
-  - name: glow-radius
+    effect: "panel colour"
+  - name: unlit-alpha
     type: number
-    default: 2
-    range: [0, 6]
-    unit: cells
-    effect: how far the light spills; 0 is a flat print, not a lit panel
-  - name: glow-strength
+    default: 0.12
+    range: [0, 0.6]
+    effect: "how visible the dark beads are"
+  - name: glow
     type: number
-    default: 0.35
-    range: [0, 1]
-    effect: brightness of the spill layer
-  - name: dead-diodes
+    default: 0.45
+    range: [0, 2]
+    effect: "glow around lit beads"
+  - name: cells-per-second
     type: number
-    default: 0
-    range: [0, 0.06]
-    effect: fraction of cells that stay dark permanently - a broken bead or two is
-      what makes a panel look used rather than rendered
-  - name: jitter
-    type: number
-    default: 0.05
-    range: [0, 0.3]
-    effect: per-cell brightness wobble; keep it small or the panel looks liquid
-  - name: strings
-    type: string
-    default: "list of short upper-case messages, e.g. the state the hero is on now"
-    effect: the ticker's content; tie it to page state, not to a fixed line
-  - name: separator
-    type: string
-    default: ' :: '
-    effect: the gap between repeats; at least one blank column between messages
-  - name: speed
-    type: number
-    default: 9
-    range: [1, 40]
-    unit: columns/second
-    effect: the mechanical pace
+    default: 10
+    range: [0, 40]
+    effect: "columns the text moves per second"
   - name: direction
     type: enum
-    options: [left, right]
-    default: left
-    effect: right-to-left suits scripts that read that way
-  - name: drive
-    type: enum
-    options: [time, scroll-progress, page-state]
-    default: time
-    effect: scroll-linked means the strip stops when the page does
-  - name: uppercase
-    type: bool
-    default: true
-    effect: pixel fonts usually only carry one case; lower case needs a designed glyph set
-  - name: pause-offscreen
-    type: bool
-    default: true
-    effect: stop advancing when the panel is not visible
-  - name: live-region
-    type: bool
-    default: true
-    effect: publish the current message once per change to a hidden live region
-  - name: fallback-text
-    type: string
-    default: the full message as plain text in the lite tier
-    effect: the same information with no matrix at all
+    default: "left"
+    options: ["left", "right"]
+    effect: "which way the text runs"
+  - name: letter-gap
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: "blank columns between characters"
+  - name: font-weight
+    type: number
+    default: 600
+    range: [300, 800]
+    effect: "weight of the face the bitmap is drawn from"
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: light
@@ -190,7 +138,7 @@ seen_in: [odama]
 related: [scroll-direction-marquee, keycap-link-bank, hairline-letter-tile-grid,
   msdf-scene-type, glyph-cloud-morph-scrub, named-glb-part-controls,
   device-screen-loop]
-status: described
+status: demo
 notes: >-
   From the odama study. Directly seen: a black strip under the LCD carrying
   off-white terminal text, and in a later frame the same strip clipped mid-word
@@ -208,3 +156,4 @@ notes: >-
   the pause-offscreen rule, the scroll-linked `drive` option, and every
   colour default above (the study gives the panel as off-white on black and the
   page accent as flame; whether the strip ever uses flame is a guess).
+  2026-12-04: module and demo written for the odama remake (Pellet); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

@@ -1,0 +1,29 @@
+# library/remakes/odama/recipe.yaml
+# How this page was rebuilt from library parts. Read with library/templates/operable-machine-showroom-page.yaml and
+# library/sources/sites/odama.yaml (the study). Every effect is imported by site.js; nothing is copied into the page.
+site: odama
+template: operable-machine-showroom-page
+model: claude-opus-5-5 (page and modules built 2026-12-04 from the probe; the site entry, template and feature YAMLs are Strata's)
+date: 2026-12-04
+fonts: {all: "Geist Mono 400-600 (Google Fonts)", stands_in_for: "the studied site's pixel-monospace face, used for display, body and mono at once"}
+palette: {hero: "#eeeeee", bg: "#ffffff", surface: "#f5f4f0", ink: "#161617", muted: "#6b6b6b", edge: "#8c8c8c", accent: "#ff5b01", line: "#dcdad5", chip: "#4b4b4c"}
+features:
+  - {slot: hero-visual, feature: named-glb-part-controls, knobs: {scale: 1.06, scroll-yaw: 0.55, plate-text: PELLET}, note: "no glb: the module builds our own console out of primitives (deck, fascia, three key caps, screen, diode strip, dial, lamp, speaker slots, pull chain, stickers), named to its part table. Arrows and Enter drive it, a screen-reader layer mirrors them, the screen plays three CC0 clips and one picsum still, the hero's scroll steps through the four projects"}
+  - {slot: hero-visual, feature: diode-matrix-marquee, knobs: {rows: 7, cells-per-second: 11, dot-size: 0.78}, note: "drawn into a canvas the console wears as the strip under its screen; names the project showing"}
+  - {slot: cursor, feature: ascii-cursor-bloom, knobs: {ink: "#ffffff", blend: exclusion}, note: "quenched over the whole hero (as studied), the bar and every control"}
+  - {slot: headline, feature: scramble-decode-headline, knobs: {source: time, duration: 1.2, unresolved-colour: "#ff5b01"}, note: "decodes on load, and decodes to a new two-line statement for each project"}
+  - {slot: section-reveal, feature: masked-line-rise, knobs: {start-margin: 8}}
+  - {slot: gallery, feature: numbered-quote-rows, knobs: {row-pad: 86}, note: "three made-up endorsements, picsum portraits"}
+  - {slot: media, feature: analyser-band-scene-drive, knobs: {start-muted: true}, note: "synthesised cues (no sound files): key presses, the stepped ask, the reel; the bands turn the dial, light the lamp and brighten the strip"}
+  - {slot: hero-visual, feature: scene-timeline-scroll-rig, knobs: {stations: 1, environment: studio, exposure: 1.15}, note: "one renderer for the page"}
+  - {slot: footer, feature: keycap-hint-legend, knobs: {corner: bottom-left, font-size: 13}}
+  - {slot: scroll, feature: smooth-scroll-lerp, knobs: {multiplier: 0.1}}
+dropped:
+  - "centre-pill-index: the chrome here is three groups of dark chips (mark, three mode buttons, a call and a menu), written in the page"
+  - "pinned-corner-chrome: the edge words and the bar are page CSS"
+  - "device-screen-loop: the reel band is a still with a pill; the reel opens in a dialog"
+  - "fixed-stage-scrub-playhead: one sticky stage in a 4.75-window section, its progress read in site.js"
+  - "low-power-capability-gate: replaced by the visitor's own choice (the quiet mode chip, remembered); a gate would read the headless checker as weak"
+  - "scroll-visibility-render-gate: one renderer, and the console stops drawing its screen off screen"
+assets: {clips: "screen_tide, screen_scope, screen_roll (CC0)", photos: "picsum for the reel still, the project cards and the portraits"}
+not_checked: "real phones (only 390 px emulated); the studied page's later bands (services, project grid, inquiry steps, footer) were never captured, so ours are planned from the headings in the probe; sound was not heard, only wired"

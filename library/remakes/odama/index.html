@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pellet: remake of an operable machine showroom</title>
+<meta name="description" content="A warm-grey showroom with one console you operate: keys change the project on its screen, a diode strip names it, a glyph bloom is the cursor. Rebuilt from Jev Design library parts.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="../../features/keycap-hint-legend/feature.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header id="bar">
+  <a class="chip mark" href="#top" aria-label="Pellet, home"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="2.5" opacity=".55"/></svg>Pellet</a>
+  <div class="modes" role="group" aria-label="How the page runs">
+    <button type="button" class="ico on" id="m-full" aria-pressed="true" title="Full: motion and the console"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c-2.6 2.4-2.6 11.6 0 14M10 3c2.6 2.4 2.6 11.6 0 14"/></svg><span class="sr">Full page</span></button>
+    <button type="button" class="ico" id="m-sound" aria-pressed="false" title="Sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h3l4-3v10l-4-3H4z"/><path class="wave" d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/></svg><span class="sr">Sound</span></button>
+    <button type="button" class="ico" id="m-quiet" aria-pressed="false" title="Quiet: no motion"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M7 7l6 6M13 7l-6 6"/></svg><span class="sr">Quiet page, no motion</span></button>
+  </div>
+  <div class="right"><a class="chip" href="#hello">Say hello!</a><button type="button" class="ico menu" id="menu-btn" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7h10M5 10h10M5 13h10"/></svg><span class="sr">Menu</span></button></div>
+  <nav id="menu" hidden aria-label="Main"><a href="#top">Home</a><a href="#work">Work</a><a href="#services">Services</a><a href="#words">Kind words</a><a href="#pricing">Pricing</a></nav>
+</header>
+<main>
+  <section class="hero" id="top" data-quench aria-label="The console">
+    <div class="stage" id="stage">
+      <p class="edge e-left" aria-hidden="true">Product</p><p class="edge e-right" aria-hidden="true">Studio</p>
+      <h1 class="head" id="head">We make products that feel<br>obvious from the first tap.</h1>
+      <p class="nogl" hidden>The console needs WebGL. The projects are listed further down.</p>
+      <div class="hint" aria-hidden="true"><span class="cap">&larr;</span><span class="cap">&rarr;</span> change project &nbsp;<span class="cap">Enter</span> see it</div>
+    </div>
+  </section>
+  <section class="reel" id="reel" aria-label="Show reel">
+    <img id="reel-img" alt="A laptop on a clean white desk, our working set-up">
+    <div class="reel-ctl"><button type="button" class="chip" id="reel-btn">Watch the reel</button><button type="button" class="ico play" id="reel-play" aria-label="Play the reel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l8 5-8 5z"/></svg></button></div>
+  </section>
+  <section class="band about" id="about">
+    <p class="lab">About</p>
+    <h2 class="say" data-line-rise>We're a small design studio in Lisbon, helping teams turn tangled ideas into products that are plain to use, quick to learn and built to last.</h2>
+  </section>
+  <section class="band" id="services">
+    <p class="lab">Services</p>
+    <div class="col">
+      <h2 class="mid" data-line-rise>We treat design as finding out. Each service is one more step toward knowing what to build.</h2>
+      <ol class="svc">
+        <li><span>01</span><b>Research</b><p>Interviews, field visits and a plain report of what people actually do.</p></li>
+        <li><span>02</span><b>Product design</b><p>Flows, screens and prototypes you can put in front of anyone by Friday.</p></li>
+        <li><span>03</span><b>Design systems</b><p>Tokens, parts and rules so the next screen takes an hour, not a week.</p></li>
+        <li><span>04</span><b>Build support</b><p>We sit with your engineers until what ships matches what was drawn.</p></li>
+      </ol>
+    </div>
+  </section>
+  <section class="band" id="work">
+    <p class="lab">Work</p>
+    <div class="col"><h2 class="mid" data-line-rise>Products we've shaped for real people and real businesses</h2></div>
+    <ul class="cards" id="cards"></ul>
+  </section>
+  <section class="band words" id="words" aria-label="Kind words">
+    <p class="lab">Kind words</p>
+    <div id="quotes"></div>
+  </section>
+  <section class="band" id="pricing">
+    <p class="lab">Pricing</p>
+    <div class="col">
+      <h2 class="mid" data-line-rise>Pick how you want to work with us,<br>and everything you need to know first</h2>
+      <ul class="plans">
+        <li><b>Sprint</b><span>Two weeks, one question answered, a prototype to test.</span><em>from &euro;9k</em></li>
+        <li><b>Monthly</b><span>A designer in your team three days a week, cancel any month.</span><em>&euro;7k / month</em></li>
+        <li><b>Project</b><span>A whole product from first interview to launch.</span><em>quoted</em></li>
+      </ul>
+      <form class="ask" id="hello" novalidate>
+        <p class="step-no" id="step-no">Step 1 of 3</p>
+        <fieldset data-step="1"><legend>What are you making?</legend><div class="opts"><button type="button">An app</button><button type="button">A website</button><button type="button">A system</button><button type="button">Not sure yet</button></div></fieldset>
+        <fieldset data-step="2" hidden><legend>Which way of working?</legend><div class="opts"><button type="button">Sprint</button><button type="button">Monthly</button><button type="button">Project</button></div></fieldset>
+        <fieldset data-step="3" hidden><legend>Where can we reach you?</legend><label class="sr" for="mail">Email</label><input id="mail" type="email" placeholder="you@company.com" autocomplete="email"><button type="submit" class="chip send">Send</button></fieldset>
+        <p class="said" id="said" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+<footer class="end">
+  <p class="word" aria-hidden="true">pellet</p>
+  <div class="codes"><span>PLT / 2026</span><span>Lisbon &middot; 38.72 N</span><span>Open for 2 projects</span><a href="mailto:hello@pellet.example">hello@pellet.example</a></div>
+  <div class="legend" id="legend"></div>
+  <p class="fine">Pellet is a made-up studio. Words, console and pictures are placeholders for this remake.</p>
+</footer>
+<dialog id="reel-dlg" aria-label="Show reel"><video id="reel-vid" muted loop playsinline controls></video><button type="button" class="chip" id="reel-close">Close</button></dialog>
+<script type="module" src="site.js"></script>
+</body>
+</html>

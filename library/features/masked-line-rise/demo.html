@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>masked-line-rise: Lines rising from their masks, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #fff; color: #161617; font: 400 16px/1.45 var(--font-body); } section { position: relative; min-height: 90vh; padding: 14vh 4vw; border-top: 1px solid #dcdad5; } .lab { position: absolute; left: 4vw; top: 14vh; margin: 0; color: #6b6b6b; } h2 { margin: 0 0 0 50%; max-width: 30ch; font: 400 clamp(24px, 2.6vw, 40px)/1.08 var(--font-display); letter-spacing: -.03em; text-indent: 3em; } h2 em { color: #ff5b01; font-style: normal; } .intro { min-height: 70vh; display: grid; place-items: center; text-align: center; color: #6b6b6b; } @media (max-width: 700px) { h2 { margin-left: 0; text-indent: 0; } .lab { position: static; margin-bottom: 18px; } }
+</style>
+</head>
+<body>
+<div class="intro"><p>Scroll down, then back up: each heading rises every time it comes in, and sinks when it leaves.</p></div><section><p class="lab">About</p><h2 data-line-rise>We are a small studio helping teams turn tangled ideas into products that are <em>plain</em> to use and built to last.</h2></section><section><p class="lab">Services</p><h2 data-line-rise>We treat design as finding out. Each service is one more step toward knowing what to build.</h2></section><section><p class="lab">Pricing</p><h2 data-line-rise>Pick how you want to work with us, and everything you need to know first.</h2></section>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Line rise", {"rise-from": {"value": 125, "min": 50, "max": 200, "step": 5}, "duration": {"value": 1.05, "min": 0.2, "max": 3, "step": 0.05}, "stagger": {"value": 0.09, "min": 0, "max": 0.3, "step": 0.01}, "start-margin": {"value": 14, "min": 0, "max": 40, "step": 1}, "repeat": {"value": true, "type": "boolean"}, "leave-to": {"value": "below", "options": ["below", "above"]}, "in-view-at-load": {"value": "play", "options": ["play", "settled"]}}, (v) => api.update(v));
+const api = await mount(document, K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

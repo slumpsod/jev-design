@@ -101,162 +101,40 @@ how: |
   owns which character each slot shows; keep one rAF loop between them or the two
   writers will fight over the same spans.
 knobs:
-  - name: targets
-    type: string
-    default: "the real headline lines, one row per line, held in a table"
-    effect: the truth the scramble resolves into; keep it out of the animated layer
-  - name: charset
-    type: string
-    default: '/\0@DA:.#*+~<>'
-    effect: filler glyphs; a set drawn from the same face as the headline avoids
-      metric gaps and, used deliberately, matches the page's cursor field
-  - name: reveal-order
-    type: enum
-    options: [left-to-right, right-to-left, centre-out, random]
-    default: left-to-right
-    effect: the character in which decoding appears to travel
-  - name: reveal-ease
-    type: enum
-    options: [linear, out-soft, in-out, stepped]
-    default: out-soft
-    effect: stepped reads as a machine resolving in chunks
-  - name: driver
-    type: enum
-    options: [scroll-progress, time, load]
-    default: scroll-progress
-    effect: scroll-driven lets the line be rewound; time-driven plays it once
-  - name: start-at
-    type: string
-    default: "top 86%"
-    effect: when the line starts decoding relative to the viewport
-  - name: end-at
-    type: string
-    default: "top 24%"
-    effect: when the line is fully resolved
-  - name: scrub
+  - name: duration
     type: number
-    default: 1
+    default: 1.4
+    range: [0.2, 5]
+    effect: "seconds the decode takes (time source)"
+  - name: delay
+    type: number
+    default: 0.1
     range: [0, 2]
-    effect: lag between the scrollbar and the decode; 0 is literal
-  - name: rerun-on-pass
-    type: bool
-    default: true
-    effect: re-decode each time the line is scrolled past, in both directions
-  - name: max-resolves
-    type: number
-    default: 0
-    range: [0, 8]
-    effect: cap how many times one line may re-decode per visit (0 = unlimited)
-  - name: resample-rate
+    effect: "seconds before it starts"
+  - name: order
+    type: enum
+    default: "left"
+    options: ["left", "centre", "random"]
+    effect: "which characters resolve first"
+  - name: resample-every
     type: number
     default: 3
-    range: [1, 8]
-    effect: resample filler on one frame in this many; high values look like static
-  - name: scramble-length
-    type: number
-    default: 0
-    range: [0, 8]
-    unit: characters
-    effect: extra filler beyond the target, snapped off at the end
-  - name: settle-flicker
-    type: number
-    default: 0
-    range: [0, 4]
-    unit: characters
-    effect: the last N settled characters get one more flick before locking
-  - name: filler-color
-    type: color
-    default: "#8c8c8c"
-    effect: unresolved glyphs at one step lower contrast than the settled ink
-  - name: settled-color
-    type: color
-    default: "#161617"
-    effect: the real ink of the resolved text
-  - name: burn-color
-    type: color
-    default: "#ff5b01"
-    effect: optional accent on the characters that just settled, cooling to the ink
-  - name: accent-window
+    range: [1, 10]
+    effect: "frames between filler changes"
+  - name: extra-length
     type: number
     default: 0
     range: [0, 12]
-    unit: characters
-    effect: how many of the newest settled characters wear the burn colour
-  - name: lock-metrics
-    type: enum
-    options: [monospace, pre-measured-spans, none]
-    default: pre-measured-spans
-    effect: pre-measuring lets a proportional face decode without any reflow
-  - name: seed
+    effect: "filler past the target while unresolved"
+  - name: unresolved-colour
+    type: color
+    default: "#ff5b01"
+    effect: "colour of the unresolved filler"
+  - name: line-stagger
     type: number
-    default: 7
-    effect: per-line filler pattern; stable seeds stop the field looking random-noisy
-  - name: hold-until-font
-    type: bool
-    default: true
-    effect: do not start decoding before the display face has loaded
-  - name: sr-copy
-    type: bool
-    default: true
-    effect: a hidden copy of the real text so the decode is decoration, not content
-  - name: max-chars
-    type: number
-    default: 220
-    range: [20, 1200]
-    effect: ceiling on characters rewritten per frame; a long paragraph is the wrong
-      host for this feature
-  - name: trigger
-    type: enum
-    default: scroll
-    options: [scroll, load, hover, click]
-    effect: what drives the decode; hover makes it a control label that re-rolls while it is pointed at, click fires it once
-  - name: reroll-rate
-    type: number
-    default: 20
-    range: [4, 60]
-    unit: chars-per-second
-    effect: how fast the filler characters change; the studied nav labels re-rolled at 20 per second
-  - name: resolve-time
-    type: number
-    default: 150
-    range: [60, 1200]
-    unit: ms
-    effect: how long one label takes to settle once its trigger fires (the studied hover labels resolved in 150 ms)
-  - name: hidden-segment
-    type: bool
-    default: false
-    effect: a third character state, opacity 0, so the word builds out of blank space as well as out of filler; on for hover labels, off for headings
-  - name: restir-on-leave
-    type: bool
-    default: false
-    effect: for hover labels, whether the word re-scrambles when the pointer leaves; readable idle labels are usually the better default on a menu someone has to use
-  - name: caret
-    type: bool
-    default: false
-    effect: a block caret parked after the last resolved character, so the line reads as typed into place rather than as faded up
-  - name: caret-blink-ms
-    type: number
-    default: 600
-    range: [150, 2000]
-    unit: ms
-    effect: the blink period; 600 ms is the studied hero's, and anything near 200 ms reads as a fault
-  - name: caret-blend
-    type: enum
-    default: normal
-    options: [normal, screen, multiply, difference]
-    effect: how the caret behaves over a photograph or a colour band, where a plain ink caret disappears
-  - name: rise-offset
-    type: number
-    default: 0
-    range: [0, 160]
-    unit: px
-    effect: letters also travel up into place while decoding (the studied hero rose from below); 0 keeps it a pure decode
-  - name: rise-time
-    type: number
-    default: 0.4
-    range: [0.1, 1.5]
-    unit: s
-    effect: how long the rise takes - it should finish just after the decode, or the line lands before it resolves
+    default: 0.18
+    range: [0, 0.5]
+    effect: "share of progress each next line starts later"
 needs:
   - {lib: gsap, licence: "free (Webflow)", use: optional}
   - {lib: ScrollTrigger, licence: "free (Webflow)", use: optional}
@@ -275,7 +153,7 @@ fallbacks:
 seen_in: [odama, fr-studiohrse, fr-mondragon4]
 related: [masked-line-rise, tracked-line-word-stagger, split-wordmark-canvas-weave,
   one-shot-glitch-pass, per-char-nav-roll, webfont-text-gate, ascii-cursor-bloom]
-status: described
+status: demo
 notes: >-
   From the odama study. Directly seen: the hero h1 is two lines set bottom-left
   in the load frame, and a later section heading is caught mid-cut at the
@@ -306,3 +184,4 @@ notes: >-
   landed, or how long it stayed scrambled with no pointer over it, so `restir-on-leave`
   and the snap-on-click warning are our answers to questions the study could not
   answer.
+  2026-12-04: module and demo written for the odama remake (Pellet); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
