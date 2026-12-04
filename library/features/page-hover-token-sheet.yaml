@@ -1,0 +1,183 @@
+id: page-hover-token-sheet
+name: One sheet of hover and entrance defaults for the whole page
+category: navigation
+slots: [hover, system, section-reveal]
+trigger: hover
+what: >-
+  One small stylesheet sets the interaction grammar for the whole page: pictures grow
+  behind a clip, buttons lift and brighten, rows slide, cards rise. The rules are
+  attached by part name rather than by structure, so a page assembled elsewhere inherits
+  the same manners instead of restyling every component.
+how: |
+  Key the rules on a stable name, not on a selector chain. The studied page decorated
+  its markup at runtime with classes and read the platform's own part names (Button,
+  Card, Row, image wrappers), then applied one rule per part. A generic version reads
+  whatever the markup already carries - a data attribute naming the part, a class, or a
+  documented selector list - so the sheet survives a CMS that rewrites the DOM shape.
+  That decoration step is the portable half of this feature; the values are the half a
+  design owns.
+
+  Four values, and they are the whole grammar. An image wrapper keeps overflow hidden
+  and scales to about 1.06 on hover over most of a second on a cubic-bezier(.16, 1, .3,
+  1) - the ease-out that starts fast and lands soft; a button lifts a few px with its
+  shadow deepening and its fill brightening slightly; a row slides along its own axis by
+  about 10 px, which reads as a live link rather than a painted one; a card lifts a
+  little more than a button, four px. Keep each value small enough that a page of them
+  feels calm, and keep one shared timing so the page has one rhythm.
+
+  Entrances are the same sheet. One keyframe from opacity 0 with a 14 px rise to opacity
+  1, armed by classes the runtime adds to the parts as they enter the viewport - they
+  are deliberately absent from the served HTML, so a page whose script never runs still
+  shows its content. A delay custom property on the same parts gives the stagger (see
+  reveal-delay-scheduler for the scheduler that writes it).
+
+  Three off-switches, all in the same sheet, all cheap. A prefers-reduced-motion block
+  that restores EVERY armed element to opacity 1 with no animation and no mask - the
+  version that fails silently is the one that leaves holes in the page. A lite class
+  that nulls every backdrop-filter on the page, which is the single biggest perf lever
+  on a low-end device and worth exposing as a scene the design can choose. And a
+  once-per-visit flag so the entrance pass runs on a first load only, after which the
+  same scroll position reads already settled - two visitors of the same page then see
+  different openings, which is a feature rather than a bug, but only if it is
+  deliberate.
+
+  Every hover rule needs its keyboard twin. Add a :focus-visible rule with the same lift
+  and the page's own focus ring wherever there is a hover rule, or a keyboard visitor
+  gets no feedback at all; and on a touch-first layout, gate the hover block so a tap
+  does not leave an element stuck in its hovered state.
+knobs:
+  - name: part-attribute
+    type: enum
+    options: [data-name, runtime-class, selector-list]
+    default: data-name
+    effect: >-
+      how parts are found: a name attribute the markup carries, a class the runtime adds,
+      or a documented selector list
+  - name: image-scale
+    type: number
+    range: [1.0, 1.18]
+    default: 1.06
+    effect: how far a picture grows inside its clip on hover
+  - name: image-clip
+    type: bool
+    default: true
+    effect: overflow hidden on the wrapper, so growth is a breathing image rather than a
+      breaking layout
+  - name: image-time
+    type: number
+    range: [0.2, 2]
+    unit: s
+    default: 0.9
+    effect: seconds for the image grow
+  - name: image-ease
+    type: enum
+    options: [expo-out, ease-in-out, ease-out, spring]
+    default: expo-out
+    effect: >-
+      the shared easing: cubic-bezier(.16, 1, .3, 1) is the studied choice; ease-in-out
+      and a spring are the alternatives
+  - name: button-lift
+    type: number
+    range: [-10, 0]
+    unit: px
+    default: -3
+    effect: px a button rises, with its shadow deepening to match
+  - name: button-brighten
+    type: number
+    default: 0.06
+    effect: how much the button's fill lightens, as a share rather than a second colour
+  - name: button-shadow
+    type: string
+    default: "0 8px 18px rgba(0,0,0,0.14)"
+    effect: the shadow a button gains on lift; it should match the page's existing shadow family
+  - name: row-slide
+    type: number
+    default: 10
+    effect: px a row travels along its own axis on hover, which is what makes an index feel live
+  - name: card-lift
+    type: number
+    default: -4
+    effect: px a card rises; keep it a shade more than a button or the hierarchy reads flat
+  - name: scope
+    type: enum
+    options: [whole-page, named-sections]
+    default: whole-page
+    effect: apply the grammar to the whole document or to named sections only
+  - name: parts
+    type: string
+    default: "image, button, row, card"
+    effect: which parts get a rule at all; a page that has no cards should say so rather than
+      inherit one
+  - name: entrance-rise
+    type: number
+    default: 14
+    effect: px of the entrance rise; the same number for text, images and counters keeps one
+      rhythm
+  - name: entrance-time
+    type: number
+    default: 0.6
+    effect: seconds for the entrance keyframe
+  - name: entrance-stagger
+    type: number
+    default: 60
+    effect: milliseconds of delay written per part, ideally by one shared scheduler
+  - name: arm-class-prefix
+    type: string
+    default: ffm
+    effect: the prefix of the classes the runtime arms entrances with (text, heading, image,
+      card were four arms on the studied page)
+  - name: once-per-visit
+    type: bool
+    default: false
+    effect: run the entrance pass on a first visit only, remembered in session storage, so
+      reloads land settled
+  - name: reduced-motion-block
+    type: bool
+    default: true
+    effect: restore every armed part to opacity 1, no animation, no mask, when the visitor asks
+      for less motion
+  - name: lite-class
+    type: bool
+    default: true
+    effect: a class that nulls every backdrop-filter on the page - the cheap tier, and the
+      reduced-motion companion
+  - name: focus-mirror
+    type: bool
+    default: true
+    effect: >-
+      write a :focus-visible rule for every hover rule, with the page's own focus ring
+  - name: touch-gate
+    type: bool
+    default: true
+    effect: disable the hover block under a touch-first media query so nothing sticks in its
+      hovered state
+  - name: min-hit-area
+    type: number
+    default: 44
+    effect: the tap target a lifted part still has to keep
+needs:
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the sheet's own block does this: opacity 1, no animation, no clip, no lift; the only
+    cue left is the page's underline or focus ring. This is the reason to write
+    entrances as armed classes rather than inline styles - one block can undo all of
+    them.
+  touch: >-
+    gate the hover rules (the studied page had no pointer-move handlers at all, and its
+    motion was scroll-driven and timed), and keep the lifts as tap feedback only where
+    they are instantaneous.
+  no_webgl: >-
+    unaffected - this is one stylesheet and a decoration pass. Where backdrop-filter is
+    unsupported, the lite class is the default rather than an option.
+seen_in: [fr-foldfolio]
+related: [reveal-delay-scheduler, dom-hover-uniform-bridge, oval-cta-hover-lift, strike-through-link-hover, underlay-rule-link-hover, frame-time-pixel-ratio-governor, sticky-clip-device-stage]
+built_from: []
+assets:
+  photos: >-
+    the page's own images; nothing extra
+  models: >-
+    none
+  fonts: >-
+    none of its own - this feature changes manners, not type
+status: described

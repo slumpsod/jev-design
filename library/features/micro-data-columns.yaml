@@ -1,0 +1,204 @@
+id: micro-data-columns
+name: Micro-print data columns ringing an oversized headline
+category: layout
+slots:
+- hero-visual
+- nav
+- footer
+trigger: load
+what: >-
+  The big type is set among small print rather than above it: three to five columns
+  of 12-14px labels and values in a muted tone - section links, platforms, services,
+  a place and a clock, an address - plus one or two label-above-figure pairs where the
+  figure is several steps larger than its label. Nothing is boxed, ruled or coloured
+  except at most one figure, so the page reads as a press sheet with marginalia.
+how: |
+  Treat it as one grid, not as scattered captions. The block is a CSS grid or a
+  flex row of 3-5 equal columns with a fixed gutter, each column a heading-ish
+  label line and 2-4 short values under it, all top-aligned on one shared baseline
+  and set at one size - 12px at phone rising to 13-14px at desktop - in a tone one
+  step off the page's ink. The columns are placed around the oversized headline (a
+  pair above it, a pair beside or below it, one more pair in the page's foot) rather
+  than under it as a stack, which is what makes the headline read as a nameplate on a
+  document rather than as a hero with a subtitle.
+
+  The figure pair is the loud half. A small label line ("Established", "Finished
+  Cases") with a figure set 3-5 steps larger on the line below or beside it
+  ("2016", "120+"): the size jump, not a rule or a box, is what carries the
+  information. Keep at most two or three pairs on a page, and at most one carrying
+  the page accent; two accents turn marginalia into decoration. Figures get tabular
+  figures and, where the design wants them to read as output rather than prose, a
+  monospaced or single-width face - the studied page kept one grotesque everywhere,
+  which is the plainer and more Swiss of the two options.
+
+  Keep the small print real. The links in these columns are real links (a section
+  list, three platform links, an email as a `mailto:`, an address as plain text
+  where there is no destination), so they are focusable and useful; hit areas stay
+  at least 24px tall even when the type is 12px, which means padding on the link,
+  not a bigger font. Contrast is the trap: a muted grey at 12px on off-white fails
+  4.5:1 fast, so the muted role has to be dark enough for body-size text or the
+  columns take the ink colour at reduced weight. The studied page's own values are
+  off-white ground #f4f4f4 with near-black #000000 ink; its grey steps are not
+  recorded, so any grey given as a default here is a suggestion from the screenshot
+  rather than a measurement.
+
+  Semantics: on the studied page the services column was markup-level headings,
+  which the probe picked up as the page's only headings. Do not copy that: heading
+  elements should mark content structure, not large-looking type, so a heading
+  belongs to a column only if the column really heads a section. Otherwise use a
+  plain `div` with an `aria-label` on the block ("site sections", "services") or
+  a visually hidden caption, and let the columns stay one readable list.
+
+  The foot echo is the same block re-used, not re-designed: place, live local time
+  (a clock reading, not a static string - mount `live-clock-dial` if the design
+  wants it to tick), one short statement, an email, an address, a copyright line.
+  Same size, same tone, different corner. Over a saturated colour band the whole
+  block simply inverts to the page ground colour; nothing else about it changes.
+
+  Motion is borrowed, never invented here: the columns arrive with the page's
+  section-reveal preset (`perspective-lift-appear` or the scale-pop variant), usually
+  as one block per column at the same delay, and after that they are completely
+  still. A column that animates on its own reads as an interface.
+knobs:
+  - name: columns
+    type: string
+    default: 3-5 columns, each a label plus 2-4 short values (sections, platforms, services, place, contact)
+    effect: the content of the block
+  - name: column-count
+    type: number
+    default: 4
+    range: [2, 6]
+    effect: grid columns; 6 makes the type unreadably narrow at desktop widths
+  - name: figure-pairs
+    type: string
+    default: two pairs, label then figure (e.g. "Established" / "2016")
+    effect: the loud half of the block
+  - name: label-size
+    type: number
+    default: 13
+    range: [10, 18]
+    unit: px
+    effect: the micro size; below 11px the block stops being readable rather than being smaller
+  - name: figure-size
+    type: number
+    default: 30
+    range: [16, 96]
+    unit: px
+    effect: the jump in scale that makes the figure a finding rather than a caption
+  - name: figure-weight
+    type: number
+    default: 500
+    range: [400, 900]
+    effect: how much the figure leans on weight versus size
+  - name: label-tone
+    type: color
+    default: "#6b6b6b"
+    effect: the muted grey of the micro print; a suggestion from the screenshot, not a measured value
+  - name: figure-tone
+    type: color
+    default: "#000000"
+    effect: figures stay in the page ink unless one is the accented figure
+  - name: accent-figure
+    type: enum
+    default: none
+    options: [none, first, last]
+    effect: at most one figure may take the page accent
+  - name: gutter
+    type: number
+    default: 32
+    range: [8, 96]
+    unit: px
+    effect: space between columns
+  - name: row-gap
+    type: number
+    default: 6
+    range: [2, 24]
+    unit: px
+    effect: leading inside a column
+  - name: align
+    type: enum
+    default: top
+    options: [top, baseline, bottom]
+    effect: which edge of the columns the eye reads along
+  - name: case
+    type: enum
+    default: none
+    options: [none, uppercase, small-caps]
+    effect: uppercase tightens the block into a printed form; the studied page used sentence case
+  - name: tracking
+    type: number
+    default: -1
+    range: [-20, 80]
+    unit: hundredths of an em
+    effect: micro type usually wants a touch of positive tracking to stay legible
+  - name: rules
+    type: bool
+    default: false
+    effect: hairlines between columns; the studied block has none, the boxes and rules are a different look
+  - name: live-time
+    type: enum
+    default: none
+    options: [none, local, city]
+    effect: a running local time in the foot column; `live-clock-dial` owns the ticking
+  - name: contact-lines
+    type: string
+    default: email as a real link, address as plain text
+    effect: the block's most human content; keep it out of the promo-overlay zone
+  - name: statement
+    type: string
+    default: one short first-person line at body size
+    effect: the single sentence the block allows itself
+  - name: min-contrast
+    type: number
+    default: 4.5
+    range: [3, 7]
+    effect: the guard that decides whether the muted tone or the ink tone wins at micro sizes
+  - name: hit-area
+    type: number
+    default: 24
+    range: [18, 44]
+    unit: px
+    effect: keyboard-touchable height for links set at micro size
+  - name: reveal
+    type: enum
+    default: with-section
+    options: [with-section, per-column, none]
+    effect: entrances are delegated to the page's section-reveal feature
+  - name: phone-columns
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: how the grid collapses; on the narrowest screens drop the metric pairs and keep the links
+  - name: invert-over-band
+    type: bool
+    default: true
+    effect: over the page's colour band the block repaints to the ground colour with no other change
+needs:
+- lib: none
+  licence: "our own build; a CSS grid and one type scale"
+  use: "nothing to install"
+cost: light
+fallbacks:
+  reduced_motion: >-
+    show the block already in place with no reveal at all; the block is static by
+    nature, so nothing is lost.
+  touch: >-
+    enforce `hit-area` on every link, and where a column is only information, make
+    the whole column one link target rather than four thin ones.
+  no_webgl: >-
+    unaffected - text and grid only.
+seen_in:
+- fr-mondragon4
+related:
+- bracketed-label-columns
+- name-year-index-columns
+- index-code-rule-strip
+- pinned-corner-chrome
+- live-clock-dial
+- perspective-lift-appear
+- edge-rule-readout
+built_from: []
+assets:
+  photos: "none - text only"
+  fonts: "grotesk (one face across the page); optional IBM Plex Mono for the figures if a design wants them to read as printed output"
+status: described

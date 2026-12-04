@@ -1,0 +1,175 @@
+id: counter-roll-up
+name: Figures that roll up to their real value on arrival
+category: text
+slots: [section-reveal, hero-visual, gallery, system]
+trigger: scroll
+what: >-
+  A number on the page does not sit still waiting to be read: as its line comes into
+  view it counts up from zero to the real figure, and the surrounding words never
+  move while it does. It is how a page gets to say "05 stories" or "02 / 05" without
+  a chart - the statistic arrives as a small odometer - and the same roll can follow
+  a rotating hero instead of the scrollbar, so the counter is the visible clock of
+  whatever is cycling above it.
+how: |
+  A tween over an integer, plus a width guarantee. (1) Mark the nodes to roll (a
+  data attribute or a name the page's reveal scheduler already sorts on), read the
+  target from the text or from data, and stash it: the element's real text is
+  what a screen reader should get, so give the rolling node `aria-hidden` and put
+  the settled sentence in an accessible sibling, or write the final value into
+  `aria-label` and leave the digits decorative. (2) Arm on intersection (or on
+  the shared delay custom property the page's scheduler writes, so a counter
+  rolls in the same order as the copy and photographs around it); on arm,
+  start a rAF tween with a cubic or expo ease-out, value = round(from +
+  (target-from) * ease(t)), duration about 1.2 s, and write it as text each
+  frame. (3) The layout guarantee: digits change width in most proportional
+  faces, so `font-variant-numeric: tabular-nums` plus a monospace or tabular
+  face, and reserve the box - `min-width` of N digit widths, or a fixed-width
+  inline-block - so "5" becoming "05" or "120" cannot shove the words after
+  it. Zero-pad to the target's own digit count (padStart) when the design wants
+  the press-sheet look; otherwise let the number grow and rely on the reserved
+  width. (4) Keep at least one roll per visit rather than per frame: gate the
+  tween behind the scheduler's once flag, and if a counter must follow an
+  element rather than the scrollbar (a carousel face index, a scrubbed range,
+  a dragged slider) bind `t` to that progress value instead of to elapsed
+  time, and step it in whole numbers so the odometer ticks rather than
+  blurs. (5) Optional tick row under the number - `tick-row` short rules, the
+  current one heavier - gives the same information as a position, which is what
+  makes a rotating hero's counter legible while it is moving. (6) A counter that
+  is off-screen never tweens: unobserve once it settles and re-arm only if
+  re-run is on, and under prefers-reduced-motion write the final figure.
+knobs:
+  - name: target
+    type: number
+    default: 5
+    range: [1, 10000]
+    unit: count
+    effect: the figure the roll settles on; read from the markup when the page supplies it
+  - name: from
+    type: number
+    default: 0
+    range: [0, 10000]
+    unit: count
+    effect: where the roll starts; a number below the target is a roll up and above it is a roll down
+  - name: duration
+    type: number
+    default: 1200
+    range: [200, 4000]
+    unit: ms
+    effect: how long one odometer takes
+  - name: easing
+    type: enum
+    default: cubic-out
+    options: [cubic-out, expo-out, linear, spring]
+    effect: the curve of the count; out-eased reads as a settle, linear as a gauge
+  - name: zero-pad
+    type: bool
+    default: true
+    effect: pad the roll to the target's digit count so 5 shows as 05
+  - name: pad-to
+    type: number
+    default: 2
+    range: [1, 6]
+    unit: digits
+    effect: fixed digit width when the design wants a stable column of figures
+  - name: prefix
+    type: string
+    default: ""
+    effect: a glyph before the figure, for example a downward arrow, set in the same mono face so it does not jump
+  - name: format
+    type: enum
+    default: plain
+    options: [plain, index-of-total, percent, thousands, decimal-1]
+    effect: how the figure is written; index-of-total gives "02 / 05" and thousands adds separators
+  - name: total
+    type: number
+    default: 5
+    range: [1, 10000]
+    unit: count
+    effect: the denominator in the index-of-total form
+  - name: suffix-word
+    type: string
+    default: stories
+    effect: the unit printed after the figure, tracked like the rest of the label
+  - name: tabular-figures
+    type: bool
+    default: true
+    effect: tabular figures so the words beside the number cannot shift while it rolls
+  - name: reserve-width
+    type: bool
+    default: true
+    effect: reserve the settled figure's width before the roll starts
+  - name: delay-from
+    type: string
+    default: "--reveal-delay"
+    effect: the custom property the page's scheduler writes, so the counter starts in the same order as its neighbours
+  - name: driven-by
+    type: enum
+    default: intersection
+    options: [intersection, scroll-range, element-progress, time]
+    effect: what drives the roll - coming into view, a scrubbed stretch of page, a carousel's own state, or clock time
+  - name: scroll-range
+    type: number
+    default: 60
+    range: [10, 400]
+    unit: vh
+    effect: the stretch of page over which the counter climbs when driven by scroll
+  - name: re-run
+    type: bool
+    default: false
+    effect: whether the roll replays when the visitor scrolls back over it
+  - name: colour-step
+    type: bool
+    default: false
+    effect: set the figure in the accent and leave its unit muted, which is how a rolled number gets read first
+  - name: tick-row
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: count
+    effect: a row of short rules under the figure with the current one heavier, the positional version of the same data
+  - name: tick-thickness
+    type: number
+    default: 3
+    range: [1, 8]
+    unit: px
+    effect: the heavier current tick
+  - name: size
+    type: number
+    default: 12
+    range: [9, 72]
+    unit: px
+    effect: figure size; the same value usually drives the tick row's height
+  - name: tracking
+    type: number
+    default: 0.08
+    range: [-0.05, 0.3]
+    unit: em
+    effect: letter-spacing on the micro-caps label around the figure
+  - name: announce
+    type: bool
+    default: true
+    effect: keep the settled sentence readable to assistive tech while the digits themselves stay decorative
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    write the final figure with no tween and keep the reserved width and tabular figures, so
+    the line breaks the same way with and without motion.
+  touch: >-
+    intersection-driven counters are fine; drop `re-run` and prefer `driven-by`
+    intersection over a scrubbed range, since a fling passes a stretch of page in a few frames.
+  no_webgl: >-
+    unaffected - it is text in a rAF loop.
+seen_in: [fr-louver]
+related: [progress-synced-captions, index-code-rule-strip, live-clock-dial, serif-chapter-index,
+  reveal-delay-scheduler, css-3d-blade-wall, name-year-index-columns, tracked-line-word-stagger]
+status: described
+notes: >-
+  From the fr-louver study. Seen: the figure lines themselves in the probe frames - "01 / 05"
+  beside the hero caption in 1_load.png, "03 / 05" in the two later frames, and a
+  micro-caps row reading roughly "SELECTED WORK 2019-26" above "down-arrow 00_5 STORIES"
+  on the hero, where one digit falls in a blade seam; the site entry reports the roll it
+  read in the shipped code (nodes named Counter, 0 to target over 1200 ms on a cubic
+  ease-out, zero padding on). Not seen: the roll in progress - no frame caught a partial
+  number - so the durations are reported, and the accent colouring, driven-by and tick
+  knobs are our additions rather than the site's.

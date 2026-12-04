@@ -1,0 +1,169 @@
+id: overflowing-media-card-row
+name: One overflowing row of media cards under a heading
+category: layout
+slots: [gallery, card]
+trigger: scroll
+what: >-
+  The work list is a single band, one card tall, running the whole width of the
+  page: portrait and landscape cards in one line with a two-line caption under
+  each, and the row is wider than the window, so it is cut at both ends and the
+  later cards are off-frame. On the studied page the row does not move - the
+  carousel machinery is wired and switched off - which reads as a printed
+  filmstrip rather than a broken slider.
+how: |
+  A flex row of cards inside a full-width band, plus one honest number: the
+  band knows how many items it holds. Steps:
+  (1) the band carries the item count as a custom property (the studied page
+  ships it as a CSS variable equal to 18 children) and disables text selection
+  and native pan; that count is what a marquee, a progress bar or a "18
+  items" readout can all read from one place;
+  (2) the row is an unordered list with one gutter (32 px on the studied page)
+  and a negative translateX of exactly that gutter, so the first card starts
+  flush with the band instead of being pushed by the gap and the list's own
+  padding - the whole row is then simply longer than the window;
+  (3) each card is a media wrapper with an authored aspect ratio and a caption
+  underneath: two ratios in the same row (a 2:3 portrait and a 3:2 landscape
+  on the studied page) is what stops the band reading as a table; the caption
+  is title plus one-line role, set below the media, never over it;
+  (4) media are video elements with cover fit and a poster, paused in the
+  shipped state (the studied cards report playing false with a volume set but
+  no audio track in use), so the poster is the resting image;
+  (5) decide deliberately what the row does: leave it static, let the page
+  clip it, let it wrap, scroll it horizontally with the page's smooth scroll,
+  or run it as a marquee. The studied instance carries the marquee properties
+  (velocity 60 px, gap 32 px, row direction, a hover modifier of 100 px) with
+  the effect flag and the drag flag both false: keep those knobs present and
+  off, and the row still looks intentional.
+  The catch worth naming: an overflowing row with no visible affordance looks
+  like a mistake as soon as someone scrolls to the edge. If the row is static,
+  keep the count in the band's caption ("18 selected works") or crop the last
+  card fully out of the frame; if it moves, park it when the band is off
+  screen and drive it from the same scroll-progress number the rest of the
+  page uses, so the strip is stationary when the page is.
+  Media weight: at 18 cards the row must not download 18 clips. Create the
+  media only inside a window around the viewport (the studied page ships
+  one repeater query for the whole list, which is how a CMS can hand over
+  the whole band at once without any of it being loaded).
+knobs:
+  - name: cards
+    type: number
+    default: 18
+    range: [3, 40]
+    effect: how many cards the band holds (and what the count readout says)
+  - name: card-width
+    type: number
+    default: 320
+    range: [140, 640]
+    unit: px
+    effect: the width of one card; the row's overflow is card-width x count minus the window
+  - name: aspect
+    type: enum
+    options: ["2:3 portrait", "3:2 landscape", "1:1 square", "mixed"]
+    default: mixed
+    effect: mixing two ratios in one row is what keeps the band from reading as a table
+  - name: gutter
+    type: number
+    default: 32
+    range: [0, 96]
+    unit: px
+    effect: the single gap value, also used for the row's negative offset
+  - name: row-offset
+    type: bool
+    default: true
+    effect: shift the row left by one gutter so the first card is flush with the band
+  - name: overflow
+    type: enum
+    options: [clip, wrap, horizontal-scroll, marquee, static-fit]
+    default: clip
+    effect: what the extra cards do - the studied page is a clipped static row
+  - name: marquee-velocity
+    type: number
+    default: 60
+    range: [10, 240]
+    unit: px
+    effect: px per second when overflow is marquee (the studied page carries 60 with the effect off)
+  - name: direction
+    type: enum
+    options: [left, right]
+    default: left
+    effect: which way the strip walks; keep it opposite the reading direction for a "continues past" feel
+  - name: draggable
+    type: bool
+    default: false
+    effect: let the pointer jog the row (jog and ease to a stop like inertia-drag-archive-grid)
+  - name: hover-modifier
+    type: number
+    default: 100
+    range: [0, 240]
+    unit: px
+    effect: how much the hovered card is lifted/enlarged (100 in the studied props)
+  - name: media
+    type: enum
+    options: [video, still, poster-until-hover]
+    default: poster-until-hover
+    effect: the studied cards ship paused with a poster; playing everything at once costs the page its budget
+  - name: play-when
+    type: enum
+    options: [in-view, hover, always, never]
+    default: in-view
+    effect: when a paused card starts; off-screen cards never decode
+  - name: caption-lines
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: title plus role, below the media, never over it
+  - name: caption-size
+    type: number
+    default: 16
+    range: [12, 24]
+    unit: px
+    effect: captions stay at body size while the band is display size
+  - name: reveal-stagger
+    type: number
+    default: 100
+    range: [0, 300]
+    unit: ms
+    effect: card n is delayed n x this, so the band draws itself left to right
+  - name: count-readout
+    type: bool
+    default: true
+    effect: show the item count in the band, which is the affordance a clipped row needs
+  - name: lazy-window
+    type: number
+    default: 1.5
+    range: [0.5, 4]
+    unit: viewport
+    effect: how far outside the window media are created
+  - name: link-cards
+    type: bool
+    default: true
+    effect: each card opens its project; a whole card is the hit area, not the caption text
+needs:
+  - {lib: none, licence: "n/a", use: DOM flex layout; IntersectionObserver only}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    Keep the band and its reveal off: cards are present in order, no marquee,
+    no jog. If media play at all, hold them on their posters.
+  touch: >-
+    No hover, so `hover-modifier` becomes a tap step or is dropped; a clipped
+    static row is hard to discover on a phone, so switch overflow to
+    horizontal-scroll or wrap.
+  no_webgl: unaffected - plain DOM, one flex row and some video elements.
+seen_in: [fr-justin]
+related: [inertia-drag-archive-grid, diagonal-card-conveyor, pinned-one-live-card-deck, muted-loop-video-block, device-screen-loop, image-fallback-label, hairline-letter-tile-grid]
+status: described
+notes: >-
+  From the fr-justin study. Seen in the live DOM: the band with a custom
+  property carrying 18 children, user-select none and touch-action pan-y; a
+  flex list with a 32 px gap and a translateX of -32 px; list items with
+  aria-setsize 18; each item a media wrapper at aspect 0.6666 (plus a 3:2
+  variant) with a caption beneath ("Walker" / "Moving Brands Forward"); media
+  as video sources (mp4 assets) with cover fit and playing false. Read off
+  the shipped props: ticker velocity 60, gap 32 px 32 px, stack direction row,
+  hover modifier 100, draggable false, effect enabled false - so the
+  carousel is present but off in this instance. Not rendered in the probe
+  (the gallery band never appears in the screenshots, which report no
+  videos), and whether the row is clipped by an overflow rule or simply runs
+  under the next band is not in the study - the clip is our reading and so is
+  the default play-when.

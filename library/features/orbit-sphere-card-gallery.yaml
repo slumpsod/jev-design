@@ -1,0 +1,155 @@
+id: orbit-sphere-card-gallery
+name: Orbit sphere of project cards (CSS 3D, spun by drag and wheel)
+category: 3d
+slots: [hero-visual, gallery, hover]
+trigger: drag
+what: >-
+  The work list is one object instead of a grid: six to twenty project cards pinned
+  to the surface of a sphere that turns slowly on its own. Cards on the near side
+  are big, saturated and clickable; the same cards shrink, wash out toward the page
+  ground and finally disappear as the sphere carries them to the back. Drag spins
+  it directly, the wheel nudges it, and it keeps drifting after the hand lets go.
+  Nothing is drawn in a canvas - every card is a DOM box with a transform - so the
+  gallery costs no WebGL and its text, links and alt text stay real. When a card
+  is clicked, the whole set masks itself out and the page navigates.
+how: |
+  A wrapper div carries `transform-style: preserve-3d` and the cards are absolutely
+  positioned boxes inside it, each with its own fog overlay div. The whole rig is
+  sized once from the smaller window dimension by scaling the *wrapper* (one
+  transform: scale()), never by re-laying-out the cards, so a phone window gets
+  smaller cards for free.
+
+  Distribution. Give card i a direction on the unit sphere with a Fibonacci
+  (golden-angle) lattice rather than a ring or random scatter:
+  y = i/(n-1) * 2 - 1, then theta = y * golden-angle, r = sqrt(1 - y*y),
+  dir = (cos(theta)*r, y, sin(theta)*r). That puts the cards evenly over the
+  surface with no clustering at the poles, which random points do badly and a flat
+  ring cannot do at all. Then jitter per index with a seeded hash: push the radius
+  out or in by up to `radius-jitter` and vary the card's own width/height by
+  `size-jitter`, because a perfect lattice looks machine-placed.
+
+  Rotation. Keep the rig's orientation as a quaternion (or yaw/pitch pair) and
+  blend toward the target each frame; three.js' Quaternion setFromAxisAngle plus
+  slerp is what the studied build used, and a hand-written slerp of two quaternions
+  is a dozen lines if the page has no three.js. Per frame, apply the current
+  rotation to each card's base direction and write
+  transform: translate3d(x*R, y*R, z*R) scale(s), where R is the sphere radius
+  and s is the card's base size times a depth factor (near cards up to 1.15, far
+  cards down to about 0.8) so the rig reads as turning even without a perspective
+  projection - the studied page faked depth this way instead of using CSS
+  perspective. Keep the wrapper's own scale for responsive sizing, separate from
+  the rotation, so resizing never disturbs the spin.
+
+  Input. Three sources sum into angular velocity, all damped: (a) `spin-speed`,
+  a constant deg-per-second drift so the page is alive with no input; (b) pointer
+  drag - on pointerdown, remember the rotation and map each subsequent movement
+  delta to a target rotation (`drag-sensitivity` deg per px), so the sphere is
+  literally turned; on release, the last delta becomes velocity and decays (a
+  momentum lerp with factor around 0.9), which is what makes the rig feel heavy
+  rather than rubber-banded; (c) wheel/scroll deltaX and deltaY feed the same
+  velocity, so scrolling a short page nudges the work around. Clamp the pitch
+  (around 45 degrees) so cards never tumble overhead and type turns upside-down
+  - the studied page's clamp is unknown, this is ours.
+
+  Depth cueing, cheaply. Per card, an overlay div whose opacity is
+  (1 - (z*0.5 + 0.5)) * `fog-intensity` in the page-ground colour, plus a
+  saturate() filter that falls off with the same value, so a card on the far side
+  is smaller, paler and greyed. Then cull: when z is below about -0.4, set
+  visibility: hidden on the card - it is off the front of the rig, would overlap
+  everything and must not take clicks. Visibility (not display) keeps the layout
+  and the compositing layer intact.
+
+  Intro. Start the whole rig at `intro-cluster-scale` (about 0.4 - the cards bunched
+  near the centre) and run it out to the sphere over `intro-time` with a small
+  landing overshoot, so the set assembles itself rather than appearing ready.
+
+  Exit. Listen once at page level for a click on any internal link (the cards are
+  those links). On such a click, mask every card out - clip-path: inset(0) to
+  inset(50%) or a shaped inset, with a scale-down to about 0.6 - staggered by index
+  over `exit-time`, then let the navigation happen. The gallery gets out of the
+  way of its own route change instead of being cut off by it.
+
+  Housekeeping that makes it affordable: one rAF loop shared with the page's
+  smooth scroll; skip the per-card transform writes when the rig is off-screen
+  (IntersectionObserver) or when velocity is under a threshold, spin-speed is 0
+  and no pointer is down; write transforms with px-free rounded values so the
+  browser is not handed sub-pixel churn; keep the DOM's real links, alt text and
+  heading semantics on the cards, since the effect is a transform, not a re-render.
+knobs:
+  - {name: cards, type: number, default: 8, range: [4, 24], effect: how many works stand on the sphere; above about 20 the near side starts overlapping and the list stops being readable}
+  - {name: images, type: image-list, default: "one picture per card, 3:4 or 4:5 portrait", effect: the work thumbnails; they are the content, there is no separate caption grid}
+  - {name: links, type: string, default: "one internal href per card, in card order", effect: where each card goes; the same click also fires the exit mask}
+  - {name: card-width, type: number, default: 200, range: [120, 360], unit: px, effect: the base card width before the wrapper scale}
+  - {name: card-height, type: number, default: 250, range: [150, 460], unit: px, effect: the base card height}
+  - {name: radius, type: number, default: 320, range: [120, 900], unit: px, effect: the sphere radius in design px; keep it near a third of the smaller window dimension so the rig has air around it}
+  - {name: radius-jitter, type: number, default: 0.18, range: [0, 0.5], effect: per-card variation of the radius, which is what stops a lattice reading as a diagram}
+  - {name: size-jitter, type: number, default: 0.25, range: [0, 0.6], effect: per-card variation of card size}
+  - {name: seed, type: number, default: 11, effect: the hash seed for the jitter; re-rolls the scatter without changing the distribution}
+  - {name: spin-speed, type: number, default: 6, range: [0, 40], unit: deg-per-second, effect: the constant drift; 0 makes the rig respond only to input}
+  - {name: drag-sensitivity, type: number, default: 0.35, range: [0.05, 1.5], unit: deg-per-px, effect: how directly the hand turns the sphere}
+  - {name: wheel-sensitivity, type: number, default: 0.12, range: [0, 1], unit: deg-per-px, effect: how much scrolling nudges the rig; the studied page read both axes}
+  - {name: momentum-damping, type: number, default: 0.9, range: [0.6, 0.99], effect: how long the rig keeps drifting after release; higher is heavier and harder to stop}
+  - {name: velocity-park, type: number, default: 0.02, range: [0.001, 0.2], unit: deg-per-frame, effect: the velocity under which the loop stops writing transforms}
+  - {name: pitch-limit, type: number, default: 45, range: [0, 90], unit: deg, effect: how far the rig may tumble before cards invert (ours, the studied clamp was not read)}
+  - {name: depth-scale-min, type: number, default: 0.8, range: [0.5, 1], effect: the scale a card takes at the back of the rig}
+  - {name: depth-scale-max, type: number, default: 1.15, range: [1, 1.5], effect: the scale a card takes at the front}
+  - {name: fog-intensity, type: number, default: 0.8, range: [0, 1], effect: how much the page-ground overlay washes the back of the rig; 0 leaves the depth to scale alone}
+  - {name: fog-colour, type: color, default: "#f4f4f5", effect: the overlay colour, matched to the page ground so cards recede into it rather than going grey}
+  - {name: saturation-min, type: number, default: 0.2, range: [0, 1], effect: the saturate() floor at the back of the rig; saturated thumbnails are the page's only colour, so this is where that colour is spent}
+  - {name: cull-depth, type: number, default: -0.4, range: [-0.9, 0.1], effect: the normalised z below which a card goes visibility-hidden}
+  - {name: intro-cluster-scale, type: number, default: 0.4, range: [0, 1], effect: how bunched the cards start before the set spreads out}
+  - {name: intro-time, type: number, default: 0.9, range: [0.2, 3], unit: s, effect: the spread-out duration, with a small overshoot at landing}
+  - {name: exit-on-internal-link, type: bool, default: true, effect: listen for a click on an internal link and mask the whole set out before navigating}
+  - {name: exit-clip, type: enum, default: inset, options: [inset, none, scale-only], effect: the mask used on exit; none leaves the rig to the route change}
+  - {name: exit-scale, type: number, default: 0.6, range: [0.2, 1], effect: how far cards shrink as they mask out}
+  - {name: exit-stagger, type: number, default: 26, range: [0, 120], unit: ms, effect: the per-card delay, which turns n separate masks into one gesture}
+  - {name: exit-time, type: number, default: 380, range: [120, 1200], unit: ms, effect: the mask duration, and how long the visitor waits before the new page arrives}
+  - {name: hover-lift, type: number, default: 1.06, range: [1, 1.4], effect: how much the hovered card grows; the studied page declares a card-hover trigger but what it does was not captured, so treat the exact treatment as a design decision}
+  - {name: labels, type: bool, default: false, effect: a name plate on the nearest card; off keeps the picture as the caption, which is what the studied page did}
+  - {name: shared-frame, type: bool, default: true, effect: join the page's one rAF loop (and its smooth scroll) instead of starting another}
+needs:
+  - {lib: none, licence: "our own build; CSS 3D transforms and one rAF loop", use: "n absolutely positioned boxes with transform-style preserve-3d"}
+  - {lib: three.js, licence: MIT, use: "install only if wanted for Quaternion/slerp; the same two lines are easy to hand-write"}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    Freeze the rig at an authored angle: no spin-speed, no drag, no wheel, and
+    the intro replaced by an instant spread. Keep the fog and the scale so the
+    depth still reads, keep the culling, and let a click jump straight to the
+    route with no exit mask.
+  touch: >-
+    One finger drags the rig with `drag-sensitivity` about 0.6 (screen space is
+    small); there is no wheel, so scroll-velocity input is dropped; a tap that is
+    not a drag (small movement, short press) activates the card and the exit mask.
+    Under about 600px keep the sphere but raise the wrapper scale and drop to
+    5 or 6 cards so the near side stays readable.
+  no_3d: >-
+    No browser worth caring for lacks 3D transforms, so the tier is the
+    reduced-motion one. If a lite build must skip the rig entirely, fall back to
+    the same cards as a single overlapping scatter row (or a normal grid) at
+    the same sizes and the same links - the gallery survives as content,
+    and the click-through and alt text were never part of the effect.
+seen_in: [fr-studiohrse]
+related: [css-3d-card-ring, ring-spiral-card-carousel, pointer-steered-css-3d-rig,
+  scattered-keepsake-cluster, clip-path-wipe-reveal, inertia-drag-archive-grid,
+  scroll-visibility-render-gate, webfont-text-gate, viewport-scale-frame]
+status: described
+notes: >-
+  From the fr-studiohrse study (study only - a Framer marketplace template). Seen
+  directly: the live DOM carries the animated wrappers, each card a
+  translate3d(-53.17px, 254.81px, -200.29px) scale(0.877) inside a
+  transform-style: preserve-3d container with its own fog overlay div, so the rig
+  is DOM rather than canvas; the eight cards are real links to /cases/... pages;
+  the probe frames show the same set of pictures in different arrangements
+  (spread across the band, then piled in a central scatter), which is what a
+  turning sphere plus a cluster-to-sphere intro would produce. Read off the
+  component: the Fibonacci lattice formula, per-index jitter seeds, the quaternion
+  setFromAxisAngle/slerp applied to base directions, the cluster scale 0.4 intro,
+  the drag/wheel/auto blend with a momentum lerp, fog opacity (1 - z*0.5-0.5) *
+  fogIntensity with a saturate() filter, visibility-hidden back faces, and a page
+  -level listener for a click on an internal link that clip-path insets and scales
+  every card before the navigation. Not read: the pitch clamp, `hover-lift`'s
+  actual treatment, card count in use beyond the 8 links present, and whether a
+  CSS perspective is set on the wrapper - the measured transforms are parallel
+  (translate3d plus scale), which is why depth is done by scale here rather than
+  by projection.

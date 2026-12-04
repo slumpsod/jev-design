@@ -1,0 +1,218 @@
+id: one-screen-poster-packshot-cabinet
+name: One-screen poster wordmark and steered carton cabinet
+kind: portfolio
+based_on: [fr-juicylads]
+licence_note: our own composition after studying fr-juicylads (study only - none of its code, copy, images, fonts or
+  Framer platform chrome are used; the studied page is an untouched marketplace template preview)
+summary: >-
+  One screen that never scrolls. A black field dusted with hand-placed specks carries a
+  row of white pill chips across the top - brand chip with a hand-lettered year mark, one
+  chip per section, a round control at the right - under a poster wordmark drawn as art
+  across nearly the whole width with two or three stickers stuck into its letterforms.
+  Dead centre stands a printed carton, built from DOM faces and turned as one group
+  toward the pointer, its art read through a heavy frost. A small control re-tokens the
+  whole page, artwork included. Suits a studio, label or personal site that wants to be
+  looked at once, up close, and handled - and any design where the art is loud and the
+  type is quiet.
+page: one-screen
+structure:
+  - section: ground
+    layout: >-
+      one block, min-height 100dvh, nothing below it, overflow hidden; the field colour is
+      the section's own background. The dust sits as two absolutely positioned layers of the
+      same asset - one band 151 percent of the window wide anchored bottom and right at -606
+      px with its artboard ratio locked, one fixed 800 px patch at the bottom-left corner -
+      both pointer-events none, both under every other layer
+    content: a flat ground and a static speckle field; no gradient, no noise tile, no shader
+    slots: {background: svg-speckle-dust-field}
+  - section: chrome
+    layout: >-
+      one flex row pinned to the top edge, inset max(12px, 2vw) plus safe-area padding,
+      height 44 to 56 px; a long brand chip at the left end carrying the name at one end
+      and a handwritten mark at the other, then one chip per section name with a 12 px
+      gap, and the round control outside the chips at the right. Filled chips in the plate
+      colour with ink labels, so the header is a band of paper on the field, and it sits
+      above the carton in z-order
+    content: the brand name, a short handwritten year or copyright note, three to five one-word
+      section names, and the scheme control
+    slots: {nav: centre-pill-index, hover: per-char-nav-roll}
+  - section: scheme-control
+    layout: >-
+      a disc of 28 to 56 px pinned top-right on the same inset scale as the chips (44 px
+      hit target), opening a short row of colour chips beneath it, each labelled, the
+      current one marked
+    content: two to six whole-page schemes; picking one redeclares the token block on the root,
+      and the drawn carton parts and the wordmark fills move with it
+    slots: {nav: scheme-swatch-token-swap}
+  - section: wordmark
+    layout: >-
+      one art layer spanning 88 to 95 percent of the window, top around 18 to 24 dvh,
+      sitting behind the carton and above the ground; it never wraps and scales instead.
+      Accents are absolutely positioned in percent of the wordmark's own box and sized in
+      container query units against it (92cqw / 68cqw / 50cqw studied) so they run past
+      the cells they are placed in and cross the letterforms
+    content: one heavy condensed all-caps word - the name - as artwork with two to five
+      die-cut accents inlaid into the counters and joins, plus the same word as real text
+      for the document (aria-label on the art, or a visually hidden heading)
+    slots: {headline: artword-sticker-inlay}
+  - section: carton
+    layout: >-
+      one preserve-3d box 232 by 745 design px with a 76 px corner radius and a declared
+      depth of 212 px, centred on the page axis and allowed to bleed past a short window;
+      four face panels at plus and minus half the depth, the two flanks hinged with their
+      origin on one edge, each a 1 px hairline-bordered panel carrying backdrop-filter
+      blur(77px) over its own large art file; drawn lid, base and inner walls as inline
+      SVG symbols filled from tokens, pixel glyphs rendered pixelated; the parent carries
+      perspective 3000 px, and a wrapper above takes the pointer's angles
+    content: one packshot with risograph-colour wrap-art (poster red, acid yellow, cobalt, olive)
+      over a white fold-crease base and lid, the poster accents overlapping its edges
+    slots: {hero-visual: css-3d-face-packshot, cursor: pointer-steered-css-3d-rig, section-reveal: perspective-lift-appear}
+  - section: marks
+    layout: >-
+      one small hand-drawn mark pinned bottom-left, inset about 2.5dvh and 4vw, sized in
+      vw so it stays a scrawl rather than becoming a logo, filled from the ink token so it
+      flips with the scheme, pointer-events none
+    content: a signature scrawl or a registration mark - the page's only colophon
+    slots: {}
+    slot-note: >-
+      filled by svg-speckle-dust-field's corner-mark knob when that layer is mounted; it is
+      static art, not a feature of its own
+type:
+  display:
+    style: >-
+      the poster word is artwork, not set type: heavy condensed capitals, near edge to edge,
+      one line that will not wrap. When the art is missing, or the design wants selectable
+      text, the same span in a heavy condensed grotesque at 800 to 900 with tracking about
+      -0.02em; nothing else on the page competes with it
+    size: the art at 88 to 95 percent of the window width; a real type wordmark at clamp(3.5rem,
+      13vw, 11rem) with a 260px floor
+    free_fonts: [Anton, Oswald, Archivo Black, Bebas Neue, Saira Condensed]
+  body:
+    style: condensed grotesque used at 500 and 600 only, tight negative tracking, the chrome quiet
+      while the artwork is loud; upper case throughout the chips
+    size: 18px on the nav labels as studied, 16px under 810px with a 14px floor
+    free_fonts: [Oswald, Roboto Condensed, PT Sans Narrow, Archivo Narrow, Saira Condensed]
+  accent-hand:
+    style: one handwritten mark, never a paragraph - a year or copyright note living inside the brand
+      chip, which is the only place the page admits a hand
+    size: 20px
+    free_fonts: [Caveat, Patrick Hand, Gochi Hand, Shadows Into Light Two]
+  details: >-
+    Two registers only: 18px condensed caps at 600 with -0.02em tracking for everything the
+    visitor can click, and one 20px handwritten note. There is no body copy and no caption on
+    this page as studied, so colour and overlap do the explaining; if a design adds a line of
+    copy (our option, not the studied page), set it in the body face at 16px, sentence case,
+    and keep it out of the wordmark's band. No monospace register - the studied page has none.
+palette:
+  bg: "#000000"
+  ink: "#ffffff"
+  plate: "#ffffff"
+  plate-ink: "#000000"
+  speck: "rgba(255, 255, 255, 0.24)"
+  accent-red: "#fb1825"
+  accent-yellow: "#fbf002"
+  accent-cobalt: "#053a96"
+  accent-olive: "#6f7d2e (the study names olive without giving a value - this hex is our guess)"
+  art-1: the poster red, on the carton faces and any wordmark fill
+  art-2: the acid yellow
+  art-3: the cobalt
+  art-4: the olive
+  note: the whole palette is two values plus four printed colours. Chips are the inverse pair
+    (plate on field), the dust is ink at a low alpha (only the alternate scheme's rule was
+    recorded, at 0.24 and 0.15 on the two layers - the default scheme's values are our reading), and the four printed colours
+    appear only inside the artwork - never on the chrome. The alternate scheme is the same
+    roles redeclared, with the dust layer inverted and taken down to about 0.15.
+grid: >-
+  No document grid: one viewport, everything absolutely positioned or pinned, with the edge
+  inset max(12px, 2vw) plus safe-area padding as the only rhythm. The poster grid exists
+  only to size the wordmark's accents, in container query units of that box (92 / 68 / 50
+  cqw). The carton is measured in design pixels (232 x 745, radius 76, depth 212, faces at
+  plus-minus 106). Layer stack, bottom to top: ground 0, wordmark 5, accents 6, carton 8,
+  chrome and control 20.
+motion:
+  scroll: none
+  page-transition: none
+  easing: >-
+    one input pair, damped: the pose spring is stiffness 100 / damping 35 / mass 0.1, light
+    and under-damped so the carton swings past and settles (that overshoot is the whole effect,
+    so do not stiffen it); 180 degrees across x and 15 across y, follow rather than away.
+    The letters of a chip label ride a spring of 400 / 28 / 0.8 with a 25 ms per-glyph
+    stagger. The carton's entrance is a scale 0 to 1 spring over 1.2 s with bounce 0.6 and
+    no delay - the studied page held it for 0.8 s, which reads as a broken page. The scheme
+    swap is a 150 to 250 ms cross-fade on colour only, never on the frosted faces.
+  interaction: >-
+    the pointer is the only interaction on the page; it turns the carton as one group and
+    rolls the chip labels. Nothing is draggable, nothing scrubs, and there is no scroll
+    feature mounted here because the studied page has none (its probe's lenis flag does not
+    reproduce - there is no smooth-scroll library on the page at all)
+knobs:
+  - name: scheme
+    effect: redeclare the palette roles above; the chips, the dust layer and the drawn carton
+      and wordmark fills all move together, which is scheme-swatch-token-swap's test
+  - name: hero-object
+    effect: the four face arts - one reused panel is the cheap build, four authored variants is the
+      printed look; a can, a sleeve or a bottle works as long as the depth is one declared number
+  - name: wordmark-mode
+    options: [art, real-type]
+    effect: art is the studied poster and can be re-coloured by the scheme; real-type keeps the
+      same span in the free condensed face and stays selectable
+  - name: accents
+    options: [none, two, three, five]
+    effect: how many stickers inlay the wordmark, and how far they overflow their cells
+  - name: pose-range
+    options: [studied 180/15, gentle 45/10, away-mode]
+    effect: how far the pointer turns the carton and which way it leans
+  - name: frost-blur
+    options: [0, 30, 77, 110]
+    effect: the backdrop blur on the faces; 77 is printed colour bleed, under 30 the art starts
+      resolving into a photograph, 0 ships it as a printed box
+  - name: speckle
+    options: [off, sparse 300, studied 1000, dense 2000]
+    effect: how much the ground is printed; keep it static at every setting
+  - name: chrome-shape
+    options: [chip-row, split-chips, single-bar]
+    effect: the header's shape; the chip row is studied, the single bar is the same parts in one box
+  - name: entrance
+    options: [none, spring-scale, fade-only]
+    effect: how the carton arrives; never a delay longer than about 200 ms on a one-screen page
+  - name: add-copy
+    options: [none, one-line]
+    effect: our option, not the studied page - one 16px line under the chrome for a design that has
+      to say what it is
+responsive: >-
+  The studied page is three breakpoints crossed with two schemes. At phone width the carton
+  keeps its authored pose but a different one (rotateX 27, rotateY 69, y -35, about 0.62 scale)
+  and the input switches to the device's own tilt rather than the pointer; the dust band drops
+  to about 0.15 opacity on the alternate scheme. Everything below the chips and the wordmark
+  is our decision, not the study's: the chip row drops its brand chip's handwritten note under
+  810px and re-wraps to one row of shorter chips, the wordmark keeps its span and the carton
+  bleeds past the frame rather than shrinking twice, and the control's hit area stays 44px
+  while the disc gets smaller.
+variants: >-
+  The same cabinet with the carton as the product and the poster word as the product name -
+  a label, a record sleeve, a hardware box - with the accents becoming the package's own
+  marks: nothing in the structure changes, only what the four faces and the word say. Second
+  variant (ours): the same chrome, wordmark and carton as the first screen of a scroll document
+  - below the fold the page takes a plain column of work rows and the pose rig turns on
+  restart-on-scroll, at which point the page is no longer one-screen and needs its own
+  section-reveal feature for the rows.
+notes: >-
+  What the study could and could not see. The headless probe recorded nothing useful
+  (no headings, height 900, background reported white) while the five frames are full, so
+  every number here is read from the live DOM and the shipped component rather than from
+  the probe's summary: the 232 x 745 box with radius 76 and 212 px depth, the four face
+  transforms, the 1 px rgb(34,34,34) borders with backdrop-filter blur(77px), the token-
+  filled SVG lid, base and inner walls, the pose rig (ranges 180 and 15, spring 100/35/0.1,
+  perspective 3000, the two base poses), the label-roll component's defaults (25 ms stagger,
+  spring 400/28/0.8, shift distance 10 px, a hover colour), the dust asset (1,033 circles,
+  301 paths, one file used twice, inverted and faded per scheme) and the sticker cells at
+  92 / 68 / 50 cqw. Not copied on purpose: the 0.8 s appear delay, the platform's own
+  scheme widget markup, the 1.2 MB of shipped runtime and the four 183 KB JPGs that were
+  heavier than their own blur needed. Deliberately fixed: the studied page puts no heading
+  in the document and its wordmark is not selectable text, which is why heading-mode and
+  wordmark-mode exist. The phone gyroscope is the study's own inference from the shipped
+  module and a breakpoint override, never tested on a device. kind is template's own
+  nature (an untaken-over preview someone could adopt as it is), recorded here as a portfolio
+  cabinet; the mobile behaviour, the copy options and every breakpoint detail outside the
+  two poses listed above are ours.
+status: described

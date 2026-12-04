@@ -1,0 +1,160 @@
+id: svg-fit-line-wordmark
+name: One-line wordmark scaled edge to edge by an SVG box
+category: text
+slots: [headline, section-reveal, footer, nav]
+trigger: load
+what: >-
+  The name lockup is one line of type that always fills the full width of the
+  page instead of wrapping or shrinking to a readable body size: it scales like
+  an SVG image, so the same words are a metre tall on a desktop and a thumb
+  tall on a phone. At the width where the letters reach the box, the descenders
+  run under the frame and are cut - read the clipped tail as the intended
+  look, a slab of letterforms flush with the page edge. The line is repeated
+  where sections meet, so it works as a seam marker rather than a hero alone.
+how: |
+  Put the words inside an SVG whose viewBox carries the text's own metrics,
+  and put HTML back into that SVG with a foreignObject. Steps:
+  (1) measure the line once at its design size (the studied page ships about
+  193 px in a viewBox 1100 x 193 units) and write that box into the viewBox,
+  so the height is about one line-height of the type at that size;
+  (2) give the wrapper the page width (width: 100%) and no fixed pixel height
+  - the SVG then scales as a whole and the inline font-size written on the
+  paragraph (192.92 px on the studied page) becomes a number of viewBox units,
+  which is why no clamp() or media query is needed;
+  (3) set foreignObject to 100 percent x 100 percent with overflow visible and
+  no re-scaling, so the type is laid out as HTML (real text, wrapping rules,
+  kerning, ligatures, selectable and searchable - the advantage over a wordmark
+  PNG) and then scaled by the SVG;
+  (4) keep line-height at 1em, letter-spacing slightly negative (-0.02em in
+  the studied page) and the weight one step above the body (600 against a 500
+  page). Because the box is exactly 1em tall and the glyphs are set on the
+  baseline inside it, whatever drops below the baseline - the tail of J and y
+  in "Justin Hayes" - is outside the box, so it is cropped by the frame.
+  (5) place the same lockup at section seams (above the About band and again
+  above the footer in the studied page) and let the shared appear preset lift
+  it further than anything else on the page: a full-width line rises 400 px,
+  where copy rises 16 px and cards 80 px.
+  If the crop is unwanted, raise the viewBox height to about 1.3 em (or add
+  the descender depth of the face) and the same scaling keeps the tails.
+  A fit-to-width line has a failure mode: a long name at a narrow window
+  becomes unreadably small, so either swap the string per breakpoint, or set
+  a floor on the rendered pixel size and let the SVG letterbox (centred,
+  with side gaps) past it. Recompute the viewBox at each breakpoint rather
+  than trusting one box for the whole document; the studied page ships
+  dozens of breakpoint variants of its images, so the same idea applies here
+  (the exact breakpoints are not in the study - guess).
+  Accessibility: keep the words as real text inside the foreignObject and
+  give the anchor a plain aria-label; never reduce the lockup to a background
+  image, because a scaled line is also the page's only navigable name.
+  Variant seen on fr-louver, as the foot of a dark page rather than as a header:
+  the fitted line is set in an ultra-bold condensed face in the ink role, filling
+  about 92 to 100 percent of the window width under a four-column link index, and
+  the same lockup reappears inside the hero at card scale as one face of a
+  rotating wall - the same fitted artboard in both places, which is why the
+  line has to be authored as one unwrapping unit and labelled in text rather
+  than read from the glyphs. At that size the crop is structural: letting the
+  cap height touch the top of its own box and a descender sit on the bottom
+  edge is what makes the wordmark read as set into the page rather than shrunk
+  to fit.
+knobs:
+  - name: line
+    type: string
+    default: the person's or studio's name, one line
+    effect: the string that fills the width
+  - name: viewbox-height-em
+    type: number
+    default: 1
+    range: [0.8, 1.6]
+    unit: em
+    effect: 1em crops descenders (the studied look), about 1.3em keeps them whole
+  - name: font-size-px
+    type: number
+    default: 193
+    range: [40, 400]
+    unit: px
+    effect: size the line was laid out at, which becomes the viewBox's design scale
+  - name: weight
+    type: number
+    default: 600
+    range: [300, 900]
+    effect: one step above the page's headings, so the lockup reads heavier than its own headings
+  - name: tracking
+    type: number
+    default: -0.02
+    range: [-0.06, 0.02]
+    unit: em
+    effect: negative tracking holds a huge line together; positive tracking turns it into a marquee
+  - name: colour
+    type: color
+    default: page ink
+    effect: the line is always ink on the page ground - no fill image
+  - name: width
+    type: enum
+    options: [full-bleed, inside-margins, partial]
+    default: full-bleed
+    effect: how much of the row the line has to fill
+  - name: min-pixel-size
+    type: number
+    default: 44
+    range: [20, 120]
+    unit: px
+    effect: floor under which the SVG letterboxes instead of scaling down further
+  - name: crop
+    type: enum
+    options: [descenders, none]
+    default: descenders
+    effect: the deliberate clip at the frame; none raises the box instead
+  - name: reuse-at
+    type: string
+    default: section seams (before the statement, before the footer)
+    effect: where the same lockup reappears, which is what makes it structure rather than decoration
+  - name: seam-rise
+    type: number
+    default: 400
+    range: [0, 800]
+    unit: px
+    effect: how far the line rises on entry - it should be the largest rise on the page
+  - name: animate
+    type: bool
+    default: true
+    effect: run the shared appear preset on it, or hand it over statically
+  - name: hover
+    type: enum
+    options: [none, link-underline, invert]
+    default: none
+    effect: the lockup is a link on the studied page; a hover mark is optional but the pointer cursor should stay
+  - name: aria-label
+    type: string
+    default: the same words as the line
+    effect: keeps the accessible name plain while the visual line is scaled and cropped
+  - name: swap-per-breakpoint
+    type: bool
+    default: false
+    effect: allow a shorter string (a monogram) below the phone breakpoint instead of one unreadable line
+needs:
+  - {lib: none, licence: "n/a", use: "pure HTML + SVG, no library"}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    The line is laid out and shown at rest; only the seam entry disappears. Keep
+    the crop and the size, since those are the look and not the motion.
+  touch: >-
+    Unchanged - it is not a pointer effect. On very narrow windows raise min-pixel-size
+    or swap the string, because the scaling is width-driven and a long name
+    goes small fast.
+  no_webgl: unaffected - one inline SVG per lockup, no canvas and no shaders.
+seen_in: [fr-justin, fr-louver]
+related: [perspective-lift-appear, viewport-scale-frame, split-wordmark-canvas-weave, msdf-scene-type, artword-sticker-inlay, bracketed-label-columns]
+status: described
+notes: >-
+  From the fr-justin study. Seen in the live DOM and SSR HTML: an anchor at
+  width 100% wrapping an svg with viewBox "0 0 1100 193" and a foreignObject
+  at 100 percent with overflow visible, holding the paragraph "Justin Hayes"
+  inline-styled to about 193 px, weight 600, letter-spacing -0.02em, line-height
+  1em; and the clipped line at the bottom of the first screenshot and again at
+  the top and bottom of the last one. Read off the CSS: the layer name
+  "Primary - Fit" and the fit-text class. Not seen: the breakpoint strategy
+  (a fit-text component normally re-runs its measurement per breakpoint -
+  guess), and whether the crop is intentional design or an artefact of a
+  1em box; it is drawn consistently in every shot, so the crop is kept as the
+  default knob and offered as `none`.

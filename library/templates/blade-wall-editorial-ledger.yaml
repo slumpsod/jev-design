@@ -1,0 +1,216 @@
+id: blade-wall-editorial-ledger
+name: Blade-wall hero, numbered editorial, footer ledger
+kind: portfolio
+based_on: [fr-louver]
+licence_note: our own composition after studying fr-louver (study only - the source is all rights reserved; none of its code, copy, images or fonts are used)
+summary: >-
+  A near-black one-page portfolio that opens on a wall instead of a photograph: the
+  first screen is cut into about twenty vertical blades carrying three faces each, so
+  the hero visibly re-assembles itself into the next project on a timer while three
+  floating pills (wordmark, menu, availability status) stay nailed above everything.
+  Below it the page is a numbered editorial sequence - a condensed display statement,
+  pairs of full-width photographs each named on one caption baseline, a loop, a
+  tighter stills band, a text ledger - and it closes on four small columns of links
+  set above a wordmark the full width of the page. Quiet, press-like, photographic:
+  colour lives inside the pictures, with exactly one accent on the page. Suits a
+  photographer, film-maker or studio that wants its work to arrive as an object
+  rather than as a grid.
+page: scroll
+structure:
+  - section: hero
+    layout: >-
+      the wall runs edge to edge and top to bottom of the first screen (100 dvh),
+      split into about 20 columns of one window width divided by the blade count
+      (7 under 600px); the chrome floats over it as a fixed band about 88px tall
+      holding three pills - wordmark pill at the left inset, menu pill centred,
+      status pill at the right inset - and the document scrolls under them rather
+      than starting below, so the hero is always the first thing seen through them;
+      the caption baseline sits on the bottom inset (about 24 to 32px), one row
+      carrying a figure pair at the left, a serif title next to it and a tracked
+      micro-caps line after an em-dash, with a short row of tick segments at the
+      far right
+    content: >-
+      four to six slides (project images in turn order) plus one face that is a flat
+      accent card carrying the wordmark, so the wall spells the name as it turns; the
+      caption line carries the current slide's title, one client-discipline-year
+      line and a zero-padded counter of the form n of total; two micro-caps
+      labels ride on the wall itself, a scope line ("selected work, year range")
+      and a count line with an arrow glyph
+    slots: {hero-visual: css-3d-blade-wall, nav: pinned-corner-chrome, section-reveal: progress-synced-captions}
+    slot-note: >-
+      there is no cursor feature in this composition; the pointer's effect belongs to
+      the wall itself (its cursor-tilt knobs), so the cursor slot is deliberately empty
+      rather than filled with a trail that would sit on top of the blades
+  - section: statement
+    layout: >-
+      a micro-caps label row (zero-padded section index plus the section name) at the
+      top of the section, then two or three lines of the condensed display face at
+      clamp(3rem, 9vw, 8rem), left-aligned, each line clipped to its own box so the
+      words rise inside it; one short paragraph of body copy under it at about
+      16 to 18px in a single measure of 46 to 60 characters, with the section's
+      own left inset matching the page margin
+    content: >-
+      a three-to-six-word statement about what the studio makes and one plain
+      paragraph; the index number is part of the copy, not a decorative gutter
+    slots: {headline: masked-line-rise, section-reveal: reveal-delay-scheduler}
+  - section: selected-work
+    layout: >-
+      rows of two full-width frames per row with a 24px gutter and the page margins
+      as the outer inset, one authored portrait aspect per frame, and directly under
+      each frame one caption baseline - serif italic title at the frame's left edge,
+      tracked micro-caps meta flush to its right edge; roughly half a viewport of
+      empty ground separates one row from the next, which is where the section
+      gets its pacing
+    content: six to ten projects, each one image plus a title and one
+      client-discipline-year line; alt text on every frame
+    slots: {gallery: photo-pair-caption-row, section-reveal: clip-path-wipe-reveal}
+  - section: reel
+    layout: >-
+      one full-bleed silent loop filling the screen, the same caption baseline
+      under it as in the work rows, and a single micro-caps figure line at the
+      opposite corner
+    content: one loop (the studio's reel), its title and one line of meta; the figure counts up as it arrives
+    slots: {media: muted-loop-video-block, section-reveal: counter-roll-up}
+  - section: frames
+    layout: >-
+      the same grid with columns set to three, a 12 to 16px gutter, a much smaller
+      row-gap (about 8 to 16vh) and captions switched off on all but the first
+      row, so the band reads as contact-sheet density after the airy rows above
+    content: eight to fifteen stills from one shoot or one film
+    slots: {gallery: photo-pair-caption-row}
+  - section: commissions
+    layout: >-
+      a text-only ledger under the same micro-caps label row - names stacked in a
+      left column and years flush right in a second, no rules and no thumbnails,
+      inside the same measure as the statement above
+    content: client names with years, and one final row that is a way into the full archive
+    slots: {gallery: name-year-index-columns}
+  - section: invitation
+    layout: >-
+      one short line of display type and one pill button at the left inset, alone
+      on the page's own ground; the button arrives behind its own miniature shutter
+      rather than fading
+    content: a single sentence inviting the visitor to the next route, and the button
+    slots: {section-reveal: slat-curtain-route-wipe}
+  - section: colophon
+    layout: >-
+      four equal columns of small links, each headed by a dimmed mono micro-caps
+      label, on one grid whose outer inset matches the page margin; below them,
+      with a clear gap, one line of the condensed display face scaled to fill the
+      whole window width rather than to stay readable, in the ink role on the page
+      ground
+    content: index links (work, about, contact), social, contact lines (an email and a phone in place of names), and two based-in lines; the wordmark under them
+    slots: {footer: bracketed-label-columns, headline: svg-fit-line-wordmark}
+type:
+  display:
+    style: >-
+      an ultra-bold condensed grotesque, uppercase, tracked slightly closed, used
+      twice and always huge - inside the hero's wordmark card and as the page-width
+      line at the foot of the page; the source's own face is a Google-set condensed
+      grotesque at 900, which the faces below stand in for
+    size: >-
+      wordmark card about 28 to 32 percent of the hero width; section statements
+      clamp(3rem, 9vw, 8rem); the footer wordmark sized to about 92 to 100 percent of
+      the window width with the line box cropped so descenders can sit on the edge
+    free_fonts: ["Anton (Google Fonts)", "Oswald (Google Fonts, 600 to 700)", "Bebas Neue (Google Fonts)", "Barlow Condensed (Google Fonts, 800)", "Archivo Black (Google Fonts)"]
+  title:
+    style: >-
+      a readable serif set in true italic for project names only, at a modest size
+      against the huge display face; this is the page's second voice and it is the
+      only italic on the page
+    size: 18 to 28px in the caption baseline, 22 to 30px on the hero caption
+    free_fonts: ["EB Garamond (Google Fonts, italic)", "PT Serif (Google Fonts, italic)", "Source Serif 4 (Google Fonts, italic)", "Lora (Google Fonts, italic)", "Playfair Display (Google Fonts, italic)"]
+  body:
+    style: >-
+      a plain humanist grotesque at 400 for paragraphs and pill labels; two voices
+      only in the running text, no expressive face for copy
+    size: 15 to 18px, 14px floor on phones, one measure of 46 to 60 characters
+    free_fonts: ["IBM Plex Sans (Google Fonts)", "Inter (Google Fonts)", "Public Sans (Google Fonts)", "General Sans (Fontshare)"]
+  details:
+    style: >-
+      a mono face at 500 for everything that reads as a legend - section indices,
+      the client-discipline-year lines, footer column labels, counters - set
+      uppercase and tracked like a printed key, muted rather than ink
+    size: 10 to 13px with 0.06 to 0.12em tracking; counters use tabular figures
+    free_fonts: ["IBM Plex Mono (Google Fonts, 500)", "JetBrains Mono (Google Fonts, 500)", "Space Mono (Google Fonts)", "Roboto Mono (Google Fonts, 500)"]
+palette:
+  bg: "#0D0D0B"
+  ink: "#EFECE4"
+  accent: "#FF3D17"
+  muted: "#8A877F"
+  panel: "#22211E"
+  pill: "the two roles reversed - an ink-filled pill with ground-coloured labels, or a ground-coloured pill with ink labels; no new colours"
+  seam: "#0D0D0B (the blade gaps are the page ground, which is what gives the wall its depth)"
+grid: >-
+  No visible rules anywhere. The wall defines its own columns - window width
+  divided by the blade count, 20 above 600px and 7 below - with 1 to 3px of page
+  ground between them. Everything under the hero shares one outer inset (about
+  4vw, never below 20px): work rows are 1fr 1fr with a 24px gutter, the frames
+  band is 1fr 1fr 1fr with a 12 to 16px gutter, the ledger and the colophon are
+  2 and 4 equal columns on the same inset, and each caption baseline is measured
+  against the frame above it rather than against the page.
+motion:
+  scroll: none
+  page-transition: slat-curtain-route-wipe
+  system: [reveal-delay-scheduler, counter-roll-up, index-code-rule-strip]
+  easing: >-
+    the wall turns on its own clock - about 0.8s per blade with 38ms per-blade delay
+    and 0.6 spread, on a smooth or slightly overshooting curve, the shared base
+    angle damped with about 0.8 inertia so a fast scroll or a late interval never
+    snaps; entrances run off one shared delay of 90ms per node with copy at 700ms,
+    pictures at 900ms and letters at 45ms each, all on out-eased curves; the
+    route curtain is 30ms per strip with about 1.05s of hold
+knobs:
+  - {name: wall-blades, options: [7, 12, 20, 28], effect: how many vertical blades the hero is cut into; fewer read as slats and more as a woven image}
+  - {name: wall-mode, options: [autoplay, scroll, manual], effect: whether the wall turns on a timer, follows the scrollbar, or only turns for keyboard and clicks}
+  - {name: slide-count, options: [3, 4, 5, 6, 8], effect: how many faces the wall carries; each face is a real project with its own route}
+  - {name: wordmark-card-face, options: [accent-card, ink-card, none], effect: whether one face of every blade is a flat card carrying the studio name instead of a photo}
+  - {name: palette, effect: swap the roles above from all-dark to all-light and keep exactly one accent; the accent appears three times at most - the status dot and the wordmark card and one label}
+  - {name: section-order, effect: the numbered sections below the hero can be reordered or dropped; renumber their labels and keep the hero and the colophon at the ends}
+  - {name: work-columns, options: [1, 2, 3], effect: frames per row in the work sections; the loudest change to the page's rhythm}
+  - {name: row-density, options: [airy, normal, tight], effect: the empty ground between work rows - about 55vh or 25vh or 10vh}
+  - {name: chrome-pills, options: [three, two, one, none], effect: how many pills float over the page - wordmark and menu and status; at one the menu pill stays and the others fold into it}
+  - {name: route-curtain, options: [route-and-cta, route-only, none], effect: whether internal navigation is wiped by slats and whether CTAs keep their own miniature shutter}
+  - {name: label-face, effect: which mono face the micro-caps legends use; it is the page's organising voice and it changes the whole page's tone}
+  - {name: counters, options: [roll, static], effect: whether figures count up on arrival or are simply printed; static is the reduced-motion setting}
+  - {name: motion-level, options: [full, calm, static], effect: full is wall plus reveals plus curtains; calm keeps the wall in scroll mode and drops autoplay; static leaves everything settled}
+  - {name: hero-height, options: [100, 80, 60], effect: how tall the wall is - full screen, a tall band, or a band with copy beside it; below 100 the blades stop being full-bleed and the seams read as a frame}
+responsive: >-
+  The wall drops to 7 blades under 600px and to a single-face plate (its
+  reduced-motion and light settings) when compositing 21 layers is too expensive
+  for the device. The three pills re-stack as wordmark and status on the top row
+  with the menu pill centred below, or fold into one pill; the fixed 88px band
+  grows to about 120px on phones rather than shrinking the type. Work rows go
+  2-up to 1-up with the caption under each frame, the frames band goes 3-up to
+  2-up, the colophon's four columns become two and then a stack, and the footer
+  wordmark keeps filling the window width, so it gets shorter than readable by
+  design. Section labels, captions and legends keep their size and tracking;
+  only the display step drops.
+status: described
+notes: >-
+  Seen in the probe frames: the wall caught half-turned with one picture re-assembling
+  across dark seams and darker and lighter faces (1_load.png), the same wall at two
+  other slides with the caption reading "01 / 05 Solstice VOGUE ITALIA - FASHION
+  2026" and "03 / 05 Terracotta Hour" plus the tick segments and a "Made in Framer"
+  badge (2_mouse.png and 3_mouse2.png), the two-up photograph rows with italic serif
+  titles left and tracked micro-caps meta right on their own baselines with a large
+  empty ground between rows (4_scroll.png), and the four-column colophon under mono
+  labels over a page-width condensed wordmark (5_scroll2.png). Reported by the site
+  entry from the shipped code rather than seen: the wall's blade arithmetic, the
+  interval and stagger, the pointer tilt, the shading gradient, the route curtain
+  (read in the DOM and in the component's timing values but never caught in a frame),
+  and the single IntersectionObserver that arms copy, images, letters and counters.
+  Our arrangement rather than the source's: the section breakdown below the hero
+  (the entry names five numbered sections - Intro, Selected Work, Reel, Frames
+  Commissions - and only the work rows and the colophon were visible), the reels'
+  and frames' grid settings, the invitation section, every size in the type block,
+  the palette role names, and all font suggestions; the source's own faces are named
+  in its entry and are deliberately not reused here. The probe's 2_mouse shot also
+  changed the scroll position between shots, so the frames are different slides and
+  sections of one page rather than a broken hero.
+  The studied page ships no smooth scroller at all - no Lenis, no ScrollTrigger - so
+  the scroll slot is empty by default and the wall's scroll mode reads the plain
+  scrollbar; smooth-scroll-lerp is the drop-in if a design wants inertia, in which
+  case the wall should be left in autoplay so the two clocks do not compete. The
+  template has no loader, and the hero's own boot flag (the reveal scheduler's
+  gate) is what keeps an arrival from ever leaving content invisible.

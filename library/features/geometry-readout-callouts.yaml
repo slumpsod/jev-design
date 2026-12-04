@@ -15,6 +15,35 @@ how: |
   fade, ones near the pointer brighten and are joined to it. labels are real HTML (a link or a button
   when given href or onclick) on a leader line: they choose the side with room, keep off the edges,
   type themselves in, and may hold functions for live values.
+  Variant seen over a one-screen point cloud, where the panel is drawn on its own 2D canvas
+  stacked over the WebGL canvas rather than on the scene's canvas, and the projection it uses is
+  the renderer's own: the same focal length and rotation matrix, so a label can be parked on a
+  point that exists only in a buffer. Instead of one stable station per label it tracks a small
+  set of points - eight by default - and re-picks them constantly: every 350 to 1000 ms it draws
+  about forty candidate points from the cloud and keeps the one whose smallest distance to the
+  other tracked points is the largest, which is what spreads the labels apart instead of letting
+  them clump; each label then eases from its old point to its new one over about 450 ms on a
+  cubic-out curve, so a re-pick reads as a glide rather than a jump. The glyph is a pair of
+  corner brackets with 5 px legs at a radius of about 11 px and a 6 px crosshair between them;
+  the readout is a two-digit zero-padded index followed by three signed values at two decimals,
+  and the whole string flips to the other side of the bracket when the measured text width would
+  run past the frame. Nearest-neighbour hairline links are drawn at about 0.28 alpha, with one extra
+  link from every third tracked point, and the point total is printed as its own note - "120,000
+  PTS" in the study - projected from the object's own corner rather than pinned to the page,
+  which is what makes the count feel read off the scene.
+
+  The same register seen on a flat preview, not on a projected model. A study of a
+  marketplace page, one catalogue item deep, shows one measured value wearing a
+  ring instead of a crosshair: a two-figure percentage inside a hairline circle,
+  the name of what it measures set under it in micro type, and a hairline leader
+  running to a plain dot placed on the subject. There is no camera there, so the
+  anchor is a percentage of the frame rather than a point the scene projects, and
+  the value's authority has to come from the thing the preview is showing - the
+  same state the animation reads - because a number in this register that cannot
+  change is a caption. A ring badge is a fair addition to the mark set for any
+  design whose readout is a rate or a percentage rather than a length: the shape
+  says "instrument", and the unit under it says what kind.
+
 knobs:
   - name: mark-size
     type: number
@@ -72,9 +101,10 @@ knobs:
     effect: "colour"
   - name: mark
     type: enum
-    options: ["plus", "dot", "square", "none"]
+    options: ["plus", "dot", "square", "none", "corner-bracket-pair"]
     default: "plus"
-    effect: "plus | dot | square | none"
+    effect: "plus | dot | square | none | corner-bracket-pair (two L-shaped brackets facing each
+      other with a short crosshair between them, the CAD-instrument reticle)"
   - name: numbers
     type: number
     default: 0.5
@@ -82,9 +112,11 @@ knobs:
     effect: "share of the points that carry a number"
   - name: number
     type: enum
-    options: ["height", "distance", "gap", "angle"]
+    options: ["height", "distance", "gap", "angle", "signed-coordinates"]
     default: "height"
-    effect: "height (cm) | distance (from the camera) | gap (to its neighbour) | angle"
+    effect: "height (cm) | distance (from the camera) | gap (to its neighbour) | angle |
+      signed-coordinates (the point's x, y and z in object space, each printed with a leading
+      sign and two decimals, which is the readout a point cloud can honestly give)"
   - name: number-size
     type: number
     default: 14
@@ -165,6 +197,122 @@ knobs:
     range: [0.0, 30.0]
     unit: "px"
     effect: "glow"
+  - name: marker-count
+    type: number
+    default: 8
+    range: [2, 24]
+    effect: "how many points the panel tracks at once; the studied panel ran eight, and above
+      about a dozen the labels start reading as noise rather than measurement"
+  - name: re-pick
+    type: bool
+    default: true
+    effect: "re-pick which points are tracked, so the panel is scanning the object rather than
+      annotating fixed stations; off is the stable-annotation mode the rest of this feature assumes"
+  - name: re-pick-spread
+    type: enum
+    default: farthest-min-distance
+    options: [farthest-min-distance, random, fixed-seed]
+    effect: "farthest-min-distance samples about forty candidates and keeps the one furthest from
+      the other tracked points, which is what spreads the labels apart"
+  - name: re-pick-candidates
+    type: number
+    default: 40
+    range: [8, 200]
+    effect: "how many cloud points are sampled per re-pick; more candidates means a better spread
+      and a cheaper tail on the frame budget"
+  - name: re-pick-after
+    type: number
+    default: 350
+    range: [100, 2000]
+    unit: "ms"
+    effect: "the low end of the gap between re-picks; the studied panel used 350 to 1000 ms"
+  - name: re-pick-jitter
+    type: number
+    default: 650
+    range: [0, 2000]
+    unit: "ms"
+    effect: "how much the gap is randomised above re-pick-after, which is what stops the panel
+      pulsing in a rhythm a visitor could learn"
+  - name: marker-glide
+    type: number
+    default: 450
+    range: [80, 1500]
+    unit: "ms"
+    effect: "how long a label eases from its old point to its new one; the study used 450 ms on a
+      cubic-out curve, one minus one minus t cubed"
+  - name: id-labels
+    type: bool
+    default: true
+    effect: "a zero-padded two-digit index in front of every readout, so the panel can be quoted
+      out loud ('point 07') and the re-picks are visible as churn"
+  - name: id-pad
+    type: number
+    default: 2
+    range: [1, 4]
+    effect: "how many digits the index is padded to"
+  - name: link-every
+    type: number
+    default: 3
+    range: [1, 12]
+    effect: "one extra hairline link from every Nth tracked point, on top of the nearest-neighbour
+      links; the study used every third"
+  - name: pts-counter
+    type: bool
+    default: false
+    effect: "print the object's own total as a note in the panel - a point count, a vertex count,
+      a frame number - projected from a corner of the object instead of pinned to the page"
+  - name: pts-counter-text
+    type: string
+    default: "{{count}} PTS"
+    effect: "the note's text, with the count grouped by thousands separator, so a six-figure budget
+      reads as a number rather than a string of digits"
+  - name: canvas-layer
+    type: enum
+    default: scene-canvas
+    options: [scene-canvas, own-2d-canvas, dom-labels]
+    effect: "own-2d-canvas draws the panel on a second canvas over the WebGL one, which is what a
+      point renderer with no scene graph allows and what keeps the type crisp at any pixel ratio"
+  - name: share-projection
+    type: bool
+    default: false
+    effect: "reuse the renderer's focal length and rotation matrix for the panel instead of
+      re-deriving a projection, which is the difference between labels welded to points and labels
+      that drift off them after a resize"
+  - name: label-flip
+    type: bool
+    default: true
+    effect: "flip the readout to the other side of the bracket when the measured text width would
+      run past the frame; this is measureText doing the work, not a fixed offset"
+  - name: tracking-px
+    type: number
+    default: 1
+    range: [0, 6]
+    unit: "px"
+    effect: "the letterspacing of the readout in device pixels, converted from em once per label set,
+      since a canvas measures spacing in em and paints in px"
+  - name: anchor-mode
+    type: enum
+    options: [projected-points, fixed-2d]
+    default: projected-points
+    effect: whether the dot at the leader's far end is a point the scene projects or a constant percentage of the frame; a flat preview or a clip has no camera, so the second branch exists for those
+  - name: mark-shape
+    type: enum
+    options: [plus, dot, square, ring, corner-bracket-pair, none]
+    default: plus
+    effect: ring adds a hairline circle around a value - the read a rate or a percentage gets, where a length keeps a crosshair
+  - name: unit-suffix
+    type: string
+    default: "none"
+    effect: the unit printed with a value (%, ms, m, deg); a bare number in this register reads as a guess, and the unit is what makes it a measurement
+  - name: value-caption
+    type: string
+    default: "two or three words under the value"
+    effect: what the number means, set in the micro register under a ring badge rather than as a sentence beside it
+  - name: value-authority
+    type: enum
+    options: [computed, authored]
+    default: computed
+    effect: whether the number comes from the same state the motion reads; authored is the honest label for a static poster, and it is the case that breaks nothing except the promise
 needs:
   - {lib: three.js, licence: MIT, use: install}
 cost: medium
@@ -176,8 +324,9 @@ fallbacks:
   no_webgl: draw the same panel over a still render in SVG or DOM - one line mesh becomes
     polylines, crosshairs become plus glyphs, digits become text - and mark the numbers as
     illustrative, since there is no geometry left to measure
-seen_in: [igloo]
-related: [index-code-rule-strip, crosshair-mark-field, svg-line-draw-arrow-labels, msdf-scene-type, pointer-proximity-surface-glow, scene-timeline-scroll-rig]
+seen_in: [igloo, fr-umbra, motionsites-shadow]
+related: [index-code-rule-strip, crosshair-mark-field, svg-line-draw-arrow-labels, msdf-scene-type,
+  pointer-proximity-surface-glow, scene-timeline-scroll-rig, pinhole-shader-orbit, particle-image-solid]
 status: demo
 notes: >-
   The igloo entry names this technique precisely: a plexus overlay - one line mesh plus
@@ -192,3 +341,24 @@ notes: >-
   with the model, so both are right at different frames), and D 01.02.2026 with CLICK TO
   EXPLORE under a rule. The closing emblem frame carries no overlay at all. The unit labels
   and avoid-bands knobs are ours.
+  The fr-umbra variant (a free Framer marketplace template, study only): the panel is a
+  second canvas stacked over the WebGL one, eight tracked points re-picked every 350 to
+  1000 ms by farthest-min-distance spread over about forty sampled cloud points, a 450
+  ms cubic-out glide between picks, corner-bracket reticles with 5 px legs at radius 11
+  plus a 6 px crosshair, a zero-padded two-digit index then three two-decimal signed
+  values with a measured-text overflow flip, nearest-neighbour links at 0.28 alpha plus
+  one from every third marker, and a thousands-grouped point count printed as "N PTS"
+  projected from the frame's bottom-left. The reticles, signed readouts, leader lines and
+  the PTS note are visible in every probe frame, and the numbering moves between frames
+  (01/07/08 swap places), which is the proof the re-pick pass runs. The new knobs above
+  are described only: the existing demo module predates them, so the status line is
+  unchanged. The same feature is cited from a second, unrelated source - a
+  prompt marketplace, one catalogue item deep - where the register sits on a flat
+  preview poster rather than on a projected model: one value in a hairline ring
+  with a short caption naming the measured surface, and a hairline leader to a
+  dot on the subject. Seen there only as one still frame; that the value changed
+  was never observable, since the item's motion sits behind the shop's gate, so
+  the computed part of that pair is the study's inference and value-authority is
+  what makes a build say which of the two it actually has. anchor-mode, mark-shape
+  as ring, unit-suffix, value-caption and value-authority come from that second
+  source and are likewise described only - the demo module predates them.

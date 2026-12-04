@@ -30,6 +30,15 @@ how: |
   on Tab, rewind on Space. The counters are not debug residue there: they climb while the
   visitor draws, so the legend doubles as proof that the pointer is doing something. It
   is hidden outright under 650 px instead of being reflowed.
+
+  A legend does not have to be visible to exist. On a page whose
+  controls are keyboard-first the same lines can be written into a visually
+  hidden layer instead - one line per key, in reading order - so assistive
+  tech and search get the instruction while the screen shows the interaction
+  working. Keep the visible version too when the effect is genuinely hidden
+  (a pointer trick nobody can guess); when a real object answers to an
+  arrow key, the screen needs no reminder, the hidden layer needs no
+  ink.
 knobs:
   - name: lines
     type: string
@@ -121,12 +130,47 @@ knobs:
     type: string
     default: [{label, get}]
     effect: the live values when live-readouts is on, read off whatever effect is running
+
+  - name: visibility
+    type: enum
+    options: [visible-block, sr-only, both]
+    default: visible-block
+    effect: >-
+      sr-only carries the same lines in a visually hidden layer - what a
+      keyboard-first hero object wants, since the screen is already busy;
+      both gives a short visible hint plus the full hidden list
+  - name: keys
+    type: string
+    default: "[arrows, Enter, one letter key] mapped to the actions they perform"
+    effect: name the keys the object answers to, and only those that are enabled
+  - name: state-sentence
+    type: bool
+    default: true
+    effect: >-
+      a live sentence stating what the object is currently showing, next to
+      the key lines, so the state is text and not only a picture change
+  - name: wire-to-controls
+    type: bool
+    default: true
+    effect: >-
+      the hidden layer also holds real buttons for each action, not just
+      text - the keyboard route and the legend are the same controls
 needs: []
 cost: light
 fallbacks:
   reduced_motion: keep the legend but delete lines that only describe motion, so nothing promises movement
   touch: this is the touch fallback - swap to the gesture variant and raise the size floor to 12px
   no_webgl: delete legend lines that name a WebGL mode
-seen_in: [found, laxspace]
+seen_in: [found, laxspace, odama]
 related: [spider-silk-weaver, glass-dom-magnifier, lowercase-nav-strip, pointer-drawn-tape-ribbon, footer-rule-index-drawer]
 status: demo
+
+notes: >-
+  2026-12-03: the odama study adds the hidden variant. Bundle evidence in
+    the entry: interaction is keyboard-first and mirrored in an `sr-only` layer
+    reading "Showing project: <name>. Use the arrow keys to change project and
+    Enter to see the work, or F to watch the show reel", with buttons Previous
+    project / Next project / See the work behind it, and a window keydown
+    listener driving the same model. Not seen: any on-screen key legend on that
+    page, so the visible block is not claimed for it. Our additions: the
+    visibility knob and the rule that the legend lists only enabled controls.

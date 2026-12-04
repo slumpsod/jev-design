@@ -1,0 +1,181 @@
+id: slat-curtain-route-wipe
+name: Slatted curtain that covers the page while a route changes
+category: transition
+slots: [page-transition, section-reveal, loader]
+trigger: click
+what: >-
+  A click on an internal link does not jump. 20 strips of the page's own colour rise
+  across the window - one per column, each growing vertically with a few dozen
+  milliseconds of delay between them - so the screen closes like a slatted blind;
+  the new page is swapped behind the closed blind, then the strips collapse away and
+  the visitor lands on the next route already dressed. The same strip machinery
+  reused at card scale, with 20 thin children injected into a call-to-action block
+  that each collapse to scaleY 0 on their own delay, makes a CTA arrive as a
+  shutter opening rather than a fade.
+how: |
+  Two scales of the same trick, one element list each. (1) Route mode. Intercept
+  same-origin link and button clicks at document level (ignore modified clicks,
+  modifier keys, new-tab targets and external links) and preventDefault. Build,
+  once, a fixed full-window cover above everything (a high z-index, pointer-events
+  none, no scrollbars) holding `strips` children in a flex row with flex 1 so they
+  tile the width; each is the page's cover colour with `transform: scaleY(0)`
+  and `transform-origin: top` (a second class flips the origin to bottom, which
+  is how the same component closes upward). On a click: set the cover visible,
+  then for strip index t write `transform: scaleY(1.02)` with
+  `transition-delay: t * stagger` - the 1.02 overshoot matters, it hides the
+  hairline that a perfect 1 leaves between neighbours when the window width
+  does not divide evenly. Wait `hold` (the studied value 1050 ms; it must cover
+  the strip run plus the destination's own boot), perform the navigation, and
+  uncovers `reveal-delay` (about 1400 ms) later by returning every strip to
+  scaleY 0 with the same stagger, or with the origin class flipped so the blind
+  appears to keep travelling. (2) Because the destination is a document, not a
+  callback, the covered state must survive the swap: write a flag in sessionStorage
+  plus a class on the root element, give the arriving page a solid fill on
+  `body::after` at the same z-index so nothing white flashes, and on arrival
+  consume the flag - that suppresses the second wipe and lets the page uncovers
+  once. A route that should not wipe (an anchor jump, an external link, a back
+  navigation) clears the flag without animating. (3) Card scale. For each
+  call-to-action block inject `strips` absolutely positioned children sized
+  `left: t * (100/strips)%`, `width: 100/strips + 0.2%` (5.2% at 20 strips), each
+  `transform: scaleY(0)` with `transition-delay: t * cta-stagger` and origin
+  top; when the block is armed (by the same reveal scheduler the page already
+  uses, or on hover for a button), set scaleY 1 to cover and then collapse to
+  0 to reveal, so the label appears under a shutter. The children come from
+  code, not from markup, so the copy stays selectable and searchable. (4)
+  Timing budget: the whole sequence is strips x stagger + open + hold + close
+  (about 2.2 s with the studied values) - keep it under about 2.5 s and never
+  longer than the visitor's patience for a click; the hold is the only part worth
+  shortening for a light build. (5) Never break the link: the handler still calls
+  the real navigation, keyboard activation and middle-click work, focus moves
+  to the destination's first focusable element, and the cover is display:none
+  under prefers-reduced-motion so the click is a plain jump.
+knobs:
+  - name: strips
+    type: number
+    default: 20
+    range: [4, 40]
+    unit: count
+    effect: how many slats the blind is made of; low numbers read as panels, high numbers as a shutter
+  - name: strips-per-breakpoint
+    type: enum
+    default: [20, 14, 8]
+    effect: slat count per breakpoint so a phone does not pay for 20 layers
+  - name: strip-colour
+    type: color
+    default: "#0D0D0B"
+    effect: the blind's colour; normally the page ground, or the accent for a loud route change
+  - name: open-duration
+    type: number
+    default: 520
+    range: [120, 1200]
+    unit: ms
+    effect: how long one strip takes to grow
+  - name: close-duration
+    type: number
+    default: 520
+    range: [120, 1200]
+    unit: ms
+    effect: how long the strips take to collapse on arrival
+  - name: stagger
+    type: number
+    default: 30
+    range: [0, 120]
+    unit: ms
+    effect: delay per strip index, which turns 20 fast transforms into a travelling wave
+  - name: hold
+    type: number
+    default: 1050
+    range: [200, 3000]
+    unit: ms
+    effect: how long the page stays fully covered while the route is swapped
+  - name: reveal-delay
+    type: number
+    default: 1400
+    range: [200, 3000]
+    unit: ms
+    effect: when the uncover starts after the navigation
+  - name: overshoot
+    type: number
+    default: 1.02
+    range: [1, 1.2]
+    effect: how far past full height each strip grows, hiding hairline seams
+  - name: origin
+    type: enum
+    default: top
+    options: [top, bottom, alternate, random]
+    effect: which edge the blind closes from; alternate and random give a broken-in feel
+  - name: easing
+    type: enum
+    default: power2-out
+    options: [linear, power2-out, power3-in-out, expo-out, spring]
+    effect: the curve each strip follows
+  - name: intercept
+    type: enum
+    default: same-origin-links
+    options: [same-origin-links, all-buttons, marked-only]
+    effect: what triggers the blind; marked-only means an explicit data attribute
+  - name: session-guard
+    type: bool
+    default: true
+    effect: carry the covered state across the swap so the arriving page does not wipe twice
+  - name: page-fill
+    type: bool
+    default: true
+    effect: a solid fill on the arriving document so no white flash precedes the uncover
+  - name: cta-strips
+    type: bool
+    default: false
+    effect: also inject the miniature shutter inside call-to-action blocks
+  - name: cta-stagger
+    type: number
+    default: 60
+    range: [0, 200]
+    unit: ms
+    effect: per-slat delay inside a CTA block
+  - name: cta-slat-width
+    type: number
+    default: 5.2
+    range: [2, 25]
+    unit: percent
+    effect: slat width inside a CTA block; the sum of the slats is the block's own reveal band
+  - name: cta-trigger
+    type: enum
+    default: reveal
+    options: [reveal, hover, click, hover-out]
+    effect: what opens the CTA shutter; hover-out closes it again on pointer leave
+  - name: cover-z
+    type: number
+    default: 900
+    range: [100, 2147483000]
+    unit: z-index
+    effect: the blind's stacking, above page chrome but below any modal it should not hide
+  - name: wipe-on-return
+    type: bool
+    default: false
+    effect: whether navigating back is also wiped, or the arrival simply uncovers
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    display none on the cover and the CTA slats, so a click is an ordinary navigation and
+    a CTA is plain type; keep the covered-state flag off too, since its only purpose is to
+    hide the swap.
+  touch: >-
+    works unchanged on taps; keep stagger at or above 20 ms and the strip count near 12 so
+    the sequence stays under a second on a phone, and do not use hover as the CTA trigger.
+  no_webgl: >-
+    unaffected - it is DOM transforms on flat strips.
+seen_in: [fr-louver]
+related: [clip-path-wipe-reveal, intro-veil-collapse, sticky-stage-slide-over, inner-scroller-chapters,
+  reveal-delay-scheduler, css-3d-blade-wall, pinned-corner-chrome, underlay-rule-link-hover]
+status: described
+notes: >-
+  From the fr-louver study. Seen in the live DOM: 20 `.vm-slat` children inside a CTA block,
+  a fixed `.vm-cover` element, a `.vm-cursor` div, and the root flags the site sets around
+  navigation; the site entry reports the timing it read in the shipped component (20 strips,
+  30 ms stagger, scaleY 0 to 1.02, hold 1050 ms, uncover 1400 ms, origin flipped by a
+  class, sessionStorage guard). Not seen: the wipe itself, which no probe frame caught -
+  treat the durations as reported rather than observed, and the open/close split above
+  (open then close) as our reading of a single cover animation. Our additions: the
+  intercept scope knob, the separate open and close durations, origin as an enum, the
+  marked-only mode, and keeping the navigation itself intact for keyboard users.

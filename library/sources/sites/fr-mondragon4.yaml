@@ -1,0 +1,128 @@
+id: fr-mondragon4
+name: "Mondragon 4 (Lars Dekker portfolio template)"
+url: https://mondragon4.framer.website/
+kind: template
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - 'Framer published-site runtime: script_main.D-Ub9nI7.mjs + per-page chunks via import() (home = aygw4dicW..., /about = O_Ra6..., /contact = gm3YlLmL...), plus react.DSZvp07T.mjs, motion.G7jkEkVs.mjs, shared-lib.BAWvolm3.mjs, rolldown-runtime.Dh6celcD.mjs'
+  - 'three.js r136 - canvas carries data-engine="three.js r136"; WebGLRenderer + RawShaderMaterial live in shared-lib.mjs (636,187 bytes) on the home page'
+  - 'Three custom code components compiled into the home page chunk: CSS-3D card rotor (.ffg-scene / .ffg-list / .ffg-item / .ffg-face), kinetic ring/globe type, WebGL shader band; DOM names "Rotor", "Shader", "Ticker"'
+  - 'Assets: framerusercontent.com images/woff2/.glb, fonts.gstatic.com/s/zalandosans, events.framer.com analytics'
+  - 'No lenis, curtains, WebGPU, gsap, ScrollTrigger or lottie: 0 occurrences in every site chunk I fetched (probe libs were loose three.js string hits; probe globals Lenis/gsap false)'
+look: >-
+  Off-white (#f4f4f4) editorial page in near-black ink, single grotesque (Zalando
+  Sans), tiny grey column data (nav, services, metrics, address) around an
+  oversized name/heading; on the right a cluster of image cards floats in 3D,
+  and the page ends in a saturated electric-blue shader wave, so the mood is
+  Swiss print minimalism with one loud colour moment.
+techniques:
+  - name: "Auto-rotating CSS-3D card rotor hero"
+    trigger: time
+    how: >-
+      A code component nests .ffg-scene (perspective 6000px, preserve-3d) >
+      .ffg-list tilted rotateX(66deg) rotateZ(-48deg) (props camX 66, camZ -48) >
+      6 .ffg-items at --item-angle 0/60/120/180/240/300deg, each
+      `rotateX(calc(var(--global-rotation) - var(--item-angle))) translateZ(-227px)`,
+      so 380px cards sit on a hexagonal ring; every card has a front face and a
+      rotateY(180deg) back face with background-image + backface-visibility:
+      hidden. A rAF loop writes --global-rotation on the scene (360 / speedSec
+      35 deg per ms, plus an exponentially damped drag velocity, and --card-opacity),
+      and an IntersectionObserver + ResizeObserver gate/pause it off-screen.
+      enableDrag, slowOnHover and inverseDrag exist in the props but are false here.
+    seen: >-
+      yes - 1_load.png, 2_mouse.png and 3_mouse2.png show the same six-card cluster
+      at clearly different angles with no input; my own two live screenshots 6 s
+      apart changed only in x 688-1258, y 47-879 (the rotor region), and the props
+      are readable in the home page chunk.
+  - name: "Raymarched WebGL wave band at the page foot"
+    trigger: time
+    how: >-
+      The footer section data-framer-name="Shader" contains a three.js r136
+      WebGLRenderer canvas on a fullscreen quad (PlaneGeometry(2,2) with an
+      orthographic camera and RawShaderMaterial). The GLSL is a raymarcher:
+      uniforms iResolution, uTime, uBgColor/uColor1/uColor2/uColor3/uFogColor,
+      uWaveHeight, uWaveFreq, uElevation, uTwist, uSurface, uDensityE1/E2, uFog,
+      with the ray origin at z = uTime * 0.4 so the camera flies through fogged
+      noise terrain; uTime advances by clock delta x a speed preset. A sibling
+      "Fade" div (linear-gradient(180deg, #f4f4f4, rgba(245,245,245,0))) dissolves
+      the left edge into the page ground, which is what makes it read as a band
+      rather than a rectangle.
+    seen: >-
+      yes - 5_scroll2.png shows the saturated blue wave behind the "LarsDekker"
+      heading; the canvas is in the live DOM and the shader source is in
+      shared-lib.mjs.
+  - name: "Kinetic ring/globe display type with scramble-decode reveal"
+    trigger: time
+    how: >-
+      One text component places every glyph around a 3D ring or globe
+      (kineticModeType globe|ring, kineticRadius 248/275, kineticFocal 664/938,
+      kineticSpeed -0.006/0.005 rad per frame, kineticStagger 0.16,
+      kineticEchoCount 2 ghost copies fading at 0.16) so a sentence reads as
+      scattered letters mid-rotation; letterSpacing runs 50.28 and -45.6, i.e.
+      deliberately crushed. Its reveal scrambles each character through
+      `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-=?` (scrambleSeed 7,
+      scrambleSpeed 24) across revealStart 0.76 -> revealEnd 0.4 with offsetFrom
+      Bottom and a colour morph rgb(191,216,245) -> rgb(255,255,255); caret blink
+      600 ms, caBlend screen.
+    seen: >-
+      yes for the scattered letters over the photo in 5_scroll2.png and for the
+      props in the home chunk; whether glyphs are absolutely-positioned spans with
+      per-letter 3D transforms (most likely) rather than canvas text is a guess.
+  - name: "Ticker strip that dissolves at both ends"
+    trigger: time
+    how: >-
+      Section data-framer-name="Ticker" wraps an <ul> of 8 li.ticker-item cards
+      (gap 20px, loaded hidden at opacity 0 / translateX(-20px)) in a container
+      with overflow-x: clip, then covers each end with a "Fade" div of
+      linear-gradient(90deg, #f4f4f4, rgba(245,245,245,0)) - the right one the
+      same div with transform: rotate(180deg) - so items fade in and out instead
+      of being hard-cropped. The Shader band reuses the same fade trick.
+    seen: >-
+      yes for the DOM and the two fade gradients (read live and in the SSR HTML);
+      the horizontal travel itself is a guess, it was not captured between
+      probe screenshots.
+  - name: "Scroll-triggered scale-in appear effects"
+    trigger: scroll
+    how: >-
+      Containers ship SSR styles like will-change: transform; opacity: 0.001;
+      transform: scale(0.5) with transition: opacity 0.4s ease-out and a
+      data-framer-appear-id; the inline "animator" script (plus framerScrollSections
+      and IntersectionObserver thresholds 0.1-0.5) flips them to opacity 1 /
+      scale 1 as the section enters the viewport. The rotor hero and the email
+      CTA use the same scale-0.5 pop, and the page header is a sticky
+      "Sticky Menu - Desktop & Tablet" variant per breakpoint.
+    seen: >-
+      yes - inline styles and data-framer-appear-id in the fetched SSR HTML for
+      hero, images and CTA; the flip itself is Framer runtime behaviour.
+fonts:
+  - 'Zalando Sans (self-hosted woff2 on framerusercontent.com + fonts.gstatic.com/s/zalandosans, 56 refs)'
+  - 'sans-serif fallback ("Zalando Sans", "Zalando Sans Placeholder", sans-serif)'
+palette:
+  - '#f4f4f4'
+  - '#000000'
+  - '#ffffff'
+  - '#0039ff'
+  - '#ca6f90'
+recipe_ideas:
+  - "CSS-only hexagonal card rotor: perspective wrapper + a tilted camera div + N cards at rotateX(var(--rot) - i*60deg) translateZ(-R) with a front and a back face each, and one rAF loop writing --rot from a seconds-per-revolution setting, paused by IntersectionObserver."
+  - "Fullscreen raymarch band with three.js (PlaneGeometry(2,2) + RawShaderMaterial + iResolution/uTime/colour/uniform knobs), then a CSS linear-gradient overlay div to dissolve one edge into the page background."
+  - "Scramble-decode headline tied to scroll progress: per-character charset cycling with a seed and stagger, plus 2 echo copies at reduced opacity for depth."
+  - "Ticker row with overflow-x: clip and two mirrored gradient fade divs at the ends; keep the page mono (#f4f4f4/#000) and spend one full-bleed WebGL colour moment at the foot."
+notes: >-
+  The dark panel in the bottom-right of every screenshot is the site's own pinned
+  promo deck (DOM names "SONOMO" / "All Templates" / "Close", copy: "New Template
+  SONOMO", "+ View All Mondragon Templates", "Free Remix", "Made in Framer") with
+  an X close button - it is not a browser or recorder overlay, and it covers the
+  right-hand contact column, so the email and Herengracht address are unreadable
+  in 1_load..5_scroll2. Headless rendered honestly: the WebGL wave is visible in
+  5_scroll2, so nothing here needs WebGPU. Heavy page: three.js r136 is bundled
+  three times (shared-lib 636,187 bytes on the home page, 865,539 bytes on /about, 582,115 bytes on
+  /contact); the /about and /contact copies also pull GLTFLoader + a .glb model,
+  .mov video textures, OrbitControls, bloom and a particle ShaderMaterial with
+  uTime/uColor/uSize - seen in the code, never in these screenshots, so treat as
+  unread here. Height 5912, 5 canvases, 85 requests, no videos/cursor elements.
+  kind is template because Jed's note names the free marketplace template
+  "Mondragon 4"; the live page plays a fake persona ("Lars Dekker", Amsterdam,
+  "Available for Hire"). I read HTML/CSS/chunks and scrolled the live site; I did
+  not click Free Remix or any external link.

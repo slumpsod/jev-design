@@ -35,6 +35,12 @@ how: |
   The end control reuses the same type and pairs it with a 9 px arrow glyph whose own
   transform transitions over about 0.45 s on hover, so the affordance is shown rather
   than stated.
+  Variant seen on a one-screen monochrome studio page: the same strip, same 13 px size and
+  about 0.08 em tracking, but with the dots off, the face switched from monospace to the
+  page's plain UI sans, a hairline ring mark followed by a wordmark leading the left end,
+  and one item held at the far right end of the strip instead of a control pill, and no
+  centre statement at all. Nothing else changes, which is the point: the strip's register
+  survives the swap of face and the removal of every marker.
 knobs:
   - name: items
     type: string
@@ -187,6 +193,33 @@ knobs:
     options: ["auto", "keep", "menu"]
     default: "auto"
     effect: "auto (folds behind a button only when the words do not fit) | keep (statement goes) | menu"
+  - name: dots
+    type: bool
+    default: true
+    effect: "the dot after every label; off is the plain monochrome variant, where the strip is only
+      words and the current page has to be marked by an underline or aria-current alone"
+  - name: face
+    type: font
+    default: "the page's monospace, or its UI sans for the plain variant"
+    effect: "monospace is the studied register; the sans variant keeps the same size and tracking and
+      simply reads as printed furniture rather than as an instrument"
+  - name: wordmark-end
+    type: enum
+    default: none
+    options: [none, left, right]
+    effect: "which end of the strip carries a mark plus wordmark; left is the plain one-screen variant,
+      where the menu items keep their own group and the wordmark stands apart at the edge"
+  - name: mark-glyph
+    type: string
+    default: "a small hairline ring, 24 px square, 1.5 px stroke, inline SVG"
+    effect: "the mark that leads the strip when wordmark-end is on; it is a sibling of the labels, not
+      a background"
+  - name: spread
+    type: enum
+    default: left-group
+    options: [left-group, edge-to-edge]
+    effect: "edge-to-edge holds one item at the far right and lets the rest sit across the strip, which
+      is what a single-screen page does when there is no control pill to place"
 cost: light
 needs: []
 fallbacks:
@@ -197,6 +230,7 @@ fallbacks:
     keep every label and control at least 44 px of tap area, drop the centre statement
     below the breakpoint, and default dim-trigger to off since there is no hero hover
   no_webgl: unaffected - this is header markup and one custom property
-seen_in: [rolfjensen]
-related: [lowercase-nav-strip, strike-through-link-hover, pinned-corner-chrome, full-bleed-action-toast]
+seen_in: [rolfjensen, fr-umbra]
+related: [lowercase-nav-strip, strike-through-link-hover, pinned-corner-chrome, full-bleed-action-toast,
+  name-year-index-columns, tracked-line-word-stagger]
 status: demo

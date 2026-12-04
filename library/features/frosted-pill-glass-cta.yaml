@@ -1,0 +1,196 @@
+id: frosted-pill-glass-cta
+name: Frosted glass pill as the page's one CTA
+category: navigation
+slots: [hover, card]
+trigger: hover
+what: >-
+  The page's single invitation is a pill of smoky glass: a 1 px hairline outline,
+  a barely-there dark fill and a blur of whatever drifts behind it, with two or
+  three words of white text inside. It adds no colour and no weight to a black
+  page, and because the moving objects blur through it, the button looks like
+  the one solid object on the screen.
+how: |
+  Three layers on one anchor, and the order is the whole effect.
+  (1) The pill itself: border-radius large enough to make the ends semicircular
+  (35 px on the studied page for a pill about 70 px tall - half the height is
+  the safe rule), a 1 px border in a near-ink outline colour rgb(28,28,28),
+  and a fill of near-black at half alpha rgba(5,5,5,0.5). Padding is generous
+  and the label is short, so the hit area is comfortable without the pill
+  growing.
+  (2) The glass: backdrop-filter blur(5px) with the -webkit- duplicate on the
+  same element. This is what makes the fill honest - the visitor sees a blurred
+  version of the content behind the button rather than a grey plate - and it
+  only works when something actually passes under it, so the drifting objects
+  or a moving background have to be part of the page.
+  (3) The backing layer: the studied page also places a sibling fill of solid
+  #1c1c1c behind the pill. Two ways to read it - a fallback for browsers with
+  no backdrop blur, and a way to darken the blur so white text keeps its
+  contrast - so make it a knob, and keep it behind the glass rather than
+  replacing it.
+  Contrast is the failure mode: white text over a blurred field of saturated
+  3D objects can drop below 4.5:1 wherever a bright object passes under. Hold
+  the alpha and the blur pair (raise alpha as blur rises, or clamp the
+  brightest colour that can pass under the pill), and give the label a 600
+  weight rather than a heavier fill. Focus must be a visible ring in the page
+  ink, not the browser default that the dark page hides; the studied page's
+  hover behaviour is not readable from the static shots, so treat the hover
+  state as a design choice - the cheapest honest one on a page like this is
+  a small step in fill alpha plus the existing hairline, no scale and no
+  glow.
+  Keep the pill inside the reading column (top-left of the studied page, under
+  the one-line bio), not centred, so it lands where the eye already is; and
+  keep the mailto behaviour: the studied CTA opens an email link, so
+  label it as what it does and give it a real href rather than a button that
+  does nothing.
+  A second reading of the same shape, seen on motionsites-hero on 2026-12-03 (study
+  only): the pill turned inside out. There the page is dark #121212 and the one
+  action - copying the prompt for the card you are looking at - sits in a solid pill
+  of the page's own light ink #f5f5f5 with dark type inside it, docked at the right
+  of a long card shelf rather than sitting in a reading column. Nothing is frosted
+  about it: no blur, no hairline, and its job on a near-monochrome page is to be the
+  brightest object in the frame, which is the same trick the fr-justin pill does with
+  glass on a black page and the reason one feature covers both. The control also
+  warms the clip the panel will open as soon as the pointer enters it - a code read
+  in that page's card chunk - so the pill and hover-asset-warm-cache belong together
+  on one element.
+knobs:
+  - name: label
+    type: string
+    default: two or three words ("Lets work together")
+    effect: the pill is the whole invitation, so the words carry it
+  - name: href
+    type: string
+    default: mailto the person's email
+    effect: the studied CTA is an email link; keep it honest and show the address in the footer too
+  - name: radius
+    type: number
+    default: 35
+    range: [0, 60]
+    unit: px
+    effect: half the pill height for a true pill; below that it reads as a rounded rectangle
+  - name: border-colour
+    type: color
+    default: "#1C1C1C"
+    effect: the hairline outline, one step above the page ground
+  - name: border-width
+    type: number
+    default: 1
+    range: [0, 3]
+    unit: px
+    effect: 0 drops the outline and leaves only the glass
+  - name: fill-colour
+    type: color
+    default: "#050505"
+    effect: near-black rather than grey, so the tint comes from the content behind
+  - name: fill-alpha
+    type: number
+    default: 0.5
+    range: [0.15, 0.9]
+    effect: how much of the moving content shows through - raise it when bright content passes under
+  - name: blur
+    type: number
+    default: 5
+    range: [0, 24]
+    unit: px
+    effect: the backdrop blur that makes it glass instead of a plate
+  - name: backing-layer
+    type: bool
+    default: true
+    effect: a solid #1c1c1c plate behind the glass (the studied page has one; also the no-blur fallback)
+  - name: height
+    type: number
+    default: 70
+    range: [40, 120]
+    unit: px
+    effect: pill height; also the minimum hit area
+  - name: label-size
+    type: number
+    default: 16
+    range: [12, 24]
+    unit: px
+    effect: body size, not display - the pill should not compete with the type above it
+  - name: label-weight
+    type: number
+    default: 500
+    range: [400, 700]
+    effect: weight instead of a heavier background
+  - name: text-colour
+    type: color
+    default: "#FFFFFF"
+    effect: ink; on a light page the same recipe inverts
+  - name: hover
+    type: enum
+    options: [alpha-step, fill-in, outline-grow, none]
+    default: alpha-step
+    effect: the studied hover is not visible in the shots - the smallest honest change is a fill alpha step
+  - name: focus-ring
+    type: bool
+    default: true
+    effect: an explicit ring in the page ink; a dark page hides the browser default
+  - name: icon
+    type: enum
+    options: [none, arrow, mail-glyph]
+    default: none
+    effect: the studied pill is text only
+  - name: above-trail
+    type: bool
+    default: true
+    effect: z-order above the drifting cut-outs so the pill stays clickable
+  - name: min-contrast
+    type: number
+    default: 4.5
+    range: [3, 7]
+    effect: the guard that decides fill-alpha and blur when bright content passes under
+  - name: fill-mode
+    type: enum
+    options: [frosted-glass, solid-page-ink]
+    default: frosted-glass
+    effect: glass on a dark page, or the page's own light ink as a solid plate; the second is how a CTA becomes the brightest thing on screen
+  - name: label-ink
+    type: color
+    default: the page's ground, so a light pill carries dark type
+    effect: the words inside the pill when the fill is light; never a mid-grey, which is where the contrast goes
+  - name: dock
+    type: enum
+    options: [in-flow, pinned-right, pinned-bottom-left]
+    default: in-flow
+    effect: where the pill lives; pinned keeps the one action reachable while a long list scrolls under it
+  - name: panel-expands
+    type: bool
+    default: false
+    effect: the pill opens a small panel next to it showing the thing the action works on, instead of firing silently
+  - name: warms-media
+    type: bool
+    default: false
+    effect: on pointer-enter and focus, warm the image or clip the panel will show - see hover-asset-warm-cache, which this knob only reaches for
+needs:
+  - {lib: none, licence: "n/a", use: pure CSS}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    Unaffected - it is not an animation. With no motion behind it, raise fill-alpha
+    (the blur has nothing to blur) and keep the hairline.
+  touch: >-
+    Keep the pill at 44 px minimum height for the hit area; drop the hover step and
+    use a tap-highlight alpha step instead so the press is visible.
+  no_webgl: unaffected - CSS only. Browsers without backdrop-filter take the
+    backing-layer plate instead.
+seen_in: [fr-justin, motionsites-hero]
+related: [frost-legibility-band, oval-cta-hover-lift, on-page-tuning-pill, lowercase-nav-strip, underlay-rule-link-hover, hover-asset-warm-cache, measured-ratio-card-shelf]
+status: described
+notes: >-
+  From the fr-justin study. Read off the shipped CSS: the CTA anchor with
+  1 px border custom properties and border colour rgb(28,28,28), background
+  rgba(5,5,5,0.5), backdrop-filter blur(5px) plus the -webkit- duplicate,
+  border-radius 35 px, and a sibling layer with a solid #1c1c1c fill; visible
+  as the outlined pill under the hero bio in the screenshots with the label
+  "Lets work together". Not seen: the hover state (the probe took static
+  shots, so `hover` defaults are our design) and whether the sibling plate is
+  a fallback or a deliberate second layer - both readings are kept as knobs.
+  2026-12-03, from the motionsites-hero study (study only): the inside-out form,
+  a solid pill of the page's light ink #f5f5f5 carrying the one action at the right
+  of a dark card shelf, recorded in that study's own look notes; its control warms
+  the media the panel opens on pointer-enter, read off that page's card chunk. The
+  glass, the hairline, the blur and the 35 px radius stay fr-justin's reading; the
+  motionsites pill's radius, size and label were not measured, and nothing in the
+  knobs above claims they were.

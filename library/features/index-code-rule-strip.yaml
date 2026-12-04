@@ -39,6 +39,58 @@ how: |
   tilted head instead of inline. On a fixed stage this is the cheapest way to keep the
   instrument look while the hero holds the whole centre - the codes stay out of the
   composition but keep the page printed.
+  Variant seen on studioloop: the row runs between two sections of a cream editorial page
+  at about 11 to 13px in the section's muted ink, and it is masthead furniture rather
+  than a caption: a two-line block label at the left end, then a hairline, then a phrase
+  inside square brackets in the middle, then a hairline, then a year at the right. The
+  rules that join the items are their own thin tiled asset (the same maths as
+  seam-tile-drift) rather than a CSS border, so they can read as drawn.
+  Variant seen on fr-louver: the same row is used twice, and in neither place are the rules
+  visible. As a section label it is a zero-padded index, a space, and the section
+  name in micro-caps mono - one row, no rules, no dashes, sitting on the same
+  outer inset as everything under the hero. As a hero overlay it is two stacked
+  rows riding over the rotating wall: a scope line carrying a year range, and a
+  count line led by a small arrow glyph whose figure is driven by the page's
+  counter roll, both at 10 to 13 px with about 0.08em tracking in the muted
+  role, held clear of the wall's own caption baseline. With the rules off,
+  tracking and the muted role are all that hold the row together, which is
+  why rule-style and dash-pattern are settings here rather than defaults;
+  the second row is what makes a strip of small type read as data rather than
+  as decoration.
+  Variant seen on fr-mondragon: brackets on every item, and the strip re-purposed
+  as a section counter rather than as a masthead line. One bracketed number per
+  section - [01] to [05] on a page the source itself divides into five parts -
+  in a monospace at 10 to 12 px, printed in two places per section: beside the
+  section's own heading, where its whole job is to say which part of the document
+  you are in, and at the top edge, where the pinned bar carries the number of
+  the section currently under it. Two rules follow from that. Keep the number
+  derived from the page's own section order rather than typed in by hand, or a
+  reordered page starts reading [01], [03], [02]; and keep the same padded width
+  for every number (two digits here, three where a design has more than ninety
+  sections) so the brackets line up down the page. That page also blended its
+  label column and its bar in `mix-blend-mode: difference`, which is how one
+  black bracket reads as black on the off-white ground and inverts over the
+  near-black rows; if the design uses a blend, the strip needs no second colour
+  and no section-aware class.
+  The bracketed-word variant, seen on fr-nikastern, where the brackets hold a
+  section's name rather than its number. Each band opens with `[ Art direction ]`,
+  `[ Contact ]`, `[ Services ]` set at 12-13 px in the page's mono face, and the
+  same brackets then carry counts inside index rows - a discipline at the left
+  edge, its count right-aligned at the right edge of the same row, and again
+  `[ 41 IMAGES ]` as a tag on a photograph. Brackets are used for padding as much
+  as for punctuation: `[ 03 ]` with a padded space inside each bracket keeps
+  several numbers the same width down a column, which is what lets the brackets
+  line up. The footer of the page is the same component one register smaller:
+  four short strings across the width - a copyright line, two legal words, the
+  type credit, the studio credit - with no rule at all, only the shared inset.
+  Two rules worth repeating from this instance. The bracket is furniture, so it
+  belongs in the mono face and at the micro register even when the band's heading
+  beside it is enormous - a bracket that grows with the heading becomes a shape
+  instead of a label. And where counts are read from the page's own lists
+  (`[ 04 ]` campaigns, `[ 02 ]` editorial), derive them; a portfolio that gains
+  a project while its counts stay hand-typed is the most common lie on pages
+  like this.
+
 knobs:
   - name: codes
     type: string
@@ -214,6 +266,85 @@ knobs:
     range: [7, 14]
     unit: "px"
     effect: "size on a narrow window (the studied page dropped to 9 and 11 px labels)"
+  - name: bracket-items
+    type: bool
+    default: false
+    effect: "wrap one item in square brackets, which is how the masthead variant reads ([ from here to everywhere ])"
+  - name: wrap-items
+    type: number
+    default: 1
+    range: [1, 3]
+    effect: how many leading items break onto a second line while the rest stay on the strip's baseline
+  - name: rule-asset
+    type: string
+    default: none (a CSS hairline)
+    effect: point a rule at a tiled drawn-line SVG instead of a border, so it can read as hand-drawn and can drift (see seam-tile-drift)
+  - name: label-block
+    type: enum
+    options: [none, two-line-wordmark, current-section]
+    default: none
+    effect: a small two-line identity block at the row's left end, as the masthead variant uses it instead of a code
+  - name: row-count
+    type: number
+    default: 1
+    range: [1, 3]
+    unit: rows
+    effect: stacked rows of the same pattern, sharing one left edge, for the label-over-hero case
+  - name: prefix-glyph
+    type: string
+    default: ""
+    effect: a single glyph leading one row (an arrow, a bullet), set in the same mono face so the row keeps its baseline
+  - name: live-figure
+    type: enum
+    default: static
+    options: [static, count-up, clock]
+    effect: which item in the row is a live figure rather than fixed copy, and so joins the page's counter roll
+  - name: bracket-all
+    type: bool
+    default: false
+    effect: bracket every item rather than one, which is the section-counter reading
+  - name: counter-derived
+    type: bool
+    default: true
+    effect: the number comes from the page's section order; typing it by hand is how a reordered page ends up reading [01], [03], [02]
+  - name: per-section-copies
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: how many times a section prints its own number - beside its heading, and once more in the pinned bar
+  - name: heading-pair
+    type: enum
+    default: beside-heading
+    options: [beside-heading, above-heading, hidden-from-flow]
+    effect: where the section's number sits relative to its heading; it belongs with the heading, not with the body copy
+  - name: pin-in-bar
+    type: bool
+    default: false
+    effect: the pinned header carries the number of the section currently under it, so the counter doubles as a position readout
+  - name: blend
+    type: enum
+    default: none
+    options: [none, difference, darken]
+    effect: with the page's blend the strip needs no second colour and no section-aware class, and inverts over dark bands by itself
+  - name: bracket-words
+    type: bool
+    default: false
+    effect: put a short word inside the brackets instead of a number, which is how a band names itself
+  - name: bracket-inner-pad
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: px
+    effect: empty space inside each bracket - the studied rows padded them so `[ 03 ]` and `[ 41 ]` hold the same width
+  - name: count-alignment
+    type: enum
+    options: [inline, right-edge]
+    default: inline
+    effect: whether a count sits beside its label or is pushed to the right edge of the row, which turns a list of rows into a two-column ledger
+  - name: derived-counts
+    type: bool
+    default: true
+    effect: counts that describe content elsewhere on the page (how many projects a discipline holds) come from that content, not from the markup
 needs: []
 cost: light
 fallbacks:
@@ -222,10 +353,40 @@ fallbacks:
   touch: unchanged; the row is not a control, so give it no tap handler and keep it out of
     the hit area of any link that sits near it
   no_webgl: unaffected - text and two background layers
-seen_in: [wixtransparent, noomo]
-related: [crosshair-mark-field, bracketed-label-columns, keycap-hint-legend, lowercase-nav-strip, section-palette-scrub, hairline-letter-tile-grid, fixed-stage-scrub-playhead, pinned-corner-chrome]
+seen_in: [wixtransparent, noomo, studioloop, fr-louver, fr-mondragon, fr-nikastern]
+related: [crosshair-mark-field, bracketed-label-columns, keycap-hint-legend, lowercase-nav-strip, section-palette-scrub, hairline-letter-tile-grid, fixed-stage-scrub-playhead, pinned-corner-chrome, seam-tile-drift, notched-ticket-pill]
 status: demo
 notes: >-
   Added from the noomo study, which lists 11px and 9px rotated edge readouts in its
   monospace register alongside the 13px nav and 12px panel labels. The exact strings on
   those edges were not readable in the frames, so the codes here stay placeholders.
+
+  Added from the studioloop study, where the strip is visible in 4_scroll.png as a
+  masthead row on one baseline between two hairlines: a two-line block label at the
+  left (the studio's name over three words run together), a bracketed phrase in the
+  middle, a year at the right, at about 11 to 13px in the section's muted ink. The
+  exact strings are read off the frame; the sizes are measured from the image and are
+  therefore approximate. The tiled rule asset named in the page chunk (a 4 px drawn
+  divider-line.svg repeated between service rows) is a code read and belongs to the
+  rules elsewhere on that page; whether this particular strip draws its hairlines from
+  an asset or from borders was not seen.
+
+  2026-12-03: from the fr-mondragon study (study only). The entry records Space
+  Mono at 10-12 px used for micro-labels and for the bracketed [01]-[05] indexes,
+  and the probe frames show the brackets in two roles at once: [02] at the right
+  edge of the pinned bar, and [03] and [05] beside the headings of the sections
+  they sit in, which is why `per-section-copies` and `pin-in-bar` exist. The
+  section-label column and the bar were among the page's thirteen
+  `mix-blend-mode: difference` rules, so the brackets invert over the near-black
+  rows without a second colour. Not seen: whether any bracket is a link, and
+  whether the number changes as a section scrolls under the bar (only two scroll
+  frames were captured); `counter-derived` is therefore our recommendation, not
+  an observation.
+  2026-12-03, from the fr-nikastern study (study only). Seen in the frames: bracketed
+  micro labels opening bands (`[ Art direction ]`, `[ Contact ]`), bracketed counts
+  inside index rows and a `[ 41 IMAGES ]` tag on a photograph, and a footer row of
+  four credit strings with no rules around it. The bracketed section numbers the
+  component names in that page use sit beside their headings. Counts were read as
+  printed in the frames; whether the page derives them from its own project lists
+  was not checked, so `derived-counts` is a rule we are proposing, not one we
+  observed.

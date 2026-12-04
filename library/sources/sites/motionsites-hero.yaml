@@ -1,0 +1,146 @@
+id: motionsites-hero
+name: MotionSites AI
+url: https://motionsites.ai/?prompt=prompt-hero
+kind: tool
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "React 19.2.8, streamed HTML (version=`19.2.8` in react-dom-sF8Euvcq.js; `<!--$-->` boundary comments and data-react-aria-top-layer in the DOM)"
+  - "Vite/Rollup chunks under /assets/: index, PromptCard, PromptDetailDialog, BlackFridayHero, threeD, useInfiniteScrollRef, copyLog, useOwnedPrompts, lucide icons"
+  - "Tailwind CSS v4 utility classes + @theme tokens in styles-CQChRdua.css (--background #121212, --foreground #f5f5f5, --card #292929, --primary #1a40ff); own @keyframes shimmer / fade-in / slide-up-banner"
+  - 'three.js r180 (live canvas carries data-engine="three.js r180"); the tile-wall chunk bundles WebGLRenderer (antialias:false, toneMapping off, pixelRatio<=2), PerspectiveCamera fov 30, InstancedMesh + setColorAt, PointLight/MeshBasicMaterial - no WebGPURenderer, no ShaderMaterial used'
+  - "@supabase/supabase-js (208 KB client chunk, host mjofeydconwqhnyyylsd.supabase.co; .functions.invoke(`create-payment`) -> checkout redirect)"
+  - "React Query (queryKey/queryFn, staleTime 3e5, refetchOnWindowFocus:false in the Index chunk)"
+  - "Parity Deals promotions widget cdn.paritydeals.com/js-promotions-ui/1.0.0 - the fixed Black Friday countdown strip"
+  - "Media: 75 looping preview mp4s on pub-86dc5b54....r2.dev, CloudFront posters proxied through images.higgs.ai, Mux m3u8 converted to animated.webp posters"
+look: >-
+  A dark #121212 prompt marketplace: a #0f0f0f sticky topbar with Geist links and
+  small TOP/NEW badges, then a 2-5 column grid of rounded preview cards (muted
+  looping video over a poster photo, title + tiny uppercase category, crown
+  "premium" and heart-count badges in black/60 backdrop-blur pills), a white
+  pill "Copy Prompt" panel on the right, and one shout of colour - the promo
+  hero's #ff2a77 bloom and the violet #55397b countdown strip pinned to the
+  bottom. Product-shot gallery, not a portfolio: the work is for sale as copy-
+  able prompts.
+techniques:
+  - name: pointer-lit three.js tile wall with a wave ripple behind a headline
+    trigger: mouse
+    how: >-
+      BlackFridayHero mounts an absolutely positioned -z-10, w-screen layer holding
+      a radial-gradient pink glow plus a three.js canvas, both cut off at the
+      bottom by mask-image: linear-gradient(black 50%, transparent). The tile-wall
+      chunk (r180, WebGLRenderer) builds an InstancedMesh grid sized from the
+      element (unitPx -> cols/rows, rebuilt only when cols:rows key changes via a
+      ResizeObserver that also passes the headline's centre as lightX/lightY).
+      window pointermove/pointerdown feeds normalised NDC into setPointer();
+      each frame raycaster.setFromCamera(pointer).ray.intersectPlane(z=0) gives a
+      world target for an accent PointLight (#ff2a77, intensity 38) whose follow
+      is damped frame-rate-independently with S += (target-S)*(1-exp(-dt*6)),
+      tiles near it lift/recolour in one instance-update pass; playRipple()
+      stamps T=performance.now() and E=(rows + 3*width*sigma)/(speed*sigma) so a
+      wave front travels outward for E seconds. RAF is stopped when the pointer
+      leaves (pointerup/pointercancel send setPointer(null)); reveal is delayed
+      by warmUp() = renderer.compileAsync then opacity-0 -> opacity-100 over
+      duration-700; the whole effect is skipped under prefers-reduced-motion,
+      and the palette is passed in as an options bag (accent #ff2a77, hot
+      #ffdbe8, deep #9c0b47, tile #2c0a19, page #121212).
+    seen: "code + DOM, not rendered: the live DOM holds <canvas data-engine=\"three.js r180\" width=\"0\" height=\"0\"> inside a wrapper whose classes include `hidden` on this surface, so the renderer never sized it; the probe (software-rendered WebGL) also shows a blank hero. Never saw the tiles."
+  - name: poster photo -> silent video crossfade when a card scrolls into view
+    trigger: scroll
+    how: >-
+      Each card stacks an <img loading=lazy> (poster) and a <video autoplay
+      loop muted playsinline preload=metadata> absolutely on top, and a tiny
+      wrapper component gives the video its src ONLY once an IntersectionObserver
+      (rootMargin "300px 0px") reports it intersecting; both carry
+      transition-opacity duration-300 with opacity 0/100 swapped on state, so
+      the photo dissolves into the moving preview. On unmount it calls
+      pause(), removeAttribute('src'), load() to release the decoder. A navigator
+      sniff disables the swap entirely on real Safari (and lets pointerenter force
+      it). Before any of that, a same-size placeholder card renders with
+      `animate-shimmer` (-translate-x-full + a via-white/10 gradient sweeping
+      translate(100%)) so the grid looks alive while media lands.
+    seen: "yes = probe frames show card previews as still poster frames while several tiles are flat grey placeholders (4_scroll/5_scroll2: Mind AI, Bag Slots, IntelligentX, Terra Geo Map blank); 75 mp4 srcs in info.json; the mechanism is read straight off the PromptCard chunk."
+  - name: CLS-free masonry whose cell ratios are measured once then cached
+    trigger: load
+    how: >-
+      The grid is `grid grid-cols-2 min-[900px]:grid-cols-3 min-[1200px]:grid-cols-4
+      min-[1600px]:grid-cols-5` gap 12px with a per-card rowSpan from the DB
+      (row_span column) plus natural_ratio; the client re-measures the columns on
+      resize and, while the query is cold, renders 24 identical skeleton cards
+      (aspect-ratio + shimmer + two grey bars) so no reflow happens. When media
+      does load, onLoad naturalWidth/naturalHeight (or videoWidth/videoHeight from
+      onLoadedData) is written to localStorage under `motionsites:card-ratios`
+      and replayed on the next visit as the card's aspect-ratio.
+    seen: "yes = the live DOM carries those exact grid classes and inline aspectRatio styles, and the probe screenshots show two different column counts (3 at 1440 wide in 4_scroll, 4 in 5_scroll2) with mixed card heights"
+  - name: endless paging - keep loading cards as long as the user scrolls
+    trigger: scroll
+    how: >-
+      useInfiniteScrollRef watches a sentinel element with an
+      IntersectionObserver (rootMargin "800px 0px"), and on intersect calls the
+      page-increase handler, unobserves, then re-observes after two RAFs; a
+      400ms setInterval repeats the check whenever the sentinel sits within
+      innerHeight+800, so paging continues even if the user stops scrolling
+      (the handler is swapped live through a ref).
+    seen: "yes = 4_scroll.png and 5_scroll2.png show two different, non-overlapping sets of card titles (Shadow 3D / MAREN Hero / Loops Virtual Store vs ParalleX / Terra Geo Map / React Vision / ORRIS Footer) on a page only 3265 px tall in the probe"
+  - name: glow-laminated variable display type
+    trigger: load
+    how: >-
+      One self-hosted @font-face - Roboto Flex, latin subset woff2, with the
+      full variable ranges declared (font-weight 100 1000, font-stretch 25%
+      151%, font-style oblique 0deg 10deg). The promo headline is set extrabold
+      uppercase leading-[0.95], letter-spacing -0.04em at font-variation-
+      settings "wdth" 151, and its bloom is three stacked text-shadows (rgba(255,
+      42,119,.9) 18px, rgba(255,42,119,.55) 42px, rgba(156,11,71,.6) 90px) -
+      text, not a blurred layer - with a lighter wdth 110 subhead under it.
+      Body/UI chrome is Geist + system stack at 11-16px with uppercase
+      tracking-[0.08em] labels.
+    seen: "yes (in the DOM): the h1 with those exact inline styles is in the live HTML and in styles-CQChRdua.css; the block is display:none on this URL, so no probe screenshot shows the glowing headline."
+  - name: hover-prefetch the next asset before a click
+    trigger: hover
+    how: >-
+      The "Copy prompt" button's onPointerEnter/onFocus call a warm-up helper
+      that fills a module-level Map with a hidden `new Image()` and a
+      createElement('video') (muted, preload auto, load()) for the studio
+      demo clip, so the "Restyle" panel's video is already decoded when it opens
+      (its poster is a /studio-demo/<id>.jpg, onEnded re-runs the preview).
+    seen: "code (read off the PromptCard chunk: onPointerEnter -> J() warms the cache); the behaviour itself is a guess - I never opened the Restyle panel."
+fonts:
+  - 'Roboto Flex (self-hosted variable woff2: weight 100-1000, stretch 25-151%, oblique 0-10deg) - promo display only'
+  - "Geist (inline font-family on the topbar/panels; Google Fonts host present in info.json)"
+  - "Inter (listed in info.json fonts)"
+  - "-apple-system / system-ui stack as Tailwind's --font-sans fallback"
+palette:
+  - "#121212 (--background, matches probe bg rgb(18,18,18))"
+  - "#0f0f0f (sticky topbar, sampled from 1_load.png)"
+  - "#262626 (cards, pills, borders)"
+  - "#f5f5f5 (foreground text / white pills)"
+  - "#55397b (violet promo pills, sampled from the bottom strip)"
+recipe_ideas:
+  - "Scroll-gated media grid: IntersectionObserver (rootMargin 300px) hands the <video> its src only when in view, crossfading over a lazy poster with transition-opacity duration-300, and pause()+removeAttribute('src') on exit."
+  - "Pointer-lit instanced tile wall in three.js: raycast the pointer onto the z=0 plane, ease an accent PointLight to it with 1-exp(-dt*k), update instance matrices once per frame, and fire a timed ripple wave across rows/cols; idle the RAF when the pointer leaves, warmUp with renderer.compileAsync before the 700ms opacity reveal."
+  - "Layout-shift-free masonry: DB row_span + a localStorage cache of measured naturalWidth/naturalHeight, plus shimmer skeleton placeholders while the query is cold."
+  - "Infinite gallery: sentinel IntersectionObserver (rootMargin 800px) with a 400ms interval fallback that appends the next batch as you keep scrolling."
+  - "Gallery of recorded product demos: card = poster + muted looping mp4 + tiny uppercase category + a paywalled copy button ('Unlock prompt'), with hover prefetch of the next clip."
+notes: >-
+  Headless caveat: the only canvas in the probe is 0x0 - three.js r180 never
+  initialised, and on this URL its wrapper carries `hidden`, so I never saw the
+  3D tile wall (headless WebGL is software-rendered anyway). The featured
+  prompt-hero preview is NOT a live demo: it is a recorded loop
+  (pub-...r2.dev/fe42Area.mp4) with a CloudFront poster proxied through
+  images.higgs.ai, class `block w-full h-auto max-h-[78vh]`; the effect the
+  prompt sells (switch between two hero videos by cursor position, with a
+  dead zone of +/-50-200px around centre keeping both at currentTime 0 - the
+  px figure differs between my three reads of the same moving text) is only
+  visible inside that video. The "700 / 703 heart" chip over the preview is
+  the card's like-count badge (likeTotal), not part of the demo. info.json's
+  `libs` hits "curtains/shaders" and any WebGPU match come from the bundled
+  three.js build: there is no WebGPURenderer and no ShaderMaterial call in the
+  tile-wall chunk. Promos are third-party: Parity Deals owns the countdown and
+  the 50% OFF strip; the paywall uses Supabase + a `create-payment` function
+  (I signed up for nothing, copied nothing, bought nothing). Page was 3265 px
+  tall with 206 requests, 75 mp4s - video-heavy, and about a third of the
+  preview tiles were still empty grey in the scrolled frames. Footer:
+  "(c) 2026 MotionSites AI - Operated by Viktor Oddy, sole trader"; nav offers
+  Sites / Dashboards / MCP / Backgrounds / Academy / Studio / 3D / Affiliate /
+  Submit / Contact. Assumed `kind: tool` because the site sells prompts rather
+  than showing work.

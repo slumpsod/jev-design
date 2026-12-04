@@ -1,0 +1,190 @@
+id: hover-asset-warm-cache
+name: Warm the media a click is about to open
+category: media
+slots: [hover, card, media]
+trigger: hover
+what: >-
+  Hovering - or keyboard-focusing - the control that opens something quietly
+  fetches and decodes the picture and the clip that panel will show, so the panel
+  opens with its first frame already in place instead of a black box that starts a
+  beat late. The visitor sees nothing at all: the wait simply moves to where nobody
+  is looking.
+how: |
+  One handler on the control, bound to pointerenter and focus together - a keyboard
+  user deserves the same warm-up as a mouse user, and the binding costs the same
+  either way. It calls a warm function guarded by a map held for the life of the
+  page, keyed by asset id, so a hovering pointer that jitters on the control's edge
+  cannot start a second fetch. Inside the warm function: a detached Image with its
+  src set, and a video element created but never inserted into the layout - muted,
+  preload set to auto, its source appended, then load() called. Where the engine
+  supports it, follow with video.decode() so the first frame is decoded and not
+  merely downloaded; decoding, not fetching, is usually the part that shows.
+
+  How the warmed elements are hidden matters. Keep them in the document and out of
+  sight: a zero-size or off-screen absolutely positioned box, visibility hidden,
+  aria-hidden true. Do not hide them with display:none - some engines allow a
+  display:none media element to drop its fetch, which turns the whole trick into
+  a silent no-op that looks like it works in devtools' network panel and fails on
+  a real machine.
+
+  When the panel actually opens, reuse the cached node instead of building a
+  new one: append the warmed video rather than creating one, and let the poster
+  image carry the first paint in the meantime. Restart the loop on ended if the
+  clip is meant to run forever. Then the budget, which is the difference between
+  one warm clip and a download storm: warm only the one or two assets the hovered
+  control points at, never the whole grid; cap the number of warm entries; and evict them when the panel they belong to has scrolled far away, because a decoder
+  left open holds its resources. A card shelf is tens of clips and one page of it
+  can be a couple of hundred requests, so warming without a cap is the fastest way
+  to make a page unusable.
+
+  Last rule, and it is a design rule: this feature may only change latency. It
+  must never decide whether a design has media. The same panel works with the warm
+  helper switched off, and the poster-plus-metadata path stays intact underneath
+  it.
+
+  The same page, studied a second time one catalogue item deeper, runs a harsher
+  sibling of the same budget, and it is worth knowing because a design will copy
+  one or the other without noticing the difference: the card's own video element
+  gets its source only inside the card's mouse-enter handler (muted, autoplay off,
+  preload at metadata), and the element is torn down when the card unloads - pause,
+  remove the source attribute, then load() to release the decoder. A grid of
+  several hundred cards then costs nothing until it is touched. Two things to
+  keep in mind when you take that variant. Tearing down is the whole point: an
+  attached-and-forgotten clip per card is the download storm this feature exists
+  to prevent, in a different shape. And one caution from the same reading: that
+  page also had a scroll-linked attach path behind a user-agent test only real
+  Safari passes, so on other engines the grid simply never attached anything - a
+  media budget that varies by browser is a bug a visitor will read as a dead
+  page, so gate on engine support you check, not on a sniffed browser name.
+
+knobs:
+  - name: warm-targets
+    type: image-list
+    default: "the image and clip the target panel shows"
+    effect: which assets the hovered control warms; one image and one clip is the studied shape
+  - name: warm-count
+    type: number
+    default: 1
+    range: [1, 4]
+    unit: assets
+    effect: how many assets may sit warm at once; this is the cap that keeps a grid from becoming a download storm
+  - name: warm-on
+    type: enum
+    options: [pointerenter, focus, both, tap]
+    default: both
+    effect: which gestures are allowed to start a fetch
+  - name: decode-call
+    type: bool
+    default: true
+    effect: calls decode() where available so the first frame is decoded rather than fetched only
+  - name: reuse-on-open
+    type: bool
+    default: true
+    effect: appends the warmed node instead of creating a fresh one
+  - name: poster-first
+    type: bool
+    default: true
+    effect: the panel paints its poster while the clip finishes warming
+  - name: hide-mode
+    type: enum
+    options: [size-zero, offscreen, display-none]
+    default: size-zero
+    effect: how the warmed nodes are hidden; display-none is offered for experiments only, and is known to lose the fetch on some engines
+  - name: evict-after
+    type: number
+    default: 60
+    range: [5, 600]
+    unit: s
+    effect: how long a warm entry may sit unused before it is dropped
+  - name: evict-offscreen
+    type: bool
+    default: true
+    effect: drops entries whose panel has scrolled well away
+  - name: warm-priority
+    type: enum
+    options: [nearest-target, first-in-list, hovered-only]
+    default: hovered-only
+    effect: which asset wins when several controls are near the pointer
+  - name: retry-once
+    type: bool
+    default: true
+    effect: a single retry if the warm fetch fails, then give up quietly
+  - name: warm-budget
+    type: number
+    default: 8
+    range: [1, 24]
+    unit: MB-guessed
+    effect: a rough size ceiling on what may be warming at once, so a slow connection still opens the panel with its poster
+  - name: idle-scroll-warm
+    type: bool
+    default: false
+    effect: an option, not the studied behaviour - warm the next item during a scroll pause
+  - name: restart-on-ended
+    type: bool
+    default: true
+    effect: rewinds a clip that is meant to loop forever
+  - name: enabled
+    type: bool
+    default: true
+    effect: the master switch; with it off the panel must still open carrying its poster, which is the test that this feature only moves latency and never decides whether a design has media
+  - name: attach-mode
+    type: enum
+    options: [warm-only, attach-on-enter, both]
+    default: attach-on-enter
+  - name: preload-level
+    type: enum
+    options: [metadata, auto, none]
+    default: metadata
+    effect: metadata is enough for a card that only needs to be ready to start; auto is for the one item a design is actually about to show
+  - name: autoplay-on-attach
+    type: bool
+    default: false
+    effect: the studied cards attach without playing; a design that starts the loop on entry should say so here, not in markup
+  - name: detach-on-leave
+    type: bool
+    default: true
+    effect: pause, drop the source attribute and reload the element when the card leaves - this is what keeps a shelf of clips from becoming a download storm
+  - name: detach-scope
+    type: enum
+    options: [pointer-leave, unmount, offscreen]
+    default: unmount
+    effect: when the teardown runs; offscreen is the cheaper answer for a long scrolling shelf
+  - name: gate-on
+    type: enum
+    options: [pointer, intersection, both]
+    default: pointer
+    effect: what may attach media at all; a scroll-driven attach path is fine, but only if every engine takes the same branch
+  - name: engine-check
+    type: enum
+    options: [feature-test, ua-string, none]
+    default: feature-test
+    effect: how the attach path decides it is allowed; the studied page used a ua-string test only Safari passed, which is recorded here as the thing not to copy
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: warming is not motion, so it stays; nothing here is animated, and a design that prefers stills simply warms the poster image.
+  touch: there is no hover. Warm on the first press of the control, or skip the feature entirely and rely on a poster plus metadata preloading - on a phone, decoding two clips on press can cost more than the wait it saves.
+  no_webgl: unaffected - this is fetch and decode, not a shader.
+seen_in: [motionsites-hero, motionsites-shadow]
+related: [muted-loop-video-block, measured-ratio-card-shelf, object-card-modal, frosted-pill-glass-cta, image-fallback-label, low-power-capability-gate, frame-time-pixel-ratio-governor]
+status: described
+notes: >-
+  From the motionsites-hero study (study only). The mechanism is a read off the
+  site's own card chunk: the copy control's pointerenter and focus handlers call a
+  warm-up helper that fills a module-level map with a hidden Image and a created
+  video element (muted, preload auto, load called) for the clip the detail panel
+  shows, whose poster path is named in the same chunk and whose clip restarts on
+  ended. What was NOT seen: the panel itself was never opened, so what the warmed
+  clip does once it is showing is the study's own marked guess and is not
+  described here as behaviour. The cost warning is a fact from the study: that
+  page made 206 requests with 75 looping mp4s, and about a third of the preview
+  tiles were still empty grey in the scrolled frames. warm-budget, idle-scroll-warm and the MB figure are ours. The second study of
+  the same page, one catalogue item deeper, is what put attach-mode, preload-level
+  and the detach pair in here: that page held 76 video elements of which 55
+  carried a source once the probe's pointer had swept the shelf, and the study's
+  own first read counted 49 elements with 24 sources - the difference between a
+  poster grid and a clip wall is exactly that attach-on-enter branch, and the
+  teardown call is what stops it accumulating. Seen in the second study's frames
+  as well: grey placeholder cards with a diagonal sheen sitting inside a four
+  column shelf at a 1440 px window. What is still a guess: what a clip does once
+  its card has attached it, because neither study ever opened one.

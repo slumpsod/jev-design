@@ -1,0 +1,202 @@
+id: reveal-delay-scheduler
+name: One observer that orders every entrance on the page
+category: layout
+slots: [system, section-reveal]
+trigger: scroll
+what: >-
+  The page's entrances share one clock. When anything crosses into view, the nodes
+  that just appeared are sorted top-to-left and each is handed a delay as a custom
+  property - text, photographs, single letters and counters all read the same number
+  - so a section arrives in one legible order instead of several animations competing.
+  A boot flag on the root element gates the animations, and the flag is cleared after
+  a few seconds whatever happens, so content can never be left invisible by a
+  reveal that failed to run.
+how: |
+  A scheduler, not an animation. (1) One IntersectionObserver for the whole
+  document, threshold about 0.15 (a node has clearly arrived, not grazed the
+  edge) and a rootMargin that pulls the bottom edge up a few percent so a node
+  is armed a little before it is fully on screen. (2) On each batch, filter to
+  the nodes the design registers (a selector list: copy blocks, image wrappers,
+  display headings, counter nodes, pills) and sort the batch by bounding rect
+  top, then left - the order a reader's eye takes. (3) Write the delay once
+  per node as an inline custom property, `--reveal-delay: min(i, cap) * step
+  ms`, where `cap` stops a batch of forty items from turning into a four-second
+  queue and `step` is the visible beat (about 90 ms). (4) Add one armed class.
+  Every entrance the page uses is then plain gated CSS keyed off that
+  custom property: copy fades and rises from about 40 px while its 8 px blur
+  clears over 700 ms; an image wrapper runs a clip-path inset down to 0 while
+  the picture inside scales from about 1.06 to 1 over 900 ms, which is the
+  part that stops a wipe reading as a zoom; a display line split into per-character
+  spans rises inside a clipped line box on `calc(var(--i) * 45 ms)`; a counter
+  starts its roll. Because each of those reads the same property, adding a
+  feature never needs a new timer, and removing one never leaves an orphan
+  animation. (5) Gating and the failsafe are the load-bearing detail. A tiny
+  inline boot script sets a class on the root element before first paint; the
+  reveal CSS is written only under that class, so un-animated content is
+  visible by default rather than parked at opacity 0. The scheduler then
+  removes the class after `failsafe` (about 4 s), or immediately if it never
+  gets to run, which converts "nothing arrived" into "everything is simply
+  there". Same guard for a page whose entrances depend on web fonts: arm at
+  most once, and never let the font be the reason a line is missing. (6)
+  Performance and re-entry: observe the wrappers rather than text nodes,
+  unobserve a node once it has settled, keep the armed class off anything
+  already in the first screen if the design prefers those static, re-run
+  only when `re-run` is on (a scrubbed or reversible reveal must be idempotent
+  - a node that leaves and returns keeps its delay and must not re-trigger a
+  layout change), and rebuild the split on resize only when the split exists
+  in the DOM rather than in the author's markup. (7) Under prefers-reduced-motion
+  the scheduler still runs but the gated CSS writes final states: no rise,
+  no clip travel, no roll - the order is preserved as spacing instead.
+
+  fr-foldfolio arms its entrances with classes the runtime adds - the served markup
+  has none of them - and one @keyframes from opacity 0 with a 14 px rise to opacity 1,
+  so `armed-class` plus `rise: 14` is the whole recipe. Two off-switches come with it
+  and both are worth copying: a prefers-reduced-motion block that restores every armed
+  element to opacity 1 with no animation and no mask, so a turned-off visitor is never
+  handed a page with holes in it; and a first-visit flag - the intro pass only runs on
+  the first load of the session, and after that the same scroll position reads already
+  settled, which is why two visitors of the same page see different openings.
+knobs:
+  - name: threshold
+    type: number
+    default: 0.15
+    range: [0, 1]
+    effect: how much of a node must be visible before it is armed
+  - name: root-margin
+    type: string
+    default: "0px 0px -5% 0px"
+    effect: the observer's box; pulling the bottom edge in arms nodes a little late and keeps entrances off the fold line
+  - name: step
+    type: number
+    default: 90
+    range: [0, 250]
+    unit: ms
+    effect: the visible beat between one arriving node and the next
+  - name: cap
+    type: number
+    default: 8
+    range: [1, 40]
+    unit: items
+    effect: how many delays before the rest arrive together, so a long grid does not queue for seconds
+  - name: order
+    type: enum
+    default: top-then-left
+    options: [top-then-left, left-then-top, bottom-up, dom, random]
+    effect: how a batch is sorted; dom order is cheapest and safest when rects are unreliable
+  - name: delay-property
+    type: string
+    default: "--reveal-delay"
+    effect: the custom property every gated animation reads
+  - name: armed-class
+    type: string
+    default: vm-in
+    effect: the class written on an armed node; the gated CSS hangs off it
+  - name: done-class
+    type: string
+    default: vm-done
+    effect: written once a node's entrance has finished, so hover styles can take over from reveal styles
+  - name: targets
+    type: string
+    default: "h1, h2, p, .vm-image, .vm-counter, .vm-pill"
+    effect: the selector list the scheduler watches; adding a kind of node is one entry, not a new effect
+  - name: per-kind-duration
+    type: enum
+    default: "copy-700-image-900-letter-450-counter-1200"
+    effect: how long each kind runs once armed, so the kinds can overlap instead of queueing
+  - name: gate-class
+    type: string
+    default: vm-js
+    effect: the root class the boot script sets while reveals are allowed; the reveal CSS is written only under it
+  - name: failsafe-ms
+    type: number
+    default: 4000
+    range: [800, 15000]
+    unit: ms
+    effect: when the gate is dropped so any node that never armed is simply shown
+  - name: first-screen
+    type: enum
+    default: animate
+    options: [animate, static]
+    effect: whether nodes already in the first screen animate on load or arrive pre-settled
+  - name: re-run
+    type: bool
+    default: false
+    effect: whether a node that leaves the viewport and returns re-enters
+  - name: unobserve-after
+    type: number
+    default: 1200
+    range: [200, 6000]
+    unit: ms
+    effect: when an armed node stops being observed
+  - name: blur
+    type: number
+    default: 8
+    range: [0, 24]
+    unit: px
+    effect: the starting blur on copy, cleared with the rise; 0 makes the entrance a plain fade
+  - name: rise
+    type: number
+    default: 40
+    range: [0, 120]
+    unit: px
+    effect: how far copy travels up into place
+  - name: letter-step
+    type: number
+    default: 45
+    range: [0, 120]
+    unit: ms
+    effect: the per-character beat when a display line is split into spans
+  - name: split-display-lines
+    type: bool
+    default: true
+    effect: whether the scheduler itself splits display lines into character spans, or the page authors them
+  - name: sync-with
+    type: enum
+    default: none
+    options: [none, video-time, audio-time, carousel-state]
+    effect: a second clock the order can follow, so entrances line up with a playing clip or a rotating hero
+  - name: offscreen-pause
+    type: bool
+    default: true
+    effect: whether nodes far outside the viewport are armed at all
+  - name: once-per-visit-key
+    type: bool
+    default: false
+    effect: run the entrance pass only on a first visit and remember it in session storage, so a
+      reload lands settled instead of re-animating
+  - name: lite-class
+    type: bool
+    default: false
+    effect: a class that nulls every backdrop-filter on the page, used as the cheap tier and as
+      the reduced-motion companion to the reveal block
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    the scheduler still runs and still writes the order, but every gated rule resolves to its
+    final state - no rise, no blur, no clip travel, no roll - and the gate class is dropped
+    immediately.
+  touch: >-
+    works unchanged; raise `threshold` slightly and keep `re-run` off, since a fling crosses
+    several sections in one frame and re-entering nodes flicker.
+  no_webgl: >-
+    unaffected - it is an IntersectionObserver plus CSS; the features it arms may themselves
+    drop out.
+seen_in: [fr-louver, fr-foldfolio]
+related: [masked-line-rise, clip-path-wipe-reveal, counter-roll-up, webfont-text-gate,
+    timeline-cued-reveals, scroll-visibility-render-gate, intro-veil-collapse,
+    sticky-stage-slide-over, tracked-line-word-stagger, page-hover-token-sheet,
+    smooth-scroll-lerp]
+status: described
+notes: >-
+  From the fr-louver study. Seen in the live DOM: the character spans (one span per
+  character with an index custom property), the armed and settled classes on copy blocks,
+  nodes named Counter, and the root class the boot script writes. Reported by the site
+  entry from the shipped code: threshold 0.15, rootMargin with the bottom edge pulled up
+  5 percent, the top-to-left sort, delay = min(index, 8) times 90 ms, copy 700 ms with
+  a 40 px rise and an 8 px blur, image wrappers running a clip inset from 12 percent
+  with the picture at 1.06 scale over 900 ms, per-character delay 45 ms, and a boot
+  script that clears the gate after 4 seconds. Not seen: any of these entrances caught
+  mid-frame. Our additions: the done class, the unobserve-after budget, first-screen
+  and sync-with knobs, and moving the durations into knobs so one scheduler can serve
+  several designs.

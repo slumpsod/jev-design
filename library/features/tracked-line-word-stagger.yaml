@@ -28,6 +28,31 @@ how: |
   description - because a wide-tracked line that has to wrap loses its air. Keep a
   second, sentence-case line in the same container at a normal size for the copy that
   actually has to be read; the tracked line is furniture, not body text.
+  Corner-pinned variant seen on a one-screen monochrome page, where the statement is not
+  centred under the object at all: it sits in a bottom corner over the canvas, left-aligned
+  on its own rag, broken at a comma into two lines of a high-contrast serif at about 48 px
+  in a 1440 px window, while the small tracked furniture sits at the top edge. The piece-by-
+  piece arrival is not what that page showed - the statement was pixel-identical across every
+  frame, so the stagger there is our addition and can be switched off - but the assembly
+  idea still fits, and it is the reason this feature is the natural home for a corner
+  statement: it already splits the line into spans, owns its own tracking and case, and
+  can hold a second line of plain copy under the display line.
+
+  Lead-paragraph variant, seen on a white one-screen portfolio page, where what gets
+  split is not tracked furniture but the page's opening sentence: about 24 px, weight
+  400, sentence case, left-aligned on the left half of the window, two lines of running
+  copy that must stay readable as they arrive. There the splitting is done in the served
+  markup rather than in code - one inline-block span per character, each starting at an
+  opacity of about .001 and 28 px below its place, settling to opaque and unmoved on the
+  page's own enter timing (0.8 s, cubic-bezier(.65, 0, .35, 1), damping around 30). The
+  lesson for a remake is that the split can be free: when the markup already holds the
+  spans, there is no splitter to license, nothing to measure and no font-ready wait, and
+  the reveal is one transition declared per span. That page also ran a blinds-style
+  wipe over the whole block while the characters rose - a page-coloured band about 12
+  percent of the line wide travelling across it - which is this feature's `mask` arrival
+  plus the new `block-wipe`. Whether the wipe read as a wipe or just as a fast fade was
+  not measurable: every probe frame shows the settled paragraph, so the wipe is read
+  from the page's config, not observed.
 knobs:
   - name: size
     type: number
@@ -148,6 +173,56 @@ knobs:
     range: [0.0, 20.0]
     unit: "s"
     effect: "s; with more than one group (lines separated by \"|\"), changes to the next one"
+  - name: align
+    type: enum
+    default: centred
+    options: [centred, left, right]
+    effect: "the corner-pinned variant sets the statement on its own rag instead of on the page axis"
+  - name: pin
+    type: enum
+    default: under-hero
+    options: [under-hero, bottom-left, bottom-right, top-left, top-right]
+    effect: "where the line lives; a corner pin keeps it above the canvas with its own pointer-events
+      so the hero interaction is still reachable beside it"
+  - name: measure
+    type: number
+    default: 24
+    range: [10, 60]
+    unit: "ch"
+    effect: "how wide the pinned statement may run before it breaks, which is what decides its
+      corner footprint"
+  - name: break-at
+    type: enum
+    default: author
+    options: [author, comma, word-count]
+    effect: "comma breaks the statement where its own punctuation asks, which is how a two-line
+      corner statement keeps a deliberate rag"
+  - name: reveal
+    type: enum
+    default: word-stagger
+    options: [none, fade, word-stagger]
+    effect: "none is the studied behaviour on the corner statement, which sat identical in every
+      frame; word-stagger is what this feature adds"
+  - name: pre-split-markup
+    type: bool
+    default: false
+    effect: accept spans already split in the served markup - per character, as the white one-screen portfolio page did it - so no splitter, measurement or font-ready wait is needed
+  - name: start-opacity
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: the start alpha of each piece; just above 0 (the study used .001) keeps the line laid out but invisible, which is what stops the paragraph reflowing as it arrives
+  - name: block-wipe
+    type: enum
+    default: none
+    options: [none, blinds, single-sweep]
+    effect: a page-coloured band travelling across the whole line while the pieces rise; blinds is what the one-screen portfolio page ran, and it is optional on top of the stagger
+  - name: wipe-width
+    type: number
+    default: 12
+    range: [2, 40]
+    unit: percent
+    effect: width of the travelling band when block-wipe is on
 cost: light
 needs: []
 fallbacks:
@@ -157,6 +232,20 @@ fallbacks:
   touch: unchanged - this is not pointer-driven; raise the size floor to about 15 px so a
     tracked line stays legible on a phone
   no_webgl: unaffected; the line moves down or up to where the still hero sits
-seen_in: [rolfjensen]
-related: [split-accent-caption, italic-tail-headline, webfont-text-gate, mono-nav-dot-strip]
+seen_in: [rolfjensen, fr-umbra, fr-theonolan]
+related: [split-accent-caption, italic-tail-headline, webfont-text-gate, mono-nav-dot-strip,
+  justified-display-serif, name-year-index-columns, pinned-corner-chrome, css-3d-card-ring]
 status: demo
+notes: >-
+  The corner-pinned reading is a one-screen monochrome page's bottom-left statement (study only):
+  two lines of a high-contrast serif at roughly 48 px in a 1440 px window, left-aligned over the
+  moving canvas, broken at a comma, with a small tracked project index in the opposite corner.
+  That statement was pixel-identical in all five probe frames, so the arrival is not observed
+  there - the new reveal knob defaults to the stagger for this feature's own use, and none is
+  what the study showed.
+  2026-12-03: the fr-theonolan reading is a 24 px sentence-case lead paragraph split per
+  character in the served HTML, rising 28 px to opaque on a 0.8 s cubic-bezier(.65, 0, .35,
+  1) enter with a blinds wipe over the block (study only: the settled paragraph is legible in
+  every probe frame, so the arrival is read from markup and page config, not observed frame
+  by frame). `split: char` plus `pre-split-markup` covers it with no splitting code, and the
+  earlier sources' centred uppercase furniture keeps its own defaults.

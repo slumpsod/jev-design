@@ -1,0 +1,131 @@
+id: underlay-rule-link-hover
+name: Hairline rule that grows under a nav link on hover
+category: navigation
+slots: [hover, nav]
+trigger: hover
+what: >-
+  Hovering a header link does not recolour it: a 1 px bar that already lives
+  under the label grows from the centre out to the label's full width, so the
+  mark of "this is a link" and the mark of "you are here" are the same hairline.
+  One colour, one rule, and the header keeps its printed look.
+how: |
+  One wrapper and one bar per link, so the animation costs nothing but a
+  transform. Put an absolutely positioned wrapper on the link (the link itself
+  is position: relative) at the bottom edge, centred horizontally - the studied
+  page ships bottom: 0 and left: 50 percent - and inside it an element with
+  translateX(-50%) so the bar is centred without knowing the label's width.
+  The bar is the leaf: width 100 percent of the label box, height 1 px, painted
+  in the ink. At rest its scale x is 0 (or its width is 0 and it grows
+  symmetrically because it is centred by the wrapper); on hover or focus it
+  animates to 1 over about 240 ms with a slightly overshooting ease. Prefer
+  transform: scaleX() over width, since the bar then never re-lays-out the
+  header; set transform-origin centre for the studied geometry, left for a
+  "grows from the reading edge" variant.
+  The gap between bar and baseline matters more than the timing: place it one
+  third of a line-height below the label's box so it does not collide with
+  descenders (the studied page's own header crops descenders by design, which
+  is exactly the collision to avoid). Keep the bar's colour the ink rather
+  than an accent, unless the page uses an accent for links only, as the studied
+  page does inside its copy (rgb(0,153,255) underlined inline links).
+  Two states share one bar: hover and current. If the header also marks the
+  section the visitor is in, the current link keeps the bar at scale 1 with no
+  transition, and the hover bar rides the same element, so keyboard and
+  touch users see where they are without hovering anything. Give the link a
+  minimum hit area (about 24 px tall) since hairline type at 18 px is a small
+  target, and keep the :focus-visible effect identical to hover - a bar that
+  only appears on hover is a mouse-only affordance.
+knobs:
+  - name: bar-thickness
+    type: number
+    default: 1
+    range: [1, 6]
+    unit: px
+    effect: hairline at 1, a band at 4 or more
+  - name: bar-colour
+    type: color
+    default: page ink
+    effect: one colour for the rule; an accent is a separate decision
+  - name: bar-width
+    type: number
+    default: 100
+    range: [40, 140]
+    unit: percent
+    effect: overshooting 100 percent makes the bar longer than the word, which reads as a tab
+  - name: grow-from
+    type: enum
+    options: [centre, left, right]
+    default: centre
+    effect: the studied geometry is centred - the wrapper sits at left 50 percent and the bar inside it is pulled back 50 percent
+  - name: time
+    type: number
+    default: 240
+    range: [80, 600]
+    unit: ms
+    effect: the studied page's animated state is a guess; 240 ms is the calm end of normal
+  - name: easing
+    type: string
+    default: "cubic-bezier(0.22, 1, 0.36, 1)"
+    effect: a fast start and a soft stop, the same curve family the page's trails use
+  - name: offset
+    type: number
+    default: 0.33
+    range: [0, 1]
+    unit: line-height
+    effect: how far the bar sits below the label box - enough to clear descenders
+  - name: targets
+    type: string
+    default: header and footer link lists
+    effect: which links get the rule; inline copy links usually want a static underline instead
+  - name: hover-text-colour
+    type: enum
+    options: [none, ink-brighter, accent]
+    default: none
+    effect: the studied page exposes a hover text-colour variable; the bar alone is the quieter choice
+  - name: current-state
+    type: bool
+    default: false
+    effect: keep the bar at full width for the section the visitor is in, no transition
+  - name: focus-visible
+    type: bool
+    default: true
+    effect: keyboard users must get the same rule the mouse gets
+  - name: static-underline
+    type: bool
+    default: false
+    effect: reduced-motion and printed fallback - the bar is simply present
+  - name: min-hit-area
+    type: number
+    default: 24
+    range: [18, 48]
+    unit: px
+    effect: hairline labels are small targets; pad the link box, not the visual
+  - name: gap-between-links
+    type: number
+    default: 32
+    range: [12, 64]
+    unit: px
+    effect: the header row's own rhythm, read off the studied nav
+needs:
+  - {lib: none, licence: "n/a", use: CSS only}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    No growth: draw the bar at full width under the current link only, and under
+    a hovered or focused link as a state change (an alpha step is allowed - a
+    colour appearing is not motion).
+  touch: >-
+    No hover, so the current-section bar carries the whole affordance; on tap
+    show the bar for the tapped link and hold it until the navigation completes.
+  no_webgl: unaffected - one pseudo-element per link.
+seen_in: [fr-justin]
+related: [strike-through-link-hover, blend-difference-row-wipe, lowercase-nav-strip, mono-nav-dot-strip, pinned-corner-chrome, bracketed-label-columns]
+status: described
+notes: >-
+  From the fr-justin study. Read off the shipped DOM and CSS: every nav link
+  carries an absolutely positioned "Underline" wrapper at bottom 0, left 50
+  percent, with an inner element translated -50 percent and a leaf bar of width
+  100 percent and background #fff; the page also declares a hover text-colour
+  variable and sets inline copy links to rgb(0,153,255) underlined. The animated
+  part is explicitly a guess in the study (the probe never hovered the nav), so
+  the timing, easing and the centre-grow are our defaults and `current-state`
+  defaults off.

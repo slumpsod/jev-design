@@ -7,6 +7,29 @@ what: >-
   All of the page chrome as one short bar in the middle of the window: name, badge, coloured menu half. It arrives on a spring and an index springs open under it.
 how: |
   One fixed bar, positioned from the window centre in px so it never scales. A spring drives its arrival and the panel height (0 to its content, capped by the space under it). Rows send look, leave and pick, so the page can bring the matching thing forward. Closed, the panel is inert; Escape, a press elsewhere or tabbing out closes it.
+  Two variants worth keeping. (1) **Split chips.** The same chrome can be
+  broken into two or three short pills spread along the top edge instead of
+  one bar - a brand chip at the far left, the icon group in the middle, and
+  a call-to-action pill plus a round menu control at the far right. Everything
+  else (spring arrival, chip radius, one accent at most) is unchanged; only
+  the placement is a list rather than one box. This is the shape a page
+  takes when a hero object must stay visible between the chips. (2)
+  **Chips under an overlay.** When the page also runs a full-window cursor
+  effect above everything, the chrome sits one z-step below it and marks
+  itself with an attribute so the overlay can invert over the chips while
+  the effect's own quench list still keeps labels and buttons clean. Set the
+  chips' own cursors explicitly in that case - an overlay that hides the
+  native cursor makes an unliftable button.
+  The split-chip shape also shows up inverse-coloured, as the whole header of a
+  dark poster page: one long chip carrying the brand at one end and a small hand-
+  lettered year or copyright note at the other, then one chip per section name,
+  spread edge to edge across the top of the window, with the round control sitting
+  outside the chips at the right. Everything is plate-filled there - white chips on
+  a black page, ink labels inside them - so the header reads as a band of paper
+  rather than a bar of the page colour, and the section labels are the part that
+  carries its own hover treatment elsewhere. Keep one chip per link, and let the
+  row breathe: the gap between chips is what stops a full-width header reading as
+  a table.
 knobs:
   - name: brand
     type: string
@@ -105,14 +128,91 @@ knobs:
     type: string
     default: "Index"
     effect: "accessible name"
+  - name: groups
+    type: string
+    default: "[brand at left, icons centred, call-to-action plus menu at right] - or one group dead centre"
+    effect: whether the chrome is one bar or a few short pills along one edge
+  - name: chip-shape
+    type: enum
+    options: [pill, circle, square]
+    default: pill
+    effect: round icon chips inside a pill bar read as hardware controls on the chrome
+  - name: icon-chip-size
+    type: number
+    default: 34
+    range: [24, 56]
+    unit: px
+    effect: diameter of the round icon chips; 40 is the smallest comfortable tap target
+  - name: menu-control
+    type: enum
+    options: [hamburger-circle, pill, none]
+    default: hamburger-circle
+    effect: the menu control can be its own round chip outside the bar
+  - name: cta-chip
+    type: string
+    default: one short question or invitation as a pill, e.g. a short invite
+    effect: a chip of chrome that is also the page's primary action
+  - name: plate-fill
+    type: color
+    default: "#3a3a3a"
+    effect: ink chips on a light page; the studied chrome was dark grey pills on near-white
+  - name: plate-ink
+    type: color
+    default: "#ffffff"
+    effect: icon and label colour inside the chips
+  - name: under-overlay
+    type: bool
+    default: false
+    effect: >-
+      true puts the chrome one z-step under a page-wide cursor overlay and
+      marks it so the overlay inverts over it; the chips keep their own cursor
+  - name: brand-note
+    type: string
+    default: ""
+    effect: a short handwritten mark (a year, a copyright) at the far end of the brand chip, so one chip carries the name and the date
+  - name: note-face
+    type: font
+    default: the page's hand-lettered accent face, never the nav face
+    effect: the note is set in a different voice on purpose - it is the one place a tight header admits a hand
+  - name: note-size
+    type: number
+    default: 20
+    range: [12, 34]
+    unit: px
+    effect: the note's size; big enough to read as a scrawl, small enough not to compete with the brand
+  - name: chip-gap
+    type: number
+    default: 12
+    range: [0, 48]
+    unit: px
+    effect: space between split chips, which is what stops an edge-to-edge row reading as a table
+  - name: row-inset
+    type: string
+    default: "max(12px, 2vw) at each window edge"
+    effect: how far a full-width chip row sits from the edges, and the reason it never collides with a pinned control
 cost: light
 needs: []
 fallbacks:
   reduced_motion: "the bar is in place at once and the panel opens without a spring"
   touch: "Menu opens and closes it on a tap"
   no_webgl: "unchanged; it needs no WebGL"
-seen_in: [twomuch]
+seen_in: [twomuch, odama, fr-juicylads]
 related: [cursor-aimed-face-chips, zero-g-physics-collage, pinned-corner-chrome]
 licence: "our own code after study only; three.js is MIT"
 status: demo
-notes: "2026-12-03: built for the twomuch remake."
+notes: >-
+  2026-12-03: built for the twomuch remake.
+  2026-12-03: the odama study adds the split-chip variant. Seen there: three dark grey
+  pill groups spread across the top of a light hero - a brand chip with a small mark at
+  the left, a pill carrying three round outlined icon chips in the middle, and a call-to-action
+  pill plus a round hamburger chip at the right - with the whole group sitting under the page-wide
+  cursor overlay (z-90 under a z-95 field, the entry notes the attribute that marks it). Not
+  seen there: any open panel or index spring, so the panel behaviour is untested against
+  odama. Our additions: the groups/chip-shape/menu-control/cta-chip/plate knobs and the
+  explicit-cursor rule under an overlay.
+  2026-12-03: fr-juicylads is a third sighting of the split-chip shape, inverse-
+  coloured and full-width: a long brand chip carrying a hand-lettered year mark,
+  then one chip per section, with the round control outside the chips at the right.
+  Seen: the chips, their order, and the control, in the live DOM and in all five
+  frames. Not seen: any open panel there, nor the row's exact gaps, chip height and
+  insets, which is why brand-note, chip-gap and row-inset are ours.

@@ -1,0 +1,174 @@
+id: fr-nikastern
+name: "Nika Stern (free Framer marketplace template \"Nika Stern\" - an art-director/studio portfolio, page title \"Nika Stern | Fashion & Beauty Art Direction\")"
+url: https://nikastern.framer.media/
+kind: template
+licence: "All rights reserved (live site) - an untouched free Framer template preview; the
+  page's own footer prints \"© 2026 ALL RIGHTS RESERVED / IMPRINT / PRIVACY\""
+use: study
+stack:
+  - "Framer published site (meta generator \"Framer e9926bd\"); div#main data-framer-hydrate-v2
+    routeId augiA20Il, 3 breakpoints (>=1200px / 810-1199.98 / <=809.98) SSR-variated with
+    `ssr-variant hidden-*` wrappers; every page of the site is in the one document (3197
+    data-framer-name nodes); probed page height 8224px; hosts framerusercontent.com,
+    events.framer.com, app.framerstatic.com, fonts.gstatic.com"
+  - "Modules from framerusercontent.com/sites/44RAiFOvCTno3ioolRVPBi/: framer.mjs (384,403 B),
+    toplevel-deps.mjs (322,495 B - this is where the template's own component code is bundled),
+    motion.mjs (154,612 B, framer-motion springs), react.mjs (145,065 B), script_main.mjs (8,935
+    B), rolldown-runtime.mjs (244 B), shared-lib.g4rM4Fzd.mjs (5,246 B, Framer smooth-scroll),
+    11 page/style-preset modules, searchIndex-*.js; fonts Geist + Geist Mono from
+    fonts.gstatic.com plus 7 Inter woff2 from framerusercontent.com"
+  - "NO three.js / WebGL / WebGPU / gsap / ScrollTrigger / lottie anywhere: every global in info.json
+    is false, canvases 0, videos 0, and libs [lenis] is Framer's own smooth-scroll shared-lib
+    (`data-lenis-prevent`, `?scroll=native|smooth|auto` override) - so there is no GPU work here at
+    all, the look is CSS + inline SVG filters"
+  - "Six Framer code components (data-code-component-plugin-id=\"api\"): Screen, Grain, Local Time,
+    Credits, Transition Pins, plus the badge; the rest of the kit is authored components in
+    toplevel-deps: Screen, Cursor Dot, Grid Lines, Header, Menu Toggle, Menu Item, Button,
+    Footer Mail, System/Loader, Nika Credits, Main"
+look: >-
+  One flat vermilion screen (#EA2A1E) carrying everything: dark nav pills at the very top, a Geist
+  Mono strip "[ Art direction ] / Independent / Rotterdam, NL / Selected work [10]", then a two-column
+  grotesque band - "NIKA" in ink (#151111) left, "STERN" in a darker tone-on-tone red (#D32116) right -
+  over hairline column rules, with dark cards and small photo tiles tucked under it and ticket-stub
+  pills with red square bullets ("2 slots in November", "Book a call"). Later bands flip to ink
+  #151111 with paper #F8F3F0 text and a huge muted "NIKA STERN" watermark; the contact band is a
+  near-black page inside a red frame with the email set at display size. Everything is behind a CRT
+  glass overlay (scanlines, warm vignette, soft glow), so the red reads slightly printed/dithered.
+  Mood: warm-red editorial/brutalist, all-caps micro-labels in Geist Mono, no hero image band.
+techniques:
+  - name: "Full-page CRT glass: one fixed layer whose backdrop-filter points at generated SVG filters"
+    trigger: load (boot warp), scroll (glow recompute), time (glitch band every ~25s)
+    how: >-
+      The "Screen" component writes a fixed full-viewport div (z-index 2147483600, pointer-events
+      none) holding offscreen <svg><defs> and six absolutely-positioned layers data-l="warp|haze|
+      lines|vignette|glass|wear" (+ a "glitch" band). At runtime warp carries
+      backdrop-filter: url(#ate-screen-glow) url(#ate-screen): the glow filter is a computed chain
+      (feColorMatrix -> feComponentTransfer tableValues="1 0 1" -> feGaussianBlur edgeMode=duplicate
+      -> feComposite operator=arithmetic, blurred at stdDeviation 1.5 / 6 / 12), and the warp filter is
+      feImage(a base64 PNG) -> feColorMatrix -> feDisplacementMap, whose scale attribute the JS
+      drives from 0 to "bulge" while the page boots. lines is repeating-linear-gradient(180deg,
+      transparent 0px, rgba(0,0,0,0.102) 2px, transparent 4px), vignette is
+      radial-gradient(ellipse 72% 78% at 50% 50%, transparent 58% -> rgba(34,22,10,0.1)) plus
+      inset box-shadow 126px. Filter matrices are computed from the site palette in linear light
+      (the bundle has an sRGB->linear gamma-2.4 converter), and the component is authored with knobs
+      this site sets: bulge 35, glow 20, colorGlow 50, glowSize 12px, vignette 25, lines 30, lineGap
+      4, fringe 0, glass 0, wear off, glitch on (every 25s, strength 40), phones on. Guards: display
+      none under prefers-contrast/forced-colors and in print, phones keep only scanlines/vignette/glass
+      below 810px, glitch never fires while scrolling or typing.
+    seen: >-
+      yes - the runtime DOM has every data-l layer (warp with the two backdrop-filter url()s, lines,
+      vignette with the exact gradients, glitch parked at top:745px height:33px display:none), the
+      filter defs are in the SSR HTML, and the scanline/dither texture is visible across all five
+      probe screenshots (it is what makes 1_load->2_mouse differ by 0.15% of pixels). What I did NOT
+      see is the boot warp and a glitch tear actually firing.
+  - name: "Letters lifted out of a clip mask, with a skew, via Framer Appear (118 animated nodes)"
+    trigger: scroll (and load)
+    how: >-
+      Every animated node is SSR'd in its pre-state with will-change:transform and a data-framer-appear-id;
+      motion.mjs (framer-motion) then springs it to identity when it enters the viewport. The hero nests
+      three wrappers: "Glyph Clip 1" (overflow:clip) > "Glyph Lift 1" transform:translateY(264px) >
+      "Glyph 1" transform:translateY(300px) skewX(-16deg) - the glyph rises from below its own mask and
+      un-skews, and the two offsets make the rise staggered. Other pre-states in this document:
+      translateY(64px), translateX(-400px), translateY(56px) skewY(3deg), translateY(150px) skewX(-16deg),
+      opacity:0.001 + scale(0) pops, translateY(36px) scale(0.97). There is not one @keyframes rule
+      anywhere (0 in 319,710 bytes of in-document CSS), so all motion is JS-spring driven.
+    seen: yes - the pre-states are literally in the HTML/CSS and everything is settled in 1_load and 4
+      scroll; 4_scroll vs 5_scroll2 differ by 78% of pixels, but no mid-animation frame was captured.
+  - name: "Custom cursor: a 10px dot that presses smaller, swaps variant/label over hosts, and sizes from pointer speed"
+    trigger: mouse
+    how: >-
+      <body class="framer-cursor-none"> makes `.framer-cursor-none, .framer-cursor-none *
+      {cursor:none!important}`. The "Cursor Dot" component (defaultProps height:10,width:10; a
+      published CSS rule sets height:7px;width:7px on .pressed) has enum variants Black / Red / Image /
+      View Case and a Label prop ("View case"), hosted by the layout roots that carry
+      data-framer-cursor - exactly 2 such elements, which is the cursorEls: 2 the probe counted. Its
+      runtime code samples per-frame pointer deltas into a velocity model (dot size clamped to 6..17
+      px, dwell timer Math.min(200, Math.max(100, speed*1.8)) ms) and adds a fixed transparent "veil"
+      div (z-index 2147482000) whose style.cursor is re-enabled only while an interactive host is under
+      the pointer, so links keep a real cursor.
+    seen: partially - in 2_mouse and 3_mouse2 a small (~8-10px) ink dot has appeared/tracked to a new
+      position while nothing else on the page moves (the native cursor is force-hidden, so the dot can
+      only be the site's); the velocity/veil behaviour is read off the component code in toplevel-deps,
+      not filmed.
+  - name: "Roll-to-hover word pairs and ticket-stub pills"
+    trigger: hover
+    how: >-
+      Interactive components ship two text copies - "Label" and "Label Hover" (93 "Roll" and 27 "Label
+      Hover" nodes in the document) - inside a clipped track, and the bundle has a stepper that writes
+      transform: translate3d(-100*e/wt %, 0, 0), i.e. hover rolls the pair by one copy so the word
+      changes instead of changing colour. Named sub-parts sell the metaphor: Stub, Notch Left/Right,
+      Perforation, Rule Rider, Mark / Mark Red, Status, Live, Booked, Book, for the pill rows "2 slots
+      in November" / "Book a call" / "Replies within two days".
+    seen: structure yes (all those names are in the DOM); the roll itself is a guess - 3_mouse2 does show
+      the "Book a call" pill lit up and the card meta line "Replies within two days" exposed, which is
+      the hover state one half of the roll reveals.
+  - name: "View-Transitions page change with pinned chrome (Transition Pins)"
+    trigger: click (route change)
+    how: >-
+      A "Transition Pins" code component emits, per instance: `:root:active-view-transition
+      [data-framer-name="Navigation"]{view-transition-name:ate-pin-…}` and then `::view-transition-old(x)
+      {display:none}` / `::view-transition-new(x){animation:none}` for Navigation, Grain and
+      [data-ate-cursor-host], so the persistent chrome is cut out of the cross-fade while the page body
+      transitions; its knobs are layers: "Navigation, Grain", screen: false, backdrop rgb(10,9,8),
+      selectors: "[data-amara-buy], [data-ate-cursor-host]".
+    seen: yes in the emitted CSS (twice, once per page root); I also clicked home -> /disciplines/campaigns
+      in the browser tool, though I did not time the transition itself.
+  - name: "Generated grain, live clock, and a badge that reserves its own clearance"
+    trigger: load (then time)
+    how: >-
+      "Grain" builds its noise tile offscreen - createElement('canvas'), getContext('2d'), createImageData
+      and a seeded PRNG (mulberry-style) - then tiles the resulting data-URI PNG on a layer inset:-140px
+      at opacity 0.12 (that is why the probe saw canvases: 0: the canvas only exists to make the PNG).
+      "Local Time" fills the SSR placeholder "--:-- in the studio" with the studio clock, font-variant
+      numeric: tabular-nums, knobs 12h/24h, Offset ("{h}h ahead of you", "same time as you"), colors
+      #111113 / #98989F. The badge component measures the lowest content node on resize (querySelectorAll
+      of the ink blocks, getBoundingClientRect + scrollY, debounced 150ms, re-run after document.fonts.ready)
+      and writes --nkb-room px so the fixed "Made in Framer" roll never covers the footer; the roll itself
+      is two spans in a track, "Made in Framer" <-> "Try Framer free", with an "AD" tag.
+    seen: >-
+      yes - 5_scroll2 shows "19:11 in the studio" where the HTML has "--:--", the badge chip with its
+      roll and AD tag is in every screenshot, and the grain texture reads across all of them; the canvas
+      generation and the --nkb-room measurement are read from the component code.
+fonts:
+  - "Geist (Google fonts.gstatic.com/s/geist/v5, weights 400-700; footer says \"SET IN GEIST, GEIST MONO\")"
+  - "Geist Mono (Google fonts.gstatic.com/s/geistmono/v6, all micro-labels and meta rows)"
+  - "Inter (framerusercontent.com woff2, only inside the badge/cursor components' font metadata; CSS
+    keeps it as the sans-serif fallback)"
+palette:
+  - "#EA2A1E  site red (--token on body; screenshots read #DD291E-#E2231A once the CRT overlay is on)"
+  - "#151111  ink (dark bands, big type, the cursor dot)"
+  - "#F8F3F0  paper (text on ink; also used at 55% / 64% alpha as --token #f8f3f0a3)"
+  - "#D32116  darker red, the tone-on-tone half of the hero word (#B5190F is the deepest red step)"
+  - "#2B2423  soft ink (rules, muted copy, borders)"
+recipe_ideas:
+  - "CRT glass as one overlay: a fixed div with backdrop-filter: url(#glow) url(#warp), where #glow is a
+    generated feColorMatrix/feComponentTransfer/feGaussianBlur/feComposite chain and #warp is an
+    feDisplacementMap fed by a base64 PNG whose scale animates 0->bulge on load; scanlines by
+    repeating-linear-gradient, vignette by radial-gradient + inset box-shadow; off under
+    prefers-contrast/forced-colors and print, and fade the glow while scrolling."
+  - "Clipped letter reveal: an overflow:clip wrapper around an inner node pre-set to translateY(300px)
+    skewX(-16deg), springed to identity on intersection, staggered per column - no @keyframes at all."
+  - "Roll-to-hover label: two stacked copies of a word in a clipped track, hover translates the pair
+    -100% so the word itself changes; use it for menu/book/status words instead of colour hovers."
+  - "Speed-sized custom cursor: cursor:none site-wide, a 10px dot that shrinks to 7px on press, swaps
+    variant+label over interactive hosts, scales 6-17px from sampled pointer velocity, with a transparent
+    veil that hands the native cursor back where it matters."
+notes: >-
+  The probe rendered this site fine - there is nothing GPU-based to lose (canvases 0, videos 0, all
+  animation globals false, libs [lenis] is Framer's own smooth-scroll, which you can disable with
+  ?scroll=native). What headless screenshots will under-report here is (a) the boot warp, because
+  feDisplacementMap scale starts at 0 and is driven by JS, and (b) the glitch band, which is
+  display:none between tears (live it sat at top:745px, height:33px). Cost worth flagging: ~380 KB
+  Framer runtime + 322 KB component bundle, and a full-viewport backdrop-filter chain - the component's
+  own knob docs say "Off: both glows fade out while you scroll and back in when you stop. Saves most
+  of the filter work per frame", and this instance leaves Glow-While-Scrolling ON. The template ships
+  a 4th breakpoint-ish variant set (Desktop/Tablet/Phone/Gone on the loader component) and keeps the
+  glass on phones (phones: true) while dropping bulge/glow there. The "Made in Framer / TEMPLATE BY
+  ate studio" chip bottom-right is the template's OWN badge component (marquee roll + AD tag), not Framer
+  chrome - don't mistake it for a marketing overlay; likewise "© 2026 ALL RIGHTS RESERVED" and
+  "ATE STUDIO - IMPRINT" are footer content. Site map seen in the DOM/browser: Home, Work, About,
+  Contact and /disciplines/{campaigns,editorial,art-direction,image-making}. Assumptions, since nobody
+  was at the terminal: kind=template and the licence wording follow Jed's note plus the footer line;
+  the roll-on-hover mechanism and the cursor velocity/veil behaviour are read from the published
+  component code, not observed as animation; the dot in 2_mouse/3_mouse2 is taken to be the site's cursor
+  because the site force-hides the native one.

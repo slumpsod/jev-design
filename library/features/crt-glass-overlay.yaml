@@ -1,0 +1,264 @@
+id: crt-glass-overlay
+name: Whole-page CRT glass in front of the document
+category: background
+slots: [background, system, loader]
+trigger: load
+what: >-
+  The whole page is read through one pane of simulated screen glass: horizontal
+  scanlines, a warm vignette that darkens the corners, a colour glow that smears
+  every hard edge of type and block, and a warp that pulls the screen into focus
+  while it boots. Nothing is a shader on a scene - it is a stack of fixed divs,
+  and the one that matters points backdrop-filter at an SVG filter the page
+  generates itself, so the same look sits over any ordinary DOM page.
+how: |
+  One wrapper, half a dozen layers, two generated filters.
+
+  (1) Wrapper: a fixed div the size of the viewport, `pointer-events: none`, a
+  z-index deliberately higher than all of the page's own chrome, and never inside
+  the scroll container - glass that scrolls with the content stops reading as
+  glass. Give it its own `view-transition-name` and set the old and new pseudo-
+  elements of that group to `animation: none`, so a route change re-paints the
+  page under a pane that never moves, and never cross-fades one pane into
+  another.
+
+  (2) Filter source: an `<svg>` with zero size holding `<defs>`, written into the
+  document at load rather than fetched, because the filter values are computed
+  from the page's own palette.
+
+  (3) The glow filter, used as `backdrop-filter` on the top layer: a feColorMatrix
+  that separates the palette into channels, a feComponentTransfer with
+  `tableValues="1 0 1"` to curve one of them, feGaussianBlur with
+  `edgeMode="duplicate"` run three times at increasing radius - a tight pass and
+  two wide ones (the studied instance carried 1.5, 6 and 12 px) - then a
+  feComposite with `operator="arithmetic"` to add the blurred copy back onto
+  what is underneath. `edgeMode="duplicate"` is not decoration: without it the
+  blur samples transparent pixels and every edge of the viewport goes dark.
+  Compute the matrices in linear light - convert the palette hexes from sRGB with
+  a gamma around 2.4, mix, convert back, write the numbers into the filter. The
+  same chain computed in sRGB goes muddy and grey over a saturated ground, which
+  is the usual way this look fails.
+
+  (4) The warp filter, on the same layer, second in the chain: feImage fed by a
+  small base64 PNG carrying a smooth horizontal gradient, a feColorMatrix to
+  centre that gradient around 0.5, then feDisplacementMap. JS owns the `scale`
+  attribute and drives it up from 0 to the authored strength on load (the studied
+  value was 35), which is what makes the page arrive as though it is being
+  pulled into register. What the source does after the climb - hold it, or let
+  it decay - was never captured, so `warp-boot-time` and `warp-hold` are
+  knobs: a decay back toward 0 over roughly 700 ms is our recommendation, a
+  held value reads as permanent screen distortion.
+
+  (5) The cheap layers carry no filter at all. Scanlines:
+  `repeating-linear-gradient(180deg, transparent 0, rgba(0,0,0,ALPHA) THICK,
+  transparent PITCH)` - the studied row was 0.102 alpha, a 2 px dark line on a
+  4 px pitch. Vignette: `radial-gradient(ellipse 72% 78% at 50% 50%,
+  transparent 58%, TINT 100%)` at about 10 percent alpha, with an inset box-shadow
+  of about 126 px on the same layer so the corners are pulled in rather than
+  merely dimmed; the tint is warm (a brown-black around #22160A), which is what
+  makes it read as printed paper behind glass rather than as a screen filter.
+  Two further toggles exist: a flat "glass" wash and a tiled "wear" plate of
+  scuffs - both were off in the studied instance, and both are cheap enough to
+  keep in the kit.
+
+  (6) A glitch band: one thin strip (about 33 px tall) living inside the same
+  wrapper, `display: none` between tears, switched on with the warp filter and a
+  much stronger displacement for one beat. The studied cadence was one tear every
+  25 seconds at a fresh vertical position, suppressed while the visitor is
+  scrolling or typing - the frame is already changing then, so the tear reads as
+  an artefact of the page rather than of the glass.
+
+  (7) Cost, and how to trade it. A full-viewport backdrop-filter chain with three
+  blur passes is the expensive part of this feature; the flat gradient layers
+  cost almost nothing. Offer the trade the studied component offered: both glow
+  passes fade out while the visitor scrolls and back in when they stop, which
+  saves most of the filter work per frame, and decide it as one knob rather than
+  re-architecting. Below the tablet break, keep scanlines, vignette and grain
+  and drop the warp and both glows - the texture is what carries the look, the
+  filters are what make it expensive.
+
+  (8) Guards: `display: none` the whole wrapper under `prefers-contrast`, under
+  forced-colors mode, and in print. The page has to read perfectly with the
+  glass off, so never let a colour or a contrast decision depend on it.
+knobs:
+  - name: palette-source
+    type: string
+    default: "the page's own tokens: ground, ink, accent (studied: #EA2A1E ground, #151111 ink, #D32116 accent step)"
+    effect: the hexes the filter matrices and the glow tint are computed from; changing the page palette without re-running this is why glow so often matches nothing
+  - name: warp-strength
+    type: number
+    default: 35
+    range: [0, 120]
+    unit: px
+    effect: feDisplacementMap scale at full strength; 0 makes the warp layer inert and saves a filter lookup
+  - name: warp-boot-time
+    type: number
+    default: 700
+    range: [150, 3000]
+    unit: ms
+    effect: how long the scale takes to climb from 0 while the page boots
+  - name: warp-hold
+    type: enum
+    options: [decay-to-zero, hold, breathe]
+    default: decay-to-zero
+    effect: what the warp does once it has arrived (the source was never filmed past the climb, so this is where the design decides)
+  - name: glow-strength
+    type: number
+    default: 20
+    range: [0, 100]
+    effect: how much of the blurred copy the arithmetic composite adds back
+  - name: colour-glow
+    type: number
+    default: 50
+    range: [0, 100]
+    effect: the coloured half of the glow - the studied instance set the neutral amount to 20 and the coloured amount to 50, which is why the red page glows red rather than grey
+  - name: glow-blur-passes
+    type: string
+    default: "1.5, 6, 12"
+    effect: the three feGaussianBlur stdDeviation values, tight to wide; one pass is a haze, three is a screen
+  - name: glow-size
+    type: number
+    default: 12
+    range: [2, 48]
+    unit: px
+    effect: the radius of the outer pass, which the two tighter passes are scaled from
+  - name: glow-while-scrolling
+    type: bool
+    default: True
+    effect: keep both glows alive during scroll (the studied setting, and the expensive one); false fades them out mid-scroll and back in at rest
+  - name: scanline-alpha
+    type: number
+    default: 0.102
+    range: [0, 0.4]
+    effect: how dark each scanline is; past about 0.18 type on the page starts to stripe
+  - name: scanline-pitch
+    type: number
+    default: 4
+    range: [2, 12]
+    unit: px
+    effect: the vertical repeat of one scanline; 3 px or less turns to moir over any photography
+  - name: scanline-thickness
+    type: number
+    default: 2
+    range: [1, 4]
+    unit: px
+    effect: the width of the dark line inside that pitch
+  - name: vignette-strength
+    type: number
+    default: 25
+    range: [0, 100]
+    effect: depth of the corner darkening
+  - name: vignette-shape
+    type: string
+    default: "ellipse 72% 78% at 50% 50%, transparent to 58%"
+    effect: where the clear centre ends; a bigger clear centre keeps the copy readable and only frames the edges
+  - name: vignette-tint
+    type: color
+    default: "#22160A"
+    effect: the corner colour, at about 10 percent alpha - warm reads as print, neutral reads as screen
+  - name: vignette-inset-shadow
+    type: number
+    default: 126
+    range: [0, 320]
+    unit: px
+    effect: the inset box-shadow on the same layer, which pulls the edges in rather than only darkening them
+  - name: glass-tint
+    type: number
+    default: 0
+    range: [0, 40]
+    effect: a flat wash across the whole viewport, like looking at a page through a pane; off in the studied instance
+  - name: wear-layer
+    type: bool
+    default: False
+    effect: a second tiled plate of scuffs and dust over the glass, for a more physical screen
+  - name: wear-image
+    type: image
+    default: a tiled 256 px scuff plate from the assets folder
+    effect: what the wear layer draws
+  - name: fringe
+    type: number
+    default: 0
+    range: [0, 10]
+    unit: px
+    effect: a channel offset on the flat layers, so letter edges pick up a red/blue edge; 0 in the studied instance
+  - name: glitch
+    type: bool
+    default: True
+    effect: the tear band, off between fires
+  - name: glitch-interval
+    type: number
+    default: 25
+    range: [4, 180]
+    unit: seconds
+    effect: seconds between tears; anything under about 8 turns the page into a glitch reel
+  - name: glitch-strength
+    type: number
+    default: 40
+    range: [0, 120]
+    effect: displacement inside the band while it fires
+  - name: glitch-band-height
+    type: number
+    default: 33
+    range: [4, 160]
+    unit: px
+    effect: the height of the strip; the studied band sat 33 px tall parked at 745 px down
+  - name: glitch-suppress-while
+    type: enum
+    options: [scrolling-or-typing, always, scrolling]
+    default: scrolling-or-typing
+    effect: when a tear is refused, because a frame that is already moving does not need help to look broken
+  - name: phone-layers
+    type: enum
+    options: [all, flat-only, off]
+    default: flat-only
+    effect: below the tablet break (about 810 px) keep scanlines, vignette and grain, drop the warp and the glows
+  - name: z-above-everything
+    type: number
+    default: 2147483000
+    range: [1000, 2147483647]
+    effect: how far above the page chrome the glass sits; leave headroom for dialogs and menus the visitor must actually use
+  - name: view-transition-pin
+    type: bool
+    default: True
+    effect: name the wrapper for CSS view transitions and take it out of the animation, so the pane holds still across a route change
+  - name: section-scope
+    type: enum
+    options: [whole-document, per-band]
+    default: whole-document
+    effect: one pane over everything, or a separate pane per colour band so each band can carry its own glow values
+  - name: accessibility-guards
+    type: bool
+    default: True
+    effect: hide the whole wrapper under prefers-contrast, forced-colors and print
+needs: []
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    the boot warp and the glitch band are off; keep the static panes (scanlines,
+    vignette, grain) at their normal values, since none of them move. If the
+    design would rather drop the overlay entirely, the page must already read
+    with it gone - which is the same rule as the accessibility guard above.
+  touch: >-
+    unaffected as an interaction (nothing here depends on hover or pointer), but
+    the cost choice changes: a phone or a coarse-pointer device takes
+    phone-layers flat-only, so the texture survives and the filters do not.
+  no_webgl: >-
+    unaffected - the whole effect is CSS backdrop-filter plus inline SVG filters,
+    with no canvas and no GPU scene anywhere.
+seen_in: [fr-nikastern]
+related: [generated-grain-tile, one-shot-glitch-pass, device-screen-loop, svg-speckle-dust-field, section-palette-scrub, scroll-visibility-render-gate]
+status: described
+notes: >-
+  From the fr-nikastern study. Seen in the live DOM and in the served markup: every
+  layer of the stack (the warp layer carrying two backdrop-filter url()s, the
+  scanline and vignette layers with their gradients, the glitch band parked
+  display:none at top 745 px, height 33 px), and the filter defs in the SSR HTML.
+  The scanline and dither texture is visible in all five probe frames - it is
+  enough to shift 0.15 percent of pixels between two frames of an otherwise
+  still page. Not seen: the boot warp animating, and a glitch tear actually
+  firing. The linear-light conversion, the 0-to-strength drive of the
+  displacement scale, and the component's own knob set (bulge 35, glow 20, colour
+  glow 50, glow size 12 px, vignette 25, lines 30, line gap 4, fringe 0, glass 0,
+  wear off, glitch on at 25 s with strength 40, phones on) are read off the
+  published component code, not watched. The cost note about fading the glow
+  while scrolling is the source's own documented trade; that instance leaves it
+  on.

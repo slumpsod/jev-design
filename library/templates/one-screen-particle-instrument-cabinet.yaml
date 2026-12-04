@@ -1,0 +1,235 @@
+id: one-screen-particle-instrument-cabinet
+name: One-screen particle instrument cabinet
+kind: portfolio
+based_on: [fr-umbra]
+licence_note: our own composition after studying fr-umbra (a free Framer marketplace template,
+  study only - none of its code, copy, images, fonts or marks are used here)
+summary: >-
+  One window that never scrolls: a picture is rebuilt dead centre as a hundred-thousand-point
+  solid with real depth, and a wireframe instrument layer measures it out loud - numbered
+  reticles, signed coordinates, hairline leader links, a point count. The type is not stacked
+  under the object but pinned to the four corners of the window: a wordmark and a tracked
+  uppercase menu across the top, a two-line serif statement bottom-left, a names-and-years
+  index bottom-right. Strictly monochrome; the object is the only subject. Suits a studio
+  that wants to be met once, as one instrumented object, rather than read through a feed.
+page: one-screen
+structure:
+  - section: nav
+    layout: >-
+      one strip along the top edge of the stage, inset about 20 px from the left and right
+      and sitting above the canvas layer; a hairline ring mark followed by a wordmark at the
+      left end, then three or four single-word section names in the page's tracked uppercase
+      register about 13 px, and one item held at the far right end; no pill, no dot markers,
+      no centred statement
+    content: a wordmark and its mark, three to five single-word section names, one contact or
+      index item at the right end
+    slots: {nav: mono-nav-dot-strip}
+    slot-note: the strip's dots and monospace face are switched off for this composition - it
+      keeps only the size, the case, the tracking and the staggered dim
+  - section: object
+    layout: >-
+      one canvas box centred in the stage, not bled past the window: in the studied screen
+      it sat between y 90 and y 640 of a 1440 x 900 page with roughly the same width, so about
+      half the window's height with air all the way around it; the point renderer owns it, depth
+      testing stays off and the clear colour is the page colour, so the object floats rather
+      than stands; the corner type is stacked above it in z and keeps its own pointer-events
+    content: >-
+      one picture of one subject on a plain or clear ground, rebuilt as the point solid; no
+      floor, no plinth, no shadow, no photography anywhere on the screen; an accessible label
+      on the wrapper, since the picture no longer exists as an image
+    slots: {hero-visual: particle-image-solid}
+  - section: instrument
+    layout: >-
+      not a band of the page but a second canvas the exact size of the one above it, drawing
+      after each point frame and reusing the renderer's own projection so the marks stay
+      welded to points that exist only in a buffer; about eight tracked points, re-picked
+      constantly and eased from pick to pick, with the object's point count printed as its
+      own note projected from a corner of the object rather than pinned to the page
+    content: >-
+      numbered corner-bracket reticles, three signed two-decimal coordinates per marker,
+      hairline nearest-neighbour links at low alpha plus one from every third marker, and
+      one readout of the object's own size in points; nothing here is decoration - the
+      numbers have to be computed from the geometry to be allowed at all
+    slots: {hero-visual: geometry-readout-callouts}
+  - section: statement
+    layout: >-
+      bottom-left corner over the canvas, on its own rag rather than centred on the page
+      axis, about 48 px at a 1440 px window in two lines broken where the punctuation asks,
+      with a small inset from both edges so it can never touch the frame
+    content: one statement of what the studio does, in two lines, and nothing under it on the
+      studied screen
+    slots: {headline: tracked-line-word-stagger}
+    slot-note: the studied statement sat identical in every frame, so the arrival is off
+      with the reveal knob set to none; the feature is here for its corner-pinned type register and its split
+  - section: index
+    layout: >-
+      bottom-right corner over the canvas, a block about 280 px wide, two columns: project
+      names in the left column at about 13 px in the page's tracked uppercase, years flush
+      right in a column exactly as wide as the widest year; four rows plus one archive row,
+      no rules, no thumbnails, no numbering, in the muted and soft ink roles only
+    content: four to six projects with their years and one last row that opens the whole
+      archive
+    slots: {gallery: name-year-index-columns}
+  - section: colophon
+    layout: one or two lines of very small type on the bottom edge, opposite the index block
+    content: a copyright or year mark, one plain-language line about the site
+    slots: {}
+    slot-note: no library feature fills this - plain type in the muted role. The studied page's
+      bottom-right pills are the platform's own interface chrome, not part of the composition,
+      and are deliberately not carried over
+system:
+  - pinhole-shader-orbit
+  - scroll-visibility-render-gate
+type:
+  display:
+    style: a high-contrast display serif, not italic, set at its normal tracking and used once,
+      at two lines only; everything else on the page is the small sans, so this one voice is
+      what makes a clinical screen feel made rather than generated
+    size: about 48 px at a 1440 px window - clamp(1.5rem, 3.4vw, 3rem), leading about 1.05
+    free_fonts: ["Playfair Display (Google Fonts)", "Libre Caslon Display (Google Fonts)",
+      "Cormorant Garamond (Google Fonts)", "Newsreader (Google Fonts)", "Fraunces (Google Fonts)"]
+  body:
+    style: a neutral UI grotesque doing all the furniture - menu, index, meta - in uppercase with
+      visible tracking, at 12 to 14 px, one weight throughout so size and colour do the work
+    size: 13 px for the menu and the index, 12 px for the instrument readouts, tracking 0.04 to
+      0.08 em
+    free_fonts: ["IBM Plex Sans (Google Fonts)", "Public Sans (Google Fonts)", "Archivo (Google Fonts)",
+      "Manrope (Google Fonts)", "General Sans (Fontshare)"]
+  details: >-
+    uppercase tracked menu items across one line; two-digit zero-padded marker ids;
+    coordinates with a leading sign and exactly two decimals; a thousands-grouped point
+    count followed by the letters PTS; right-aligned years; a hairline ring mark of about
+    24 px and 1.5 px stroke beside the wordmark. The readouts are suggested in a mono so
+    the digits line up ("IBM Plex Mono (Google Fonts)", "JetBrains Mono (Google Fonts)",
+    "Space Mono (Google Fonts)") - the studied page set them in its sans, so the mono
+    is our addition.
+palette:
+  bg: "#0a0a0a"
+  ink: "#ffffff"
+  ink-soft: "#f3f3f3"
+  muted: "#9d9d9d"
+  hairline: "#2f2f2f"
+  point-ramp: ["#ffffff", "#a3a3a3", "#1f1f1f"]
+  accent: "none - the studied page is strictly monochrome"
+  note: >-
+    the four values above are the studied page's own tokens; the source component also
+    carries an unused flat-colour default of 3E7DFF, which is a candidate brand accent for a
+    client who needs one, not something seen on the screen
+grid: >-
+  no column grid: one stage box exactly the window (one viewport tall, document height
+  measured at 900 px in the probe, with no route below it), a safe inset of about 20 px on
+  every edge, and four corner-anchored blocks over a centred square-ish canvas box; the
+  corners are the grid, and the object is placed by eye inside the space they leave
+motion:
+  scroll: none
+  page-transition: none
+  easing: >-
+    nothing on the page is animated in the css sense. The object's turn is damping - an
+    exponential decay of about exp(-10 * dt) on the pointer's measured velocity, easing toward
+    the pointer position, falling back to a standing tilt of about 40 degrees scaled to 0.3 and
+    -0.6 at rest - and the instrument layer glides marker to marker on a cubic-out curve of
+    about 450 ms, re-picking every 350 to 1000 ms. Type holds still.
+knobs:
+  - name: palette
+    effect: the roles above; monochrome is the studied look, and the point ramp is the only place
+      a second colour would be felt
+  - name: subject-image
+    effect: the picture the solid is built from, which is the whole design; one object on a plain
+      or clear ground samples far better than a busy photograph
+  - name: point-budget
+    options: [40000, 80000, 120000, 250000]
+    effect: the cloud's size; below about 40000 the extruded walls stop reading, and the per-point
+      solver in plain JS is what costs
+  - name: form
+    options: [solid, relief, flat]
+    effect: solid is the studied look with silhouette walls; relief is a cheaper bas-relief; flat
+      is the light build
+  - name: annotations
+    options: [full-hud, coordinates-only, count-only, off]
+    effect: how loud the instrument layer is; off leaves a plain point object and is the touch
+      and reduced-motion answer
+  - name: marker-count
+    options: [4, 6, 8, 12]
+    effect: tracked points at once; eight is what the study ran, and above a dozen the labels read
+      as noise
+  - name: morph
+    options: [none, click-only, click-and-idle]
+    effect: whether the object changes shape at all; click-and-idle brings in the cloud morph with
+      its idle interval - the study had the code and never showed the transition, so this is
+      offered rather than assumed
+  - name: cursor-push
+    options: [0, 0.5, 1]
+    effect: the pointer shoving points inside its radius; the study never showed a shove, so
+      zero is an honest default and the rest is a design choice
+  - name: corner-type
+    options: [all-four-corners, statement-only, index-only, nav-only]
+    effect: which corners carry type; the studied screen carries three (wordmark and menu, statement,
+      index) and the fourth is left to the object
+  - name: statement-face
+    options: [display-serif, ui-sans]
+    effect: the serif is what makes the corner statement a voice; sans keeps the whole page in one
+      register
+  - name: index-rows
+    options: [3, 4, 5, 6]
+    effect: how much work is admitted from one screen; past six the index competes with the object
+  - name: stage-height
+    effect: one viewport by design; raising it is how the page becomes scrollable if a client's
+      copy needs room, and the corner blocks then become pinned chrome instead of a fixed grid
+  - name: capability
+    options: [full, light-2d-cloud, still-image]
+    effect: what a weak device gets - a smaller 2D point cloud or the picture itself - ours, since
+      the studied page had no capability gate, it just shipped a smaller point count
+  - name: cursor
+    options: [none, blend-difference-dot-cursor]
+    effect: our addition; the studied page left the cursor alone
+responsive: >-
+  the studied component's own breakpoints were phone at or under 809.98 px, tablet 810 to
+  1199.98 px and desktop at or over 1200 px, and no phone or tablet frame was probed, so
+  everything below is our design. Desktop: the object holds about half the window's height
+  with air around it and all four corner blocks stand. Under 1200 px: the menu drops one
+  item and the statement's measure tightens so it still breaks in two lines. Under 810
+  px: the canvas box goes to about 70 vw centred slightly above the middle, the statement
+  moves to the lower left at a smaller size with a shorter measure, and the index stacks
+  name-then-year in one column; the instrument layer keeps four markers and drops the
+  links, which read as smudges at that size.
+variants:
+  - "Morphing cabinet: the object walks through three or four pictures by click and by idle
+    timer (glyph-cloud-morph-scrub filling hero-visual beside the solid's own buffers, sweep
+    and dust staggers instead of a static shape). The instrument layer survives unchanged,
+    which is what makes the change read as a measurement of a new object rather than a
+    slideshow."
+  - "Quiet instrument: same composition with the readouts reduced to the point count and one
+    marker, the serif statement set in the UI sans, and the index alone in the corner - the
+    version for a client who wants the object with no voice-over."
+  - "Instrumented archive: the same instrumented object pinned as the sticky first screen, with
+    an inertia-drag-archive-grid and index-code-rule-strip furniture below it and the stage
+    scrolling; this is where the composition goes when there is more work than one screen,
+    and the corner blocks become pinned-corner-chrome instead of a fixed grid."
+status: described
+notes: >-
+  What the composition is built from, all of it seen: a 1440 x 900 route that is one viewport
+  tall and has nothing under it (the menu strip and the platform pills were pixel-identical
+  in all five frames, and the frames differ only inside the canvas, y 90 to 785, because
+  the cloud keeps drifting and the instrument layer re-picks its markers - the labels jump
+  numbers between the load frame and the pointer frames); a near-black page at #0A0A0A with
+  white points; a cloud the study reported as 120,000 points forming a chunky rounded ring
+  of puffed slabs with a hollow core; numbered reticles, signed two-decimal coordinates,
+  thin leader links and a "PTS" note; a two-line serif statement bottom-left; a project
+  index bottom-right with right-aligned years; four palette tokens, no accent, no photography.
+  Unlike most WebGL heroes this one rendered headless, so the shape and the instrument layer
+  are trustworthy rather than reconstructed. What is not seen and is marked as such
+  throughout: the cursor push, the shape morph, every hover and focus state, and all phone
+  behaviour - the probe had one viewport and never clicked. The studied fonts (a display
+  serif and a neutral grotesque) are deliberately replaced above by free suggestions; the
+  screen's copy is the client's own and is not reproduced.
+
+  Why this is its own composition and not a variant of an existing one-screen template:
+  one-screen-steered-object-stage (rolfjensen) is the nearest neighbour - one window, near
+  black, a pointer-steered object - but it carries an oversized container bled past the
+  frame, a keyed wordmark over the object, one caption line under it and a second playable
+  route, with no annotation layer and no works list on the screen. one-screen-orbit-card-
+  cabinet (k95) is a coloured rig of turning cards with header and footer readout rows.
+  Here the object sits wholly inside the frame, is annotated by an instrument layer that
+  shares its projection, and the type is pinned to three of the four corners. If a client
+  cannot fund WebGL the composition survives as the relief or flat form of the solid over
+  a still, with the instrument layer still drawing its reticles.

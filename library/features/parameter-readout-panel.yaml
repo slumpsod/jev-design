@@ -1,0 +1,266 @@
+id: parameter-readout-panel
+name: Instrument furniture over a hero - slider rows, a live badge, a framed inset
+category: layout
+slots: [hero-visual, media, card]
+trigger: time
+what: >-
+  The first screen wears the look of a working instrument instead of a caption. A
+  hairline-outlined panel near a corner carries a small caps title, a pause glyph
+  and three labelled range rows, each with its current value at the end of its
+  track; one value from the same simulation is printed large inside a ring badge
+  joined by a hairline leader to a dot on the subject; a second render sits in a
+  hairline frame with L-shaped corner brackets; a barcode-like strip and a short
+  two-line caption finish the last corner. Nothing here is a control the visitor
+  has to use - it is the page saying, in furniture, that the picture is computed.
+how: |
+  Build it as absolutely positioned DOM over the media, sized in percentages of
+  the panel it sits on, so it rides the image as it scales. Four separate pieces,
+  and the discipline is that they all read one source of truth: the same state
+  object that drives the animation. A readout typed once is a caption, and it goes
+  stale the moment the design changes anything.
+
+  The parameter panel: a hairline box, one step darker or lighter than the field
+  behind it, with a small caps title at the top-left and a two-bar pause glyph at
+  the top-right of the title row. Below, two to five rows, each: the label at the
+  left in the page's micro-label register, a thin track, a filled portion whose
+  width is the value, and the number at the track's right end. The studied poster
+  showed exactly three rows of this shape, each a percentage. Three rules make it
+  read as an instrument: tabular figures, so the row cannot twitch as digits
+  change; the fill in the page's accent and the unfilled track in a hairline tone,
+  never both in the accent; and one label per row rather than a sentence.
+
+  The single hero value: a ring or a small plate carrying a short number with its
+  unit at display size, with the thing it measures named under or beside it in
+  micro type, and a hairline leader running out of it to a dot placed at a fixed
+  percentage of the frame. If the subject is a 3D object the page already projects
+  - the same matrix a point cloud is measured with - hand this to
+  geometry-readout-callouts instead of placing the dot by hand; over a flat preview
+  or a video the anchor is a constant, and that is the version described here. The
+  number must be recomputed, at most a few times a second, from the same values
+  feeding the motion (a particle count, a wetness or opacity figure, a distance):
+  the studied poster's badge carried a percentage that reads as measured rather
+  than written, which is what this whole feature is reaching for.
+
+  The inset: a smaller second render of the same subject, hairline-framed, with
+  two facing L brackets just outside its corners - the same reticle the
+  geometry-readout-callouts register uses for a CAD mark - so it reads as a
+  measured detail rather than as a second picture. Behind it, a barcode-like strip
+  built from a repeating linear gradient of random-width bars (do not draw a real
+  barcode; nothing has to scan) and one or two caption lines under it. This is
+  texture: it should survive being turned off, and on a phone it usually is off.
+
+  Colour: sample the two or three dominant hues from the artwork the furniture
+  sits on (see sampled-artwork-contrast) and use those for the fill, the badge
+  ring and the brackets, or take the page's own accent if the artwork is neutral.
+  Furniture painted in the page accent over saturated art is the failure mode: it
+  reads as a sticker. Keep every piece of type in this feature out of any bloom -
+  it is 10 to 12 px, and glow at that size is fog (glow-shadow-display-type has the
+  same rule for the rest of the page).
+
+  Pointer and stacking: above the media, below anything the visitor must actually
+  press, and out of the media's hover target, so a card hover still belongs to the
+  card (see hover-asset-warm-cache). Give the panel its own stacking context and
+  a pointer-events: none unless the design really makes the rows adjustable - in
+  that case each row needs a 44 px hit area, or it is a mouse-only control
+  pretending otherwise; for an adjustable version see on-page-tuning-pill, which
+  is the interactive cousin of this feature.
+knobs:
+  - name: panel-at
+    type: enum
+    options: [top-left, top-right, bottom-left, bottom-right]
+    default: top-left
+    effect: which corner of the media wears the panel; pick the corner the artwork leaves empty
+  - name: panel-width
+    type: number
+    default: 250
+    range: [160, 380]
+    unit: px
+    effect: how big the readout block is; wider than 380 and it competes with the subject
+  - name: panel-title
+    type: string
+    default: "two or three words in caps"
+    effect: the panel's own label, set in the micro register
+  - name: state-glyph
+    type: enum
+    options: [pause, play, record, none]
+    default: pause
+    effect: the small mark at the end of the title row that says a process is running here
+  - name: rows
+    type: number
+    default: 3
+    range: [2, 5]
+    unit: rows
+    effect: how many parameters are on show; three is the studied count
+  - name: row-labels
+    type: string
+    default: "three short parameter names"
+    effect: one label per row, two words at most; a sentence in a row label breaks the register
+  - name: value-format
+    type: enum
+    options: [percent, integer, decimal-1, decimal-2]
+    default: percent
+    effect: how a value prints; percentages are the read a visitor trusts fastest
+  - name: live-source
+    type: string
+    default: "the same state object the animation reads"
+    effect: where each number comes from; if this is a constant, the feature is a caption
+  - name: refresh-time
+    type: number
+    default: 0.4
+    range: [0.1, 4]
+    unit: s
+    effect: how often values are recomputed; faster than about four a second is unreadable and costly
+  - name: track-height
+    type: number
+    default: 3
+    range: [1, 10]
+    unit: px
+    effect: the thinness of the track; a fat track reads as a progress bar
+  - name: track-colour
+    type: color
+    default: "#4a4a4a"
+    effect: the unfilled part of each track
+  - name: track-fill
+    type: color
+    default: "#07c4f8"
+    effect: the filled part; usually one of the artwork's own hues
+  - name: value-colour
+    type: color
+    default: "#f5f5f5"
+    effect: the number itself, which must stay the brightest thing in the row
+  - name: tabular-figures
+    type: bool
+    default: true
+    effect: stops a live number from reflowing its row on every update
+  - name: label-size
+    type: number
+    default: 11
+    range: [9, 15]
+    unit: px
+    effect: the micro register of every label here
+  - name: label-tracking
+    type: number
+    default: 0.08
+    range: [0, 0.16]
+    unit: em
+    effect: uppercase tracking on the labels
+  - name: badge-shape
+    type: enum
+    options: [ring-circle, plate-rect, none]
+    default: ring-circle
+    effect: the container for the one hero value
+  - name: badge-size
+    type: number
+    default: 56
+    range: [36, 110]
+    unit: px
+    effect: the ring's diameter; its type sits inside it, not beside it
+  - name: badge-value
+    type: string
+    default: "a short number with its unit"
+    effect: the live figure, printed larger than anything else in this feature
+  - name: badge-label
+    type: string
+    default: "two or three words naming what is measured"
+    effect: what the number means, in micro type under or beside it
+  - name: leader-width
+    type: number
+    default: 1
+    range: [0.5, 3]
+    unit: px
+    effect: the hairline from the badge to its dot
+  - name: leader-colour
+    type: color
+    default: "#f5f5f5"
+    effect: the leader's colour; usually the artwork's accent rather than the page's
+  - name: leader-end
+    type: enum
+    options: [dot, crosshair, none]
+    default: dot
+    effect: what terminates the leader on the subject
+  - name: leader-anchor
+    type: string
+    default: "62% 44% of the media box"
+    effect: where the leader points, in percentages so it survives a resize
+  - name: inset-image
+    type: image-list
+    default: "one second render of the same subject"
+    effect: the framed detail; one image is enough
+  - name: inset-at
+    type: enum
+    options: [bottom-right, bottom-left, top-right, off]
+    default: bottom-right
+    effect: where the inset sits, opposite the panel so the two corners balance
+  - name: corner-brackets
+    type: bool
+    default: true
+    effect: the facing L marks outside the inset's frame
+  - name: bracket-length
+    type: number
+    default: 14
+    range: [6, 40]
+    unit: px
+    effect: how far the brackets run along the inset's edges
+  - name: bracket-offset
+    type: number
+    default: 6
+    range: [0, 20]
+    unit: px
+    effect: the gap between bracket and frame, which is what makes it a reticle and not a border
+  - name: barcode
+    type: bool
+    default: true
+    effect: the strip of random-width bars; texture only, and the first thing to turn off
+  - name: barcode-height
+    type: number
+    default: 18
+    range: [8, 40]
+    unit: px
+    effect: the strip's height
+  - name: barcode-caption
+    type: string
+    default: "one or two micro lines under the strip"
+    effect: the caption that makes the strip look like a filed label
+  - name: hue-source
+    type: enum
+    options: [sampled-artwork, page-accent, fixed]
+    default: sampled-artwork
+    effect: where the furniture gets its colour; sampled art is what stops it reading as a sticker
+  - name: panel-fill-opacity
+    type: number
+    default: 0.55
+    range: [0, 1]
+    effect: how much the panel box darkens the art behind it; zero means hairlines only
+  - name: contrast-floor
+    type: number
+    default: 4.5
+    effect: the checked ratio between each label and the artwork under it - the whole feature fails quietly if this is not enforced
+  - name: phone-density
+    type: enum
+    options: [full, panel-only, badge-only, off]
+    default: badge-only
+    effect: what survives a narrow window; the badge is the piece that carries the meaning
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: the furniture stays and the numbers stop - one snapshot taken at load, printed once, no rolling counters and no track tweens. A static instrument panel is still an instrument panel.
+  touch: it is furniture, not a control - keep it read-only and keep it clear of the tap targets around it. If a design makes the rows adjustable, each row needs a full 44 px height and the value must update on drag as well as on release.
+  no_webgl: unaffected - this is DOM over any image or clip.
+seen_in: [motionsites-shadow]
+related: [geometry-readout-callouts, on-page-tuning-pill, edge-rule-readout, micro-data-columns, keycap-hint-legend, counter-roll-up, sampled-artwork-contrast, glow-shadow-display-type]
+status: described
+notes: >-
+  From the motionsites-shadow study (study only). Everything above was read off
+  one public preview poster for the pinned item, visible in the probe frame
+  1_load.png: a hairline-outlined box near a top corner with a small caps title,
+  a pause mark and three slider rows each ending in a percentage; a ring badge
+  carrying a two-figure percentage with a short label naming the measured surface,
+  joined by a hairline to a dot on the subject; a smaller framed render with cyan
+  L brackets at its corners; and a barcode-like strip with a caption. What is a
+  guess, and recorded as one: that any of those numbers changed live. The poster
+  is a still and the item's own motion sits behind the shop's gate, so no frame
+  ever showed a value updating - the reading that a particle simulation feeds a
+  measured percentage is the study's inference, not an observation. Also noted
+  rather than resolved: this furniture belongs to the preview artwork (a third
+  party's own page inside the shop's poster), not to the shop's chrome, which is
+  why hue-source exists and why none of these colours are page palette.

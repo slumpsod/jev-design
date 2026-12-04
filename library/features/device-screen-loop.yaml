@@ -42,6 +42,22 @@ how: |
   The source duplicates both picture and clip per breakpoint instead of scaling one
   pair, so the aperture can move with a re-authored composition; treat that as
   one knob (a list of per-breakpoint apertures) rather than a second component.
+  The screen can be geometry instead of a frame. On a WebGL page the same
+  feature runs as a texture: hand the clip list to the scene, take the frame
+  whose name the model map calls the display surface (see
+  `named-glb-part-controls`, which has already re-baked it into its own mesh
+  and fitted a rounded-rect mask), and drive it with a three.js VideoTexture
+  drawn inside that mask - no aperture coordinates, no DOM overlay, and the
+  picture is correct at every camera angle for free. Two details carry over
+  unchanged: the scanline/CRT layer can be a DOM overlay div positioned over
+  the projected quad (cheaper than a second shader pass, and it survives the
+  lite tier) or a blend layer in the shader; and the clip the visitor is
+  watching is a *state*, so a key press or a control swaps which clip plays
+  rather than the loop restarting. Cost control is the same either way:
+  `preload="auto"` on the first clip only, `metadata` or `none` on the rest,
+  and the poster frames double as the imagery in the no-WebGL fallback section
+  so a still of each client's app carries the same information.
+
 knobs:
   - name: render
     type: image-list
@@ -189,6 +205,43 @@ knobs:
     range: [0.1, 2]
     unit: "s"
     effect: "length of that arrival"
+  - name: mount
+    type: enum
+    options: [dom-aperture, webgl-quad]
+    default: dom-aperture
+    effect: >-
+      the DOM version insets a clip into a still render; the webgl version
+      plays it on the object's own fitted screen mesh, which is right when the
+      object turns, tilts or is operated (the studied hero did this)
+  - name: webgl-surface-part
+    type: string
+    default: "/LCD|screen|display/i name from the model's part map"
+    effect: which mesh the video texture is drawn on; paired with its fitted mask
+  - name: clip-swap
+    type: enum
+    options: [auto-loop, on-key, on-scroll, on-tap]
+    default: auto-loop
+    effect: >-
+      on a device you operate, which clip plays is the state being shown -
+      swapping on a key, on scroll progress or on a tap is usually the honest
+      behaviour; auto-loop is the printed-object behaviour
+  - name: scanline-mount
+    type: enum
+    options: [dom-overlay, shader, none]
+    default: dom-overlay
+    effect: >-
+      a DOM div over the projected quad keeps the CRT feel without a second
+      shader pass and keeps working in the lite tier
+  - name: preload-first-only
+    type: bool
+    default: true
+    effect: >-
+      auto-preload clip 1, metadata/none on the rest; several hidden loops at
+      auto-preload is the usual way this feature eats the page's budget
+  - name: poster-set
+    type: image-list
+    default: one poster per clip, used before load and in the fallback section
+    effect: the same information as a still, which is what the lite tier shows
 cost: medium
 needs: []
 fallbacks:
@@ -198,6 +251,18 @@ fallbacks:
     at in-view-src so a phone that never scrolls there downloads nothing
   no_webgl: unaffected - this is a DOM video element inside a positioned box; only a page that
     wants a CRT post-process pass would need a canvas, and that is not required here
-seen_in: [thibaut]
-related: [keycap-link-bank, bloom-glow-backdrop, perspective-lift-appear, footer-loop-video, keyed-alpha-video, scroll-visibility-render-gate, render-hotspot-glow, italic-tail-headline]
+seen_in: [thibaut, odama]
+related: [keycap-link-bank, bloom-glow-backdrop, perspective-lift-appear, footer-loop-video, keyed-alpha-video, scroll-visibility-render-gate, render-hotspot-glow, italic-tail-headline, crt-glass-overlay]
 status: demo
+notes: >-
+  2026-12-03: the odama study adds the webgl mount. Seen there: the machine's
+  LCD carrying a rendered app image in the load frame, five project mp4s listed
+  in the probe's video inventory, and a client-side fallback section using
+  poster webp files. Bundle evidence in the entry: the clips are preloaded in
+  an aria-hidden 1px/opacity-0 div and handed to the scene through a getVideos
+  callback, the model node named "WEB / LCD - replaceable video surface" gets
+  a three.js VideoTexture (requestVideoFrameCallback is in the bundle) inside
+  the fitted rounded-rect mask, an lcd-scan overlay div supplies the scanlines
+  only the first clip is preloaded auto, the rest metadata/none, and F plays
+  the showreel clip. Our additions: the mount/swap/scanline knobs above and
+  the rule that a swap is a state change rather than a restarted loop.

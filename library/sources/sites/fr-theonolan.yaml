@@ -1,0 +1,134 @@
+id: fr-theonolan
+name: "Theo Nolan (free Framer marketplace template for independent designers)"
+url: https://theoportfolio.framer.photos/
+kind: template
+licence: 'Free Framer template preview (live "Remix project" + "Made in Framer" badge);
+  content otherwise All rights reserved (live site)'
+use: study
+stack:
+  - 'Framer (meta generator "Framer e2b4fd1"); shipped modules from framerusercontent.com/sites/4QTF5Rg1s4yXLNYlROsmIO/: framer.mjs, react.mjs, motion.mjs (framer-motion), rolldown-runtime.mjs, script_main.mjs, toplevel-deps.mjs + 2 Switzer font loaders'
+  - 'The hero is ONE Framer code component: div data-code-component-plugin-id="api" data-framer-name="Project Ring" served as LcVpiEOGA…CXpVgWZo.mjs (56 KB, includes its published property schema)'
+  - 'Ring = DOM/CSS 3D: wrapper style perspective:1400px, cards are <a href="/work/…"><img></a> with position:absolute;transform-origin:0 0;will-change:transform - no <canvas>, no WebGL, no three.js'
+  - 'Lenis smooth scroll (info.json libs:[lenis], globals Lenis true; <html class="lenis" style="overflow:hidden">)'
+look: >-
+  White page (#FFFFFF) with near-black grotesque type, one screen tall and pinned: a small
+  uppercase nav strip (WORK / ABOUT / SERVICES / CONTACT, 12px Switzer with a live "Your time"
+  clock and X IG BE LN at the right), a 24px left-aligned lead paragraph in the left half, and
+  the whole right half taken by a 3D ring of photo cards that turn past you. Meta labels are mid
+  grey (#6F6F6F), project photos are high-contrast (off-white #F0F0F0 ground, deep charcoal
+  #0A0A0A, a few warm amber interiors), so the palette is black-on-white editorial with photography
+  as the only colour. Calm, gallery-lab mood; no hero image band, no cards at equal size.
+techniques:
+  - name: "Card ring turning in CSS 3D (no WebGL) - the whole hero"
+    trigger: time + scroll
+    how: >-
+      The Project Ring code component builds q=Math.max(6,cards) absolutely-positioned <a><img>
+      cards and rewrites them every rAF frame. Index i = easing(elapsedSeconds*0.25*speed) +
+      dampedScroll - q/4; per card r=(e-i)/q*2*PI-PI/2, x=cos(r)*R, y=sin(r)*R, depth
+      c=-x*sin(v)+y*sin(b) with ring tilt v=(-30+14*s)*(0.5+depth/100) and b=8-4*s (s =
+      smoothstep of intro progress, depth prop 0-100). Then style.transform =
+      translate3d(C,h/2) rotateY(v) rotateX(b) translate3d(x-w/2,y-h/2), style.zIndex =
+      10+Math.round(1e3+c) (+2e3 while a card is hovered), style.opacity = clamp((cos(r)+0.15)/0.45) and pointerEvents
+      switched off under .15 - depth sorting and fading are computed by hand, not left to
+      the compositor. Radius/size lerp from an intro value to cardWidth 400 / cardHeight 250
+      and the ring centre slides right as the intro completes.
+    seen: 'yes - 1_load/2_mouse/4_scroll show 2-3 cards at a time in a right-hand column at
+      slightly different tilts, with different projects front-most; code read from the shipped module'
+  - name: "Wall-clock animation clock (the 'intro counter'), reduced-motion safe"
+    trigger: load
+    how: >-
+      An IntersectionObserver on the host div plus a rAF loop accumulate dt capped at 0.05 s
+      into K.current, and only while isIntersecting && !document.hidden && !window.__introActive
+      - so the ring pauses off-screen and in a hidden tab. With prefers-reduced-motion (or the
+      skip flag) it just calls the setter with 2.6 once, i.e. jumps to the finished state
+      instead of animating. At speed 1 that is one card every 4 s, so the ring turns under its
+      own steam and scroll/wheel only adds on top: W.target += deltaY*0.006 (prop "Scroll
+      Turn"), smoothed by pos += (target-pos)*(1-exp(-dt*2.5)) - frame-rate independent damping.
+      Card steps are eased per notch by ke(n)= n<.5 ? 4n^3 : 1-(-2n+2)^3/2 when Motion = "Push",
+      linear when Motion = "Linear".
+    seen: 'yes - same page, three screenshots, ring in three different states; code read'
+  - name: "Synthesised material ticks, not audio files (the SOUND OFF switch)"
+    trigger: scroll
+    how: >-
+      When the front index changes (Math.floor(i) differs from last frame) the component plays
+      one tone. Tones are tables of partials - {wood, chime, glass} as [[ratio,gain,dur],…]
+      rendered as createOscillator(type="sine") through createGain envelopes (exponentialRampToValueAtTime
+      1e-4 -> x -> 1e-4), plus noise buffers built with (Math.random()*2-1)*(1-i/n)^4 fed through
+      a BiquadFilterNode (lowpass sweep 2400 -> 300 Hz, highpass 3200) for click/bubble/dial
+      variants; master gain = volume 60/100. AudioContext is only created/resumed on the first
+      pointerdown / keydown / touch (browser autoplay rule), and a right-edge button with an
+      inline SVG speaker flips its paths and the label "Sound on" / "Sound off".
+    seen: 'yes for the control (SOUND OFF + speaker icon sit at the right edge in every screenshot); the sound itself is read from the module, not heard'
+  - name: "Edge dial + front-card label, kept in sync with the ring"
+    trigger: scroll
+    how: >-
+      The same frame pass also drives the left-edge indicator: 9 divs whose transform is
+      translateY((e-4-n)*9px), width 44*(1-0.7*i) and opacity max(0,1-i*i) - a stack of rules
+      that re-scale as the ring advances - and writes the front project's name into a sibling
+      text node (P.current.textContent = ring[index].title). A frosted band at the ring's
+      bottom edge (height = "Edge Blur" 64px, background rgba(255,255,255,.4),
+      backdropFilter blur(24px), zIndex 2500, pointerEvents none) keeps the pinned nav legible
+      where cards pass under it. Indicator/label/sound button share one titleColor (#0A0A0A).
+    seen: 'yes - the left rule-stack sits at the same x in all screenshots while its label changes Halden Farm (1_load/2_mouse) -> Dune House (4_scroll) -> Bramble Jam (live); the blur band itself is code-read'
+  - name: "Cards are real links, with a drag-safe tap test"
+    trigger: click
+    how: >-
+      Each card is <a href="/work/halden-farm" aria-label="Halden Farm">; pointerdown records
+      {cardIndex, x, y, time} and the wrapper's onPointerUp only navigates if no meta/ctrl/shift,
+      Math.hypot(dx,dy) < 12 and performance.now()-t < 800 - so a drag over the ring never fires
+      a navigation. A hovered card is tracked by onPointerEnter/Leave (pointerType === "mouse")
+      and eased with d += (target-d)*(1-exp(-dt*12)); while d > .001 an extra
+      translate3d(w/2,h/2) rotateX(-v) rotateY(-v) translate3d(-w/2,-h/2) is appended, i.e. the
+      card cancels its own ring tilt to face the camera flat, and its zIndex gets +2000.
+    seen: 'yes for the anchors (aria-label hrefs are in the served HTML); the hover un-tilt is read from the module = guess that it reads visibly'
+  - name: "Per-character lead animation from the server HTML"
+    trigger: load
+    how: >-
+      The h1 lead is shipped pre-split: one inline-block <span> per character at
+      opacity .001 / translateY(28px) scale(1) rotate(0deg) skewX(0) skewY(0), with Framer's
+      page-level appear/enter config (script_main: mask type "blinds" width 12%, transition
+      damping 30, duration .8, ease [.65,0,.35,1]) - so the intro paragraph letters rise and
+      stagger without any JS in the component.
+    seen: 'yes in the served HTML; the settled paragraph is legible in all screenshots'
+fonts:
+  - 'Switzer - Fontshare woff2 (regular/bold/italic/bold-italic) via Framer loadFonts; h1 lead 24px weight 400, "Your time" 12px letter-spacing -0.04em font-variant-numeric tabular-nums'
+  - 'Inter (info.json; Framer default fallback in the text presets: Inter, Inter Placeholder, sans-serif)'
+  - 'sans-serif'
+palette:
+  - '#FFFFFF - page background'
+  - '#0A0A0A - every headline, nav label and edge readout (also the ring component titleColor default)'
+  - '#6F6F6F - grey meta labels: Creative director, Your time'
+  - '#F0F0F0 - the off-white ground of most photo cards'
+  - '#603C24 - warm amber from the interior / packaging photos (the only real colour on the page)'
+recipe_ideas:
+  - 'css-3d-card-ring: N absolutely-positioned <a><img> cards in a perspective wrapper, one rAF
+    that computes angle/ellipse position/depth by hand and sets transform + zIndex + opacity
+    per card, so back cards fade out and can be clicked through'
+  - 'clock-driven carousel: IntersectionObserver + rAF with dt capped at 50 ms, progress = visible
+    seconds * 0.25, exponential damping (1-exp(-dt*k)) for anything pointer-driven, and a jump-to-end
+    branch for prefers-reduced-motion'
+  - 'webaudio-ticks: oscillator/noise partial tables + BiquadFilter sweeps as UI feedback while
+    scrolling, unlocked on the first pointerdown, with a Sound on/off switch whose SVG changes too'
+  - 'edge readout: a rule-stack plus a text label whose contents follow the front item, and a
+    backdrop-filter blur band so pinned chrome survives imagery sliding under it'
+notes: >-
+  Nothing headless was missing: info.json shows canvases [] and THREE false because the hero is
+  not WebGL - it is CSS 3D (perspective 1400px) driven by JS. Only libs:[lenis]; no three.js,
+  no WebGPU, no GSAP, no ScrollTrigger, no curtains/custom shaders. 42 requests, no video. The
+  mouse does NOT drive the hero: the ring is clock + wheel driven, the only pointer input is the
+  per-card hover un-tilt and the tap-to-open test, which is why 2_mouse / 3_mouse2 differ only
+  by scroll and by ring phase. Cards come from a hidden CMS Collection List named "Ring Source"
+  filtered by "Show in Ring" (12 projects - Halden Farm, Dune House, Bramble Jam, Kiln Studio,
+  Casa Palma, Hone Knives, Westwind Air, Rally Motors, Ojai Grove, Ora Jewelry, Merel Skin,
+  Fieldwork Co. - repeated to fill "Cards", default 18). Component defaults worth copying:
+  cardWidth 400 / cardHeight 250 / corners 70 -> border-radius = corners/100 * 0.1 * min side,
+  gap 48, depth 50, speed 1, motion "push", sound/tone "dial", volume 60, edgeBlur 64,
+  indicatorInset 0, titleColor #0A0A0A; sound, soundButton and indicator are OFF by default but
+  ON in this instance. The SSR HTML ships the clock as "1:33 PM" with visibility:hidden until
+  the page's date/locale patch runs, so a screenshot's clock value is the render host's, not the
+  viewer's - mark it as unreliable (headless screenshots read 11:09AM). Assumptions I made with
+  nobody at the terminal: kind=template and the licence wording follow Jed's note plus the live
+  "Remix project" badge and the page title "Theo Nolan Framer Template for Independent Designers";
+  the pinned header/lead/edge chrome is only verified as position:fixed for Framer's badge container
+  - the rest holds its screen position across the scrolled screenshots and the component forces
+  height:100dvh below 1200px, so "pinned section" is a guess about the mechanism.

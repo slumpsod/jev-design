@@ -1,0 +1,330 @@
+id: dark-glow-hero-paged-card-shelf
+name: Dark promo stage over an endless shelf of looping media cards
+kind: product
+based_on: [motionsites-hero, motionsites-shadow]
+licence_note: >-
+  our own composition after studying motionsites.ai (study only). None of that
+  site's code, copy, images, fonts, wordmarks, brand marks or third-party widgets
+  are used here. Every number below is either read off that entry's own CSS and DOM
+  or sampled from its probe frames - both marked - or is ours and marked as ours.
+  The promo strip that page pins to the bottom edge is a third-party promotions
+  widget (Parity Deals owns it there); this template reserves the slot and draws the
+  shape only, and its paywall (a Supabase client plus a payment function) is not part
+  of any composition here.
+summary: >-
+  A dark catalogue page. One pinned bar of links rides the top edge, one screen of
+  colour opens the page - a wall of lit tiles under a headline that carries its own
+  bloom - and then the page is a shelf: a masonry grid of media cards that appends
+  itself for as long as the reader scrolls, each card a still dissolving into a
+  loop, each ratio remembered from the last visit so nothing jumps. One white pill
+  is the page's whole commerce, and one violet strip pinned to the bottom edge is
+  its only other shout. One of those items is met full-size above the shelf, and
+  the address itself can name which: a query parameter resolves to one row of the
+  inventory and a card click writes it back, so one page can be a link to any
+  single demo on it. It suits a marketplace, a tool, a preset or prompt shop, or
+  any practice selling many small items rather than showing a few big ones - the
+  work is for sale, so it is met as inventory, not as a portfolio.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      one full-width bar stuck to the top edge in the document's own flow, about 55
+      px tall on desktop (the frame sample), one step darker than the page so it
+      reads as furniture while the page ground stays put; a wordmark or mark at the
+      left, then a row of six to nine short section labels at 11 to 14 px, and two
+      or three of those labels wearing a small state chip on its own plate. At the
+      right end, a search icon and one account pill. The bar takes no shadow and
+      nothing on it recolours with a section.
+    content: >-
+      identity, the section row, a way in to search and one account action. The chips
+      mark an entry as new or top-rated; they belong to the label they ride, so they
+      wrap with it. No state counter, no clock, no breadcrumb in the bar.
+    slots: {nav: pinned-corner-chrome}
+  - section: promo-stage
+    layout: >-
+      one screen of the page's only colour. A band behind the type holds a radial
+      wash of the accent and, in the same layer, an instanced wall of flat tiles lit
+      by an accent light that rides the pointer; both share one mask-image gradient
+      that fades them out at the band's lower edge so the wall dissolves into the
+      page rather than ending in a line. The headline sits upper-centre, all caps,
+      wide and extrabold with a bloom of its own, one lighter subhead line under it
+      at the same family's narrower setting. Nothing else in the screen - no buttons,
+      no scroll cue.
+    content: >-
+      two to four words and one clarifying line. This is the only place the page is
+      allowed to be loud, and it is the only place the pointer is the subject rather
+      than a cursor.
+    slots: {background: bloom-glow-backdrop, hero-visual: pointer-lit-tile-wall, headline: glow-shadow-display-type}
+  - section: featured
+    layout: >-
+      the first item the page sells, met full-size. A large preview panel left of
+      centre, its media capped at about 78 vh, with a title line and one small
+      uppercase label under it; docked at the right of the window, a narrow column
+      carrying that item's name, its one action as a solid pill of the page's own
+      light ink, a row of three or four small labelled icon buttons under the pill,
+      and one further pill pinned to the bottom of that column. The panel and the
+      column are the only two light-on-dark objects in the first two screens. Which
+      item lands here is not fixed by the composition: a query parameter on the page's
+      own address names one row of the inventory and resolves it into this panel
+      before the shelf is built, and clicking a card in the shelf below writes that
+      card's id back into the same parameter, so the address always names the subject
+      being looked at. The pinned preview is letterboxed against the panel colour
+      (object-contain) where the cards under it crop - the point of this section is
+      to show the whole thing - and if the item is wearing instrument furniture (a
+      hairline panel of labelled slider rows, a value in a ring badge joined by a
+      hairline to a dot on the subject, a bracketed inset), that furniture belongs
+      to the preview artwork and travels with it, not to this template's chrome.
+    content: >-
+      one item, its name, its category, the action the page exists to offer, and
+      the handful of alternate actions as icons with words - two of them marked as
+      sponsored if a design copies that row honestly. Copy is minimal: this
+      section is what a product page looks like when the product is the picture.
+      The item is whoever the address names, so a build needs one fallback subject
+      for an address that names nothing.
+    slots: {media: muted-loop-video-block, hero-visual: parameter-readout-panel, card: frosted-pill-glass-cta, hover: hover-asset-warm-cache, system: url-pinned-featured-card}
+  - section: shelf
+    layout: >-
+      the body of the page is one masonry grid. 2 columns by default, 3 at 900 px,
+      4 at 1200 px, 5 at 1600 px (that ladder is read from the source's own classes
+      and its frames), 12 px gutters, roughly 16 px outer margins, media blocks
+      about 230 to 240 px wide at a 1000 px window with heights of 150 to 330 px.
+      Cards are rounded plates in #262626 carrying a still with a silent loop
+      crossfading over it at 300 ms, a white title at 13 to 14 px under the media
+      and a grey uppercase label at about 12 px under that, plus a small glyph
+      badge marking a special item at the right of the caption row. Column heights
+      are known before the media arrives, and the grid appends further batches
+      while the reader scrolls, filling cold space with identical shimmering
+      placeholders rather than with holes.
+    content: >-
+      the inventory - many small items, each met with one preview, one name and one
+      category. No case studies, no prose, no rows of text. The grid is the argument.
+    slots: {gallery: measured-ratio-card-shelf, media: muted-loop-video-block, system: sentinel-scroll-pager}
+  - section: promo-strip
+    layout: >-
+      one full-width bar pinned to the bottom edge for the whole document, about
+      28 to 30 px tall at a 1000 px frame and in the page's one secondary hue. It
+      carries, in one row: a short label pill, one number on a dark plate (a countdown
+      or a stock figure), a promo phrase, and one light CTA pill at the right. A
+      close mark at the far right dismisses it. It never covers the shelf - the
+      shelf pads its own bottom by the measured bar height.
+    content: >-
+      one time-limited offer, and the number that proves it is live. On the studied
+      page this strip is a third-party promotions widget; here it is one pinned bar
+      and one number, and anything more belongs to whoever runs the offer.
+    slots: {footer: pinned-corner-chrome}
+  - section: foot
+    layout: >-
+      below the strip, the document's own close - one line of small type, the page
+      colour unchanged, one hairline at most. The studied page shows a single legal
+      line with an operator credit, and nothing more was captured.
+    content: one legal or credit line; anything longer is this design's own choice
+    slots: {}
+type:
+  display:
+    style: >-
+      a variable grotesque with a real width axis, set all caps at the top of that
+      axis and near the top of its weight axis, leading 0.95, tracking -0.04em, with
+      a three-layer bloom as text-shadows rather than a filter; the subhead is the
+      same face at a narrower setting, mixed case, about half the size
+    size: "clamp(2.6rem, 9vw, 7rem) for the shout, clamp(1rem, 2vw, 1.6rem) for the subhead"
+    free_fonts:
+    - Roboto Flex (Google Fonts) - Google's own CSS publishes font-weight 100 1000
+      and font-stretch 25% 151% for it, so this is the only free face that reaches
+      the studied 151 width setting without a transform; the studied page lists
+      Roboto Flex and loads from fonts.gstatic.com, which is the reason it is first
+      here and not in the licence note below
+    - Archivo (Google Fonts) - wght 100-900 and a true wdth axis to 125, the closest free match if a design wants a different voice
+    - Bricolage Grotesque (Google Fonts) - wdth 75-100, so dial the width down instead of up
+    - Anton (Google Fonts) - one very heavy condensed weight, for a build with no variable face
+    - Big Shoulders Display (Google Fonts) - tall and narrow, a different but usable shout
+  body:
+    style: >-
+      a neutral grotesque, nothing expressive - the shout carries the voice and the
+      chrome has to disappear; micro-labels uppercase at 11 to 12 px with 0.08em
+      tracking, titles at 13 to 14 px, nav at 11 to 14 px
+    size: "15 to 16 px paragraphs if any, 13 to 14 px card titles, 11 to 12 px labels, 9 to 10 px state chips"
+    free_fonts:
+    - Geist (Google Fonts) - font-weight 100 900 in Google's own CSS; the studied page names Geist for exactly this chrome
+    - Public Sans (Google Fonts)
+    - IBM Plex Sans (Google Fonts)
+    - Instrument Sans (Google Fonts)
+    - General Sans (Fontshare)
+  details: >-
+    no bloom below 16 px, ever - the studied page's chrome has none. Tabular figures
+    for the countdown number and for any item count in a badge, so the shelf cannot
+    twitch. The only emphasis devices are caps, size and one accent colour. The
+    earlier study recorded the shout's @font-face as a self-hosted variable family
+    with weight 100-1000, stretch 25-151 percent and oblique 0-10 degrees, and
+    concluded no free face reached the 151 setting - that gap is now closed and
+    stated as closed: those are the ranges Google Fonts publishes for Roboto Flex
+    today (its CSS carries font-weight 100 1000 and font-stretch 25% 151%, checked
+    against fonts.googleapis.com), and the page's own font list names Roboto Flex
+    and Geist with fonts.gstatic.com among its hosts. Whether the studied page
+    really pulls those two from Google rather than serving its own copies is still
+    an inference, marked as one; what is settled is that a free face with the right
+    axes exists, so Archivo's 125 ceiling is now a choice and not a limit.
+palette:
+  bg: "#121212"
+  bar: "#0f0f0f"
+  card: "#262626"
+  ink: "#f5f5f5"
+  muted-label: "#8a8a8a"
+  accent: "#ff2a77"
+  accent-hot: "#ffdbe8"
+  accent-deep: "#9c0b47"
+  tile: "#2c0a19"
+  promo: "#55397b"
+  promo-accent: "#9a5cf0"
+  promo-ink: "#f5f5f5"
+  preview-field: "#1a1a1a"
+  chip: "#2a2a2a"
+  hairline: "#2a2a2a"
+grid: >-
+  the page has no 12-column grid; the shelf IS the grid - 2/3/4/5 columns at the
+  breakpoints above, 12 px gutters, about 16 px outer margins, a fine implicit row
+  so per-card spans pack like masonry, cards flush to the window edge. The promo
+  band ignores the grid and places itself in its own band. The featured section is
+  a two-column split (preview, then a 320 to 420 px action column) above 1100 px
+  and a stack below it; the pinned bars sit outside the grid and publish their
+  measured heights so the shelf pads its top and bottom instead of being covered.
+motion:
+  scroll: none
+  easing: >-
+    nothing on the source is spring-driven. The only timings that matter are the
+    300 ms opacity crossfade between a poster and its loop, the 1 - exp(-dt * 6)
+    damping that makes the accent light chase the pointer at the same feel at any
+    frame rate, the 700 ms opacity reveal after the tile wall's first compile, and
+    the placeholder sweep at whatever period keeps a cold grid looking alive. A
+    design that wants eased wheeling can mount smooth-scroll-lerp under this key.
+  page-transition: none
+knobs:
+  - name: palette
+    effect: swap the roles above; the page can survive one accent and one secondary hue at a time, and a third colour should be treated as an error
+  - name: columns-ladder
+    options: [1-2-3-4, 2-3-4-5, 2-4-6]
+    effect: how wide the shelf gets on a big window; more columns turns the page into a wall of inventory
+  - name: media-mode
+    options: [poster-only, poster-then-loop, loop-only]
+    effect: a light build ships stills; the card keeps its ratio and its caption either way
+  - name: paging
+    options: [endless, capped-batches, click-load-more]
+    effect: how the shelf grows; click-load-more is the honest variant for a phone
+  - name: promo-band
+    options: [off, static-wash, lit-wall, lit-wall-plus-idle-ripple]
+    effect: the studied build skips the lit wall entirely under prefers-reduced-motion; static-wash keeps the colour and drops the drawing
+  - name: bloom
+    options: [off, single-layer, stacked-three]
+    effect: the shout's halo; radii come down with the window, and off is a legitimate answer for a page whose media is loud
+  - name: action-dock
+    options: [right-column, under-featured, pinned-bottom-right]
+    effect: where the one pill lives; the source docks it right above 1100 px and this template does not claim to know what it does below that
+  - name: state-chips
+    options: [off, outline, plate]
+    effect: the tiny markers on nav labels; the frames show plates in a grey just above the bar colour, so plate is the default for this composition
+  - name: badge-glyphs
+    options: [none, mark-only, count-only, mark-and-count]
+    effect: whether a card wears a marker (the studied page uses a crown for a premium item and a copy glyph for another state) and a count
+  - name: density
+    options: [airy, normal, tight]
+    effect: gutters 12 to 24 px and card media widths 200 to 320 px at a 1000 px window; tight reads as a wholesale catalogue, airy as a gallery
+  - name: section-order
+    effect: featured and shelf may swap (open on the inventory instead of on one item); chrome, promo-strip and foot stay pinned
+  - name: promo-strip-content
+    options: [countdown, stock-number, promo-line, off]
+    effect: what the pinned strip carries; the countdown on the studied page belongs to a third-party widget, so a build supplies its own number
+  - name: placeholders
+    options: [skeleton-shimmer, skeleton-static, blank-gap]
+    effect: what cold space in the shelf looks like while items arrive
+  - name: featured-pin
+    options: [curated-only, url-param, url-param-plus-write-back]
+    default: url-param-plus-write-back
+    effect: whether the address may choose the subject at all, and whether a click on the shelf writes it back; curated-only is the plain catalogue, and the third option is what makes one URL sell hundreds of individual demos
+  - name: readout-furniture
+    options: [off, slider-panel, badge-only, full-instrument]
+    default: off
+    effect: whether the featured preview wears instrument furniture (slider rows, a ring badge with a leader line, a bracketed inset). It belongs to the preview artwork, so a design that has no computed values should leave this off rather than draw empty gauges
+  - name: preview-fit
+    options: [contain, cover, contain-then-cover-on-hover]
+    default: contain
+    effect: how the pinned subject is framed against its panel; the shelf below stays on cover whatever this is set to
+system: []
+responsive: >-
+  what the source states: the shelf's column ladder steps down at 1600, 1200 and
+  900 px, so a phone gets 2 columns with the same 12 px gutters, and media keeps
+  its cached ratio at any width. What is ours, and unprobed on the source: below
+  900 px the action column leaves the right edge and sits under the featured
+  item as a full-width row; the promo strip drops its phrase and keeps label,
+  number and pill on one line, and if they will not fit it scrolls the phrase
+  rather than wrapping the bar; nav labels drop to 12 px and the account pill
+  becomes an icon; the bloom radii come down by about half and the shout wraps to
+  three lines instead of shrinking. The lit wall is not mounted below about 700
+  px at all - no hover, and a phone gets the wash plus one static frame - and cost
+  is held by letting the shelf attach its loops only in view and release them off
+  view. A design that runs the whole shelf with a shared render gate (see
+  scroll-visibility-render-gate) should do it there, not here: that gate is this
+  template's recommendation for a page with this many clips, not something the
+  studied page was seen doing.
+unfilled-slots:
+  cursor: >-
+    not observed and not needed. No custom cursor appears in any frame; in the promo
+    band the pointer is a light source inside the scene rather than a mark on it, so
+    the honest answer is the default cursor there and nowhere else. A design that
+    wants a mark can put velocity-sized-dot-cursor or cursor-image-trail in the
+    slot; that would be our invention.
+  section-reveal: >-
+    not observed. Cards do not arrive with an animation - the only transition seen
+    on a card is the 300 ms opacity crossfade from its poster to its loop, which
+    belongs to the media and not to the reveal. A design wanting reveals can put
+    clip-path-wipe-reveal or reveal-delay-scheduler here, marked as invented.
+  loader: >-
+    not observed. That page paints its cold state with placeholder cards instead of
+    an intro, which is a better answer for a marketplace anyway;
+    intro-veil-collapse would be ours.
+  page-transition: >-
+    not seen. The site map (several sections and sub-products) implies route
+    changes, and they were never clicked through in the probe, so nothing fills
+    this slot. slat-curtain-route-wipe or the platform's own View Transitions
+    would be a design's choice.
+status: described
+notes: >-
+  What the study's frames actually show, and what it only read. Seen in frames
+  (1_load, 4_scroll, 5_scroll2) - the pinned bar of grey links with small chips
+  and an account pill, a large featured preview with a light panel and a light
+  pill action at its right, a masonry grid of three columns at a 1000 px window
+  with white titles and grey labels under each media block and a small glyph
+  badge at the right of the caption row, several flat grey placeholder cards
+  inside that grid, and a violet-to-dark strip pinned along the bottom edge
+  carrying a label pill, a countdown on a dark plate, a promo phrase, a light
+  pill and a close mark. Read in CSS and DOM only, never framed - the lit tile
+  wall (its only canvas sits in a wrapper carrying hidden, at 0x0), the glowing
+  caps headline (the promo block is display:none on the studied URL), the 4-and-5
+  column steps of the ladder, the cached ratios and the placeholder count, and
+  the sentinel that pages in more cards. Guessed, and recorded here as guesses -
+  what the warmed clip does once its panel opens, whether the bar is fixed or
+  sticky, and every responsive rule under 900 px. One discrepancy noted rather
+  than resolved: the study's look notes describe the card badges as pills of
+  black at 60 percent with a backdrop blur over the media, while the frames
+  show the crown and the copy glyph sitting on the caption row in light grey;
+  the badge-corners and badge-fill knobs cover both, and no claim is made about
+  which is correct. What the second study of the same page (one catalogue item
+  deeper in its list, a 1440 px probe window) adds, and what it changes: the 1200
+  px step of the ladder is now seen rather than read, four columns with grey
+  placeholder cards wearing a diagonal sheen inside them and small glyph marks
+  standing on the caption rows in light grey; the docked spec column is seen
+  whole for the first time, a name, a tiny uppercase category line, one white
+  pill with a small glyph, a row of four labelled icon buttons two of which carry
+  a tiny sponsored marker, and a darker pill at the column's foot; the pinned
+  bottom strip is seen carrying a violet pill, a countdown in tabular figures,
+  a promo line, one light pill and a close mark, which is why promo-accent now
+  exists as a role. Two claims from the first study are qualified by it: the
+  pinned subject is chosen by a query parameter on the page's own address and a
+  card click writes that parameter back, so the featured panel is a slot and not
+  a fixed first item, and that panel's media is letterboxed rather than cropped
+  (this second study's pinned item served only a still poster, because its motion
+  sits behind the shop's gate - a commercial fact about one item, not a design
+  instruction, which is why preview-fit exists as a knob rather than as a rule).
+  Still unseen after both studies: the lit tile wall, whose only canvas measures
+  0x0 in either probe, and the glowing caps headline, whose band carries display
+  none on both URLs. Everything new in the second study's frames is the same page
+  with a different subject pinned, which is why this composition was updated
+  rather than duplicated.

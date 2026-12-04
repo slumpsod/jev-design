@@ -34,6 +34,14 @@ how: |
   what keeps a page like that feeling like one document in two moods instead of two
   documents; the ink and paper behind that accent is what has to be checked for
   contrast on each side, not the accent itself.
+
+  fr-foldfolio splits the ground instead of tinting it: one hard two-tone
+  linear-gradient(90deg, A 0 50%, B 50% 100%) on the stage itself, repainted per section
+  with a plain 0.6 s ease, so the seam is a vertical line down the middle of the window
+  with a different colour each side. In the served markup both stops ship identical, so
+  the page looks flat until the runtime repaints - worth keeping as a decision: the
+  colour change is a paint on one element, not a stack of sections. Splitting is off by
+  default; most pages want the tinted case.
 knobs:
   - name: palettes
     type: string
@@ -125,6 +133,24 @@ knobs:
     default: 4.5
     range: [1, 7]
     effect: "contrast the ink must keep on the ground"
+  - name: split-vertical
+    type: bool
+    default: false
+    effect: one flat colour each side of a hard seam at 50 percent of the stage width, instead
+      of one colour across it
+  - name: seam-position
+    type: number
+    range: [10, 90]
+    unit: percent
+    default: 50
+    effect: where the seam sits, in percent of the stage width
+  - name: split-angle
+    type: number
+    range: [0, 360]
+    unit: deg
+    default: 90
+    effect: the gradient angle; 90 gives a vertical seam, 145 the diagonal wrap studied on a
+      device body
 cost: light
 needs:
   - {lib: gsap, licence: "free (standard GreenSock licence; confirm before shipping)", use: install}
@@ -138,6 +164,8 @@ notes:
     palette, and near-black appears in its theme variables as an RGB triplet), keeping one
     acid lime accent on both
     sides; no tween was seen in any screenshot, so nothing here claims an interpolation"
-seen_in: [landonorris, wixtransparent]
-related: [topographic-contour-field, scroll-visibility-render-gate, dom-hover-uniform-bridge, one-shot-glitch-pass, index-code-rule-strip, hairline-letter-tile-grid]
+seen_in: [landonorris, wixtransparent, fr-foldfolio]
+related: [topographic-contour-field, scroll-visibility-render-gate, dom-hover-uniform-bridge,
+    one-shot-glitch-pass, index-code-rule-strip, hairline-letter-tile-grid,
+    artwork-halo-backdrop]
 status: demo

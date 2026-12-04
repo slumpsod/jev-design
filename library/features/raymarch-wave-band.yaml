@@ -1,0 +1,247 @@
+id: raymarch-wave-band
+name: Raymarched colour band with a page-colour edge fade
+category: background
+slots:
+- background
+- footer
+- hero-visual
+trigger: time
+what: >-
+  One loud colour moment on an otherwise quiet page: a full-bleed band - usually the
+  page's last section - whose picture is a noise landscape the camera flies through
+  rather than a photograph. Its left end is dissolved into the page ground by a plain
+  CSS gradient, so it reads as ink bleeding out of the sheet instead of a rectangle
+  pasted onto it, and the page's biggest line of type sits on top of it in the ground
+  colour.
+how: |
+  The canvas is a shell, not a scene. One section at the foot of the page holds a
+  canvas sized to the section (full-bleed, `band-height` tall); inside it a renderer
+  draws exactly two triangles: a 2x2 plane filling a normalised clip space, drawn with
+  an orthographic camera that never moves and a custom/raw shader material. No lights,
+  no geometry, no camera maths to set up - every pixel of the band is computed in the
+  fragment stage. three.js (or hand-written WebGL2) is only there to run the shader.
+
+  The shader is a raymarch. Per pixel: build a ray from a fixed origin with its
+  direction fanned by screen position; step along it a fixed number of times
+  (`march-steps`), at each step sampling a smooth pseudo-noise field of the marching
+  plane's x and z to get a height, and accumulating density where the ray is under
+  that height. Three numbers set the shape: `wave-height` (how tall the crests are),
+  `wave-frequency` (how many crests cross the band) and `elevation` (where the base
+  plane sits, i.e. how much solid colour lies under the crests). `twist` rotates the
+  field with depth so the band slopes and undulates rather than ending in a straight
+  line - that slope, not a mask, is what makes the lower boundary fall away to one
+  side. Colour comes from mixing the three colour roles by accumulated density and
+  height, plus a fog role that swallows the far steps; making the fog role the page
+  ground colour is what pushes the band's depth back into the paper.
+
+  Time is the only motion. Each frame adds the clock delta times a speed multiplier
+  to one uniform, and the ray origin (or the field offset) advances along the march
+  axis by that time at `fly-speed` world units per second, so the landscape streams
+  continuously past the window. Because the camera keeps flying, the band never loops
+  visibly and never needs a keyframe.
+
+  Strands or wash. The same code gives two looks. With low `wave-frequency` and a
+  low detail exponent it is a smooth colour wash; raise the detail exponent and the
+  frequency, and thin the crest band, and the grazing ray hits many thin layers at
+  once so the top of the band resolves into combed hairline strands over a solid
+  gradient body. Add a `seam-line` - one narrow band of a high-contrast colour where
+  the crest meets the body - and the wave gets a drawn edge; the studied page's coral
+  seam is a colour I read off the screenshot, not a value the study recorded, so treat
+  it as a suggestion rather than a measurement.
+
+  The fade is DOM, and that is the whole reason the band reads as a band. A sibling
+  div sits above the canvas and below the copy, covering `edge-fade-width` at one
+  (or both) ends with a linear-gradient from the page ground colour at full alpha to
+  that same colour at zero alpha. The second end, when wanted, is the same div with
+  `transform: rotate(180deg)`. Keeping this out of the GLSL means a page-colour change
+  updates the fade from one token and the shader stays page-agnostic; the same trick
+  is what fades a ticker strip at its ends.
+
+  Copy on the band stays in the DOM: the page's big line of type in the ground colour,
+  an echo of the nav, a copyright line. Park it over the calmest, most saturated part
+  of the band (`text-safe-zone`) and keep the busy strand region clear of it. Check
+  the pair actually passes: white on a mid blue passes, white on the pale strand region
+  does not - so the safe zone is a contrast decision, not only a layout one.
+
+  Cost is pixel count times march steps, so: clamp `dpr-cap` (1 to 1.5 rather than the
+  device's 2 or 3), cut `march-steps` and `wave-frequency` at phone width, and pause
+  the clock while the section is off screen (IntersectionObserver) and while the tab
+  is hidden. One draw call, one texture-free program, and every colour in the band reads a page token, so a scheme change recolours it in one beat: the band is cheap enough to run
+  beside a heavy 3D hero, which the studied page - three copies of a 3D library on one
+  document - was not.
+knobs:
+  - name: band-height
+    type: number
+    default: 62
+    range: [22, 100]
+    unit: vh
+    effect: how tall the band is; tall enough that the headline over it has room to breathe
+  - name: full-bleed
+    type: bool
+    default: true
+    effect: the canvas runs edge to edge; false parks it inside the page's text column
+  - name: ground-colour
+    type: color
+    default: "#f4f4f4"
+    effect: the page paper; also drives the edge fade, so the band dissolves into it exactly
+  - name: colour-1
+    type: color
+    default: "#7fd7e8"
+    effect: first mixing role (a cool pale in the studied band; my read of the screenshot, not a recorded value)
+  - name: colour-2
+    type: color
+    default: "#0039ff"
+    effect: the saturated role the band is remembered for; the studied page's own accent
+  - name: colour-3
+    type: color
+    default: "#ca6f90"
+    effect: second mixing role; the studied page's secondary pink
+  - name: fog-colour
+    type: color
+    default: same as ground-colour
+    effect: what distant steps fade to; setting it to the paper is what makes depth read as ink
+  - name: seam-colour
+    type: color
+    default: "#e0553d"
+    effect: the thin high-contrast line where the crest meets the body; off by default
+  - name: seam-line
+    type: bool
+    default: true
+    effect: whether that drawn edge is painted at all
+  - name: wave-height
+    type: number
+    default: 0.18
+    range: [0.02, 0.6]
+    effect: crest amplitude; large values turn the band into a single big swell
+  - name: wave-frequency
+    type: number
+    default: 2.2
+    range: [0.3, 9]
+    effect: crests across the band; high values plus a thin crest read as strands, low as a wash
+  - name: elevation
+    type: number
+    default: 0.35
+    range: [-0.5, 0.9]
+    effect: how much solid colour sits under the crests; negative shows only tips
+  - name: tilt
+    type: number
+    default: 6
+    range: [-20, 20]
+    unit: deg
+    effect: the band's own slope, so one end rides lower than the other
+  - name: twist
+    type: number
+    default: 0.4
+    range: [0, 3]
+    effect: how much the field rotates with depth; the undulation along the boundary
+  - name: surface-mode
+    type: enum
+    default: strands
+    options: [strands, wash, ridges]
+    effect: which of the three looks the detail exponents are set for
+  - name: detail-exponent-1
+    type: number
+    default: 3.2
+    range: [0.5, 8]
+    effect: first noise frequency; strand fineness
+  - name: detail-exponent-2
+    type: number
+    default: 1.6
+    range: [0.5, 8]
+    effect: second noise frequency layered on the first, which stops it reading as flat sine
+  - name: fog-strength
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: how far the band's depth reaches before it turns to paper
+  - name: fly-speed
+    type: number
+    default: 0.4
+    range: [0.02, 2]
+    unit: world units per second
+    effect: the camera's travel along the march axis; 0.4 is the studied page's preset
+  - name: speed-preset
+    type: enum
+    default: current
+    options: [still, drift, current, fast]
+    effect: named speeds (about 0, 0.05, 0.4, 1.2) so a design can pick a mood not a number
+  - name: march-steps
+    type: number
+    default: 48
+    range: [12, 128]
+    unit: steps
+    effect: the direct cost dial; below about 30 strands break into bands
+  - name: dpr-cap
+    type: number
+    default: 1.25
+    range: [0.6, 2]
+    effect: backing-store scale; the cheapest place to buy headroom on a phone
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: the clock stops while the band is out of view, so a long page does not burn a shader all the way down
+  - name: edge-fade-side
+    type: enum
+    default: left
+    options: [left, right, both, none]
+    effect: which end dissolves into the paper
+  - name: edge-fade-width
+    type: number
+    default: 26
+    range: [4, 60]
+    unit: vw
+    effect: how far the gradient reaches; the wider it is the less the band has an edge at all
+  - name: text-safe-zone
+    type: enum
+    default: right
+    options: [left, right, centre]
+    effect: where copy over the band sits - the calmest, most saturated stretch
+  - name: overlay-headline
+    type: string
+    default: one run-together wordmark or name, no more than about 16 characters
+    effect: the big ground-coloured line painted on the band
+  - name: overlay-lines
+    type: number
+    default: 2
+    range: [0, 6]
+    effect: small ground-coloured lines (nav echo, legal, credit) allowed over the band
+  - name: still-pose-time
+    type: number
+    default: 6
+    range: [0, 120]
+    unit: seconds
+    effect: the point in the fly-through to freeze at for reduced motion and for the static fallback
+needs:
+- lib: three.js
+  licence: MIT
+  use: "install for the renderer shell only; the same effect is one WebGL2 program if the page already avoids 3D libraries"
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    draw one frame at `still-pose-time` and never advance the clock; the composition,
+    colours and copy are unchanged, so the band still reads as the page's colour moment.
+    Never keep a flying camera just because the design wants life.
+  touch: >-
+    unaffected in kind - this runs off a clock, not the pointer - but shrink the
+    band to about 48vh, drop `march-steps` and `wave-frequency`, and put the overlay
+    copy above the band instead of inside it so a thumb never has to sit on the strands.
+  no_webgl: >-
+    stack two linear-gradients using the same colour roles at the same elevation and
+    tilt, keep the DOM edge fade, and the page keeps its one loud colour moment with
+    none of the motion; or ship one still frame captured at `still-pose-time`. Text and
+    contrast rules are identical either way.
+seen_in:
+- fr-mondragon4
+related:
+- topographic-contour-field
+- seam-tile-drift
+- bloom-glow-backdrop
+- scroll-velocity-rgb-wave
+- frost-legibility-band
+- edge-dissolve-ticker-strip
+- section-palette-scrub
+built_from: []
+assets:
+  photos: "none - the band is procedural; no catalogue or client images"
+  fonts: "grotesk (one face for the whole page; the band carries no type of its own)"
+status: described

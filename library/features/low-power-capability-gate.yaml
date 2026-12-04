@@ -48,6 +48,19 @@ how: |
   back to the page: a one-screen page with its spin removed needs a real list
   of works, which is a composition question and belongs in its gaps list.
 
+
+  A tier can be the visitor's choice rather than the page's verdict. Offer
+  the modes as a control (a full experience, a quick one, and a text-first one)
+  and remember the pick in a cookie or a storage key, then serve the chosen
+  build on the next load. Two things make this worth doing at all: the lite
+  tier is not a screenshot of the page but the same layout with every moving
+  surface redrawn from its own still (a pass over the page's video and image
+  elements painting each one into a canvas from its poster), so the composition
+  survives while the motion does not; and the text-first tier is a real page -
+  rules and short labels in an ASCII-ish grammar, the whole project index, and
+  one sentence offering the full version back. Keep that offer on the text
+  page and a matching way back on the full one: a tier the visitor left is a
+  route, not a dead end.
 knobs:
   - name: memory-floor
     type: number
@@ -166,13 +179,56 @@ knobs:
     type: bool
     default: false
     effect: "keep the shadow map off; the pile reads from its baked shading instead"
+
+  - name: chooser
+    type: enum
+    options: [device-only, visitor-chooses, visitor-chooses-and-it-persists]
+    default: device-only
+    effect: >-
+      who decides the tier: only the capability probe, or a control the page
+      offers the visitor, with the pick kept between visits
+  - name: tiers
+    type: string
+    default: "[full, quick, text-first]"
+    effect: >-
+      the text-first tier is a real page (ASCII rules, the whole index, no
+      canvases, no models), which is why it can be a tier and not a fallback
+  - name: tier-store
+    type: string
+    default: "namespaced cookie or localStorage key for the chosen mode"
+    effect: the pick has to survive navigation, or the visitor re-decides each page
+  - name: still-swap
+    type: bool
+    default: false
+    effect: >-
+      in the quick tier, redraw every video and image into a canvas from its
+      poster so the layout survives without motion; costs a pass over the media
+      elements and no downloads
+  - name: switch-back-offer
+    type: string
+    default: "one line on the lighter tier offering the full experience, and its inverse"
+    effect: >-
+      a tier the visitor chose is a place they can return from; the offer
+      also states what they gain (motion, sound, going one step at a time)
+  - name: mark-animated
+    type: string
+    default: "attribute set on the elements the motion tier owns"
+    effect: >-
+      the lite pass needs to know which surfaces it may skip; the studied
+      page marked its animated bits so the still swap knew what to redraw
+  - name: index-page
+    type: string
+    default: "the text-first page carries the full project index"
+    effect: >-
+      the cheap tier is not a stub: same links, same copy, no scene; it is
+      also the page a crawler or a text reader gets
 cost: light
 needs: []
 fallbacks:
   reduced_motion: an independent switch; the gate is about capability, so still run it and drop animation separately
   touch: the coarse-pointer check is the touch branch, so this feature is how a touch build gets chosen honestly
   no_webgl: the gate must answer first, and with no WebGL it picks the light mode rather than failing, which is its whole purpose
-seen_in: [laxspace, rolfjensen, noomo, k95]
+seen_in: [laxspace, rolfjensen, noomo, k95, odama]
 related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate, fixed-stage-scrub-playhead, rigid-body-collision-swarm]
 status: demo
 notes: >-
@@ -186,3 +242,16 @@ notes: >-
   blended cursor, the wheel spin and the shaders together (the entry records the
   same three being dropped for prefers-reduced-motion and hover: none), which is the
   grouped decision above; nothing else about that page was measured as a light build.
+
+
+  2026-12-03: the odama study adds the visitor-chosen tiers. Read in the
+  delivered page: three modes chosen through a form posting to /api/mode, a lite
+  mode carried by an `odama-mode` cookie plus a switchToLite helper, still
+  fallback art served under /lite/homepage/ for the showreel blocks, a client-
+  side pass that redraws every `<video>` and `<img>` into a canvas so the
+  layout survives without motion, `data-snapshot-skip` marking the animated
+  bits, and a text-first route (reported in the entry as about 700 KB, 0 canvases,
+  0 models, ASCII rules and a full project index) that offers the full
+  experience back in one line. Our additions: the chooser/tier-store/switch-
+  back-offer knobs above and the rule that a chosen tier must be returnable
+  from.

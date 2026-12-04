@@ -1,0 +1,160 @@
+id: pinhole-shader-orbit
+name: Hand-rolled pinhole camera in the vertex shader, turned by the pointer
+category: 3d
+slots: [hero-visual, background]
+trigger: mouse
+what: >-
+  There is no scene graph and no camera object: the projection is a rotation matrix uniform
+  and one divide inside the vertex shader, and the pointer's position is what turns the
+  object. The same two numbers are handed to the overlay pass, so a label or a leader line
+  can be parked exactly on a point that lives only in the buffer.
+how: |
+  Rotate first, project second. The vertex shader multiplies each position by a mat3 that
+  JS built from yaw and pitch (roll optional), then does the divide by hand: k = focal /
+  max(focal - q.z, 1.0), where focal is around 1.8 times the larger viewport dimension measured
+  in pixels, and writes the clip position as x*k divided by half the viewport width, minus y*k
+  over half the viewport height (the minus is GL's up direction). The max() against 1.0 is what
+  keeps a point that has swung behind the eye from exploding across the screen. Point size
+  follows the same k, floored at one device pixel, which is what lets a very large cloud still
+  read as a solid silhouette rather than as grain. JS owns the pointer and nothing else: one
+  record of position, velocity, normalised position in [-1, 1], inside-outside and the last
+  timestamp, updated on mousemove and on the touch equivalents; velocity is averaged over the
+  elapsed milliseconds and decayed every frame by the exponential of minus dt times the decay
+  constant, so a fast gesture keeps turning the object after the hand has stopped. Yaw and pitch
+  are eased toward that pointer reading, and at rest - or under prefers-reduced-motion - the
+  pose falls back to a standing tilt, which in the study was 40 degrees scaled down to about
+  0.3 on one axis and -0.6 on the other; that resting pose is the whole reason the object is
+  shown three-quarter on a page nobody is touching. Finally: export the matrix and the focal
+  length, and let the 2D overlay pass (and any DOM annotation) reuse them as a plain function
+  from point to screen pixels. Sharing that one function is what stops labels sliding off
+  points after a resize, and it also gives a cheap way to place an on-page note relative to
+  the object instead of relative to the window.
+knobs:
+  - name: focal
+    type: number
+    default: 1.8
+    range: [0.8, 4.0]
+    unit: multiplier of the larger viewport side, in px
+    effect: the strength of the perspective; low is a wide-angle swing that shears the silhouette,
+      high is close to orthographic
+  - name: rest-yaw
+    type: number
+    default: 12
+    range: [-180, 180]
+    unit: degrees
+    effect: the standing pose when the pointer is away, which is what a passive screenshot shows
+  - name: rest-pitch
+    type: number
+    default: -24
+    range: [-180, 180]
+    unit: degrees
+    effect: the downward tilt of the resting pose; the studied pose was 40 degrees scaled to about
+      0.3 and -0.6 on the two axes
+  - name: pointer-range
+    type: number
+    default: 40
+    range: [5, 180]
+    unit: degrees
+    effect: how far the pointer can carry the turn from the resting pose; small keeps the object
+      legible, large lets a visitor walk around it
+  - name: pointer-ease
+    type: enum
+    default: exp-decay
+    options: [exp-decay, spring, direct]
+    effect: exp-decay is a long tail that coasts after the hand stops; direct is a rigid 1:1
+      mapping and feels like a CAD viewer
+  - name: decay
+    type: number
+    default: 10
+    range: [1, 40]
+    effect: the exponential decay constant; higher settles sooner, lower keeps the swing going
+  - name: roll
+    type: number
+    default: 0
+    range: [-30, 30]
+    unit: degrees
+    effect: optional bank into the turn, which is a gesture cue rather than a camera need
+  - name: idle-drift-deg-per-s
+    type: number
+    default: 2
+    range: [0, 20]
+    unit: degrees per second
+    effect: a slow autonomous turn so the object is never a still; zero is the reduced-motion value
+  - name: auto-turn
+    type: enum
+    default: none
+    options: [none, one-face, loop]
+    effect: an optional continuous spin for pages with no pointer (touch, kiosk); it hands off
+      to the pointer when one arrives
+  - name: point-size-floor
+    type: number
+    default: 1
+    range: [0.5, 3]
+    unit: device px
+    effect: the floor on projected point size; raising it makes a far cloud read as solid
+  - name: near-clip
+    type: number
+    default: 1.0
+    range: [0.1, 20]
+    unit: px
+    effect: the denominator clamp that keeps points behind the eye from exploding
+  - name: aspect-divide
+    type: enum
+    default: viewport
+    options: [viewport, square]
+    effect: whether the divide uses the live canvas size (labels stay welded) or a square box
+      (portable maths when the overlay is a different element)
+  - name: sync-overlay
+    type: bool
+    default: true
+    effect: hand the matrix and focal to the 2D pass and to any DOM annotation layer, which is
+      what makes callouts track the points they name
+  - name: overlay-label-face
+    type: number
+    default: 12
+    range: [9, 24]
+    unit: px
+    effect: the size the overlay's tracked labels are set at, kept in px so it matches the
+      projection at any zoom
+  - name: overlay-tracking
+    type: number
+    default: 0.08
+    range: [0, 0.3]
+    unit: em
+    effect: letterspacing of those labels, converted to px before the canvas call, since canvas
+      measures spacing in em and paints in px
+  - name: pointer-in-bounds
+    type: list
+    default: [0, 0, 0, 0]
+    effect: top, right, bottom and left shares of the viewport the pointer is held inside, so the
+      turn never dies under corner type or a nav strip
+  - name: reduced-motion-pose
+    type: enum
+    default: rest-pose
+    options: [rest-pose, pointer-once, no-turn]
+    effect: "what a motion-averse visitor gets - the standing pose, one turn on
+      movement, or a flat front view"
+needs:
+  - {lib: none, licence: "our own build; GLSL and one uniform matrix, no library installed",
+    use: "one mat3 uniform plus a divide in the vertex stage, and the same maths in JS for the overlay"}
+cost: light
+fallbacks:
+  reduced_motion: hold the resting pose, register no pointer listeners, draw once; the object keeps
+    its shape and simply never turns.
+  touch: no hover, so the resting pose plus optional auto-turn; with a tap-to-drag control offered
+    instead, the same yaw/pitch maths is driven by the finger.
+  no_webgl: do the same maths in JS on a few hundred points or annotations and paint them on canvas
+    2D or SVG; the projection is two lines either way, so the look survives at reduced point counts.
+seen_in: [fr-umbra]
+related: [particle-image-solid, geometry-readout-callouts, gesture-orbit-camera, pointer-steered-glb-hero,
+  object-bounds-css-sync, tilt-parallax-planes, glyph-cloud-morph-scrub]
+status: described
+notes: >-
+  The projection and the pointer maths were read in the studied component's vertex shader and
+  pointer record (study only; this file describes the technique, it copies no code). The focal
+  was stated there as 1.8 times the larger viewport dimension, shared with the 2D label pass, and
+  the resting tilt prop was 40 degrees scaled to 0.3 and -0.6. What the probe frames show is the
+  result: a three-quarter silhouette at load and different silhouettes in the two pointer frames,
+  with the labels welded to the cloud. The knob defaults for pointer-range, roll, auto-turn,
+  pointer-in-bounds and the reduced-motion poses are ours - they are not stated in the source -
+  and are marked as such here rather than in the knob text.

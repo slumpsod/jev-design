@@ -31,6 +31,20 @@ how: |
   Because progress is a scrub, scrolling up walks the same path backwards; keep a
   reversed-usable easing (power-out works both ways, back.out does not) and clamp
   progress to 0 and 1 so a stopped mid-handoff page reloads in a legible state.
+  Variant seen on a one-screen studio page, where nothing scrolls and the cloud walks through
+  up to four sampled pictures by itself. Each source is pre-sampled into its own structure-of-
+  arrays (positions, depth, colour, a permutation, normals) at load, so a handoff is a re-target
+  and never a re-sample. Advancing is wired twice: a click on the block walks to the next
+  arrangement, and independently an internal timer fires once the pointer has stayed outside
+  the block for a set number of seconds, so a passive visitor still watches the shape change.
+  The stagger is the mode: ordered by x gives a left-to-right wipe across the object, randomised
+  up to a per-point delay ceiling reads as dust, and a small random delay reads as a burst.
+  Each mode also throws the points off differently when the old shape releases - outward along
+  the radius plus a random depth for a burst, a random angle for dust, a down-and-right nudge
+  for a sweep - all multiplied by the cloud's own speed, and every arrangement can be pre-scattered
+  the first time the block enters view so the shape assembles on entry. Because the same
+  pre-sampled arrangements are what a point renderer needs anyway, this variant can share its
+  buffers with a particle-solid feature instead of owning a cloud of its own.
 knobs:
   - name: mark-source
     type: string
@@ -162,6 +176,54 @@ knobs:
     type: number
     default: 1
     effect: "which chapter the second shape belongs to, for chapter-tween"
+  - name: advance
+    type: enum
+    default: scroll-scrub
+    options: [scroll-scrub, click, idle-timer, click-and-idle]
+    effect: "what moves the handoff; click-and-idle is the one-screen variant, where a click
+      advances the shape and a timer advances it anyway once the pointer has been outside long
+      enough"
+  - name: idle-interval
+    type: number
+    default: 5
+    range: [1, 30]
+    unit: "s"
+    effect: "how long the pointer must stay outside the block before the timer advances on its own"
+  - name: arrangements
+    type: number
+    default: 2
+    range: [2, 4]
+    effect: "how many source arrangements the cloud holds; the studied component sampled up to
+      four pictures and walked through them in order"
+  - name: release-impulse
+    type: enum
+    default: none
+    options: [none, radial-burst, random-dust, sweep-nudge]
+    effect: "how the old shape lets go: outward along the radius plus a random depth, a random
+      angle, or a down-and-right nudge - each mode's own way of saying the points were pushed
+      rather than faded"
+  - name: impulse-force
+    type: number
+    default: 400
+    range: [250, 900]
+    effect: "the size of that release impulse; the studied burst scaled by 250 to 900"
+  - name: dust-delay-ceiling
+    type: number
+    default: 1.1
+    range: [0.2, 3]
+    unit: "1/speed units"
+    effect: "the random delay ceiling for the dust mode, which is what makes the trailing points
+      arrive over a second rather than all at once"
+  - name: loop-arrangements
+    type: bool
+    default: true
+    effect: "walk back to the first arrangement after the last, which a timer-driven build needs
+      and a scroll scrub does not"
+  - name: shared-buffers
+    type: bool
+    default: false
+    effect: "hand the sampled arrangements to a point-cloud feature that owns the physics and the
+      draw instead of mounting a cloud here, which is how a solid and a morph become one object"
 cost: medium
 needs:
   - {lib: three.js, licence: "free (MIT)", use: install}
@@ -170,6 +232,19 @@ fallbacks:
   reduced_motion: jump between the two arrangements with a short opacity cross-fade and never interpolate points, or hold the finished arrangement and drop the morph entirely
   touch: the morph follows the tap-driven chapter change instead of a wheel scrub, since a scrub has no continuous pointer on touch
   no_webgl: the poster frame with a CSS-only cross-fade between a mark image and a text line; the morph is the feature being lost, so say so in the light build rather than faking it
-seen_in: [newmix]
-related: [drag-mix-point-cloud, shared-progress-colour-sync, inner-scroller-chapters, scroll-scrub-model-morph, section-palette-scrub]
+seen_in: [newmix, fr-umbra]
+related: [drag-mix-point-cloud, shared-progress-colour-sync, inner-scroller-chapters, scroll-scrub-model-morph, section-palette-scrub, particle-image-solid, pinhole-shader-orbit]
 status: demo
+notes: >-
+  The fr-umbra variant (a free Framer marketplace template, study only): each of up to four
+  source pictures is pre-sampled into its own structure-of-arrays (x, y, depth, colour, a
+  permutation, normals), advancing re-targets every point to the next arrangement and staggers
+  it by mode - x-ordered for a sweep, randomised up to 1.1/speed for dust, a small random delay
+  for a burst - with a per-mode release impulse (radial 250 to 900 plus a random depth, a random
+  angle, a down-and-right nudge) multiplied by the `speed` prop; advancing was wired to a click
+  on the block AND to an internal timer that fires after an `interval` of seconds while the
+  pointer sits outside, and an `intro` mode scatters the points the first time the block enters
+  view. That retargeting code was read in the component; it is a guess that the visitor ever
+  sees it, since all five probe frames show the same shape and no transition fired headless.
+  The new advance/impulse knobs above are described only - the existing demo module is the
+  scroll-scrub build, so the status line stays at demo.

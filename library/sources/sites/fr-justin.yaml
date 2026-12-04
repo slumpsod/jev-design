@@ -1,0 +1,228 @@
+id: fr-justin
+name: >-
+  Justin Hayes (one-page portfolio built on the free Framer marketplace template
+  "Justin")
+url: https://justinhayes.framer.website/
+kind: template
+licence: >-
+  All rights reserved (live site) - the site itself publishes no licence; the
+  template it is built from is a free Framer marketplace template (per Jed's
+  note), and a "Made in Framer" badge is pinned bottom right in every screenshot.
+use: study
+stack:
+  - >-
+    Framer site (hosts api.framer.com, app.framerstatic.com, events.framer.com,
+    framerusercontent.com; 60 requests, page height 5531 in the probe). Compiled
+    page bundle under framerusercontent.com/sites/6CIsiwHFwivSjgAUEGyXrZ/:
+    script_main.oxHcUV3k.mjs -> rolldown-runtime, react (React runtime), motion
+    (Framer's motion lib: tween + spring transitions), framer.mjs (471 KB runtime),
+    shared-lib, and the authored page module dFsm6YUTW...Bgqcrdly.mjs (97 KB), which
+    also carries the hero effect's component source and its property schema.
+  - >-
+    Lenis smooth scroll (info.json libs [lenis]). Bundled in shared-lib: it adds
+    classes lenis / lenis-smooth / lenis-stopped to <html> and ships the rules
+    ".lenis.lenis-smooth { scroll-behavior: auto !important }",
+    ".lenis.lenis-stopped { overflow: hidden }". Framer wraps it in a "Smooth Scroll"
+    component whose only knob is intensity (default 10); this instance sets
+    intensity 30.
+  - >-
+    No canvas, no WebGL, no three.js, no WebGPU, no custom shaders: info.json
+    canvases [] and THREE false, and 0 hits for three/WebGPU/shader in every module
+    fetched (main, react, motion, framer, shared-lib, page module + 10 dynamic
+    chunks). Every effect here is DOM/CSS + JS.
+  - >-
+    Framer "Ticker" row props on the work gallery (tickerEffectVelocity 60, gap
+    32px 32px, stackDirection row, hoverModifier 100, draggable false,
+    tickerEffectEnabled false in this instance) fed by a CMS data repeater: 18 items
+    (fields dmVHTlcNG / I0Y9fY5O9 / UjmVWFDiX), media = MP4 (framerusercontent.com/assets/MLWPbW1dUQawJLhhun3dBwpgJak.mp4,
+    objectFit cover, playing false, volume 25).
+  - >-
+    info.json libs is [ScrollTrigger, lenis]: lenis is real, "ScrollTrigger" is a
+    loose-match artefact - 0 hits for gsap or ScrollTrigger in any module I fetched;
+    the site only has authored layers literally named "Scroll Trigger" with ids
+    #scrolltrigger / #trigger, which Framer's own scroll machinery hooks onto.
+look: >-
+  A black-box editorial page: pure black ground, white Switzer with negative tracking,
+  hairline rules, and almost everything off-centre. First screen is a small left
+  column (name, one-line bio, frosted pill CTA) and a hairline nav top right (Work
+  About Archive Contact); the middle of the fold is empty until the pointer drags
+  glossy 3D object cut-outs through it. Then a ruled stack: "Featured work" with a
+  one-line row of media cards (portrait 2:3 and 3:2) whose captions sit below, an About statement set huge (40/56/88px Switzer weight 500, tracked -0.02em), plus 192.92px edge-to-edge SVG wordmarks whose descenders crop, an Archive gallery (a second data repeater) with an "Explore gallery" pill, then a footer of CTA / Sitemap / Socials
+  under the wordmark again. Colour is black + white + one grey (#969696), with the
+  only real colour coming from the trail cut-outs (electric blue, lime, hot pink,
+  magenta, gold) and the card renders.
+techniques:
+  - name: cursor-spawned image trail of 3D object cut-outs ("Glide Image Trail")
+    trigger: mouse
+    how: >-
+      Framer code component, identifiable live by div aria-label="Glide Image Trail"
+      style="...touch-action:pan-y;perspective:800px" with NO children in the SSR
+      HTML. It accumulates pointer travel inside the component's own
+      getBoundingClientRect (client coords converted to local); every
+      distancePx pixels of travel (this instance 72, default 120) it pushes one chip
+      onto a stack capped at maxActiveChips (this instance 30, default 60), cycling
+      through an items image list (9 unique transparent PNGs in this instance:
+      RSp26OpozgsL6V1uBTacl4LbAu8, CD6VrHQCycUbquBEVVVVpamBNXs,
+      04W1W6Q7c1v8i0F0UMYsbgeWaeg, 8E6BzroX1boLcfmJ2ZVZyCkpd0, CBJo3FxyWDMToBx7OqvvIG55PiY,
+      CUB8IgvxS7sncAA39ccD0E7WQs, FOtPq4k88fasJLdRY4po6VbZQuI, IgnuRg9fDR2KzqNhuP4J1SfuIA0,
+      iLQ8xONS1G5D0VbqwpzEnswpi1w - source sizes 1024x932, 1024x1536, 1500x1500, 1024x1024,
+      2047x3072, 1200x1200; 31 entries across the breakpoint variants, and these same
+      cut-outs are reused as gallery cards further down the page) and drawing a random Z spin from
+      rotationRange (+/-15deg here, +/-12 default). Each chip is one absolutely
+      positioned <img> (responsive srcSet, 30vh x 30vh, type fit, radius 0) with
+      left:0 top:0 x/y at the spawn point, translateX(-50%) translateY(-50%),
+      rotate/rotateX/rotateY, scale, opacity, filter, zIndex 5, pointerEvents none,
+      willChange transform+opacity+filter, transformStyle preserve-3d. It then
+      tweens to (x + dx, y + dy) where dx/dy = pointer delta * moveMultiplier (1
+      here, 4 default) over driftTransition duration 1.6s ease [0.22, 1, 0.36, 1],
+      and exits with a spring (damping 60, stiffness 200) to opacity 0 scale 0.
+      visibleForSeconds 0, so chips only die on the exit transition. No canvas: the
+      whole trail is ~30 live <img> elements.
+    seen: 'yes = 1_load.png is empty black in the hero, 2_mouse.png shows the cluster (blue balloon letters, lime "&", pink hand, tote bag reading "HIGH SOCIETY CLUB", gold car, silver disc), 3_mouse2.png has it slid left with a fading scatter of ghost letters behind it on the right'
+  - name: pinned hero + fixed nav that inverts over content (mix-blend-mode difference)
+    trigger: scroll
+    how: >-
+      The hero section is pinned: .framer-GdsVG .framer-1eu3l6o { height:800px;
+      min-height:100vh; position:sticky; top:0; overflow:clip; z-index:1 } (there is
+      also a full-viewport fixed layer .framer-PqZi9.framer-1tzmov5 { inset:0;
+      position:fixed; user-select:none; z-index:7 }). The nav wrapper
+      in its own wrapper .framer-uk4749-container { position:var(--framer-canvas-fixed-
+      position, fixed); top:0; left:50%; transform:translate(-50%); width:100%;
+      max-width:2460px; z-index:10; mix-blend-mode:difference; order:-1000 }, with a
+      second order:-999 clone. The var() default is never assigned in the modules
+      I fetched, so fixed is what ships (the variable is a hook Framer can flip
+      - guess). Each wrapper also sets view-transition-name:
+      framer-PqZi9-<id>-exclude and the page styles
+      ::view-transition-group/new/old for those names with animation:none !important,
+      i.e. Framer runs CSS View Transitions between pages and opts the pinned
+      chrome out of them. White-on-black nav therefore stays put and auto-inverts
+      against any bright card or trail cut-out sliding under it, with no JS and
+      no colour maths.
+    seen: 'yes = the wordmark + nav sit at the identical screen position in all five screenshots; the blend itself is read off the shipped CSS'
+  - name: staggered rise-in reveals, word-split headings, and a scroll-linked fade
+    trigger: scroll
+    how: >-
+      Framer's appear JSON (<script type="framer/appear">) gives every block an
+      initial/animate pair: initial {opacity 0.001, y 16} -> {opacity 1, y 0}, duration
+      1s, staggered delay 0.5s / 0.7s, custom ease [0.12, 0.23, 0.17, 0.99]. Distances
+      scale with the element: gallery cards use data-framer-appear-id="k3dut4-<i>"
+      with transition delay i*0.1 s and an 80px rise, the giant wordmark rises 400px,
+      and heading text is split into inline-block <span>s (e.g. "Featured" / "work")
+      each with translateY(90px) so lines wipe up. The About title also carries
+      __framer__transformTrigger:"onScrollTarget", __framer__transformViewportThreshold:1
+      and two transform targets (opacity 1 -> 0 referenced to another node), i.e.
+      transform/opacity driven by scroll progress toward a target element, wired by
+      the authored layer data-framer-name="Scroll Trigger" id="scrolltrigger" plus
+      the h2 with id="trigger".
+    seen: 'yes = these exact initial states are in the live DOM and in the SSR HTML (opacity 0.001, transform:translateY(16px/80px/400px)); the scroll-linked fade is code-confirmed only'
+  - name: edge-to-edge wordmark drawn as text inside an SVG box
+    trigger: load
+    how: >-
+      The name lockup is <a style="width:100%"><svg class="framer-174emnb"
+      data-framer-component-type="RichTextContainer" viewBox="0 0 1100 193">
+      <foreignObject class="framer-fit-text" width="100%" height="100%"
+      transform="scale(1)" style="overflow:visible"><p ...>Justin
+      Hayes</p></foreignObject></svg> (Framer layer "Primary - Fit"). The p
+      element is inline-styled --framer-font-size:192.92091836734696px,
+      font-weight 600, --framer-text-color from a --font-selector token,
+      letter-spacing -0.02em, line-height 1em, Switzer. Because the SVG's viewBox
+      carries the text metrics, the headline scales to any container width instead
+      of wrapping, and since the box is exactly 1em tall the descenders of "J" and
+      "y" are cropped by the frame - which is what the screenshots read as
+      half-rendered type.
+    seen: 'yes = the clipped "Justin Hayes" at the bottom edge of 1_load.png and again at the top and bottom of 5_scroll2.png'
+  - name: one overflowing row of media cards from a CMS data repeater (Framer Ticker props, disabled here)
+    trigger: scroll
+    how: >-
+      The gallery is <div class="framer-tpv5rf" data-framer-cursor="yy75ga"
+      style="--ticker-cms-total-children:18; user-select:none; touch-action:pan-y">
+      wrapping a flex <ul style="gap:32px; transform:translateX(-32px)"> of
+      <li class="ticker-item" aria-setsize="18"> items, each a "Playground Card":
+      Media Wrapper (aspect-ratio 0.6666 portrait, and a 3:2 variant) + caption
+      below ("Walker" / "Moving Brands Forward"). Media are Framer video components
+      with srcUrl .../assets/*.mp4 (objectFit cover, playing false), not stills.
+      The Ticker knobs are all present but tickerEffectEnabled:false and
+      tickerEffectDraggable:false, so this instance is a static overflowing row;
+      items come from a data repeater query, not hand-placed blocks.
+    seen: 'partial = the 18 items, srcs, aspect ratios and captions are in the live DOM (browser.html("li.ticker-item") returns 18 items / 18 imgs) and the two cards plus captions are visible in my own live screenshot; the probe never rendered the gallery, so info.json reports videos: []'
+  - name: hairline chrome - frosted pill CTA and an underlay rule for nav links
+    trigger: hover
+    how: >-
+      The hero CTA is an <a> with Framer's border custom props (--border-*-width:1px,
+      --border-color rgb(28,28,28)), background-color rgba(5,5,5,0.5),
+      backdrop-filter blur(5px) (+ -webkit-), border-radius 35px, and a sibling
+      fill layer .framer-zcqycm { background #1c1c1c } - glass over the objects
+      drifting behind it. Each nav link carries an absolute "Underline" wrapper
+      (.framer-1989ao1 { position:absolute; bottom:0; left:50% } with an inner
+      translateX(-50%) and a 1px bar .framer-11vchuq { width:100%; background
+      #fff }) that the link's hover state grows; hover colour comes from
+      --framer-link-hover-text-color, and inline links are rgb(0,153,255) underlined.
+    seen: 'yes for the pill (visible in 1_load / 2_mouse); the underline bar is in the shipped DOM and CSS - its animated hover state is a guess'
+fonts:
+  - >-
+    Switzer - Fontshare webfonts loaded by Framer's loadFonts (info.json lists
+    "Switzer" and "Switzer Variable"). Presets read off the shipped CSS: hero
+    lead h1 framer-styles-preset-14hz72f 18/20/24px weight 500, ls -.01em, lh
+    1.3em; section headings and the About statement
+    framer-styles-preset-vyq7jy 40/56/88px weight 500, ls -.02em, lh 1.075em;
+    wordmark preset framer-styles-preset-48f1nc 20/24px weight 500 ls -.02em lh
+    1em, overridden inline to 192.92px weight 600; nav labels
+    framer-styles-preset-l3d402 18px weight 500. Open-type features "blwf" on,
+    "cv09" on, "cv03" on, "cv04" on, and the fit-text line names its face in an
+    inline --font-selector token that base64-decodes to "FS;Switzer-semibold".
+  - 'Switzer Variable - the small UI/body preset framer-styles-preset-1qegfio (16px, weight 400, ls -.01em, lh 1.4em) and the bold/italic faces of the Switzer presets'
+  - 'Inter - Framer default fallback token only (Inter, Inter Placeholder, sans-serif in the code presets); info.json lists no Inter face among the loaded fonts'
+palette:
+  - '#000000 - page and section ground (--token-eef044fe... #000; info.json bg rgb(0,0,0))'
+  - '#FFFFFF - every headline, the wordmark and nav (the token #52b4842c... resolves to #fff on this dark instance)'
+  - '#969696 - muted body copy, the "(Information)" column text, footer list items'
+  - '#1C1C1C - hairline borders, the pill border/fill layer (rgb(28,28,28))'
+  - '#050505 - near-black fills behind glass (--token-1bb04f...; rgba(5,5,5,0.5) on the CTA, #fcfcfc for the light badge)'
+  - '#0099FF - the only authored accent: inline link colour rgb(0,153,255) (read from CSS, not visible in the shots); the trail cut-outs supply the visual colour - electric blue, lime, hot pink, magenta, gold'
+recipe_ideas:
+  - >-
+    pointer-chip-trail: track pointer travel in the wrapper's local coords, spawn
+    one absolutely-positioned <img> every N px from a cycling array of transparent
+    cut-outs, tween it by pointerDelta * multiplier with a long ease-out, fade/scale
+    it out on a spring, and hard-cap the live chip count - DOM images, no canvas
+  - >-
+    blend-chrome: pin the nav in a position:fixed wrapper with mix-blend-mode:difference
+    so one colour works over both light cards and black ground, over a
+    position:sticky min-height:100vh hero that stays put while sections slide past
+  - >-
+    fit-line wordmark: put the headline in an <svg viewBox>+foreignObject at
+    width:100% so the line scales to fill instead of wrapping, and reuse it at
+    section seams with a translateY entrance (16 / 80 / 400 px, delay = index * 0.1s,
+    ease [0.12,0.23,0.17,0.99])
+  - >-
+    glass CTA + underlay rule: backdrop-filter blur(5px) over rgba(5,5,5,0.5) with a
+    1px #1c1c1c border at 35px radius, plus a 1px bar absolutely centred under each
+    nav label that scales on hover - the only chrome a black page needs
+notes: >-
+  Worth knowing before re-probing: the hero's whole point is pointer-driven, so a
+  load-only or scroll-only pass gets an empty black fold (info.json canvases [] and
+  the probe's own headings miss it). Nothing needs WebGPU - there is no
+  WebGL/canvas/three.js/custom shader anywhere in the shipped modules, and no
+  GSAP/ScrollTrigger either, despite info.json libs listing "ScrollTrigger"; treat
+  that as a false text match. The gallery never rendered headless (videos: [] even
+  though the cards are MP4 video components), so the works section is documented
+  from the live DOM, not from the probe. The native cursor is NOT hidden here:
+  Framer's rule .framer-cursor-none *{cursor:none!important} ships but no element
+  carries that class, and info.json bodyCursor auto / cursorEls 0 - the cut-outs
+  sit under the OS cursor. The page has two "Justin Hayes" wordmarks (nav, footer)
+  and both crop their descenders by design. Copy is template-ish and contradicts
+  itself: the hero bio says "A London-based designer specialised in branding, web
+  design and Framer development" while the About statement says "New York-based
+  ... At Studio Hayes", and the CTA mailto is hello@hayes.com (the probe screenshot
+  OCR read "specialialised"; the HTML says "specialised"). The work row also links
+  out to instagram/x/linkedin with generic hrefs and the footer carries
+  "Copyright (c) 2026" plus the "Create a free website with Framer" credit link.
+  Three probe folders exist (workspace/probe, probe_v1, probe_v2): probe and probe_v2
+  are byte-identical, probe_v1 differs slightly (61 requests, different screenshot
+  bytes); I used workspace/probe. Assumptions made with nobody at the terminal:
+  kind=template and the licence line follow Jed's note (free Framer template
+  "Justin") plus the "Made in Framer" badge; the trail images are read as
+  3D-rendered cut-outs because the two PNGs I fetched have real alpha channels
+  (extrema 0-255) while a works-card asset I fetched (chrome compact on black) is
+  opaque - the chip set itself is the 9 framerusercontent.com/images PNGs listed
+  above, which I did not individually open.

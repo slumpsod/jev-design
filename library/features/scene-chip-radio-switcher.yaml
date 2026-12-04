@@ -1,0 +1,166 @@
+id: scene-chip-radio-switcher
+name: A pill of named options that switches which scene the hero runs
+category: navigation
+slots: [nav, system, hover]
+trigger: click
+what: >-
+  Two to four named options in a pill, pinned in a page corner: choosing one changes
+  which visual system the hero is running. The chosen option sits on a filled plate and
+  the others stay bare text, so the current state is readable at a glance and the
+  visitor is never guessing what mode they are in.
+how: |
+  One value, read by everyone. The control writes a single state - an attribute on the
+  component root, say data-scene='glow' - and each scene module reads that value instead
+  of owning a flag. That is what makes scenes additive: adding a third scene is a new
+  module and one option in the pill, not an if-ladder threaded through the rig.
+
+  Make it a real radio group. Hidden native radios in a styled pill, or a
+  role=radiogroup of buttons with aria-checked, so the keyboard can move between options
+  and a screen reader announces which one is current. The plate on the selected chip is
+  decoration - the accessible state must come from the markup, not from which chip
+  happens to be black.
+
+  Label the options in the design's own words. The internal names of the studied page's
+  scenes were fold, split, glow and orbit; what the visitor was offered was Basic, Glow,
+  Orbit. Keep one option as the honest default that needs no explanation, and keep the
+  option count at a number someone can compare at a glance - three is comfortable, four
+  is the ceiling.
+
+  A scene you are not looking at must not be running. Every scene keeps its own clock or
+  rAF loop, so the switch pauses the modules it left and resumes the one it picked (an
+  IntersectionObserver on the host covers the case where the whole stage is off screen).
+  Otherwise a page quietly pays for four hero effects at once. Swap in one move -
+  cross-fade the two scene layers, or hard-cut - and never let both scenes write
+  transforms to the same elements during the swap.
+
+  Whether the choice survives a reload is a design decision worth exposing rather than
+  baking in: a sessionStorage key keeps a returning visitor in the scene they left, and
+  leaving it off makes every visit start in the default. The control belongs to the
+  page's pinned chrome and its hit areas need at least 44 px each, so a pill of four
+  options has a real width.
+knobs:
+  - name: options
+    type: string
+    default: "Basic, Glow, Orbit"
+    effect: the option names as the visitor sees them; keep them shorter than a word and a half
+  - name: option-count
+    type: number
+    range: [2, 4]
+    unit: chips
+    default: 3
+    effect: options in the pill; two reads as a toggle, four is the ceiling before it becomes a
+      settings page
+  - name: default-scene
+    type: string
+    default: Basic
+    effect: the state a first visit lands in, and the one a page with no script lands in
+  - name: internal-names
+    type: string
+    default: "fold, split, glow, orbit"
+    effect: the values each option writes; keep them stable, they are the handle every scene
+      module reads
+  - name: corner
+    type: enum
+    default: top-right
+    effect: which corner of the viewport carries the pill
+  - name: shape
+    type: enum
+    options: [pill, capsule, bare-text]
+    default: pill
+    effect: >-
+      the control's container: a pill, a hairline capsule, or bare text with an underline
+      on the current one
+  - name: selected-plate
+    type: bool
+    default: true
+    effect: a filled plate behind the chosen option; this is the whole affordance
+  - name: plate-fill
+    type: color
+    default: "#111111"
+    effect: plate colour, and the option text inverts over it
+  - name: unselected-tone
+    type: color
+    default: "#4c4c4f"
+    effect: the colour of the options that are not current - a step from the ink, not grey on
+      white
+  - name: pill-height
+    type: number
+    range: [28, 64]
+    unit: px
+    default: 40
+    effect: height of the pill in px; below 40 the options stop being tappable
+  - name: min-hit-area
+    type: number
+    default: 44
+    effect: tap target per option, padding included
+  - name: keyboard
+    type: bool
+    default: true
+    effect: native radios or an arrow-key loop, so the choice is operable without a pointer
+  - name: announce
+    type: bool
+    default: true
+    effect: an aria-live polite announcement of the new scene, in the design's words rather than
+      its internal name
+  - name: swap-time
+    type: number
+    default: 0.3
+    effect: seconds of the cross-fade between scenes; 0 is a hard cut
+  - name: swap-mode
+    type: enum
+    options: [cross-fade, cut, handoff]
+    default: cross-fade
+    effect: >-
+      how scenes change hands: fade both, cut, or hand a shared progress value over (see
+      fixed-stage-scrub-playhead for that case)
+  - name: pause-hidden-scenes
+    type: bool
+    default: true
+    effect: a scene that is not current stops its clock; this is what keeps a four-scene hero
+      affordable
+  - name: keep-loaded
+    type: bool
+    default: true
+    effect: pre-load every scene's images so a switch does not flash blank
+  - name: persist
+    type: enum
+    options: [none, session, local]
+    default: none
+    effect: remember the choice for the session, remember it forever, or always start in the
+      default
+  - name: reveal-on-scroll
+    type: bool
+    default: false
+    effect: show the control only once the stage is in view, so the first screen carries no
+      chrome at all
+  - name: hover-grow
+    type: number
+    default: 1.06
+    effect: how much an option grows under a pointer, on the page's shared hover timing
+needs:
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the switch itself is not motion, so keep it: set swap-time to 0 and make every
+    scene's own loops respect the off switch (a static ring, a static halo). Announce
+    the change in text.
+  touch: >-
+    raise min-hit-area to at least 44 px per option and put the pill where a thumb
+    reaches it (top-right works on a phone, a bottom-centre capsule collides with
+    nothing). No hover state exists, so the selected plate is the only cue - keep it.
+  no_webgl: >-
+    unaffected: the control is DOM. If one scene is WebGL, that scene must degrade to
+    its own still state rather than leave a blank stage.
+seen_in: [fr-foldfolio]
+related: [pinned-corner-chrome, css-3d-card-ring, artwork-halo-backdrop, centre-pill-index, on-page-tuning-pill, scheme-swatch-token-swap]
+built_from: []
+assets:
+  photos: >-
+    one thumbnail set per scene if the scene needs its own art; otherwise the hero's own
+    panels
+  models: >-
+    none
+  fonts: >-
+    one small grotesque, the page's label face; the pill's type is never bigger than the
+    identity mark
+status: described

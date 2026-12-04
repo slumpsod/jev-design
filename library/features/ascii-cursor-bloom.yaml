@@ -1,0 +1,245 @@
+id: ascii-cursor-bloom
+name: Pointer-burned ASCII glyph field over the whole page
+category: cursor
+slots: [cursor]
+trigger: mouse
+what: >-
+  The pointer is not a dot and not a trail of pictures: it is a bloom of small
+  typewriter characters burned over whatever the page is. One full-window canvas
+  sits at the very top of the stack with a blend mode, and the cursor glyph grid
+  glows where the pointer moves, trailing off behind it and eating the pixels it
+  covers - on a light page the glyphs read dark, over a dark photo the same glyphs
+  read light, and over a saturated logo they turn into something else entirely.
+  Harder clicking (or a firmer trackpad press) makes the bloom wider and brighter,
+  and the bloom is deliberately switched off over the page's own controls and over
+  declared "keep clean" regions so buttons and headings stay readable. The native
+  cursor is hidden, so the glyph field is the pointer.
+how: |
+  One 2D canvas, not WebGL, plus a tiny in-house engine; the maths is small enough
+  to write from scratch and cheaper than any library.
+
+  Mounting. A `<canvas>` with position fixed, inset 0, width and height 100%,
+  pointer-events none, mix-blend-mode exclusion (see the blend knob), and a z-index
+  above the page but below whatever must stay clean - the studied page ran it at
+  z-95 with its nav chrome at z-90, so the nav sits *under* the field and the field
+  still inverts over it. Sizing: set the backing store to cssWidth * dpr and cap dpr
+  at 2 (the studied engine's maxDpr was 2); on resize, rebuild the cell grid rather
+  than scaling the canvas, or the glyph cells go blurry.
+
+  The grid. The window is cut into cells of about 9 CSS px (`cell-size`), and each
+  cell can hold one character from a short alphabet - the studied one was 7 glyphs
+  (`/\0@DA:.`), chosen because they are dense enough to read as one mass at
+  1.24x the cell and sparse enough that the page shows through. Draw with a monospace
+  or pixel face at about cell-size x fontScale and weight 500, and keep one
+  `fillText` per lit cell only: iterating the whole window each frame is the usual
+  way this feature stutters.
+
+  The field is a heat map, not a picture. Keep a Float32Array of cell energies
+  (one per column x row). Each frame: (a) decay everything - multiply by
+  `1 - 1/decay-frames` or subtract a constant, the studied decay value was 3, which
+  reads as a trail a few cells long; (b) add a soft disc around the pointer with
+  radius and intensity from the emitter (see below), the `spread` value (.45 studied)
+  controls how far a lit cell leaks into its neighbours so the edge is feathered
+  rather than a hard circle; (c) render only cells above a threshold, mapping
+  energy to a glyph index so a hot cell gets a dense glyph (`@`, `D`, `A`) and a
+  cooling cell steps down the alphabet to `.` - that alphabet *is* the ramp, no
+  colour work needed. Add a fixed pseudo-random offset per cell from a seeded
+  generator (the studied seed was 7) so the same energy can pick a different
+  glyph on each pass, which is what makes the field shimmer.
+
+  The emitter. Do not use raw pointer coordinates: damp them. Keep the previous
+  position and step the emitter toward the pointer by a fixed fraction of the
+  delta each frame (the studied engine used `(x - px) * .3`), which turns quick
+  flicks into a smear that spans cells and slow moves into a clean disc. Then
+  ease an internal `m` toward 1 by about .11 per frame when the pointer is active
+  and back toward 0 when it stops, and set radius `= base + gain * press` scaled
+  by `(0.35 + 0.65 * m)` - the studied numbers were base 10, gain 8 (from a press
+  of 0..1, i.e. a click or trackpad force), intensity `.85 + .15 * press`. That
+  two-part ramp is why the effect reads as "the page is burning under a pointer
+  that is pressing" rather than a spotlight that follows the mouse.
+
+  Running it. Throttle the simulation to about 30 fps while the page renders at
+  60; a glyph grid does not need 60 and the saving is real. Skip the draw entirely
+  when the sum of energies is zero, and set the canvas to `visibility: hidden`
+  while idle so an empty overlay is not composited over the whole page every frame
+  (the studied build did exactly this, and it is the reason three of the probe
+  frames show no glyphs at all). Pause on `document.hidden`.
+
+  Quenching. Before emitting, ask whether the pointer is over something that must
+  stay clean: `e.target.closest('a, button, summary, label, input, select,
+  textarea, [role=link], [role=button], [data-quench]')`, and skip this frame's
+  energy (the studied page carried the same opt-out as an attribute on any region
+  - the hero `<section>` had it set, so the display headline and the 3D machine
+  under it never had to compete with glyphs). Quench on click-press too, so the
+  bloom that a press would otherwise produce appears next to the button rather
+  than on it.
+
+  Cursor. `body { cursor: none }` while the field is armed, with two exceptions:
+  restore `pointer`/`text`/`grab` on anything the quench list contains (otherwise
+  a link looks inert), and never hide the cursor in the fallback modes below.
+  Keep `:focus-visible` rings on real controls; the field must never be the only
+  thing saying "you are here".
+knobs:
+  - name: cell-size
+    type: number
+    default: 9
+    range: [4, 24]
+    unit: px
+    effect: the glyph grid; small cells read as dense static, big cells as chunky type
+  - name: glyphs
+    type: string
+    default: '/\0@DA:.'
+    effect: the alphabet doubling as the brightness ramp, hottest cell gets the densest glyph
+  - name: font-scale
+    type: number
+    default: 1.24
+    range: [0.8, 1.8]
+    effect: glyph size against the cell; above 1.2 cells overlap and the field reads as one mass
+  - name: font-weight
+    type: number
+    default: 500
+    effect: stroke weight; thin glyphs vanish over light grounds
+  - name: face
+    type: font
+    default: "the page's monospace/pixel face, or any monospace at the same size"
+    effect: monospace is what stops the field from looking like random decoration
+  - name: base-intensity
+    type: number
+    default: 0.85
+    range: [0.2, 1]
+    effect: how hot the bloom is with no press
+  - name: press-intensity
+    type: number
+    default: 0.15
+    range: [0, 0.6]
+    effect: extra heat added while a button, trackpad or mouse button is pressed
+  - name: bloom-radius
+    type: number
+    default: 10
+    range: [4, 40]
+    unit: px
+    effect: emitter disc radius at rest
+  - name: press-radius
+    type: number
+    default: 8
+    range: [0, 30]
+    unit: px
+    effect: radius added by a full press; this is the "grows as you press" amount
+  - name: press-ease
+    type: number
+    default: 0.11
+    range: [0.02, 0.5]
+    effect: how fast the bloom reaches full size after a press; low values read as a swell
+  - name: follow-lag
+    type: number
+    default: 0.3
+    range: [0.05, 0.9]
+    effect: fraction of the pointer delta applied per frame; the smear length
+  - name: decay
+    type: number
+    default: 3
+    range: [1, 12]
+    effect: how long glyphs linger behind the pointer
+  - name: spread
+    type: number
+    default: 0.45
+    range: [0, 1]
+    effect: how far a lit cell leaks into its neighbours; 0 is a hard disc, 1 is soft fog
+  - name: fps
+    type: number
+    default: 30
+    range: [15, 60]
+    unit: fps
+    effect: simulation rate, independent of the page's frame rate
+  - name: blend
+    type: enum
+    options: [exclusion, difference, screen, multiply, normal]
+    default: exclusion
+    effect: exclusion is what makes one ink work over light sections and dark photos at
+      once; normal gives a plain coloured field and lets you set an ink colour instead
+  - name: ink
+    type: color
+    default: "#161617 (only used when blend is normal)"
+    effect: the glyph colour in normal mode, and the base for the accent burn in the
+      related headline feature
+  - name: accent-burn
+    type: bool
+    default: false
+    effect: tint the hottest cells with the page accent so the bloom looks like it is
+      burning rather than only glowing
+  - name: accent-color
+    type: color
+    default: "#ff5b01"
+    effect: the burn tint when accent-burn is on
+  - name: z-index
+    type: number
+    default: 95
+    effect: where the field sits; page chrome you want inverts under it must be one step
+      lower, chrome you want untouched must be higher
+  - name: hide-native-cursor
+    type: bool
+    default: true
+    effect: the field becomes the pointer; controls keep their own cursor regardless
+  - name: quench-selector
+    type: string
+    default: "a, button, summary, label, input, select, textarea, [role=link], [role=button]"
+    effect: things the bloom never draws over, so controls stay usable and readable
+  - name: quench-attribute
+    type: string
+    default: data-quench
+    effect: any region a design marks to stay clean (a headline, a product render, a photo)
+  - name: idle-hide-seconds
+    type: number
+    default: 0.4
+    range: [0, 3]
+    effect: after this long with no pointer the canvas goes visibility hidden and the
+      overlay stops compositing
+  - name: seed
+    type: number
+    default: 7
+    effect: the per-cell glyph shuffle; changing it changes the texture, not the shape
+  - name: dpr-cap
+    type: number
+    default: 2
+    range: [1, 3]
+    effect: backing-store cap; 1 halves the cost on weak devices and the glyphs get chunkier
+  - name: edge-fade
+    type: bool
+    default: false
+    effect: fade the field out near the window edges so it does not read as a page frame
+needs:
+  - {lib: canvas-ui, licence: "MIT + Commons Clause", use: optional}
+cost: medium
+fallbacks:
+  reduced_motion: >-
+    drop the canvas entirely and restore `cursor: auto`; do not run a slowed
+    version. The page then needs its controls marked the normal way (focus rings,
+    underlines), which they already are.
+  touch: >-
+    arm nothing - the studied build gated on a hover-capable pointer and a
+    coarse-pointer device gets the plain cursor. On a touch page the same
+    engine can be re-armed as a tap bloom (a burst at the tap point, no follow),
+    which is a knob choice rather than a default.
+  no_webgl: unaffected - this is a 2D canvas. It is the one hero-scale effect on
+    the page that survives every downgrade, which is why the lite tier keeps it.
+seen_in: [odama]
+related: [blend-difference-dot-cursor, cursor-image-trail, velocity-lean-cursor-sticker,
+  spider-silk-weaver, pointer-fluid-wake-reveal, scramble-decode-headline]
+status: described
+notes: >-
+  From the odama study. Directly seen: 5_scroll2 shows a cascade of overlapping
+  pixel glyphs, including accented characters, trailing straight down from the mouse
+  arrow over a testimonial photo, and the same field over a portrait in another frame
+  is a live effect rather than broken text; frames 1 to 3 have no glyphs at all because
+  the pointer was idle and over quenched chrome. The engine parameters above (9 px
+  cell, the 7-glyph alphabet, decay 3, spread .45, 30 fps, fontScale 1.24, weight
+  500, intensity .85, seed 7, maxDpr 2, the .3 follow damp, the .11 press ease,
+  radius 10 + 8 x press, intensity .85 + .15 x press, the quench selector, the
+  idle visibility hidden, z-95 over a z-90 nav, mix-blend-exclusion, body cursor
+  none) are read out of the site's bundle, not measured from frames - they are code
+  evidence about an in-house engine named AsciiFire with a PALETTE_NEGATIVE ramp.
+  Not seen: any press interaction (no frame caught one), and whether the ramp ever
+  takes an accent colour (the study notes a flame accent the headline "burns to",
+  so accent-burn is offered as a knob and defaults off). Everything in the fallbacks
+  block, the idle-hide timing, the focus-ring and cursor-exception rules, and
+  every knob default we did not read above is ours.

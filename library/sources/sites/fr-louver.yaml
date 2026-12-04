@@ -1,0 +1,138 @@
+id: fr-louver
+name: "Louver (demo brand: VARGA / Ines Varga)"
+url: https://louver.framer.website/
+kind: template
+licence: 'All rights reserved (live site); page footer reads "© 2026 Ines Varga" and
+  "Template — Vane", plus a "Made in Framer" badge. Jed: free Framer marketplace template
+  "Louver"'
+use: study
+stack:
+  - "Framer (meta generator 'Framer 6964d48'); shipped modules from framerusercontent.com/sites/4cUoRKq7xT3aJapjwckiYO/: react.mjs, framer.mjs, motion.mjs, script_main.mjs, rolldown-runtime.mjs, shared-lib.mjs"
+  - "Two custom Framer code components: 'Trivision.<hash>.mjs' (15.9 KB, the hero wall) and the 'Vane Motion' plugin (data-code-component-plugin-id='mcp001') whose JS is shared-lib.mjs plus inline CSS in the markup (html.vm-js / .vm-in / .vm-slat / .vm-cover / .vm-cursor classes)"
+  - "Google Fonts @import inside the hero markup: Big Shoulders 900, Instrument Serif italic, Geist Mono 500"
+  - "No canvas at all (info.json canvases 0), no three.js, no WebGPU, no GSAP, no lenis, no curtains.js: the probe's libs list ('lenis', 'framer-motion', 'curtains/shaders') is a loose text match - those strings appear in none of the 19 shipped modules I fetched (motion.mjs is Framer's own)"
+look: >-
+  Near-black single page (#0D0D0B) with cream type (#EFECE4) and one vermilion accent
+  (#FF3D17). A fixed 88px pill toolbar floats over everything (logo pill "VARGA / Ines",
+  dark nav pill Work About Contact, status pill "● Available — Oct 2026"). The hero is not
+  an image but a full-bleed wall of 20 vertical louvers, each showing either the orange
+  name card (432px "VARGA" in Big Shoulders 900 + italic Instrument Serif "Ines" + Geist
+  Mono meta lines) or a slice of a project photo, with a caption bar bottom-left ("02 / 05
+  Lane Seven, Kōra Swim — Sport — 2026") and progress ticks. Below: numbered editorial
+  sections (01 Intro, 02 Selected Work, 03 Reel, 04 Frames, 05 Commissions), wide-tracked
+  mono micro-caps as labels, italic serif for project titles, condensed 900 display type,
+  and a footer of four link columns over a page-width cream wordmark. Studio-editorial
+  mood, high contrast, photography only inside the wall and the grids.
+techniques:
+  - name: "Trivision louver wall hero (photo reconstructed on spinning blades)"
+    trigger: time
+    how: >-
+      The "Trivision" code component builds B = round(vanes) columns of width w/B (20 on
+      desktop, 7 under 600px). Each column carries its own perspective (1.4 x width, so 1792px
+      live at 1280) and a shifted perspective-origin ("${w/2 - i*V}px 50%"), so all blades
+      share one vanishing point. Inside is a transform-style:preserve-3d wrapper that JS
+      rewrites every frame as translateZ(-V/(2*Math.sqrt(3))) rotateY(-base deg); three faces
+      sit at rotateY(0/120/240deg) translateZ(+same) with backface-visibility:hidden - a
+      triangle prism - and every face holds the whole 1440x900 artwork offset by -left px,
+      so the blades re-assemble one picture. Faces are the orange name card plus the slide
+      images (a module-level demo list: Solstice, Lane Seven, Terracotta Hour, Drift, Gel).
+      Live DOM showed rotateY(-18720deg) = 52 accumulated turns, i.e. the published site runs
+      the autoplay mode (position:relative, height:100%), not the sticky 100vh scroll mode.
+    seen: "yes - all 5 probe shots plus my live screenshots; 1_load caught a half-turned wave"
+  - name: "Autoplay turn with a travelling wave, and per-face caption/counter swap"
+    trigger: time
+    how: >-
+      Every rAF frame: if lastTurn > interval (default 2.2 s) call X(1), which adds 120 deg to
+      a shared base, picks the next face (faceIdx + 1 mod 3) and animates each blade
+      individually with duration 0.8 s, per-blade stagger 38 ms and spread 0.6, so the turn
+      crosses the wall left to right as a wave (easings: smooth / snappy / overshoot,
+      smoothing 0.8 inertia). In the alternative mode:'scroll' build the same base angle
+      is read off scroll progress (target = progress x (faces-1), scrollLength 90vh per
+      turn, optional scrollTo({behavior:'smooth'}) snap). The caption overlay ("02 / 05",
+      italic serif title, mono client—field—year, 5 tick marks) is drawn by the component and
+      its visibility is toggled off while the wall is mid-turn.
+    seen: "yes - the counter/title changes between shots (02 / 05 Lane Seven, 05 / 05 Gel, 03 / 05 Terracotta Hour)"
+  - name: "Cursor ripple that bends the nearest blades"
+    trigger: mouse
+    how: >-
+      onPointerMove on the hero maps clientX to a blade index (mouse = (x-left)/width*B),
+      onPointerLeave resets it to -1. Per frame each blade gets tilt = -tilt30° *
+      Math.exp(-(d*d)/(2*r*r)) * sign(d) * min(1,|d|/1.2) with tiltRadius 1.8 - a Gaussian
+      bump centred on the cursor that tips blades one way left of the pointer and the other
+      way right - stored in a Float32Array and eased at 12%/frame before being added to the
+      base angle. pauseOnHover=false keeps autoplay running underneath, so the wall turns
+      and ripples at once.
+    seen: "guess - read in the shipped code; no clear ripple in the software-rendered shots"
+  - name: "Blade shading and sheen that sell the 3D"
+    trigger: time
+    how: >-
+      No lighting, no textures: for each of the three faces the component recomputes the
+      face angle and sets background = linear-gradient(90deg|270deg, rgba(0,0,0,a) 0%,
+      rgba(0,0,0,a*0.55) 100%) with a = (1-cos θ)*shading (0.85), flipping the gradient
+      direction whenever sin θ goes negative, plus an optional inset white box-shadow band
+      (sheen) scaled by blade width. Faces also take inset -gappx 0 0 background as a
+      physical gap. Everything is one style write per face per frame.
+    seen: "yes - the darker/lighter vertical faces visible in 1_load and in my live shots"
+  - name: "Slatted curtain transitions (route wipe and CTA reveal)"
+    trigger: click
+    how: >-
+      The "Vane Motion" plugin intercepts same-origin link clicks (button 0, no modifier
+      keys), preventDefaults them, and runs a fixed .vm-cover of 20 <i> strips
+      (flex:1, background slatColor, scaleY(0) -> 1.02, 30 ms stagger, origin top then
+      flipped to bottom by class 'up'), waits 1050 ms, performs the click, and uncovers
+      1400 ms later; sessionStorage 'vm-nav' + html.vm-covered (body::after solid fill)
+      keep the page hidden across the swap and suppress the wipe on return. The same
+      strip idea is reused inside the page: CTA blocks get 20 injected .vm-slat children
+      (left t*5%, width 5.2%, transitionDelay t*60ms) that collapse with scaleY(0).
+    seen: "yes for the DOM (I read 20 .vm-slat divs and the .vm-cursor div live); the wipe itself I did not see"
+  - name: "One IntersectionObserver driving text, image, letter and counter reveals"
+    trigger: scroll
+    how: >-
+      IntersectionObserver(threshold 0.15, rootMargin '0px 0px -5% 0px') sorts newly visible
+      nodes top-to-left, sets --vm-d = min(i,8)*90ms and adds .vm-in. Gated CSS then
+      animates: RichTextContainer opacity + translate 40px + blur(8px) -> 0 over 700ms;
+      background-image wrappers clip-path:inset(12%) -> 0 with img scale 1.06 -> 1 over
+      900ms; Pills; and the big display lines ("Letters") are split into one <span
+      class=vm-l style=--i> per character with clip-path on the line box and
+      translate:0 105% -> 0 delayed calc(var(--i) * 45ms). Nodes named 'Counter' roll
+      their number 0 -> target over 1200ms with cubic ease-out and zero padding, which is
+      where the "05 / 05" and "↓ 05 stories" figures come from. A boot script adds
+      html.vm-js immediately and removes it after 4s (or if window.__vm never gets set)
+      so content can never stay invisible.
+    seen: "yes - vm-l spans, vm-in/vm-done classes and Counter nodes in the live DOM; the reveal itself not caught mid-frame"
+fonts:
+  - "Big Shoulders (900, @import inside the hero component)"
+  - "Instrument Serif (italic)"
+  - "Geist Mono (500, micro-caps labels)"
+  - "Geist (UI/body; fallbacks Impact, Georgia, ui-monospace)"
+palette:
+  - "#0D0D0B"
+  - "#EFECE4"
+  - "#FF3D17"
+  - "#8A877F"
+  - "#22211E"
+recipe_ideas:
+  - "CSS-3D Trivision wall in one file: N columns, per-column perspective-origin, 3 faces at 0/120/240deg with translateZ = width/(2*sqrt(3)), one shared base angle stepped in 120deg, per-blade delay for a travelling wave"
+  - "Fake 3D lighting for free: background = linear-gradient(90 or 270deg, rgba(0,0,0,(1-cos θ)*k)) recomputed per blade from its angle"
+  - "Cursor ripple across blades: tilt = A*exp(-d^2/2r^2)*sign(d) keyed off pointer x mapped to blade index, eased 0.12 per frame"
+  - "One IntersectionObserver that staggers text rise + image clip-wipe (inset 12% -> 0, scale 1.06 -> 1) + per-letter spans + 0 -> N counter rolls, all off a single --d delay"
+notes: >-
+  Nothing WebGL: canvases 0 in the probe and no canvas in the live DOM, so headless
+  software rendering is not the limit here - the "half-turned" look in 1_load is the
+  autoplay wall caught mid-wave (interval ~2.2s: between two live screenshots 6s apart
+  it advanced from face 02 to face 05, exactly 3 turns). The probe's 2_mouse shot shows
+  the Selected Work grid, so that probe step also changed the scroll position; read the
+  five shots as different faces/sections, not a broken hero. The probe libs values
+  "lenis" and "curtains/shaders" are false positives (checked all 19 fetched modules:
+  0 hits). The wall is a Framer code component with real UI props (mode scroll|autoplay,
+  vanes 20 / 7 mobile, scrollLength 90vh, spread .6, smoothing .8, snap, interval 2.2,
+  duration .8, stagger .038, direction right|left|cursor, tilt 30, tiltRadius 1.8,
+  perspective 1.4, shading .85, sheen, gap) - it takes only your images plus a title,
+  meta and link per slide, and links each face to a real route (click on the wall
+  navigates via the Framer router). Accessibility worth copying: the hero is
+  role=region with aria-roledescription=carousel and aria-label set to the current
+  face's title, tabIndex=0 with ArrowLeft/ArrowRight turning the wall (drag or swipe
+  >40px also turns), and both components honour prefers-reduced-motion (snap to the
+  nearest face, no stagger, no tilt, .vm-cover/.vm-slat/.vm-cursor display:none).
+  73 requests, fonts loaded by @import from fonts.googleapis.com inside the component.
+  Footer credits "Template — Vane" while <title> is "Louver".

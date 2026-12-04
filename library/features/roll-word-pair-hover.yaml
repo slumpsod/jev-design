@@ -1,0 +1,198 @@
+id: roll-word-pair-hover
+name: Hover rolls a word pair so the word itself changes
+category: navigation
+slots: [hover, nav, footer, card]
+trigger: hover
+what: >-
+  Hovering a control does not recolour it and does not underline it - the word
+  changes. A resting label and a second, different word sit stacked inside a track
+  exactly one line tall; hover slides the pair by one copy, so the promise
+  ("Book", "Book a call", "Live", "Open it") rolls up into the place the question
+  held. The same rig, run on a clock instead of on a pointer, is the little pinned
+  chip that keeps trading two sentences.
+how: |
+  Markup, then one transform.
+
+  (1) Each interactive control ships two text copies authored in the source, not
+  one string and a state class: a resting label and a hover label. Put both in
+  one inline-block track with `overflow: hidden` whose height is exactly the
+  line-height of the type, and stack the two copies inside it (a grid with one
+  cell, or `display: grid` with both spans in row 1). At rest the second copy is
+  fully clipped below the track.
+
+  (2) The roll: translate the pair along the track's own axis by the width of
+  the pair - the studied stepper wrote
+  `transform: translate3d(-100 * e / w %, 0, 0)`, where `e` is the elapsed
+  progress and `w` the measured track width, i.e. a percentage of a distance
+  measured in pixels, so the second copy lands exactly where the first was
+  regardless of how the words differ in length. Re-run the reverse on
+  `mouseleave`. Because it is a percentage of a measured width rather than a
+  magic pixel offset, it survives a locale switch, a font swap and a wider
+  hover word - the three ways a hand-typed `-40px` usually breaks.
+
+  (3) Size the track honestly: measure both copies, take the wider, and set the
+  track (or a `min-width`) to it. Otherwise the row jumps when the pair changes
+  and everything to the right of it slides. The studied markup names its parts
+  out loud - Stub, Notch Left/Right, Perforation, Rule Rider, Mark, Mark Red,
+  Status, Live, Booked, Book, Label, Label Hover, Roll - which is what makes the
+  CSS readable and the states greppable; copy that habit, not those names.
+
+  (4) Timing: 150-260 ms with the page's own shared easing, or a short spring
+  (stiffness 400-700, damping 28-34) if the page is spring-driven. Anything
+  slower and the visitor sees two words; anything faster and the change reads
+  as a flicker. The studied page had no `@keyframes` at all - 0 in about 320 KB
+  of in-document CSS - so the roll is a JS-spring write to a transform, which
+  also means it can be interrupted mid-flight without a jump.
+
+  (5) Bind focus with hover and blur with leave, so a keyboard visitor gets
+  the same word change. Keep the hover word in the accessible name (the two
+  copies are one control; hide the second from assistive text or give the
+  control an explicit label).
+
+  (6) Clock-driven variant: the same track, no pointer at all, translated back
+  and forth every 4-8 seconds - the studied instance is a pinned corner chip
+  trading "Made in Framer" against a promo line, with a tiny two-letter tag
+  ("AD") pinned to its own edge. Give it the same width rule as above (the
+  track takes the wider copy), and stop the roll while the tab is in the
+  background so it does not run blind.
+
+  (7) A second copy of the mechanism pays off at the card scale: the studied
+  frames show a card's meta line ("Replies within two days") exposed while its
+  pill was lit, which is one more pair in the same track system - a question
+  line becoming an answer line. Pairs belong to the component that owns the
+  row, so the pill, the nav item and the card meta all read from one stepper.
+knobs:
+  - name: pairs
+    type: string
+    default: "list of {rest, hover} - studied examples: Live / Booked, Book / Book a call, Made in Framer / Try free"
+    effect: what each control says before and after the roll; author both halves, never generate the hover half
+  - name: targets
+    type: string
+    default: "[data-roll] - menu items, pills, status rows, card meta lines"
+    effect: which controls use the rig
+  - name: roll-time
+    type: number
+    default: 200
+    range: [80, 600]
+    unit: ms
+    effect: the length of one roll
+  - name: roll-easing
+    type: string
+    default: "the page's shared ease, or a spring at stiffness 500, damping 30"
+    effect: the settle; sharing one ease with the page's reveals and cursor is what makes the page feel authored
+  - name: axis
+    type: enum
+    options: [x, y]
+    default: x
+    effect: which way the pair slides; y needs the track height to equal the line-height exactly, x needs the width measured
+  - name: direction
+    type: enum
+    options: [forward, reverse]
+    default: forward
+    effect: whether the hover word arrives from ahead or behind, which changes whether the exit reads as a rewind
+  - name: rest-word
+    type: string
+    default: "the shorter, plainer half of each pair"
+    effect: what a resting page says; the resting state is the one a visitor sees most
+  - name: hover-word
+    type: string
+    default: "the promise or status half"
+    effect: the word that arrives; keep it under about 22 characters or the row re-flows
+  - name: track-width-source
+    type: enum
+    options: [measured-widest, rest, min-width]
+    default: measured-widest
+    effect: how the track is sized; measured-widest is the only one that does not move neighbours
+  - name: label-size
+    type: number
+    default: 12
+    range: [10, 18]
+    unit: px
+    effect: the micro register the pairs are set in
+  - name: label-face
+    type: font
+    default: the page's mono face
+    effect: monospace keeps both copies on one baseline and keeps widths predictable while the roll runs
+  - name: label-case
+    type: enum
+    options: [sentence, upper, lower]
+    default: sentence
+    effect: the studied rows were sentence case at micro size
+  - name: tracking
+    type: number
+    default: 0
+    range: [-0.05, 0.12]
+    unit: em
+    effect: letter spacing on the pair
+  - name: marker-glyph
+    type: enum
+    options: [square, dot, none]
+    default: square
+    effect: a small leading mark before the word, in the accent role
+  - name: marker-colour
+    type: color
+    default: "#EA2A1E"
+    effect: the accent of that mark, or the ink of the pill when the ground is the accent
+  - name: colour-change
+    type: bool
+    default: False
+    effect: whether the word also changes colour; off is the point - the word changing is the feedback
+  - name: focus-parity
+    type: bool
+    default: True
+    effect: bind focus/blur to the same handlers as hover, so keyboard users get the word change
+  - name: tap-reveal-ms
+    type: number
+    default: 400
+    range: [0, 1500]
+    unit: ms
+    effect: on touch, how long a tap holds the hover word before the destination paints (0 means do not roll on touch)
+  - name: auto-roll
+    type: bool
+    default: False
+    effect: run the same track on a clock instead of on a pointer (the pinned chip variant)
+  - name: auto-roll-seconds
+    type: number
+    default: 6
+    range: [2, 30]
+    effect: seconds before the chip trades lines
+  - name: tag
+    type: string
+    default: ""
+    effect: a short tag pinned to the corner of the track (the studied chip carried "AD")
+  - name: meta-pair
+    type: bool
+    default: False
+    effect: let a card expose a second line (an answer to a question) from the same track system while its pill is lit
+  - name: pause-when-hidden
+    type: bool
+    default: True
+    effect: stop auto-roll while the tab is in the background
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    swap the two words with no travel - either an instant change or a crossfade
+    of about 120 ms - and keep the state obvious. A hover with no feedback at
+    all is not an acceptable reduced-motion answer.
+  touch: >-
+    no hover. A tap may roll the pair once and hold it for tap-reveal-ms before
+    navigating (it confirms the tap hit the right control), or the rig can stand
+    down and show only the resting word; either way the hit area grows to at
+    least 32 px, usually by padding the pill rather than the type.
+  no_webgl: >-
+    unaffected - one clipped track and two spans.
+seen_in: [fr-nikastern]
+related: [per-char-nav-roll, blend-difference-row-wipe, counter-roll-up, notched-ticket-pill, on-page-tuning-pill, mono-nav-dot-strip, bracketed-label-columns]
+status: described
+notes: >-
+  From the fr-nikastern study. Seen in the markup: two text copies in every
+  interactive component (93 nodes named "Roll", 27 named "Label Hover"), the
+  named parts listed in the how (Stub, Notch Left/Right, Perforation, Rule Rider,
+  Mark / Mark Red, Status, Live, Booked, Book), and the stepper that computes a
+  translate3d in percentage of a measured width. Seen in one frame: a lit-up
+  "Book a call" pill and, on a card beside it, the meta line "Replies within two
+  days" exposed. Not seen: the roll in motion, and the badge chip trading its
+  two lines - both are read off the published component code. That the card meta
+  line and the pill share one stepper is our reading of the naming, not something
+  we traced.

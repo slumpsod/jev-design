@@ -1,0 +1,203 @@
+id: single-hue-band-editorial
+name: One hue, banded editorial
+kind: portfolio
+based_on: [fr-nikastern]
+licence_note: our own composition after studying fr-nikastern (study only - the source page is all rights reserved; none of its code, copy, images or fonts are reused here)
+summary: >-
+  A portfolio drawn on one saturated colour field instead of on paper: a single hue
+  carries the whole document, dark pills and hairline rules sit on it, and the page
+  alternates between that hue and an ink band where the same roles flip to paper.
+  The first screen is a wordmark split across the grid - one half ink, the other half
+  a tone-on-tone step of the ground - not a hero photograph; the actionable rows are
+  ticket-stub pills; and the document closes on a near-black contact page framed
+  in the accent, with the email set at display size and the wordmark reappearing
+  underneath as a watermark. Everything is read through a pane of CRT glass, so the
+  flat colour looks printed rather than flat. Loud, typographic, editorial; suits an
+  art director, photographer or studio that wants the page itself to be the work.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      one fixed band at the very top, opaque on the page hue, holding pills rather
+      than links: a wordmark-plus-route pill at the left inset and a menu pill beside
+      it, a status pill and a CTA pill at the right inset, each 26 to 34 px tall with
+      8 px between them; the document starts below the band rather than sliding under
+      it, and a second pinned chip (the template's own credit roll with a two-letter
+      tag) sits at the bottom-right, its offset measured from the lowest content above
+      it so it never covers a footer row
+    content: >-
+      the studio name and current route in one pill, a menu control in another, one
+      availability sentence ("2 slots in November") and one CTA ("Book a call"); the
+      credit chip trades two short sentences on a timer
+    slots: {nav: pinned-corner-chrome, card: notched-ticket-pill, hover: roll-word-pair-hover, page-transition: pinned-corner-chrome}
+  - section: hero
+    layout: >-
+      the page hue edge to edge, hairline column rules dividing it into four columns
+      at a 20 to 32 px inset; one row of mono micro-labels under the chrome, one item
+      per column pair; below that the wordmark band, one word per column pair at a size
+      solved from the column width (about 170 px cap-height at 1440 px wide), left
+      half in ink, right half one step darker than the hue; tucked under the band, a
+      dark card of disciplines with right-aligned bracketed counts beside it, and
+      one profile card lower down carrying a photo tile above a dark block of copy
+      and two pill rows; a row of three small photo tiles with a label to their right
+      closes the first screen
+    content: >-
+      a bracketed discipline label, a practice line, a place, and a work count in the
+      micro row; the two-word name as the band; counts per discipline on the card;
+      one short practice sentence ("Studio of one") plus a one-line answer row
+      ("Replies within two days") on the profile card
+    slots: {background: crt-glass-overlay, headline: full-width-wordmark-band, section-reveal: masked-line-rise, cursor: velocity-sized-dot-cursor, loader: crt-glass-overlay}
+    slot-note: >-
+      the hero has no image of its own: the wordmark band is the hero-visual, and the
+      only photographs are the small tiles tucked under it - a design that wants a
+      hero picture should add one to this section rather than swap the headline feature
+  - section: practice
+    layout: >-
+      still the page hue: a bracketed micro label opening the band, a display statement
+      at about half the band's size, one short paragraph under it at a 46 to 60 character
+      measure on the same left edge, then a three-column band - a dark index card at
+      the left, one large portrait-format photograph with a tag in the middle, and a
+      dark deliverables panel at the right whose rows each carry a small pill
+    content: >-
+      what the practice does, in three sentences at most; the discipline index as
+      counts; a project photograph with an image-count tag and a case label on its edge;
+      deliverables listed as roles rather than as projects
+    slots: {section-reveal: perspective-lift-appear, hover: roll-word-pair-hover, card: notched-ticket-pill}
+  - section: work
+    layout: >-
+      a stack of equal rows on the page hue, each row a hairline-outlined card on the
+      grid - a zero-padded index at the left, the project name, and a year or count
+      right-aligned at the row's edge; every fourth row is a full-width photograph
+      carrying its tag in a corner, with the card's caption sitting on the rule under
+      it rather than inside it
+    content: >-
+      projects by discipline, no thumbnails grid: eight to fifteen rows, one project
+      per row, discipline counts kept in step with what actually exists behind each
+      route
+    slots: {gallery: notched-corner-card-grid, section-reveal: masked-line-rise, hover: roll-word-pair-hover}
+    slot-note: >-
+      the studied page shows these rows as dark cards and photo tiles on the hue; notched-corner-card-grid
+      is our default because it draws hairline-separated cards on the page colour, and
+      its notch is a flourish - set the notch to zero for the studied look
+  - section: contact
+    layout: >-
+      the band flips: a near-black page inset by about 12 to 16 px and framed by a 1 px
+      rule in the page hue, its own hairline grid visible; a bracketed micro label and
+      a small route line at the top-left, the email set at display size to its right,
+      one CTA pill below, then four equal columns of short lists separated by hairline
+      rules, and the wordmark again full width at the bottom of the band one step above
+      the ground as a watermark; a four-item micro row of credits on one baseline at
+      the very foot, with no rules around it
+    content: >-
+      the email as the biggest thing in the band; columns for studio (address, opening
+      hours, a live local time), index (the site's own routes), disciplines (with counts)
+      and elsewhere (social handles); copyright, imprint and type credits in the foot
+      row
+    slots: {footer: bracketed-label-columns, hero-visual: live-clock-dial, headline: full-width-wordmark-band, background: crt-glass-overlay}
+type:
+  display:
+    style: >-
+      a heavy neutral grotesque, capitals only for the wordmark band, tracked slightly
+      closed and sized from the width of the column pair it sits in rather than from a
+      type scale; the studied page set it in its own grotesque at 600 to 700, which the
+      faces below stand in for - a slightly condensed heavy cut reads closer when the
+      band has to survive four columns
+    size: >-
+      wordmark band about 170 px cap-height at 1440 px wide, capped near 0.11 of window
+      height in tall windows, re-cropped rather than shrunk under 810 px; the contact
+      email at clamp(2.2rem, 6vw, 4rem); the practice statement near 4vw
+    free_fonts: ["Archivo (Google Fonts, 600 to 900)", "Space Grotesk (Google Fonts, 700)", "Inter Tight (Google Fonts, 700)", "IBM Plex Sans (Google Fonts, 600 to 700)", "General Sans (Fontshare, 600 to 700)"]
+  body:
+    style: >-
+      the same grotesque at 400 for the paragraph voice, sentence case, ordinary
+      colour - the page's loudness comes from the hue and the display band, never from
+      an expressive body face
+    size: 15 to 18px, 14px floor on phones, one measure of 46 to 60 characters
+    free_fonts: ["Inter (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Public Sans (Google Fonts)", "General Sans (Fontshare)"]
+  details:
+    style: >-
+      a mono face at 400 to 500 for every legend on the page - the bracketed section
+      labels, discipline counts, years, pill sentences, credit row - sentence case for
+      the pills and upper-case for the labels, with tabular figures wherever two
+      numbers sit in a column
+    size: 10 to 13px, tracking 0 to 0.08em; brackets padded so counts hold the same width down a column
+    free_fonts: ["IBM Plex Mono (Google Fonts)", "JetBrains Mono (Google Fonts)", "Space Mono (Google Fonts)", "Roboto Mono (Google Fonts)"]
+palette:
+  hue: "#EA2A1E"        # the one field every band shares; the CRT glass is what makes it read darker than it is
+  ink: "#151111"        # big type, dark cards, pills, the cursor dot
+  paper: "#F8F3F0"      # text on ink, and 55 to 64 percent of it as the muted voice
+  tone: "#D32116"       # the tone-on-tone half of the wordmark, one step from the hue
+  deep: "#B5190F"       # the deepest step, for shadows inside the hue and for the watermark band
+  rule: "#2B2423"       # hairlines, borders, muted copy - not the ink, which is too hard for a rule
+  dark-bg: "#100E0E"    # the contact band and any inverted band
+  watermark: "one step above dark-bg in its own family, about 6 lightness steps - felt, not read"
+grid: >-
+  Four equal columns at 1200 px and up, with visible hairline rules on the column
+  edges (1 px at about 40 percent of the rule colour) and a 20 to 32 px outer inset
+  shared by every band; the micro row takes one item per column pair, the wordmark
+  band one word per pair, the cards one column wide with a 24 px gutter, and the
+  contact band's four lists on the same column edges. At 810 to 1199 px the grid
+  drops to three columns and the micro row to three items; under 810 px the rules
+  stop being drawn, the grid becomes one column and the band re-crops.
+motion:
+  scroll: smooth-scroll-lerp
+  page-transition: pinned-corner-chrome
+  system: [generated-grain-tile, index-code-rule-strip, object-bounds-css-sync]
+  easing: >-
+    springs, not curves: entrances land with a small overshoot (roughly stiffness 180,
+    damping 22 for blocks, a stiffer 400 to 700 with damping 28 to 34 for the pill
+    words), the glyph band rising on a slower spring with the skew unwinding over the
+    same span; the glass warp climbs from 0 to its strength over about 700 ms on load
+    and the glitch band fires on its own clock rather than on any cue
+knobs:
+  - {name: hue, effect: the whole page is one colour - change it and the tone, deep and glass-glow values with it; the composition stops working the moment a second hue is introduced}
+  - {name: band-flip, options: [none, contact-only, practice-and-contact, every-other], effect: which bands invert to the dark ground; at least one is what keeps a long hue-coloured document readable}
+  - {name: glass, options: [full, flat, off], effect: full takes scanlines, vignette, glow and the boot warp; flat keeps the texture and drops the filters (the phone setting); off is the accessible and forced-contrast answer}
+  - {name: grain, options: [on, off], effect: the page's own generated noise tile at about 0.12 opacity}
+  - {name: glitch, options: [on, off], effect: the tear band across the glass, once every 25 seconds at study}
+  - {name: cursor, options: [velocity-dot, native, small-dot], effect: whether the pointer is the page's dot or the native one; on touch it is always native}
+  - {name: wordmark-split, options: [two-columns, one-line, stacked], effect: how the name is cut across the grid; two columns is the studied reading and one line is what survives a narrow band}
+  - {name: tone-half, options: [on, off], effect: whether the second half of the name is tone-on-tone or ink}
+  - {name: watermark, options: [off, contact-band, any-inverted-band], effect: the wordmark set again as a felt layer under a dark band's copy}
+  - {name: pill-rows, options: [bar-and-content, bar-only, content-only, none], effect: how many ticket-stub rows the page carries; at none the actionable rows become ordinary text links and the page goes quiet}
+  - {name: work-row-mode, options: [cards, photos-alternating, cards-and-photos], effect: rhythm of the work section - rows of index cards, or a photograph every fourth row}
+  - {name: notch, options: [zero, seam-circles, clip-arc], effect: the ticket-stub cut and the work-card notch; zero is the studied look, the rest is ours}
+  - {name: counter-face, effect: which mono face carries the bracketed labels and counts; it is the page's ordering voice}
+  - {name: section-order, effect: practice and work can swap or one can be dropped; keep the hero and the contact band at the ends and re-derive every bracketed number}
+  - {name: density, options: [airy, normal, tight], effect: vertical ground between bands - about 40vh, 24vh or 10vh at 1440 px wide}
+  - {name: frame, options: [accent-rule, none], effect: whether the inverted contact band is framed by a 1 px rule in the page hue, which is what makes it read as a page inside the page}
+responsive: >-
+  Three bands of behaviour, following the studied page's own three breakpoints. At
+  1200 px and up: four ruled columns, pills at both insets, the wordmark band split
+  across the grid, cards beside the band. At 810 to 1199 px: three columns, the
+  micro row loses its fourth item, the profile card moves under the band full width,
+  and the work rows drop their right-aligned count to a second line. Under 810 px:
+  no drawn column rules, one column, the band re-cropped rather than shrunk, pills
+  wrapping two per row, the four contact columns stacking two-and-two, and the glass
+  keeping scanlines, vignette and grain while the warp and both glows are dropped.
+  The pinned bar collapses to wordmark plus menu control at about 700 px, and every
+  pill keeps a 32 px hit area at all widths.
+status: described
+notes: >-
+  Seen in the probe frames (1_load, 4_scroll, 5_scroll2 and the two mouse frames):
+  the single red field with its hairline column seams; a fixed bar of dark pills at
+  both insets with a status row and a CTA row; a mono micro row with bracketed
+  labels; a two-column wordmark band about 170 px tall, one half ink and one half a
+  darker red; a dark disciplines card with right-aligned bracketed counts; a profile
+  card of a photo tile over a dark block with two pill rows; a "What I do" statement
+  band with a paragraph, a photo tile carrying an image-count tag and a case label
+  on its edge, and a deliverables panel; index rows naming projects with years; and
+  a near-black contact band framed by a red rule, with the email at display size, four
+  ruled columns (one carrying a live studio time), the wordmark one step above the
+  ground as a watermark, a pinned credit chip and a four-item credit row. Read from
+  the shipped page rather than seen: the six-layer glass stack and its generated
+  filters, the seeded grain tile, the cursor dot's velocity clamp and its veil, the
+  word-pair roll, the view-transition pinning, the clearance measurement under the
+  credit chip, and the platform's own smooth-scroll module with its URL override.
+  Ours rather than the source's: the section breakdown and its names, the grid
+  measurements, every type size, the palette role names, all font suggestions, the
+  work section's card grid (the source's rows were read as cards and tiles, not
+  measured), and every knob option that is not a value quoted from the entry. The
+  studied page carries no video, audio or 3D anywhere - no canvas, no WebGL, no
+  gsap - so the media slot is deliberately empty; adding a player is a different
+  composition.

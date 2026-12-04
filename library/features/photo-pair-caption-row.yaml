@@ -1,0 +1,174 @@
+id: photo-pair-caption-row
+name: Two frames side by side, each named on one caption baseline
+category: layout
+slots: [gallery, section-reveal]
+trigger: load
+what: >-
+  Work is shown two photographs at a time, edge to edge, and nothing frames them:
+  under each frame runs a single caption baseline with the project title at the left
+  set as an italic serif, and one line of client, discipline and year flush right in
+  tracked micro-caps mono. Two pairs of rows are separated by a lot of empty ground
+  rather than by rules or cards, so the grid reads as an editorial spread and the
+  type is the only furniture.
+how: |
+  A grid plus one baseline pair per item. (1) The row is a grid of `columns`
+  equal tracks (the studied page used two, so each frame is half the window less
+  the gutter) with a 16 to 32 px gutter and an outer inset that matches the page
+  margins, so the frames align with the header and the footer columns rather than
+  floating. (2) Each item is one wrapper containing the picture and, directly
+  under it, the caption row. Give the wrapper a two-row grid (`auto auto` rows) and a small gap (12 to 20 px) so the caption is part of the
+  item's height, not an overlay; the picture itself is `object-fit: cover` inside
+  one authored aspect (portrait 3:4 to 1:1 read best at two-up) - do not let
+  natural image ratios set the row height, or the two captions stop sharing a
+  line. (3) The caption row is a flex row with `justify-content: space-between`
+  on a single baseline: title at the item's own left edge, meta at its right
+  edge. Two sizes only - the title at 18 to 28 px in the italic serif, the meta
+  at 10 to 12 px in the mono face at 0.06 to 0.12em tracking, muted rather than
+  ink - and the em-dash separators between the meta fields are literal characters
+  with thin spaces around them, not a stack of spans. Caption widths are
+  measured against the frame above, never wider than it, so long titles wrap
+  inside their own column instead of crossing the gutter. (4) Rhythm between
+  rows is the layout: a pair, then empty ground (in the studied page, a very
+  large multiple of the caption height - roughly half a viewport or more), then
+  the next pair. Keep it constant for the section and change it deliberately
+  once, which is how the same page can have a tight "frames" band and a loose
+  "selected work" band. (5) Entrance: hand the items to the page's reveal
+  scheduler so a pair arrives in left-to-right order, and let the picture
+  wipe under a clip while its caption fades, rather than fading both together.
+  (6) Semantics: every picture carries alt text; the caption is not a link unless
+  the whole item is, and if it is, the link is on the wrapper with the caption
+  marked up as its accessible name, so the visible 20 px serif title is also a
+  44 px minimum hit area.
+knobs:
+  - name: columns
+    type: number
+    default: 2
+    range: [1, 4]
+    unit: columns
+    effect: how many frames share a row; three or four turns the caption into a small legend
+  - name: items-per-row-pairing
+    type: enum
+    default: pairs
+    options: [pairs, triples, run-of, alternating-2-3]
+    effect: the grouping down the section, which is what makes a long grid read as spreads
+  - name: gutter
+    type: number
+    default: 24
+    range: [0, 96]
+    unit: px
+    effect: the space between two frames in a row; 0 makes a pair read as one diptych
+  - name: outer-inset
+    type: enum
+    default: match-page-margin
+    options: [match-page-margin, none-full-bleed, own-value]
+    effect: whether the grid aligns with the page's margins or runs to the window edges
+  - name: frame-aspect
+    type: enum
+    default: "3:4"
+    options: ["3:4", "1:1", "4:5", "4:3", "16:9"]
+    effect: one authored aspect for every frame, so the captions keep sharing a baseline
+  - name: caption-order
+    type: enum
+    default: title-left-meta-right
+    options: [title-left-meta-right, meta-left-title-right, stacked, centred]
+    effect: how the caption baseline is arranged
+  - name: title-size
+    type: number
+    default: 24
+    range: [14, 64]
+    unit: px
+    effect: the serif italic project name
+  - name: title-style
+    type: enum
+    default: italic-serif
+    options: [italic-serif, roman-serif, light-grotesque, condensed-display]
+    effect: the voice of the title against the page's display face
+  - name: meta-fields
+    type: string
+    default: "client - discipline - year"
+    effect: which fields the mono line carries, in order, joined by spaced em-dashes
+  - name: meta-size
+    type: number
+    default: 11
+    range: [9, 18]
+    unit: px
+    effect: the micro-caps line
+  - name: meta-tracking
+    type: number
+    default: 0.08
+    range: [0, 0.25]
+    unit: em
+    effect: tracking that makes the small line read as a legend
+  - name: row-gap
+    type: number
+    default: 55
+    range: [8, 140]
+    unit: vh
+    effect: the empty ground between two rows; this is the section's real spacing control
+  - name: caption-gap
+    type: number
+    default: 16
+    range: [4, 64]
+    unit: px
+    effect: the space between a frame and its caption baseline
+  - name: index-numbers
+    type: bool
+    default: false
+    effect: prefix each caption with a zero-padded index in the mono face
+  - name: reveal
+    type: enum
+    default: scheduler-clip
+    options: [scheduler-clip, fade-only, none]
+    effect: whether the pair comes in under the page's shared delay with a clip wipe on the picture
+  - name: hover
+    type: enum
+    default: none
+    options: [none, tone-step, caption-swap, meta-fade]
+    effect: what happens on a frame; the studied page does nothing, so none is a setting rather than an omission
+  - name: link-scope
+    type: enum
+    default: item
+    options: [none, item, caption-only]
+    effect: how much of the item is a hit area, with the caption becoming its accessible name when it is
+  - name: columns-on-phone
+    type: number
+    default: 1
+    range: [1, 2]
+    unit: columns
+    effect: rows drop to one frame with the caption under it; caption sizes step down one notch
+  - name: alt-text-required
+    type: bool
+    default: true
+    effect: refuse to render a frame without alt text, which is the cheapest way to keep a photo grid honest
+  - name: preload-count
+    type: number
+    default: 4
+    range: [1, 12]
+    unit: images
+    effect: how many frames decode at once, so a long grid does not stall on images
+cost: light
+needs: []
+fallbacks:
+  reduced_motion: >-
+    `reveal` resolves to fade-only or none and the grid is unchanged; the section still
+    reads because its spacing carries it.
+  touch: >-
+    hover stays off; keep `link-scope` on the item so a 20 px title does not have to be
+    hit accurately, and keep one column below about 600 px.
+  no_webgl: >-
+    unaffected - it is a CSS grid of images.
+seen_in: [fr-louver]
+related: [photo-column-lateral-parallax, name-year-index-columns, clip-path-wipe-reveal,
+  reveal-delay-scheduler, split-accent-caption, notched-corner-card-grid, counter-roll-up,
+  index-code-rule-strip]
+status: described
+notes: >-
+  From the fr-louver study, seen in two probe frames: 4_scroll.png shows two equal photo
+  columns with "Terracotta Hour / MAISON ORE - 2026" and "Drift / SHORT FILM - 2025"
+  each on their own baseline under their frame, italic serif at the left and tracked
+  micro-caps flush right, with a large empty black ground before the next pair starts;
+  5_scroll2.png shows the same page's footer built from four small columns of the same
+  type voices. Our reading rather than the site's: the equal-track grid, the one authored
+  aspect, the em-dash separators, and every size - the frames in the frame given are
+  roughly half the viewport each, but no rule or measurement is visible in the shot.
+  Nothing here was seen for a hover state, which is why hover defaults to none.

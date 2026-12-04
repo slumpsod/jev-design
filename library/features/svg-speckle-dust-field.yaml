@@ -1,0 +1,201 @@
+id: svg-speckle-dust-field
+name: Hand-placed SVG speckle field, oversized and off-canvas
+category: background
+slots:
+- background
+- footer
+trigger: load
+what: >-
+  A black page dusted with fine grey specks, and the dust is one static SVG the
+  designer drew by hand rather than a shader, a noise tile or feTurbulence. The file
+  is deliberately wider than the window and anchored partly outside it, and the
+  alternate colour scheme is the same file with an invert filter and a lower opacity
+  - so a theme change costs one rule, not a second asset.
+how: |
+  Draw the field once, place it twice. The studied file was a 2500 x 1080 SVG holding
+  about 1,033 circles with radii between 0.2 and 0.9 px plus 301 micro-paths (short
+  hairs and flakes, which is what stops the field reading as evenly generated
+  halftone): about 80 KB, no filters inside it. Scatter the specks by hand - varied
+  density, a few denser patches, nothing random - so the eye finds no repeat, and
+  keep the count in the same order of magnitude: 300-600 specks over a black field
+  is visible but sparse, about 1,000 reads as printed dust, 3,000 starts to read as
+  TV static and costs the same paint as a shader without buying any of its motion.
+
+  Oversize it and push it off the frame. The studied page used the same file twice:
+  once as a full-width band at 151 percent of the viewport, anchored at the bottom
+  with a negative right offset (right: -606 px) and its aspect ratio locked, and once
+  as a fixed 800 px patch at the bottom-left corner. Both choices matter. Sizing
+  past 100 vw means no edge of the field is ever visible, so the ground reads as
+  continuing past the window; anchoring partly outside is what keeps the composition
+  asymmetric instead of a centred texture; and locking the aspect ratio (aspect-ratio
+  on the layer, no stretching) is what stops round specks turning into ellipses.
+  Set `pointer-events: none` and keep the layer under the wordmark and the object,
+  above the ground colour.
+
+  Do the theme change with a filter, not a second file. The alternate scheme rule
+  added `filter: invert()` and dropped the layer's opacity (about 0.24 on one use,
+  0.15 on the other) - one dark asset serves both themes, and the specks stay the
+  same physical thing under either. Keep opacity on the layer and colour in the
+  file so the two knobs do not stack two alphas on one mark. If the invert costs
+  visible repaint on a big dark field, add `will-change: filter` only after measuring
+  it; the studied page set the kit's will-change filter override, which is a sign
+  they were paying for it. The field is static: no drift, no parallax, no
+  pointer reaction. Its stillness next to an object the visitor can turn is a
+  large part of the effect, and if a design does want motion, that is a different
+  feature (a tiled seam drift), not a tween bolted on here.
+
+  Second use of the same trick, one small mark. The studied page also pinned a hand-
+  drawn signature scrawl to the bottom-left corner in the page ink. It is the same
+  idea at a different scale: one small vector mark, anchored by its own insets,
+  sized with the viewport (a few vw) so it stays a scrawl instead of becoming a
+  logo, filled from the ink token so it inverts with the scheme, and pointer-events
+  none so it never intercepts a click meant for the object behind it.
+knobs:
+  - name: field-art
+    type: string
+    default: one hand-authored SVG of specks (the studied file, 2500 x 1080, about 80 KB)
+    effect: the one asset the page dusts itself with; reference it twice rather than duplicating it
+  - name: speck-count
+    type: number
+    default: 1033
+    range: [200, 3000]
+    effect: density; about 1,000 reads as printed dust, 3,000 reads as static
+  - name: speck-radius-min
+    type: number
+    default: 0.2
+    range: [0.05, 2]
+    unit: px
+    effect: the smallest flecks, which are what make the field feel like texture rather than dots
+  - name: speck-radius-max
+    type: number
+    default: 0.9
+    range: [0.3, 6]
+    unit: px
+    effect: the largest flecks; keep the ratio between min and max wide or the field looks stamped
+  - name: micro-path-count
+    type: number
+    default: 301
+    range: [0, 900]
+    effect: short hair and flake paths mixed in with the circles; the difference between dust and halftone
+  - name: ground-colour
+    type: color
+    default: "#000000"
+    effect: the flat field the specks sit on
+  - name: speck-colour
+    type: color
+    default: "#ffffff"
+    effect: the ink the specks are drawn in; the grey reading in the frames is the file's own fill sitting at the layer's low opacity, and this white-plus-quarter-alpha pairing is our reading, not a value we saw
+  - name: band-width
+    type: number
+    default: 151
+    range: [100, 260]
+    unit: vw
+    effect: how far past the window the band runs; past 100 vw no edge of the field is ever seen
+  - name: band-anchor
+    type: enum
+    default: bottom-right
+    options: [bottom-right, bottom-left, top-centre, full-bleed]
+    effect: where the oversized band is pinned; an off-centre anchor keeps the ground asymmetric
+  - name: band-offset-x
+    type: number
+    default: -606
+    range: [-1200, 1200]
+    unit: px
+    effect: how much of the band sits outside the window
+  - name: patch
+    type: bool
+    default: true
+    effect: a second, fixed-size patch of the same field where the ground needs extra life
+  - name: patch-size
+    type: number
+    default: 800
+    range: [200, 1600]
+    unit: px
+    effect: the patch's fixed width (the studied one was 800 px at the bottom-left)
+  - name: patch-anchor
+    type: enum
+    default: bottom-left
+    options: [bottom-left, bottom-right, top-left, top-right]
+    effect: which corner gets the patch
+  - name: band-opacity
+    type: number
+    default: 0.24
+    range: [0.05, 0.8]
+    effect: how present the dust is; the alternate scheme rule dropped it to 0.15
+  - name: patch-opacity
+    type: number
+    default: 0.15
+    range: [0.05, 0.8]
+    effect: the patch's own opacity, kept below the band's
+  - name: invert-on-alternate-scheme
+    type: bool
+    default: true
+    effect: the theme switch adds an invert() filter and changes opacity instead of shipping a second field
+  - name: blend
+    type: enum
+    default: normal
+    options: [normal, screen, multiply, difference]
+    effect: screen lets the specks sit on a dark ground only, multiply turns them into dirt on a light one
+  - name: layer-order
+    type: enum
+    default: above-ground-below-content
+    options: [above-ground-below-content, above-content]
+    effect: the field normally sits under the wordmark and the object; above everything is a print finish, and then it must be pointer-events none
+  - name: lock-aspect
+    type: bool
+    default: true
+    effect: keep the artboard's ratio so specks stay round; false stretches them into ellipses
+  - name: hide-under
+    type: number
+    default: 0
+    range: [0, 900]
+    unit: px
+    effect: below this window width the field is dropped; 0 keeps it everywhere, which is what the studied page did
+  - name: corner-mark
+    type: bool
+    default: false
+    effect: one hand-drawn mark pinned to a page corner (a signature scrawl), in the ink token
+  - name: corner-mark-art
+    type: string
+    default: one small hand-drawn vector mark
+    effect: the signature; keep it as ink artwork so the scheme switch flips it with everything else
+  - name: corner-mark-size
+    type: number
+    default: 4
+    range: [2, 12]
+    unit: vw
+    effect: a scrawl sized with the window stays a scrawl; a fixed pixel size turns it into a logo
+  - name: corner-mark-inset
+    type: string
+    default: "bottom 2.5vw, left 4vw (plus safe-area insets on phones)"
+    effect: where the mark sits, and the reason it never collides with the browser chrome
+  - name: drift
+    type: bool
+    default: false
+    effect: keep false - the stillness of the field against a moving hero is the effect; for motion use seam-tile-drift
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    nothing to do: the field never moves. Keep it, and let the page's motion live
+    in whatever the visitor can actually turn
+  touch: >-
+    unchanged; on very small windows drop the fixed patch (it crowds the object)
+    before dropping the band
+  no_webgl: >-
+    unaffected - one static SVG layer with a transform-free paint. If invert()
+    costs repaint on a large field, ship two token-coloured fields instead of one
+    inverted one
+seen_in: [fr-juicylads]
+related: [crosshair-mark-field, grain-seam-melt, seam-tile-drift, topographic-contour-field, scheme-swatch-token-swap, css-3d-face-packshot, generated-grain-tile]
+status: described
+notes: >-
+  From the fr-juicylads study. Verified by download and count: one 2500 x 1080 SVG
+  with 1,033 circles (r 0.2-0.9) and 301 paths and no filters inside, used twice -
+  as a 151 percent band anchored bottom/right -606 px with aspect-ratio 2.3148, and
+  as an 800 px patch at bottom-left; the alternate colour-scheme rule adds
+  filter: invert() with opacity 0.24 / 0.15 and the will-change filter override.
+  Specks are visible in all five probe screenshots. What is ours: the corner-mark
+  knobs as the shared trick with a signature (the mark itself is one asset the page
+  already had, the generalisation is ours), the density guidance, the blend and
+  layer-order enums, and the deliberate decision to leave drift off.

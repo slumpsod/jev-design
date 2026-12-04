@@ -1,0 +1,234 @@
+id: offset-panel-cascade
+name: Cascade of offset service panels, a few of them inverted
+category: layout
+slots: [gallery, section-reveal, system, hero-visual]
+trigger: scroll
+what: >-
+  A list of services or capabilities that behaves like a stack of printed slips
+  rather than a grid of cards. Each row is one wide panel holding a display-size
+  name on one side and a single micro line of detail on the other; every row is
+  shifted sideways from the one above by a fixed step and overlaps it vertically
+  by a few tens of pixels, so the block runs down the page as a staircase and the
+  rows can only be read in order. Most rows are the page ground with ink type,
+  one or two are filled with the ink and carry ground-coloured type, and the
+  inverted rows are the emphasis - no rules, no boxes, no shading.
+how: |
+  The overlap is load-bearing, so this is a stacking problem before it is a
+  styling one.
+
+  Rows. One element per row (a `div` per service, each holding a heading-level
+  name and one short `p`), in reading order in the markup so a screen reader and
+  a keyboard see the list, and CSS does the visual displacement. Give every row
+  the same height: the studied Services block ran its strips at about 78 px
+  tall at the desktop breakpoint with one or two lines of type inside, and it
+  grows to 130-180 px when the display name is set at 2.5-4rem. The micro line
+  and the name share one baseline inside the row, name first for some rows and
+  micro first for others - alternating which side the small print is on is
+  what keeps the staircase from reading as a table.
+
+  Displacement. `margin-inline-start: n * offset-step` on row n (a multiple of
+  one spacing unit, so a design can retune the whole cascade by changing one
+  number) plus `margin-top: -overlap` on every row after the first. Measured on
+  the source, consecutive strips overlapped and the horizontal step was roughly
+  a tenth of the container width, so offset-step defaults to about 9vw and
+  overlap to 0.35 x row height; both should shrink with the row height at
+  breakpoints rather than staying constant, or the bottom rows walk off the
+  page. Set `z-index: n` (or rely on document order) so each row's leading
+  edge sits over the row above it; this is what makes it read as a stack of
+  slips with visible edges rather than as alternating background bands.
+
+  Inversion. Give row indexes in `invert-rows` the page ink as their background
+  and the page ground as their type colour, everything else unchanged. The
+  studied page's Services cascade had one full-width dark row between light
+  ones, which is the minimum that still reads as an inversion; two rows on a
+  nine-row cascade, one on a four-row cascade. Keep the ink fill the same colour
+  as the page's other dark blocks so the cascade and the page's dark sections
+  are obviously the same substance, and keep the type inside an inverted row in
+  the same faces and sizes as its neighbours - inverting colour only.
+
+  Reveal order does the layout work. The rows arrive in reading order with the
+  page's section-reveal feature (the source used its builder's spring reveals,
+  blocks hidden in the served markup, then tweened up from a 20-40 px lift), and
+  because each row overlaps its predecessor, an arriving row visibly pushes the
+  stack forward: the stagger is what sells depth, so use 60-120 ms per row
+  rather than the 20-40 ms a list of cards would take. Nothing moves after
+  arrival; a row that keeps drifting turns a printed stack into a mobile.
+
+  Seam objects. Where two rows meet, that seam is the natural home for one
+  object - a photo, a turning card rotor, a cut-out. Park it absolutely
+  positioned at the seam (`top: row-top - half its height`), above the rows it
+  belongs to (z above both), and let it overlap both: the studied page did
+  exactly this, a rotor lying across the join between a light row and the dark
+  one, which is why the cascade and the rotor need to be specified together.
+  One object per cascade, and never more than one per seam.
+
+  Column maths. At desktop, rows span a container that is inset from the left
+  edge so the cascade has a staircase of paper at its left; the widest row still
+  leaves the page margin clear. Under about 900 px, halve offset-step and
+  overlap; under about 700 px, drop displacement entirely (offset 0, overlap 0
+  or a token 8 px) and let rows stack flush, because a cascade at 390 px
+  pushes the display type into two lines and the effect becomes a mess. Keep
+  the inversions at phone - they survive the collapse and carry the emphasis.
+knobs:
+  - name: rows
+    type: string
+    default: 4-9 rows, each a short service name plus one micro line of 4-9 words
+    effect: the content of the cascade; the studied block listed five services
+  - name: row-count
+    type: number
+    default: 5
+    range: [3, 12]
+    effect: more than about 9 rows and the block needs to break into two cascades
+  - name: offset-step
+    type: number
+    default: 9
+    range: [0, 25]
+    unit: percent-of-container-width
+    effect: how far each row steps sideways; one shared number retunes the whole staircase
+  - name: overlap
+    type: number
+    default: 0.35
+    range: [0, 0.6]
+    effect: the fraction of a row's height hidden by the row below it
+  - name: row-height
+    type: number
+    default: 150
+    range: [70, 260]
+    unit: px
+    effect: height of every row; the source ran about 78 px at its tightest strips
+  - name: display-size
+    type: number
+    default: 44
+    range: [20, 120]
+    unit: px
+    effect: size of the row's name; this is what makes each row a heading, not a list item
+  - name: micro-size
+    type: number
+    default: 12
+    range: [10, 18]
+    unit: px
+    effect: size of the detail line; it should stay at the page's micro step
+  - name: micro-placement
+    type: enum
+    default: alternate
+    options: [alternate, after-name, above-name]
+    effect: alternating which side the small print sits on is what stops the block reading as a table
+  - name: invert-rows
+    type: string
+    default: one row index about a third of the way down the cascade
+    effect: which rows are filled with ink and carry ground-coloured type
+  - name: ink-fill
+    type: color
+    default: "#1a1a1a"
+    effect: the fill of inverted rows; keep it the same value as the page's other dark blocks
+  - name: ink-type
+    type: color
+    default: "#000000"
+    effect: the type colour of non-inverted rows
+  - name: ground-type
+    type: color
+    default: "#f4f4f4"
+    effect: the type colour inside inverted rows
+  - name: row-fill
+    type: enum
+    default: page-ground
+    options: [page-ground, transparent, translucent]
+    effect: rows need a fill when they overlap, otherwise the overlap disappears
+  - name: rules
+    type: bool
+    default: false
+    effect: hairlines between rows are the alternative look and it is a weaker one here; the overlap should do the separating
+  - name: radius
+    type: number
+    default: 0
+    range: [0, 28]
+    unit: px
+    effect: rounded row corners soften the stack into cards, which is a different idea
+  - name: reveal-order
+    type: enum
+    default: reading-order
+    options: [reading-order, bottom-up, random]
+    effect: the source revealed in reading order, so each arriving row looks like it pushes the stack forward
+  - name: row-stagger
+    type: number
+    default: 90
+    range: [0, 220]
+    unit: ms
+    effect: delay between rows; slower than a card grid, because the overlap needs time to read
+  - name: reveal-feature
+    type: string
+    default: the page's section-reveal feature (perspective-lift-appear or its scale-pop variant), delegated, not re-implemented here
+    effect: rows should arrive with the same cue as every other block on the page
+  - name: seam-objects
+    type: string
+    default: at most one object, parked on one seam, z-above both rows
+    effect: a rotor or photo lying across a join; the natural home for the page's other motion
+  - name: seam-object-slot
+    type: enum
+    default: css-3d-card-ring
+    options: [css-3d-card-ring, none, static-photo, cutout]
+    effect: which object sits on the seam, so the cascade can be shipped alone
+  - name: section-index
+    type: string
+    default: a bracketed micro index number beside the section heading, matching the page's own register
+    effect: the cascade's own place marker; pair with index-code-rule-strip rather than inventing one
+  - name: left-inset
+    type: number
+    default: 4
+    range: [0, 20]
+    unit: percent
+    effect: the paper the staircase walks across
+  - name: width-limit
+    type: number
+    default: 1180
+    range: [600, 1600]
+    unit: px
+    effect: below this, halve offset-step and overlap
+  - name: phone-collapse
+    type: enum
+    default: flush
+    options: [flush, token-8px, keep]
+    effect: at phone width the cascade flattens; inversions are what survive
+  - name: keep-inverted-at-phone
+    type: bool
+    default: true
+    effect: colour inversion is legible at any width, displacement is not
+  - name: name-wrap
+    type: enum
+    default: allow
+    options: [allow, clip, shrink]
+    effect: long service names at deep offsets have the least room; clip is only honest if a hover or focus shows the whole name
+needs:
+  - {lib: none, licence: "our own build; margins, z-order and the page's own reveal feature", use: "nothing to install"}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    render the finished stack with no reveal and no stagger; keep the overlap,
+    since it is the composition and not the motion.
+  touch: >-
+    rows become tap targets at least `row-height` tall, and the micro line stays
+    inside the same tappable row rather than becoming its own thin target.
+  no_webgl: >-
+    unaffected; if seam-objects uses a CSS rotor it is already DOM-only, and
+    `none` removes the object entirely.
+seen_in: [fr-mondragon]
+related: [perspective-lift-appear, index-code-rule-strip, css-3d-card-ring,
+  notched-corner-card-grid, numbered-quote-rows, section-palette-scrub,
+  inner-scroller-chapters, grid-stacked-sticky-clip, crosshair-mark-field]
+built_from: []
+assets:
+  photos: "optional one photo or cut-out for a seam; in library demos the picsum catalogue via the kit, which is placeholder-only"
+  fonts: "one grotesque for both voices, at display and micro sizes; a mono only for the index number if the page already uses one"
+status: described
+notes: >-
+  Described from fr-mondragon (study only, 2026-12-03): its Services block ran
+  78 px dark and light strips that overlapped into a cascade, five rows named
+  WEB DESIGN, WEB DEVELOPMENT, BRAND STRATEGY, VISUAL IDENTITY and MOTION & 3D in
+  the probe frame, each paired with a small detail line (for example
+  "UX/UI, DESIGN SYSTEMS, PROTOTYPES."), with one full-width near-black row
+  among the light ones and a turning photo card lying across the join between a
+  light row and that dark row. The reveal is the source builder's spring reveal
+  (blocks hidden in served markup, 20-40 px lift, IntersectionObserver), not a
+  custom engine. Offsets, overlap fractions, stagger and all colours here are our
+  readings of the probe screenshots, not measurements; no row text of that site is
+  reproduced.

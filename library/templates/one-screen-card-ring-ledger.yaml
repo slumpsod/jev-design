@@ -1,0 +1,161 @@
+id: one-screen-card-ring-ledger
+name: One screen, turning card ring, ledger chrome
+kind: portfolio
+based_on: [fr-theonolan]
+licence_note: >-
+  our own composition after studying fr-theonolan (a free template preview of a
+  designer's portfolio, study only): none of its code, copy, photographs, fonts or
+  brand marks are used here, and every number below that is not a measurement or a
+  code read from that page is ours
+summary: >-
+  A white page the height of one window, read like a letterpress sheet: a pinned
+  top bar carrying a name, a place, a live local time and four section links; two
+  lines of quiet body-size type in the left half; and the whole right half taken by
+  one object - a ring of project pictures turning slowly past you on CSS 3D, each
+  card a real link, the front one named by a hairline rule stack on the page edge.
+  Sound is optional and says so. It suits a person or small studio with a dozen
+  strong projects who wants the archive met as one object rather than scrolled as a
+  list, and it needs honest pictures, a real clock and a willingness to let the
+  wheel drive an object instead of a page.
+page: one-screen
+structure:
+  - section: chrome
+    layout: >-
+      one row pinned to the top edge for the life of the page, 40 to 56 px tall,
+      nothing boxed and no fill where the page ground is empty: identity pair at
+      the left (a name over a role line in the muted register), a place line and a
+      live local-time readout in the middle third, four short uppercase section
+      links at 12 px with negative tracking toward the right, and the row closed by
+      two-letter social handles. The bar keeps its screen position while the object
+      below it turns; where imagery passes under it, a frosted band rather than an
+      opaque strip
+    content: a name and what they do, one place, "Your time" with the local hour and minute, four section names, two-letter handles
+    slots: {nav: pinned-corner-chrome, system: frost-legibility-band}
+  - section: brief
+    layout: >-
+      the left half of the window only, starting at the page gutter inset under the
+      bar: one lead paragraph at about 24 px, weight 400, sentence case, left-aligned
+      on a measure of 30 to 36 rem - two or three lines - with one small role label
+      above it in the muted register. No display-size headline: the paragraph is the
+      biggest type on the page, which is what makes the object the news
+    content: a two-line pitch (what this person does and for whom), one role label, one optional sentence of contact or availability
+    slots: {headline: tracked-line-word-stagger, system: webfont-text-gate}
+  - section: ring
+    layout: >-
+      the right half, centred at about two thirds of the window width and half its
+      height, radius taken from the smaller window dimension. Six to twenty-four
+      absolutely positioned anchors stand on that circle inside one perspective
+      wrapper; three or fewer read at once, the far ones ghosting out. The object
+      assembles sideways on load (smaller cards, tighter radius, centre sliding
+      right) and then keeps turning under its own steam
+    content: one card per project - a picture and a real link, title carried by the aria-label; no captions, no dates, no hover pills on the cards themselves
+    slots: {hero-visual: css-3d-card-ring, gallery: css-3d-card-ring, hover: css-3d-card-ring, scroll: smooth-scroll-lerp}
+  - section: edge
+    layout: >-
+      furniture on the two free edges, sharing one ink and the page's inset: at the
+      left a stack of about nine hairline rules with the front project's name in one
+      small line beside them; at the right a speaker glyph with the words Sound on
+      or Sound off; bottom-left a short scroll hint. All of it pointer-events none
+      except the sound switch, which is a button
+    content: the front item's name, an optional padded position, a two-state sound label, one short scroll hint at the bottom edge (the studied page had only that hint and the sound badge; a coded index row along the bottom is our suggestion, see index-code-rule-strip)
+    slots: {system: edge-rule-readout, media: synth-oscillator-sfx, footer: pinned-corner-chrome}
+  - section: work
+    layout: >-
+      there is no work list on this page: the ring is the navigation. Cards open
+      project pages this template does not define; give those pages the same chrome
+      and the same two-column grid, or the one-screen page reads as a poster rather
+      than a door
+    content: one project page per card, linked from the card and named in the edge readout
+    slots: {card: css-3d-card-ring, page-transition: none}
+system:
+  - idle-wind-clock-drive
+  - scroll-visibility-render-gate
+  - frost-legibility-band
+type:
+  display:
+    style: >-
+      there is no poster face: the display voice is the lead paragraph, a plain
+      neutral grotesque at about 24 px weight 400, tracking close to zero, with
+      nothing expressive about it - the page gets its presence from the empty white
+      around it and the object to its right, not from type
+    size: "lead clamp(18px, 1.7vw, 26px); role and meta labels 11 to 12 px"
+    free_fonts: ["General Sans (Fontshare)", "Satoshi (Fontshare)", "Inter (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Public Sans (Google Fonts)", "Source Sans 3 (Google Fonts)"]
+  body:
+    style: >-
+      the same grotesque as the lead; no second text voice except a mono for
+      readouts, so the small type reads as a printed sheet
+    size: "15 to 16 px, 1.5 leading"
+    free_fonts: ["General Sans (Fontshare)", "Inter (Google Fonts)", "IBM Plex Sans (Google Fonts)", "Public Sans (Google Fonts)"]
+  details: >-
+    uppercase 12 px nav labels at about -0.02em; the live clock at 12 px with
+    letter-spacing about -0.04em and tabular-nums so the minute cannot nudge the
+    bar; the edge readout, the rule-stack label and any position count in IBM Plex
+    Mono (Google Fonts) at 11 to 12 px with tabular figures; one line of the muted
+    role under the name, never boxed. The source page set its own neutral grotesque
+    (Switzer), which is deliberately not offered here - the free faces above stand
+    in for it
+palette:
+  bg: "#FFFFFF"
+  ink: "#0A0A0A"
+  muted: "#6F6F6F"
+  accent: "#D07301"
+  photo-ground: "#F0F0F0"
+grid: >-
+  two columns, not twelve: a text column in the left half on a 30 to 36 rem
+  measure, an object column taking the right half, one 24 px gutter all round
+  which every edge reading shares; the top bar divides its four readings with the
+  same gutter
+motion:
+  scroll: smooth-scroll-lerp
+  easing: >-
+    exponential damping rather than durations: the wheel feed settles with
+    1 - exp(-dt * 2.5), a hovered card straightens at k = 12, and the entrance
+    uses cubic-bezier(.65, 0, .35, 1) over 0.8 s with a 2.6 s assemble for the
+    object; card steps are eased per notch when motion is "push"
+  page-transition: none
+knobs:
+  - {name: palette, effect: swap the roles above; the page tolerates one ink and one muted tone, and the accent only earns a place if the photography already carries it}
+  - {name: ring-side, options: [right, left, centre], effect: which half the object lives in; centre puts the text above it and costs the sheet its rag}
+  - {name: card-count, options: [6, 12, 18, 24], effect: how many cards stand on the circle - 6 stops reading as a ring, 24 makes the ghosted far side busy}
+  - {name: wheel-authority, options: [feeds-the-ring, scrolls-a-document, both], effect: the whole temperament of the page; feeds-the-ring keeps the document one window tall, both lets a second section live under the fold}
+  - {name: motion-mode, options: [push, linear], effect: whether the ring advances in eased notches or slides continuously}
+  - {name: idle-wind, options: [off, slow, steady, brisk], effect: whether the object only moves for the wheel or keeps turning on its own (the studied rate is a card every four seconds)}
+  - {name: sound, options: [off, off-but-advertised, on], effect: off leaves the switch out; off-but-advertised is the studied state - a muted badge that says the sound exists; on binds one tick per card step}
+  - {name: readouts, options: [rule-stack-and-label, label-only, none], effect: the edge gauge is what tells a visitor which project is front-most; without it the ring is unreadable as a list}
+  - {name: chrome-form, options: [top-bar, corner-blocks, none], effect: which pinned-corner-chrome variant the header takes; top-bar is studied, corner-blocks suits a page with more readings}
+  - {name: clock, options: [your-time, hidden, countdown], effect: a live clock is a courtesy and a reason to keep tabular figures; hidden removes the middle reading}
+  - {name: density, options: [airy, normal, tight], effect: gutter, bar height, rule pitch and the ring radius share one spacing unit}
+  - {name: frost, options: [band, opaque-strip, none], effect: how pinned type survives imagery passing under it}
+  - {name: section-order, effect: the ring and the brief always share the first window; only the edge furniture and any below-fold work list may move}
+responsive: >-
+  below about 1100 px the hero host is forced to one viewport height and the ring
+  moves down: the text keeps its left-aligned measure across the full width at the
+  top, the object sits centred beneath it at radius about 0.34 of the smaller
+  dimension with cards near 300 x 190, and the edge readout becomes one centred
+  label under the ring. The top bar drops its place line and clock into a second
+  row or loses them, and the four section links stay at 12 px with hit areas of at
+  least 44 px. Card taps need a 24 px move threshold, hover un-tilt is dropped
+  (the front card is the target), and the frost band's alpha is raised if the
+  narrower column puts bright imagery under the bar.
+notes: >-
+  What this composition is for: a portfolio whose whole archive is one object and
+  whose type stays quiet enough that the photography is the only colour on the page.
+  The page owns no work list, so the ring has to be honest - every card a real link,
+  faded cards not clickable, the front one named at the edge.
+
+  2026-12-03: from fr-theonolan (study only). Held as measured: white page, 40 to
+  56 px pinned top row with a name, a place, a live clock, four uppercase 12 px links
+  and two-letter handles; a 24 px left-aligned lead paragraph in the left half; 18
+  photo cards at 400 x 250 on a ring in the right half with two or three visible at
+  once and a different project front-most across frames; a hairline rule stack plus a
+  changing project name at the left edge; a speaker glyph and SOUND OFF at the right
+  edge; Lenis active, no canvas, no WebGL, one window of document height in the probe.
+  Held as guesses, and to be re-checked in a remake: that the pinned bar is position:fixed
+  (it only holds its screen position across frames), the exact frost band numbers (read
+  from the shipped component, not distinguishable in the frames), one nav label reading
+  coloured and underlined in a scrolled frame (the sample there sits over a blurred
+  photograph), and the accent #D07301, which is sampled from the photography rather
+  than from any UI element on the page. The cursor slot is deliberately unfilled:
+  that page keeps a native cursor and no pointer effects, and the ring answers the
+  wheel, not the pointer.
+status: described

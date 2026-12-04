@@ -1,0 +1,140 @@
+id: fr-umbra
+name: "Umbra Studio (free Framer template for design studios and creative agencies)"
+url: https://umbra.framer.wiki/
+kind: template
+licence: 'Free Framer marketplace template - footer carries "Remix project", "Made in Framer" and
+  "Template by Anabios"; content otherwise All rights reserved (live site), footer "© 2026 Umbra Studio"'
+use: study
+stack:
+  - "Framer (HTML meta 'Framer cdef952'); shipped modules from framerusercontent.com/sites/4uljlPPXulNzJRWZNWQDxX/: react.mjs, framer.mjs, motion.mjs, toplevel-deps.mjs, script_main.mjs, rolldown-runtime.mjs"
+  - "The hero effect is one Framer component named 'Particle Image' in a 37 KB module (7FIyRxLKEQ…DxZqTrwZ.mjs): hand-written WebGL 1.0 - getContext(`webgl`, {alpha:false, premultipliedAlpha:false, antialias:false, depth:false}), createProgram/shaderSource, drawArrays(POINTS, 0, N) with blending enabled (blendFunc ONE / ONE_MINUS_SRC_ALPHA, ONE additive while scattering) - plus one hand-written vertex and one fragment shader"
+  - "A second canvas with getContext('2d') sits on top and draws the marker/label HUD (fillText + measureText for the labels, letterSpacing, 1 px solid strokes - no setLineDash)"
+  - "No three.js, no WebGPU, no GSAP, no ScrollTrigger, no pixi, no curtains.js in any shipped module (keyword counts: gsap 0, THREE 0, curtains 0, WebGPU 0)"
+look: >-
+  One 1440x900 screen, nothing below it: near-black page (#0A0A0A) with a small white ring mark
+  and the wordmark UMBRA top-left, an uppercase tracked sans nav (WORK SERVICES STUDIO JOURNAL /
+  CONTACT) across the top, and a 120,000-point particle solid floating dead centre - a chunky
+  rounded ring of puffed slabs with an empty core. Around it a wireframe telemetry HUD: numbered
+  corner-bracket reticles, signed 2-decimal coordinate readouts, thin nearest-neighbour leader
+  lines and a grey "120,000 PTS" note. Bottom-left is a large high-contrast serif statement ("A
+  DESIGN STUDIO FOR IDENTITY, / MOTION AND WEB."), bottom-right a two-column project index with
+  right-aligned years. Pure monochrome - white points and pills on black, mid-grey meta type;
+  clinical CAD-lab mood, no photography on the home screen.
+techniques:
+  - name: "image turned into a 3D particle solid (the whole hero)"
+    trigger: load
+    how: >-
+      The component's own sampling pass (read in its module): the image is drawn to an offscreen
+      canvas, pixels give luminance S, a box-blurred luminance A and a binary coverage mask T at
+      0.5; each pixel gets a weight P and a cumulative-sum Float64Array, then the default 120,000
+      points (prop `points`, 1e4-2.5e5) are picked by binary search over that array, so density
+      follows the subject rather than the frame. In `form: solid` (the hero's mode, per the HUD) 68%
+      of points are taken only from boundary pixels - any covered pixel with an uncovered 4-neighbour
+      - which is what gives the object its silhouette walls: those points get z = random in [-.5,.5]
+      and a 2D normal from the Sobel gradient of the blurred mask (-dx/c, -dy/c); interior points
+      get z from the mask and a shading value. Everything is packed into typed arrays (aPos vec3,
+      aCol u8x4, aSeed float, aNorm vec2) and drawn as POINTS with a fragment shader that discards
+      outside the unit circle and softens the rim, so the "material" is soft round sprites. Blending is state-dependent: blendFunc(ONE, ONE) (additive
+      glow) while points are scattering or mid-transition, blendFunc(ONE, ONE_MINUS_SRC_ALPHA)
+      at rest, and uAlpha drops to .6 in that state versus .8 for a solid shape.
+    seen: "yes - 1_load/2_mouse/3_mouse2/4_scroll/5_scroll2 all show a fully drawn ~120k white point cloud with volumetric slab walls and a hollow core, plus the '120,000 PTS' readout; the sampling and mask code is read from the module"
+  - name: "pinhole projection + rotation done in the vertex shader, pointer drives the turn"
+    trigger: mouse
+    how: >-
+      No camera objects anywhere: the vertex shader does `q = uRot * p` (a mat3 passed in), then
+      `k = uCam / max(uCam - q.z, 1.0)` and `gl_Position = vec4(q.x*k/(uView.x*.5), -q.y*k/(uView.y*.5), …)`,
+      with `gl_PointSize = max(uSize*k, 1.0)` - a hand-rolled perspective divide, focal length
+      1.8*max(width,height) shared with the 2D HUD pass so labels stick to the points. The JS side
+      only tracks the pointer: a `{x,y,vx,vy,nx,ny,inside,at}` record updated on `mousemove` over the
+      wrapper (plus touchstart/move/end), nx/ny normalised to [-1,1] and velocity averaged over the
+      elapsed ms, decayed per frame by `Math.exp(-dt*10)`; that becomes yaw/pitch, and at rest (or
+      under prefers-reduced-motion) it falls back to the `tilt` prop, 40 degrees default, scaled to
+      .3 / -.6 - hence the three-quarter view in every screenshot.
+    seen: "yes - the silhouette and tilt differ between 1_load and 2_mouse/3_mouse2 while the header/footer stay pixel-identical, so the turn is pointer-driven; the projection math is read from the vertex shader"
+  - name: "cursor push: points repelled within a radius by pointer position AND velocity"
+    trigger: mouse
+    how: >-
+      Per-frame solver over all N points in plain JS: current j, target N and velocity M arrays,
+      with two per-point damping constants (L, and ne = sqrt(L)) giving each point its own spring
+      `p = (target-current)*o*L - vel*a` (o = 6.5*speed squared) integrated with the frame dt; the
+      loop returns "still moving" if the fastest velocity exceeds 4. If the cursor is inside and
+      `push` > 0, points within `radius` (default 140 px) get a radial displacement scaled by
+      (1-d/r)^2 plus 4000*pointer-velocity - a shove that leans into the swipe direction, not just
+      the cursor position. Props expose push 0-1 and radius 40-400 px, and `touch` (default off) lets
+      a finger push the cloud while the page still scrolls.
+    seen: "guess for the felt effect (no frame isolates a cursor shove - the probe moves the pointer and the cloud only turns); the solver itself is read directly from the module, not inferred"
+  - name: "live telemetry HUD: numbered reticles, signed coordinates, links and a PTS counter"
+    trigger: time
+    how: >-
+      Drawn on the second 2D canvas, in the component's own props (markers: 8 default, coordinates,
+      links, count, hudFont, labelColor) - which is exactly what the screenshots show. It keeps `markers`
+      indices into the point cloud and re-picks one of them every 350-1000 ms: it samples 40 random
+      cloud points and keeps the one whose *minimum* distance to the other markers is largest, so labels
+      spread apart instead of clumping; each marker's screen position is then eased (1-(1-t)^3 over
+      450 ms) so the jump reads as a glide. The glyph is a hand-drawn corner-bracket pair (5 px legs at
+      r = 11) plus a 6 px crosshair; the readout is `String(i+1).padStart(2,'0')` plus three
+      `+/-0.42`-style values from a `toFixed(2)` sign helper, flip to the left when measureText would overflow, with letterSpacing converted em to px.
+      Links are nearest-neighbour segments at globalAlpha .28 plus one link per third marker, and the
+      "120,000 PTS" note is `${count.toLocaleString('en-US')} PTS` projected from the frame's bottom-left.
+    seen: "yes - every screenshot shows numbered corner-bracket reticles, signed 2-decimal coordinate readouts, thin leader lines and a grey '120,000 PTS' note, and the marker numbering moves between frames"
+  - name: "point-cloud morphs between up to four source images (burst / sweep / dust)"
+    trigger: click
+    how: >-
+      Each image is pre-sampled into its own SoA (x, y, d, c, perm, nrm); advancing re-targets every
+      point to the next image and staggers it with a per-point delay - `sweep` orders the delay by
+      x (left-to-right wipe), `dust` randomises up to 1.1/speed, `burst` uses a small random delay -
+      while the impulse for the release differs per mode (burst = radial outward scaled 250-900 plus
+      random z, dust = random angle, sweep = a down/right nudge), all scaled by the `speed` prop.
+      Advancing is wired to `click` on the wrapper (`advance: both` default = click AND an idle
+      setInterval that fires after `interval` seconds when the pointer is outside), with `intro`
+      scattering points randomly the first time the block enters view.
+    seen: "guess - all five screenshots show the same shape, so no transition fired headless; the retargeting, per-point delay and impulse code is read directly"
+  - name: "one-screen hero, corner-anchored type grid, monochrome only"
+    trigger: load
+    how: >-
+      The home route is a single 100vh Framer screen (probe height 900, and the nav strip and the
+      "Remix project"/"Made in Framer" pills are pixel-identical in all five screenshots - nothing
+      scrolled; the differences are all inside the canvas, y 90-785). Type sits in the four corners
+      over the canvas: uppercase Inter nav with wide tracking at the top, a high-contrast serif
+      (Gambarino, not italic) statement bottom-left, a project index bottom-right with right-aligned
+      years; everything else is separate routes (/work, /work/arlo-gt-launch-film, /services, /studio,
+      /journal, /contact), so the "scroll story" is deliberately absent.
+    seen: "yes - nav strip (y 0-40) and footer pills (y 860-900) are identical across all five screenshots and probe document height is 900"
+fonts:
+  - "Gambarino (@font-face from framerusercontent; the serif display face used for the bottom-left statement; fallback 'Gambarino Placeholder' = local Times New Roman with ascent 104.23%/descent 29.92%/size-adjust 103.62%)"
+  - "Inter (nav, HUD labels, project index; fallback 'Inter Placeholder' = local Arial, ascent 89.79%/descent 22.36%/size-adjust 107.89%)"
+  - "sans-serif is the generic the HUD falls back to via getComputedStyle when no Label Font is set (hudFont default: 12px, letterSpacing 0.08em, lineHeight 1em)"
+palette:
+  - '#0A0A0A'
+  - '#FFFFFF'
+  - '#9D9D9D'
+  - '#2F2F2F'
+  - '#F3F3F3'
+recipe_ideas:
+  - "Sample any logo or photo into an extruded particle solid: coverage mask at 0.5, importance-sample pixels through a cumulative-sum array, take 2/3 of the points from silhouette-boundary pixels only and give them Sobel normals + random z, so walls read as a real 3D rim instead of a flat relief."
+  - "Hand-roll the camera in a vertex shader (mat3 rotation, k = focal/(focal - z), gl_PointSize = size*k, uView for the aspect divide) and drive rotation from normalised pointer position - one uniform matrix, no three.js, and the 2D overlay can reuse the same projection to park labels on the cloud."
+  - "Morph one point set into another with a per-point force/spring integrator (current, target, velocity plus two damping constants per point, one of them sqrt of the other) and a per-point release delay plus impulse per mode: x-ordered sweep, randomised dust, radial burst."
+  - "Add a CAD-style telemetry layer over a 3D scene: N tracked points re-picked by farthest-min-distance spread, cubic-eased 450 ms label glide, 5px corner-bracket reticles, '+/-0.42' signed 2-decimal coordinates with measureText overflow flip, nearest-neighbour links at alpha 0.28, and an 'N PTS' counter."
+notes: >-
+  The probe's loose lib match is misleading and should not be copied: 'lenis' only appears in
+  https://framer.com/edit/init.mjs (Framer's editor bootstrap, which strips a 'lenis-scrolling' class
+  defensively - no Lenis module ships and no lenis class is in the HTML), and 'curtains/shaders' is just
+  our own shaderSource/createProgram strings inside the one Particle Image module. There is no three.js,
+  no WebGL2 and no WebGPU: it is WebGL 1.0 point sprites. Unlike most WebGL heroes this one DID render
+  headless - 1_load/2_mouse/3_mouse2/4_scroll/5_scroll2 all show a fully drawn cloud, so the shape and the
+  HUD are trustworthy; but the 5 frames are the same viewport (document height 900), the "scroll" frames
+  differ only because the cloud keeps animating and the markers re-pick (labels jump: 01/07/08 swap
+  places between 1_load and 2_mouse), so read the differences as idle animation, not scroll choreography.
+  The hero's shape comes from template-supplied images (the props take up to four, "objects on a plain or
+  clear background work best"); the home HTML itself references only the favicon, the images arrive through
+  the Framer site payload (framerusercontent.com, 28 requests in the probe). Accessibility/cost details
+  worth copying: the wrapper is role=img with an aria-label ("Image drawn with particles" default) or
+  aria-hidden when decorative, both canvases are aria-hidden with pointer-events none, prefers-reduced-motion
+  drops the listeners and the rAF loop and paints one static frame (drift uniform forced to 0),
+  IntersectionObserver gates drawing when off-screen, teardown calls WEBGL_lose_context().loseContext(),
+  and the rAF loop clamps dt to 1/30 s. The component's own colour constants (not visible as design tokens): label ink falls back to
+  rgb(240, 240, 236) on dark pages and rgb(16, 16, 18) on light ones, its built-in sprite ramp is
+  #ffffff / #a3a3a3 / #1f1f1f, and the unused 'Solid Color' prop defaults to #3E7DFF. Framer breakpoints in the module are Phone <=809.98px, Tablet
+  810-1199.98px, Desktop >=1200px. Not observed headless: the morph transitions and the cursor push
+  (marked guess above); the coordinate readouts in the shots are partly masked by the cloud, which is
+  expected since the HUD is drawn after the points on a separate canvas.

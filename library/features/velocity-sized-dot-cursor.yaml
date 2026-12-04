@@ -1,0 +1,193 @@
+id: velocity-sized-dot-cursor
+name: A dot cursor that gets its size from how fast you move
+category: cursor
+slots: [cursor]
+trigger: mouse
+what: >-
+  The native cursor is gone and a small ink dot stands in for it. The dot grows
+  while the pointer travels fast and settles back to its own size when the hand
+  stops, shrinks when a button is pressed, and switches to a different variant
+  with a short label beside it over interactive things - while a transparent veil
+  quietly hands the real cursor back wherever a link or a field is under the
+  pointer, so the page never pretends a link is not a link.
+how: |
+  Three moving parts: the hidden native cursor, one dot, and one veil.
+
+  (1) Hide the native cursor site-wide: put a class on the body and write
+  `cursor: none` for it and for all of its descendants (`!important` is what
+  survives a framework's own cursor rules). Everything below is worthless if
+  some third-party widget re-enables the native cursor and the page does not
+  notice, so keep `cursor-host` attributes as the one place that opts back in.
+
+  (2) The dot: a fixed-position element, round, flat ink, about 10 px across,
+  centred on the pointer with `transform: translate3d` and nothing else. Do not
+  ease it to a big lag - a cursor that trails 100 ms behind the hand reads as
+  lag on a phone and as broken on a desktop. A short spring (stiffness around
+  900, damping around 40) or a plain lerp at 0.6-0.8 per frame keeps it feeling
+  attached while smoothing jitter.
+
+  (3) Velocity is the size source, not distance travelled. In the same rAF loop
+  that moves the dot, sample the per-frame pointer delta, keep a short rolling
+  window of those deltas (6-10 frames) and take the mean; map that mean through
+  a clamp onto the size range. The studied instance clamped the dot to 6-17 px
+  with a rest size of 10, and drove a dwell timer clamped between 100 and 200
+  ms from the same speed value (roughly `min(200, max(100, speed * 1.8))`),
+  which is what lets the dot hold its grown size for a beat instead of snapping
+  back the instant the hand decelerates. Cache the colour and the size as
+  numbers and write the style only when it changed by more than about 0.3 px.
+
+  (4) Press state: a `mousedown`/`pointerdown` handler puts a class on the dot
+  and the rest size drops to about 7 px - smaller is the right answer for a
+  press, because the pointer is moving toward the page. Never rely on the press
+  alone for feedback: the control itself must change too.
+
+  (5) Variants and labels: the dot has a small set of authored looks (ink, the
+  accent, a photograph or a mark set as its background image) and one of them
+  carries a short label in the page's micro register, e.g. the studied label
+  "View case". Which variant shows is decided by the thing under the pointer:
+  layout roots that host an interactive element carry an attribute, and the
+  dot reads that attribute when the pointer enters it. Only a couple of hosts
+  is normal - this is a wayfinding mark, not a tooltip on everything.
+
+  (6) The veil, and why it matters for accessibility: a second fixed div over
+  the page, transparent, `pointer-events: none`, whose `cursor` is set back to
+  `auto` (or `pointer`) only while an interactive host is under the pointer.
+  This is the honest part of hiding a cursor: links, buttons, inputs and file
+  fields keep the native cursor and the keyboard focus ring, and the custom dot
+  lives underneath. Set it by watching enter/leave on the hosts rather than
+  by hit-testing every frame.
+
+  (7) Keep the dot out of CSS view transitions (its own `view-transition-name`,
+  old and new pseudo-elements at `animation: none`) so it does not ghost across
+  a route change.
+knobs:
+  - name: dot-size
+    type: number
+    default: 10
+    range: [4, 40]
+    unit: px
+    effect: the resting size of the dot
+  - name: press-size
+    type: number
+    default: 7
+    range: [2, 40]
+    unit: px
+    effect: the size while a press is held
+  - name: size-min
+    type: number
+    default: 6
+    range: [2, 20]
+    unit: px
+    effect: the floor of the velocity clamp
+  - name: size-max
+    type: number
+    default: 17
+    range: [8, 60]
+    unit: px
+    effect: the ceiling of the velocity clamp; past about 20 px the dot starts to cover what it points at
+  - name: velocity-range
+    type: string
+    default: "0 to 60 px per frame"
+    effect: the pointer speed that maps to size-max; smaller numbers make the dot react to a careful hand, larger ones only to a fast swipe
+  - name: follow-spring
+    type: string
+    default: "stiffness 900, damping 40"
+    effect: how closely the dot follows the pointer; a loose spring is a tail, which is a different feature
+  - name: dwell-min
+    type: number
+    default: 100
+    range: [0, 400]
+    unit: ms
+    effect: how long the grown size is held at low speed
+  - name: dwell-max
+    type: number
+    default: 200
+    range: [0, 800]
+    unit: ms
+    effect: the longest hold at high speed; the studied formula was min(200, max(100, speed x 1.8))
+  - name: dot-colour
+    type: color
+    default: "#151111"
+    effect: the flat ink of the dot; it must contrast with every ground on the page, or use one of the variants below
+  - name: variants
+    type: string
+    default: "ink, labelled"
+    effect: which of the authored looks (ink, accent, image, labelled) the page actually uses, and which of them is assigned to interactive hosts
+  - name: variant-image
+    type: image
+    default: a small mark or a cropped photo tile, no larger than the dot
+    effect: what the image variant stamps
+  - name: label
+    type: string
+    default: "View case"
+    effect: the word shown beside the labelled variant - the studied page used exactly this one
+  - name: label-size
+    type: number
+    default: 11
+    range: [9, 16]
+    unit: px
+    effect: the micro register of the label, in the page's mono face, set in a plate so it stays readable over photographs
+  - name: label-place
+    type: enum
+    options: [right, left, above, below]
+    default: right
+    effect: which side of the dot the label sits on; flip it near the viewport edge
+  - name: host-attribute
+    type: string
+    default: "data-cursor-host"
+    effect: the attribute that marks the elements whose presence changes the dot
+  - name: veil
+    type: bool
+    default: True
+    effect: the transparent layer that returns the native cursor over links, buttons and fields
+  - name: veil-cursor
+    type: enum
+    options: [auto, pointer, default]
+    default: auto
+    effect: which native cursor the veil restores
+  - name: click-pulse
+    type: bool
+    default: False
+    effect: a ring that leaves the dot on a click, for pages that want confirmation beyond the press state
+  - name: idle-hide-seconds
+    type: number
+    default: 0
+    range: [0, 30]
+    unit: seconds
+    effect: fade the dot out when the pointer has been still for this long (0 keeps it always present, which is the safer default)
+  - name: hide-native-cursor
+    type: bool
+    default: True
+    effect: the body-wide cursor:none rule; false means the dot is an ornament next to the real cursor
+  - name: keyboard-parity
+    type: bool
+    default: True
+    effect: keyboard focus must still show a visible focus ring; a hidden cursor with no focus ring is an unusable page
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the dot still replaces the cursor but stops moving its size from speed:
+    fixed rest size, press state kept (it is feedback, not motion), no dwell
+    easing, and the veil is unaffected.
+  touch: >-
+    no pointer, so no dot: drop the whole feature back to the native cursor and
+    move anything the label said into the control itself (a word in the button,
+    a caption under the tile). Hit areas stay at least 32 px either way.
+  no_webgl: >-
+    unaffected - one DOM element, one rAF loop, no canvas.
+seen_in: [fr-nikastern]
+related: [blend-difference-dot-cursor, ascii-cursor-bloom, velocity-lean-cursor-sticker, cursor-image-trail, per-char-nav-roll, image-fallback-label]
+status: described
+notes: >-
+  From the fr-nikastern study. Seen: the body carries the class that hides the
+  native cursor site-wide, exactly two elements in the document host the custom
+  cursor (the probe counted cursorEls 2), and a small 8-10 px ink dot sits at a
+  different position in the second mouse frame while nothing else on the page has
+  moved - with the native cursor force-hidden, that dot can only be the site's.
+  Rest 10 px with a 7 px pressed size, the 6-17 px velocity clamp, the 100-200 ms
+  dwell formula, the variant/label switch and the veil are read off the published
+  component code and were never filmed; the label text "View case" appears in the
+  component's props and, as a small pill on the edge of a photograph, in one
+  scroll frame. Whether the pill on the photo and the dot variant are the same
+  element is our reading, not a fact we checked.

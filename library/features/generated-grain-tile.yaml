@@ -1,0 +1,150 @@
+id: generated-grain-tile
+name: Film grain the page draws for itself
+category: background
+slots: [background, system]
+trigger: load
+what: >-
+  The whole document carries a fine printed grain, and no grain asset was ever
+  downloaded: at load the page paints a small square of noise into an offscreen
+  canvas with a seeded generator, converts it once to a data-URI PNG, and tiles
+  that URL across a fixed layer at low opacity. It costs one pass at load, nothing
+  per frame after, and a probe of the page sees no live canvas at all.
+how: |
+  One tile, made once, then pure CSS.
+
+  (1) Make the tile: create a canvas of one tile size (the studied tile was in
+  the 128-256 px range; small tiles keep the data URI tiny and the repetition
+  invisible as long as the noise is high-frequency). Take its 2D context, build
+  an `ImageData` of the same size, and fill the pixel buffer with a
+  seeded pseudo-random generator (a mulberry-style 32-bit state is enough) rather
+  than `Math.random`, so the grain is identical from load to load and does not
+  shimmer when the page reloads or when two layers of it overlap.
+  Keep the values monochrome and centred on mid grey - set each pixel to
+  `v = 128 + (rand() * 2 - 1) * CONTRAST` with CONTRAST around 40, and write the
+  same value into r, g, b and full alpha. Mean-mid-grey matters: a tile whose
+  average is above 50 percent lifts every flat colour it lies on, and a page
+  with a saturated ground starts reading as a dirty ground.
+
+  (2) Publish it: `canvas.toDataURL("image/png")` becomes the `background-image`
+  of a fixed layer with `background-repeat: repeat` and `background-size` left
+  at the tile's own pixel size, `opacity` between 0.08 and 0.14 (the studied
+  instance sat at 0.12). The canvas itself is thrown away - it exists only to
+  produce the URI, which is why tooling that counts canvases reports zero on a
+  page that clearly has grain.
+
+  (3) Inset the layer by more than the largest parallax travel on the page
+  (the studied layer was inset by 140 px on all sides). A fixed, full-viewport
+  grain layer that is not inset will show a clean edge the moment anything
+  else slides under it or the viewport resizes mid-session.
+
+  (4) Blend, or do not. Over flat colour, plain alpha is right and the grain
+  reads as paper. Over photography, `mix-blend-mode: overlay` or `soft-light`
+  makes the grain bite the mid-tones instead of greying them - one knob, and it
+  needs the grain layer to be above the images and below anything pinned.
+
+  (5) Do the work once, in the same place the fonts settle: on load or after
+  `document.fonts.ready`, never per frame, and never per section. If the design
+  carries several colour schemes, regenerate the tile when the scheme changes
+  only if the tint knob is in use; a monochrome tile survives a scheme swap
+  untouched, which is the cheaper answer.
+
+  (6) Optional life: a jitter loop that shifts `background-position` by a couple
+  of pixels on a fixed 6-8 frame cycle at 80-120 ms, which is what film grain
+  looks like in motion. Off by default - it is a per-frame paint on a
+  full-viewport layer, and it is the first thing to cut when a page is heavy.
+  When it is on, quantise it to whole pixels and stop it when the tab is hidden.
+knobs:
+  - name: tile-size
+    type: number
+    default: 180
+    range: [64, 512]
+    unit: px
+    effect: the side of the noise square; bigger tiles repeat less, smaller ones keep the data URI tiny
+  - name: seed
+    type: number
+    default: 1
+    range: [1, 999999]
+    effect: which noise the page gets; fixing it makes the grain identical on every load, which is what stops overlap shimmer
+  - name: contrast
+    type: number
+    default: 40
+    range: [8, 128]
+    effect: the spread around mid grey; over about 80 the page looks dirty rather than printed
+  - name: opacity
+    type: number
+    default: 0.12
+    range: [0, 0.3]
+    effect: how present the grain is; the studied value was 0.12 and it is still visible over a saturated red
+  - name: blend-mode
+    type: enum
+    options: [normal, overlay, soft-light, multiply]
+    default: normal
+    effect: normal over flat grounds, overlay or soft-light when the grain has to bite photography
+  - name: inset
+    type: number
+    default: 140
+    range: [0, 400]
+    unit: px
+    effect: how far the layer runs past the viewport, so parallax and resizes never reveal a clean edge
+  - name: pixel-scale
+    type: number
+    default: 1
+    range: [1, 3]
+    effect: rendering the tile at 2 or 3 px per noise cell makes the grain coarser, closer to newsprint
+  - name: tint
+    type: color
+    default: ""
+    effect: an optional warm or cool tint baked into the tile; empty keeps it neutral
+  - name: scope
+    type: enum
+    options: [whole-document, per-section]
+    default: whole-document
+    effect: one layer over the page, or a per-band layer so each colour band can carry its own strength
+  - name: animate-jitter
+    type: bool
+    default: False
+    effect: the film-grain wobble, at the cost of a full-viewport repaint per step
+  - name: jitter-frames
+    type: number
+    default: 6
+    range: [2, 12]
+    effect: how many whole-pixel positions the jitter cycles through
+  - name: jitter-ms
+    type: number
+    default: 90
+    range: [40, 300]
+    unit: ms
+    effect: how fast it cycles
+  - name: layer-order
+    type: string
+    default: "above imagery and type, below pinned chrome and any cursor layer"
+    effect: where the tile sits in the stack - above everything but the furniture is what makes it read as print
+  - name: regenerate-on-scheme
+    type: bool
+    default: False
+    effect: rebuild the tile when a colour scheme changes; only needed when tint is in use
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    the tile is static by default; if animate-jitter was on, it is off and the
+    grain simply sits still.
+  touch: >-
+    unaffected; on a small screen keep the tile the same and let opacity drop
+    a little, since grain plus scanlines plus small type costs legibility before
+    it costs frames.
+  no_webgl: >-
+    unaffected - the only canvas is the offscreen one that produces the PNG URI,
+    and 2D canvas is a baseline capability.
+seen_in: [fr-nikastern]
+related: [crt-glass-overlay, svg-speckle-dust-field, seam-tile-drift, layered-print-parallax, device-screen-loop, grain-seam-melt]
+status: described
+notes: >-
+  From the fr-nikastern study. Seen: the grain texture reads across all five probe
+  frames, and the live layer carries an inset of 140 px and opacity 0.12. The
+  generator - createElement canvas, 2D context, createImageData, a seeded mulberry-
+  style PRNG - and the fact that the probe counted zero canvases (the canvas exists
+  only to make the data-URI PNG) are read off the published component code. That a
+  fixed seed makes the tile identical between loads is our reading of "seeded",
+  not something we verified by reloading and diffing; the contrast, tint and jitter
+  knobs are ours.

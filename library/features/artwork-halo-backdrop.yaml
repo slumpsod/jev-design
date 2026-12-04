@@ -1,0 +1,151 @@
+id: artwork-halo-backdrop
+name: A blurred halo of the artwork currently on screen
+category: background
+slots: [background, hero-visual]
+trigger: scroll
+what: >-
+  The object's own artwork bleeds out behind it. One or two blurred copies of whichever
+  panel is currently on the screen sit under the device as a halo, so the page ground
+  picks up the picture's colours - a warm top, a cool bottom - without anyone authoring
+  a gradient.
+how: |
+  Two layers, not a filter on the stage. Behind the pinned stage box sit absolutely
+  positioned divs, each carrying the panel's picture as background-image, sized to the
+  viewport and pushed past it so the blur's edge is never visible. The studied page used
+  two, and that is the right number: three halos read as radioactive, one reads as a
+  shadow.
+
+  Blur cheaply by shrinking first. Never blur a full-size bitmap: request or derive a
+  small copy (the studied rig rewrote its image URLs to scale down to 512 px), then
+  scale that copy up to the viewport and blur it. The browser interpolates a few hundred
+  pixels rather than a few million, and the upscale IS the softness - a large blur
+  radius on top of that only costs.
+
+  Pick which artwork, and which half gets which. The source panel is chosen by which
+  block is nearest the screen centre at that moment (the studied rig bucketed its stack
+  at 600 px steps), and for two layers the pair is split by brightness - the lighter
+  panel above, the darker below - which is what gives the halo a gradient rather than
+  one flat wash. Brightness comes from the same sample used for text contrast, so the
+  two systems agree.
+
+  Tie the halo's opacity to the same progress that drives the fold, so it blooms as the
+  object opens and dies as it closes, and keep it under the object in z-order with the
+  page ground behind it. On a flat page with no fold, tie it to section progress
+  instead, or leave it static at its maximum.
+knobs:
+  - name: layers
+    type: number
+    range: [0, 4]
+    unit: layers
+    default: 2
+    effect: halo layers behind the object; 0 turns the scene off, 1 is a single wash, 3 is
+      usually too much
+  - name: source
+    type: enum
+    options: [current-panel, authored, hero-artwork]
+    default: current-panel
+    effect: >-
+      where the picture comes from: the panel currently in the aperture, an authored
+      image, or the artwork already used in the hero
+  - name: bucket-px
+    type: number
+    range: [200, 1600]
+    unit: px
+    default: 600
+    effect: step size used to decide which panel is 'current', in design px
+  - name: split-by-brightness
+    type: bool
+    default: true
+    effect: put the lighter of the two pictures on the upper layer and the darker below, which
+      is what makes the halo read as light rather than as colour
+  - name: derivative-width
+    type: number
+    range: [96, 1024]
+    unit: px
+    default: 512
+    effect: width of the shrunken copy that gets blurred and upscaled; the whole performance
+      case rests on this
+  - name: blur
+    type: number
+    range: [0, 200]
+    unit: px
+    default: 70
+    effect: blur radius in px on top of the upscale
+  - name: spread
+    type: number
+    range: [1, 2]
+    unit: ratio
+    default: 1.25
+    effect: how far past the viewport each layer reaches, so the blurred edge is never inside
+      the window
+  - name: offset-y
+    type: number
+    range: [-30, 30]
+    unit: percent
+    default: -6
+    effect: vertical offset of the upper layer in percent of the viewport, so the halo sits
+      behind the object rather than on the baseline
+  - name: opacity-link
+    type: enum
+    options: [fold-progress, section-progress, fixed]
+    default: fold-progress
+    effect: >-
+      what the halo's opacity follows: the fold phase, section progress, or a fixed value
+  - name: opacity-max
+    type: number
+    range: [0.2, 1.4]
+    default: 0.9
+    effect: the halo's peak opacity; below 0.5 the colour reads as a cast shadow, above 1 it
+      starts eating the copy on top
+  - name: blend
+    type: enum
+    options: [normal, multiply, screen, soft-light]
+    default: normal
+    effect: how the halo mixes with the page ground; multiply keeps an off-white page off-white,
+      screen is for dark grounds
+  - name: top-colour
+    type: color
+    default: "#dda493"
+    effect: fallback tint for the upper layer when there is no artwork to sample yet
+  - name: bottom-colour
+    type: color
+    default: "#bcc0b6"
+    effect: fallback tint for the lower layer
+  - name: text-guard
+    type: bool
+    default: true
+    effect: keep a legibility band or a minimum contrast under the page's own copy where the
+      halo passes behind it
+  - name: swap-time
+    type: number
+    default: 0.6
+    effect: seconds of the cross-fade when the source picture changes; the studied page
+      repainted its ground on a 0.6 s ease
+  - name: scene-off
+    type: bool
+    default: false
+    effect: a design can park this halo entirely and switch it on only in the glow scene
+needs:
+cost: light
+fallbacks:
+  reduced_motion: >-
+    hold the halo static at its peak with the current artwork picked once; no opacity
+    tween, no cross-fade on panel change (swap instantly).
+  touch: >-
+    unaffected - no pointer input. Do keep the derivative small: a phone decoding two
+    full-size images to blur them is the most common way this feature stutters on a
+    first visit.
+  no_webgl: >-
+    unaffected: it is CSS background-image plus filter blur. Where filter is unsupported
+    or too slow, pre-blur the derivative server-side and set no filter at all.
+seen_in: [fr-foldfolio]
+related: [section-palette-scrub, sampled-artwork-contrast, bloom-glow-backdrop, sticky-clip-device-stage, scene-chip-radio-switcher, generated-grain-tile]
+built_from: []
+assets:
+  photos: >-
+    the same two or three panels the stage uses; the halo never needs its own art
+  models: >-
+    none
+  fonts: >-
+    none of its own
+status: described

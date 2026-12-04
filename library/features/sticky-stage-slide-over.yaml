@@ -36,6 +36,18 @@ how: |
   The fallback is also a design: drop sticky/absolute and the page becomes an ordinary
   sequence of full-bleed sections. Keep that path in the CSS, which is what makes the
   reduced-motion branch honest.
+
+  A stage nobody covers, seen on fr-justin. The pinned layer is there to hold
+  the first screen still rather than to be slid under. It is position sticky,
+  top 0, height 800 px, min-height 100vh, overflow clip, z-index 1, and it
+  carries a second full-window layer of its own (inset 0, position fixed,
+  no text selection, z-index 7) that holds the pointer effect above the
+  stage, while blend-mode furniture sits above that at z-index 10. What
+  this instance adds to the family is the z-stack and the clip: with no band
+  covering the stage, overflow clip is what stops drifting objects from
+  bleeding into the section below, and a separate fixed layer lets the
+  pointer system cover the whole window while the stage scrolls away
+  normally underneath it.
 knobs:
   - name: stage-hold
     type: number
@@ -117,6 +129,24 @@ knobs:
     range: [0, 60]
     unit: "px"
     effect: "of every covered band left showing"
+  - name: pin-method
+    type: enum
+    options: [sticky, fixed]
+    default: sticky
+    effect: sticky holds the stage while the document reserves its scroll height; fixed holds it for the whole page, which is what a pointer-driven stage wants
+  - name: pointer-layer
+    type: enum
+    options: [none, fixed, absolute]
+    default: none
+    effect: a separate full-window layer above the stage carrying pointer effects, so the trail survives the stage scrolling away
+  - name: stage-z-stack
+    type: string
+    default: stage 1, pointer layer 7, chrome 10
+    effect: the three numbers are one decision; set them together and leave room for cards a design adds
+  - name: clip-stage
+    type: bool
+    default: false
+    effect: overflow clip on the pinned layer so effects living inside it cannot spill into the next section
 needs: []
 cost: light
 fallbacks:
@@ -129,6 +159,6 @@ fallbacks:
     stage, a fast touch fling can jump two hand-offs at once; keep appear-duration under
     0.6 s on phones so each cut still lands.
   no_webgl: unaffected - this is CSS layout; only a canvas-hosting stage needs a 2D or DOM stand-in
-seen_in: [heatbureau]
+seen_in: [heatbureau, fr-justin]
 related: [pinned-corner-chrome, scroll-visibility-render-gate, smooth-scroll-lerp, scroll-scrub-spring-scale, blob-reveal, intro-veil-collapse]
 status: demo

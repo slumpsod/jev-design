@@ -1,0 +1,138 @@
+id: scroll-target-linked-fade
+name: Opacity and drift driven by how close the next block is
+category: transition
+slots: [section-reveal, headline, system]
+trigger: scroll
+what: >-
+  A heading or caption does not just arrive - it ages out as the visitor
+  approaches the block it points at. Its opacity and offset are read from
+  distance to a named element rather than from a timer: scroll down and the
+  statement fades and drifts away, scroll back and it comes whole again, so the
+  page has one continuous scroll position painted on it instead of a set of
+  one-shot animations.
+how: |
+  One observer, one number, one paint per frame.
+  (1) Name the driver (the element being faded) and the target (the element
+  whose approach drives it) - the studied page marks both with layers
+  literally called "Scroll Trigger" and gives the heading a transform trigger
+  of onScrollTarget with two transform targets, opacity 1 to 0, referenced to
+  another node.
+  (2) Keep an IntersectionObserver on both with a viewport-sized root margin
+  (the studied page's threshold is 1, i.e. the pair is live a full viewport
+  before they touch) so no work happens until the pair is on screen.
+  (3) Compute progress as a clamped 0-1 ratio of one distance: from the moment
+  the target's leading edge is `range` px below the driver, to the moment it
+  reaches it. progress = clamp((targetTop - driverBottom) / range, 0, 1)
+  measured from the smoothed scroll value the page already publishes, not from
+  a fresh layout read - a per-frame getBoundingClientRect on both nodes is the
+  classic jank source. Cache the geometry and re-measure on resize only.
+  (4) Map progress onto the look with two knobs, not a keyframe:
+  opacity = lerp(from, to, 1 - progress) and translateY = lerp(0, drift,
+  progress). Write them to CSS custom properties on the driver so the paint
+  itself is CSS (opacity and transform only, will-change transform +
+  opacity), and never touch the element's layout.
+  (5) Symmetry is the point: scrubbing back up must reverse the value, so the
+  driver is never unobserved. When it leaves the pair's range entirely, freeze
+  it at its end value and stop writing.
+  Two traps. Text that is going to be read at that moment must not be the
+  faded one - fade a line the visitor has already read, or one that is
+  decorative, and cap the minimum opacity where copy is still on screen (the
+  studied page fades a display statement, not body copy). And the faded
+  element must keep its box: opacity and transform only, so nothing below
+  moves as it fades.
+  This is the counterpart to perspective-lift-appear, which deliberately
+  never hides a block again once it has appeared. A page can use it for entry
+  (a lift in on intersection) and this for exit (distance to the next block),
+  on the same element, as long as the two agree on one number for opacity.
+knobs:
+  - name: driver
+    type: string
+    default: a display statement or hero heading
+    effect: the element whose look is being aged
+  - name: target
+    type: string
+    default: the next section's heading or first card
+    effect: the element whose approach drives the value
+  - name: range
+    type: number
+    default: 100
+    range: [20, 200]
+    unit: percent-viewport
+    effect: how much travel the fade takes; the studied threshold is one viewport
+  - name: from-opacity
+    type: number
+    default: 1
+    range: [0.5, 1]
+    effect: starting alpha
+  - name: to-opacity
+    type: number
+    default: 0
+    range: [0, 0.9]
+    effect: ending alpha; above zero keeps a ghost, which is often kinder for text
+  - name: drift
+    type: number
+    default: 40
+    range: [0, 240]
+    unit: px
+    effect: how far it slides while fading; paired with the entry lift it reads as one move
+  - name: direction
+    type: enum
+    options: [up, down, none]
+    default: up
+    effect: which way the element leaves as its successor arrives
+  - name: symmetric
+    type: bool
+    default: true
+    effect: reversing the scroll reverses the fade - the thing that makes it scrubbed, not animated
+  - name: once
+    type: bool
+    default: false
+    effect: set true to get a one-way exit, which is the cheaper and calmer setting on a document page
+  - name: min-contrast
+    type: number
+    default: 4.5
+    range: [3, 7]
+    effect: when the driver is readable copy, clamp to-opacity so it never falls below this ratio
+  - name: also-blur
+    type: number
+    default: 0
+    range: [0, 12]
+    unit: px
+    effect: a small blur at the far end reads as depth of field rather than as a vanish
+  - name: linked-elements
+    type: string
+    default: none
+    effect: other elements on the same number (a rule, a caption, an index dot) so the exit is one gesture
+  - name: scroll-source
+    type: enum
+    options: [smooth-scroll-lerp, raw-wheel]
+    default: smooth-scroll-lerp
+    effect: read the page's smoothed position so the fade matches the glide
+  - name: freeze-offscreen
+    type: bool
+    default: true
+    effect: stop writing values once the pair leaves range; the writer costs a frame per scroll frame
+needs:
+  - {lib: none, licence: "n/a", use: IntersectionObserver plus one rAF; the page's smooth scroll supplies the number}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    Drop the drift and hold opacity at its rest value; at most a single-step
+    opacity change on entering or leaving the range, which is not movement.
+  touch: >-
+    Flicking produces the same scrubbed values, so keep it but widen `range`,
+    because a fling crosses a viewport-sized range in very few frames.
+  no_webgl: unaffected - CSS variables on DOM elements.
+seen_in: [fr-justin]
+related: [perspective-lift-appear, smooth-scroll-lerp, sticky-stage-slide-over, scroll-visibility-render-gate, photo-column-lateral-parallax, timeline-cued-reveals]
+status: described
+notes: >-
+  From the fr-justin study, code-confirmed only - the study says the scroll
+  linked fade is not visible in the screenshots. Seen in the shipped markup and
+  component props: the About heading carries a transform trigger of
+  onScrollTarget, a viewport threshold of 1 and two transform targets going
+  from opacity 1 to 0 referenced to another node, with authored layers named
+  "Scroll Trigger" and ids scrolltrigger and trigger that the runtime hooks
+  onto. Our reading (and therefore a guess): that the pair is the heading and
+  the following block, the 0-1 mapping above, the drift knob and the min-
+  contrast guard; the study gives no numbers for a drift distance.

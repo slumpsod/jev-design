@@ -1,0 +1,272 @@
+id: particle-image-solid
+name: One picture rebuilt as a volumetric point cloud
+category: 3d
+slots: [hero-visual, background]
+trigger: load
+what: >-
+  The picture is never shown. It is rebuilt as a cloud of tens of thousands of soft round
+  points that have real depth: the subject's outline becomes extruded walls and its core
+  stays hollow, so the page holds one object that turns, drifts and answers the pointer
+  instead of an image in a frame.
+how: |
+  Sampling pass, once per source image, on a hidden 2D canvas. Draw the image into an offscreen
+  canvas at the working resolution and read its pixels once. Build four maps from them: the
+  luminance of each pixel, a box-blurred luminance (two separable passes), a binary coverage
+  mask cut at an alpha of 0.5 so it is known which pixels belong to the subject, and a weight
+  per pixel. Turn the weights into a cumulative-sum array of floats, then pick the points by
+  binary search over that array with a uniform random key: that is importance sampling done
+  without rejection, and it is why the point density follows the subject rather than the
+  frame. For a solid form, most of the points - by default about two thirds - come only from
+  boundary pixels, meaning any covered pixel that has an uncovered pixel above, below, left or
+  right of it. Those points are given a random depth across the object's thickness and a 2D
+  normal taken from the Sobel gradient of the blurred mask, negated and normalised; that is
+  what makes the silhouette read as extruded walls with thickness rather than as a flat
+  relief. The interior points instead take their depth from the blurred mask and carry a
+  shading value. Pack everything into typed arrays interleaved as position vec3, colour as
+  four unsigned bytes, one random seed per point, and a normal vec2, and submit one buffer.
+  Draw it as points with a single program and two hand-written shaders: the fragment stage
+  throws away everything outside the unit circle in the sprite quad and softens the rim with
+  a short smoothstep, so the whole "material" is soft round sprites with no lighting, and it
+  mixes the point colour through a three-stop ramp (white, mid-grey, near-black) using the
+  shading value. Depth testing stays off and blending is switched by state: fully additive
+  while the points are scattering or mid-transition, and normal source-over once the shape
+  has settled, with the point alpha also lowered while moving (0.6 against 0.8 at rest).
+  Turning the cloud into a physical thing is a per-frame pass over all points in plain JS
+  against three arrays - current, target, velocity - plus two damping constants per point,
+  the second being the square root of the first, so a point gets pulled toward its target and
+  dragged back by its own velocity; the frame integrates that with the delta time and returns
+  "still" only when the fastest point has fallen under a small velocity floor, which is what
+  lets the loop park itself. While the pointer is inside and a push value is set, points
+  within a screen radius get a radial displacement that falls off as the square of
+  (1 - distance / radius) and adds a term proportional to the pointer's own speed, so a fast
+  swipe shoves harder and leans in the direction of travel, not just at the cursor.
+  Housekeeping worth copying: the wrapper carries role="img" with an aria-label (or aria-hidden
+  when the cloud is decoration), both canvases are aria-hidden with pointer-events none,
+  an IntersectionObserver stops drawing when the block leaves the viewport, delta time is
+  clamped so a tab returning from the background cannot teleport the animation, teardown
+  explicitly loses the WebGL context, and prefers-reduced-motion drops the listeners and
+  the loop and paints exactly one static frame.
+knobs:
+  - name: images
+    type: image-list
+    default: ["your own square PNG of one subject on a plain or clear ground"]
+    effect: the pictures the cloud is built from; up to four can be loaded at once when a
+      morph feature retargets between them, and a clean silhouette samples far better than a
+      busy photograph
+  - name: points
+    type: number
+    default: 120000
+    range: [10000, 250000]
+    unit: points
+    effect: the cloud's budget; below about 40000 the extruded walls stop reading and the
+      object looks drawn rather than built
+  - name: points-phone
+    type: number
+    default: 40000
+    range: [8000, 120000]
+    unit: points
+    effect: the same budget on a phone, where the per-point JS pass is the cost
+  - name: form
+    type: enum
+    default: solid
+    options: [solid, relief, flat]
+    effect: solid extrudes the silhouette walls (the studied look); relief takes depth only
+      from the mask and reads as a bas-relief; flat samples the picture as a plane
+  - name: boundary-share
+    type: number
+    default: 0.68
+    range: [0.3, 0.95]
+    effect: share of points taken only from boundary pixels; the source's own value, and the
+      knob that decides how thick the walls look
+  - name: wall-depth
+    type: number
+    default: 0.5
+    range: [0.05, 2.0]
+    unit: world units either side of zero
+    effect: how far boundary points are scattered in depth; larger spreads the slab outward
+      and the object looks chunkier
+  - name: alpha-cut
+    type: number
+    default: 0.5
+    range: [0.05, 0.95]
+    effect: the alpha threshold of the coverage mask; raising it trims soft edges, lowering
+      it keeps faint halos as points
+  - name: mask-blur
+    type: number
+    default: 2
+    range: [0, 6]
+    unit: px
+    effect: box blur applied before the mask and Sobel pass; it is what makes the walls read
+      as puffed rather than knife-edged
+  - name: sobel-strength
+    type: number
+    default: 1.0
+    range: [0.2, 4.0]
+    effect: how strongly the gradient normal is used, which shades the rim of the walls
+  - name: point-size
+    type: number
+    default: 2
+    range: [1, 8]
+    unit: px
+    effect: base sprite size before the projection scales it; never let it fall under one
+      device pixel or the silhouette goes grainy
+  - name: colour-ramp
+    type: list
+    default: ["#ffffff", "#a3a3a3", "#1f1f1f"]
+    effect: the sprite ramp the shader mixes through; these are the source's own constants
+  - name: tint
+    type: color
+    default: "#ffffff"
+    effect: a single colour multiplied over the whole cloud when a brand colour is wanted;
+      the source ships an unused flat-colour property whose built-in default is 3E7DFF hex
+  - name: alpha-rest
+    type: number
+    default: 0.8
+    range: [0.2, 1.0]
+    effect: point opacity while the shape is settled
+  - name: alpha-moving
+    type: number
+    default: 0.6
+    range: [0.1, 1.0]
+    effect: point opacity while scattering or mid-transition, which keeps a moving cloud from
+      blowing out to solid white
+  - name: blend
+    type: enum
+    default: additive-while-moving
+    options: [additive-while-moving, normal-always, additive-always]
+    effect: additive is where overlap brightens and the object glows; normal-always keeps the
+      silhouette flat and is the cheap, print-like answer
+  - name: rim-softness
+    type: number
+    default: 0.35
+    range: [0.05, 0.8]
+    effect: width of the smoothstep on the sprite edge; low values look punched, high values
+      look like smoke
+  - name: depth-shade
+    type: bool
+    default: true
+    effect: mix the ramp by how far a point sits along the object's depth, so the near walls
+      read brighter than the far ones
+  - name: idle-drift
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: a small autonomous wobble so a still screen still looks alive; zero is the
+      reduced-motion value
+  - name: cursor-push
+    type: number
+    default: 0.5
+    range: [0, 1]
+    effect: how strongly the pointer shoves points; this default is ours - the source exposes 0 to 1 without stating its default, and the shove was not observable in the probe frames
+  - name: push-radius
+    type: number
+    default: 140
+    range: [40, 400]
+    unit: px
+    effect: the screen radius inside which points are displaced
+  - name: push-velocity-lean
+    type: number
+    default: 4000
+    range: [0, 12000]
+    effect: how much of the pointer's own speed is added to the shove, so a fast swipe hits
+      harder than a slow one placed at the same spot
+  - name: push-falloff
+    type: enum
+    default: squared
+    options: [squared, linear, smoothstep]
+    effect: the shape of the displacement falloff; squared is a firm dent with a hard rim
+  - name: spring-speed
+    type: number
+    default: 1
+    range: [0.2, 3]
+    effect: the spring impulse, which the source squares after scaling by 6.5, so small
+      changes here are loud
+  - name: damping-pair
+    type: enum
+    default: sqrt-pair
+    options: [sqrt-pair, single]
+    effect: two damping constants per point where the second is the square root of the first
+      is what lets a point settle without ringing
+  - name: still-threshold
+    type: number
+    default: 4
+    range: [0.5, 20]
+    unit: px per second
+    effect: velocity under which the loop stops integrating, which is how the page saves power
+      at rest
+  - name: intro-scatter
+    type: bool
+    default: true
+    effect: scatter the points randomly the first time the block enters view and let them
+      gather into the shape
+  - name: touch-push
+    type: bool
+    default: false
+    effect: let a finger push the cloud while the page still scrolls; the source ships this
+      off by default
+  - name: alt-text
+    type: string
+    default: "Image drawn with particles"
+    effect: the aria-label on the role="img" wrapper, since the picture no longer exists as an
+      image element
+  - name: decorative
+    type: bool
+    default: false
+    effect: when true the wrapper is aria-hidden instead of labelled - the route for a cloud
+      that carries no meaning
+  - name: ground-colour
+    type: color
+    default: "#0a0a0a"
+    effect: the canvas clear colour; the cloud is drawn on it with depth off, so this is the
+      page colour, not a layer
+  - name: fit
+    type: enum
+    default: contain
+    options: [contain, cover, stretch]
+    effect: how the source image is mapped into the sampling box
+  - name: gate-offscreen
+    type: bool
+    default: true
+    effect: IntersectionObserver gating of the draw loop
+  - name: dt-cap
+    type: number
+    default: 0.033
+    range: [0.016, 0.1]
+    unit: seconds
+    effect: the delta-time clamp that stops a backgrounded tab from jumping the physics
+  - name: phone-sampling
+    type: enum
+    default: coarser
+    options: [coarser, same]
+    effect: whether the sampling grid is thinned on small screens
+needs:
+  - {lib: none, licence: "our own build; WebGL 1.0 is a browser API, no library is installed",
+    use: "one program, two hand-written shaders, drawArrays(POINTS) over one interleaved buffer"}
+cost: heavy
+fallbacks:
+  reduced_motion: drop the pointer listeners and the frame loop and paint exactly one static
+    frame at the resting pose, with the idle drift forced to zero - the object stays, only its
+    turn is given up. This is what the studied component does.
+  touch: no hover, so the cloud keeps only its resting pose and idle drift; with touch-push on,
+    a finger drag shoves points and the page still scrolls under it.
+  no_webgl: sample the same image to a small canvas 2D cloud (a few thousand sprites, no
+    projection, no walls) or fall back to the picture itself with the frame's corner type
+    intact; say which one was taken in the build report rather than silently faking the object.
+seen_in: [fr-umbra]
+related: [pinhole-shader-orbit, glyph-cloud-morph-scrub, drag-mix-point-cloud, geometry-readout-callouts,
+  scroll-visibility-render-gate, frame-time-pixel-ratio-governor, low-power-capability-gate,
+  blob-reveal, crosshair-mark-field]
+status: described
+notes: >-
+  Read in the studied component (a Framer marketplace template, study only - none of its code is
+  copied here): a sampling pass, a coverage mask cut at 0.5, a `points` property in the range 1e4
+  to 2.5e5 whose study default is 120,000, a `form` property with `solid` as the hero's mode, 68
+  percent of points taken from boundary pixels only, a Sobel normal on the blurred mask, and
+  state-dependent blending (additive while scattering, source-over at rest, alpha .6 versus
+  .8). The colour ramp #ffffff / #a3a3a3 / #1f1f1f and the unused flat-colour default #3E7DFF are
+  the component's own constants, not design tokens on the page. Not observed in the probe frames:
+  the cursor push and the morph transitions - the five frames differ only in the cloud's idle
+  animation and in which points the HUD re-picked - so the push and velocity-lean defaults above
+  are our values, marked as such. Cost is `heavy` because the solver is a per-frame pass over every
+  point in plain JS, not on the GPU: budget the point count on weak devices, or let
+  low-power-capability-gate choose the 2D fallback.

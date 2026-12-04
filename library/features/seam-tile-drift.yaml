@@ -1,0 +1,155 @@
+id: seam-tile-drift
+name: Seam-tile drift
+category: background
+slots: [background, section-reveal, system, footer]
+trigger: time
+what: >-
+  Every joining line on the page is one small tile repeated until it overshoots the
+  window, then translated by exactly one tile width on a linear infinite loop. A
+  scalloped divider keeps walking between two sections, a row of quiet client logos
+  keeps scrolling at reading speed, and a hairline rule between rows looks drawn
+  rather than ruled. Nothing is masked, measured or re-laid by script: the loop is
+  seamless for one reason only - the distance travelled equals the tile.
+how: |
+  Build the shape in code from a tile, never by hand. Take one scallop (or wave,
+  or a 4 px drawn line from an SVG asset) whose commands repeat, and loop them N
+  times into a path - the studied divider tiled an 85 px motif 20 times into a
+  1700 x 135 viewBox - so the element is long enough that no matter where its
+  drift phase starts, the window is always covered. Render it at `width:
+  N * var(--tile-w)`, where `--tile-w` is the tile's on-screen width derived from
+  the element's own width (the studied value was `calc(700px * 85 / 1401)`: the
+  rendered element's width times the tile's share of the viewBox). Then animate
+  translateX from 0 to exactly `-1 * var(--tile-w)` with `linear infinite`, at a
+  duration set so the on-screen speed - not the duration - is the constant (5 s
+  for the scallop, 46 s for a logo row in the studied build). Because the travelled
+  distance is one tile, the end state is pixel-identical to the start state and the
+  loop has no seam, so the animation may run forever at no cost.
+
+  A logo or word strip is the same maths expressed in CSS instead of path data:
+  duplicate the track (`width: max-content` on two copies of the same row) and
+  animate translate(0) to translate(-50%) linear infinite - 50 percent of a doubled
+  track is exactly one copy, which is the same identity as the -tile-w rule, and
+  is why a marquee and a section divider can share one idea. Quiet items go at
+  about 0.38 opacity with a smaller scale under the desktop breakpoint, so the
+  strip reads as furniture rather than content.
+
+  The seam part is the overlap. Pull the divider up with a negative percentage
+  margin so the next section sits on top of it: the divider becomes the joint
+  between two grounds rather than a strip inside one of them, which is what
+  lets a dark hero hand over to a cream document without a hard rectangle. One
+  shared helper serves all instances - tile asset, tile width, repeat count,
+  duration, fill, drift direction, overlap - so a page can run a scallop, a hairline
+  and a logo row off the same function, each with its own phase. Pause off-screen
+  instances the way any other moving element is paused; nothing here needs canvas.
+knobs:
+  - name: seam-shape
+    type: enum
+    options: [scallop, wave, zigzag, straight-rule, tick-rule, logo-strip]
+    default: scallop
+    effect: which tile the instance repeats; scallop is the studied section joint
+  - name: tile-asset
+    type: string
+    default: "one SVG tile (a scallop path, a 4px drawn rule, or a logo cell)"
+    effect: the single motif repeated; keep it one file per instance, not one file per seam
+  - name: tile-width
+    type: number
+    default: 85
+    range: [20, 400]
+    unit: px
+    effect: the tile's design width; the drift distance is always exactly this
+  - name: tile-count
+    type: number
+    default: 20
+    range: [4, 60]
+    effect: how far the element overshoots the window; enough repeats to survive any phase and resize
+  - name: drift-seconds
+    type: number
+    default: 5
+    range: [1, 90]
+    unit: s
+    effect: loop length; set it from the tile width so on-screen speed stays constant across instances (studied 5 s scallop, 46 s logos)
+  - name: drift-direction
+    type: enum
+    options: [left, right]
+    default: left
+    effect: which way the seam walks; a scroll-linked variant exists in scroll-direction-marquee
+  - name: seam-height
+    type: number
+    default: 135
+    range: [4, 400]
+    unit: px
+    effect: the divider's height; at 4 px the same instance becomes a drawn rule
+  - name: fill-colour
+    type: color
+    default: the next section's ground
+    effect: the divider carries the incoming section's colour so it reads as that section arriving
+  - name: overlap
+    type: number
+    default: -2
+    range: [-12, 2]
+    unit: percent
+    effect: negative margin that pulls the next section onto the seam - the joint itself
+  - name: marquee-mode
+    type: enum
+    options: [dual-track-minus-50, tile-math]
+    default: dual-track-minus-50
+    effect: two equivalent builds of the same loop; the doubled track at -50% is the CSS one, the tile path is the generated one
+  - name: item-opacity
+    type: number
+    default: 0.38
+    range: [0.1, 1]
+    effect: how quiet the logos or words in a strip are (studied 0.38)
+  - name: item-scale-phone
+    type: number
+    default: 0.84
+    range: [0.5, 1.2]
+    effect: strip items shrink under the desktop breakpoint (studied --logo-scale 0.84)
+  - name: item-gap
+    type: number
+    default: 48
+    range: [8, 160]
+    unit: px
+    effect: spacing between strip cells, which sets the tile width for a logo strip
+  - name: phase-offset
+    type: number
+    default: 0
+    range: [0, 1]
+    effect: fraction of a tile each instance starts at, so several seams on one page are not in step
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: instances out of the viewport stop their animation and any clip inside them
+  - name: seam-count
+    type: number
+    default: 3
+    range: [0, 12]
+    effect: how many seams a page runs - dividers, hairlines between rows, one logo strip
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: >-
+    Draw the seam once, static and full-width (the tile loop is only needed to hide
+    its own repetition), and drop the logo strip's travel to a plain horizontal
+    list; the joint between grounds is kept, since that is layout and not motion.
+  touch: >-
+    Unchanged - the drift runs on a clock, not on the pointer; shrink item-scale and
+    tile-count under the desktop breakpoint so the loop still covers a narrow window.
+  no_webgl: >-
+    Unaffected by design: the whole feature is inline SVG path data plus CSS
+    transform keyframes, with no canvas, shader or per-frame script.
+seen_in: [studioloop]
+related: [scroll-direction-marquee, index-code-rule-strip, grain-seam-melt, pinned-one-live-card-deck, diagonal-card-conveyor, topographic-contour-field]
+status: described
+notes: >-
+  From the studioloop study: the 85 px scallop tiled 20 times into a 1700x135 viewBox
+  in JS, rendered at 20 * var(--tile-w) with --tile-w = calc(700px * 85 / 1401), filled
+  #F7F6F0, animated -1 * var(--tile-w) linear infinite over 5 s, and pulled up with a
+  negative percentage margin so the next section overlaps it; the client-logo strip's
+  duplicated max-content track at 46 s linear infinite with keyframes translate(0) to
+  translate(-50%), logos at 0.38 opacity and --logo-scale 0.84 under 1024 px; and a
+  4 px drawn rule between service rows built from a tiled divider-line.svg. The
+  hairline and the logo row are visible in 4_scroll.png and 5_scroll2.png; the
+  scallop sits just outside the captured frames, and its keyframes ship in the
+  page stylesheet, which is why it is recorded as seen-in-code. What is ours: the
+  seam-shape enum (wave, zigzag, tick-rule), phase-offset, seam-count, the on-screen
+  speed rule stated as design guidance, and pause-offscreen as an explicit knob.

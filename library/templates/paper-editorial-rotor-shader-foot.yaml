@@ -1,0 +1,164 @@
+id: paper-editorial-rotor-shader-foot
+name: Paper editorial - marginalia hero with a turning card rotor, one saturated band at the foot
+kind: portfolio
+based_on: [fr-mondragon4]
+licence_note: >-
+  our own composition after studying fr-mondragon4 (a free marketplace template
+  preview playing a fictional art-director persona, study only, all rights reserved):
+  none of its code, copy, photographs, fonts, persona or brand marks are used here.
+  Colours given as measurements are the values the study recorded (#f4f4f4, #000000,
+  #ffffff, #0039ff, #ca6f90); the grey of its micro print and the pastel steps inside
+  the closing band were read off the probe screenshot and are ours, not measurements.
+summary: >-
+  A tall off-white document with printed-page manners: a sticky bar of identity and
+  availability at the top, a nameplate set at display size among small grey columns
+  of data (sections, platforms, services, a place, two figure pairs) with a small
+  portrait tucked into the type, and the whole right side of the first screen taken
+  by one object - six double-sided picture cards standing on a tilted ring, turning
+  under their own clock while the page scrolls past them. Lower down the page keeps
+  its press-sheet voice (a three-card article deck, a ticker strip dissolving at both
+  ends, a sentence scattered as loose letters over a photograph) and then spends
+  exactly one loud colour moment: a full-bleed raymarched band at the foot, its left
+  edge dissolved into the paper, carrying the biggest line of type on the page in the
+  ground colour. It suits a person or one-person studio with a handful of strong
+  pictures, a real availability status and a willingness to be monochrome everywhere
+  except one place.
+page: scroll
+structure:
+  - section: chrome
+    layout: >-
+      one bar pinned to the top edge, a distinct composition per breakpoint rather
+      than one bar that shrinks: monogram at the left inset, the section list in
+      sentence case beside it, a short second column of platform links under or
+      beside it, and at the right inset one small chip filled with the page ink and
+      lettered in the ground colour, carrying an availability phrase and one dot.
+      44-56 px tall, nothing boxed, and the hero's top inset measured from the bar
+      rather than guessed
+    content: a monogram or wordmark, four to six section names, three platform links, one status chip (state plus dot)
+    slots: {nav: pinned-corner-chrome}
+  - section: hero
+    layout: >-
+      a 12-column grid over the page ground with the type in the left five columns
+      and the object in the right six. Left, top to bottom: a micro eyebrow line
+      (role or discipline), then a two-line nameplate at display size with a
+      96-120 px square portrait sitting inline before the second line - the photo
+      is set into the type, not beside it - then, in the same left column and in
+      micro type, three to four columns of small data and two label-above-figure
+      pairs. Right: the rotor, vertically centred, owning a band about 65-75 vh
+      tall with a deep perspective so the cards keep their size across the ring;
+      nothing else on the row, so the object has air
+    content: one or two display lines (a name, or a name and a role), one portrait, a status chip echoed only in the bar, three to four micro columns (sections, platforms, services, place), two figure pairs (an established year, a finished-count), and six cards carrying twelve pictures
+    slots: {hero-visual: css-3d-card-ring, headline: scramble-decode-headline, nav: micro-data-columns, section-reveal: perspective-lift-appear}
+  - section: band-label
+    layout: >-
+      the start of a band announced the way a printed sheet does it: a short micro
+      label sitting up and to the right of a very large one-word band heading in
+      the ink, heading left-aligned on the page gutter, no rule and no sub-
+      paragraph. The heading is one step under the hero nameplate in size so the
+      page has a hierarchy rather than one repeated shout
+    content: one micro label, one band word (Insights / Cases / Notes), at most one sentence of deck context
+    slots: {headline: scramble-decode-headline, section-reveal: perspective-lift-appear}
+  - section: work-deck
+    layout: >-
+      three equal cards in one row on the page's own plate colour, separated only by
+      an even gutter: picture across each card's head at a square aspect, one micro
+      date line, one micro tags line, a title one step above body, and at the
+      card's foot one action line that begins with an arrow and is underlined.
+      Everything aligns across the row - dates on one baseline, actions on one
+      baseline, reserved space where a title wraps to two lines
+    content: per card one image, a date or a reading time, two to four tags, a two-to-six-word title, one action link (the only focusable thing in the card)
+    slots: {gallery: dated-media-card-deck, hover: underlay-rule-link-hover, section-reveal: perspective-lift-appear}
+  - section: ticker-band
+    layout: >-
+      one horizontal band one card tall, running the full page width with its row
+      clipped at the page edges and dissolving under ground-coloured gradient plates
+      at both ends; cards enter from the left plate with a small slide and settle
+      together as one band. It sits between two quiet text bands, which is what
+      makes it read as a running footer rather than a broken slider
+    content: six to ten small cards - a thumbnail, a note, a date or a client - repeating as they cross
+    slots: {gallery: edge-dissolve-ticker-strip, section-reveal: perspective-lift-appear}
+  - section: kinetic-photo-band
+    layout: >-
+      a photograph at about eight of the twelve columns (or full-bleed with its
+      caption in micro type), and a sentence worn as loose letters over and around
+      it: each glyph placed on a globe or a ring at a short focal length, the whole
+      rig turning at a third of a radian per second, with two ghost copies at about
+      0.16 opacity trailing behind. The letters sit over the picture rather than
+      under it, and they are the band's headline
+    content: one short sentence (a greeting, an invitation, a run-together name), one photograph, one micro caption
+    slots: {hero-visual: kinetic-globe-ring-type, headline: kinetic-globe-ring-type, section-reveal: perspective-lift-appear}
+  - section: colour-band-foot
+    layout: >-
+      the page's last section: a canvas band 58-66 vh tall running edge to edge,
+      painting a raymarched noise landscape the camera flies through, its left end
+      dissolved into the page ground by a gradient plate so it reads as ink bleeding
+      off the sheet. Its lower boundary slopes instead of ending straight. Copy
+      sits over the saturated, calmest stretch in the ground colour: one huge
+      run-together wordmark at display size, an echo of the section list below
+      it in micro type, and a copyright line at the very foot
+    content: one huge wordmark or name in the ground colour, the nav echoed in the ground colour, place and live time, an email and address, one legal line
+    slots: {background: raymarch-wave-band, nav: pinned-corner-chrome, footer: micro-data-columns}
+type:
+  display:
+    style: heavy grotesque, sentence case, tight tracking (-0.02 to -0.04 em), two or three lines stacked with no leading gap; the one place it may run together as a single token is over the colour band
+    size: "clamp(3.2rem, 9vw, 9rem) for the nameplate, one step under that for band headings, clamp(3rem, 11vw, 8rem) for the wordmark over the band"
+    free_fonts: [Archivo, Inter Tight, Work Sans, Helvetica Neue as a system fallback]
+  body:
+    style: the same grotesque at regular weight - one family for the whole page is the point; no serif, no second voice
+    size: 16-17 px, 1.45 leading, measure under 70 characters
+    free_fonts: [Inter, IBM Plex Sans, Work Sans]
+  details: >-
+    micro print at 12-13 px in the muted register with about -0.01 em tracking and
+    tabular figures on the figures; band labels the same micro size at weight 500;
+    action lines body-size ink with an arrow glyph and a 1 px underline; no uppercase
+    required anywhere, which is what keeps the page feeling Swiss rather than editorial
+palette:
+  bg: "#f4f4f4"
+  ink: "#000000"
+  plate: "#ffffff"
+  accent: "#0039ff"
+  accent-2: "#ca6f90"
+  muted: "#6b6b6b"
+  band-fog: "#f4f4f4"
+  on-band: "#ffffff"
+grid: >-
+  12 columns, 24-32 px gutters, 4-5 vw side margins; hero type in columns 1-5
+  and the rotor in 6-12; decks and tickers run the full width with the gutter as
+  their only inset; micro columns sit on a 3-4 column sub-grid aligned to the
+  same baseline as the nameplate's first line
+motion:
+  scroll: none
+  easing: >-
+    two clocks, no springs. Anything that turns does so linearly on its own
+    clock (a rotor at 35 s per revolution, the band flying at a constant speed, the
+    letter rig at a third of a radian per second); anything that arrives flips
+    opacity and a transform over about 400 ms with ease-out, declared as a CSS
+    transition on the element with its hidden state in the served markup. The
+    studied page ships no animation library at all, and that constraint is
+    what gives the page its flat, printed feel
+  page-transition: none
+knobs:
+  - {name: palette, effect: swap the roles above; the page keeps exactly one accent and one secondary, and the band's colours are the same tokens as everything else}
+  - {name: colour-band-placement, effect: one band at the foot (the studied and default answer), one band at the head, or one per long chapter - more than two spends the colour out}
+  - {name: section-order, effect: the bands below are a default order, not fixed; the chrome and the colour-band-foot stay first and last, and everything between can be reordered or omitted}
+  - {name: density, options: [airy, normal, tight], effect: hero top inset, the air around the rotor, gutter sizes and how much empty ground a band heading gets above it}
+  - {name: nameplate-lines, options: [one, two, three], effect: how many display lines the hero carries, and where the inline portrait lands}
+  - {name: rotor-cards, range: [4, 12], effect: how many cards stand on the ring; at double-sided faces, twice as many pictures, so a small count is not a shortage}
+  - {name: micro-columns, options: [none, three, four], effect: how much data rings the nameplate; three is the studied look, none makes the page a plain hero}
+  - {name: ticker, options: [on, off, static], effect: the running band, an off band, or a settled row that does not travel}
+  - {name: kinetic-band, options: [on, off], effect: the scattered-letters band over a photograph; off leaves that band as a photograph and a caption}
+  - {name: accent-usage, options: [band-only, band-plus-one-figure, every-cta], effect: how far the blue reaches; the studied page used it almost entirely inside the closing band}
+  - {name: status-chip, options: [on, off], effect: the availability chip in the bar, on for a person who can actually be hired or commissioned, off for a studio}
+  - {name: motion-budget, options: [all-clocks, one-clock, none], effect: how many clock-driven objects share the page - the source ran four (rotor, ticker, letter rig, band) on a page that also bundled its 3D library three times, so this dial is where a design buys its headroom}
+responsive: >-
+  at about 1100 px the chrome takes its own sticky variant (fewer links, chip kept)
+  and the rotor drops under the nameplate as its own 46-55 vh band rather than
+  squeezing into the right column; at about 700 px the nameplate goes to
+  clamp(2.6rem, 13vw, 4rem), the micro columns collapse to two with the figure
+  pairs reduced to one, the deck becomes one card per row with the image aspect
+  unchanged, the ticker keeps four rather than nine cards, the rotor goes to
+  six cards at about 300 x 190 on a 60-degree step with its perspective shortened,
+  the kinetic rig's radius drops to about 120 px with one echo rather than two,
+  and the colour band falls to 48 vh with fewer march steps and its wordmark moved
+  above the band instead of inside it
+status: described

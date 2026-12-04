@@ -1,0 +1,141 @@
+id: sentinel-scroll-pager
+name: A list that keeps fetching while you keep scrolling
+category: layout
+slots: [gallery, system]
+trigger: scroll
+what: >-
+  A card grid with no bottom. An invisible sentinel placed after the last batch
+  watches for its own arrival in the window and asks for the next page; a slow
+  interval repeats the same check while the sentinel is still near the fold, so a
+  reader who stops scrolling still gets more. Each batch appends without disturbing
+  what is already on screen.
+how: |
+  One invisible element after the last batch, one IntersectionObserver on it, and
+  a generous rootMargin - 800 px on the studied page - so the request starts well
+  before the reader reaches the end of the batch in front of them. On intersect
+  do exactly four things, in this order: call the next-page handler, unobserve
+  that sentinel, insert the new batch, then re-observe the new sentinel after
+  two animation frames. The two frames are not decoration: the observer has to
+  see the geometry after the insert, not the geometry of the frame in which it
+  fired, and re-observing too early is why so many infinite lists either stall
+  after one page or fire twice.
+
+  An observer only fires on movement, so add the honest half: a slow interval
+  (the studied one was 400 ms) that re-runs the same check whenever the sentinel
+  sits within innerHeight plus the same 800 px margin. That covers the visitor
+  who stops scrolling to read, and the one whose late-arriving media keeps
+  growing the page under them. Keep the check cheap - a rect comparison, not a
+  query.
+
+  Route the handler through a mutable reference rather than binding it once, so
+  the meaning of "next page" can change live: a new filter, a different sort, an
+  endpoint that runs out, or a page that stops returning anything. Two budgets
+  belong in the code from day one. Cap the number of batches - an endless list
+  driven by an endless scroll is a memory leak, and the shelf's layout only stays
+  cheap while the measured ratios make appended batches land without reflow. And
+  decide what happens to batches far above the window: keep them (cheap DOM,
+  scroll back instantly) or drop them and re-fetch on return (smaller DOM, a
+  second fetch). Never both at once.
+
+  Guard the loop against itself: no second request while one is in flight, stop
+  at the first empty page, and give the reader a real "load more" button once
+  the pages run out so the mechanism is not the only way in. Announce the
+  append once with a polite live region if the items are the content of the page.
+knobs:
+  - name: sentinel-margin
+    type: number
+    default: 800
+    range: [0, 2400]
+    unit: px
+    effect: how far ahead of the reader a batch is fetched (studied 800)
+  - name: batch-size
+    type: number
+    default: 24
+    range: [4, 96]
+    unit: items
+    effect: how many cards arrive per page; matching the shelf's skeleton count keeps the first screen identical
+  - name: pages-max
+    type: number
+    default: 8
+    range: [1, 60]
+    unit: pages
+    effect: the hard ceiling, which is what stops an endless scroll from eating the tab
+  - name: in-flight-lock
+    type: bool
+    default: true
+    effect: no second request while one is running
+  - name: re-observe-frames
+    type: number
+    default: 2
+    range: [0, 6]
+    unit: frames
+    effect: how long to wait before re-observing the new sentinel
+  - name: idle-pulse
+    type: number
+    default: 400
+    range: [100, 2000]
+    unit: ms
+    effect: the interval that keeps fetching for a reader who stopped (studied 400)
+  - name: pulse-window
+    type: number
+    default: 800
+    range: [0, 2400]
+    unit: px-above-viewport
+    effect: how close the sentinel must be for the pulse to bother checking
+  - name: stop-on-empty
+    type: bool
+    default: true
+    effect: the first page that returns nothing ends the list
+  - name: keep-offscreen
+    type: enum
+    options: [keep-all, drop-far-batches]
+    default: keep-all
+    effect: whether batches far above the window stay in the DOM
+  - name: handler-swap
+    type: bool
+    default: true
+    effect: allows the next-page handler to be replaced live without rebinding the observer
+  - name: prefetch-ahead
+    type: bool
+    default: false
+    effect: fetch the page after the next one while the reader is still on the current page
+  - name: load-more-button
+    type: bool
+    default: true
+    effect: a real button once pages run out, so the mechanism is not the only way in
+  - name: more-label
+    type: string
+    default: "Load more"
+    effect: the button's words
+  - name: progress-readout
+    type: bool
+    default: false
+    effect: writes the current page number and total to data attributes for tests and for a counter in the chrome
+  - name: announce
+    type: bool
+    default: false
+    effect: a polite live region on append, for readers whose content is the list itself
+  - name: skeleton-during-fetch
+    type: enum
+    options: [skeleton-cards, blank-gap, nothing]
+    default: skeleton-cards
+    effect: what the space below the last batch looks like while a page is in flight (pairs with the shelf's placeholders)
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: fetching is not motion, so the paging stays; only the entrance of a new batch goes static.
+  touch: a touch scroll can end at a momentum stop with no further events, so the idle pulse is not optional on phones and the "Load more" button should be the primary control there.
+  no_webgl: unaffected - this is one observer and one interval.
+seen_in: [motionsites-hero]
+related: [measured-ratio-card-shelf, scroll-visibility-render-gate, inner-scroller-chapters, reveal-delay-scheduler, overflowing-media-card-row, image-fallback-label]
+status: described
+notes: >-
+  From the motionsites-hero study (study only). Seen in frames: 4_scroll.png and
+  5_scroll2.png show two non-overlapping sets of card titles (Shadow 3D, MAREN
+  Hero and Loops Virtual Store against ParalleX, Terra Geo Map, React Vision and
+  ORRIS Footer) on a page only 3265 px tall in that probe - so the list did
+  change under the scroll. The observer's 800 px rootMargin, the two-frame re-
+  observe, the 400 ms interval and the handler-swapped-through-a-reference shape
+  are reads off the site's own scroll-ref chunk; how many pages its endpoint
+  would actually return was never tested, so pages-max is our number, not a
+  measurement.

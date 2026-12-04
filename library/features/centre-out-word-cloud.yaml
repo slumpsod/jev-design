@@ -1,0 +1,240 @@
+id: centre-out-word-cloud
+name: Micro-labels springed out of one point into a pannable word cloud
+category: text
+slots: [hero-visual, section-reveal, gallery, card]
+trigger: load
+what: >-
+  A short list of capabilities, tools or values that refuses to sit in a row. Every
+  item starts on top of every other item at the dead centre of the block, then a
+  spring pushes them apart into a scattered cloud at mixed sizes - some words
+  barely half their neighbours - and the whole cluster stays still after that. The
+  block's host takes a grab cursor, so dragging pans the cloud around inside its
+  box without rearranging it. It reads as a technical stack or a list of services
+  written by hand rather than as a bulleted list.
+how: |
+  One host, N children, one transform per child, no library.
+
+  Markup. A host element with a fixed height (the studied block was one band of
+  the page, roughly 300-420 px tall on desktop) and `overflow: hidden`, holding N
+  children - a `ul` of `li` is fine, and keeping them real text means the words
+  are selectable, searchable and read once by a screen reader. Author every child
+  at `left: 50%; top: 50%` with `translate(-50%, -50%)` on itself (the studied
+  markup had the same centring on both the `li` and its inner `span`, which is
+  what lets the scatter transform be added without a second wrapper). Add
+  `will-change: transform, opacity` to the children: there are a dozen of them,
+  not hundreds.
+
+  Placement. Scatter is a solved problem, not a random one. For item i: angle
+  = golden-angle sequence (i * 2.392 rad) so no two items line up on a spoke;
+  radius = radius-max * sqrt((i + 0.5) / N), which spreads the points evenly over
+  the disc instead of clustering them in a ring; scale = scale-max -
+  (scale-max - scale-min) * (a per-item hash in 0..1). Write one matrix per child
+  as `matrix(s, 0, 0, s, tx, ty)` - the studied page's computed transforms were
+  exactly that form, with s between about 0.41 and 0.90 and tx/ty reaching +-140
+  px, which is why the defaults below sit in that range. Keeping scale and
+  translation in one matrix is what lets the spring drive both at once.
+
+  Collision, cheaply. Words are wider than they are tall, so a pure disc scatter
+  overlaps them. Order items by descending length, place the longest first at the
+  centre, and for the rest step the radius out by 8-14 px until the placed box
+  (measured with getBoundingClientRect at scale 1, then multiplied by s) misses
+  the boxes already placed; try up to ~12 radius steps, then accept a small
+  overlap. Two or three deliberate overlaps at phone width read as handwriting;
+  more than that reads as a bug.
+
+  Arrival. On reveal (IntersectionObserver threshold 0, or the page's own
+  section-reveal cue), tween each child from `matrix(0,0,0,0,0,0)` with opacity
+  0 to its placed matrix with opacity 1. One spring with a small overshoot
+  (stiffness ~180, damping ~14, or CSS `cubic-bezier(0.34, 1.56, 0.64, 1)` at
+  0.4s) is enough; the studied page's reveal data was springs with bounce 0.2,
+  delay 0 and duration 0.4s, so items land together with a light overshoot and
+  stay put. Stagger 18-40 ms by placement order so the cloud "unfolds" rather
+  than pops. Nothing is animated afterwards: a word cloud that keeps drifting
+  reads as weather, not as a list.
+
+  Panning. The host carries `cursor: grab` and `touch-action: pan-y` and gets
+  `cursor: grabbing` while held. On pointerdown, capture the pointer; per move,
+  add dx/dy to a group offset and write it to the host's single transform
+  `translate(gx, gy)` - never to the children, so the arrangement is preserved
+  and only the cluster moves. Damp the offset toward its target with
+  `1 - exp(-dt * k)` so a fling settles instead of snapping, and clamp |gx|,
+  |gy| to `pan-limit` so no word can be panned out of the box. Release the
+  pointer and the cloud stops where it is: this is a handheld object, not a
+  rubber-band carousel.
+knobs:
+  - name: words
+    type: string
+    default: 10-14 single words or short pairs (a stack, a service list, a set of values)
+    effect: the cloud's content; keep each entry under about 14 characters
+  - name: count
+    type: number
+    default: 12
+    range: [5, 24]
+    effect: how many items; the studied block held 12
+  - name: font-size
+    type: number
+    default: 10
+    range: [9, 18]
+    unit: px
+    effect: the base micro size, before per-item scale; below 9px the words become texture
+  - name: face
+    type: font
+    default: a monospaced face for the whole cloud, so every entry keeps the same voice at different scales
+    effect: the cloud's voice; monospace is what the studied page used
+  - name: case
+    type: enum
+    default: as-authored
+    options: [as-authored, uppercase, lowercase]
+    effect: uppercase tightens the mass into a printed block
+  - name: colour
+    type: color
+    default: "#000000"
+    effect: the ink of every word; the studied page kept the cloud fully black on off-white
+  - name: accent-item
+    type: number
+    default: -1
+    range: [-1, 24]
+    effect: index of the one word allowed the page accent; -1 means none
+  - name: scale-min
+    type: number
+    default: 0.41
+    range: [0.2, 1]
+    effect: smallest item scale; the studied range started at 0.41
+  - name: scale-max
+    type: number
+    default: 0.9
+    range: [0.5, 1.4]
+    effect: largest item scale; the studied range ended at 0.90, i.e. nothing bigger than body size
+  - name: radius-max
+    type: number
+    default: 140
+    range: [40, 400]
+    unit: px
+    effect: how far the outermost word may sit from the centre; the studied cloud reached about 140 px
+  - name: radius-falloff
+    type: enum
+    default: even-disc
+    options: [even-disc, ring, spiral]
+    effect: the scatter law; even-disc is sqrt(i/N) and is the one that avoids a visible ring
+  - name: seed
+    type: number
+    default: 1
+    range: [1, 999]
+    effect: the per-item hash for scale and jitter, so a design can pick a nicer scatter without re-writing the maths
+  - name: jitter
+    type: number
+    default: 6
+    range: [0, 30]
+    unit: px
+    effect: extra per-item offset on top of the scatter, which is what stops the cloud looking plotted
+  - name: reveal
+    type: enum
+    default: spring-out
+    options: [spring-out, fade-in-place, none]
+    effect: spring-out grows from the centre point; fade-in-place shows the cloud already arranged
+  - name: spring-stiffness
+    type: number
+    default: 180
+    range: [40, 600]
+    effect: the overshoot of the arrival; the source used springs with bounce 0.2
+  - name: spring-damping
+    type: number
+    default: 14
+    range: [4, 40]
+    effect: how quickly the overshoot settles
+  - name: reveal-duration
+    type: number
+    default: 0.4
+    range: [0.15, 1.2]
+    unit: s
+    effect: the source's reveal was 0.4 s
+  - name: stagger
+    type: number
+    default: 24
+    range: [0, 120]
+    unit: ms
+    effect: per-item delay in placement order
+  - name: collision-avoid
+    type: bool
+    default: true
+    effect: step the radius out until word boxes miss each other
+  - name: overlap-budget
+    type: number
+    default: 2
+    range: [0, 6]
+    effect: how many deliberate overlaps are allowed before the cloud reads as a bug
+  - name: pannable
+    type: bool
+    default: true
+    effect: drag pans the whole cluster; the source's host had a grab cursor and pan-y touch action
+  - name: pan-limit
+    type: number
+    default: 40
+    range: [0, 200]
+    unit: percent
+    effect: how far the cluster may be panned before a word would leave the box
+  - name: pan-damping
+    type: number
+    default: 8
+    range: [1, 30]
+    effect: how fast a fling's leftover motion dies out
+  - name: grab-cursor
+    type: bool
+    default: true
+    effect: the hand cursor on the host, grab by default and grabbing while held, so the drag affordance is visible
+  - name: hint-line
+    type: string
+    default: one short line in the block's accessible name and, if the design wants it, printed under the cloud
+    effect: how the visitor is told the block can be dragged
+  - name: keyboard-pan
+    type: bool
+    default: true
+    effect: arrow keys nudge the group offset when the block is focused, so the affordance is not pointer-only
+  - name: box-height
+    type: number
+    default: 340
+    range: [180, 600]
+    unit: px
+    effect: the band the cloud lives in; overflow is clipped
+  - name: phone-count
+    type: number
+    default: 8
+    range: [3, 14]
+    effect: items kept at phone width, with radius-max cut to about 90 px
+  - name: park-offscreen
+    type: bool
+    default: true
+    effect: stop observing and stop the tween loop while the block is out of view
+needs:
+  - {lib: none, licence: "our own build; one matrix per item, one spring or one CSS cubic-bezier", use: "nothing to install"}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    place the cloud in its final arrangement with no growth and no stagger, and
+    keep pannable off; the scatter itself is the content, so nothing is lost by
+    removing the arrival.
+  touch: >-
+    `touch-action: pan-y` plus a pointer-drag pan works with one finger, but
+    keyboard-pan and the hint line stay the primary affordance; at phone width
+    drop two or three items so boxes do not collide under the smaller radius.
+  no_webgl: >-
+    unaffected - DOM type and transforms only.
+seen_in: [fr-mondragon]
+related: [scattered-keepsake-cluster, kinetic-globe-ring-type, hairline-letter-tile-grid,
+  index-code-rule-strip, bracketed-label-columns, perspective-lift-appear,
+  inertia-drag-archive-grid, keycap-link-bank]
+built_from: []
+assets:
+  photos: "none - text only"
+  fonts: "a mono pairing: IBM Plex Mono or Space Mono (both free) for the cloud over the page's body grotesque"
+status: described
+notes: >-
+  Described from fr-mondragon (study only, 2026-12-03), whose "Our Stack" block
+  shipped one list of 12 items authored at 50/50 with centring on the item and its
+  inner span, in Space Mono at 10 px, inside a host carrying a grab cursor and
+  pan-y touch action. Live computed transforms were matrix(s,0,0,s,tx,ty) with s
+  0.41-0.90 and tx/ty up to +-140 px, and the page's reveal data carried springs
+  with bounce 0.2 and duration 0.4 s, so those are the defaults above. The words
+  themselves were that brand's list and are not reproduced; the collision steps,
+  the golden-angle law and the pan limits are ours. The block was read from the
+  served markup and computed styles, not from the site's code.

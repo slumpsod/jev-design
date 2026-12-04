@@ -1,0 +1,287 @@
+id: measured-ratio-card-shelf
+name: A card shelf that knows each card's ratio before its media does
+category: layout
+slots: [gallery, card]
+trigger: load
+what: >-
+  A grid of media cards whose rows never jump. The column count steps with the
+  window, each card carries its own row span and its own aspect ratio, and the
+  ratio is learned once from the media and then remembered, so a return visit is
+  laid out exactly before a pixel of media has arrived. While the data is still
+  cold the grid fills itself with identical skeleton cards sweeping a slow shine,
+  which reads as "still working" rather than as a page that broke.
+how: |
+  Plain CSS grid, no masonry library. display grid with a column count stepped
+  at authored breakpoints (the studied ladder was 2 columns by default, 3 at
+  900 px, 4 at 1200 px, 5 at 1600 px) and one small gap - 12 px there. Two
+  numbers decide a card's footprint: its column is the grid's business, its row
+  span comes either from a field on the record (the source keeps row_span and
+  natural_ratio as columns in its own data) or from a ratio you compute once.
+  Give the grid a fine implicit row - a small auto-row height - so row spans
+  behave like masonry without a packing script.
+
+  Now the anti-CLS half, which is the whole point of the feature. Every card sets
+  an aspect-ratio the moment it renders, from one of three sources in priority
+  order: an authored ratio in the data, the cached measurement, or a placeholder
+  ratio. When the media arrives, read naturalWidth and naturalHeight from the
+  image - or videoWidth and videoHeight from the video's loadeddata event - and
+  write that ratio to a persistent map keyed by the item id, one localStorage
+  key for the whole shelf. On the next visit the ratios are there on the first
+  paint, the grid cannot move, and only the pixels arrive. Recompute on resize
+  only when the column count actually changes: re-measure the columns, not every
+  card, and rebuild the spans from the same cached ratios. Keep the cache honest
+  by storing the ratio and the column count it was measured at, and drop entries
+  whose item id is gone.
+
+  Cold state. While the first query is still running the shelf renders a fixed
+  number of identical placeholder cards (24 on the studied page) rather than
+  nothing: the same radius, a plausible aspect-ratio, two grey bars standing in
+  for the title and the label, and a shine sweep - an absolutely positioned
+  gradient at roughly white/10 translating from -100 percent to +100 percent on a
+  loop - so the grid looks alive while media lands. The sweep is decoration: kill
+  it under prefers-reduced-motion and keep the bars, and give the placeholder a
+  1 px hairline so its shape is legible without the shine.
+
+  The furniture on top of the media. A title line in the page's ink and one tiny
+  uppercase category label at 11 px with about 0.08em of tracking, both under
+  the picture, and up to two pills sitting over the picture itself: a marker
+  pill for a special item (a crown or star glyph and a word) and a count pill
+  (a like count, tabular figures so the number cannot jitter). Each pill is the
+  page colour at about 60 percent with a backdrop blur over the moving picture,
+  a 999 px radius and 11 px type, pinned to a top corner rather than centred so
+  it never lands on the subject. Cap a featured item's height in viewport units
+  so one tall demo cannot dominate a screen.
+
+  Reading the same chunk a second time - the same page, one catalogue item deeper
+  in its list - is what makes the cache legible as a mechanism rather than a
+  description: the map is seeded from one namespaced storage key at boot, and each
+  preview writes into it from its own natural width and height the moment the
+  image finishes loading, so the second visit to a shelf lays out perfectly on the
+  first frame. The cell carries its ratio as an inline aspect-ratio style while
+  the media is still arriving, and the placeholder is that same box in the card
+  colour with a translated gradient sweep running across it - not a spinner, not a
+  gap. What the second study adds to the evidence is visual: its frames show grey
+  rounded placeholders with a diagonal sheen sitting inside a four column shelf at
+  a 1440 px window, which is the 1200 px step of the ladder seen rather than read
+  off class names, and the caption rows carrying a small glyph mark at their right.
+
+knobs:
+  - name: columns-ladder
+    type: string
+    default: "2 by default, 3 at 900px, 4 at 1200px, 5 at 1600px"
+    effect: the breakpoint ladder; the last step is where a wide monitor becomes a wall of cards
+  - name: gap
+    type: number
+    default: 12
+    range: [0, 40]
+    unit: px
+    effect: the gutter between cards, which is the page ground showing through
+  - name: outer-margin
+    type: number
+    default: 16
+    range: [0, 96]
+    unit: px
+    effect: how close the shelf runs to the window edge; a shelf that bleeds to the edge reads as a catalogue
+  - name: auto-row-px
+    type: number
+    default: 8
+    range: [4, 48]
+    unit: px
+    effect: the fine implicit row every span multiplies by; finer rows pack heights better
+  - name: row-span-source
+    type: enum
+    options: [data-field, from-cached-ratio, uniform]
+    default: from-cached-ratio
+    effect: where a card's height comes from; uniform is the flat grid a portfolio usually wants
+  - name: ratio-source
+    type: enum
+    options: [authored, cache-first, measure-once]
+    default: cache-first
+    effect: which of the three ratio sources wins on the first paint
+  - name: ratio-cache
+    type: bool
+    default: true
+    effect: whether measured ratios are remembered between visits at all
+  - name: cache-key
+    type: string
+    default: "site:card-ratios"
+    effect: the localStorage key holding the shelf's ratios
+  - name: cache-scope
+    type: enum
+    options: [per-origin, per-session, per-user]
+    default: per-origin
+    effect: how far the remembered ratios travel; a redesign with different crops wants a new key
+  - name: remeasure-on
+    type: enum
+    options: [column-count-change, every-resize, never]
+    default: column-count-change
+    effect: the resize rule; re-measuring every card on every resize is the stall this avoids
+  - name: skeleton-count
+    type: number
+    default: 24
+    range: [0, 60]
+    unit: cards
+    effect: how many placeholder cards fill a cold shelf (studied 24)
+  - name: skeleton-shimmer
+    type: bool
+    default: true
+    effect: the shine sweep across placeholder cards
+  - name: shimmer-time
+    type: number
+    default: 1.8
+    range: [0.6, 6]
+    unit: s
+    effect: how fast the shine crosses a placeholder
+  - name: shimmer-colour
+    type: color
+    default: "rgba(255,255,255,0.10)"
+    effect: the brightness of the sweep; keep it low enough that the placeholder still reads as a placeholder
+  - name: shimmer-angle
+    type: enum
+    options: [horizontal, diagonal]
+    default: horizontal
+    effect: the direction the sweep travels
+  - name: skeleton-bars
+    type: bool
+    default: true
+    effect: the two grey bars standing in for a title and a label
+  - name: card-fill
+    type: color
+    default: "#262626"
+    effect: the card's own plate behind the media
+  - name: card-hairline
+    type: string
+    default: "none"
+    effect: a 1 px outline on cards and placeholders, which is what makes a cold shelf legible
+  - name: corner-radius
+    type: number
+    default: 12
+    range: [0, 28]
+    unit: px
+    effect: how die-cut the cards feel
+  - name: media-mode
+    type: enum
+    options: [poster-only, poster-then-video, video-only]
+    default: poster-then-video
+    effect: whether a card shows a still, a still dissolving into a loop, or the loop alone (see muted-loop-video-block for the swap)
+  - name: max-media-height
+    type: number
+    default: 78
+    range: [30, 100]
+    unit: vh
+    effect: the ceiling on a featured card's media so one demo does not eat a screen
+  - name: badge-pills
+    type: enum
+    options: [none, marker-only, count-only, marker-and-count]
+    default: marker-and-count
+    effect: which of the two overlay pills a card wears
+  - name: badge-glyphs
+    type: string
+    default: "crown for a premium item, heart for a count"
+    effect: the two marks; swap them for the ones your items actually earn
+  - name: badge-fill
+    type: color
+    default: "rgba(0,0,0,0.6)"
+    effect: the pill behind the mark, sitting over moving media
+  - name: badge-blur
+    type: number
+    default: 8
+    range: [0, 24]
+    unit: px
+    effect: the backdrop blur that keeps 11 px type readable over a busy picture
+  - name: badge-size
+    type: number
+    default: 11
+    range: [9, 15]
+    unit: px
+    effect: pill type size, uppercase and slightly tracked
+  - name: badge-corners
+    type: enum
+    options: [top-corners, bottom-row, none]
+    default: top-corners
+    effect: where the pills sit over the media; top corners keep the subject clear
+  - name: count-figures
+    type: enum
+    options: [tabular, proportional]
+    default: tabular
+    effect: whether a live count can change the pill's width
+  - name: label-case
+    type: enum
+    options: [uppercase, sentence]
+    default: uppercase
+    effect: the category label's case; at 11 px with 0.08em tracking uppercase is the studied choice
+  - name: title-size
+    type: number
+    default: 15
+    range: [12, 22]
+    unit: px
+    effect: the card's title line
+  - name: column-count-readout
+    type: bool
+    default: false
+    effect: writes the live column count to a data attribute, which is what a layout test then checks
+  - name: empty-cell-policy
+    type: enum
+    options: [fill-with-skeleton, collapse-row]
+    default: fill-with-skeleton
+    effect: what a card with no media yet looks like
+  - name: ratio-carried-as
+    type: enum
+    options: [inline-aspect-ratio, explicit-height, padding-block-start]
+    default: inline-aspect-ratio
+    effect: how the cell holds its height before the media arrives; the studied shelf writes an inline aspect-ratio, and the row span is derived from it
+  - name: ratio-write-when
+    type: enum
+    options: [image-load, media-metadata, never]
+    default: image-load
+    effect: when a measured ratio is written back to the cache - the natural size is only known once the picture has arrived, which is why the first visit reflows and the second does not
+  - name: sweep-in-cell
+    type: enum
+    options: [in-cell, page-background, off]
+    default: in-cell
+    effect: where the shine runs; inside the placeholder box it reads as a waiting card, on the page background it reads as a loading page
+  - name: reflow-budget
+    type: number
+    default: 0
+    range: [0, 4]
+    unit: layout passes
+    effect: how many times a shelf may move after first paint; the studied build aims for none once the cache is warm, and this is the number to measure
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: no shimmer sweep - a static placeholder with its hairline and bars; the grid, the cache and the pills are unaffected, since nothing that moves carries information here.
+  touch: the grid is the same; make the whole card the tap target, keep the pills non-interactive with their type still legible at 11 px, and let the ladder's own first step (2 columns) do the phone work.
+  no_webgl: unaffected - this is CSS grid, one aspect-ratio and localStorage.
+seen_in: [motionsites-hero, motionsites-shadow]
+related: [muted-loop-video-block, sentinel-scroll-pager, overflowing-media-card-row, notched-corner-card-grid, hairline-letter-tile-grid, inertia-drag-archive-grid, image-fallback-label, hover-asset-warm-cache, scroll-visibility-render-gate]
+status: described
+notes: >-
+  From the motionsites-hero study (study only). Seen: the exact grid classes and inline
+  aspect-ratio styles in the live DOM, two different column counts across probe frames (3 at
+  1440 px wide in 4_scroll.png, 4 in 5_scroll2.png) with mixed card heights, and about a third
+  of the tiles sitting as flat grey placeholders in those frames (Mind AI, Bag Slots,
+  IntelligentX and Terra Geo Map blank). The localStorage key, the row_span and natural_ratio
+  fields, the 24 skeleton cards and the measured-naturalWidth flow are reads off the site's own
+  card chunk rather than things a frame shows. The badge pills - a crown for a premium item and
+  a like count, black at 60 percent over a backdrop blur - are described in the study's look
+  notes; the study also warns the "700 / 703 heart" chip over the featured preview is the card's
+  like-count badge and not part of that preview. Every colour, radius, size and count above is
+  either read from that entry or is ours and marked as ours; the free-font pairing lives in the
+  template. Frame measures, sampled by eye from a probe frame about 1000 px
+  wide:
+  three columns in the frames read here, matching the study's note of 3 columns at 1440 px in
+  4_scroll.png and 4 in 5_scroll2.png, with the 5-column step a CSS read only, media blocks
+  about 230 to 240 px wide with heights from about 150 to 330 px, titles white at 13 to 14 px,
+  category labels a grey near #8a8a8a at about 12 px, and five flat grey placeholder cards
+  sitting inside the grid in one frame. One discrepancy is recorded rather than resolved: this
+  entry's look notes describe the card badges as pills of black at 60 percent over a backdrop
+  blur, while the frames show a crown and a copy glyph standing on the right of the caption row
+  in light grey. badge-corners and badge-fill carry both readings, and no claim is made about
+  which one the source actually ships. The second study of the same page -
+  one catalogue item deeper in its list - settles the placeholder question in
+  frames rather than in code: grey rounded cards with a diagonal sheen sit inside
+  a four column shelf at a 1440 px window, so the 1200 px step of the ladder is
+  seen there, and its caption rows show the same glyph marks in light grey.
+  The discrepancy about the badges is unchanged by it; the storage key, the
+  write-on-image-load rule and the inline aspect-ratio are re-reads of the same
+  chunk rather than new observations.

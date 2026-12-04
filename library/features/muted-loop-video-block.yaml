@@ -65,6 +65,38 @@ how: 'One video element per clip, always muted, always playsinline, never with a
 
   information.
 
+  A row of cards, seen on fr-justin: eighteen clips handed over by one
+  repeater query, cover-fit and shipped paused (playing false with a volume
+  set though no audio is in use), portrait 2:3 and landscape 3:2 mixed in
+  the same row, so the poster is the page''s resting image and motion is a
+  response to arrival or to the pointer rather than a default. That probe
+  never rendered the band and reported no videos at all, which is worth
+  remembering whenever a frame disagrees with the DOM - the cards were in
+  the markup, simply never in view.
+
+  A single portrait clip inside a card, seen on fr-mondragon: one 101 px by 200
+  px loop parked at the edge of a call-to-action card in the first screen, so the
+  moving picture is a detail of the card rather than a band of the page. Two
+  consequences. At that size the loop has to be short, silent and small on the
+  wire - a cut under about 150 kb, poster-first, played only once the card is
+  in view - because a hair of motion in a small card is the only part of a
+  monochrome page that moves, and a stuttering one is far more visible than a
+  stuttering hero. And the card, not the clip, carries the meaning: the still
+  poster is the resting state, so give the clip an empty label and put the
+  card''s words in real text around it.
+
+  A second shape, seen on motionsites-hero on 2026-12-03 (study only): the same block inside a
+  marketplace card, where the still and the clip are two absolutely stacked elements of the same
+  size rather than one sized element with a poster attribute. The img carries loading=lazy; the
+  video element is created empty and only receives its source when an observer with about a 300 px
+  root margin reports the card intersecting, and both layers share one opacity transition of 300 ms
+  with 0 and 100 swapped on state, so the photograph dissolves into the moving preview instead of
+  cutting to it. When the card is destroyed the block pauses, removes the src attribute and calls
+  load, which is the part most lazy video grids forget and the reason theirs stutter after a few
+  screens. That study also saw a browser sniff that refuses the swap outright on one engine - the
+  card keeps its still and a pointer-enter or tap forces the clip on - which is why swap-browser-fallback is a knob rather than a bug. Nothing about the card grid itself (its column ladder or its
+  cached ratios) belongs to this block; see measured-ratio-card-shelf.
+
   '
 knobs:
 - name: sources
@@ -170,6 +202,35 @@ knobs:
   type: color
   default: the block's own ground
   effect: set the block's background from the poster's dominant colour so a paused clip never shows a hard rectangle
+- name: poster-stack-crossfade
+  type: bool
+  default: true
+  effect: stack the poster and the clip in one box and crossfade opacity between them, instead of sizing the clip and never showing the still
+- name: crossfade-time
+  type: number
+  default: 300
+  range: [0, 900]
+  unit: ms
+  effect: the opacity transition both layers share, so the still dissolves rather than being replaced (studied 300)
+- name: attach-margin
+  type: number
+  default: 300
+  range: [0, 1200]
+  unit: px
+  effect: how far ahead of the window the observer hands the video its src (studied 300)
+- name: src-on-intersect
+  type: bool
+  default: true
+  effect: the video element exists from the start but carries no source until it is in view, which is what keeps a grid of 75 cards from fetching 75 clips
+- name: release-offscreen
+  type: bool
+  default: true
+  effect: pause, drop the src attribute and call load when the card goes away, freeing the decoder instead of parking it
+- name: swap-browser-fallback
+  type: enum
+  options: [never, always, pointer-forces]
+  default: pointer-forces
+  effect: on engines known to mishandle the poster-to-clip swap, hold the still and let a pointer-enter or a tap force the clip on
 cost: medium
 needs: []
 fallbacks:
@@ -179,6 +240,9 @@ fallbacks:
   no_webgl: unaffected - video decode is not a WebGL concern, though a weak device still gets the poster via the capability gate.
 seen_in:
 - petrillo
+- fr-justin
+- fr-mondragon
+- motionsites-hero
 related:
 - device-screen-loop
 - keyed-alpha-video
@@ -187,5 +251,12 @@ related:
 - low-power-capability-gate
 - inner-scroller-chapters
 - crosshair-mark-field
+- measured-ratio-card-shelf
+- hover-asset-warm-cache
+- sentinel-scroll-pager
 status: demo
-notes: '2026-12-02: drawn clips take the block''s aspect, and the poster cover-fit is right.'
+notes: '2026-12-02: drawn clips take the block''s aspect, and the poster cover-fit is right.
+  2026-12-03, from the motionsites-hero study (study only): that probe shows card previews as still
+  poster frames with some tiles flat grey, which is this block working as designed; the src-only-on-intersection rule, the 300 ms shared crossfade and the pause/removeAttribute load release are
+  reads off the site''s own card chunk, as is the sniff that disables the swap on real Safari with a
+  pointer-enter forcing it. That page carried 75 looping mp4s in 206 requests, so the src-on-intersect and release-offscreen defaults are the ones that let a page that size load at all.'

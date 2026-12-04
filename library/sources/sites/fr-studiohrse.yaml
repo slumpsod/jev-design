@@ -1,0 +1,135 @@
+id: fr-studiohrse
+name: STUDIO HRSE (free Framer marketplace template "Studio HRSE")
+url: https://hrse.framer.website/
+kind: template
+licence: All rights reserved (live site); untouched Framer template preview - the "Made in Framer"
+  / "Create a free website with Framer" badge is still live, and the template is remixable from framer.com/marketplace/templates/studio-hrse/.
+use: study
+stack:
+- Framer published site (meta generator "Framer c439c68"; div#main data-framer-hydrate-v2 routeId
+  augiA20Il, breakpoints >=1200 / 810-1199.98 / <=809.98); assets from framerusercontent.com / framercanvas.com
+  / events.framer.com / app.framerstatic.com
+- 'shipped modules: script_main, framer ~721 KB, toplevel-deps ~940 KB (holds the custom components
+  + three.js), motion ~189 KB (framer-motion), react ~145 KB (bundled React), rolldown-runtime, ClipTypeStagger
+  ~12 KB, plus the 105 KB page module dsmYX1ICwJp9...mjs'
+- three.js r160 - the hero canvas is <canvas data-engine="three.js r160" width=1200 height=820>, created
+  by a three.js WebGLRenderer that tries webgl2 first (probe recorded the context as webgl2); three.js
+  math (Quaternion / Vector3) also drives the card layout
+- lenis smooth scroll (html class="lenis lenis-autoToggle"; a Framer Lenis component with Smooth /
+  Intensity / Infinite / Snap controls, credited to darkroom.engineering)
+- 'custom Framer components, not stock effects: Glyph Grid Lens Trail (WebGL GLSL), Orbit Sphere Gallery
+  (CSS 3D), Scramble Appear / ScrambleButton, Split Text Effect (ClipTypeStagger)'
+look: 'One light screen (page height ~900): flat off-white #F4F4F5 field with a fixed top bar (horse
+  logo WE''RE HRSE left, four grey pill links CASES / STUDIO / SERVICES / LABS centre, black LET''S
+  WORK chip right), a wide band of tiny grey punctuation glyphs dead-centre with eight saturated product
+  photos floating over it, an uppercase h2 statement bottom-left, grey credit links under it and a
+  Made in Framer pill bottom-right. Zinc near-black plus zinc greys, photos as the only colour; one
+  grotesque (ZT Nature) kept small everywhere, so the mood is quiet, flat and typographic - and the
+  wordmark stays disguised as noise until the cursor finds it.'
+techniques:
+- name: glyph-grid wordmark painted by a cursor lens (WebGL)
+  trigger: mouse (click = ripple ring; idle drift optional on time)
+  how: 'three.js r160 full-screen pass: a PlaneGeometry(2,2) + orthographic camera + WebGLRenderer(antialias
+    false, depth/stencil off, pixelRatio<=2) draws one ShaderMaterial. The character set (!@#$%&*+
+    here) is baked once into a 2D canvas - 64px bold monospace glyphs, white on black - and uploaded
+    as a NearestFilter CanvasTexture; the artwork is the wordmark SVG, sampled with fitImageUv so
+    it keeps its aspect. The shader quantises the container into a uGrid (gridSize 80), mixes the
+    artwork''s luma 15/85 with a per-cell stable rand(gridUv) so flat SVG shapes never collapse to
+    one glyph, then picks a glyph index into the atlas. The hover is purely a colour mask: a circle
+    whose radius is broken by per-cell noise (dynamicRadius = uHoverRadius +/- 40%) swaps base ink
+    #D4D4D8 for #09090B, uMouse is lerped 0.1 toward the pointer, and a 10-slot uTrailPos history
+    pushes glyphs along the path; up to 4 click ripples expand with progress animated from JS by framer-motion
+    rather than uTime, and an energy decay (energy *= .95) parks the rAF loop when nothing moves.'
+  seen: yes - the glyph band is present in every probe screenshot and in my own live screenshot; the
+    SVG source rasterises to the words STUDIO HRSE, and the uniforms/props (gridSize 80, radius 8,
+    mouseTrail 40, scatterStrength 1, base/hover/ripple colours) were read off the page module
+- name: orbit sphere of project cards in CSS 3D, spun by drag, wheel and momentum
+  trigger: drag / wheel / time (auto-rotate speed); card hover; click on a card link
+  how: 'No canvas: cards are DOM divs inside a transform-style: preserve-3d wrapper. Card directions
+    come from a Fibonacci lattice over the sphere (y = t/(n-1)*2-1, theta = y*golden angle), with
+    per-index jitter seeds for radius and size; each frame a three.js Quaternion (setFromAxisAngle
+    + slerp) is applied to every baseDir and written as translate3d(x,y,z) scale(s) plus a container
+    scale for responsive sizing. Rotation blends auto speed, drag (mousedown sets targetRot, the delta
+    becomes velocity) and wheel (deltaX/Y feeds velY), with a momentum lerp, so the cloud keeps drifting
+    after the pointer stops. Depth is faked cheaply: an overlay div whose opacity is (1 - z*0.5-0.5)
+    * fogIntensity plus a saturate() filter, and back-facing cards flip to visibility: hidden. Intro
+    scales the whole cloud from a cluster (clusterScale 0.4) out to the sphere with a spread/landing
+    burst; the exit listens page-wide for a click on an internal link, masks every card out with clip-path
+    inset + scale, then lets the navigation happen.'
+  seen: 'yes - the live DOM has the animated card wrappers (style transform: translate3d(-53.1709px,
+    254.81px, -200.295px) scale(0.877539), transform-style: preserve-3d, per-card fog overlay), and
+    the 8 cards are links to /cases/... pages'
+- name: scramble-decode labels on the nav pills and CTA chip
+  trigger: hover
+  how: 'A ScrambleButton component renders its label as per-character spans and re-rolls random characters
+    from a scramble alphabet at speed 20/s (revealMode random, 150ms), painting them as three segment
+    kinds: hidden (opacity 0), scrambled (a dedicated colour token) and revealed. Accessibility is
+    kept by wrapping the real text in an sr-only span with aria-label on the parent and aria-hidden
+    on the visual spans. The pill itself is an 8px-padded, 4px-radius chip with a 200ms tween between
+    two background tokens, while the card-style hover uses a spring (stiffness 400, damping 30).'
+  seen: 'yes - the CASES / STUDIO / SERVICES / LABS pills and the black LET''S WORK chip are instances
+    of this component in the live DOM (textScramble, scrambleChars, revealMode: random, speed: 20,
+    trigger: hover)'
+- name: split-text line reveal (slideUp with perspective) on entering view
+  trigger: scroll / load into view (IntersectionObserver, threshold .1)
+  how: 'The ClipTypeStagger (Split Text Effect) component clones the element into a hidden measuring
+    div, lays the text out as word spans and groups them by their top offset to get real lines, then
+    animates each line as a layer with preset slideUp: initial rotateX 100 deg, y 120, z 50, scale
+    .8 to identity, perspective 1000, stagger .1s after a 2.5s delay, cubic-bezier(.77, 0, .175, 1),
+    triggered when the layer enters view (or on appear), with an exit twin that masks the lines back
+    out.'
+  seen: yes - two instances wrap the h2 statement We are a design studio for brands with something
+    to say. with exactly those props; the settled state is what the screenshots show (the animation
+    itself was not watched)
+- name: lenis smooth scroll (with optional snap), auto-toggled
+  trigger: scroll
+  how: A Framer Lenis wrapper sets html class lenis lenis-autoToggle and runs Lenis with smoothWheel,
+    duration = intensity/10, an infinite toggle and an orientation switch, with an optional snap object
+    (proximity / mandatory / lock + threshold) from darkroom.engineering's lenis-snap. The shader
+    and gallery components then read wheel/scroll deltas, so the smoothed scroll value is what drives
+    them.
+  seen: yes - the html class and the Lenis component (Smooth / Intensity / Infinite / Snap controls)
+    are in the live page; the page is about one viewport tall, so on this page it is mostly latent
+fonts:
+- ZT Nature Regular 400 (woff2 from framerusercontent.com; Light 300 / Bold 700 + italics also declared)
+  for nav labels, the h2 statement and the wordmark
+- sans-serif fallback (Framer base CSS sets body font-family sans-serif, 12px)
+- bold 64px monospace baked into the shader glyph atlas on a 2D canvas (read off the component source,
+  not a webfont)
+palette:
+- '#f4f4f5'
+- '#18181b'
+- '#e4e4e7'
+- '#d4d4d8'
+- '#09090b'
+recipe_ideas:
+- 'WebGL ASCII hero on a single quad: bake the glyph set to a CanvasTexture (64px bold monospace,
+  NearestFilter), sample the artwork''s luma on a PlaneGeometry(2,2) with an orthographic camera,
+  and mix luma 15/85 with a per-cell stable rand() so flat logo shapes stay visually varied.'
+- 'Cursor lens with memory: lerp uMouse 0.1 toward the pointer, shift a 10-slot trail array each frame
+  to scatter glyphs along the path, break the reveal circle with noise, drive click ripples from a
+  JS motion value instead of uTime, and park the rAF loop with an energy decay.'
+- 'Fibonacci-sphere card gallery in pure CSS 3D: rotate unit vectors by a quaternion, write translate3d
+  + scale per card, fake depth with an opacity overlay + saturate filter and visibility culling, spin
+  from drag momentum / wheel / auto speed, and clip-path the whole set out when a card link is clicked.'
+- 'Scramble-on-hover label component: character spans with hidden / scrambled / revealed segments
+  and a random-char interval, keeping aria-label plus an sr-only real-text span so the scrambled word
+  stays accessible.'
+notes: 'The probe''s wall of punctuation glyphs is the effect working, not a broken render: the hero
+  artwork is an SVG that rasterises to the words STUDIO HRSE, and the shader only lets 15% of the
+  luma through (charValue = mix(brightness, charNoise, .85)), so the wordmark reads as scattered symbols
+  until the cursor lens paints it in near-black. Headless WebGL2 did render here (three.js software
+  renderer) - the canvas is not blank; there is no WebGPU anywhere: the probe''s webgpu / curtains
+  matches are the three.js bundle, whose canvas carries data-engine="three.js r160", and the custom
+  GLSL vertex/fragment strings are genuinely in the bundle. Heavy: toplevel-deps is ~940 KB (three.js
+  + the custom components) on top of a ~721 KB framer runtime, and two rAF loops run (glyph shader,
+  sphere gallery) - both idle themselves out when off-screen or inactive, which is worth copying.
+  The glyph component also ships a DOM fallback <img style="filter: grayscale(100%) tint(red)"> and
+  an editor placeholder box. Composition: one viewport, 3 breakpoints (810 / 1200); the 8 gallery
+  cards are links to /cases/icecream, omg, thermocha, freeee, themute, yuzzu, tiger, lumi, and the
+  footer credits Instagram / Contra / Framer / Awwwards (author @mbrandao), so this is a portfolio
+  template rather than a real studio. The component source comments are Portuguese-flavoured English
+  - a reminder these are hand-written components, not stock Framer effects. A small dark dot tracks
+  the cursor in 2_mouse / 3_mouse2 while the probe found no cursor element (cursorEls 0) and none
+  in the DOM: guess - it is the shader''s hover ink on the cell under the cursor. The probe''s ''lottie''
+  match comes from the shared Framer bundle; no Lottie asset is used on the page (guess).'

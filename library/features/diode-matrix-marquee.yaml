@@ -1,0 +1,210 @@
+id: diode-matrix-marquee
+name: Dot-matrix ticker lit one diode at a time
+category: text
+slots: [hero-visual, background, footer]
+trigger: time
+what: >-
+  A line of running text rendered as an LED panel rather than as type: a grid of
+  small round or square dots, some lit and some dark, and the message scrolls
+  across it so words are cut mid-character at the panel edges exactly as they
+  are on real hardware. The grid can be declared (rows, columns, pitch) or
+  recovered from the object it is mounted on - take the model's own row of diode
+  meshes, work out their pitch and how many columns fit, and light those instead
+  of the model's baked-in letters. One ink, one ground, and it reads as machinery.
+how: |
+  Two mountings, same rules. (a) In WebGL: one quad placed over the panel area
+  plus a ShaderMaterial, no per-dot geometry. (b) In DOM/canvas for a lite tier:
+  a small offscreen canvas holding `cols x rows` pixels, drawn as square cells and
+  scaled up with `imageSmoothingEnabled = false` so cells stay hard-edged.
+
+  Deriving the grid from a model (the interesting case). Collect every mesh
+  whose name matches the diode pattern, union their Box3s into one plane so the
+  panel's extent comes from the hardware, take the row's dominant axis from the
+  parent's world transform (a strip that is banked with the object must get a
+  banked quad, not an axis-aligned one), sort the diode centres along that axis
+  and take the smallest gap as the pitch. Columns then follow from the panel
+  width divided by the pitch (`cols = Math.round(2 * width / pitch)` in the
+  studied build), and the quad is sized to the row plus one pitch so a message
+  leaving the right edge enters the left without a jump. Finally delete the
+  model's own text meshes (the studied site removed its `Marquee text` parts)
+  so the letters are only ever lit dots - two sets of letters, one lit one
+  printed, is the usual tell that this step was skipped.
+
+  Lighting the grid. Keep a text bitmap for the message: render the string once
+  into an offscreen canvas at the glyph grid's own scale (a 5x7 or 3x5 pixel
+  font, or the smallest size of the page's pixel/mono face), then sample it per
+  cell. In the shader the cell's lit value is `texture(pixelFont, uv)` where the
+  uv scrolls by `t * speed / cols`; add the panel's dark state as a low-alpha
+  disc or square so unlit diodes are still visible - a dark LED panel is not
+  black, you can see the beads. Soften the lit cell with a 1-cell falloff and
+  add one glow layer at about 2 cell radius in the ink colour on a screen
+  blend; the studied panel carried off-white text on black, so lit ink can be
+  near-white while a page accent is a knob, not an assumption.
+
+  Motion. Move one column per step at `cells-per-second` (about 6 to 14 reads
+  as hardware; 30 reads as a screensaver). Drive the offset from the same
+  clock as the rest of the page - either elapsed time or one shared
+  scroll-progress number, so the strip is stationary when the page is, which
+  is what makes a scroll-linked marquee feel mechanical rather than decorative.
+  Pause when the panel is off screen.
+
+  The message. Short, upper case, one line, `cols` characters visible at a
+  time; separate repeats with a double separator (`::`, ` >> `) and keep
+  a gap of at least one blank column, otherwise the loop reads as one long
+  word. Let the string come from the page's state, so the ticker announces
+  what the object is currently showing (project name, price, status, a
+  timestamp) - that is the reason this feature exists instead of a CSS marquee.
+
+  A11y. The panel is decoration: `aria-hidden` the canvas or the DOM cells, and
+  put the current message in a visually hidden live region once per change (not
+  once per column), so a screen reader gets the content without a stream of
+  fragments. Give a real text node fallback in the lite tier.
+knobs:
+  - name: source
+    type: enum
+    options: [derived-from-model, declared-grid]
+    default: derived-from-model
+    effect: deriving is what keeps the panel aligned with hardware you did not author
+  - name: model-pattern
+    type: string
+    default: "/^WEB / Marquee diode row/"
+    effect: which meshes the grid is measured from; the model's text meshes are then deleted
+  - name: rows
+    type: number
+    default: 7
+    range: [3, 24]
+    unit: diodes
+    effect: panel height; 5 and 7 are the sizes a 5x7 pixel font fits without clipping
+  - name: cols
+    type: number
+    default: computed-from-pitch
+    range: [8, 240]
+    unit: diodes
+    effect: panel width; declared grids set this directly
+  - name: pitch
+    type: number
+    default: computed-from-model
+    range: [0.01, 1]
+    unit: model units
+    effect: spacing between diodes; the smallest gap in the sorted centres when derived
+  - name: cell-shape
+    type: enum
+    options: [round, square, hex]
+    default: round
+    effect: round reads as real diodes, square reads as an LED display module
+  - name: ink
+    type: color
+    default: "#f2efe9"
+    effect: lit diode colour (the studied panel was off-white on black, not accent)
+  - name: accent-ink
+    type: color
+    default: "#ff5b01"
+    effect: optional accent ink for one message, e.g. the price or an error line
+  - name: off-ink
+    type: color
+    default: "#242424"
+    effect: the unlit bead colour; visible unlit cells are what sell the panel
+  - name: ground
+    type: color
+    default: "#0a0a0a"
+    effect: the panel's own plate behind the diodes
+  - name: glow-radius
+    type: number
+    default: 2
+    range: [0, 6]
+    unit: cells
+    effect: how far the light spills; 0 is a flat print, not a lit panel
+  - name: glow-strength
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: brightness of the spill layer
+  - name: dead-diodes
+    type: number
+    default: 0
+    range: [0, 0.06]
+    effect: fraction of cells that stay dark permanently - a broken bead or two is
+      what makes a panel look used rather than rendered
+  - name: jitter
+    type: number
+    default: 0.05
+    range: [0, 0.3]
+    effect: per-cell brightness wobble; keep it small or the panel looks liquid
+  - name: strings
+    type: string
+    default: "list of short upper-case messages, e.g. the state the hero is on now"
+    effect: the ticker's content; tie it to page state, not to a fixed line
+  - name: separator
+    type: string
+    default: ' :: '
+    effect: the gap between repeats; at least one blank column between messages
+  - name: speed
+    type: number
+    default: 9
+    range: [1, 40]
+    unit: columns/second
+    effect: the mechanical pace
+  - name: direction
+    type: enum
+    options: [left, right]
+    default: left
+    effect: right-to-left suits scripts that read that way
+  - name: drive
+    type: enum
+    options: [time, scroll-progress, page-state]
+    default: time
+    effect: scroll-linked means the strip stops when the page does
+  - name: uppercase
+    type: bool
+    default: true
+    effect: pixel fonts usually only carry one case; lower case needs a designed glyph set
+  - name: pause-offscreen
+    type: bool
+    default: true
+    effect: stop advancing when the panel is not visible
+  - name: live-region
+    type: bool
+    default: true
+    effect: publish the current message once per change to a hidden live region
+  - name: fallback-text
+    type: string
+    default: the full message as plain text in the lite tier
+    effect: the same information with no matrix at all
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+cost: light
+fallbacks:
+  reduced_motion: >-
+    freeze the strip on one complete message (no scrolling, no jitter, no
+    dead-diode flicker) and rotate messages at most every 6 s, or show the
+    first message only. The panel still reads as a panel.
+  touch: >-
+    unchanged - this is not a pointer effect. Keep the message short enough to
+    fit a narrow panel, or drop to `rows: 5` so more columns fit on a phone.
+  no_webgl: >-
+    the canvas/cell variant is the fallback: an offscreen canvas of
+    `cols x rows` pixels upscaled with smoothing off, or plain DOM grid cells
+    with a background-colour class per cell on very small panels. `fallback-text`
+    covers the lite tier entirely.
+seen_in: [odama]
+related: [scroll-direction-marquee, keycap-link-bank, hairline-letter-tile-grid,
+  msdf-scene-type, glyph-cloud-morph-scrub, named-glb-part-controls,
+  device-screen-loop]
+status: described
+notes: >-
+  From the odama study. Directly seen: a black strip under the LCD carrying
+  off-white terminal text, and in a later frame the same strip clipped mid-word
+  ("PROJECT - MORY a  WEBSITE PROJECT - MIM"), which is the scrolling - the
+  message itself read as "SITE PROJECT - MIMIKRY :: WEBSITE PROJECT" (the
+  brand's own project names, which we replace with the client's). Bundle
+  evidence in the entry: every mesh matching the marquee diode pattern has its
+  Box3 unioned into one plane, the row's dominant axis comes from the parent's
+  world transform, the pitch comes from sorted centres, `cols = Math.round(2 *
+  v / m)`, a quad sized to the row plus one pitch carries `userData.cols`, a
+  MARQUEE group is placed there at 7 diode units tall, the model's own `Marquee
+  text` meshes are deleted, and the letters are lit by a custom shader over the
+  sampled grid rather than drawn as type. Our additions: declared-grid mode,
+  off-ink and dead-diode knobs, the live-region and fallback-text a11y rules,
+  the pause-offscreen rule, the scroll-linked `drive` option, and every
+  colour default above (the study gives the panel as off-white on black and the
+  page accent as flame; whether the strip ever uses flame is a guess).
