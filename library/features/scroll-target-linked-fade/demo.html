@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>scroll-target-linked-fade: A heading that ages out, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #000; color: #fff; font: 400 16px/1.4 var(--font-body); } .hero { height: 100vh; display: grid; align-content: center; padding: 0 28px; } h1 { margin: 0; font: 500 clamp(40px, 6vw, 96px)/1 var(--font-display); letter-spacing: -.045em; max-width: 14ch; } .next { min-height: 140vh; padding: 0 28px; } h2 { margin: 0; font: 500 40px var(--font-display); } .next p { color: #969696; max-width: 50ch; }
+</style>
+</head>
+<body>
+<section class="hero"><h1 data-fade-driver>Scroll and this line fades as the next block arrives.</h1></section><section class="next"><h2 data-fade-target>The block it points at</h2><p>Its opacity and drift are read from where this heading is, every frame - scroll back up and the line comes whole again.</p></section>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Linked fade", {"start": {"value": 0.9, "min": 0.3, "max": 1.2, "step": 0.01}, "end": {"value": 0.2, "min": -0.2, "max": 0.8, "step": 0.01}, "to-opacity": {"value": 0, "min": 0, "max": 1, "step": 0.01}, "drift": {"value": 40, "min": 0, "max": 200, "step": 2}, "direction": {"value": "up", "options": ["up", "down"]}, "blur": {"value": 0, "min": 0, "max": 20, "step": 0.5}}, (v) => api.update(v));
+const api = await mount(document, K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

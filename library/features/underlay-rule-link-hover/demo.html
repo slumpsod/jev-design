@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>underlay-rule-link-hover: A rule under each link, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #000; color: #fff; font: 400 16px/1.4 var(--font-body); } header { display: flex; justify-content: space-between; padding: 30px 28px; font: 500 18px var(--font-body); letter-spacing: -.03em; } nav { display: flex; gap: clamp(16px, 4vw, 60px); } a { color: inherit; text-decoration: none; } main { padding: 20vh 28px; } p { max-width: 44ch; color: #969696; font-size: 20px; } .foot { display: flex; gap: 80px; padding: 0 28px 60px; } .foot div { display: grid; gap: 6px; } .foot b { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header><a href="#">Noor Veld</a><nav><a href="#" aria-current="page">Work</a><a href="#">About</a><a href="#">Archive</a><a href="#">Contact</a></nav></header><main><p>Hover or tab to a link: a hairline grows from its centre to the full label. The current page keeps its rule drawn. The label never changes colour.</p></main><div class="foot"><div><b>Sitemap</b><a href="#">Work</a><a href="#">About</a><a href="#">Archive</a></div><div><b>Socials</b><a href="#">Instagram</a><a href="#">Mastodon</a></div></div>
+<script type="module">
+import { knobs, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Underlay rule", {"bar-thickness": {"value": 1, "min": 1, "max": 6, "step": 1}, "bar-width": {"value": 100, "min": 20, "max": 100, "step": 1}, "grow-from": {"value": "centre", "options": ["centre", "left", "right"]}, "time": {"value": 240, "min": 0, "max": 1200, "step": 20}, "offset": {"value": 0.25, "min": 0, "max": 1, "step": 0.01}, "current-state": {"value": true, "type": "boolean"}, "static-underline": {"value": false, "type": "boolean"}}, (v) => api.update(v));
+const api = await mount(document, { ...K.values, targets: "nav a, .foot a" });
+window.demo = api; ready();
+</script>
+</body>
+</html>

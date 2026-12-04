@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>frosted-pill-glass-cta: Smoked glass pill, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; background: #000; color: #fff; font: 400 16px/1.4 var(--font-body); } #bg { position: fixed; inset: 0; background: center / cover; } main { position: relative; min-height: 100vh; display: grid; place-content: center; gap: 24px; justify-items: center; text-align: center; } h1 { margin: 0; font: 500 clamp(36px, 5vw, 72px)/1 var(--font-display); letter-spacing: -.04em; text-shadow: 0 2px 20px rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+<div id="bg"></div><main><h1>Make the next thing</h1><a href="#" data-glass-pill>Work together</a></main>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const [p] = await photos({ n: 1, category: "city", w: 1600, h: 1000, seed: 2 }).catch(() => [null]); if (p) document.getElementById("bg").style.backgroundImage = `url(${p.src})`;
+const K = knobs("Glass pill", {"radius": {"value": 35, "min": 0, "max": 40, "step": 1}, "height": {"value": 46, "min": 30, "max": 80, "step": 1}, "pad-x": {"value": 22, "min": 8, "max": 48, "step": 1}, "border-colour": {"value": "#1c1c1c", "type": "color"}, "border-width": {"value": 1, "min": 0, "max": 4, "step": 0.5}, "fill-colour": {"value": "#050505", "type": "color"}, "fill-alpha": {"value": 0.5, "min": 0, "max": 1, "step": 0.01}, "hover-alpha": {"value": 0.8, "min": 0, "max": 1, "step": 0.01}, "blur": {"value": 5, "min": 0, "max": 30, "step": 0.5}, "text-colour": {"value": "#ffffff", "type": "color"}, "label-size": {"value": 16, "min": 11, "max": 24, "step": 1}, "label-weight": {"value": 500, "min": 300, "max": 800, "step": 100}}, (v) => api.update(v));
+const api = await mount(document, K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

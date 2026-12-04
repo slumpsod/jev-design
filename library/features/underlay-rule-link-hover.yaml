@@ -39,72 +39,35 @@ knobs:
     type: number
     default: 1
     range: [1, 6]
-    unit: px
-    effect: hairline at 1, a band at 4 or more
-  - name: bar-colour
-    type: color
-    default: page ink
-    effect: one colour for the rule; an accent is a separate decision
+    effect: "px of the rule"
   - name: bar-width
     type: number
     default: 100
-    range: [40, 140]
-    unit: percent
-    effect: overshooting 100 percent makes the bar longer than the word, which reads as a tab
+    range: [20, 100]
+    effect: "% of the label the rule spans"
   - name: grow-from
     type: enum
-    options: [centre, left, right]
-    default: centre
-    effect: the studied geometry is centred - the wrapper sits at left 50 percent and the bar inside it is pulled back 50 percent
+    default: "centre"
+    options: ["centre", "left", "right"]
+    effect: "where the rule grows from"
   - name: time
     type: number
     default: 240
-    range: [80, 600]
-    unit: ms
-    effect: the studied page's animated state is a guess; 240 ms is the calm end of normal
-  - name: easing
-    type: string
-    default: "cubic-bezier(0.22, 1, 0.36, 1)"
-    effect: a fast start and a soft stop, the same curve family the page's trails use
+    range: [0, 1200]
+    effect: "ms the rule takes to grow"
   - name: offset
     type: number
-    default: 0.33
+    default: 0.25
     range: [0, 1]
-    unit: line-height
-    effect: how far the bar sits below the label box - enough to clear descenders
-  - name: targets
-    type: string
-    default: header and footer link lists
-    effect: which links get the rule; inline copy links usually want a static underline instead
-  - name: hover-text-colour
-    type: enum
-    options: [none, ink-brighter, accent]
-    default: none
-    effect: the studied page exposes a hover text-colour variable; the bar alone is the quieter choice
+    effect: "em the rule sits below the label"
   - name: current-state
     type: bool
-    default: false
-    effect: keep the bar at full width for the section the visitor is in, no transition
-  - name: focus-visible
-    type: bool
     default: true
-    effect: keyboard users must get the same rule the mouse gets
+    effect: "the current page link keeps its rule"
   - name: static-underline
     type: bool
     default: false
-    effect: reduced-motion and printed fallback - the bar is simply present
-  - name: min-hit-area
-    type: number
-    default: 24
-    range: [18, 48]
-    unit: px
-    effect: hairline labels are small targets; pad the link box, not the visual
-  - name: gap-between-links
-    type: number
-    default: 32
-    range: [12, 64]
-    unit: px
-    effect: the header row's own rhythm, read off the studied nav
+    effect: "the rule is always drawn"
 needs:
   - {lib: none, licence: "n/a", use: CSS only}
 cost: light
@@ -119,7 +82,7 @@ fallbacks:
   no_webgl: unaffected - one pseudo-element per link.
 seen_in: [fr-justin]
 related: [strike-through-link-hover, blend-difference-row-wipe, lowercase-nav-strip, mono-nav-dot-strip, pinned-corner-chrome, bracketed-label-columns]
-status: described
+status: demo
 notes: >-
   From the fr-justin study. Read off the shipped DOM and CSS: every nav link
   carries an absolutely positioned "Underline" wrapper at bottom 0, left 50
@@ -129,3 +92,4 @@ notes: >-
   part is explicitly a guess in the study (the probe never hovered the nav), so
   the timing, easing and the centre-grow are our defaults and `current-state`
   defaults off.
+  2026-12-04: module and demo written for the fr-justin remake (Noor Veld); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

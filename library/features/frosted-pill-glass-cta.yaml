@@ -54,115 +54,63 @@ how: |
   in that page's card chunk - so the pill and hover-asset-warm-cache belong together
   on one element.
 knobs:
-  - name: label
-    type: string
-    default: two or three words ("Lets work together")
-    effect: the pill is the whole invitation, so the words carry it
-  - name: href
-    type: string
-    default: mailto the person's email
-    effect: the studied CTA is an email link; keep it honest and show the address in the footer too
   - name: radius
     type: number
     default: 35
-    range: [0, 60]
-    unit: px
-    effect: half the pill height for a true pill; below that it reads as a rounded rectangle
+    range: [0, 40]
+    effect: "px corner radius of the pill"
+  - name: height
+    type: number
+    default: 46
+    range: [30, 80]
+    effect: "px height"
+  - name: pad-x
+    type: number
+    default: 22
+    range: [8, 48]
+    effect: "px side padding"
   - name: border-colour
     type: color
-    default: "#1C1C1C"
-    effect: the hairline outline, one step above the page ground
+    default: "#1c1c1c"
+    effect: "hairline colour"
   - name: border-width
     type: number
     default: 1
-    range: [0, 3]
-    unit: px
-    effect: 0 drops the outline and leaves only the glass
+    range: [0, 4]
+    effect: "px hairline"
   - name: fill-colour
     type: color
     default: "#050505"
-    effect: near-black rather than grey, so the tint comes from the content behind
+    effect: "glass tint"
   - name: fill-alpha
     type: number
     default: 0.5
-    range: [0.15, 0.9]
-    effect: how much of the moving content shows through - raise it when bright content passes under
+    range: [0, 1]
+    effect: "tint opacity at rest"
+  - name: hover-alpha
+    type: number
+    default: 0.8
+    range: [0, 1]
+    effect: "tint opacity on hover"
   - name: blur
     type: number
     default: 5
-    range: [0, 24]
-    unit: px
-    effect: the backdrop blur that makes it glass instead of a plate
-  - name: backing-layer
-    type: bool
-    default: true
-    effect: a solid #1c1c1c plate behind the glass (the studied page has one; also the no-blur fallback)
-  - name: height
-    type: number
-    default: 70
-    range: [40, 120]
-    unit: px
-    effect: pill height; also the minimum hit area
+    range: [0, 30]
+    effect: "px of backdrop blur"
+  - name: text-colour
+    type: color
+    default: "#ffffff"
+    effect: "label colour"
   - name: label-size
     type: number
     default: 16
-    range: [12, 24]
-    unit: px
-    effect: body size, not display - the pill should not compete with the type above it
+    range: [11, 24]
+    effect: "px of the label"
   - name: label-weight
     type: number
     default: 500
-    range: [400, 700]
-    effect: weight instead of a heavier background
-  - name: text-colour
-    type: color
-    default: "#FFFFFF"
-    effect: ink; on a light page the same recipe inverts
-  - name: hover
-    type: enum
-    options: [alpha-step, fill-in, outline-grow, none]
-    default: alpha-step
-    effect: the studied hover is not visible in the shots - the smallest honest change is a fill alpha step
-  - name: focus-ring
-    type: bool
-    default: true
-    effect: an explicit ring in the page ink; a dark page hides the browser default
-  - name: icon
-    type: enum
-    options: [none, arrow, mail-glyph]
-    default: none
-    effect: the studied pill is text only
-  - name: above-trail
-    type: bool
-    default: true
-    effect: z-order above the drifting cut-outs so the pill stays clickable
-  - name: min-contrast
-    type: number
-    default: 4.5
-    range: [3, 7]
-    effect: the guard that decides fill-alpha and blur when bright content passes under
-  - name: fill-mode
-    type: enum
-    options: [frosted-glass, solid-page-ink]
-    default: frosted-glass
-    effect: glass on a dark page, or the page's own light ink as a solid plate; the second is how a CTA becomes the brightest thing on screen
-  - name: label-ink
-    type: color
-    default: the page's ground, so a light pill carries dark type
-    effect: the words inside the pill when the fill is light; never a mid-grey, which is where the contrast goes
-  - name: dock
-    type: enum
-    options: [in-flow, pinned-right, pinned-bottom-left]
-    default: in-flow
-    effect: where the pill lives; pinned keeps the one action reachable while a long list scrolls under it
-  - name: panel-expands
-    type: bool
-    default: false
-    effect: the pill opens a small panel next to it showing the thing the action works on, instead of firing silently
-  - name: warms-media
-    type: bool
-    default: false
-    effect: on pointer-enter and focus, warm the image or clip the panel will show - see hover-asset-warm-cache, which this knob only reaches for
+    range: [300, 800]
+    effect: "weight of the label"
 needs:
   - {lib: none, licence: "n/a", use: pure CSS}
 cost: light
@@ -177,7 +125,7 @@ fallbacks:
     backing-layer plate instead.
 seen_in: [fr-justin, motionsites-hero]
 related: [frost-legibility-band, oval-cta-hover-lift, on-page-tuning-pill, lowercase-nav-strip, underlay-rule-link-hover, hover-asset-warm-cache, measured-ratio-card-shelf]
-status: described
+status: demo
 notes: >-
   From the fr-justin study. Read off the shipped CSS: the CTA anchor with
   1 px border custom properties and border colour rgb(28,28,28), background
@@ -194,3 +142,4 @@ notes: >-
   glass, the hairline, the blur and the 35 px radius stay fr-justin's reading; the
   motionsites pill's radius, size and label were not measured, and nothing in the
   knobs above claims they were.
+  2026-12-04: module and demo written for the fr-justin remake (Noor Veld); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

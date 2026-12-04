@@ -25,7 +25,7 @@ export const defaults = {
   "park-when-offscreen": true,        // stop the loop and hide the pool while the root is off screen
   "hard-cap": 10,                     // s: the backstop that releases a tile however its tween went
   "z-climb": true,                    // each stamp crosses in front of the last
-  "tile-assets": "baked-grain-images",// | clean-images-plus-overlay | svg-shapes
+  "tile-assets": "baked-grain-images",// | clean-images-plus-overlay | svg-shapes | cutouts (transparent objects, no frame)
   onStamp: null,                      // (stamp) => {} : index, x, y, picture, for page chrome (a counter, a label)
 };
 

@@ -57,80 +57,45 @@ how: |
   edge is what makes the wordmark read as set into the page rather than shrunk
   to fit.
 knobs:
-  - name: line
-    type: string
-    default: the person's or studio's name, one line
-    effect: the string that fills the width
-  - name: viewbox-height-em
-    type: number
-    default: 1
-    range: [0.8, 1.6]
-    unit: em
-    effect: 1em crops descenders (the studied look), about 1.3em keeps them whole
-  - name: font-size-px
-    type: number
-    default: 193
-    range: [40, 400]
-    unit: px
-    effect: size the line was laid out at, which becomes the viewBox's design scale
   - name: weight
     type: number
     default: 600
-    range: [300, 900]
-    effect: one step above the page's headings, so the lockup reads heavier than its own headings
+    range: [300, 800]
+    effect: "font weight of the line"
   - name: tracking
     type: number
     default: -0.02
-    range: [-0.06, 0.02]
-    unit: em
-    effect: negative tracking holds a huge line together; positive tracking turns it into a marquee
-  - name: colour
-    type: color
-    default: page ink
-    effect: the line is always ink on the page ground - no fill image
-  - name: width
-    type: enum
-    options: [full-bleed, inside-margins, partial]
-    default: full-bleed
-    effect: how much of the row the line has to fill
+    range: [-0.1, 0.1]
+    effect: "letter spacing, em"
+  - name: viewbox-height-em
+    type: number
+    default: 0.86
+    range: [0.6, 1.3]
+    effect: "box height in em; under 1 crops the descenders"
+  - name: baseline
+    type: number
+    default: 0.82
+    range: [0.5, 1.2]
+    effect: "baseline position from the top of the box, em"
   - name: min-pixel-size
     type: number
     default: 44
-    range: [20, 120]
-    unit: px
-    effect: floor under which the SVG letterboxes instead of scaling down further
-  - name: crop
-    type: enum
-    options: [descenders, none]
-    default: descenders
-    effect: the deliberate clip at the frame; none raises the box instead
-  - name: reuse-at
-    type: string
-    default: section seams (before the statement, before the footer)
-    effect: where the same lockup reappears, which is what makes it structure rather than decoration
-  - name: seam-rise
+    range: [12, 120]
+    effect: "smallest the line may draw, px of font size"
+  - name: rise
     type: number
     default: 400
     range: [0, 800]
-    unit: px
-    effect: how far the line rises on entry - it should be the largest rise on the page
+    effect: "px the line rises from when it scrolls in"
+  - name: rise-time
+    type: number
+    default: 1.1
+    range: [0.2, 3]
+    effect: "seconds of the rise"
   - name: animate
     type: bool
     default: true
-    effect: run the shared appear preset on it, or hand it over statically
-  - name: hover
-    type: enum
-    options: [none, link-underline, invert]
-    default: none
-    effect: the lockup is a link on the studied page; a hover mark is optional but the pointer cursor should stay
-  - name: aria-label
-    type: string
-    default: the same words as the line
-    effect: keeps the accessible name plain while the visual line is scaled and cropped
-  - name: swap-per-breakpoint
-    type: bool
-    default: false
-    effect: allow a shorter string (a monogram) below the phone breakpoint instead of one unreadable line
+    effect: "rise in when scrolled into view"
 needs:
   - {lib: none, licence: "n/a", use: "pure HTML + SVG, no library"}
 cost: light
@@ -145,7 +110,7 @@ fallbacks:
   no_webgl: unaffected - one inline SVG per lockup, no canvas and no shaders.
 seen_in: [fr-justin, fr-louver]
 related: [perspective-lift-appear, viewport-scale-frame, split-wordmark-canvas-weave, msdf-scene-type, artword-sticker-inlay, bracketed-label-columns]
-status: described
+status: demo
 notes: >-
   From the fr-justin study. Seen in the live DOM and SSR HTML: an anchor at
   width 100% wrapping an svg with viewBox "0 0 1100 193" and a foreignObject
@@ -158,3 +123,4 @@ notes: >-
   guess), and whether the crop is intentional design or an artefact of a
   1em box; it is drawn consistently in every shot, so the crop is kept as the
   default knob and offered as `none`.
+  2026-12-04: module and demo written for the fr-justin remake (Noor Veld); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

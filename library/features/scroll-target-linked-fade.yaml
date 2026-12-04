@@ -45,73 +45,36 @@ how: |
   (a lift in on intersection) and this for exit (distance to the next block),
   on the same element, as long as the two agree on one number for opacity.
 knobs:
-  - name: driver
-    type: string
-    default: a display statement or hero heading
-    effect: the element whose look is being aged
-  - name: target
-    type: string
-    default: the next section's heading or first card
-    effect: the element whose approach drives the value
-  - name: range
+  - name: start
     type: number
-    default: 100
-    range: [20, 200]
-    unit: percent-viewport
-    effect: how much travel the fade takes; the studied threshold is one viewport
-  - name: from-opacity
+    default: 0.9
+    range: [0.3, 1.2]
+    effect: "share of the window where the target's top starts the fade"
+  - name: end
     type: number
-    default: 1
-    range: [0.5, 1]
-    effect: starting alpha
+    default: 0.2
+    range: [-0.2, 0.8]
+    effect: "share of the window where the fade is complete"
   - name: to-opacity
     type: number
     default: 0
-    range: [0, 0.9]
-    effect: ending alpha; above zero keeps a ghost, which is often kinder for text
+    range: [0, 1]
+    effect: "opacity at the end"
   - name: drift
     type: number
     default: 40
-    range: [0, 240]
-    unit: px
-    effect: how far it slides while fading; paired with the entry lift it reads as one move
+    range: [0, 200]
+    effect: "px the line moves by the end"
   - name: direction
     type: enum
-    options: [up, down, none]
-    default: up
-    effect: which way the element leaves as its successor arrives
-  - name: symmetric
-    type: bool
-    default: true
-    effect: reversing the scroll reverses the fade - the thing that makes it scrubbed, not animated
-  - name: once
-    type: bool
-    default: false
-    effect: set true to get a one-way exit, which is the cheaper and calmer setting on a document page
-  - name: min-contrast
-    type: number
-    default: 4.5
-    range: [3, 7]
-    effect: when the driver is readable copy, clamp to-opacity so it never falls below this ratio
-  - name: also-blur
+    default: "up"
+    options: ["up", "down"]
+    effect: "which way it drifts"
+  - name: blur
     type: number
     default: 0
-    range: [0, 12]
-    unit: px
-    effect: a small blur at the far end reads as depth of field rather than as a vanish
-  - name: linked-elements
-    type: string
-    default: none
-    effect: other elements on the same number (a rule, a caption, an index dot) so the exit is one gesture
-  - name: scroll-source
-    type: enum
-    options: [smooth-scroll-lerp, raw-wheel]
-    default: smooth-scroll-lerp
-    effect: read the page's smoothed position so the fade matches the glide
-  - name: freeze-offscreen
-    type: bool
-    default: true
-    effect: stop writing values once the pair leaves range; the writer costs a frame per scroll frame
+    range: [0, 20]
+    effect: "px of blur at the end"
 needs:
   - {lib: none, licence: "n/a", use: IntersectionObserver plus one rAF; the page's smooth scroll supplies the number}
 cost: light
@@ -125,7 +88,7 @@ fallbacks:
   no_webgl: unaffected - CSS variables on DOM elements.
 seen_in: [fr-justin]
 related: [perspective-lift-appear, smooth-scroll-lerp, sticky-stage-slide-over, scroll-visibility-render-gate, photo-column-lateral-parallax, timeline-cued-reveals]
-status: described
+status: demo
 notes: >-
   From the fr-justin study, code-confirmed only - the study says the scroll
   linked fade is not visible in the screenshots. Seen in the shipped markup and
@@ -136,3 +99,4 @@ notes: >-
   onto. Our reading (and therefore a guess): that the pair is the heading and
   the following block, the 0-1 mapping above, the drift knob and the min-
   contrast guard; the study gives no numbers for a drift distance.
+  2026-12-04: module and demo written for the fr-justin remake (Noor Veld); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
