@@ -152,7 +152,7 @@ def main():
                 continue
             if a.worker == "sensenova":
                 job += NO_BROWSER
-            code, secs = run(job, LOGS / f"{sid}.{step}.{a.worker}.log", timeout=1800, worker=a.worker)
+            code, secs = run(job, LOGS / f"{sid}.{step}.{a.worker}.log", timeout=3600, worker=a.worker)
             ok = (OUT / f"{sid}.yaml").exists() if step == "entry" else split_done(sid)
             stats.append({"id": sid, "step": step, "exit": code, "secs": round(secs), "ok": ok})
             print(f"{sid} {step}: exit {code}, {secs:.0f}s, {'ok' if ok else 'NOTHING WRITTEN'}", flush=True)

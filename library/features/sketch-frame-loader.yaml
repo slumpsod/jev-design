@@ -1,0 +1,119 @@
+id: sketch-frame-loader
+name: Hand-drawn sketch frame that draws itself and hands off
+category: transition
+slots: [loader, headline, hero-visual]
+trigger: load
+what: >-
+  The hero title does not sit under a plain box: it sits inside a thin drawn frame -
+  border, corner ticks and a few construction lines in the manner of a Renaissance
+  working sketch - that draws itself stroke by stroke while the page loads. When the
+  heavy scene reports ready, the loader's marks hand off to the complete frame and the
+  drawing settles as the title's permanent furniture for the rest of the visit. Dashed
+  strokes and a few groups that fade in on a slow cycle keep it feeling drafted, not
+  designed.
+how: |
+  The build, in our own words. One inline SVG centred over the hero title, its viewBox a
+  portrait proportion (the studied frame ran 550 x 208 x 340 x 464 - a 340 x 464 box,
+  about 3:4). Every stroke is a path with pathLength=1, stroke-dasharray 1 and
+  stroke-dashoffset animated from 1 to 0 - CSS keyframes or the Web Animations API,
+  staggered so the border draws first and the inner marks follow. No library is needed;
+  the whole device is one SVG and a stylesheet.
+
+  Two rects carry the loader story. A loader rect runs a dashed progress cycle - a dash
+  pattern marching around the frame - while assets are still arriving. A complete rect,
+  same geometry, solid stroke, takes over when the scene reports loaded: the studied
+  page flipped dataset flags (sidebarLoaded, sidebarReady) on the frame and switched
+  eight groups by data-active and data-animating attributes, each group fading its lines
+  in on a 4-second cycle so the sketch keeps breathing after the handoff. The wordmark
+  sits inside the frame in white - the frame is drawn over the title, not around a
+  placeholder.
+
+  The handoff is the point. If assets are slow the loader keeps cycling, which is honest
+  - it is telling the truth about being a loader - and the moment the scene is ready the
+  crossfade from loader rect to complete rect runs once (about 600 ms in the studied
+  build) and never again. Because the frame ends as the title's furniture, its colour and
+  width must survive the transition from both grounds it crosses: over the 3D hero it is
+  white on the scene, and any chapter that recolors the ground behind it needs the frame
+  to invert or the title to carry its own plate.
+
+  Reduced motion skips the draw-in entirely: the complete frame is shown as-is, still
+  framing the title.
+knobs:
+  - name: frame-aspect
+    type: string
+    default: "340 x 464 portrait (about 3:4)"
+    effect: the SVG's own proportions; the frame is sized from the title block, not the viewport
+  - name: stroke-colour
+    type: color
+    default: "#ffffff"
+    effect: the ink of the drawing; the studied frame drew white over the scene
+  - name: stroke-width
+    type: number
+    default: 1.5
+    range: [0.5, 4]
+    unit: px
+    effect: hairline to pen weight of every stroke
+  - name: dash-pattern
+    type: string
+    default: "dashed border, solid inner marks"
+    effect: which strokes carry the dash and which stay solid
+  - name: draw-order
+    type: string
+    default: "border first, then corner ticks, then construction lines"
+    effect: the stagger order of the pathLength draw-in
+  - name: draw-duration
+    type: number
+    default: 1.6
+    range: [0.4, 4]
+    unit: s
+    effect: how long the whole draw-in takes end to end
+  - name: groups
+    type: number
+    default: 8
+    range: [0, 16]
+    effect: how many inner groups the frame cycles through once settled
+  - name: group-cycle
+    type: number
+    default: 4
+    range: [1, 12]
+    unit: s
+    effect: the line-fade cycle each group breathes on (the studied page used 4 s)
+  - name: handoff-trigger
+    type: enum
+    options: [scene-ready, asset-load, timer]
+    default: scene-ready
+    effect: what flips the loader rect to the complete rect; scene-ready is the honest one
+  - name: handoff-time
+    type: number
+    default: 0.6
+    range: [0.1, 2]
+    unit: s
+    effect: the crossfade from cycling loader to settled frame
+  - name: persistent
+    type: bool
+    default: true
+    effect: the frame stays as the title's furniture; false fades it away after the handoff
+  - name: wordmark
+    type: string
+    default: "the edition title inside the frame, one accent word in a script or italic face"
+    effect: what sits inside; text or an SVG lockup, in the frame's stroke colour or the design's own
+  - name: corner-ornaments
+    type: bool
+    default: true
+    effect: small ticks or rosettes at the frame's corners, drawn last
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: the complete frame is shown as-is with no draw-in and no cycling
+  touch: unchanged - it is a load-time device, not a pointer device
+  no_webgl: unaffected; the frame draws over whatever the light build shows behind it
+seen_in: [shopifyeditions]
+related: [intro-veil-collapse, ring-gauge-gate-screen, svg-line-draw-arrow-labels,
+  scroll-scrubbed-vector-artboard, timeline-cued-reveals, webfont-text-gate,
+  svg-fit-line-wordmark, chaptered-stage-scenes]
+built_from: []
+assets:
+  photos: []
+  models: []
+  hdri: null
+status: described

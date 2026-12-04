@@ -1,0 +1,100 @@
+id: shopifyeditions
+name: "Shopify Editions - Winter '26 (The Renaissance Edition)"
+url: https://www.shopify.com/editions/winter2026
+kind: campaign
+licence: "All rights reserved (live site)"
+use: study
+stack:
+  - "Shopify Hydrogen/Remix on Oxygen: window.__remixContext stream, bundles under cdn.shopify.com/oxygen-v2, Tailwind CSS bundle"
+  - "React + @react-three/fiber on three.js r181 (live canvas data-engine=\"three.js r181\"; one full-viewport WebGL canvas)"
+  - "theatre.js: per-chapter project-state JSON/JS (HeroScene...DeveloperScene.theatre-project-state*) loaded via stateUrl; theatre objects drive camera, effects, particles, butterflies, lights, asset transforms"
+  - "postprocessing (EffectComposer/ShaderPass, bloom LuminanceMaterial luminanceThreshold .9) plus 3 custom GLSL effects: CrossFade, Overlay wipe, inverted-Sobel/hat"
+  - "Lenis smooth scroll (source bundled in route chunk; data-lenis-prevent; scroll -> section progress in a zustand store)"
+  - "Rive (.riv assets, rive-container canvases, IntersectionObserver preload, ?no-rive opt-out)"
+  - "KTX2 textures via custom fetch/parse loader; detect-gpu chunk; GLB + USDZ models; WebXR listeners (sessionstart/select/squeeze)"
+look: >-
+  ~54,000px scroll of 12 chapters staged as Renaissance paintings: a full-viewport
+  WebGL stage (muted blue-grey skies, olive greens, hot-magenta props) hands off to
+  editorial sage #dcdcd0 sections with HWCigars serif drop caps, bold NeueMontreal
+  headings, an ink-navy #070e1c chrome bar with a torn-paper edge, a white SVG
+  wordmark inside a dashed Da Vinci sketch frame, and a Roman-numeral index I-XII.
+techniques:
+  - name: "theatre.js chapter scenes in one fixed canvas"
+    trigger: scroll
+    how: >-
+      Each chapter is a lazily-imported React chunk that loads a theatre.js
+      project-state JSON and renders a Sheet tree (camera, effects, particles,
+      butterflies, lights, background asset planes) through react-three-fiber on one
+      full-viewport canvas. Lenis scroll maps to section heights; a zustand store
+      holds activeSection/transitionProgress and only the current (+ next) scene
+      renders to offscreen targets per frame.
+    seen: yes
+  - name: "custom GLSL scene crossfade (noise + mud dissolve)"
+    trigger: scroll
+    how: >-
+      A postprocessing Effect blends tCurrent/tNext render targets: aspect-corrected
+      circular wipe for the hero (centered on the 3D fadeCenterPoint projected to
+      screen, 10% mixed with uMouse) vs diagonal wipe for chapters; threshold
+      perturbed by a precomputed noise texture and mud_normal.webp; fwidth AA edge
+      with luma edge-glow; hero zoom scales UVs +/-10% around center; a second
+      Overlay effect wipes the #dcdcd0 color; bloom intensity is a theatre uniform.
+    seen: yes
+  - name: "mouse-parallax 3D camera"
+    trigger: mouse
+    how: >-
+      pointermove is normalized to [-1,1]; a theatre-keyframed gaze (0-1) blends the
+      pan/tilt range (+/-0.1 rad) and both axes damp toward target with lerp
+      'smoothness' (default 0.1); rotation/fov/target are keyframed; the camera can
+      copy a named source camera and eases out while a globe is dragged
+      (isGlobeDragging/globeDragVelocity). Layered asset planes at different depths
+      turn the pan into parallax (probe frames 1 vs 3: figures/skateboard shift, sky
+      stays put).
+    seen: yes
+  - name: "Da Vinci sketch loader frame"
+    trigger: load
+    how: >-
+      Fixed centered SVG over the hero title (viewBox 550 208 340 464): border,
+      loader and complete rects with pathLength=1, stroke-dasharray 1, dashoffset
+      animated to 0, dashed-stroke patterns, 8 data-groups switched by
+      data-active/data-animating with a 4s line-fade keyframe; when the 3D scene
+      reports loaded the loader hands off to the complete rect
+      (dataset.sidebarLoaded/sidebarReady).
+    seen: yes
+  - name: "instanced butterflies and drifting particles"
+    trigger: time
+    how: >-
+      Butterflies: InstancedMesh from a precomputed rest.json geometry with a
+      butterfly2_256.ktx2 texture; a ShaderMaterial flaps wings on uTime*flapSpeed
+      with per-instance random vec4, a uHue shift and boundaryRadius steering.
+      Particles: THREE.Points with turbulence and blink uniforms over a noise
+      texture. Both are theatre objects (enabled/count/scale/opacity) keyframed per
+      scene.
+    seen: yes
+  - name: "Rive cards with viewport-triggered loading"
+    trigger: scroll
+    how: >-
+      Content cards wrap Rive animations in rive-container (563px canvases in the
+      probe); an IntersectionObserver with rootMargin 100% starts the .riv 300ms
+      (600ms mobile) before entry and fades it in (transition-opacity 700ms) over a
+      webp poster; ?no-rive disables.
+    seen: yes
+fonts: ["NeueMontreal (PP Neue Montreal) 700", "HWCigars serif (small-caps features)", "ImperialScript", "Inter-Variable", "ui-sans-serif fallback"]
+palette: ["#dcdcd0", "#eb167a", "#070e1c", "#4f6878", "#9f9f92"]
+recipe_ideas:
+  - "Scroll crossfade between two full-screen canvases: render each scene to a target and dissolve with noise + normal-map displacement and an fwidth edge glow"
+  - "Mouse-parallax camera over layered image planes: normalized pointer -> damped pan/tilt (lerp ~0.1) scaled by a gaze parameter"
+  - "SVG sketch loader frame: pathLength=1 dashoffset draw-in, groups flipped by data- attributes, handoff to a complete state when assets load"
+  - "Instanced butterfly field: one InstancedMesh, shader wing-flap (uTime + per-instance random), hue uniform, boundary steering"
+notes: >-
+  Headless probe and live browser both rendered the 3D hero fully (no blank canvas).
+  info.json 'webgpu'/'curtains/shaders' are loose text matches: no WebGPURenderer in
+  the bundles; shaders are three.js ShaderMaterial + postprocessing Effects. No GSAP
+  (0 matches); motion is theatre.js + custom rAF loops. Globals THREE/gsap/Lenis read
+  false because everything is module-scoped (only 'lenis' leaked true). Heavy page:
+  54,129px tall, 247 requests, per-chapter KTX2 textures, GLB+USDZ models, WebXR
+  listeners (sessionstart/select/squeeze) hint at AR/headset support; detect-gpu chunk
+  plus forceWebGL/noBloom/useFallbackImages flags and Fallback_Mobile_* images gate
+  quality. Checkout chapter adds an inverted-Sobel edge effect and a 'hat' hover mask
+  (uHatHover/tHatMask). Mid-transition frames were not captured in the probe; the
+  crossfade/overlay mechanics are verified from the bundle source. The fixed header's
+  torn-paper bottom edge (4_scroll) was not traced to an implementation.

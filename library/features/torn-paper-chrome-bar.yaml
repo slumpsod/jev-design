@@ -1,0 +1,117 @@
+id: torn-paper-chrome-bar
+name: Ink chrome bar with a torn-paper edge
+category: navigation
+slots: [nav]
+trigger: load
+what: >-
+  The page's fixed header is not a rectangle: an ink-dark bar whose bottom edge is torn
+  like paper, the tear running the full width with irregular flecks and a lighter paper
+  underside showing through. The wordmark sits at the left, a short menu and a search
+  control in the middle, and one pill call to action at the far right. Because the edge
+  is torn, the bar reads as a strip of paper laid over the page instead of a UI band -
+  and on a page where staged 3D chapters and flat paper chapters alternate, the bar is
+  the seam between the two worlds.
+how: |
+  The build, in our own words. One fixed full-width bar at the top of the page, in the
+  ink colour (the studied chrome was ink-navy #070e1c with white type), z-indexed above
+  the stage canvas and the scrolling content, with safe-area padding on phones.
+
+  The tear. The bar's bottom edge is an SVG path - or equivalently a clip-path polygon -
+  running the full width: a jagged silhouette of roughly 20 to 40 irregular teeth per
+  1440 px with an amplitude of about 6 to 14 px, generated once from a seeded random so
+  it never shimmers on resize. Under the ink edge sits a second, offset copy in the
+  page's paper colour a few pixels lower, reading as the underside of the torn strip -
+  in the studied probe the tear showed a bright white edge over the sage body. Note:
+  the probe did not trace the studied implementation, so the two-layer edge is our
+  reading of the screenshots, not a measurement; a single-layer clip-path tear is the
+  cheap variant.
+
+  Contents, left to right: a wordmark lockup (a small mark plus the edition name over
+  two lines), menu labels with a dropdown caret and a search control, and at the far
+  right one outbound link plus a single filled pill call to action. The bar can hold one
+  colour for the whole drive, or read the section state and let the tear carry the
+  current chapter's colour when a paper chapter is current - the same state the palette
+  features tween.
+
+  The bar never scrolls away and never hides: on a page this tall it is the one fixed
+  reference point while chapters change underneath it.
+knobs:
+  - name: bar-height
+    type: number
+    default: 72
+    range: [48, 120]
+    unit: px
+    effect: the ink strip's height above the tear
+  - name: ink-colour
+    type: color
+    default: "#070e1c"
+    effect: the bar's own colour; the studied chrome was ink-navy
+  - name: type-colour
+    type: color
+    default: "#ffffff"
+    effect: wordmark, menu and search type
+  - name: tear-amplitude
+    type: number
+    default: 10
+    range: [2, 30]
+    unit: px
+    effect: how deep the teeth cut into the strip
+  - name: teeth-per-width
+    type: number
+    default: 28
+    range: [8, 80]
+    effect: irregular teeth across 1440 px; more reads as finer paper, fewer as a rip
+  - name: tear-seed
+    type: number
+    default: 7
+    range: [1, 999]
+    effect: the seeded random; changing it re-tears the edge, same page
+  - name: tear-layers
+    type: enum
+    options: [one, two]
+    default: two
+    effect: two layers show a paper underside under the ink edge; one is the cheap clip-path variant
+  - name: underside-colour
+    type: color
+    default: "#ffffff"
+    effect: the colour of the visible underside in the two-layer tear
+  - name: wordmark
+    type: string
+    default: "a small mark plus the edition name over two lines"
+    effect: the left lockup; text or SVG
+  - name: menu-items
+    type: string
+    default: "two or three labels, one with a dropdown caret, plus a search control"
+    effect: the middle furniture
+  - name: cta-label
+    type: string
+    default: "Start for free"
+    effect: the far-right pill's words
+  - name: cta-colour
+    type: color
+    default: "#ffffff"
+    effect: the pill's fill; paper on a dark bar, ink on a light one
+  - name: section-tint
+    type: bool
+    default: false
+    effect: let the tear carry the current chapter's colour when a paper chapter is current
+  - name: safe-area
+    type: bool
+    default: true
+    effect: honour env(safe-area-inset-top) on phones
+needs: []
+cost: light
+fallbacks:
+  reduced_motion: unaffected - the tear is static by nature; nothing here animates
+  touch: unchanged; the bar keeps the same furniture with the menu collapsed to a search icon
+  no_webgl: unaffected; the bar is DOM over whatever build runs behind it
+seen_in: [shopifyeditions]
+related: [pinned-corner-chrome, lowercase-nav-strip, mono-nav-dot-strip, centre-pill-index,
+  keycap-link-bank, notched-ticket-pill, seam-tile-drift, chaptered-stage-scenes,
+  index-code-rule-strip]
+built_from: []
+assets:
+  photos: []
+  models: []
+  hdri: null
+status: described

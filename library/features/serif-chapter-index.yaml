@@ -60,6 +60,17 @@ how: 'One narrow column at the stage edge, its width a fraction of the window (a
 
   keyboard reachable in order, and mark the current one with aria-current="true".
 
+  A compact ledger variant, seen on shopifyeditions (2026-12-04, study only): the same
+  standing index at furniture scale instead of display scale - a narrow column pinned at
+  the left edge for the whole drive, the current chapter name set bold above the list,
+  and every entry a row of name, dotted leader and trailing roman numeral (Agentic - I,
+  Online - II ...). The rows stay real buttons with the same jump behaviour and the same
+  aria-current marking; only the register changes - a small sans or the furniture face
+  rather than the display serif, roughly 12 to 14 px, numerals in the same size as the
+  names. This is the numbers: trailing with leader: dotted option of the knobs below,
+  and it is the form that survives a twelve-chapter page where a display-serif block
+  would eat the stage.
+
   '
 knobs:
 - name: chapters
@@ -71,9 +82,18 @@ knobs:
   options:
   - superscript
   - prefix
+  - trailing
   - none
   default: superscript
-  effect: how page numbers appear; superscript keeps them out of the justified block
+  effect: how page numbers appear; superscript keeps them out of the justified block; trailing sets the numeral after the name, joined by the leader (the ledger variant)
+- name: leader
+  type: enum
+  options:
+  - none
+  - dotted
+  - solid
+  default: none
+  effect: the run between name and trailing numeral; dotted is the printed-ledger look
 - name: number-style
   type: string
   default: two digits, tabular figures, set in the small furniture register rather than the display face
@@ -116,6 +136,10 @@ knobs:
   type: bool
   default: false
   effect: hyphenating a display serif to force a flush block is almost always worse than re-writing the copy
+- name: header
+  type: bool
+  default: false
+  effect: the current chapter name set bold above the list (the ledger variant carries it; the display block does not need it)
 - name: italic-active
   type: bool
   default: true
@@ -268,6 +292,7 @@ fallbacks:
   no_webgl: unchanged, it is pure DOM; re-check the rule's blend mode against whatever stands in for the object
 seen_in:
 - whitekids
+- shopifyeditions
 related:
 - mono-nav-dot-strip
 - bracketed-label-columns

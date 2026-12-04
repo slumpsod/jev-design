@@ -1,0 +1,113 @@
+id: pointer-parallax-camera
+name: Pointer-damped camera lean over layered planes
+category: 3d
+slots: [hero-visual, background]
+trigger: mouse
+what: >-
+  The camera of a layered scene leans toward the pointer like a head turning: a small
+  damped pan and tilt that makes every plane at a different depth slide against the
+  others, so a painted scene reads as a stage with real depth. The farther a layer sits
+  from the focus, the more it travels; the sky behind barely moves. The lean is armed and
+  disarmed by a script rather than always on, and it yields while the visitor is steering
+  something else.
+how: |
+  The build, in our own words. Two inputs, one number pair, one camera. A pointer listener
+  normalises the pointer to -1..1 on both axes (offset from the viewport centre, scaled by
+  half the viewport). The target pan and tilt are that pair times a range - the studied
+  page used about +/-0.1 rad, six degrees, on both axes - and every frame both axes ease
+  toward the target with a lerp factor (the studied default was 0.1, dt-normalised, so the
+  camera trails the pointer instead of sticking to it). Publish the eased pair and let the
+  camera consume it: rotating the camera about its own position keeps the composition
+  centred and is the cheaper read; moving its position adds true translation parallax;
+  a mix of the two is the richest and the most expensive to keep centred.
+
+  The parallax itself is free once the layers are real. Put the scene's art on asset
+  planes at different depths - sky far back, mid-ground props, a hero figure near - and
+  the pan moves each plane by its own share of the angle: in the studied frames the two
+  figures and the skateboard shift visibly while the sky stays put. A "gaze" parameter
+  from 0 to 1 scales the whole lean, keyframed or scripted per scene, so a chapter can
+  dial the lean up for a quiet moment and off for a busy one.
+
+  Two courtesies the studied page built in. First, yield: when a drag or a globe-spin is
+  in progress (its own drag-velocity number above a threshold), the camera copies a named
+  source camera instead and eases out of the lean, so steering an object never fights the
+  head-turn. Second, the touch branch: on a coarse pointer the input becomes
+  deviceorientation, with a slowly-following baseline that chases the live reading at a
+  very small lerp (the tilt-parallax-planes trick - about 0.006 per frame) so the lean
+  reflects how the device is held rather than the pose it was first shown in.
+
+  Keep the whole effect to two numbers per frame: the loop writes the eased pair, the
+  camera reads it, nothing else animates. That is what makes it safe to leave armed for a
+  whole long page.
+knobs:
+  - name: pan-range
+    type: number
+    default: 0.1
+    range: [0, 0.5]
+    unit: rad
+    effect: how far the camera leans left-right at full pointer deflection (the studied page used about 0.1)
+  - name: tilt-range
+    type: number
+    default: 0.1
+    range: [0, 0.5]
+    unit: rad
+    effect: how far it leans up-down; keep equal to pan unless the scene is deliberately lopsided
+  - name: smoothness
+    type: number
+    default: 0.1
+    range: [0.02, 0.5]
+    effect: per-frame lerp toward the target; lower trails more (the studied default was 0.1)
+  - name: gaze
+    type: number
+    default: 1
+    range: [0, 1]
+    effect: master scale of the lean, scriptable per scene; 0 parks the camera
+  - name: camera-mode
+    type: enum
+    options: [rotate, translate, mix]
+    default: rotate
+    effect: rotate keeps the composition centred; translate adds position parallax; mix does both
+  - name: layer-depths
+    type: string
+    default: "[]"
+    effect: "[{plane, depth}] parallax share per art plane; empty derives it from each plane's z"
+  - name: copy-source
+    type: string
+    default: ""
+    effect: a named camera the view copies while a drag is in progress; empty disables yielding
+  - name: yield-velocity
+    type: number
+    default: 0.05
+    range: [0, 1]
+    effect: drag-velocity above which the lean yields to the source camera
+  - name: gyro-baseline
+    type: number
+    default: 0.006
+    range: [0.001, 0.05]
+    effect: on touch, how slowly the held-pose baseline chases the live device orientation
+  - name: fov-keyframes
+    type: bool
+    default: false
+    effect: let the scene script fov alongside rotation and target
+  - name: reduced-motion
+    type: enum
+    options: [drop, still-frame]
+    default: drop
+    effect: with prefers-reduced-motion the lean is dropped and the camera holds its composed frame
+needs:
+  - {lib: three.js, licence: MIT, use: "install - or none: the same two numbers on CSS custom properties are the DOM variant, see tilt-parallax-planes"}
+cost: light
+fallbacks:
+  reduced_motion: the lean is dropped; the camera holds its composed frame (drop) or the scene renders one still (still-frame)
+  touch: deviceorientation with a slow baseline replaces the pointer; without a gyroscope the lean is dropped
+  no_webgl: the DOM variant of the same two numbers (tilt-parallax-planes) carries the parallax on layered images
+seen_in: [shopifyeditions]
+related: [tilt-parallax-planes, framed-parallax-layer-stack, layered-print-parallax,
+  pointer-steered-glb-hero, gesture-orbit-camera, drag-jog-object, chaptered-stage-scenes,
+  photo-column-lateral-parallax]
+built_from: []
+assets:
+  photos: []
+  models: []
+  hdri: null
+status: described

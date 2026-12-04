@@ -1,0 +1,41 @@
+id: asciimagic
+name: Ascii Magic
+url: https://www.ascii-magic.com
+kind: tool
+licence: "All rights reserved (live site)"
+use: study
+stack: ["vanilla HTML/CSS/JS", "Canvas 2D", "IntersectionObserver lazy-play"]
+look: "Near-black (#040406) page with white pixel-mono display type (GeistPixel-Square) over Satoshi body text, thin 1px rails, orange (#ff8a3c) accent only on the v2 announcement strip; mood is retro-CRT tool landing page with colorful rendered-media thumbnails carrying all the color."
+techniques:
+  - name: "before/after effect slider with style pills"
+    trigger: "mouse"
+    how: "Two stacked media layers; the after layer is clipped with clip-path: inset(0 0 0 var(--split)) and a CSS variable --split set by a draggable handle (pointer/touch drag, click-to-jump, arrow keys on a role=slider handle). Pills swap the before/after pair after pre-warming both images (fetch+decode) so sides paint together; a blurred 48px ambient backdrop layer per side updates to match."
+    seen: yes
+  - name: "typewriter headline rotator in braces"
+    trigger: "time"
+    how: "JS types/deletes words (ASCII Art, LED Matrix, Oil Paint...) char by char inside { } braces; the right brace hugs the word as it types, layout held stable by min-width: 16ch on the container. 1900ms hold, 55ms delete, 75ms type."
+    seen: yes
+  - name: "canvas 2D post-processing chain demo"
+    trigger: "click"
+    how: "A hidden video feeds a 2D canvas (willReadFrequently); each frame drawImage then runs effect functions in sequence - vignette, scanlines, bloom (offscreen canvas + luminance threshold + blur), chromatic aberration, RGB split, glitch, halftone, pixelate, film grain/dust - with toggle buttons and intensity sliders; pre-allocated scratch canvases avoid GC churn."
+    seen: yes
+  - name: "infinite media tickers"
+    trigger: "time"
+    how: "Community wall loops vertically by duplicating the DOM track; per-card --ar custom property sets height so portraits/landscapes are not cropped. A use-cases ticker scrolls horizontally and pauses on hover."
+    seen: guess
+  - name: "lazy video play/pause"
+    trigger: "scroll"
+    how: "IntersectionObserver (300px rootMargin) strips autoplay and sets preload=none, plays on intersect, pauses offscreen; a MutationObserver catches JS-inserted videos; the slider and canvas-driven sources are excluded so observers don't fight."
+    seen: guess
+  - name: "VCR snow canvas intro"
+    trigger: "load"
+    how: "A canvas paints grayscale static plus a slow VCR tracking band (image-rendering: pixelated) with a pixel-font label over the hero until media is ready, then fades out (opacity 0.45s)."
+    seen: guess
+fonts: ["Satoshi", "GeistPixel-Square"]
+palette: ["#040406", "#FFFFFF", "#DDDDDD", "#ff8a3c", "#6fd07a"]
+recipe_ideas:
+  - "CSS-variable before/after image slider with keyboard-accessible handle and image pre-warming"
+  - "Typewriter word rotator with a fixed-width brace slot so layout never jumps"
+  - "Canvas 2D post-fx chain (bloom, scanlines, halftone, glitch) with toggles and intensity sliders"
+  - "Infinite vertical ticker from duplicated DOM with per-item aspect-ratio variable"
+notes: "Probe libs match 'gsap' but no gsap global was found - the site reads as vanilla JS; no framework markers (__NEXT_DATA__, THREE) present. Heavy page (~18k px tall) with 36 videos hosted on Cloudflare R2 (r2.dev, no edge cache - code comments mention warming images to compensate). The one probe canvas (postfx__media 859x754) is the 2D post-fx demo, not WebGL. Everything rendered fine headless."

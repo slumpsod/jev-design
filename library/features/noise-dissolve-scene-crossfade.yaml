@@ -1,0 +1,136 @@
+id: noise-dissolve-scene-crossfade
+name: Noise-and-mud dissolve between two scenes
+category: transition
+slots: [section-reveal, page-transition, background]
+trigger: scroll
+what: >-
+  Chapter to chapter the picture does not cut and does not simply fade: two rendered
+  images dissolve into each other through a threshold that wanders. A noise field decides
+  which pixels of the outgoing scene let go first, a mud-like normal texture pushes the
+  boundary around, and the moving edge carries a thin band of light, so the change reads
+  as one world turning into another rather than a video crossfade. A flat colour can wipe
+  across the same boundary, which is how a 3D chapter hands the viewport to a paper
+  editorial section on the same page.
+how: |
+  The build, in our own words. A post-processing pass on an effect composer: during a
+  chapter transition, the outgoing and the incoming scene are each rendered into their
+  own render target once per frame (the chaptered stage keeps this to the current and
+  next pair only), and one shader blends them by a single progress uniform that the
+  scroll source writes - 0 is the old scene, 1 is the new.
+
+  The fragment maths. Work in aspect-corrected coordinates so a circular wipe stays a
+  circle. Pick a wipe geometry: circular around a focus point (the studied hero centred
+  its circle on a 3D point projected to screen space and mixed that centre 10 percent
+  toward the live mouse, so the wipe leans with the reader), diagonal, vertical or
+  horizontal. Perturb the wipe threshold with two textures: a precomputed tileable noise
+  (256 to 512 px, sampled at a scale knob) that breaks the boundary into a ragged front,
+  and a second "mud" normal-map texture whose red and green channels push the threshold
+  around so the edge crawls like wet pigment instead of sliding. Smooth the threshold
+  with fwidth-based antialiasing - the edge stays one or two pixels crisp at any scale.
+  Near the threshold, add an edge glow weighted by the outgoing pixel's luminance, in a
+  colour of the design's choosing, so the dissolve boundary carries a lit rim.
+
+  Two optional moves sell it further. A hero zoom: scale the UVs of both images plus and
+  minus about 10 percent around the centre while the dissolve runs, so the outgoing image
+  pulls back as it lets go and the incoming one settles forward. And a colour overlay:
+  a second pass (or a mix in the same shader) wipes a flat colour across the same
+  threshold - the studied page wiped its paper sage (#dcdcd0) over the boundary so the
+  3D chapter dissolved into the editorial ground instead of cutting to it. If the scene
+  carries bloom, link the bloom intensity to a per-scene uniform so the glow follows the
+  chapter rather than sitting at one level.
+
+  The progress source is scroll, not time: the wipe runs on the same chapter-boundary
+  progress the chaptered stage owns, so scrolling back up runs the dissolve backwards
+  exactly, and a hard cut is available by setting the transition share to 0.
+knobs:
+  - name: wipe-shape
+    type: enum
+    options: [circle, diagonal, vertical, horizontal]
+    default: circle
+    effect: the geometry of the boundary; circle suits a focused subject, diagonal the rest
+  - name: focus
+    type: string
+    default: a 3D point projected to screen
+    effect: where a circular wipe is centred; empty defaults to screen centre
+  - name: focus-mouse-mix
+    type: number
+    default: 0.1
+    range: [0, 0.5]
+    effect: share of the live pointer position mixed into the focus (the studied hero used 0.1)
+  - name: noise-texture
+    type: image-list
+    default: one tileable 256-512 px noise tile
+    effect: the raggedness of the dissolving front; coarser tiles give bigger blotches
+  - name: noise-scale
+    type: number
+    default: 3
+    range: [0.5, 12]
+    effect: how many noise tiles cross the screen
+  - name: mud-texture
+    type: image-list
+    default: one tileable normal-map-style "mud" texture
+    effect: pushes the threshold around so the edge crawls; empty disables the crawl
+  - name: mud-strength
+    type: number
+    default: 0.35
+    range: [0, 1]
+    effect: how far the mud displaces the threshold
+  - name: edge-width
+    type: number
+    default: 0.06
+    range: [0.01, 0.4]
+    effect: width of the soft threshold band before antialiasing
+  - name: glow-colour
+    type: color
+    default: "#ffffff"
+    effect: the colour of the lit rim on the moving edge
+  - name: glow-strength
+    type: number
+    default: 0.5
+    range: [0, 2]
+    effect: how bright the rim is; 0 is a matte dissolve
+  - name: hero-zoom
+    type: number
+    default: 0.1
+    range: [0, 0.3]
+    effect: plus/minus share the UVs scale around the centre during the wipe; 0 disables
+  - name: overlay-colour
+    type: color
+    default: ""
+    effect: a flat colour wiped across the same threshold (the studied page used its paper sage #dcdcd0); empty disables
+  - name: overlay-opacity
+    type: number
+    default: 1
+    range: [0, 1]
+    effect: how opaque the overlay wipe is at full progress
+  - name: progress-source
+    type: string
+    default: the chaptered stage's boundary progress
+    effect: one 0-1 number; scroll-driven so the dissolve reverses with the scrollbar
+  - name: bloom-link
+    type: bool
+    default: true
+    effect: bloom intensity follows a per-scene uniform instead of sitting at one level
+  - name: direction
+    type: enum
+    options: [outgoing-to-incoming, incoming-to-outgoing, alternating]
+    default: outgoing-to-incoming
+    effect: which image owns the threshold at progress 0
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: postprocessing, licence: MIT, use: install - EffectComposer plus one ShaderPass; the same maths fits a hand-written fullscreen quad}
+cost: medium
+fallbacks:
+  reduced_motion: a plain opacity crossfade of the two frames, no noise, no rim, half the duration
+  touch: unchanged - the wipe runs on scroll progress, not pointer; the mouse-mix knob simply reads 0
+  no_webgl: the chaptered stage's stills build hard-cuts between painted frames instead
+seen_in: [shopifyeditions]
+related: [chaptered-stage-scenes, clip-path-wipe-reveal, intro-veil-collapse, grain-seam-melt,
+  section-palette-scrub, slat-curtain-route-wipe, one-shot-glitch-pass, blob-reveal,
+  pointer-fluid-wake-reveal]
+built_from: []
+assets:
+  photos: []
+  models: []
+  hdri: null
+status: described

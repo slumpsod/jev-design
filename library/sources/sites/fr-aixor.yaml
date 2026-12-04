@@ -1,0 +1,49 @@
+id: fr-aixor
+name: AIXOR (free Framer template; creative-agency demo)
+url: https://aixor.framer.website/
+kind: template
+licence: All rights reserved (live site)
+use: study
+stack:
+- 'Framer (site builder: SSR page + runtime bundles)'
+- Lenis smooth scroll (the only lib in info.json)
+- Plain <video loop muted autoplay playsinline> for the hero orb (MP4, hosted on wpriverthemes.com); no WebGL/three.js/canvas (THREE false, no canvas element)
+look: 'Very long (~12,546px) single page on pure black #000: a glossy iridescent 3D orb video floats in the hero, with mixed type - italic serif (Arapey) emphasis words over clean sans (Urbanist/Raleway) - white and grey text, the orb''s cyan/violet sheen as the only colour accent. Mood: sleek dark creative-agency / studio showreel.'
+techniques:
+- name: Video-based 3D orb hero
+  trigger: load
+  how: The centrepiece is a pre-rendered looping MP4 of a glossy black sphere with an iridescent sheen and thin swirl lines, placed as <video loop muted autoplay playsinline> with object-fit:contain - not real-time WebGL. The colour shift across 1_load/2_mouse/3_mouse2 is the video playing, not mouse reaction.
+  seen: yes - found the <video> tag; orb changes frame-to-frame between the probe shots
+- name: Scroll-driven text highlight reveal
+  trigger: scroll
+  how: Long headings/statements start dimmed grey and brighten to white line-by-line as they enter the viewport (Framer appear/scroll animation toggling text colour/opacity).
+  seen: yes - live scroll showed the leading lines white while trailing words were still dim
+- name: Active-row service list with 3D illustration
+  trigger: hover
+  how: A services table (Service / Features / 3D Illustration) where the focused row renders bright white with a glossy 3D chrome render beside it and the other rows stay dim grey. Exact trigger unconfirmed (do() could not hover the plain-div rows) - hover is the likely default-active pattern, could be scroll-position driven.
+  seen: yes - row 1 (Branding Identity) bright with illustration, rows 2-3 dim, in live scroll
+- name: Italic serif / sans display type mix
+  trigger: load
+  how: Large display headings pair an italic serif (Arapey) for emphasis words ('Imagination', 'Featured WOW', 'Flexible Plans') with clean sans (Urbanist/Raleway) for the rest; body/nav is small light-grey sans.
+  seen: 'yes'
+- name: Lenis smooth scroll
+  trigger: scroll
+  how: Inertial smooth scrolling via Lenis (the only entry in info.json libs).
+  seen: yes - libs shows lenis
+fonts:
+- Arapey (italic serif display)
+- Urbanist
+- Raleway
+- sans-serif (fallback)
+palette:
+- '#000000'
+- '#ffffff'
+- '#787878'
+- '#6a11f0'
+- '#70e0e0'
+recipe_ideas:
+- 'Dark agency hero: a looping iridescent 3D-sphere video on black with mixed serif-italic + sans headline and a pill CTA.'
+- Scroll 'text brightens as you read' reveal that fades a long statement from grey to white line by line.
+- Service list where the hovered/active row lights white and dims the rest, swapping a 3D render beside the active row.
+- 'Dark footer: oversized light-weight contact details, arrow-marked link columns, and a faint giant wordmark.'
+notes: The orb is a pre-rendered MP4 video (hosted on wpriverthemes.com, the original WordPress-theme vendor), not real-time WebGL - info.json shows no canvases, THREE false, and the only lib is lenis; it rendered fully headless (video frames, not a 3D scene). The 'NEW TEMPLATES' thumbnail card and 'Made in Framer' badge are Framer preview overlays, not site design. No custom cursor (cursorEls 0, bodyCursor auto). Page height ~12,546px (long scroll).

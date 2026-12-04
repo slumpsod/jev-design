@@ -61,6 +61,15 @@ how: |
   one sentence offering the full version back. Keep that offer on the text
   page and a matching way back on the full one: a tier the visitor left is a
   route, not a dead end.
+
+  Flags as the tier selector, seen on shopifyeditions (2026-12-04, study only, read in
+  the entry): beside the device checks the page carries explicit query flags -
+  forceWebGL, noBloom, useFallbackImages - so a visitor, a tester or an embed can pick
+  the tier without the gate guessing, and a detect-gpu pass feeds the same decision. The
+  light tier is not only stills: the page ships dedicated Fallback_Mobile_* images per
+  scene, so the cheap build is an authored artwork, not a degraded one. Both moves are
+  worth copying - flags make the gate honest and testable, and authored stills keep the
+  light build on-brand.
 knobs:
   - name: memory-floor
     type: number
@@ -228,7 +237,7 @@ fallbacks:
   reduced_motion: an independent switch; the gate is about capability, so still run it and drop animation separately
   touch: the coarse-pointer check is the touch branch, so this feature is how a touch build gets chosen honestly
   no_webgl: the gate must answer first, and with no WebGL it picks the light mode rather than failing, which is its whole purpose
-seen_in: [laxspace, rolfjensen, noomo, k95, odama]
+seen_in: [laxspace, rolfjensen, noomo, k95, odama, shopifyeditions]
 related: [viewport-scale-frame, pointer-drawn-tape-ribbon, one-shot-glitch-pass, pointer-steered-glb-hero, keyboard-steered-scene, scroll-visibility-render-gate, fixed-stage-scrub-playhead, rigid-body-collision-swarm]
 status: demo
 notes: >-

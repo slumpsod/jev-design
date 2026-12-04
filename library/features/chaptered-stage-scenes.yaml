@@ -1,0 +1,125 @@
+id: chaptered-stage-scenes
+name: One fixed canvas, one scene per chapter, swapped by scroll
+category: 3d
+slots: [scroll, hero-visual, section-reveal, background]
+trigger: scroll
+what: >-
+  A campaign page many screens tall reads as a set of staged chapters: the viewport never
+  leaves one full-window canvas, and each chapter is its own little world - its own cast,
+  lighting, sky and props - that arrives like a theatre wing sliding in. Scrolling does
+  not move a document over the art; it moves the reader between paintings, the outgoing
+  scene dissolving into the incoming one while plain paper chapters - type sections on a
+  flat ground - slide past the same fixed stage in the same drive.
+how: |
+  The build, in our own words. One canvas, position fixed, inset to the viewport, under a
+  document that is exactly as tall as the sum of its chapter bands (the studied page ran
+  about 54,000 px for twelve chapters, so budget one to two screens of travel per
+  chapter). A smooth-scroll source (Lenis or the page's own lerp) writes two numbers into
+  one small store: the active chapter index and a transition progress 0-1 that runs across
+  each chapter boundary. Everything downstream reads those two numbers; nothing reads the
+  raw scrollbar.
+
+  Each chapter is a scene module - cast, lights, sky, camera rig, ambient life - and the
+  modules are lazily imported, so a visitor who never reaches chapter nine never pays for
+  its textures and models. Keep one renderer and one rAF loop for the whole page and let
+  the render gate (scroll-visibility-render-gate) decide what is painted: during a
+  transition only the current and the next scene are updated and drawn, each into its own
+  render target, and the crossfade feature blends the two targets (see
+  noise-dissolve-scene-crossfade). Outside a transition exactly one scene draws straight
+  to the screen. The scene's own internal timeline can be scrubbed by the chapter's
+  progress (the studied page drove everything through theatre.js project states - one
+  state file per chapter - but any keyframe system that accepts a time works; a plain
+  per-frame update is fine too).
+
+  The DOM is the second half of the composition. Editorial chapters are ordinary sections
+  with a flat paper ground that scroll over or beside the fixed canvas while the 3D
+  chapters hand the viewport to the stage; the page's chapter index, palette state and
+  aria-live region all read the same active-index number. Chapter bands are plain
+  spacers whose heights the scroll source maps to progress, so reordering or re-timing a
+  chapter is an edit to a list, not to the engine.
+
+  Budget for the weak: a capability gate picks stills or a flat-colour fallback before
+  the first scene imports, and the gate's stills double as the reduced-motion build -
+  one painted frame per chapter, no dissolve, index and copy intact.
+knobs:
+  - name: chapters
+    type: string
+    default: "one name plus one scene module per chapter; the studied page ran twelve"
+    effect: the chapter list in order - names feed the index and the aria-live region, module paths feed the lazy loader
+  - name: canvas-mode
+    type: enum
+    options: [fixed, sticky-in-tall-section]
+    default: fixed
+    effect: fixed keeps the canvas nailed to the viewport for the whole drive; sticky holds it inside one tall section and lets the document go on without it
+  - name: travel-per-chapter
+    type: number
+    default: 4000
+    range: [800, 12000]
+    unit: px
+    effect: scroll distance one chapter band owns; multiply by chapter count to size the document
+  - name: transition-share
+    type: number
+    default: 0.35
+    range: [0.05, 0.9]
+    effect: share of a chapter's band that the dissolve owns at its edges; 0 is a hard cut, 0.9 is almost no rest
+  - name: crossfade-feature
+    type: string
+    default: noise-dissolve-scene-crossfade
+    effect: which feature blends the two render targets; plain opacity is the fallback when it is absent
+  - name: preload-window
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: chapters imported ahead of the active one; 1 is the studied current-plus-next
+  - name: scene-scrub
+    type: enum
+    options: [progress, timeline, free]
+    default: progress
+    effect: progress maps the chapter's progress onto the scene's internal timeline; free lets each scene run its own clock
+  - name: ambient-life
+    type: bool
+    default: true
+    effect: whether swarms, motes and weather (instanced-wing-swarms) run in the stage scenes
+  - name: parallax
+    type: bool
+    default: true
+    effect: whether the pointer-damped camera lean (pointer-parallax-camera) is armed on stage scenes
+  - name: paper-chapters
+    type: enum
+    options: [interleaved, end-loaded, none]
+    default: interleaved
+    effect: where the flat editorial sections sit - between stage chapters, all at the end, or none (a pure stage page)
+  - name: chapter-names-live
+    type: bool
+    default: true
+    effect: write each chapter's name into an aria-live region as it becomes active
+  - name: sky-continuity
+    type: enum
+    options: [shared, per-chapter, dissolve-only]
+    default: per-chapter
+    effect: shared keeps one sky mesh alive across chapters so colours lerp; per-chapter gives each scene its own sky and lets the dissolve carry the change
+  - name: quality-tier
+    type: enum
+    options: [full, light, stills]
+    default: full
+    effect: full runs every scene; light drops swarms and post; stills is the gate's painted-frame build
+needs:
+  - {lib: three.js, licence: MIT, use: install}
+  - {lib: lenis, licence: MIT, use: optional - any eased scroll source works; native scroll maps the same}
+  - {lib: theatre.js, licence: "unverified - check the repo before shipping; not yet listed in sources/tools.yaml", use: optional - per-chapter timeline states only}
+cost: heavy
+fallbacks:
+  reduced_motion: stills build - one painted frame per chapter, hard cuts at the boundaries, no dissolve, index and copy intact
+  touch: the scroll source is the same; the pointer lean is swapped for a device-orientation lean or dropped
+  no_webgl: the capability gate serves the stills or flat-ground build before any scene imports; the document, index and chapters still work
+seen_in: [shopifyeditions]
+related: [fixed-stage-scrub-playhead, scene-timeline-scroll-rig, scroll-visibility-render-gate,
+  noise-dissolve-scene-crossfade, inner-scroller-chapters, sticky-clip-device-stage,
+  low-power-capability-gate, section-palette-scrub, pointer-parallax-camera,
+  instanced-wing-swarms, smooth-scroll-lerp]
+built_from: []
+assets:
+  photos: []
+  models: []
+  hdri: null
+status: described

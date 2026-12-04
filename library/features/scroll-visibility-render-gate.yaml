@@ -90,6 +90,16 @@ how: |
   affordable on an 8589 px document. The observed target is a plain div;
   `gate-canvas-free-loops` is exactly this case, and it is the reason a DOM-only page
   should still carry this feature.
+
+  The gate at scene granularity, seen on shopifyeditions (2026-12-04, study only, read in
+  the entry): the page is one fixed canvas carrying twelve chapter scenes, and the gate
+  narrows to the current and next scene only - each chapter is a lazily-imported module,
+  only the active pair is updated, and during a transition each of the two renders into
+  its own offscreen target so a crossfade pass can blend them (see
+  chaptered-stage-scenes and noise-dissolve-scene-crossfade). A scroll store holds the
+  active section and the transition progress, so the gate's two numbers are already on
+  the page. This is the densest form of the pattern: one renderer, one loop, one live
+  pair, and every other chapter is a module on disk until the reader asks for it.
 knobs:
   - name: pad-viewport
     type: number
@@ -284,7 +294,7 @@ fallbacks:
   touch: unchanged, since the gate follows the scrollbar; reduce pad-viewport and frame-throttle on phones, where one full-screen scene at a time is usually all that fits
   no_webgl: the gate survives as an IntersectionObserver that turns features on and off; without a renderer it simply saves DOM work instead of GPU work
 seen_in: [landonorris, newmix, heatbureau, petrillo, noomo, studioloop, odama, fr-umbra,
-    fr-theonolan, fr-studiohrse, fr-foldfolio]
+    fr-theonolan, fr-studiohrse, fr-foldfolio, shopifyeditions]
 related: [low-power-capability-gate, topographic-contour-field, section-palette-scrub,
     pointer-fluid-wake-reveal, scroll-scrub-model-morph, inner-scroller-chapters,
     drag-mix-point-cloud, blob-reveal, sticky-stage-slide-over, fixed-stage-scrub-playhead]

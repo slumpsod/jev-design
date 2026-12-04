@@ -1,0 +1,129 @@
+id: instanced-wing-swarms
+name: Instanced wing-swarms and drifting motes
+category: 3d
+slots: [hero-visual, background]
+trigger: time
+what: >-
+  The air around a staged subject is alive: a few dozen winged shapes - butterflies,
+  moths, paper birds - flap on their own clocks while a field of small motes drifts and
+  blinks through them. Nothing is keyed by hand: each instance carries its own random
+  phase, speed, size and hue shift, and every wing is steered inside an invisible
+  boundary around the composition, so the swarm always frames the subject instead of
+  covering it.
+how: |
+  The build, in our own words. Two systems, one per density, each a single draw call.
+
+  Butterflies. One InstancedMesh of a precomputed rest-pose wing geometry (the studied
+  page took its geometry from a rest-pose export and textured it with one KTX2 sprite
+  sheet), driven by a ShaderMaterial. The flap is a bend or skew of the wing vertices on
+  uTime times a flapSpeed uniform, plus a per-instance random vec4 - phase, speed
+  multiplier, size, and a hue offset - so no two wings beat together. A uHue uniform
+  shifts the whole swarm's colour toward the scene's palette. Steering: each instance
+  wanders, and a soft spring pulls it back toward a home shell (a ring or sphere around
+  the subject) whenever it drifts past a boundaryRadius, which is what keeps the swarm
+  framing the composition rather than fogging it.
+
+  Motes. THREE.Points with one noise texture driving turbulence and a blink uniform so
+  the points twinkle on the noise rather than on a timer. Cheap enough to run under the
+  butterflies without a second thought.
+
+  Both systems are per-scene objects whose enabled, count, scale and opacity are dials -
+  the studied page keyframed them per chapter through its scene timelines, so a chapter
+  can thin the swarm, tint it, or clear it entirely as the story moves. Allocate the
+  maximum instance count once and set the mesh's count to dial it down: counting is a
+  property, not a rebuild.
+
+  Hue comes from the scene, not from the texture: with one sprite sheet and a hue
+  uniform, one asset serves a magenta chapter and an olive chapter alike.
+knobs:
+  - name: creature-count
+    type: number
+    default: 24
+    range: [0, 200]
+    effect: winged shapes in the swarm at full density
+  - name: max-count
+    type: number
+    default: 64
+    range: [8, 500]
+    effect: instances allocated once; count dials down from this without a rebuild
+  - name: texture
+    type: image-list
+    default: one sprite-sheet atlas of the creature's wing poses
+    effect: the single texture every instance shares
+  - name: flap-speed
+    type: number
+    default: 1
+    range: [0, 4]
+    effect: beats per second at the base rate; per-instance speed multiplies it
+  - name: flap-amplitude
+    type: number
+    default: 1
+    range: [0, 2]
+    effect: how hard the wings bend at full beat
+  - name: hue-shift
+    type: number
+    default: 0
+    range: [-1, 1]
+    effect: uniform hue rotation of the whole swarm toward the scene's palette
+  - name: boundary-radius
+    type: number
+    default: 6
+    range: [1, 30]
+    unit: scene units
+    effect: the invisible shell the swarm steers inside; the further out, the wilder the framing
+  - name: home-shell
+    type: enum
+    options: [ring, sphere, box]
+    default: ring
+    effect: the shape of the shell instances are sprung back toward
+  - name: wander-speed
+    type: number
+    default: 0.5
+    range: [0, 2]
+    effect: how fast instances drift inside the shell
+  - name: mote-count
+    type: number
+    default: 300
+    range: [0, 5000]
+    effect: drifting points behind the swarm
+  - name: mote-size
+    type: number
+    default: 2
+    range: [0.5, 8]
+    unit: px
+    effect: point size at the base distance
+  - name: turbulence
+    type: number
+    default: 0.4
+    range: [0, 2]
+    effect: how much the noise texture shoves the motes around
+  - name: blink
+    type: number
+    default: 0.6
+    range: [0, 1]
+    effect: how strongly motes twinkle on the noise; 0 is steady
+  - name: per-scene-curve
+    type: string
+    default: "enabled / count / scale / opacity keyframed per chapter"
+    effect: how the chapter timeline thins, tints or clears the swarm
+  - name: reduced-motion
+    type: enum
+    options: [single-frame, drop]
+    default: single-frame
+    effect: one painted frame of the swarm, or none at all
+needs:
+  - {lib: three.js, licence: MIT, use: "install - InstancedMesh, Points and one ShaderMaterial"}
+cost: medium
+fallbacks:
+  reduced_motion: a single painted frame of the swarm at rest (single-frame), or the swarm is dropped (drop)
+  touch: unchanged - the swarm runs on time, not pointer; the capability gate may lower the count
+  no_webgl: the stills build simply has no swarm; nothing else depends on it
+seen_in: [shopifyeditions]
+related: [drifting-jellyfish, particle-image-solid, rigid-body-collision-swarm, spark-arc-burst,
+  noise-terrain-horizon, chaptered-stage-scenes, scroll-visibility-render-gate]
+built_from: []
+assets:
+  photos: []
+  models: []
+  hdri: null
+status: described
