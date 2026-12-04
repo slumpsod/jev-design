@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>name-year-index-columns: A project index in a corner, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #0a0a0a; color: #f3f3f3; font: 400 15px/1.45 "Inter", system-ui, sans-serif; } p.i { max-width: 60ch; color: #a8a8a8; margin: 0; } a { color: inherit; } main { position: relative; min-height: 80vh; padding: 40px; } h1 { position: absolute; left: 40px; bottom: 40px; margin: 0; font: 400 54px/.98 "Gloock", serif; text-transform: uppercase; max-width: 12em; } #x { position: absolute; right: 40px; bottom: 44px; } @media (max-width: 700px) { main { min-height: 0; } h1, #x { position: static; margin-top: 30px; } }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Gloock&display=swap"><main><p class="i">Names stacked in a left column, years flush right, no rules, thumbnails or numbers, and a last row that leads into the archive. Hover dims the others. On a phone the year drops under its name.</p><h1>A small studio for brands and motion.</h1><div id="x"></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const I = [{ name: "Kestrel launch film", year: "2026" }, { name: "Morrow riding wear", year: "2026" }, { name: "Ilse kitchen tools", year: "2025" }, { name: "Brightwater annual report", year: "" }, { name: "Tide type specimen", year: "2024" }, { name: "Loam ceramics", year: "2023" }];
+const K = knobs("Index", {"rows": {"value": 4, "min": 1, "max": 6, "step": 1}, "archive-row": {"value": true, "type": "boolean"}, "columns": {"value": "name-year", "options": ["name-year", "year-name", "name-only"]}, "year-align": {"value": "right", "options": ["right", "left"]}, "size": {"value": 13, "min": 10, "max": 22, "step": 1}, "tracking": {"value": 0.04, "min": 0, "max": 0.2, "step": 0.01}, "case": {"value": "uppercase", "options": ["uppercase", "none"]}, "weight": {"value": 500, "min": 300, "max": 700, "step": 100}, "row-gap": {"value": 10, "min": 0, "max": 30, "step": 1}, "column-gap": {"value": 40, "min": 0, "max": 120, "step": 2}, "year-colour": {"value": "#9d9d9d", "type": "color"}, "name-colour": {"value": "#f3f3f3", "type": "color"}, "rules": {"value": "none", "options": ["none", "hairline"]}, "numbering": {"value": false, "type": "boolean"}, "max-width": {"value": 280, "min": 160, "max": 600, "step": 10}, "reveal": {"value": "none", "options": ["none", "rise", "fade"]}, "stagger-ms": {"value": 60, "min": 0, "max": 200, "step": 5}, "hover": {"value": "brighten", "options": ["brighten", "underline", "none"]}, "phone-stack": {"value": "name-then-year", "options": ["name-then-year", "keep"]}}, (v) => api.update(v));
+const api = await mount(document.getElementById("x"), { ...K.values, items: I });
+window.demo = api; ready();
+</script>
+</body>
+</html>

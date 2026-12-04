@@ -28,130 +28,97 @@ how: |
   aimed at the object behind it. On a phone the two columns collapse into one: name on
   one line, year directly under it and dimmed, so the right edge stops mattering.
 knobs:
-  - name: items
-    type: list
-    default: "[{name, year, href}, ...] - four to six projects, year omitted where there is none"
-    effect: the index itself; the names are the client's own work, never invented copy
   - name: rows
     type: number
     default: 4
-    range: [3, 8]
-    effect: how many projects are shown before the archive link; past six the block competes
-      with the page's subject
+    range: [1, 6]
+    effect: "projects shown"
   - name: archive-row
     type: bool
     default: true
-    effect: the final row that opens the whole index rather than one project; off leaves a pure
-      project list
-  - name: archive-label
-    type: string
-    default: "all work"
-    effect: the archive row's word, in the block's case register
+    effect: "a last row into the archive"
   - name: columns
     type: enum
-    default: name-year
-    options: [name-year, name-year-status, name-year-place]
-    effect: a third column of short status or place text, same alignment rules as the years
+    default: "name-year"
+    options: ["name-year", "year-name", "name-only"]
+    effect: "what each row shows and in which order"
   - name: year-align
     type: enum
-    default: right
-    options: [right, same-row-left, below-name]
-    effect: right is the studied look; below-name is the phone stack used deliberately on desktop
+    default: "right"
+    options: ["right", "left"]
+    effect: "year column alignment"
   - name: size
     type: number
     default: 13
-    range: [10, 18]
-    unit: px
-    effect: the block's type size, shared by names and years; the study used 13 px
+    range: [10, 22]
+    effect: "px of the type"
   - name: tracking
     type: number
     default: 0.04
-    range: [0, 0.12]
-    unit: em
-    effect: letterspacing; matching the page's nav register is what makes the list look like
-      part of the chrome
+    range: [0, 0.2]
+    effect: "em letter spacing"
   - name: case
     type: enum
-    default: uppercase
-    options: [uppercase, none]
-    effect: the studied block is uppercase; none is the route for names that must stay readable
-      as typed
+    default: "uppercase"
+    options: ["uppercase", "none"]
+    effect: "case of the type"
+  - name: weight
+    type: number
+    default: 500
+    range: [300, 700]
+    effect: "type weight"
   - name: row-gap
     type: number
     default: 10
-    range: [2, 28]
-    unit: px
-    effect: the vertical rhythm of the block
+    range: [0, 30]
+    effect: "px between rows"
   - name: column-gap
     type: number
     default: 40
-    range: [8, 160]
-    unit: px
-    effect: the space between a name and its year; narrow makes the block a single column of
-      two-tone lines
+    range: [0, 120]
+    effect: "px between name and year"
   - name: year-colour
     type: color
     default: "#9d9d9d"
-    effect: the muted role on the years, which is what lets the names carry the block
+    effect: "year colour"
   - name: name-colour
     type: color
     default: "#f3f3f3"
-    effect: soft ink on the names
+    effect: "name colour"
   - name: rules
     type: enum
-    default: none
-    options: [none, hairline-above, hairline-every-row]
-    effect: the studied block has no rules at all; adding them is how the block becomes a table
+    default: "none"
+    options: ["none", "hairline"]
+    effect: "a hairline over each row"
   - name: numbering
     type: bool
     default: false
-    effect: two-digit row numbers at the far left, which turns the index into a manifest
-  - name: year-face
-    type: font
-    default: the page's UI sans, at the same weight as the names
-    effect: a monospace year column lines the digits up exactly, which the studied block did not
-      need because all its years were the same length
-  - name: pin
-    type: enum
-    default: bottom-right
-    options: [bottom-right, bottom-left, top-right, top-left]
-    effect: which corner of the stage the block stands in; it must not sit under the object's
-      widest sweep
+    effect: "number the rows"
   - name: max-width
     type: number
     default: 280
-    range: [160, 460]
-    unit: px
-    effect: how wide a name may run before it wraps, which decides the block's right edge
-  - name: scrim
-    type: enum
-    default: none
-    options: [none, page-colour-plate, soft-gradient]
-    effect: needed only when the moving object passes behind the letters on one of the page's
-      breakpoints
+    range: [160, 600]
+    effect: "px width of the list"
   - name: reveal
     type: enum
-    default: none
-    options: [none, fade, row-stagger]
-    effect: the studied block simply exists at load; row-stagger is an addition for pages where
-      the index should arrive after the object has settled
+    default: "none"
+    options: ["none", "rise", "fade"]
+    effect: "how rows arrive"
   - name: stagger-ms
     type: number
     default: 60
-    range: [20, 200]
-    unit: ms
-    effect: the delay between rows when reveal is row-stagger
+    range: [0, 200]
+    effect: "ms between rows arriving"
   - name: hover
     type: enum
-    default: brighten
-    options: [brighten, underline, swap-year-to-title, none]
-    effect: brighten is the studied answer on the archive row; swap-year-to-title puts each
-      project's date of release under its name on hover
+    default: "brighten"
+    options: ["brighten", "underline", "none"]
+    effect: "what hover does"
   - name: phone-stack
     type: enum
-    default: name-then-year
-    options: [name-then-year, single-line-dash, hide-block]
-    effect: what the index becomes under about 800 px
+    default: "name-then-year"
+    options: ["name-then-year", "keep"]
+    effect: "on a phone the year drops under its name, or stays beside it"
 needs:
   - {lib: none, licence: "plain HTML and CSS", use: "a two-column grid of anchors over the canvas"}
 cost: light
@@ -163,7 +130,7 @@ fallbacks:
 seen_in: [fr-umbra]
 related: [bracketed-label-columns, index-code-rule-strip, numbered-quote-rows, hairline-letter-tile-grid,
   notched-corner-card-grid, pinned-corner-chrome]
-status: described
+status: demo
 notes: >-
   Seen in the studied page's bottom-right corner as four project names with grey years right
   aligned (two of them the same year, one name with no year at all) and one final archive row
@@ -172,3 +139,4 @@ notes: >-
   (the probe never moved over the block), any reveal animation, and every phone behaviour -
   the probe had no phone frame - so the hover, reveal and phone-stack defaults above are
   ours and are described as additions rather than observations.
+  2026-12-04: module and demo written for the fr-umbra remake (Ostra); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.

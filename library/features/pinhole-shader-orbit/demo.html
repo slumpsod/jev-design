@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pinhole-shader-orbit: A camera made of one matrix, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #0a0a0a; color: #f3f3f3; font: 400 15px/1.45 "Inter", system-ui, sans-serif; } p.i { max-width: 60ch; color: #a8a8a8; margin: 0; } a { color: inherit; } main { padding: 40px; } #o { position: relative; height: 72vh; min-height: 460px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Gloock&display=swap"><main><p class="i">No scene graph and no camera object: a rotation matrix and one perspective divide in the vertex shader. The pointer's place over the box turns the figure; at rest it settles into a three-quarter pose and drifts. The same matrix projects points in JS, so the labels stay on the points they name.</p><div id="o"></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const K = knobs("Pinhole orbit", {"focal": {"value": 1.8, "min": 0.6, "max": 5, "step": 0.1}, "rest-yaw": {"value": 12, "min": -90, "max": 90, "step": 1}, "rest-pitch": {"value": -24, "min": -90, "max": 90, "step": 1}, "pointer-range": {"value": 40, "min": 0, "max": 90, "step": 1}, "decay": {"value": 10, "min": 1, "max": 30, "step": 0.5}, "roll": {"value": 0, "min": -45, "max": 45, "step": 1}, "idle-drift-deg-per-s": {"value": 2, "min": 0, "max": 10, "step": 0.5}, "auto-turn": {"value": "none", "options": ["none", "spin"]}, "point-size-floor": {"value": 1, "min": 0.5, "max": 3, "step": 0.1}, "pointer-in-bounds": {"value": "box", "options": ["box", "window"]}, "figure": {"value": "torus", "options": ["torus", "sphere", "cube"]}, "point-count": {"value": 24000, "min": 2000, "max": 120000, "step": 1000}, "point-size": {"value": 1.6, "min": 0.5, "max": 5, "step": 0.1}, "colour": {"value": "#ffffff", "type": "color"}, "ground": {"value": "#0a0a0a", "type": "color"}, "labels": {"value": 6, "min": 0, "max": 24, "step": 1}, "label-tracking": {"value": 0.08, "min": 0, "max": 0.3, "step": 0.01}}, (v) => api.update(v));
+const api = await mount(document.getElementById("o"), K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>particle-image-solid: A picture rebuilt as a point solid, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+html, body { margin: 0; height: auto; background: #0a0a0a; color: #f3f3f3; font: 400 15px/1.45 "Inter", system-ui, sans-serif; } p.i { max-width: 60ch; color: #a8a8a8; margin: 0; } a { color: inherit; } main { padding: 40px; } #s { position: relative; height: 80vh; min-height: 520px; margin-top: 20px; cursor: crosshair; } .row { display: flex; gap: 10px; margin-top: 14px; } button { font: inherit; font-size: 13px; padding: 7px 14px; border: 1px solid #555; border-radius: 18px; background: none; color: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Gloock&display=swap"><main><p class="i">A shape (or any picture on a plain ground) is read as a coverage mask; two thirds of the points come from its outline and spread through the depth, so the outline becomes walls. Move over it to turn it and push points aside; click it, or wait, to morph to the next picture. The overlay is geometry-readout-callouts in its projected-points mode, reading real point positions.</p><div class="row"><button id="nx">Next shape</button></div><div id="s"></div></main>
+<script type="module">
+import { knobs, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+import { mount as callouts } from "../geometry-readout-callouts/feature.js";
+const K = knobs("Point solid", {"points": {"value": 120000, "min": 10000, "max": 250000, "step": 5000}, "points-phone": {"value": 40000, "min": 5000, "max": 120000, "step": 5000}, "form": {"value": "solid", "options": ["solid", "flat"]}, "boundary-share": {"value": 0.68, "min": 0, "max": 1, "step": 0.01}, "wall-depth": {"value": 0.5, "min": 0, "max": 1.5, "step": 0.02}, "alpha-cut": {"value": 0.5, "min": 0.05, "max": 0.95, "step": 0.05}, "mask-blur": {"value": 2, "min": 0, "max": 8, "step": 1}, "point-size": {"value": 1.6, "min": 0.5, "max": 5, "step": 0.1}, "fill": {"value": 0.72, "min": 0.3, "max": 1.2, "step": 0.01}, "colour-high": {"value": "#ffffff", "type": "color"}, "colour-mid": {"value": "#a3a3a3", "type": "color"}, "colour-low": {"value": "#1f1f1f", "type": "color"}, "alpha-rest": {"value": 0.8, "min": 0.1, "max": 1, "step": 0.05}, "alpha-moving": {"value": 0.6, "min": 0.1, "max": 1, "step": 0.05}, "blend": {"value": "additive-while-moving", "options": ["additive-while-moving", "always-normal", "always-additive"]}, "rim-softness": {"value": 0.35, "min": 0, "max": 1, "step": 0.05}, "depth-shade": {"value": true, "type": "boolean"}, "idle-drift": {"value": 0.35, "min": 0, "max": 2, "step": 0.05}, "cursor-push": {"value": 0.5, "min": 0, "max": 1, "step": 0.05}, "push-radius": {"value": 140, "min": 40, "max": 400, "step": 5}, "push-velocity-lean": {"value": 4000, "min": 0, "max": 8000, "step": 100}, "spring-speed": {"value": 1, "min": 0.2, "max": 3, "step": 0.05}, "intro-scatter": {"value": true, "type": "boolean"}, "touch-push": {"value": false, "type": "boolean"}, "advance": {"value": "both", "options": ["both", "click", "timer", "none"]}, "interval": {"value": 6, "min": 2, "max": 20, "step": 0.5}, "transition": {"value": "sweep", "options": ["sweep", "dust", "burst"]}, "decorative": {"value": false, "type": "boolean"}, "ground-colour": {"value": "#0a0a0a", "type": "color"}, "gate-offscreen": {"value": true, "type": "boolean"}, "dt-cap": {"value": 0.033, "min": 0.01, "max": 0.1, "step": 0.001}, "focal": {"value": 1.8, "min": 0.6, "max": 5, "step": 0.1}, "rest-yaw": {"value": 12, "min": -90, "max": 90, "step": 1}, "rest-pitch": {"value": -24, "min": -90, "max": 90, "step": 1}, "pointer-range": {"value": 40, "min": 0, "max": 90, "step": 1}, "decay": {"value": 10, "min": 1, "max": 30, "step": 0.5}, "idle-drift-deg-per-s": {"value": 2, "min": 0, "max": 10, "step": 0.5}}, (v) => api.update(v));
+const api = await mount(document.getElementById("s"), { ...K.values, images: ["shape:slab-ring:8", "shape:rounded-cross", "text:&", "shape:pebble"] });
+if (api.ok) await callouts(document.getElementById("s"), { source: api.source, "marker-count": 8 });
+document.getElementById("nx").onclick = () => api.next();
+window.demo = api; ready();
+</script>
+</body>
+</html>

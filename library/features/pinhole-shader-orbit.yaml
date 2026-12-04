@@ -33,107 +33,86 @@ knobs:
   - name: focal
     type: number
     default: 1.8
-    range: [0.8, 4.0]
-    unit: multiplier of the larger viewport side, in px
-    effect: the strength of the perspective; low is a wide-angle swing that shears the silhouette,
-      high is close to orthographic
+    range: [0.6, 5]
+    effect: "focal length as a multiple of the larger side"
   - name: rest-yaw
     type: number
     default: 12
-    range: [-180, 180]
-    unit: degrees
-    effect: the standing pose when the pointer is away, which is what a passive screenshot shows
+    range: [-90, 90]
+    effect: "deg of turn at rest"
   - name: rest-pitch
     type: number
     default: -24
-    range: [-180, 180]
-    unit: degrees
-    effect: the downward tilt of the resting pose; the studied pose was 40 degrees scaled to about
-      0.3 and -0.6 on the two axes
+    range: [-90, 90]
+    effect: "deg of tilt at rest"
   - name: pointer-range
     type: number
     default: 40
-    range: [5, 180]
-    unit: degrees
-    effect: how far the pointer can carry the turn from the resting pose; small keeps the object
-      legible, large lets a visitor walk around it
-  - name: pointer-ease
-    type: enum
-    default: exp-decay
-    options: [exp-decay, spring, direct]
-    effect: exp-decay is a long tail that coasts after the hand stops; direct is a rigid 1:1
-      mapping and feels like a CAD viewer
+    range: [0, 90]
+    effect: "deg the pointer can turn it either way"
   - name: decay
     type: number
     default: 10
-    range: [1, 40]
-    effect: the exponential decay constant; higher settles sooner, lower keeps the swing going
+    range: [1, 30]
+    effect: "how quickly the turn follows the pointer"
   - name: roll
     type: number
     default: 0
-    range: [-30, 30]
-    unit: degrees
-    effect: optional bank into the turn, which is a gesture cue rather than a camera need
+    range: [-45, 45]
+    effect: "deg of roll"
   - name: idle-drift-deg-per-s
     type: number
     default: 2
-    range: [0, 20]
-    unit: degrees per second
-    effect: a slow autonomous turn so the object is never a still; zero is the reduced-motion value
+    range: [0, 10]
+    effect: "deg the rest pose drifts"
   - name: auto-turn
     type: enum
-    default: none
-    options: [none, one-face, loop]
-    effect: an optional continuous spin for pages with no pointer (touch, kiosk); it hands off
-      to the pointer when one arrives
+    default: "none"
+    options: ["none", "spin"]
+    effect: "keep spinning"
   - name: point-size-floor
     type: number
     default: 1
     range: [0.5, 3]
-    unit: device px
-    effect: the floor on projected point size; raising it makes a far cloud read as solid
-  - name: near-clip
-    type: number
-    default: 1.0
-    range: [0.1, 20]
-    unit: px
-    effect: the denominator clamp that keeps points behind the eye from exploding
-  - name: aspect-divide
+    effect: "smallest point size in px"
+  - name: pointer-in-bounds
     type: enum
-    default: viewport
-    options: [viewport, square]
-    effect: whether the divide uses the live canvas size (labels stay welded) or a square box
-      (portable maths when the overlay is a different element)
-  - name: sync-overlay
-    type: bool
-    default: true
-    effect: hand the matrix and focal to the 2D pass and to any DOM annotation layer, which is
-      what makes callouts track the points they name
-  - name: overlay-label-face
+    default: "box"
+    options: ["box", "window"]
+    effect: "pointer read over the box only, or over the whole window"
+  - name: figure
+    type: enum
+    default: "torus"
+    options: ["torus", "sphere", "cube"]
+    effect: "the standalone figure drawn"
+  - name: point-count
     type: number
-    default: 12
-    range: [9, 24]
-    unit: px
-    effect: the size the overlay's tracked labels are set at, kept in px so it matches the
-      projection at any zoom
-  - name: overlay-tracking
+    default: 24000
+    range: [2000, 120000]
+    effect: "points in the standalone figure"
+  - name: point-size
+    type: number
+    default: 1.6
+    range: [0.5, 5]
+    effect: "px size of a point in the standalone figure"
+  - name: colour
+    type: color
+    default: "#ffffff"
+    effect: "point and label colour"
+  - name: ground
+    type: color
+    default: "#0a0a0a"
+    effect: "clear colour"
+  - name: labels
+    type: number
+    default: 6
+    range: [0, 24]
+    effect: "labels pinned to points"
+  - name: label-tracking
     type: number
     default: 0.08
     range: [0, 0.3]
-    unit: em
-    effect: letterspacing of those labels, converted to px before the canvas call, since canvas
-      measures spacing in em and paints in px
-  - name: pointer-in-bounds
-    type: list
-    default: [0, 0, 0, 0]
-    effect: top, right, bottom and left shares of the viewport the pointer is held inside, so the
-      turn never dies under corner type or a nav strip
-  - name: reduced-motion-pose
-    type: enum
-    default: rest-pose
-    options: [rest-pose, pointer-once, no-turn]
-    effect: "what a motion-averse visitor gets - the standing pose, one turn on
-      movement, or a flat front view"
+    effect: "em letter spacing of the labels"
 needs:
   - {lib: none, licence: "our own build; GLSL and one uniform matrix, no library installed",
     use: "one mat3 uniform plus a divide in the vertex stage, and the same maths in JS for the overlay"}
@@ -148,7 +127,7 @@ fallbacks:
 seen_in: [fr-umbra]
 related: [particle-image-solid, geometry-readout-callouts, gesture-orbit-camera, pointer-steered-glb-hero,
   object-bounds-css-sync, tilt-parallax-planes, glyph-cloud-morph-scrub]
-status: described
+status: demo
 notes: >-
   The projection and the pointer maths were read in the studied component's vertex shader and
   pointer record (study only; this file describes the technique, it copies no code). The focal
@@ -158,3 +137,4 @@ notes: >-
   with the labels welded to the cloud. The knob defaults for pointer-range, roll, auto-turn,
   pointer-in-bounds and the reduced-motion poses are ours - they are not stated in the source -
   and are marked as such here rather than in the knob text.
+  2026-12-04: module and demo written for the fr-umbra remake (Ostra); the knob list is the one the module reads, with its ranges. Described knobs the module does not read were dropped from the list; their ideas stay in how.
