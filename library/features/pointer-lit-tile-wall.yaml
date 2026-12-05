@@ -256,6 +256,13 @@ knobs:
     range: [256, 2048]
     unit: px
     effect: the square the hotspot is baked at; the studied set was 1024 for the hotspot, 512 by 64 for the streak and 256 for the dot
+  - {name: ripple-width, type: number, default: 150, range: [40, 500], unit: px, effect: "the width of the wave band (added)"}
+  - {name: lean, type: number, default: 0.42, range: [0, 1], unit: rad, effect: "how far a lit tile tips toward the light at the core (added)"}
+  - {name: release, type: enum, options: [freeze, fade], default: freeze, effect: "freeze keeps the studied behaviour (drawing stops where it is); fade dims the light when the pointer leaves (added)"}
+  - {name: idle-ripple, type: number, default: 0, range: [0, 12], unit: s, effect: "seconds between waves when nobody touches the band; 0 is off (added)"}
+  - {name: intro, type: bool, default: true, effect: "one sweep and one wave on load (added)"}
+  - {name: bloom, type: number, default: 0.8, range: [0, 1], effect: "strength of the CSS radial bloom behind the canvas (added)"}
+  - {name: mask-from, type: number, default: 0.5, range: [0, 1], effect: "where the bottom mask fade starts, as a share of band height (added)"}
 needs:
   - {lib: three.js, licence: MIT, use: "InstancedMesh, raycaster, setColorAt (r180 in the studied build)"}
 cost: medium
@@ -265,7 +272,13 @@ fallbacks:
   no_webgl: the gradient bloom alone, or a pre-rendered still of one lit frame of the wall as a background image. Never a DOM of hundreds of animated tiles.
 seen_in: [motionsites-hero, motionsites-shadow]
 related: [pointer-proximity-surface-glow, velocity-bend-planes, click-ripple-wobble, css-3d-blade-wall, crosshair-mark-field, frame-time-pixel-ratio-governor, scroll-visibility-render-gate, bloom-glow-backdrop]
-status: described
+built_from: []
+built_note: "no vendored example fits (no instancing example in workspace/vendor); written from the study against the three.js InstancedMesh/Raycaster API (MIT) loaded from the kit CDN"
+assets:
+  photos: [{subject: "dark architecture, portrait, seed 4", via: "picsum/Unsplash through the kit photos() helper; authors credited in the page footer"}]
+  models: []
+  fonts: "grotesk (Satoshi, Fontshare)"
+status: demo
 notes: >-
   Provenance, from the motionsites-hero study (study only). Every figure above is
   read off the site's own bundle and options bag: the accent/hot/deep/tile/page

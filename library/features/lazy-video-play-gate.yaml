@@ -104,10 +104,6 @@ fallbacks:
   no_webgl: unaffected - it manages <video> elements, not canvases
 seen_in: [asciimagic]
 related: [scroll-visibility-render-gate, muted-loop-video-block, viewport-armed-media-cards, hover-asset-warm-cache, mixed-aspect-media-wall]
-built_from: []
-assets:
-  photos: []
-  fonts: none-of-its-own
 notes: >-
   From the asciimagic study. The entry describes the gate (IntersectionObserver
   with a 300 px rootMargin, autoplay stripped and preload=none at rest, play on
@@ -117,4 +113,15 @@ notes: >-
   page's code rather than from a probe frame. The 36-video count and the
   r2.dev hosting (no edge cache) are from the entry and info.json. The root
   margin, the concurrent cap and the nudge behaviour are ours.
-status: described
+built_from:
+  []  # no vendored code fitted: plain IntersectionObserver + MutationObserver + play()/pause(), written fresh (ours); GSAP 3.15 only for the page intro
+assets:
+  photos: []
+  clips: [bust_turn, bust_turn_portrait, screen_scope, screen_tide, screen_roll, apple_chroma (our renders of CC0 Poly Haven scans, library/assets/clips)]
+  fonts: [Supreme, Switzer (Fontshare, via the kit's tech pair)]
+status: demo
+demo_note: >-
+  The demo page turns debug-badge on (the feature's default is false) because the gate is invisible without it, and shows a
+  HUD of playing, held, fetched and excluded counts. One tile is a slider-source stand-in marked data-gate-exclude; six more
+  clips are inserted by script 2.6 s after load to show the MutationObserver catching them. Unverified against real
+  autoplay-blocking browsers and a real throttled network: only run headless.

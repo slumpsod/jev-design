@@ -24,7 +24,7 @@ export const defaults = {
   "contact-sound": "", "contact-cooldown": 0.12, "max-contacts-per-frame": 3,
   "drift-time": 15, "drift-easing": "sine.inOut",
   "shadows": false, "half-when-slow": true, "dispose-offscreen": true,
-  "debug-wire": false, "seed": 1,
+  "debug-wire": false, "seed": 1, "sound": true,         // sound: false mutes the synthesised tick (the page can gate it behind consent)
   "material": { colour: "#dfe6f2", metalness: 0.85, roughness: 0.22 },
 };
 const rnd = (s) => { let x = (s || 1) * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
@@ -37,12 +37,14 @@ export async function mount(root, knobs = {}) {
   if (!rig || rig.ok === false) return { ok: false, why: "needs a WebGL rig", spawn() {}, impulse() {}, update() {}, destroy() {} };
   const T = rig.T;
   const G = await import(CDN.gsap), gsap = G.gsap || G.default || G;
-  const rand = rnd(k["seed"]);
+  let rand = rnd(k["seed"]);
   const kill = [];
   const B = [];                                            // one entry per body: {mesh, vel, spin, r, mass, hit}
-  let geo = k["model"] === "sphere" ? new T.SphereGeometry(0.6, 18, 14) : k["model"] === "box" ? new T.BoxGeometry(1, 1, 1) : null;
-  let mat = new T.MeshStandardMaterial({ ...k["material"] });
-  if (k["debug-wire"]) mat = new T.MeshBasicMaterial({ wireframe: true, colour: "#101010" });
+  const makeGeo = (m) => m === "sphere" ? new T.SphereGeometry(0.6, 32, 24) : m === "box" ? new T.BoxGeometry(1, 1, 1) : null;
+  let geo = makeGeo(k["model"]);
+  const matProps = (o) => { const { colour, ...rest } = o || {}; return colour ? { ...rest, color: colour } : rest; };   // "colour" is ours, three wants "color"
+  let mat = new T.MeshStandardMaterial(matProps(k["material"]));
+  if (k["debug-wire"]) mat = new T.MeshBasicMaterial({ wireframe: true, color: "#101010" });
   const g = { vec: new T.Vector3(...k["gravity"]), rest: new T.Vector3(...k["gravity"]) };
   const tmp = new T.Vector3(), tmp2 = new T.Vector3();
   const damp = (v, d, dt) => v.multiplyScalar(Math.pow(Math.max(0, 1 - d), Math.max(0.001, dt * 60)));
@@ -87,7 +89,7 @@ export async function mount(root, knobs = {}) {
     if (!k["self-collide"] || B.length < 2) return;
     let heard = 0;
     for (let it = 0; it < Math.max(1, k["solver-iterations"]); it++)
-      for (let i = 0; i < B.length && heard <= k["max-contacts-per-frame"] * 6; i++)
+      for (let i = 0; i < B.length; i++)
         for (let j = i + 1; j < B.length; j++) {
           const a = B[i], c = B[j];
           tmp.subVectors(c.mesh.position, a.mesh.position);
@@ -101,17 +103,20 @@ export async function mount(root, knobs = {}) {
         }
   }
   let ac = null;
+  let voices = 0;                                           // sound voices used this frame; the solver itself is never cut short
   function knock(b) {
     const now = performance.now() / 1000;
-    if (now - b.hit < k["contact-cooldown"]) return 0;
-    b.hit = now;
+    if (now - b.hit < k["contact-cooldown"] || voices >= k["max-contacts-per-frame"]) return 0;
+    b.hit = now; voices++;
     if (!k["contact-sound"]) { beep(); return 1; }
+    if (!k["sound"]) return 1;
     try { new Audio(k["contact-sound"]).play().catch(() => {}); } catch {}
     return 1;
   }
   function beep() {                                              // a dry tick, made on the spot, never a sample
-    if (reducedMotion || !window.AudioContext) return;
+    if (reducedMotion || !k["sound"] || !window.AudioContext) return;
     ac = ac || new AudioContext();
+    if (ac.state === "suspended") { ac.resume().catch(() => {}); return; }
     const t = ac.currentTime, o = ac.createOscillator(), gn = ac.createGain(), f = ac.createBiquadFilter();
     o.type = "square"; o.frequency.setValueAtTime(2200, t); o.frequency.exponentialRampToValueAtTime(420, t + .09);
     f.type = "lowpass"; f.frequency.value = 3200; gn.gain.setValueAtTime(.16, t);
@@ -121,6 +126,7 @@ export async function mount(root, knobs = {}) {
   let last = performance.now(), tick = 0, budget = 1;
   function frame() {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    voices = 0;
     if (!B.length) return;
     if (k["half-when-slow"] && (++tick % 60) === 0) budget = dt > 0.033 ? 2 : 1;
     const n = Math.max(1, Math.ceil(B.length / budget));
@@ -177,7 +183,9 @@ export async function mount(root, knobs = {}) {
       const prev = { ...k }; Object.assign(k, next);
       if (next["count"] != null && (prev["count"] !== next["count"] || B.length !== next["count"])) { if (spawned) build(); }
       if (next["gravity"]) { g.rest.fromArray(next["gravity"]); g.vec.copy(g.rest); }
-      if (next["material"]) Object.assign(mat, next["material"]);
+      if (next["material"]) { const m = matProps(next["material"]); if (m.color) mat.color.set(m.color); delete m.color; Object.assign(mat, m); }
+      if (next["model"] != null && next["model"] !== prev["model"] && makeGeo(next["model"])) { geo?.dispose(); geo = makeGeo(next["model"]); if (spawned) build(); }
+      if (next["seed"] != null && next["seed"] !== prev["seed"]) { rand = rnd(next["seed"]); if (spawned) build(); }
       if (next["debug-wire"] != null && next["debug-wire"] !== prev["debug-wire"]) mat.wireframe = next["debug-wire"];
       return api;
     },

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>instanced-wing-swarms: instanced wing-swarms and drifting motes, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+:root { --tint: 255, 61, 139; --fg: #f6efe6; --muted: rgba(246,239,230,.66); --pad: clamp(18px, 3.4vw, 52px); --ease: cubic-bezier(.16, 1, .3, 1); }
+html, body { height: auto; background: #07090a; color: var(--fg); font: 400 15px/1.5 "Inter Tight", system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+nav { position: fixed; z-index: 30; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 20px var(--pad); font-size: 14px; font-weight: 500; }
+nav .brand { display: flex; align-items: center; gap: 10px; } nav .brand i { font: italic 400 20px "Instrument Serif"; opacity: .7; }
+nav ul { list-style: none; display: flex; gap: 26px; margin: 0; padding: 0; } nav li a { opacity: .75; transition: opacity .4s; } nav li a:hover { opacity: 1; }
+.pill { background: var(--fg); color: #111; padding: 9px 16px; border-radius: 999px; transition: transform .5s var(--ease); } .pill:hover { transform: scale(1.05); }
+.hero { position: relative; min-height: 100vh; overflow: hidden; }
+.hero .bg { position: absolute; inset: 0; background: center/cover; filter: saturate(.55) brightness(.34) contrast(1.15); scale: 1.06; }
+.hero .wash { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 55%, rgba(var(--tint), .22), transparent 70%), linear-gradient(to bottom, rgba(7,9,10,.55), transparent 28%, rgba(7,9,10,.9) 100%); mix-blend-mode: normal; }
+#stage { position: absolute; inset: 0; z-index: 2; }
+.copy { position: absolute; z-index: 5; left: var(--pad); bottom: 12vh; max-width: 560px; }
+.copy small { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.copy h1 { margin: 0 0 16px; font: 400 clamp(46px, 6.4vw, 104px)/.92 "Instrument Serif", serif; letter-spacing: -.02em; }
+.copy h1 em { color: rgb(var(--tint)); transition: color 1.2s; }
+.copy p { margin: 0; max-width: 40ch; color: var(--muted); }
+.chap { position: absolute; z-index: 6; right: var(--pad); bottom: 12vh; display: grid; gap: 6px; text-align: right; }
+.chap button { all: unset; cursor: pointer; padding: 6px 0; font: 400 clamp(20px, 1.8vw, 28px)/1.1 "Instrument Serif", serif; color: var(--muted); display: flex; justify-content: flex-end; gap: 14px; align-items: baseline; transition: color .5s, transform .6s var(--ease); }
+.chap button span { font: 500 11px "Inter Tight"; letter-spacing: .1em; opacity: .7; }
+.chap button:hover { color: var(--fg); transform: translateX(-6px); } .chap button[aria-pressed="true"] { color: var(--fg); }
+.chap button[aria-pressed="true"]::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--tint)); align-self: center; box-shadow: 0 0 12px rgb(var(--tint)); }
+.scrollcue { position: absolute; z-index: 5; left: 50%; bottom: 22px; translate: -50% 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.rise { opacity: 0; transform: translateY(18px); }
+.sect { position: relative; max-width: 1280px; margin: 0 auto; padding: clamp(80px, 12vw, 160px) var(--pad); display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(30px, 6vw, 96px); align-items: center; }
+.sect h2 { margin: 0 0 20px; font: 400 clamp(36px, 4.4vw, 66px)/.98 "Instrument Serif", serif; letter-spacing: -.015em; } .sect p { color: var(--muted); max-width: 46ch; }
+.facts { margin-top: 28px; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 30px; padding-top: 18px; border-top: 1px solid rgba(246,239,230,.14); font-size: 12px; color: var(--muted); }
+.facts b { display: block; font: 400 34px "Instrument Serif"; color: var(--fg); }
+.pic { aspect-ratio: 4/5; border-radius: 6px; overflow: hidden; } .pic img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.6) brightness(.7); transition: scale 1.4s var(--ease); } .pic:hover img { scale: 1.05; }
+.credit { padding: 0 var(--pad) 36px; text-align: center; font-size: 11px; color: rgba(246,239,230,.4); } .credit a { text-decoration: underline; }
+@media (max-width: 760px) { nav ul { display: none; } .sect { grid-template-columns: 1fr; } .chap { bottom: 16vh; right: 18px; } .copy { bottom: 26vh; } }
+</style>
+</head>
+<body>
+<nav><a class="brand" href="#">Atelier <i>Editions</i></a><ul><li><a href="#">Chapters</a></li><li><a href="#">Objects</a></li><li><a href="#">Archive</a></li></ul><a class="pill" href="#">Subscribe</a></nav>
+<header class="hero" id="hero">
+  <div class="bg" id="bg"></div><div class="wash"></div>
+  <div id="stage"></div>
+  <div class="copy"><small class="rise">Winter edition / chapter <span id="ch">I</span></small><h1 class="rise" id="h1">A quiet <em id="em">swarm</em><br>around the marble.</h1><p class="rise" id="lead">Dozens of paper moths on their own clocks, a field of motes blinking on the noise. Nothing is keyframed by hand.</p></div>
+  <div class="chap rise" id="chap">
+    <button data-c="0" aria-pressed="true"><span>I</span>Magenta</button><button data-c="1" aria-pressed="false"><span>II</span>Olive</button><button data-c="2" aria-pressed="false"><span>III</span>Thinning</button><button data-c="3" aria-pressed="false"><span>IV</span>Clear</button>
+  </div>
+  <div class="scrollcue rise">Scroll</div>
+</header>
+<section class="sect">
+  <div class="rise"><h2>Instances, not sprites.</h2>
+    <p>One InstancedMesh holds every wing; its vertex shader bends the wing on a clock and one random vec4 per instance, phase, speed, size and a hue offset, so no two beat together.</p>
+    <p>A soft spring pulls each moth back toward a ring around the subject whenever it drifts out of the band, and a keep-clear core pushes it out of the face. The swarm frames the composition; it never fogs it.</p>
+    <div class="facts"><span><b>1</b>draw call, wings</span><span><b>1</b>draw call, motes</span><span><b>0</b>keyframes</span></div></div>
+  <div class="pic rise"><img id="pic" alt="" loading="lazy"></div>
+</section>
+<div class="credit" id="credit">Marble bust: Poly Haven (CC0). Photography: </div>
+<script type="module">
+import { knobs, photos, ready, asset, MODELS, HDRI, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount, defaults } from "./feature.js";
+import { gsap } from "https://cdn.jsdelivr.net/npm/gsap@3.15.1/+esm";
+
+const imgs = await photos({ n: 2, ids: [190, 202], w: 1800, h: 1200 });
+document.getElementById("bg").style.backgroundImage = `url(${imgs[0].src})`;
+document.getElementById("pic").src = imgs[1].src.replace("/1800/1200", "/800/1000");
+document.getElementById("credit").innerHTML += imgs.map((p) => `<a href="${p.unsplash || "#"}" target="_blank" rel="noopener">${p.author}</a>`).join(", ") + " on Unsplash";
+
+const D = defaults;
+const def = {
+  "creature-count": { value: 28, min: 0, max: 200, step: 1 }, "max-count": { value: 120, min: 8, max: 500, step: 1 },
+  "flap-speed": { value: D["flap-speed"], min: 0, max: 4, step: .05 }, "flap-amplitude": { value: D["flap-amplitude"], min: 0, max: 2, step: .05 },
+  "hue-shift": { value: D["hue-shift"], min: -1, max: 1, step: .01 },
+  "boundary-radius": { value: D["boundary-radius"], min: 1, max: 30, step: .1, unit: "scene units" }, "home-shell": { value: "ring", options: ["ring", "sphere", "box"] },
+  "wander-speed": { value: D["wander-speed"], min: 0, max: 2, step: .05 },
+  "mote-count": { value: 500, min: 0, max: 5000, step: 10 }, "mote-size": { value: D["mote-size"], min: .5, max: 8, step: .1, unit: "px" },
+  "turbulence": { value: D.turbulence, min: 0, max: 2, step: .05 }, "blink": { value: D.blink, min: 0, max: 1, step: .02 },
+};
+let api;
+const K = knobs("Instanced wing swarms", def, (v) => api?.update(v));
+api = await mount(document.getElementById("stage"), { ...K.values });
+window.demo = api;
+
+// -- the subject: the marble bust in the same scene, lit by the studio HDRI -------------------------------
+if (api.ok && api.THREE) {
+  const T = api.THREE, R = api.renderer; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+  try {
+    const { HDRLoader } = await import(CDN.threeAddons("loaders/HDRLoader.js")), { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
+    const h = await new HDRLoader().loadAsync(asset(HDRI.studio)); h.mapping = T.EquirectangularReflectionMapping;
+    const pm = new T.PMREMGenerator(R); api.scene.environment = pm.fromEquirectangular(h).texture; api.scene.environmentIntensity = .55; h.dispose(); pm.dispose();
+    const rim = new T.DirectionalLight(new T.Color("#ff3d8b"), 2.4); rim.position.set(-5, 2, -4); api.scene.add(rim);
+    const key = new T.DirectionalLight("#fff1e0", 1.9); key.position.set(3, 4, 6); api.scene.add(key);
+    const bust = (await new GLTFLoader().loadAsync(asset(MODELS.bust))).scene, box = new T.Box3().setFromObject(bust), sz = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
+    const holder = new T.Group(); bust.position.sub(c); holder.add(bust); holder.scale.setScalar(5.3 / Math.max(sz.x, sz.y, sz.z)); holder.position.set(0, -.15, 0); api.scene.add(holder);
+    api.onFrame((dt, t) => { holder.rotation.y = Math.sin(t * .28) * .38; });
+    if (!reducedMotion) gsap.from(holder.scale, { x: .01, y: .01, z: .01, duration: 2.2, ease: "expo.out", delay: .2 });
+    window.__rim = rim;
+  } catch (e) { console.warn("subject failed", e); }
+}
+
+// -- chapters: the per-scene curve (enabled / count / scale / opacity, plus hue) --------------------------
+const CH = [
+  { n: "I", tint: "255,61,139", hue: 0, count: 1, scale: 1, opacity: 1, enabled: 1, em: "swarm", lead: "Dozens of paper moths on their own clocks, a field of motes blinking on the noise. Nothing is keyframed by hand." },
+  { n: "II", tint: "176,196,70", hue: .26, count: 1, scale: 1.15, opacity: 1, enabled: 1, em: "grove", lead: "The same sprite sheet, one hue uniform away: an olive chapter from the asset that served the magenta one." },
+  { n: "III", tint: "120,150,255", hue: -.35, count: .3, scale: .85, opacity: .75, enabled: 1, em: "hush", lead: "A chapter can thin the swarm and tint it. Seven moths are enough to keep the air alive." },
+  { n: "IV", tint: "255,61,139", hue: 0, count: .3, scale: 1, opacity: 1, enabled: 0, em: "stillness", lead: "Or clear it entirely: enabled is a property of the system, keyframed like count, scale and opacity." },
+];
+const btns = [...document.querySelectorAll(".chap button")]; let cur = 0, auto = !reducedMotion, timer;
+function go(i, manual) {
+  if (manual) { auto = false; clearTimeout(timer); }
+  cur = i; const c = CH[i];
+  btns.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+  const kv = K.values;
+  api.curve?.({ enabled: c.enabled, count: c.count, scale: c.scale, opacity: c.opacity, hue: c.hue + (kv["hue-shift"] || 0) * 0 }, 1.6);
+  gsap.to(document.documentElement, { "--tint": c.tint, duration: 1.4 });
+  document.documentElement.style.setProperty("--tint", c.tint);
+  document.getElementById("ch").textContent = c.n;
+  const em = document.getElementById("em"), lead = document.getElementById("lead");
+  gsap.to([em, lead], { opacity: 0, y: 6, duration: .35, ease: "power2.in", onComplete() { em.textContent = c.em; lead.textContent = c.lead; gsap.to([em, lead], { opacity: 1, y: 0, duration: .9, ease: "expo.out" }); } });
+}
+btns.forEach((b, i) => b.addEventListener("click", () => go(i, true)));
+function tick() { if (!auto) return; timer = setTimeout(() => { go((cur + 1) % CH.length); tick(); }, 4200); }
+if (auto) timer = setTimeout(() => { go(1); tick(); }, 3600);
+
+// -- intro ---------------------------------------------------------------------------------------------------
+if (reducedMotion) gsap.set(".rise", { opacity: 1, y: 0 });
+else {
+  gsap.fromTo("#bg", { opacity: 0, scale: 1.18 }, { opacity: 1, scale: 1.06, duration: 2.6, ease: "expo.out" });
+  gsap.fromTo("nav", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out", delay: .3 });
+  gsap.to(".hero .rise", { opacity: 1, y: 0, duration: 1.3, ease: "expo.out", stagger: .12, delay: .6 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { gsap.to(e.target, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }); io.unobserve(e.target); } }), { threshold: .2 });
+  document.querySelectorAll(".sect .rise").forEach((e) => io.observe(e));
+  if (matchMedia("(pointer: fine)").matches) addEventListener("pointermove", (e) => gsap.to("#bg", { x: (e.clientX / innerWidth - .5) * -24, y: (e.clientY / innerHeight - .5) * -14, duration: 1.6, ease: "power3.out" }), { passive: true });
+}
+ready();
+</script>
+</body>
+</html>

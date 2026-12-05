@@ -164,7 +164,7 @@ fallbacks:
 seen_in: [noomo]
 related: [shared-progress-colour-sync, pinned-corner-chrome, ice-transmission-material, scheme-swatch-token-swap,
   dom-hover-uniform-bridge, keycap-hint-legend, fixed-stage-scrub-playhead]
-status: described
+status: demo
 notes: >-
   From the noomo study. Evidenced: a black pill bottom-right labelled "customize me"; a debug
   GUI with folders for the glass material present in the build but hidden at runtime; the
@@ -174,3 +174,7 @@ notes: >-
   mark bottom-right - so the swatch-and-slider arrangement is read from code and every size here
   is ours. Focus rings, aria-valuenow, the reset button, the clamps and the idle collapse are
   ours.
+built_from: []
+assets: {photos: [], models: "marble_bust_01 (Poly Haven, CC0), shown in glass", hdri: "studio_small_09_1k (Poly Haven, CC0)", fonts: "brutal pairing (Cabinet Grotesk, JetBrains Mono)"}
+demo_notes: >-
+  feature.js kept compatible (exports, mount signature, knob names). Fixed: paint() was called with controls but read row.c (clicks, reset and set() threw); colour readout printed NaN; sliders now are a real range input laid invisibly over the painted track (keyboard operable, aria-valuenow/min/max); chips are a fixed ramp (or c.palette) and mark the active one; value readout and fill show at build; focus-within ring; open animation. Controls may carry palette:[hex] for colour chips. No third-party code adapted; three.js only in the demo.

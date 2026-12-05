@@ -72,7 +72,7 @@ export async function mount(root, knobs = {}) {
 
   // -- what charges: the bar's fill, and the object's scale, off the same paused timeline --------------
   let mesh = k["target"];          // the mesh whose scale charges
-  const scaleFrom = k["object-scale-from"], scaleTo = k["object-scale-to"];
+  let scaleFrom = k["object-scale-from"], scaleTo = k["object-scale-to"];
   const setScale = (s) => {
     if (!mesh) return;
     if (mesh.scale) mesh.scale.setScalar(s);
@@ -86,8 +86,9 @@ export async function mount(root, knobs = {}) {
     if (k["readout-a11y"] && Math.round(p * 20) !== S.pctTick) { S.pctTick = Math.round(p * 20); live.textContent = `charge ${Math.round(p * 100)} percent`; }
   };
   const S = { armed: null, holding: false, started: 0, p: 0, fired: 0, act: -1, pctTick: -1, x: 0, y: 0 };
-  const ease = { "linear": (t) => t, "power1.inOut": (t) => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t),
-    "sine.out": (t) => Math.sin(Math.PI * clamp01(t) / 2) }[k["charge-easing"]] || ((t) => t);
+  const EASES = { "linear": (t) => t, "power1.inOut": (t) => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t),
+    "sine.out": (t) => Math.sin(Math.PI * clamp01(t) / 2) };
+  const ease = (t) => (EASES[k["charge-easing"]] || EASES.linear)(t);        // read live, so the knob works without a remount
 
   // -- a proxy the ray can hit: a sphere in the scene, or a disc in the middle of the window -----------
   let proxy = null;
@@ -198,7 +199,9 @@ export async function mount(root, knobs = {}) {
     onCharge(f) { charges.push(f); return () => charges.splice(charges.indexOf(f), 1); },
     onFire(f) { fires.push(f); return () => fires.splice(fires.indexOf(f), 1); },
     armed: () => S.armed, holding: () => S.holding, chargeProgress: () => S.p, firedCount: () => S.fired,
-    update(next) { Object.assign(k, next); styleBar();
+    update(next) { Object.assign(k, next); styleBar(); scaleFrom = k["object-scale-from"]; scaleTo = k["object-scale-to"];
+      if (next && "instruction-text" in next) { const t = [].concat(typeof next["instruction-text"] === "string" ? next["instruction-text"].split("/").map((x) => x.trim()) : next["instruction-text"]);
+        label.innerHTML = t.map((l) => `<span>${l}</span>`).join("<br>"); }
       if (proxy) { proxy.geometry.dispose(); proxy.geometry = new rig.T.SphereGeometry(k["proxy-radius"], 12, 10); }
       if (k["target"]) { mesh = k["target"]; setScale(scaleFrom + (scaleTo - scaleFrom) * ease(S.p)); }
       return api; },

@@ -19,10 +19,13 @@
   opacity: .8; }
 .rg-bracket.rg-tl { left: 0; top: 0; } .rg-bracket.rg-tr { right: 0; top: 0; }
 .rg-bracket.rg-bl { left: 0; bottom: 0; } .rg-bracket.rg-br { right: 0; bottom: 0; }
-.rg-preview { position: absolute; width: var(--rg-ring-size, 138px); height: var(--rg-ring-size, 138px);
-  border-radius: 50%; pointer-events: none; }
-.ring-gauge-gate-screen .rg-preview { background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.9),
-  rgba(0,0,0,.06) 72%); }
+.rg-ring { position: relative; }
+.rg-preview { position: absolute; inset: 0; margin: auto; width: 64%; height: 64%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 36% 30%, #fff 0, #d9e4ff 34%, #8ea8ea 76%, #6580cc 100%);
+  box-shadow: inset -6px -8px 16px rgba(24, 44, 110, .28), 0 10px 24px rgba(40, 70, 160, .22); }
+.rg-ring-label { position: relative; z-index: 1; }
+.rg-arrow.rg-text-arrow { width: auto; height: auto; background: none; clip-path: none; font-size: .8em; line-height: .8; }
+.rg-readout { --rg-fill: 0%; }
 .rg-readout { margin: 0; font: 500 var(--rg-label-size, 13px)/1.4 var(--rg-face-mono, ui-monospace, monospace);
   letter-spacing: .08em; text-transform: uppercase; opacity: .72; }
 .rg-consent { margin: 0; max-width: 40ch; font: 400 var(--rg-label-size, 13px)/1.5 var(--rg-face-mono, ui-monospace, monospace);
@@ -37,3 +40,7 @@
 .rg-ring:focus-visible, .rg-skip:focus-visible { outline: 2px solid var(--rg-word-colour, #000); outline-offset: 3px; }
 .ring-gauge-gate-screen.rg-open { pointer-events: none; }
 @media (max-width: 700px) { .rg-line { font-size: clamp(28px, 10vw, 64px); gap: 2.4vw; } .rg-ring { width: min(var(--rg-ring-size, 138px), 27vw); height: min(var(--rg-ring-size, 138px), 27vw); } .rg-ringbox { padding: 10px; } .rg-arrow { display: none; } }
+.rg-readout::after { content: ""; display: block; height: 1px; margin-top: 10px; background: linear-gradient(90deg, currentColor var(--rg-fill, 0%), rgba(0,0,0,.14) var(--rg-fill, 0%)); }
+.rg-consent { position: absolute; left: 0; right: 0; bottom: max(16px, 2.6vh); margin-inline: auto; width: max-content; max-width: 90vw; }
+.rg-consent span { display: block; }
+.rg-pill { position: absolute; left: 0; right: 0; bottom: calc(max(16px, 2.6vh) + 3.6em); margin-inline: auto; width: max-content; }

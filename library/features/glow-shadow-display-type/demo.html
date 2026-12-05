@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>glow-shadow-display-type: a display line that carries its bloom as stacked text-shadows, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,slnt,wdth,wght@8..144,-10..0,25..151,100..1000&family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root { --bg: #0b0509; --fg: #f5f5f5; --muted: rgba(245,245,245,.62); --accent: #ff2a77; --ease: cubic-bezier(.16, 1, .3, 1); --pad: clamp(20px, 4vw, 56px); }
+html, body { background: var(--bg); color: var(--fg); height: auto; font: 400 16px/1.5 "Geist", system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+/* small chrome: 11-16px, tracked caps, never any bloom */
+.chrome { font: 500 11px/1 "Geist Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; text-shadow: none; }
+nav { position: fixed; z-index: 20; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; padding: 22px var(--pad); mix-blend-mode: normal; }
+nav .logo { font: 800 15px "Roboto Flex"; font-variation-settings: "wdth" 151, "wght" 800; letter-spacing: -.02em; }
+nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; }
+nav a { opacity: .7; transition: opacity .4s var(--ease); position: relative; } nav a:hover { opacity: 1; }
+nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); } nav a:hover::after { transform: scaleX(1); }
+.cta { border: 1px solid rgba(245,245,245,.35); border-radius: 999px; padding: 10px 16px; transition: background .4s var(--ease), color .4s var(--ease), border-color .4s; }
+.cta:hover { background: var(--fg); color: #000; border-color: var(--fg); }
+.hero { position: relative; min-height: 100vh; display: grid; place-items: center; overflow: hidden; padding: 120px var(--pad) 110px; }
+.hero .bg { position: absolute; inset: 0; background: center/cover; filter: saturate(.7) brightness(.42) contrast(1.1); scale: 1.08; }
+.hero .shade { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 20%, var(--bg) 92%), linear-gradient(to bottom, rgba(11,5,9,.5), transparent 30%, var(--bg) 100%); }
+.hero .grain { position: absolute; inset: 0; opacity: .13; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+.hero .sweep { position: absolute; inset: -20%; mix-blend-mode: screen; opacity: .55; pointer-events: none; background: conic-gradient(from 200deg at 50% 118%, transparent 0 8%, rgba(255,60,140,.35) 12%, transparent 17% 30%, rgba(90,120,255,.3) 34%, transparent 39% 55%, rgba(255,60,140,.28) 60%, transparent 66%); animation: sweep 9s ease-in-out infinite alternate; }
+@keyframes sweep { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .hero .sweep { animation: none; } }
+#stage { position: relative; z-index: 2; width: min(1180px, 100%); }
+.meta { position: absolute; z-index: 3; left: var(--pad); right: var(--pad); bottom: 28px; display: flex; justify-content: space-between; align-items: end; gap: 24px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 500; }
+.rise { opacity: 0; transform: translateY(18px); }
+.sect { position: relative; padding: clamp(80px, 12vw, 160px) var(--pad); max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+.sect h2 { margin: 0 0 20px; font: 700 clamp(28px, 3.4vw, 46px)/1.02 "Roboto Flex"; font-variation-settings: "wdth" 110, "wght" 600; letter-spacing: -.03em; }
+.sect p { color: var(--muted); max-width: 46ch; margin: 0 0 14px; }
+.rule { margin-top: 28px; display: grid; grid-template-columns: repeat(3, auto); gap: 28px; justify-content: start; color: var(--muted); border-top: 1px solid rgba(245,245,245,.14); padding-top: 18px; }
+.rule b { display: block; color: var(--fg); font: 500 22px "Geist"; letter-spacing: -.01em; text-transform: none; margin-bottom: 6px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.card { position: relative; aspect-ratio: 3/4; border-radius: 14px; overflow: hidden; background: #1a0c13; }
+.card img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.8) brightness(.78); transition: scale 1.2s var(--ease), filter .8s; } .card:hover img { scale: 1.06; filter: saturate(1) brightness(.95); }
+.card span { position: absolute; left: 14px; bottom: 12px; color: var(--fg); }
+.credit { padding: 0 var(--pad) 40px; text-align: center; color: rgba(245,245,245,.38); }
+.credit a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) { nav ul { display: none; } .sect { grid-template-columns: 1fr; } .meta { flex-direction: column; align-items: start; gap: 8px; } }
+</style>
+</head>
+<body>
+<nav class="chrome"><a class="logo" href="#">NEON/HOURS</a><ul><li><a href="#">Programme</a></li><li><a href="#">Rooms</a></li><li><a href="#">Tickets</a></li></ul><a class="cta" href="#">Reserve a night</a></nav>
+<header class="hero">
+  <div class="bg" id="bg"></div><div class="sweep"></div><div class="shade"></div><div class="grain"></div>
+  <div id="stage"></div>
+  <div class="meta chrome rise"><span><b>Autumn residency</b> / 14 Oct to 2 Nov</span><span>Doors 22:00 &nbsp;/&nbsp; Rooftop, level 9</span></div>
+</header>
+<section class="sect">
+  <div class="rise">
+    <h2>Wide on purpose.</h2>
+    <p>The headline is one variable face with its width and weight axes parked near the top; the glow is three of its own text-shadows, not a blur filter, so every letter stays razor sharp.</p>
+    <p>Everything small on the page, the nav, the labels, the cards, carries no bloom at all. That rule is what keeps a neon page from turning to fog.</p>
+    <div class="rule chrome"><span><b>3</b>shadow stops</span><span><b>151</b>width axis</span><span><b>0</b>filters</span></div>
+  </div>
+  <div class="cards" id="cards"></div>
+</section>
+<div class="credit chrome" id="credit">Photography: </div>
+<script type="module">
+import { knobs, photos, ready } from "../../demo-kit/kit.js";
+import { mount, defaults } from "./feature.js";
+import { gsap } from "https://cdn.jsdelivr.net/npm/gsap@3.15.1/+esm";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const imgs = await photos({ n: 4, ids: [158, 117, 195, 274], w: 1800, h: 1100 });
+document.getElementById("bg").style.backgroundImage = `url(${imgs[0].src})`;
+const cardImgs = await photos({ n: 3, ids: [117, 195, 274], w: 600, h: 800 });
+const labels = ["Main floor", "Alley bar", "Rooftop"];
+document.getElementById("cards").innerHTML = cardImgs.map((p, i) => `<div class="card rise"><img src="${p.src}" alt="${p.subject || ""}" loading="lazy"><span class="chrome">0${i + 1} ${labels[i]}</span></div>`).join("");
+document.getElementById("credit").innerHTML += [imgs[0], ...cardImgs].map((p) => `<a href="${p.unsplash || "#"}" target="_blank" rel="noopener">${p.author || "Unsplash"}</a>`).join(", ") + " on Unsplash";
+
+const D = defaults;
+const def = {
+  "line": { value: "NEON HOURS TONIGHT" }, "case": { value: D.case, options: ["uppercase", "none"] },
+  "size": { value: D.size },
+  "leading": { value: D.leading, min: 0.8, max: 1.5, step: 0.01 }, "tracking": { value: D.tracking, min: -0.12, max: 0.04, step: 0.005, unit: "em" },
+  "weight-axis": { value: D["weight-axis"], min: 100, max: 1000, step: 1 }, "width-axis": { value: D["width-axis"], min: 50, max: 151, step: 1 },
+  "subhead-width-axis": { value: D["subhead-width-axis"], min: 50, max: 151, step: 1 }, "oblique-axis": { value: D["oblique-axis"], min: 0, max: 10, step: .5, unit: "deg" },
+  "bloom-layers": { value: D["bloom-layers"], min: 0, max: 6, step: 1 },
+  "bloom-inner-colour": { value: "#ff2a77", type: "color" }, "bloom-mid-colour": { value: "#ff2a77", type: "color" }, "bloom-outer-colour": { value: "#9c0b47", type: "color" },
+  "bloom-radii": { value: D["bloom-radii"] }, "bloom-blur-cap": { value: D["bloom-blur-cap"], min: 8, max: 160, step: 1, unit: "px" },
+  "ink": { value: D.ink, type: "color" }, "contrast-floor": { value: D["contrast-floor"], min: 1, max: 12, step: .1 },
+  "subhead": { value: D.subhead },
+  "pulse": { value: false }, "pulse-time": { value: D["pulse-time"], min: 1.5, max: 12, step: .1, unit: "s" },
+  "underlay": { value: D.underlay, options: ["none", "gradient-disc"] }, "small-text-bloom": { value: false },
+  "hue-run": { value: D["hue-run"], options: ["none", "trailing-run", "mid-word", "whole-word"] },
+  "hue-run-colour": { value: D["hue-run-colour"], type: "color" }, "hue-run-edges": { value: D["hue-run-edges"], options: ["hard", "soft"] },
+  "run-contrast-floor": { value: D["run-contrast-floor"], min: 1, max: 12, step: .1 },
+};
+let api;
+const K = knobs("Glow shadow display type", def, (v) => { api?.update(v); chrome(v); });
+function chrome(v) {      // small-text-bloom: off by default, the rule that stops the fog
+  const sh = v["small-text-bloom"] ? "0 0 12px rgba(255,42,119,.8)" : "none";
+  document.querySelectorAll(".chrome").forEach((e) => (e.style.textShadow = sh));
+}
+const K0 = { ...K.values }; delete K0["small-text-bloom"];
+api = await mount(document.getElementById("stage"), K0);
+chrome(K.values);
+
+// intro: the band is simply there (no entrance on the shout itself); the page around it rises
+if (!reduce) {
+  gsap.fromTo("#bg", { scale: 1.2, opacity: 0 }, { scale: 1.08, opacity: 1, duration: 2.4, ease: "expo.out" });
+  gsap.fromTo("nav", { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out", delay: .3 });
+  gsap.to(".hero .rise", { opacity: 1, y: 0, duration: 1.2, ease: "expo.out", delay: .7 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { gsap.to(e.target, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out", delay: (e.target.dataset.d || 0) * .12 }); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll(".sect .rise").forEach((e, i) => { e.dataset.d = i % 3; io.observe(e); });
+} else gsap.set(".rise", { opacity: 1, y: 0 });
+// the bloom breathes with the pointer only through the backdrop, never the text
+const bg = document.getElementById("bg");
+if (!reduce && matchMedia("(pointer: fine)").matches) addEventListener("pointermove", (e) => gsap.to(bg, { x: (e.clientX / innerWidth - .5) * -26, y: (e.clientY / innerHeight - .5) * -16, duration: 1.4, ease: "power3.out" }), { passive: true });
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ring-gauge-gate-screen: Late Light, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+<style>
+:root { --pad: clamp(18px, 2.6vw, 48px); }
+html { background: #dfe9ff; }
+body { background: linear-gradient(#fbfcff 0%, #dce7ff 45%, #b4c8f4 100%); background-attachment: fixed; color: #0a0d14; font: 400 clamp(14px, 1.05vw, 17px)/1.55 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+.ring-gauge-gate-screen { --font-display: 'Anton', 'Cabinet Grotesk', Impact, sans-serif; --rg-face-mono: 'JetBrains Mono', ui-monospace, monospace; }
+.rg-line { font-weight: 400; letter-spacing: .005em; } .rg-ring { transition: transform .8s cubic-bezier(.19,1,.22,1), box-shadow .6s; box-shadow: 0 0 0 6px #fff; } .rg-ring:hover { transform: scale(1.06); box-shadow: 0 0 0 9px #fff, 0 20px 50px rgba(40,70,160,.25); }
+.rg-skip:hover { text-decoration: underline; }
+.stage { opacity: 0; visibility: hidden; background: #08090e; color: #f3f1ea; min-height: 100svh; }
+.stage a { color: inherit; text-decoration: none; }
+.hero { position: relative; height: 100svh; min-height: 560px; display: grid; align-content: end; padding: 0 var(--pad) 9vh; overflow: clip; isolation: isolate; }
+.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; filter: saturate(.9) contrast(1.05) brightness(.82); }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(8,9,14,.55), transparent 28%, rgba(8,9,14,.2) 55%, rgba(8,9,14,.92)); }
+.stage nav { position: absolute; inset: 0 0 auto 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 22px var(--pad); font: 600 14px/1 var(--font-body); }
+.stage nav ul { display: flex; gap: clamp(16px, 2.6vw, 40px); list-style: none; margin: 0; padding: 0; } .stage nav .logo { font: 800 18px/1 var(--font-display); letter-spacing: -.02em; }
+.hero h1 { margin: 0; font: 400 clamp(64px, 12vw, 230px)/.86 'Anton', var(--font-display); text-transform: uppercase; letter-spacing: .005em; }
+.hero h1 span { display: block; overflow: clip; } .hero h1 span i { display: block; font-style: normal; }
+.hero .row { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-top: 3vh; flex-wrap: wrap; }
+.hero p { margin: 0; max-width: 38ch; color: rgba(243,241,234,.78); font-size: clamp(15px, 1.25vw, 19px); }
+.btn { display: inline-flex; gap: 10px; align-items: center; border: 1px solid rgba(243,241,234,.6); padding: 14px 22px; border-radius: 99px; font: 600 14px/1 var(--font-body); cursor: pointer; background: transparent; color: inherit; transition: background .5s, color .5s; }
+.btn:hover { background: #f3f1ea; color: #08090e; }
+.films { padding: clamp(70px, 12vh, 150px) var(--pad); display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.6vw, 26px); }
+.films h2 { grid-column: 1 / -1; margin: 0 0 4vh; font: 400 clamp(40px, 6vw, 100px)/.9 'Anton', var(--font-display); text-transform: uppercase; }
+.film { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 4px; background: #14161f; } .film img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.2s cubic-bezier(.19,1,.22,1); filter: brightness(.85); } .film:hover img { transform: scale(1.06); }
+.film span { position: absolute; left: 16px; bottom: 14px; font: 700 clamp(16px, 1.5vw, 22px)/1 var(--font-body); text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+.stage footer { padding: 0 var(--pad) 36px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: rgba(243,241,234,.5); } .stage footer a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) { .stage nav ul { display: none; } .films { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="stage" aria-label="Late Light Cinema">
+  <section class="hero">
+    <img id="heroimg" alt="">
+    <nav><a class="logo" href="#">LATE LIGHT</a><ul><li><a href="#films">Programme</a></li><li><a href="#">Venue</a></li><li><a href="#">Tickets</a></li></ul></nav>
+    <h1><span><i>After dark,</i></span><span><i>on screen.</i></span></h1>
+    <div class="row"><p>A cinema that opens when the city closes. Thirty seats, one projector, a programme chosen by the night.</p><button class="btn" id="replay" type="button">Replay the gate &#8635;</button></div>
+  </section>
+  <section class="films" id="films"><h2>Tonight</h2></section>
+  <footer><span>&copy; Late Light Cinema. A Jev Design feature demo.</span><span id="credit">Photography via Unsplash</span></footer>
+</main>
+<script type="module">
+import { knobs, fonts, photos, CDN, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const K = knobs("Ring gauge gate screen", {
+  "word-one": { value: "immerse" }, "word-two": { value: "me in" },
+  "arrow": { value: "svg-arrow", options: ["svg-arrow", "text-arrow", "none"] },
+  "word-size": { value: 130, min: 40, max: 260, step: 1, unit: "px" },
+  "word-colour": { value: "#000000", type: "color" },
+  "ring-size": { value: 138, min: 60, max: 320, step: 1, unit: "px" },
+  "ring-stroke": { value: 1, min: 1, max: 6, step: 1, unit: "px" },
+  "ring-colour": { value: "#cfcfd2", type: "color" },
+  "ring-fill": { value: "#ffffff", type: "color" },
+  "ring-label": { value: "start" },
+  "ring-label-size": { value: 13, min: 9, max: 20, step: 1, unit: "px" },
+  "bracket-glyph": { value: "brackets", options: ["brackets", "corners", "ticks", "none"] },
+  "bracket-inset": { value: 24, min: 0, max: 120, step: 1, unit: "px" },
+  "readout": { value: true },
+  "readout-label": { value: "loading" },
+  "preview-shape": { value: "sphere", options: ["sphere", "ring", "none"] },
+  "preview-from": { value: 0.6, min: 0, max: 1.5, step: 0.05 },
+  "preview-to": { value: 1, min: 0.5, max: 3, step: 0.05 },
+  "preview-easing": { value: "power2.inOut", options: ["power2.inOut", "sine.out", "expo.out"] },
+  "wipe": { value: "opposite-edges", options: ["opposite-edges", "top-down", "left-right", "fade"] },
+  "wipe-time": { value: 0.9, min: 0.2, max: 3, step: 0.05, unit: "s" },
+  "stage-fade-time": { value: 0.6, min: 0.1, max: 3, step: 0.05, unit: "s" },
+  "release-on": { value: "ring-click", options: ["ring-click", "any-click", "auto-when-loaded"] },
+  "consent-note": { value: "to make this experience more|immersive we use sound effects" },
+  "consent-pill": { value: true },
+  "skip-button": { value: true },
+  "min-target": { value: 44, min: 24, max: 80, step: 1, unit: "px" },
+  "hold-at-100": { value: 0.35, min: 0, max: 3, step: 0.05, unit: "s" },
+}, (v, name) => { gate?.update(opts(v)); if (["word-one", "word-two", "release-on", "wipe"].includes(name) && gate?.open) replay(); });
+const opts = (v) => ({ ...v, "readout-stops": [], "readout-source": "asset-pipeline", "ring-colour": v["ring-colour"] });
+let gate;
+const stage = document.querySelector(".stage");
+
+// the pipeline the readout reports: the hero photograph, three programme stills and the web fonts, counted as they land
+const pics = await photos({ n: 4, category: "city", tone: "dark", orientation: "landscape", w: 1800, h: 1100, seed: 11 });
+const stills = await photos({ n: 3, category: "people", tone: "dark", orientation: "portrait", w: 800, h: 1000, seed: 5 });
+const urls = [pics[0].src, ...stills.map(p => p.src)];
+async function mountGate() {
+  gate = await mount(document.body, opts(K.values));
+  let done = 0; const total = urls.length + 1;
+  const tick = () => { done++; gate.report(done / total, done >= total ? "ready" : K.values["readout-label"]); };
+  gate.report(0.04, K.values["readout-label"]);
+  document.fonts.ready.then(tick);
+  urls.forEach(u => { const im = new Image(); im.onload = im.onerror = tick; im.src = u; });
+  gate.onRelease(() => { /* the stage is up; nothing else to start */ });
+  window.demo = gate;
+}
+document.getElementById("heroimg").src = pics[0].src;
+document.querySelector(".films").insertAdjacentHTML("beforeend", stills.map((p, i) => `<a class="film" href="#"><img src="${p.src}" alt="${p.subject || "Film still"}" loading="lazy"><span>${["Nocturne No. 3", "The Last Tram", "Salt and Neon"][i]}</span></a>`).join(""));
+document.getElementById("credit").innerHTML = "Photography: " + [...new Set([pics[0], ...stills].map(p => `<a href="${p.unsplash || "https://unsplash.com"}" target="_blank" rel="noopener">${p.author || "Unsplash"}</a>`))].join(", ") + " via Unsplash";
+
+const { gsap } = await import(CDN.gsap);
+function playStage() { gsap.fromTo(".hero h1 i", { yPercent: 105 }, { yPercent: 0, duration: 1.5, ease: "expo.out", stagger: 0.12, delay: 0.5 }); gsap.fromTo(".hero p, .hero .btn, .stage nav", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 1.1, ease: "power3.out", stagger: 0.1, delay: 0.9 }); }
+async function replay() { gate?.destroy(); gsap.set(stage, { autoAlpha: 0 }); await mountGate(); gate.onRelease(playStage); }
+document.getElementById("replay").addEventListener("click", replay);
+await mountGate(); gate.onRelease(playStage); gsap.set(".hero h1 i", { yPercent: 105 });
+ready();
+</script>
+</body>
+</html>

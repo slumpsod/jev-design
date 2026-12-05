@@ -56,8 +56,8 @@ export async function mount(root, knobs = {}) {
   if (hide) { pill.hidden = true; panel.hidden = true; }
 
   const rows = [];
-  function paint(row, v) {
-    const c = row.c;
+  function paint(c, v) {
+    const row = c.row || {};
     if (k["clamp-guard"] && c.kind !== "colour") v = clampn(v, (c.min ?? 0), (c.max ?? 1));
     c.value = v;
     if (k["apply-to"] !== "css-var" && c.uniform && k["uniforms"]?.[c.uniform]) {
@@ -66,10 +66,18 @@ export async function mount(root, knobs = {}) {
     }
     if (k["apply-to"] !== "uniform" && c.cssVar) document.documentElement.style.setProperty(c.cssVar, String(v));
     try { c.set && c.set(v, c); } catch (e) { console.warn("tune:", e); }
-    if (row.out) row.out.textContent = c.unit && c.unit !== "colour"
-      ? `${(+v).toFixed(c.step && c.step >= 1 ? 0 : 2)}${c.unit}` : `${(+v).toFixed(2)}`;
+    if (row.out) row.out.textContent = c.kind === "colour" ? String(v).toUpperCase()
+      : `${(+v).toFixed(c.step && c.step >= 1 ? 0 : 2)}${c.unit && c.unit !== "colour" ? c.unit : ""}`;
     if (row.fill) row.fill.style.width = `${(((v - (c.min ?? 0)) / ((c.max ?? 1) - (c.min ?? 0))) * 100).toFixed(1)}%`;
-    if (store === store && k["persist"] === "local-storage") { store[c.name] = v; try { localStorage.setItem(k["key"], JSON.stringify(store)); } catch {} }
+    if (row.input && +row.input.value !== +v) row.input.value = v;
+    if (row.chips) [...row.chips.children].forEach((ch) => ch.classList.toggle("otp-on", ch.dataset.hex === String(v).toLowerCase()));
+    if (k["persist"] === "local-storage") { store[c.name] = v; try { localStorage.setItem(k["key"], JSON.stringify(store)); } catch {} }
+  }
+  function paintUI(c) {       // refresh a row's readout and fill without writing the value anywhere
+    const row = c.row, v = c.value;
+    if (row.out) row.out.textContent = c.kind === "colour" ? String(v).toUpperCase() : `${(+v).toFixed(c.step && c.step >= 1 ? 0 : 2)}${c.unit && c.unit !== "colour" ? c.unit : ""}`;
+    if (row.fill) row.fill.style.width = `${(((v - (c.min ?? 0)) / ((c.max ?? 1) - (c.min ?? 0))) * 100).toFixed(1)}%`;
+    if (row.chips) [...row.chips.children].forEach((ch) => ch.classList.toggle("otp-on", ch.dataset.hex === String(v).toLowerCase()));
   }
   function build() {
     panel.innerHTML = "";
@@ -77,44 +85,41 @@ export async function mount(root, knobs = {}) {
     ctl.forEach((c, i) => {
       const row = document.createElement("div");
       row.className = "otp-row" + (c.kind === "colour" ? " otp-colour" : "");
-      const lab = document.createElement("span"); lab.className = "otp-name"; lab.textContent = c.name;
-      row.appendChild(lab);
+      const lab = document.createElement("span"); lab.className = "otp-name"; lab.textContent = k["label-style"] === "none" ? "" : c.name;
+      if (k["label-style"] === "sentence") lab.style.cssText = "text-transform:none;letter-spacing:0";
+      c.row = row;
+      const out = document.createElement("output"); out.className = "otp-out";
+      row.append(lab, out);
       if (c.kind === "colour") {
         const chips = document.createElement("span"); chips.className = "otp-chips";
         chips.style.setProperty("--otp-swatch", k["swatch-size"] + "px");
-        for (let s = 0; s < Math.max(0, k["swatch-count"]); s++) {
+        const n = Math.max(0, k["swatch-count"]);
+        for (let s = 0; s < n; s++) {
           const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "otp-chip";
-          chip.style.background = c.value;
-          chip.setAttribute("aria-label", `${c.name} to shade ${s + 1}`);
-          chip.addEventListener("click", () => {
-            const f = (s + 1) / (k["swatch-count"] + 1) * 2 - 1;
-            const next = shade(c.value, f);
-            paint(c, next); [...chips.children].forEach((ch, j) => ch.style.background = shade(c.value, ((j + 1) / (k["swatch-count"] + 1)) * 2 - 1));
-          });
+          const hexv = c.palette?.[s] ?? shade(c.at, n > 1 ? (s / (n - 1)) * 2 - 1 : 0);
+          chip.type = "button"; chip.className = "otp-chip"; chip.dataset.hex = hexv.toLowerCase(); chip.style.background = hexv;
+          chip.setAttribute("aria-label", `${c.name}: ${hexv}`);
+          chip.addEventListener("click", () => paint(c, hexv));
           chips.appendChild(chip);
         }
         row.appendChild(chips);
-        const out = document.createElement("span"); out.className = "otp-out"; out.textContent = c.value;
-        row.appendChild(out);
-        row.c = c; row.out = out;
+        row.out = out; row.chips = chips;
       } else {
         const track = document.createElement("span"); track.className = "otp-track otp-" + k["slider-track"];
         const fill = document.createElement("i"); track.appendChild(fill);
         const input = document.createElement("input");
         input.type = "range"; input.min = c.min ?? 0; input.max = c.max ?? 1; input.step = c.step ?? 0.01;
         input.value = c.value; input.setAttribute("aria-label", c.name);
+        input.setAttribute("aria-valuemin", input.min); input.setAttribute("aria-valuemax", input.max);
+        input.addEventListener("input", () => { input.setAttribute("aria-valuenow", input.value); paint(c, Number(input.value)); });
+        track.appendChild(input);
         row.appendChild(track);
-        const out = document.createElement("output"); out.className = "otp-out";
-        out.textContent = c.unit && c.unit !== "colour" ? `${(+c.value).toFixed(c.step >= 1 ? 0 : 2)}${c.unit}` : `${(+c.value).toFixed(2)}`;
-        row.appendChild(out);
-        row.appendChild(input);
-        row.c = c; row.out = out; row.fill = fill; row.input = input;
-        input.addEventListener("input", () => paint(c, Number(input.value)));
+        row.out = out; row.fill = fill; row.input = input;
       }
+      if (!k["value-readout"]) out.hidden = true;
       panel.appendChild(row);
       rows.push(row);
+      paintUI(c);
     });
     if (k["reset-button"]) {
       const b = document.createElement("button");
@@ -132,7 +137,7 @@ export async function mount(root, knobs = {}) {
   function show() {
     if (open) return;
     open = true; panel.hidden = false; pill.classList.add("otp-open"); pill.setAttribute("aria-expanded", "true");
-    if (k["value-readout"]) rows.forEach((r) => r.out && paint(r.c, r.c.value));
+    
     bump();
   }
   function bump() {

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>hold-charge-timeline: hold the pointer to charge a scene button, then let it go, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root { --ink: #000; --bg: #dcd8e3; --pad: clamp(18px, 3vw, 44px); --ease: cubic-bezier(.16, 1, .3, 1); }
+html, body { background: var(--bg); color: var(--ink); height: auto; font: 400 15px/1.5 "JetBrains Mono", ui-monospace, monospace; }
+a { color: inherit; text-decoration: none; }
+.wrap { position: relative; height: 100vh; min-height: 560px; }
+#stage { position: absolute; inset: 0; overflow: hidden; }
+.over { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.over a, .over button { pointer-events: auto; }
+.logo { position: absolute; left: var(--pad); top: 22px; font: 400 26px/1 "Anton", Impact, sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.logo i { font: italic 400 18px "JetBrains Mono"; margin-left: 6px; }
+.top { position: absolute; right: var(--pad); top: 26px; display: flex; gap: 18px; font-size: 13px; letter-spacing: .02em; }
+.top a { position: relative; } .top a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px; background: #000; transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); } .top a:hover::after { transform: scaleX(1); }
+.title { position: absolute; left: var(--pad); top: 17vh; max-width: 11ch; font: 400 clamp(58px, 9.4vw, 150px)/.9 "Anton", Impact, sans-serif; text-transform: uppercase; letter-spacing: -.005em; }
+.title span { display: block; overflow: hidden; } .title span > b { display: block; font-weight: 400; transform: translateY(105%); }
+.cap { position: absolute; left: var(--pad); right: var(--pad); bottom: 26px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 24px; }
+.cap h3, .cap em { margin: 0; font: 400 clamp(24px, 2.5vw, 34px)/1 "Anton", Impact, sans-serif; text-transform: uppercase; font-style: normal; }
+.cap .bar-wrap { grid-column: 1 / -1; pointer-events: none; }
+.state { position: absolute; right: var(--pad); top: 50%; translate: 0 -50%; text-align: right; font-size: 12px; line-height: 1.7; opacity: .8; }
+.state b { font-weight: 500; display: block; font-size: 30px; line-height: 1; font-family: "Anton"; }
+.hint-k { position: absolute; left: var(--pad); bottom: 92px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.sound { position: absolute; left: var(--pad); bottom: 62px; }
+.sect { max-width: 1320px; margin: 0 auto; padding: clamp(70px, 10vw, 140px) var(--pad); display: grid; grid-template-columns: 1fr 1.3fr; gap: clamp(28px, 5vw, 90px); align-items: center; }
+.sect h2 { margin: 0 0 22px; font: 400 clamp(40px, 5.6vw, 86px)/.95 "Anton", Impact, sans-serif; text-transform: uppercase; }
+.sect p { max-width: 48ch; margin: 0 0 14px; font-size: 14px; }
+.steps { display: grid; grid-template-columns: repeat(3, auto); gap: 26px; margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(0,0,0,.25); font-size: 12px; justify-content: start; }
+.steps b { display: block; font: 400 28px "Anton"; margin-bottom: 4px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.card { aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; position: relative; background: #bdb7c9; opacity: 0; transform: translateY(24px); }
+.card img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.9) contrast(1.05); transition: filter .8s, scale 1.2s var(--ease); } .card:hover img { filter: none; scale: 1.05; }
+.card span { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #fff; mix-blend-mode: difference; }
+.credit { text-align: center; padding: 0 var(--pad) 34px; font-size: 11px; opacity: .55; } .credit a { text-decoration: underline; }
+.noscene { display: none; }
+@media (max-width: 760px) { .top { display: none; } .sect { grid-template-columns: 1fr; } .state { display: none; } .title { top: 14vh; } }
+</style>
+</head>
+<body>
+<section class="wrap" id="wrap">
+  <div id="stage"></div>
+  <div class="over">
+    <a class="logo" href="#">Relic<i>Atelier</i></a>
+    <div class="top"><a href="#">[Collection]</a><a href="#">[Studio]</a><a href="#">[Contact]</a></div>
+    <h1 class="title" id="title"><span><b>Handle</b></span><span><b>with</b></span><span><b>care.</b></span></h1>
+    <div class="state" id="state"><b id="pct">0%</b><span id="msg">idle</span></div>
+    <div class="hint-k">space also holds</div>
+    <div class="cap"><h3>Ready to step into the future?</h3><em id="capr">Click and hold</em><div class="bar-wrap"><div class="progress-bar"></div></div></div>
+  </div>
+</section>
+<section class="sect">
+  <div><h2>One number,<br>two surfaces.</h2>
+    <p>Nothing on this page is a button. A ray cast from the camera against an invisible sphere decides when the bust can be grabbed, and one paused timeline writes the same charge into the hairline bar and the bust's scale.</p>
+    <p>Let go early and the timeline reverses, so the charge visibly unwinds. Hold it all the way and the bust comes apart under an impulse, gravity flings and settles back, and one collision lands the hit.</p>
+    <div class="steps"><span><b>3 s</b>full hold</span><span><b>150 ms</b>min hold</span><span><b>3.4 / 6.2</b>scale from / to</span></div></div>
+  <div class="cards" id="cards"></div>
+</section>
+<div class="credit" id="credit">Marble bust: Poly Haven (CC0). Photography: </div>
+<script type="module">
+import { knobs, photos, ready, asset, MODELS, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount as mountRig } from "../scene-timeline-scroll-rig/feature.js";
+import { mount, defaults } from "./feature.js";
+import { gsap } from "https://cdn.jsdelivr.net/npm/gsap@3.15.1/+esm";
+
+const stage = document.getElementById("stage");
+const imgs = await photos({ n: 3, ids: [949, 952, 834], w: 600, h: 800 });
+document.getElementById("cards").innerHTML = imgs.map((p, i) => `<div class="card"><img src="${p.src}" alt="${p.subject || ""}" loading="lazy"><span>0${i + 1}</span></div>`).join("");
+document.getElementById("credit").innerHTML += imgs.map((p) => `<a href="${p.unsplash || "#"}" target="_blank" rel="noopener">${p.author || "Unsplash"}</a>`).join(", ") + " on Unsplash";
+
+// -- the world -------------------------------------------------------------------------------
+const rig = await mountRig(stage, {
+  source: "document", ease: 7, "portrait-pull": 1.1, breathe: 0.01, "look-x": 0.1, "look-y": 0.05, environment: "studio", "env-intensity": 1.1,
+  shadows: false, exposure: 1.05, "pixel-ratio-cap": 1.5,
+  stations: [{ name: "hero", pos: [0, 0, 8.2], look: [0, 0, 0], fov: 34, background: "#dcd8e3" }],
+});
+const T = rig.T;
+const hero = new T.Group(), pivot = new T.Group(); hero.add(pivot); rig.ok && rig.scene.add(hero);
+const mat = new T.MeshStandardMaterial({ color: "#efe9e2", roughness: .34, metalness: .02, flatShading: true });
+if (rig.ok) {
+  const key = new T.DirectionalLight("#ffffff", 1.6); key.position.set(3, 4, 6); rig.scene.add(key, new T.AmbientLight("#ffffff", .25));
+  const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
+  let bust = null;
+  try { bust = (await new GLTFLoader().loadAsync(asset(MODELS.bust))).scene; } catch (e) { console.warn("bust failed", e); }
+  if (!bust) bust = new T.Mesh(new T.IcosahedronGeometry(.5, 1), mat);
+  const box = new T.Box3().setFromObject(bust), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
+  const s = .78 / Math.max(size.x, size.y, size.z);          // scale 3.4 on the group then means ~2.1 world units tall
+  bust.position.sub(c); const holder = new T.Group(); holder.add(bust); holder.scale.setScalar(s); pivot.add(holder);
+}
+
+// -- the shards the hit throws, the demo's stand-in for rigid-body-collision-swarm ---------------
+const shards = [], SH = new T.Group(); rig.ok && rig.scene.add(SH);
+const geo = new T.TetrahedronGeometry(1, 0);
+let gravity = new T.Vector3(0, 2, 0), burstT = 0, bursting = false;
+function burst({ impulse, gravity: g, rest, easeTime, driftTime }) {
+  bursting = true; api.enabled = false; hero.visible = false; setMsg("fired");
+  const p = hero.scale.x;
+  for (let i = 0; i < 110; i++) {
+    const m = new T.Mesh(geo, mat), r = p * .5 * Math.cbrt(Math.random());
+    const dir = new T.Vector3(Math.random() - .5, Math.random() - .45, Math.random() - .4).normalize();
+    m.position.copy(dir).multiplyScalar(r); m.scale.setScalar(.04 + Math.random() * .16);
+    m.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+    m.userData = { v: dir.clone().multiplyScalar(impulse * (.8 + Math.random() * 1.8)), w: new T.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(4), home: m.position.clone() };
+    SH.add(m); shards.push(m);
+  }
+  gravity.set(...g); const restV = new T.Vector3(...rest);
+  gsap.to(gravity, { x: restV.x, y: restV.y, z: restV.z, duration: easeTime, ease: "power2.out" });
+  const hold = Math.min(driftTime, 6);
+  gsap.delayedCall(Math.min(hold, 5.5), reassemble);
+}
+function reassemble() {
+  setMsg("re-forming");
+  const done = () => { SH.clear(); shards.length = 0; hero.visible = true; bursting = false; api.enabled = true; setMsg("idle");
+    gsap.fromTo(hero.scale, { x: .72, y: .72, z: .72 }, { x: 1, y: 1, z: 1, duration: 1.4, ease: "elastic.out(1, .55)", onUpdate: () => {} }); };
+  shards.forEach((m, i) => gsap.to(m.position, { x: 0, y: 0, z: 0, duration: 1.1 + Math.random() * .5, ease: "expo.in", delay: Math.random() * .3 }));
+  gsap.to(shards.map((m) => m.scale), { x: 0, y: 0, z: 0, duration: .6, delay: 1.2, ease: "power2.in", onComplete: done });
+}
+rig.ok && rig.onFrame((dt, t) => {
+  if (!bursting) {
+    pivot.rotation.y = Math.sin(t * .5) * .35; pivot.rotation.x = Math.sin(t * .37) * .05;
+    const p = api?.chargeProgress?.() || 0; hero.position.x = hero.position.y = 0;
+    if (p > .02) { const a = p * p * .04; hero.position.x = (Math.random() - .5) * a; hero.position.y = (Math.random() - .5) * a; }   // the charge trembles
+    return;
+  }
+  const d = Math.min(dt, .05);
+  for (const m of shards) { const u = m.userData; u.v.addScaledVector(gravity, d * .35); u.v.multiplyScalar(.985); m.position.addScaledVector(u.v, d); m.rotation.x += u.w.x * d; m.rotation.y += u.w.y * d; }
+});
+
+// -- the feature, and its panel -------------------------------------------------------------------
+const D = defaults;
+const def = {
+  "hold-time": { value: D["hold-time"], min: .5, max: 12, step: .1, unit: "s" }, "min-hold": { value: D["min-hold"], min: 0, max: 1, step: .01, unit: "s" },
+  "proxy-radius": { value: D["proxy-radius"], min: .3, max: 5, step: .05 },
+  "track-height": { value: D["track-height"], min: 4, max: 40, step: 1, unit: "px" }, "border-width": { value: D["border-width"], min: 0, max: 8, step: .5, unit: "px" },
+  "bar-fill-colour": { value: "#000000", type: "color" }, "bar-track-colour": { value: "#000000", type: "color" },
+  "object-scale-from": { value: D["object-scale-from"], min: .1, max: 20, step: .05 }, "object-scale-to": { value: D["object-scale-to"], min: .2, max: 30, step: .05 },
+  "charge-easing": { value: "linear", options: ["linear", "power1.inOut", "sine.out"] }, "drain-on-release": { value: true }, "drain-time": { value: D["drain-time"], min: 0, max: 3, step: .05, unit: "s" },
+  "instruction-text": { value: "Click / and hold" }, "instruction-style": { value: "disc", options: ["cursor-label", "disc", "fixed-caption", "none"] },
+  "disc-size": { value: D["disc-size"], min: 60, max: 240, step: 1 }, "dot-size": { value: D["dot-size"], min: 8, max: 60, step: 1 },
+  "cursor-mode": { value: "hide", options: ["custom-pill", "hide", "default"] },
+  "impulse": { value: D.impulse, min: .1, max: 8, step: .1 }, "gravity-ease-time": { value: D["gravity-ease-time"], min: .5, max: 10, step: .1, unit: "s" }, "drift-time": { value: 6, min: 2, max: 60, step: 1, unit: "s" },
+  "repeat": { value: "always", options: ["once-per-act", "every-act", "always", "once"] },
+  "keyboard-hold": { value: true }, "readout-a11y": { value: true }, "arm-hint": { value: true },
+};
+let api;
+const K = knobs("Hold charge timeline", def, (v, name) => {
+  const next = { ...v }; if (typeof next["bar-track-colour"] === "string" && next["bar-track-colour"].length === 7) next["bar-track-colour"] += "40";
+  api?.update(next);
+  if (name === "instruction-style" || name === "cursor-mode" || name === "keyboard-hold") location.search = "?" + new URLSearchParams(Object.fromEntries(Object.entries(v).map(([a, b]) => [a, String(b)]))).toString();
+});
+const v0 = { ...K.values }; if (v0["bar-track-colour"].length === 7) v0["bar-track-colour"] += "40";
+api = await mount(document.body, { ...v0, rig, target: hero, "pick-proxy": rig.ok ? "sphere" : "dom-disc", "instruction-text": v0["instruction-text"].split("/").map((x) => x.trim()) });
+api.onFire(burst);
+api.onCharge((p) => { document.getElementById("pct").textContent = Math.round(p * 100) + "%"; if (p > 0 && p < 1 && api.holding()) setMsg("charging"); else if (!bursting && p === 0) setMsg("idle"); });
+function setMsg(t) { document.getElementById("msg").textContent = t; }
+if (!rig.ok) document.querySelector(".wrap").style.background = "radial-gradient(circle at 50% 50%, #fff, #dcd8e3 60%)";   // no WebGL: the disc proxy in the middle still charges the bar
+
+// -- intro ----------------------------------------------------------------------------------------------------
+if (reducedMotion) { gsap.set("#title b", { y: 0 }); gsap.set(".card", { opacity: 1, y: 0 }); }
+else {
+  gsap.to("#title b", { y: 0, duration: 1.3, ease: "expo.out", stagger: .12, delay: .25 });
+  gsap.from(pivot.scale, { x: .001, y: .001, z: .001, duration: 1.8, ease: "expo.out", delay: .1 });
+  gsap.from(pivot.rotation, { y: -2.4, duration: 2.2, ease: "expo.out" });
+  gsap.from(".logo, .top a, .cap > *", { opacity: 0, y: 12, duration: 1, ease: "expo.out", stagger: .06, delay: .5 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { gsap.to(e.target, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out", delay: [...e.target.parentNode.children].indexOf(e.target) * .1 }); io.unobserve(e.target); } }), { threshold: .2 });
+  document.querySelectorAll(".card").forEach((c) => io.observe(c));
+}
+window.demo = api;
+ready();
+</script>
+</body>
+</html>

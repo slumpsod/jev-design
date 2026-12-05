@@ -1,0 +1,33 @@
+/* mixed-aspect-media-wall: a vertical conveyor of cards whose heights follow their own aspect ratio. */
+.mamw { position: relative; width: 100%; height: 100%; overflow: hidden; --mamw-gap: 20px; --mamw-fade: 10vw; --mamw-caption: 13px; }
+.mamw[data-fade="true"] { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--mamw-fade), #000 calc(100% - var(--mamw-fade)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 var(--mamw-fade), #000 calc(100% - var(--mamw-fade)), transparent 100%); }
+.mamw-cols { display: flex; justify-content: center; gap: var(--mamw-gap); height: 100%; }
+.mamw-col { flex: 0 0 auto; width: var(--mamw-col, 320px); height: 100%; overflow: visible; position: relative; }
+.mamw-track { display: flex; flex-direction: column; gap: var(--mamw-gap); will-change: transform; position: absolute; left: 0; top: 0; width: 100%; }
+.mamw-copy { display: flex; flex-direction: column; gap: var(--mamw-gap); }
+.mamw[data-static="true"] .mamw-col { height: auto; }
+.mamw[data-static="true"] .mamw-track { position: static; }
+.mamw[data-static="true"] { overflow: visible; height: auto; -webkit-mask-image: none; mask-image: none; }
+.mamw[data-static="true"] .mamw-cols { height: auto; }
+.mamw-card { display: flex; flex-direction: column; gap: 9px; margin: 0; color: inherit; text-decoration: none; }
+.mamw-media { position: relative; width: 100%; aspect-ratio: var(--ar, 4/5); overflow: hidden; border-radius: 6px; background: #1b1b1b;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.07); }
+.mamw-media img, .mamw-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  transform: scale(1.001); transition: transform .9s cubic-bezier(.16,1,.3,1), filter .6s; }
+.mamw-card:hover .mamw-media img, .mamw-card:hover .mamw-media video { transform: scale(1.05); }
+.mamw-badge { position: absolute; left: 8px; top: 8px; font: 500 10px/1 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase;
+  padding: 5px 7px; background: rgba(0,0,0,.55); color: #fff; border-radius: 3px; backdrop-filter: blur(6px); }
+.mamw-cap { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 400 var(--mamw-caption)/1.2 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: rgba(255,255,255,.55); letter-spacing: .01em; }
+.mamw-cap b { font-weight: 500; color: rgba(255,255,255,.85); }
+.mamw-quote { padding: 18px 18px 16px; border-radius: 6px; background: #151515; box-shadow: 0 0 0 1px rgba(255,255,255,.08); gap: 14px; }
+.mamw-quote p { margin: 0; font: 400 calc(var(--mamw-caption) + 3px)/1.45 var(--font-body, system-ui); color: rgba(255,255,255,.92); text-wrap: pretty; }
+.mamw-who { display: flex; align-items: center; gap: 10px; font: 400 var(--mamw-caption)/1.2 ui-monospace, Consolas, monospace; color: rgba(255,255,255,.55); }
+.mamw-av { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 4px; font: 600 13px/1 var(--font-display, system-ui);
+  color: #0a0a0a; background: var(--av, #d4ff00); }
+.mamw-who b { display: block; font-weight: 500; color: rgba(255,255,255,.9); }
+.mamw-src { margin-left: auto; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
+.mamw[data-entrance="column-fade"] .mamw-col { animation: mamw-up 1.2s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i, 0) * 140ms); }
+@keyframes mamw-up { from { opacity: 0; translate: 0 36px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .mamw-col { animation: none !important; } .mamw-media img, .mamw-media video { transition: none; } }

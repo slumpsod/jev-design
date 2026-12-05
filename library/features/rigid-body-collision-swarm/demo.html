@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>rigid-body-collision-swarm: Pile Up, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --ink: #0a0d18; --pad: clamp(18px, 2.6vw, 48px); }
+html { background: #dfe8fb; }
+body { background: linear-gradient(#f4f7ff, #bccdf6 78%, #aebfe9); color: var(--ink); font: 500 clamp(14px, 1.05vw, 17px)/1.5 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+nav { position: absolute; z-index: 5; inset: 0 0 auto 0; padding: 22px var(--pad); display: flex; justify-content: space-between; align-items: center; font: 600 14px/1 var(--font-body); letter-spacing: .02em; }
+nav .logo { font: 800 20px/1 var(--font-display); letter-spacing: -.03em; } nav ul { display: flex; gap: clamp(16px, 2.6vw, 40px); list-style: none; margin: 0; padding: 0; } nav li a { position: relative; padding: 4px 0; } nav li a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .6s cubic-bezier(.19,1,.22,1); } nav li a:hover::after { transform: scaleX(1); transform-origin: left; }
+.hero { position: relative; height: 100svh; min-height: 560px; overflow: clip; isolation: isolate; }
+.hero .word { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.hero h1 { margin: 0; font: 900 clamp(60px, 13vw, 260px)/.8 var(--font-display); letter-spacing: -.055em; text-transform: uppercase; transform: translateY(-4vh); }
+.hero h1 .ln { display: block; overflow: clip; padding: .04em 0; } .hero h1 .ln > span { display: block; }
+.hero .stage { position: absolute; inset: 0; z-index: 1; cursor: crosshair; }
+.hero .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero .meta { position: absolute; z-index: 2; left: var(--pad); right: var(--pad); bottom: 26px; display: flex; justify-content: space-between; align-items: end; font: 500 12px/1.3 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+.hero .meta p { margin: 0; max-width: 30ch; } .hero .meta .tap { display: flex; gap: 10px; align-items: center; } .hero .meta .tap i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); animation: pulse 1.8s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes pulse { 50% { transform: scale(2.2); opacity: .2; } }
+.rise { opacity: 0; transform: translateY(14px); }
+.sec { background: #0a0d18; color: #eef2ff; padding: clamp(80px, 14vh, 170px) var(--pad); position: relative; }
+.sec header { display: grid; grid-template-columns: 1fr 1fr; gap: 6vw; align-items: end; margin-bottom: clamp(36px, 7vh, 80px); }
+.sec h2 { margin: 0; font: 900 clamp(40px, 6vw, 104px)/.9 var(--font-display); letter-spacing: -.045em; text-transform: uppercase; }
+.sec header p { margin: 0; max-width: 42ch; justify-self: end; color: rgba(238,242,255,.66); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.6vw, 26px); }
+.tile { position: relative; aspect-ratio: 1 / 1.1; border-radius: 4px; overflow: hidden; background: #151a2c; }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.2s cubic-bezier(.19,1,.22,1), filter .8s; filter: saturate(.85) brightness(.88); }
+.tile:hover img { transform: scale(1.07); filter: none; }
+.tile span { position: absolute; left: 18px; bottom: 16px; font: 800 clamp(18px, 1.7vw, 26px)/1 var(--font-display); letter-spacing: -.03em; text-shadow: 0 2px 20px rgba(0,0,0,.5); }
+.sec footer { margin-top: 60px; color: rgba(238,242,255,.5); font-size: 12px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; } .sec footer a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) { nav ul { display: none; } .sec header { grid-template-columns: 1fr; } .sec header p { justify-self: start; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <nav><a class="logo" href="#">Pileup</a><ul><li><a href="#work">Work</a></li><li><a href="#lab">Lab</a></li><li><a href="#contact">Contact</a></li></ul></nav>
+  <div class="word"><h1 aria-label="Falling together"><span class="ln"><span>Falling</span></span><span class="ln"><span>together</span></span></h1></div>
+  <div class="stage" data-stage></div>
+  <div class="meta"><p class="rise">Forty bodies, one world: gravity, damping, a floor, and every knock.</p><div class="tap rise"><i></i>Click to throw the pile</div></div>
+</header>
+<section class="sec" id="work">
+  <header><h2>Made of<br>weight</h2><p>Objects that behave like objects: they bounce, they settle, they have a mass. The pile is a single act, fired once and left to drift.</p></header>
+  <div class="grid" id="grid"></div>
+  <footer><span>&copy; Pileup Studio. A Jev Design feature demo.</span><span id="credit">Photography via Unsplash</span></footer>
+</section>
+<script type="module">
+import { knobs, fonts, photos, CDN, asset, HDRI, ready, reducedMotion } from "../../demo-kit/kit.js";
+import * as T from "three";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+let api;
+const parse = (v, d) => { try { const a = typeof v === "string" ? JSON.parse(v) : v; return Array.isArray(a) ? a : d; } catch { return d; } };
+const conv = (v) => ({ ...v, gravity: parse(v.gravity, [0, -12, 0]), "spawn-band": parse(v["spawn-band"], [7000, 10000]), "scale-jitter": parse(v["scale-jitter"], [0.95, 0.8, 0.75, 0.6]), bounds: bounds(), "spawn-at": [0, 4.2, 0], material: { colour: v["material-colour"], metalness: v.metalness, roughness: v.roughness } });
+const K = knobs("Rigid-body collision swarm", {
+  "count": { value: 40, min: 4, max: 200, step: 1 },
+  "model": { value: "sphere", options: ["sphere", "box"] },
+  "spawn-offset": { value: 5, min: 0, max: 30, step: 0.5, unit: "world-units" },
+  "cluster-scale": { value: 22, min: 0.5, max: 60, step: 0.5 },
+  "base-size": { value: 1.25, min: 0.3, max: 4, step: 0.05 },
+  "mass": { value: 0.5, min: 0.05, max: 10, step: 0.05 },
+  "linear-damping": { value: 0.02, min: 0, max: 1, step: 0.01 },
+  "angular-damping": { value: 0.1, min: 0, max: 1, step: 0.01 },
+  "gravity": { value: "[0, -12, 0]" },
+  "solver-iterations": { value: 5, min: 1, max: 20, step: 1 },
+  "quaternion-lerp": { value: 0.4, min: 0, max: 1, step: 0.01 },
+  "floor": { value: "box", options: ["none", "plane", "box"] },
+  "impulse": { value: 1.5, min: 0.1, max: 8, step: 0.1 },
+  "self-collide": { value: true },
+  "contact-cooldown": { value: 0.12, min: 0, max: 1, step: 0.01, unit: "s" },
+  "max-contacts-per-frame": { value: 3, min: 1, max: 12, step: 1 },
+  "drift-time": { value: 15, min: 2, max: 60, step: 1, unit: "s" },
+  "drift-easing": { value: "sine.inOut", options: ["sine.inOut", "power1.inOut", "linear"] },
+  "half-when-slow": { value: true },
+  "debug-wire": { value: false },
+  "seed": { value: 1, min: 1, max: 999, step: 1 },
+  "sound": { value: false },
+  "material-colour": { value: "#dfe6f2", type: "color" },
+  "metalness": { value: 0.85, min: 0, max: 1, step: 0.01 },
+  "roughness": { value: 0.22, min: 0, max: 1, step: 0.01 },
+}, (v, name) => { if (name === "gravity" && api) { api.update(conv(v)); } else api?.update(conv(v)); });
+
+// ---- a small three.js rig: the world the bodies live in (the feature takes any {T, scene, onFrame}) ----------------
+const stage = document.querySelector("[data-stage]");
+let R;
+try { R = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch { R = null; }
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(35, 1, 0.1, 100);
+camera.position.set(0, 0.6, 17); camera.lookAt(0, 0.2, 0);
+let W = 1, H = 1; const frames = new Set();
+const bounds = () => {
+  const vh = 2 * 17 * Math.tan((35 * Math.PI) / 360), vw = vh * (W / H);
+  return [-vw / 2 + 0.2, -3.1, -2.2, vw / 2 - 0.2, 12, 2.2];
+};
+if (R) {
+  R.setClearColor(0x000000, 0); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+  stage.append(R.domElement);
+  scene.add(new T.AmbientLight(0xffffff, 0.2));
+  const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(-5, 9, 8); scene.add(key);
+  new HDRLoader().load(asset(HDRI.studio), (tex) => { tex.mapping = T.EquirectangularReflectionMapping; scene.environment = tex; });
+}
+const rig = { ok: !!R, T, scene, camera, onFrame: (f) => { frames.add(f); return () => frames.delete(f); } };
+function size() { if (!R) return; W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); api?.update({ bounds: bounds() }); }
+new ResizeObserver(size).observe(stage); size();
+(function loop() { if (R) { frames.forEach((f) => f()); R.render(scene, camera); } requestAnimationFrame(loop); })();
+
+api = await mount(null, { ...conv(K.values), rig, "auto-spawn": false, count: 0, "spawn-at": [0, 4.2, 0], "contact-sound": "" });
+window.demo = api;
+const spawn = () => { api.update({ count: K.values.count }); api.spawn(K.values.count); api.impulse(K.values.impulse * 0.8, [0, 3.6, 0]); };
+// click: throw the pile. Gravity flips toward the camera's up for a moment (the feature's gravityTo), then settles back.
+stage.addEventListener("pointerdown", (e) => {
+  if (!R) return;
+  const b = stage.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width - 0.5) * 2, g = parse(K.values.gravity, [0, -12, 0]);
+  api.gravityTo([x * 5, 7, 0], 2.4, g);
+  api.impulse(K.values.impulse * 1.6, [x * 6, -3.5, 0.5]);
+});
+
+// intro: the words rise out of their masks, the pile drops in right behind them
+const { gsap } = await import(CDN.gsap);
+gsap.set(".ln > span", { yPercent: 105 });
+gsap.timeline({ defaults: { ease: "expo.out" } })
+  .to(".ln > span", { yPercent: 0, duration: 1.4, stagger: 0.1 }, 0.1)
+  .to(".rise", { opacity: 1, y: 0, duration: 1.1, stagger: 0.12, ease: "power3.out" }, 0.8);
+if (reducedMotion) { spawn(); } else setTimeout(spawn, 500);
+
+const shots = await photos({ n: 3, category: "object", tone: "dark", w: 900, h: 990, seed: 7 });
+const names = ["Sphere study 01", "Counterweight", "Pocket gravity"];
+document.getElementById("grid").innerHTML = shots.map((p, i) => `<a class="tile" href="#"><img src="${p.src}" alt="${p.subject || "Object photograph"}" loading="lazy"><span>${(p.subject || names[i]).replace(/^\w/, c => c.toUpperCase())}</span></a>`).join("");
+document.getElementById("credit").innerHTML = "Photography: " + [...new Set(shots.map(p => `<a href="${p.unsplash || "https://unsplash.com"}" target="_blank" rel="noopener">${p.author || "Unsplash"}</a>`))].join(", ") + " via Unsplash";
+ready();
+</script>
+</body>
+</html>

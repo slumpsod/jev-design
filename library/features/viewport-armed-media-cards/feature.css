@@ -1,0 +1,7 @@
+.vamc-card { position: relative; overflow: hidden; background: #111; }
+.vamc-card > .vamc-poster, .vamc-card > .vamc-live { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.vamc-card > .vamc-live { opacity: 0; transition: opacity var(--vamc-fade, 700ms) cubic-bezier(.4,0,.2,1); }
+.vamc-card[data-state="live"] > .vamc-live, .vamc-card[data-state="paused"] > .vamc-live { opacity: 1; }
+.vamc-badge { position: absolute; z-index: 3; left: 10px; top: 10px; padding: 4px 8px; border-radius: 99px; font: 500 10.5px/1 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; background: rgba(0,0,0,.62); color: #fff; backdrop-filter: blur(4px); transition: background .4s, color .4s; }
+.vamc-card[data-state="armed"] .vamc-badge { background: #f2b441; color: #000; }
+.vamc-card[data-state="live"] .vamc-badge { background: #4ade80; color: #000; }

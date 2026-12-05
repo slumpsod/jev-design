@@ -22,6 +22,12 @@ export const defaults = {
   "consent-pill": false, "skip-button": true, "min-target": 44,
   "stage-selector": ".stage", "ground": null, "hold-at-100": 0.35,
 };
+// bracket-glyph: "brackets" | "corners" | "ticks" | "none", or the literal two glyphs "[ ]"; -> [top-left, top-right, bottom-left, bottom-right]
+const GLYPHS = { brackets: ["[", "]", "[", "]"], corners: ["⌜", "⌝", "⌞", "⌟"], ticks: ["╵", "╵", "╷", "╷"], none: ["", "", "", ""] };
+const glyphs = (g) => { if (GLYPHS[g]) return GLYPHS[g]; const [a = "[", b = "]"] = String(g || "[ ]").split(" "); return [a, b, a, b]; };
+const arrowKind = (a) => (a === true ? "svg-arrow" : a === false || a === "none" || a == null ? "none" : a);
+const noteLines = (n) => (Array.isArray(n) ? n : String(n || "").split("|")
+.map((x) => x.trim()).filter(Boolean));
 const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export async function mount(root, knobs = {}) {
@@ -39,21 +45,21 @@ export async function mount(root, knobs = {}) {
       <span class="rg-word">${ESC(k["word-one"])}</span>
       <span class="rg-ringbox">
         <button class="rg-ring" type="button" aria-label="${ESC(k["ring-label"])}">
+          <i class="rg-preview" aria-hidden="true"></i>
           <span class="rg-ring-label">${ESC(k["ring-label"])}</span>
         </button>
-        <span class="rg-bracket rg-tl" aria-hidden="true">${ESC(k["bracket-glyph"].split(" ")[0] || "[")}</span>
-        <span class="rg-bracket rg-tr" aria-hidden="true">${ESC(k["bracket-glyph"].split(" ")[1] || "]")}</span>
-        <span class="rg-bracket rg-bl" aria-hidden="true">${ESC(k["bracket-glyph"].split(" ")[0] || "[")}</span>
-        <span class="rg-bracket rg-br" aria-hidden="true">${ESC(k["bracket-glyph"].split(" ")[1] || "]")}</span>
+        <span class="rg-bracket rg-tl" aria-hidden="true"></span>
+        <span class="rg-bracket rg-tr" aria-hidden="true"></span>
+        <span class="rg-bracket rg-bl" aria-hidden="true"></span>
+        <span class="rg-bracket rg-br" aria-hidden="true"></span>
       </span>
       <span class="rg-word">${ESC(k["word-two"])}</span>
-      ${k["arrow"] ? '<span class="rg-arrow" aria-hidden="true"></span>' : ""}
+      <span class="rg-arrow" aria-hidden="true"></span>
     </div>
     <p class="rg-readout"><span class="rg-readout-label">${ESC(k["readout-label"])}</span> <span class="rg-pct">0%</span></p>
-    <p class="rg-consent">${(k["consent-note"] || []).map((l) => `<span>${ESC(l)}</span>`).join(" ")}</p>
-    ${k["consent-pill"] ? '<span class="rg-pill" aria-hidden="true"><i></i><b>ON</b></span>' : ""}
-    ${k["skip-button"] ? '<button class="rg-skip" type="button" aria-label="Skip the opening screen">skip</button>' : ""}
-    <div class="rg-preview" aria-hidden="true"></div>`;
+    <p class="rg-consent"></p>
+    <span class="rg-pill" aria-hidden="true"><i></i><b>ON</b></span>
+    <button class="rg-skip" type="button" aria-label="Skip the opening screen">skip</button>`;
   host.appendChild(gate);
   const q = (s) => gate.querySelector(s);
   const ring = q(".rg-ring"), pct = q(".rg-pct"), readout = q(".rg-readout");
@@ -69,6 +75,16 @@ export async function mount(root, knobs = {}) {
     if (k["ground"]) c("--rg-ground", k["ground"]);
     c("--rg-target", k["min-target"] + "px");
     preview.style.display = k["preview-shape"] === "none" ? "none" : "block";
+    gate.dataset.preview = k["preview-shape"];
+    const [w1, w2] = gate.querySelectorAll(".rg-word"); w1.textContent = k["word-one"]; w2.textContent = k["word-two"];
+    ring.setAttribute("aria-label", k["ring-label"]); q(".rg-ring-label").textContent = k["ring-label"];
+    const g = glyphs(k["bracket-glyph"]); ["tl", "tr", "bl", "br"].forEach((c, i) => { q(".rg-" + c).textContent = g[i]; });
+    const ak = arrowKind(k["arrow"]), ar = q(".rg-arrow");
+    ar.style.display = ak === "none" ? "none" : ""; ar.classList.toggle("rg-text-arrow", ak === "text-arrow"); ar.textContent = ak === "text-arrow" ? "→" : "";
+    q(".rg-consent").innerHTML = noteLines(k["consent-note"]).map((l) => `<span>${ESC(l)}</span>`).join(" ");
+    const pill = q(".rg-pill"); if (pill) pill.style.display = k["consent-pill"] ? "" : "none";
+    const sk = q(".rg-skip"); if (sk) sk.style.display = k["skip-button"] ? "" : "none";
+    q(".rg-readout").style.display = k["readout"] ? "" : "none";
   };
   apply();
 
@@ -116,7 +132,7 @@ export async function mount(root, knobs = {}) {
   ring.addEventListener("click", (e) => { e.preventDefault(); release("ring"); });
   ring.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); release("key"); } });
   if (k["release-on"] === "any-click") addEventListener("pointerdown", () => release("any"), { once: true });
-  if (k["skip-button"]) q(".rg-skip")?.addEventListener("click", () => release("skip"));
+  q(".rg-skip")?.addEventListener("click", () => release("skip"));
   if (k["release-on"] === "auto-when-loaded") setTimeout(() => release("auto"), 2600);   // unless the pipeline reports first
   addEventListener("keydown", (e) => { if (e.key === "Escape") release("escape"); }, false);
   if (reducedMotion) { gate.style.clipPath = "none"; gsap.to(gate, { autoAlpha: 0, duration: 0.01, delay: 0.4, onComplete: () => release("reduced") }); }

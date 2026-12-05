@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>lazy-video-play-gate: page-wide lazy video play gate, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --bg: #0a0a0b; --fg: #f1efe9; --muted: rgba(241,239,233,.58); --line: rgba(241,239,233,.13); --acc: #d4ff3a; --pad: clamp(18px, 3.4vw, 52px); --ease: cubic-bezier(.16, 1, .3, 1); }
+html, body { height: auto; background: var(--bg); color: var(--fg); font: 400 15px/1.5 var(--font-body, system-ui), system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+.mono { font: 500 11px/1.2 ui-monospace, "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+nav { position: fixed; z-index: 30; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; padding: 18px var(--pad); background: linear-gradient(to bottom, rgba(10,10,11,.85), transparent); }
+nav b { font: 700 18px var(--font-display, system-ui); letter-spacing: -.02em; } nav b i { font-style: normal; color: var(--acc); }
+nav ul { display: flex; gap: 26px; list-style: none; margin: 0; padding: 0; } nav li a { opacity: .65; transition: opacity .4s; } nav li a:hover { opacity: 1; }
+.cta { border: 1px solid var(--line); border-radius: 999px; padding: 9px 15px; transition: background .4s var(--ease), color .4s var(--ease); } .cta:hover { background: var(--fg); color: #000; }
+header { padding: 120px var(--pad) 36px; max-width: 1480px; margin: 0 auto; display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: end; }
+header h1 { margin: 0; font: 700 clamp(44px, 6.4vw, 100px)/.92 var(--font-display, system-ui); letter-spacing: -.035em; }
+header h1 em { font-style: normal; color: var(--acc); }
+header p { margin: 0; color: var(--muted); max-width: 44ch; }
+.wall { max-width: 1480px; margin: 0 auto; padding: 0 var(--pad) 40px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; grid-auto-flow: dense; }
+.tile { position: relative; border-radius: 12px; overflow: hidden; background: #151517; grid-column: span 4; aspect-ratio: 4 / 3; opacity: 0; transform: translateY(24px); }
+
+.tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .6s, scale 1.2s var(--ease); }
+.tile[data-g="idle"] video, .tile[data-g="held"] video, .tile[data-g="posters"] video { filter: saturate(.55) brightness(.7); }
+.tile:hover video { scale: 1.04; }
+.tile figcaption { position: absolute; left: 12px; bottom: 10px; right: 12px; display: flex; justify-content: space-between; text-shadow: 0 1px 8px rgba(0,0,0,.7); pointer-events: none; }
+.tile.ex { outline: 1px dashed #6a7bff; outline-offset: -6px; }
+.hud { position: fixed; z-index: 40; left: 50%; bottom: 18px; translate: -50% 0; display: flex; align-items: center; gap: 18px; padding: 10px 14px 10px 18px; border-radius: 999px; background: rgba(18,18,20,.82); backdrop-filter: blur(14px); border: 1px solid var(--line); }
+.hud span b { font: 700 16px var(--font-display, system-ui); color: var(--fg); margin-right: 5px; text-transform: none; letter-spacing: -.01em; } .hud span { color: var(--muted); }
+.hud .p b { color: #2dd36f; } .hud .h b { color: #ff7849; } .hud .e b { color: #6a7bff; }
+.hud button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 999px; background: var(--acc); color: #000; font: 600 11px/1 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; transition: transform .4s var(--ease); } .hud button:hover { transform: scale(1.06); }
+.rise { opacity: 0; transform: translateY(18px); }
+footer { max-width: 1480px; margin: 0 auto; padding: 60px var(--pad) 120px; color: var(--muted); display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); }
+@media (max-width: 800px) { header { grid-template-columns: 1fr; } nav ul { display: none; } .tile, .tile.w { grid-column: span 12; } .hud { gap: 10px; padding: 8px 10px; } .hud .opt { display: none; } }
+</style>
+</head>
+<body>
+<nav><b>reel<i>.</i>gate</b><ul class="mono"><li><a href="#">Work</a></li><li><a href="#">Method</a></li><li><a href="#">Journal</a></li></ul><a class="cta mono" href="#">Start a project</a></nav>
+<header>
+  <h1 class="rise">Every clip.<br>One <em>rule.</em></h1>
+  <p class="rise">Nothing on this wall autoplays or preloads until its block is nearly on screen. It plays while visible, pauses when it leaves, and at most four play at once, the ones nearest the centre. The approach margin is <b id="mg" style="color:var(--acc)">300</b> px: a clip is fetched one screen before you reach it, not before.</p>
+</header>
+<main class="wall" id="wall"></main>
+<footer class="mono"><span>Clips: our own renders of CC0 Poly Haven scans (library/assets/clips)</span><span>Scroll the wall: watch the badges</span></footer>
+<div class="hud mono" id="hud"><span class="p"><b id="sp">0</b>playing / <span id="sc" style="display:inline">4</span></span><span class="h"><b id="sh">0</b>held</span><span><b id="sf">0</b>fetched / <span id="st" style="display:inline">0</span></span><span class="e opt"><b id="se">0</b>excluded</span><button id="more">+ insert 6 clips</button></div>
+<script type="module">
+import { knobs, fonts, ready, asset, reducedMotion } from "../../demo-kit/kit.js";
+import { mount, defaults } from "./feature.js";
+import { gsap } from "https://cdn.jsdelivr.net/npm/gsap@3.15.1/+esm";
+fonts("tech");
+
+const SRC = [
+  { id: "bust_turn", n: "Marble bust", c: "w" }, { id: "screen_scope", n: "Oscilloscope" }, { id: "screen_tide", n: "Harbour tide" },
+  { id: "bust_turn_portrait", n: "Bust, portrait", c: "t" }, { id: "screen_roll", n: "Rolling type" }, { id: "apple_chroma", n: "Apple, flat field" },
+];
+const mk = (s, i, extra = {}) => {
+  const f = document.createElement("figure"); f.className = `tile ${s.c || ""} ${extra.ex ? "ex" : ""}`; f.style.margin = 0;
+  const poster = asset(`clips/${s.id}_poster.webp`), src = asset(`clips/${s.id}.mp4`);
+  f.innerHTML = `<video muted loop playsinline preload="none" ${extra.ex ? "data-gate-exclude autoplay" : ""} poster="${poster}"><source src="${src}" type="video/mp4"></video><figcaption class="mono"><span>${String(i + 1).padStart(2, "0")} ${extra.ex ? "compare-slider source" : s.n}</span><span>${extra.ex ? "own driver" : ""}</span></figcaption>`;
+  return f;
+};
+const wall = document.getElementById("wall");
+const order = [0, 1, 2, 3, 4, 5, 1, 2, 4, 5, 0, 3, 1, 4];
+order.forEach((o, i) => wall.append(mk(SRC[o], i, { ex: i === 4 })));          // clip 5 is a slider layer: the gate leaves it alone
+
+const D = defaults;
+const def = {
+  "root-margin": { value: D["root-margin"], min: 0, max: 800, step: 10, unit: "px" }, "preload": { value: "none", options: ["none", "metadata"] },
+  "max-concurrent": { value: D["max-concurrent"], min: 1, max: 12, step: 1 }, "mobile-cap": { value: D["mobile-cap"], min: 1, max: 6, step: 1 },
+  "nudge-on-interaction": { value: true }, "mutation-watch": { value: true }, "poster-required": { value: true }, "release-offscreen": { value: false },
+  "reduced-motion": { value: "posters", options: ["posters", "allow"] }, "debug-badge": { value: true },
+};
+let api;
+const K = knobs("Lazy video play gate", def, (v) => { api?.update({ ...v, exclude: ["[data-gate-exclude]"] }); document.getElementById("mg").textContent = v["root-margin"]; });
+api = await mount(document.body, { ...K.values, exclude: ["[data-gate-exclude]"] });
+window.demo = api;
+
+const $ = (id) => document.getElementById(id);
+const paint = (s) => { $("sp").textContent = s.playing + (s.loading || 0); $("sc").textContent = s.cap; $("sh").textContent = s.held; $("sf").textContent = s.fetched; $("st").textContent = s.total; $("se").textContent = s.excluded;
+  document.querySelectorAll(".tile").forEach((t) => (t.dataset.g = t.querySelector("video").dataset.gate || "idle")); };
+api.onChange(paint); paint(api.stats());
+
+// later inserts: a script (a lazy gallery) adds clips after load, the MutationObserver puts them under the same rule
+let added = 0;
+function insert(n = 6) { for (let i = 0; i < n; i++) { const t = mk(SRC[(added + i) % SRC.length], wall.children.length); wall.append(t); gsap.to(t, { opacity: 1, y: 0, duration: .9, ease: "expo.out", delay: i * .06 }); } added += n; }
+$("more").addEventListener("click", () => insert(6));
+setTimeout(() => insert(6), 2600);
+
+// intro
+if (reducedMotion) gsap.set(".rise, .tile", { opacity: 1, y: 0 });
+else {
+  gsap.to(".rise", { opacity: 1, y: 0, duration: 1.3, ease: "expo.out", stagger: .12, delay: .2 });
+  gsap.fromTo("nav", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 1, ease: "expo.out", delay: .1 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { gsap.to(e.target, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out" }); io.unobserve(e.target); } }), { threshold: .08 });
+  const watch = () => document.querySelectorAll(".tile").forEach((t) => { if (!t.dataset.o) { t.dataset.o = 1; if (parseFloat(getComputedStyle(t).opacity) < 1) io.observe(t); } });
+  watch(); new MutationObserver(watch).observe(wall, { childList: true });
+}
+ready();
+</script>
+</body>
+</html>

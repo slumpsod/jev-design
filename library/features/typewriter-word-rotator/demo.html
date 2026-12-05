@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>typewriter-word-rotator: a headline that types its last word, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500&family=Inter+Tight:wght@400;500&display=swap">
+<style>
+:root { --mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace; --ease: cubic-bezier(.16,1,.3,1); }
+html, body { height: auto; background: #050505; color: #f2f1ee; font: 400 15px/1.55 "Inter Tight", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.top { display: flex; justify-content: center; align-items: center; gap: 10px; height: 36px; font-size: 12.5px; border-bottom: 1px solid #1c1c1c; background: #0a0a0a; }
+.top i { width: 6px; height: 6px; border-radius: 50%; background: #ff7a2f; } .top a { color: #ff7a2f; }
+.wrap { max-width: 1180px; margin: 0 auto; border-inline: 1px solid #1c1c1c; }
+nav { display: flex; align-items: center; height: 62px; padding: 0 28px; border-bottom: 1px solid #1c1c1c; gap: 36px; font-size: 14px; color: #bdbbb5; }
+nav b { color: #fff; font: 500 18px var(--mono); margin-right: auto; display: flex; gap: 10px; align-items: center; } nav b::before { content: "\2726"; color: #f4c35b; }
+nav a { transition: color .3s; cursor: pointer; } nav a:hover { color: #fff; } nav .open { color: #000; background: #fff; padding: 8px 16px; font: 400 13px var(--mono); border-left: 3px solid #fff; box-shadow: -3px 0 0 #050505, -4px 0 0 #fff; transition: transform .5s var(--ease); } nav .open:hover { transform: translateX(3px); }
+.stage { position: relative; height: clamp(300px, 56vh, 540px); overflow: hidden; border-bottom: 1px solid #1c1c1c; background: #000; }
+.stage .im, .stage canvas, .stage .ov { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage .im { background-size: cover; background-position: center 40%; transition: filter .8s var(--ease); }
+.stage .ov { transition: opacity .8s var(--ease), background-size .8s; opacity: 0; pointer-events: none; } .stage canvas { image-rendering: pixelated; opacity: 0; transition: opacity .6s var(--ease); }
+.stage[data-fx="0"] .im { filter: grayscale(1) contrast(1.5) brightness(.9); } .stage[data-fx="0"] .ov { opacity: 1; background: repeating-linear-gradient(0deg, rgba(0,0,0,.55) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgba(0,0,0,.4) 0 1px, transparent 1px 5px); mix-blend-mode: multiply; }
+.stage[data-fx="1"] .im { filter: contrast(1.8) saturate(1.5) brightness(1.1); } .stage[data-fx="1"] .ov { opacity: 1; background: radial-gradient(circle at center, transparent 1.5px, #000 2.3px) 0 0/6px 6px; }
+.stage[data-fx="2"] .im { filter: url(#oil) saturate(1.6) contrast(1.1); }
+.stage[data-fx="3"] .im { filter: blur(2.2px) saturate(.75) brightness(1.25) contrast(.9); } .stage[data-fx="3"] .ov { opacity: .35; background: radial-gradient(ellipse, #fff, #cdbfa0); mix-blend-mode: soft-light; }
+.stage[data-fx="4"] .im { filter: grayscale(1) contrast(2.4) brightness(1.1); } .stage[data-fx="4"] .ov { opacity: 1; background: radial-gradient(circle, #000 1.8px, #fff 2.6px) 0 0/8px 8px; mix-blend-mode: screen; }
+.stage[data-fx="5"] .im { filter: saturate(1.4); opacity: 0; } .stage[data-fx="5"] canvas { opacity: 1; }
+.tag { position: absolute; z-index: 3; top: 16px; padding: 4px 9px; background: rgba(12,12,12,.75); font: 500 11px var(--mono); letter-spacing: .1em; } .tag.l { left: 16px; } .tag.r { right: 16px; }
+.chips { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.chips button { all: unset; cursor: pointer; padding: 9px 14px; background: rgba(8,8,8,.78); border: 1px solid #333; font: 400 12.5px var(--mono); color: #cfcdc7; transition: background .4s, color .4s, border-color .4s, transform .5s var(--ease); backdrop-filter: blur(4px); } .chips button:hover { transform: translateY(-2px); border-color: #888; } .chips button[aria-current] { color: #fff; border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+.hero { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: start; padding: 44px 44px 28px; }
+h1 { margin: 0; font-family: var(--mono); font-weight: 400; letter-spacing: -.02em; }
+.hero p { margin: 28px 0 0; max-width: 62ch; color: #bdbbb5; font-size: 16px; } .hero .open2 { background: #fff; color: #000; padding: 14px 18px; font: 400 15px var(--mono); border-left: 4px solid #fff; box-shadow: -4px 0 0 #050505, -5px 0 0 #fff; margin-top: 10px; transition: transform .5s var(--ease); cursor: pointer; } .hero .open2:hover { transform: translateX(4px); }
+.feat { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #1c1c1c; margin-top: 40px; } .feat div { padding: 28px 28px 40px; border-right: 1px solid #1c1c1c; } .feat div:last-child { border: 0; } .feat span { font: 400 12px var(--mono); color: #ff7a2f; letter-spacing: .1em; } .feat h3 { margin: 10px 0 8px; font: 400 22px var(--mono); } .feat p { margin: 0; color: #9d9b95; max-width: 32ch; }
+.credit { padding: 14px 28px 40px; font-size: 11px; color: #5d5b57; } .credit a { color: inherit; text-decoration: underline; }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; padding: 28px 20px; } .feat { grid-template-columns: 1fr; } nav a:not(.open) { display: none; } }
+.rise { opacity: 0; transform: translateY(18px); transition: opacity 1s var(--ease), transform 1.2s var(--ease); } .rise.in { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="oil"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="14"/><feMorphology operator="dilate" radius="1"/></filter></svg>
+<div class="top"><i></i><span><b>Pixel Press v2 is here,</b> new styles, effects &amp; modes</span><a>&rarr;</a></div>
+<div class="wrap">
+  <nav><b>Pixel Press</b><a>Styles</a><a>Recipes</a><a>Library</a><a>Pricing</a><a class="open">Open tool</a></nav>
+  <div class="stage rise" id="stage" data-fx="2"><div class="im" id="im"></div><canvas id="vox" width="64" height="36"></canvas><div class="ov"></div><span class="tag l">BEFORE</span><span class="tag r" id="tagr">AFTER</span><div class="chips" id="chips"></div></div>
+  <div class="hero rise" id="hero"><div><h1 id="h"></h1><p>Free image and video effects studio. Turn any photo into ASCII, pixel art, voxel, mosaic, halftone, glitch and 100+ other effects, in your browser: no upload, no signup.</p></div><a class="open2">Open Pixel Press</a></div>
+  <div class="feat rise" id="feat"><div><span>01</span><h3>Runs locally</h3><p>Every effect renders on your own GPU. Nothing leaves the tab.</p></div><div><span>02</span><h3>100+ styles</h3><p>Characters, dither, mosaic, halftone, LED matrix, oil and more.</p></div><div><span>03</span><h3>Export anywhere</h3><p>PNG, MP4, GIF or a live embed for your own site.</p></div></div>
+  <p class="credit" id="credit">Photograph via Unsplash: </p>
+</div>
+<script type="module">
+import { knobs, photos, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const K = knobs("Word rotator", {
+  "words": { value: "ASCII Art, LED Matrix, Oil Paint, Watercolor, Halftone, Voxel" }, "lead-in": { value: "Turn your images and videos into" }, "braces": { value: true },
+  "min-width": { value: 16, min: 8, max: 32, step: 1, unit: "ch" }, "type-speed": { value: 75, min: 30, max: 200, step: 5, unit: "ms per character" },
+  "delete-speed": { value: 55, min: 20, max: 150, step: 5, unit: "ms per character" }, "hold-time": { value: 1900, min: 500, max: 5000, step: 100, unit: "ms" },
+  "start-delay": { value: 400, min: 0, max: 3000, step: 50, unit: "ms" }, "caret": { value: false }, "word-colour": { value: "inherit" }, "brace-colour": { value: "muted" },
+  "loop": { value: true }, "pause-offscreen": { value: true }, "size": { value: "clamp(1.7rem, 3.5vw, 3.1rem)" }, "aria": { value: "hidden-copy", options: ["hidden-copy", "live-region", "off"] },
+}, (v) => { api.update(v); if (v.words !== lastWords) { lastWords = v.words; chips(); } });
+let lastWords = K.values.words;
+const ph = await photos({ n: 1, category: "nature", tone: "mid", tags: ["flowers", "mountain", "cloud"], w: 1800, h: 1000, seed: 9 });
+const im = document.getElementById("im"), stage = document.getElementById("stage");
+im.style.backgroundImage = `url(${ph[0].src})`;
+document.getElementById("credit").innerHTML += `<a href="${ph[0].unsplash}">${ph[0].author}</a>`;
+// voxel layer: the same photo drawn into a 64x36 canvas and left to scale up unsmoothed
+const pic = new Image(); pic.crossOrigin = "anonymous"; pic.src = ph[0].src;
+pic.decode().then(() => { const c = document.getElementById("vox"), g = c.getContext("2d"); g.imageSmoothingQuality = "high"; const r = pic.width / pic.height, cr = 64 / 36; let sw = pic.width, sh = pic.height; if (r > cr) sw = sh * cr; else sh = sw / cr; try { g.drawImage(pic, (pic.width - sw) / 2, (pic.height - sh) / 2, sw, sh, 0, 0, 64, 36); } catch {} }).catch(() => {});
+const h = document.getElementById("h");
+const api = await mount(h, K.values);
+const words = () => String(K.values.words).split(",").map(s => s.trim()).filter(Boolean);
+const chipsEl = document.getElementById("chips");
+function chips() { chipsEl.innerHTML = words().map((w, i) => `<button data-i="${i}">${w}</button>`).join(""); mark(api.index); }
+function mark(i) { [...chipsEl.children].forEach((b, j) => j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")); stage.dataset.fx = i % 6; }
+chipsEl.onclick = (e) => { const b = e.target.closest("button"); if (b) api.goto(+b.dataset.i); };
+h.addEventListener("tww:start", (e) => mark(e.detail.index));
+chips();
+requestAnimationFrame(() => { ["stage", "hero", "feat"].forEach((id, i) => setTimeout(() => document.getElementById(id).classList.add("in"), 150 + i * 200)); });
+window.demo = api; ready();
+</script>
+</body>
+</html>

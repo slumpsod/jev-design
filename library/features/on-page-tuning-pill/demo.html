@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>on-page-tuning-pill: Glass, tuned by hand, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<style>
+:root { --ground: #e9e8e3; --ink: #0b0b0b; --tint: #9fb6ff; --copy-size: 1; }
+body { background: var(--ground); color: var(--ink); font-family: var(--font-body, system-ui); transition: background .8s cubic-bezier(.16,1,.3,1), color .6s; overflow-x: hidden; }
+.hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
+#gl { position: absolute; inset: 0; }
+#gl canvas { display: block; width: 100%; height: 100%; }
+.nav { position: absolute; z-index: 5; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 22px clamp(20px, 3vw, 44px); font: 500 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+.nav a { color: inherit; text-decoration: none; margin-left: 22px; transition: opacity .4s; } .nav a:hover { opacity: .5; }
+.nav .l { font: 800 22px/1 var(--font-display); letter-spacing: -.03em; margin: 0; }
+.say { position: absolute; z-index: 5; left: clamp(20px, 3vw, 44px); bottom: clamp(34px, 7vh, 80px); max-width: 30ch; font-size: calc(var(--copy-size) * clamp(15px, 1.35vw, 20px)); line-height: 1.5; }
+.say b { display: block; font: 800 calc(var(--copy-size) * clamp(26px, 3vw, 46px))/1 var(--font-display); letter-spacing: -.035em; margin-bottom: 12px; }
+.say span { opacity: .7; }
+.meter { position: absolute; z-index: 5; right: clamp(20px, 3vw, 44px); top: 78px; font: 500 11px/1.9 ui-monospace, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; opacity: .65; }
+.meter i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--tint); margin-right: 8px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--ink); transition: background .4s; }
+.notes { padding: clamp(80px, 14vh, 160px) clamp(20px, 3vw, 44px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 80px); border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+.notes h2 { margin: 0; font: 800 clamp(40px, 5.6vw, 96px)/.95 var(--font-display); letter-spacing: -.04em; }
+.notes p { margin: 0 0 1.1em; max-width: 46ch; line-height: 1.6; opacity: .75; }
+.notes dl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 30px 0 0; font: 400 12px/1.5 ui-monospace, Consolas, monospace; }
+.notes dt { text-transform: uppercase; letter-spacing: .12em; opacity: .55; } .notes dd { margin: 4px 0 0; font: 800 26px/1 var(--font-display); letter-spacing: -.03em; }
+footer { padding: 0 clamp(20px, 3vw, 44px) 36px; font: 400 12px/1.6 ui-monospace, Consolas, monospace; opacity: .55; }
+@media (max-width: 800px) { .notes { grid-template-columns: 1fr; } .notes dl { grid-template-columns: 1fr 1fr; } .nav a:not(.l) { display: none; } .meter { display: none; } }
+</style>
+</head>
+<body>
+<section class="hero">
+  <div id="gl" aria-label="A glass bust that can be tuned with the controls at the bottom right"></div>
+  <header class="nav"><a class="l" href="#">AURA/LAB</a><nav><a href="#">[WORK]</a><a href="#notes">[NOTES]</a><a href="#">[CONTACT]</a></nav></header>
+  <div class="meter"><i></i>Tint <span id="tintHex">#9FB6FF</span></div>
+  <div class="say"><b>Glass,<br>tuned by hand.</b><span>Open the small pill, bottom right. Every slider writes straight into the material you are looking at.</span></div>
+</section>
+<section class="notes" id="notes">
+  <h2>The scene admits it is tunable.</h2>
+  <div><p>No settings page, no dialog. One capsule opens into colour chips and range sliders, and each value goes into the glass material or a page variable the moment you touch it.</p><p>The headline copy scales from the same panel: a custom property, written from the same range input.</p></div>
+  <dl><div><dt>Controls</dt><dd>8</dd></div><div><dt>Writes to</dt><dd>Material + CSS</dd></div><div><dt>Keyboard</dt><dd>Fully</dd></div><div><dt>Fold-back</dt><dd>8 s idle</dd></div></dl>
+</section>
+<footer>Model: Poly Haven marble bust (CC0), lit by a Poly Haven studio HDRI (CC0).</footer>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { knobs, fonts, ready, asset, MODELS, HDRI, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+const F = fonts("brutal");
+const K = knobs("On-page tuning pill", {
+  "label": { value: "customize me" },
+  "corner": { value: "bottom-right", options: ["bottom-right", "bottom-left", "top-right", "bottom-center"] },
+  "pill-height": { value: 34, min: 22, max: 60, step: 1, unit: "px" },
+  "panel-width": { value: 320, min: 200, max: 520, step: 2, unit: "px" },
+  "open-mode": { value: "hover-and-click", options: ["click", "hover", "hover-and-click"] },
+  "swatch-count": { value: 4, min: 0, max: 12, step: 1 },
+  "swatch-size": { value: 28, min: 16, max: 64, step: 1, unit: "px" },
+  "slider-track": { value: "filled", options: ["hairline", "filled", "stepped"] },
+  "fill-colour": { value: "#000000", type: "color" },
+  "panel-ink": { value: "#000000", type: "color" },
+  "panel-fill": { value: "#ffffff", type: "color" },
+  "label-style": { value: "mono-micro", options: ["mono-micro", "sentence", "none"] },
+  "value-readout": { value: true },
+  "apply-to": { value: "both", options: ["uniform", "css-var", "both"] },
+  "focus-ring": { value: true },
+  "reset-button": { value: true },
+  "persist": { value: "visit", options: ["none", "visit", "local-storage"] },
+  "idle-collapse": { value: 8, min: 0, max: 60, step: 1, unit: "s" },
+  "min-target": { value: 44, min: 24, max: 64, step: 1, unit: "px" },
+  "clamp-guard": { value: true },
+  "hide-when": { value: "never", options: ["never", "reduced-motion", "narrow"] },
+  "key": { value: "jev-tune" },
+}, (v) => pill && pill.update(v));
+
+// ---- the scene: a glass bust in front of a printed word, lit by a studio HDRI
+const host = document.getElementById("gl");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(28, 1, .1, 50); camera.position.set(0, .1, 7.2);
+const pm = new THREE.PMREMGenerator(renderer);
+const hdr = await new HDRLoader().loadAsync(asset(HDRI.studio));
+hdr.mapping = THREE.EquirectangularReflectionMapping;
+scene.environment = pm.fromEquirectangular(hdr).texture; scene.environmentIntensity = 1;
+
+// the printed word behind the glass: a canvas texture, redrawn when the ground colour changes
+const bgc = document.createElement("canvas"); bgc.width = 2048; bgc.height = 1280;
+const bgt = new THREE.CanvasTexture(bgc); bgt.colorSpace = THREE.SRGBColorSpace; bgt.anisotropy = 4;
+let ground = "#e9e8e3";
+await document.fonts.load("900 200px 'Cabinet Grotesk'").catch(() => {});
+function drawWord() {
+  const W = bgc.width, H = bgc.height;
+  const g = bgc.getContext("2d"); g.fillStyle = ground; g.fillRect(0, 0, W, H);
+  const lum = (parseInt(ground.slice(1, 3), 16) * .3 + parseInt(ground.slice(3, 5), 16) * .59 + parseInt(ground.slice(5, 7), 16) * .11);
+  g.fillStyle = lum < 110 ? "#f2f2ee" : "#0b0b0b";
+  g.font = `900 ${Math.round(W * .3)}px 'Cabinet Grotesk', 'Arial Black', sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("AURA", W / 2, H * .46);
+  g.font = `500 ${Math.round(W * .017)}px ui-monospace, Consolas, monospace`; g.fillText("[ GLASS STUDY / 01 ]", W / 2, H * .8);
+  bgt.needsUpdate = true;
+  document.documentElement.style.setProperty("--ink", lum < 110 ? "#f2f2ee" : "#0b0b0b");
+}
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: bgt, toneMapped: false }));
+plane.position.z = -3.2; scene.add(plane);
+
+const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .12, transmission: .95, thickness: 1.4, ior: 1.5,
+  attenuationColor: new THREE.Color("#9fb6ff"), attenuationDistance: 7, dispersion: 2, envMapIntensity: 1.2, clearcoat: 1, clearcoatRoughness: .08 });
+const stage = new THREE.Group(); scene.add(stage);
+try {
+  const gltf = await new GLTFLoader().loadAsync(asset(MODELS.bust));
+  gltf.scene.traverse((o) => { if (o.isMesh) o.material = glass; });
+  const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  gltf.scene.position.sub(ctr); const s = 2.7 / size.y; gltf.scene.scale.setScalar(s); gltf.scene.position.multiplyScalar(s);
+  stage.add(gltf.scene);
+} catch (e) { stage.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 4), glass)); }
+size();
+
+function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .9 ? 40 : 28; camera.updateProjectionMatrix();
+  const d = camera.position.z - plane.position.z, vh = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.02;
+  plane.scale.set(vh * camera.aspect, vh, 1); bgt.dispose(); bgc.height = Math.round(bgc.width / camera.aspect); drawWord(); }
+addEventListener("resize", size);
+let mx = 0, my = 0, tx = 0, ty = 0;
+addEventListener("pointermove", (e) => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; });
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime(); mx += (tx - mx) * .05; my += (ty - my) * .05;
+  stage.rotation.y = (reducedMotion ? 0 : Math.sin(t * .35) * .35) + mx * .6; stage.rotation.x = my * .22;
+  renderer.render(scene, camera);
+});
+
+// ---- the controls: six on the glass, one on the ground, one on the page copy
+const css = (n) => (v) => document.documentElement.style.setProperty(n, v);
+const ctlDefs = [
+  { name: "glass tint", kind: "colour", value: "#9fb6ff", palette: ["#ffffff", "#9fb6ff", "#ffb4d8", "#ffd27a"], cssVar: "--tint",
+    set: (v) => { glass.attenuationColor.set(v); document.getElementById("tintHex").textContent = v.toUpperCase(); } },
+  { name: "ground", kind: "colour", value: "#e9e8e3", palette: ["#e9e8e3", "#d6dff2", "#f1d6dc", "#101112"], cssVar: "--ground",
+    set: (v) => { ground = v; drawWord(); } },
+  { name: "transmission", min: 0, max: 1, step: .01, value: .95, set: (v) => glass.transmission = v },
+  { name: "thickness", min: .05, max: 4, step: .05, value: 1.4, set: (v) => glass.thickness = v },
+  { name: "roughness", min: 0, max: 1, step: .01, value: .12, set: (v) => glass.roughness = v },
+  { name: "ior", min: 1, max: 2.3, step: .01, value: 1.5, set: (v) => glass.ior = v },
+  { name: "dispersion", min: 0, max: 8, step: .1, value: 2, set: (v) => glass.dispersion = v },
+  { name: "copy size", min: .8, max: 1.4, step: .01, value: 1, cssVar: "--copy-size" },
+];
+// the setters above write the material directly; these two also exist as uniform-style entries for the apply-to knob
+const pill = await mount(document.body, { ...K.values, controls: ctlDefs });
+window.demo = pill;
+
+const { gsap } = await import(CDN.gsap);
+gsap.from([".nav", ".meter"], { opacity: 0, y: -12, duration: 1.2, ease: "expo.out", stagger: .1, delay: .2 });
+gsap.from(".say > *", { opacity: 0, y: 30, duration: 1.4, ease: "expo.out", stagger: .12, delay: .35 });
+gsap.from(stage.scale, { x: .86, y: .86, z: .86, duration: 2, ease: "expo.out" });
+gsap.from(pill.pill, { opacity: 0, y: 16, duration: 1.1, ease: "expo.out", delay: 1 });
+ready();
+</script>
+</body>
+</html>

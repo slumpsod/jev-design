@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>viewport-armed-media-cards: animated cards armed one screen ahead, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --ease: cubic-bezier(.16,1,.3,1); --amber: #f2b441; --ink: #ebe8e1; }
+html, body { height: auto; background: #0c0c0d; color: var(--ink); font: 400 15px/1.55 var(--font-body, "Inter Tight", sans-serif); -webkit-font-smoothing: antialiased; }
+nav { position: fixed; z-index: 30; inset: 0 0 auto 0; display: flex; justify-content: space-between; padding: 22px clamp(20px, 4vw, 56px); mix-blend-mode: difference; color: #fff; font-size: 13px; }
+nav b { font: 400 24px var(--font-display, serif); } nav span { letter-spacing: .08em; text-transform: uppercase; font-size: 12px; align-self: center; }
+.intro { min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 clamp(20px, 4vw, 56px) 12vh; }
+.intro small { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--amber); } .intro h1 { margin: 18px 0 0; font: 400 clamp(52px, 9.5vw, 150px)/.9 var(--font-display, serif); letter-spacing: -.02em; max-width: 12ch; } .intro h1 em { color: var(--amber); }
+.intro p { max-width: 46ch; color: rgba(235,232,225,.65); font-size: 17px; margin: 28px 0 0; }
+.intro > * { opacity: 0; transform: translateY(26px); transition: opacity 1.1s var(--ease), transform 1.4s var(--ease); } .intro.in > * { opacity: 1; transform: none; } .intro.in > :nth-child(2) { transition-delay: .12s; } .intro.in > :nth-child(3) { transition-delay: .26s; }
+.cue { margin-top: 36px; font: 12px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: rgba(235,232,225,.45); display: flex; gap: 12px; align-items: center; } .cue::before { content: ""; width: 1px; height: 38px; background: linear-gradient(var(--ink), transparent); animation: cue 2s var(--ease) infinite; } @keyframes cue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+.shelf { padding: 4vh clamp(20px, 4vw, 56px) 20vh; display: flex; flex-direction: column; gap: 28vh; }
+.row { display: flex; align-items: flex-end; gap: clamp(24px, 4vw, 72px); } .row:nth-child(even) { flex-direction: row-reverse; text-align: right; } .row:nth-child(even) .meta { margin-left: auto; }
+.card { width: var(--w, 560px); max-width: 90vw; aspect-ratio: 4 / 3; flex: none; border-radius: 4px; box-shadow: 0 30px 80px -30px rgba(0,0,0,.9); transition: transform 1.2s var(--ease); } .row:hover .card { transform: translateY(-8px); }
+.meta { max-width: 30ch; } .meta i { font: italic 400 14px var(--font-display, serif); color: var(--amber); } .meta h3 { margin: 8px 0 10px; font: 400 clamp(30px, 3.6vw, 52px)/1 var(--font-display, serif); } .meta p { margin: 0; color: rgba(235,232,225,.6); }
+.hud { position: fixed; z-index: 40; left: clamp(16px, 2vw, 32px); bottom: 20px; display: flex; gap: 14px; align-items: center; padding: 10px 14px; border-radius: 99px; background: rgba(12,12,13,.78); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(10px); font: 500 11px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.hud .dots { display: flex; gap: 5px; } .hud .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a3a3e; transition: background .4s, transform .4s var(--ease); } .hud .dots i[data-s="queued"], .hud .dots i[data-s="armed"] { background: var(--amber); transform: scale(1.25); } .hud .dots i[data-s="live"] { background: #4ade80; transform: scale(1.25); } .hud .dots i[data-s="paused"] { background: #60a5fa; }
+.credit { padding: 0 clamp(20px, 4vw, 56px) 36px; font-size: 11px; color: #5b5b60; }
+@media (max-width: 760px) { .row, .row:nth-child(even) { flex-direction: column; align-items: flex-start; text-align: left; } .shelf { gap: 14vh; } }
+</style>
+</head>
+<body>
+<nav><b>Living Index</b><span>Volume 06</span></nav>
+<section class="intro" id="intro"><small>A shelf of moving pictures</small><h1>Wake only what you <em>can see.</em></h1><p>Every card is a still until you are one screen away. Then its animation boots, fades in over the poster, and goes back to sleep when you have left it behind.</p><div class="cue">Scroll</div></section>
+<section class="shelf" id="shelf"></section>
+<div class="hud" id="hud"><span id="hudt">live 0 / 3</span><span class="dots" id="dots"></span></div>
+<p class="credit">Loops: our own renders of CC0 Poly Haven scans and our generated screens; shader cards are original.</p>
+<script type="module">
+import { knobs, clips, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const K = knobs("Armed cards", {
+  "media-kind": { value: "video", options: ["video", "webgl"] }, "card-count": { value: 6, min: 1, max: 24, step: 1 }, "card-width": { value: 560, min: 240, max: 900, step: 10, unit: "px" },
+  "arm-distance": { value: 100, min: 0, max: 200, step: 5, unit: "% of viewport height" }, "arm-lead": { value: 300, min: 0, max: 2000, step: 50, unit: "ms" },
+  "mobile-lead-multiplier": { value: 2, min: 1, max: 4, step: 1 }, "fade-time": { value: 700, min: 0, max: 2000, step: 50, unit: "ms" },
+  "max-concurrent": { value: 3, min: 1, max: 8, step: 1 }, "evict-behind": { value: 2, min: 0, max: 8, step: 1, unit: "screens" }, "pause-not-evict": { value: false },
+  "loop": { value: true }, "opt-out-param": { value: "?no-rive" }, "poster-first-paint": { value: true }, "badge": { value: "" }, "show-state": { value: true },
+}, (v, name) => { document.documentElement.style.setProperty("--w", v["card-width"] + "px"); if (name === "card-count" || name === "poster-first-paint") return build(); api.update(v); });
+const all = await clips({ ids: ["bust_turn", "screen_scope", "screen_tide", "screen_roll", "bust_turn_portrait", "screen_scope"] });
+const names = [["Marble Bust", "A turntable under warm studio light."], ["Signal Trace", "An oscilloscope drawing the hour."], ["Harbour Tide", "Water level, read out in pixels."], ["Rolling Type", "A ticker nobody asked for."], ["Portrait Turn", "The same bust, re-cropped for phones."], ["Signal Trace II", "The scope again, a little later."]];
+const shelf = document.getElementById("shelf");
+let api;
+async function build() {
+  api?.destroy(); const n = K.values["card-count"];
+  shelf.innerHTML = Array.from({ length: n }, (_, i) => { const c = all[i % all.length], [nm, ln] = names[i % names.length];
+    return `<div class="row"><div class="card" data-vamc data-src="${c.mp4}" data-poster="${c.poster}"></div><div class="meta"><i>No. ${String(i + 1).padStart(2, "0")}</i><h3>${nm}</h3><p>${ln}</p></div></div>`; }).join("");
+  document.documentElement.style.setProperty("--w", K.values["card-width"] + "px");
+  document.getElementById("dots").innerHTML = Array.from({ length: n }, () => "<i></i>").join("");
+  api = await mount(shelf, K.values); window.demo = api;
+}
+shelf.addEventListener("vamc:state", (e) => { const d = e.detail; document.getElementById("hudt").textContent = `live ${d.live} / ${d.cap}`; [...document.getElementById("dots").children].forEach((el, i) => el.dataset.s = d.states[i]); });
+await build();
+requestAnimationFrame(() => document.getElementById("intro").classList.add("in"));
+ready();
+</script>
+</body>
+</html>

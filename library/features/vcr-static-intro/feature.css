@@ -1,0 +1,9 @@
+.vcr-static-intro { position: absolute; inset: 0; z-index: 50; overflow: hidden; background: #111; color: var(--vcr-label, #fff); transition: opacity var(--vcr-fade, .45s) cubic-bezier(.4,0,.2,1); cursor: pointer; }
+.vcr-static-intro[data-scope="full-page"] { position: fixed; z-index: 900; }
+.vcr-static-intro[data-out] { opacity: 0; pointer-events: none; }
+.vcr-static-intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+.vcr-static-intro .vcr-label { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 400 var(--vcr-label-size, 16px)/1.2 "Press Start 2P", "VT323", ui-monospace, monospace; letter-spacing: .28em; text-transform: uppercase; text-indent: .28em; text-shadow: 2px 0 rgba(255,0,60,.55), -2px 0 rgba(0,200,255,.55), 0 0 12px rgba(0,0,0,.6); white-space: nowrap; animation: vcr-wobble 3.1s steps(1) infinite; }
+.vcr-static-intro .vcr-osd { position: absolute; font: 400 calc(var(--vcr-label-size, 16px) * .8)/1 "Press Start 2P", "VT323", ui-monospace, monospace; letter-spacing: .12em; text-shadow: 2px 0 rgba(255,0,60,.5), -2px 0 rgba(0,200,255,.5); }
+.vcr-static-intro .vcr-osd.tl { left: 4%; top: 7%; } .vcr-static-intro .vcr-osd.br { right: 4%; bottom: 7%; }
+@keyframes vcr-wobble { 0%, 100% { transform: translateX(0); } 37% { transform: translateX(-3px); } 38% { transform: translateX(4px) skewX(-6deg); } 39% { transform: translateX(0); } 71% { transform: translateY(2px); } }
+.vcr-static-intro[data-still] .vcr-label { animation: none; }

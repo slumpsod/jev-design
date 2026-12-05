@@ -169,6 +169,8 @@ knobs:
     type: object
     default: {colour: "#dfe6f2", metalness: 0.85, roughness: 0.22}
     effect: "one material for the whole pile, spread straight into MeshStandardMaterial, so any of its parameters (envMapIntensity, emissive, transparent) pass through"
+  - {name: base-size, type: number, default: 0.6, range: [0.1, 4], unit: world-units, effect: "the unit size a clone is scaled from before the jitter (the demo uses 1.25) (added)"}
+  - {name: sound, type: bool, default: true, effect: "false mutes the synthesised contact tick so a page can gate it behind consent (added)"}
 needs:
   - {lib: three.js, licence: MIT, use: install}
   - {lib: cannon-es, licence: MIT, use: install}
@@ -187,7 +189,14 @@ fallbacks:
 seen_in: [noomo]
 related: [fixed-stage-scrub-playhead, hold-charge-timeline, muted-ambient-scroll-audio,
   scroll-visibility-render-gate, dom-gravity-collapse, low-power-capability-gate]
-status: described
+built_from: []
+built_note: "no physics library is vendored (the YAML needs cannon-es, not cloned); the integrator in feature.js is our own, so this demo adapts nothing. Fixes in the feature this round: the contact-sound budget no longer cuts the solver short, colour maps to three's color, model/seed/material update live. Page rig: three.js + HDRLoader (MIT), kit HDRI studio (CC0, Poly Haven)"
+assets:
+  photos: [{subject: "dark object photography (kit photos(), object/dark, seed 7)", via: "authors credited in the page footer"}]
+  models: []
+  hdri: studio_small_09_1k (Poly Haven, CC0)
+  fonts: "brutal (Cabinet Grotesk + JetBrains Mono)"
+status: demo
 notes: >-
   From the noomo study, mostly read in code and partly seen: a ScrollTrigger running
   from about top+=7000 to top+=10000 spawned roughly 40 clones of the baked footer sphere

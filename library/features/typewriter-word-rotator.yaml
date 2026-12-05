@@ -123,8 +123,11 @@ fallbacks:
   no_webgl: unaffected - plain DOM text
 seen_in: [asciimagic]
 related: [scramble-decode-headline, tracked-line-word-stagger, italic-tail-headline]
-built_from: []
+built_from:
+  - {source: codrops-text-character-animations, files: [js/variations/overtype.js (typing/cursor phase structure only)], licence: MIT}
 assets:
-  photos: []
-  fonts: none-of-its-own
-status: described
+  photos: picsum id 976 (Ales Krivec)
+  fonts: Geist Mono (Google Fonts) + Inter Tight
+status: demo
+notes: >-
+  Demo built 2026-12-04 by Claude. Timer loop written from the yaml; the codrops repo informed the phase structure only (no code copied). The brace sits inside a min-width slot so the line never reflows and the closing brace hugs the typing edge. The demo maps each word to a CSS-filter look on a photo (ASCII/LED/oil/watercolor/halftone via overlays, voxel via a 64x36 canvas); these are approximations of the effects, not the real renderers. Demo size knob default is smaller than the yaml's (clamp(1.7rem, 3.5vw, 3.1rem)) to keep the headline to two lines in a 1180 px frame. Module also exposes goto(i) and emits tww:start / tww:settled.

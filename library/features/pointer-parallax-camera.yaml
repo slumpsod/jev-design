@@ -94,6 +94,11 @@ knobs:
     options: [drop, still-frame]
     default: drop
     effect: with prefers-reduced-motion the lean is dropped and the camera holds its composed frame
+  - {name: parallax, type: number, default: 0.9, range: [0, 2], effect: "how strongly each plane takes its share of the lean in rotate and mix modes (added)"}
+  - {name: planes, type: string, default: "[]", effect: "the art: [{src, z, x, y, height | cover, rotate}], z toward the camera; supplied by the page (added)"}
+  - {name: fov, type: number, default: 40, range: [20, 70], unit: deg, effect: "camera field of view (added)"}
+  - {name: distance, type: number, default: 10, range: [4, 30], unit: world-units, effect: "camera distance from the z = 0 plane (added)"}
+  - {name: intro, type: bool, default: true, effect: "planes rise and fade in one after another on load (added)"}
 needs:
   - {lib: three.js, licence: MIT, use: "install - or none: the same two numbers on CSS custom properties are the DOM variant, see tilt-parallax-planes"}
 cost: light
@@ -106,8 +111,10 @@ related: [tilt-parallax-planes, framed-parallax-layer-stack, layered-print-paral
   pointer-steered-glb-hero, gesture-orbit-camera, drag-jog-object, chaptered-stage-scenes,
   photo-column-lateral-parallax]
 built_from: []
+built_note: "no vendored example fits (none of the cloned Codrops/three examples is a pointer-leaned camera over layered planes); written from the study with three.js (MIT) and GSAP from the kit CDN"
 assets:
-  photos: []
+  photos: [{subject: "palm trees under a pale sky (Unsplash, picsum id via photos(), nature/mid/landscape seed 2)", via: "author credited in the demo corner"}]
   models: []
-  hdri: null
-status: described
+  cutouts: [seadogs_compass, binoculars, vintage_video_camera, carved_wooden_elephant, croissant, lemon]
+  fonts: "editorial (Instrument Serif + Inter Tight)"
+status: demo

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>torn-paper-chrome-bar: an ink bar with a torn-paper edge, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --paper: #dfe6d3; --ink: #070e1c; --ease: cubic-bezier(.16,1,.3,1); }
+html, body { height: auto; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--font-body, "General Sans", sans-serif); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display, "Clash Display", sans-serif); font-weight: 600; letter-spacing: -.02em; margin: 0; }
+.hero { position: relative; min-height: 100vh; display: flex; align-items: flex-end; padding: 0 clamp(20px, 4vw, 64px) 9vh; background: #0f1a14 center/cover; color: #fff; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7,14,28,.92), rgba(7,14,28,.3) 60%, rgba(7,14,28,.5)); }
+.hero > div:not(.ph) { position: relative; max-width: 980px; } .hero small { display: block; margin-bottom: 18px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; opacity: .75; }
+.hero h1 { font-size: clamp(54px, 9.5vw, 150px); line-height: .9; } .hero h1 em { font-family: var(--font-display); font-style: normal; color: var(--paper); }
+.hero p { max-width: 46ch; margin: 28px 0 0; font-size: clamp(16px, 1.3vw, 20px); opacity: .85; }
+.hero .ph { position: absolute; inset: -3%; background-size: cover; background-position: center; filter: saturate(.8); animation: kb 26s var(--ease) infinite alternate; } @keyframes kb { to { transform: scale(1.1) translate(1%, -1%); } }
+.paper, .dark { padding: 18vh clamp(20px, 4vw, 64px) 16vh; position: relative; }
+.paper { background: var(--paper); --tear-tint: #dfe6d3; } .dark { background: #070e1c; color: #f4f1ea; --tear-tint: #070e1c; }
+.paper h2, .dark h2 { font-size: clamp(40px, 6vw, 96px); line-height: .95; max-width: 14ch; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 2.4vw, 40px); margin-top: 9vh; }
+.col { border-top: 1.5px solid currentColor; padding-top: 18px; } .col b { display: block; font: 600 13px var(--font-body); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 10px; } .col p { margin: 0; max-width: 34ch; opacity: .8; }
+.col .im { aspect-ratio: 4/5; margin-top: 22px; background-size: cover; background-position: center; transition: transform 1s var(--ease), filter .8s; overflow: hidden; } .col:hover .im { transform: translateY(-6px); }
+.credit { padding: 14px clamp(20px, 4vw, 64px); font-size: 11px; background: #070e1c; color: rgba(255,255,255,.45); } .credit a { text-decoration: underline; color: inherit; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<section class="hero" id="hero" data-tear-tint><div class="ph" id="ph"></div><div><small>Winter '26 &middot; 150 updates</small><h1>Everything,<br><em>laid on top.</em></h1><p>A fixed strip of paper over a page that changes ground beneath it. Scroll: the tear can take the colour of the chapter it passes.</p></div></section>
+<section class="paper" data-tear-tint><h2>The paper chapter</h2><div class="cols" id="cols1"></div></section>
+<section class="dark" data-tear-tint><h2>And then the dark one</h2><div class="cols" id="cols2"></div></section>
+<p class="credit" id="credit">Photographs via Unsplash: </p>
+<script type="module">
+import { knobs, photos, fonts, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("studio");
+const K = knobs("Torn paper bar", {
+  "bar-height": { value: 72, min: 48, max: 120, step: 1, unit: "px" }, "ink-colour": { value: "#070e1c", type: "color" }, "type-colour": { value: "#ffffff", type: "color" },
+  "tear-amplitude": { value: 10, min: 2, max: 30, step: 1, unit: "px" }, "teeth-per-width": { value: 28, min: 8, max: 80, step: 1 }, "tear-seed": { value: 7, min: 1, max: 999, step: 1 },
+  "tear-layers": { value: "two", options: ["one", "two"] }, "underside-colour": { value: "#ffffff", type: "color" },
+  "wordmark": { value: "Editions|Winter '26" }, "menu-items": { value: "Editions v, Search" }, "cta-label": { value: "Start for free" }, "cta-colour": { value: "#ffffff", type: "color" },
+  "section-tint": { value: false }, "safe-area": { value: true },
+}, (v) => api.update(v));
+const ph = await photos({ n: 7, category: "nature", tone: "dark", w: 2000, h: 1300, seed: 5 });
+document.getElementById("ph").style.backgroundImage = `url(${ph[0].src})`;
+const copy = [["Ink", "The bar keeps one colour all the way down; only the edge is irregular."], ["Underside", "A paper-coloured layer a few pixels lower reads as the back of the torn strip."], ["Seed", "The tear is drawn once from a seeded random, so resizing never shimmers."]];
+const col = (p, i, t) => `<div class="col"><b>0${i + 1} ${copy[i][0]}</b><p>${copy[i][1]}</p><div class="im" style="background-image:url(${p.src.replace(/\/2000\/1300$/, "/700/880")})"></div></div>`;
+document.getElementById("cols1").innerHTML = ph.slice(1, 4).map(col).join("");
+document.getElementById("cols2").innerHTML = ph.slice(4, 7).map(col).join("");
+document.getElementById("credit").innerHTML += ph.map(p => `<a href="${p.unsplash}">${p.author}</a>`).join(", ");
+const api = await mount(document.body, K.values);
+window.demo = api; ready();
+</script>
+</body>
+</html>

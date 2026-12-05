@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pointer-parallax-camera: Field Edition, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --ink: #f6f1e6; --mute: rgba(246,241,230,.7); --pad: clamp(18px, 2.4vw, 44px); }
+html { background: #0d1210; }
+body { background: #0d1210; color: var(--ink); font: 400 clamp(14px, 1.05vw, 17px)/1.5 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+nav { position: absolute; z-index: 5; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 20px var(--pad); font: 500 15px/1 var(--font-body); }
+nav .l, nav .r { display: flex; gap: clamp(18px, 2.4vw, 40px); align-items: center; }
+nav b { font-weight: 600; } nav i { font-family: var(--font-display); font-size: 1.15em; opacity: .75; }
+nav .btn { background: #f6f1e6; color: #111; padding: 10px 16px; border-radius: 99px; font-weight: 500; transition: transform .6s cubic-bezier(.19,1,.22,1); } nav .btn:hover { transform: scale(1.06); }
+.hero { position: relative; height: 100svh; min-height: 560px; overflow: clip; isolation: isolate; }
+.hero .stage { position: absolute; inset: 0; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(5,8,6,.62)), linear-gradient(rgba(5,8,6,.28), transparent 22%); }
+.card { position: absolute; z-index: 3; inset: 0; margin: auto; width: clamp(280px, 25vw, 380px); height: min(66vh, 560px); border: 1px solid rgba(246,241,230,.55); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; backdrop-filter: blur(1.5px); background: rgba(10,14,10,.3); text-shadow: 0 1px 14px rgba(0,0,0,.35); }
+.card h1 { margin: 0; font: 500 clamp(26px, 2.5vw, 38px)/.98 var(--font-body); letter-spacing: -.035em; } .card h1 em { font: italic 400 1.05em/1 var(--font-display); letter-spacing: -.02em; }
+.card p { margin: 0 0 14px; max-width: 24ch; line-height: 1.22; font-size: clamp(14px, 1.15vw, 17px); letter-spacing: -.02em; }
+.card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; font: 500 clamp(14px, 1.2vw, 18px)/1.05 var(--font-body); letter-spacing: -.035em; }
+.card li { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 0; cursor: pointer; transition: transform .6s cubic-bezier(.19,1,.22,1), opacity .4s; opacity: .92; }
+.card li:hover { transform: translateX(8px); opacity: 1; } .card li span { font: 400 11px/1 var(--font-display); opacity: .7; }
+.hint { position: absolute; z-index: 3; left: var(--pad); bottom: 24px; font: 500 12px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.credit { position: absolute; z-index: 3; right: var(--pad); bottom: 24px; font: 500 11px/1 var(--font-body); color: var(--mute); }
+.credit a { text-decoration: underline; text-underline-offset: 3px; }
+.rise { opacity: 0; transform: translateY(16px); }
+section.next { padding: clamp(70px, 12vh, 150px) var(--pad); display: grid; grid-template-columns: 1fr 1.3fr; gap: 6vw; background: #0d1210; }
+section.next h2 { margin: 0; font: 400 clamp(40px, 6vw, 100px)/.92 var(--font-display); letter-spacing: -.03em; } section.next h2 em { font-style: italic; }
+section.next p { margin: 0 0 1.2em; max-width: 46ch; color: var(--mute); font-size: clamp(15px, 1.25vw, 20px); }
+@media (max-width: 760px) { nav .l a:not(:first-child) { display: none; } section.next { grid-template-columns: 1fr; } .card { width: min(78vw, 340px); height: 60vh; } }
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <div class="stage" data-stage></div>
+  <nav><div class="l"><b>Field</b><a href="#">Editions</a><a href="#">Search</a></div><div class="r"><a href="#">Field.co</a><a class="btn" href="#">Start for free</a></div></nav>
+  <div class="card rise"><h1>The Wayfinder <em>Edition</em></h1><div><p>A field kit for the long way round.<br>40+ updates.</p>
+    <ol><li>Compass <span>I</span></li><li>Optics <span>II</span></li><li>Capture <span>III</span></li><li>Camp <span>IV</span></li><li>Provisions <span>V</span></li><li>Charts <span>VI</span></li></ol></div></div>
+  <div class="hint rise">Move the pointer: the scene leans, the layers part</div>
+  <div class="credit rise" id="credit">Backdrop: Unsplash</div>
+</header>
+<section class="next"><h2>Every layer<br>takes <em>its share</em></h2><div><p>The lean is two numbers a frame, an eased pan and tilt. The camera reads them; the art planes each take their own share of the angle, so the far hills barely move and the lemon in the foreground swings.</p><p>Try the camera mode and the layer depths in the panel: rotate keeps the frame centred, translate adds true position parallax, mix does both.</p></div></section>
+<script type="module">
+import { knobs, fonts, photos, cutouts, CDN, ready } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const K = knobs("Pointer parallax camera", {
+  "pan-range": { value: 0.1, min: 0, max: 0.5, step: 0.005, unit: "rad" },
+  "tilt-range": { value: 0.1, min: 0, max: 0.5, step: 0.005, unit: "rad" },
+  "smoothness": { value: 0.1, min: 0.02, max: 0.5, step: 0.01 },
+  "gaze": { value: 1, min: 0, max: 1, step: 0.01 },
+  "camera-mode": { value: "rotate", options: ["rotate", "translate", "mix"] },
+  "layer-depths": { value: "[]" },
+  "copy-source": { value: "" },
+  "yield-velocity": { value: 0.05, min: 0, max: 1, step: 0.01 },
+  "gyro-baseline": { value: 0.006, min: 0.001, max: 0.05, step: 0.001 },
+  "fov-keyframes": { value: false },
+  "reduced-motion": { value: "drop", options: ["drop", "still-frame"] },
+  "parallax": { value: 0.9, min: 0, max: 2, step: 0.05 },
+}, (v) => api?.update(v));
+const [sky] = await photos({ n: 1, category: "nature", tone: "mid", orientation: "landscape", tags: ["forest", "trees", "clouds", "sky"], w: 2000, h: 1300, seed: 2 });
+const ids = ["seadogs_compass", "binoculars", "vintage_video_camera", "carved_wooden_elephant", "croissant", "lemon"];
+const items = await cutouts({ ids });
+const by = Object.fromEntries(items.map(c => [c.id, c.src]));
+const planes = [
+  { name: "sky", src: sky.src, z: -9, cover: true },
+  { name: "compass", src: by.seadogs_compass, z: -3.6, x: -4.4, y: 1.9, height: 1.8, rotate: 0.2 },
+  { name: "binoculars", src: by.binoculars, z: -2.2, x: 4.9, y: 2.0, height: 1.4, rotate: -0.15 },
+  { name: "camera", src: by.vintage_video_camera, z: 0.6, x: 4.1, y: -0.8, height: 2.4, rotate: -0.06 },
+  { name: "elephant", src: by.carved_wooden_elephant, z: 1.0, x: -4.3, y: -0.6, height: 2.7, rotate: 0.05 },
+  { name: "croissant", src: by.croissant, z: 3.2, x: -2.2, y: -2.8, height: 0.9, rotate: 0.2 },
+  { name: "lemon", src: by.lemon, z: 4.4, x: 2.6, y: -2.8, height: 1.0, rotate: -0.3 },
+];
+const api = await mount(document.querySelector("[data-stage]"), { ...K.values, planes, background: "#0d1210" });
+document.getElementById("credit").innerHTML = `Backdrop: <a href="${sky.unsplash || "https://unsplash.com"}" target="_blank" rel="noopener">${sky.author || "Unsplash"}</a> / Unsplash. Objects: Poly Haven (CC0)`;
+const { gsap } = await import(CDN.gsap);
+gsap.to(".rise", { opacity: 1, y: 0, duration: 1.3, stagger: 0.12, ease: "expo.out", delay: 0.5 });
+window.demo = api; ready();
+</script>
+</body>
+</html>

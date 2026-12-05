@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>page-hover-token-sheet: Halden & Moss, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<style>
+:root { --paper: #f3f0e8; --ink: #181714; --mute: rgba(24,23,20,.6); --line: rgba(24,23,20,.14); --clay: #b8532f; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body, system-ui); }
+a { color: inherit; text-decoration: none; }
+.wrap { padding: 0 clamp(20px, 3.4vw, 52px); max-width: 1500px; margin: 0 auto; }
+nav.top { position: sticky; top: 14px; z-index: 20; margin: 14px auto 0; width: min(1180px, calc(100% - 28px)); display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px 10px 22px; border-radius: 999px; background: rgba(243,240,232,.62); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 0 0 1px var(--line); }
+.logo { font: 400 25px/1 var(--font-display); letter-spacing: -.01em; } .logo i { color: var(--clay); font-style: italic; }
+nav.top ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 999px; border: 0; cursor: pointer; font: 500 14px/1 var(--font-body); background: var(--ink); color: var(--paper); }
+.btn.alt { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.btn.clay { background: var(--clay); color: #fff; }
+.hero { padding: clamp(60px, 11vh, 130px) 0 clamp(36px, 6vh, 70px); display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(24px, 4vw, 70px); align-items: end; }
+.kick { font: 500 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--clay); margin-bottom: 26px; }
+h1 { margin: 0; font: 400 clamp(54px, 8.4vw, 136px)/.9 var(--font-display); letter-spacing: -.035em; }
+h1 em { font-style: italic; color: var(--clay); }
+.lede { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.6; color: var(--mute); margin: 0 0 28px; max-width: 40ch; }
+.row-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(14px, 1.8vw, 28px); margin-top: clamp(16px, 3vh, 36px); }
+.card { grid-column: span 4; background: #fbf9f4; border-radius: 14px; padding: 12px 12px 18px; box-shadow: 0 0 0 1px var(--line); display: block; }
+.card.big { grid-column: span 8; } .card.tall .pic { aspect-ratio: 4/5; }
+.pic { display: block; aspect-ratio: 4/3; border-radius: 8px; background: #d9d4c7; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .meta { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 6px 0; }
+.card h3 { margin: 0; font: 400 clamp(24px, 2.2vw, 34px)/1.05 var(--font-display); letter-spacing: -.01em; }
+.card small { font: 400 12px/1.4 ui-monospace, Consolas, monospace; color: var(--mute); }
+.index { margin-top: clamp(70px, 12vh, 140px); border-top: 1px solid var(--ink); }
+.index h2 { margin: 26px 0 30px; font: 400 clamp(40px, 5vw, 78px)/1 var(--font-display); letter-spacing: -.03em; }
+.ix { display: grid; grid-template-columns: 70px 1fr auto auto; gap: 20px; align-items: baseline; padding: 20px 4px; border-top: 1px solid var(--line); cursor: pointer; }
+.ix .n { font: 400 12px/1 ui-monospace, Consolas, monospace; color: var(--mute); }
+.ix .t { font: 400 clamp(24px, 2.8vw, 42px)/1 var(--font-display); letter-spacing: -.015em; }
+.ix .c, .ix .y { font: 400 13px/1 ui-monospace, Consolas, monospace; color: var(--mute); }
+.cta { margin: clamp(70px, 12vh, 150px) 0 40px; padding: clamp(30px, 5vw, 70px); border-radius: 20px; background: var(--ink); color: var(--paper); display: flex; justify-content: space-between; align-items: end; gap: 30px; flex-wrap: wrap; }
+.cta h2 { margin: 0; font: 400 clamp(36px, 5vw, 80px)/.98 var(--font-display); letter-spacing: -.03em; max-width: 14ch; }
+footer { padding: 0 0 36px; font: 400 12px/1.6 ui-monospace, Consolas, monospace; color: var(--mute); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } .card, .card.big { grid-column: span 12; } nav.top ul { display: none; } .ix { grid-template-columns: 40px 1fr auto; } .ix .c { display: none; } }
+</style>
+</head>
+<body>
+<nav class="top"><a class="logo" href="#">Halden <i>&amp;</i> Moss</a>
+  <ul><li><a href="#work">Work</a></li><li><a href="#index">Index</a></li><li><a href="#contact">Studio</a></li></ul>
+  <a class="btn" data-name="button" href="#contact">Start a project</a></nav>
+<main class="wrap">
+  <section class="hero">
+    <div><div class="kick" data-name="text">Architecture &amp; interiors, since 2009</div><h1 data-name="heading">Rooms that<br>keep <em>good<br>company.</em></h1></div>
+    <div><p class="lede" data-name="text">We design houses, studios and small public buildings for people who intend to stay. Move across this page: every picture, button, row and card answers in the same quiet way.</p>
+      <div class="row-btns" data-name="text"><a class="btn clay" data-name="button" href="#work">See the work</a><a class="btn alt" data-name="button" href="#index">Read the index</a></div></div>
+  </section>
+  <section class="grid" id="work"></section>
+  <section class="index" id="index"><h2 data-name="heading">Selected index</h2><div id="ix"></div></section>
+  <section class="cta" id="contact"><h2 data-name="heading">Have a plot and a few opinions?</h2><div class="row-btns"><a class="btn clay" data-name="button" href="#">Book a visit</a><a class="btn" data-name="button" style="background:var(--paper);color:var(--ink)" href="#" id="replay">Replay entrance</a></div></section>
+  <footer><span>Photography via Unsplash, served by picsum.photos: <span id="credits"></span></span><span>One sheet of hover and entrance defaults</span></footer>
+</main>
+<script type="module">
+import { knobs, fonts, ready, photos } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const K = knobs("Page hover token sheet", {
+  "part-attribute": { value: "data-name", options: ["data-name", "runtime-class", "selector-list"] },
+  "image-scale": { value: 1.06, min: 1, max: 1.18, step: 0.005 },
+  "image-clip": { value: true },
+  "image-time": { value: 0.9, min: 0.2, max: 2, step: 0.05, unit: "s" },
+  "image-ease": { value: "expo-out", options: ["expo-out", "ease-in-out", "ease-out", "spring"] },
+  "button-lift": { value: -3, min: -10, max: 0, step: 1, unit: "px" },
+  "button-brighten": { value: 0.06, min: 0, max: 0.3, step: 0.01 },
+  "button-shadow": { value: "0 8px 18px rgba(0,0,0,0.14)" },
+  "row-slide": { value: 10, min: 0, max: 40, step: 1, unit: "px" },
+  "card-lift": { value: -4, min: -20, max: 0, step: 1, unit: "px" },
+  "scope": { value: "whole-page", options: ["whole-page", "named-sections"] },
+  "parts": { value: "image, button, row, card" },
+  "entrance-rise": { value: 14, min: 0, max: 60, step: 1, unit: "px" },
+  "entrance-time": { value: 0.6, min: 0.1, max: 2, step: 0.05, unit: "s" },
+  "entrance-stagger": { value: 60, min: 0, max: 300, step: 5, unit: "ms" },
+  "arm-class-prefix": { value: "ffm" },
+  "once-per-visit": { value: false },
+  "reduced-motion-block": { value: true },
+  "lite-class": { value: true },
+  "focus-mirror": { value: true },
+  "touch-gate": { value: true },
+  "min-hit-area": { value: 44, min: 24, max: 64, step: 1, unit: "px" },
+}, (v) => { api && api.update(v); });
+
+// ---- content
+const projects = [["Tidehouse", "Coastal house / Cornwall", "2024", "big"], ["The Long Room", "Studio / Leeds", "2023", "tall"], ["Moss Court", "Housing / Bristol", "2023", ""],
+  ["Ash Pavilion", "Garden room / Kent", "2022", ""], ["Calder Lofts", "Conversion / Glasgow", "2022", "big"]];
+const ph = [...(await photos({ n: 4, category: "architecture", w: 1400, h: 1000, seed: 2 })), ...(await photos({ n: 3, category: "interior", w: 1400, h: 1000, seed: 5 }))];
+const seen = new Set(), pool = ph.filter((p) => !seen.has(p.id) && seen.add(p.id));
+const g = document.getElementById("work");
+projects.forEach(([t, s, y, cls], i) => {
+  const p = pool[i % pool.length];
+  const a = document.createElement("a"); a.href = "#"; a.className = `card ${cls}`; a.dataset.name = "card";
+  a.innerHTML = `<span class="pic" data-name="image"><img src="https://picsum.photos/id/${p.id}/${cls === "tall" ? 1000 : 1400}/${cls === "tall" ? 1250 : 1000}" alt="${p.subject || t}" loading="eager"></span>
+    <span class="meta"><h3>${t}</h3><small>${y}</small></span><small style="padding:4px 6px 0;display:block">${s}</small>`;
+  g.appendChild(a);
+});
+const ix = document.getElementById("ix");
+[["Tidehouse", "House", "2024"], ["The Long Room", "Studio", "2023"], ["Moss Court", "Housing", "2023"], ["Ash Pavilion", "Garden room", "2022"], ["Calder Lofts", "Conversion", "2022"], ["Fen Reading Room", "Library", "2021"]]
+  .forEach(([t, c, y], i) => { const r = document.createElement("a"); r.className = "ix"; r.href = "#"; r.dataset.name = "row";
+    r.innerHTML = `<span class="n">${String(i + 1).padStart(2, "0")}</span><span class="t">${t}</span><span class="c">${c}</span><span class="y">${y}</span>`; ix.appendChild(r); });
+document.getElementById("credits").textContent = [...new Set(pool.map((p) => p.author).filter(Boolean))].slice(0, 6).join(", ");
+const entranceTargets = () => document.querySelectorAll('[data-name="card"],[data-name="heading"],[data-name="text"]');
+
+await Promise.all([...document.images].map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; })));
+const api = await mount(document.body, { ...K.values, selectors: { image: ".pic", button: ".btn", row: ".ix", card: ".card" } });
+window.demo = api;
+document.getElementById("replay").addEventListener("click", (e) => { e.preventDefault(); api.replay(); });
+ready();
+</script>
+</body>
+</html>
