@@ -74,11 +74,14 @@ def main():
     ap.add_argument("--redo", action="store_true")
     ap.add_argument("--until", default="")
     ap.add_argument("--worker", choices=list(WORKERS), default="strata")
+    ap.add_argument("--kind", choices=["all", "site", "feature"], default="all",
+                    help="without --only: just the sites (remakes, builds) or just the features")
     a = ap.parse_args()
+    sites = (sorted(p.parent.name for p in (LIB / "remakes").glob("*/index.html"))
+             + sorted(p.parent.name for p in (LIB / "builds").glob("*/index.html")))
+    feats = sorted(p.parent.name for p in (LIB / "features").glob("*/demo.html"))
     ids = [s for s in a.only.split(",") if s] or (
-        sorted(p.parent.name for p in (LIB / "remakes").glob("*/index.html"))
-        + sorted(p.parent.name for p in (LIB / "builds").glob("*/index.html"))
-        + sorted(p.parent.name for p in (LIB / "features").glob("*/demo.html")))
+        (sites if a.kind != "feature" else []) + (feats if a.kind != "site" else []))
     stats = []
     for cid in ids:
         c = card(cid)
