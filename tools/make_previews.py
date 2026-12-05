@@ -9,6 +9,7 @@ stops when Jed's own task takes the model or after --until. Logs and timings in 
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -79,7 +80,8 @@ def main():
     ap.add_argument("--kind", choices=["all", "site", "feature"], default="all",
                     help="without --only: just the sites (remakes, builds) or just the features")
     a = ap.parse_args()
-    sites = (sorted(p.parent.name for p in (LIB / "remakes").glob("*/index.html"))
+    os.environ["JEVH_NO_LEARN"] = "1"   # the harness's after-turn learning call cost ~4 min a clip and learns nothing here
+    sites =(sorted(p.parent.name for p in (LIB / "remakes").glob("*/index.html"))
              + sorted(p.parent.name for p in (LIB / "builds").glob("*/index.html")))
     feats = sorted(p.parent.name for p in (LIB / "features").glob("*/demo.html"))
     ids = [s for s in a.only.split(",") if s] or (
