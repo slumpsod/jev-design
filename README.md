@@ -16,6 +16,7 @@ from, and turning them into our own templates and features.
 |---|---|
 | `library/starters/` | Rough shapes for a whole site: greybox pages (product landing, agency, shop, local business, one-screen portfolio…) with the sections, type scale and feature slots in place, taking any colour scheme. Start here. See `starters/BRIEF.md`. |
 | `library/schemes.yaml` | 35 named colour schemes with fixed roles (`--bg --surface --ink --muted --line --accent --on-accent`), contrast-checked; made by `tools/make_schemes.py`. |
+| `library/make/` | The makers: a colour-scheme maker and a template maker (sections from any starter, slot picks, a scheme). Signed-in people save to `workspace/profiles/<name>/` through `tools/gallery_server.py` (sign-in = their Jev dashboard account). |
 | `library/templates/` | Whole-page compositions (layout, sections, type, palette, motion) with named **slots** for features. |
 | `library/features/` | Single effects and components (cursor trail, glass lens, fluid reveal, smooth scroll…), each with the **knobs** a design can turn and the slots it fits; with code, a `feature.js` module and a `demo.html`. |
 | `library/remakes/` | Each studied site rebuilt from library parts only, with a `recipe.yaml` (template + features + knob values + assets) and how close it got: the library's test, and the starting point for new designs. |
@@ -36,6 +37,7 @@ the jobs and checks the results.
 python tools/probe_sites.py workspace/probe library/sources/sites.txt   # screenshots + stack facts per site
 python tools/pipeline.py --until 23:00      # worker, per site: entry -> template + features -> remake -> feature demos
 python tools/library_index.py                # rebuild the INDEX.md files and the gallery
+python tools/gallery_server.py               # serve the gallery on :8770, with sign-in and saving to profiles
 ```
 
 The steps also run alone: `catalog_sites.py`, `remake_site.py <site>`, `build_demos.py --only <feature>`,

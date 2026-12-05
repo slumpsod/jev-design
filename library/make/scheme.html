@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a colour scheme · Jev Design</title>
+<link rel="stylesheet" href="make.css">
+</head><body>
+<div class="top"><a class="back" href="../index.html">← Gallery</a><h1>Make a colour scheme</h1><div class="acct" id="acct"></div></div>
+<div class="app">
+  <form class="panel" id="f" autocomplete="off">
+    <div class="row"><label for="base">Start from</label><select id="base"></select></div>
+    <div class="row"><label for="name">Name</label><input id="name" placeholder="e.g. Harbour night" maxlength="60"></div>
+    <div class="row"><label for="mood">Mood</label><input id="mood" placeholder="who it suits, how it feels" maxlength="160"></div>
+
+    <h2>Colours</h2>
+    <div class="row"><label>Background</label><input type="color" data-role="bg"><input data-hex="bg" maxlength="7"></div>
+    <div class="row"><label>Text (ink)</label><input type="color" data-role="ink"><input data-hex="ink" maxlength="7"></div>
+    <div class="row"><label>Accent</label><input type="color" data-role="accent"><input data-hex="accent" maxlength="7"></div>
+    <details id="fine"><summary class="hint">Fine-tune the derived colours (surface, muted, lines, text on accent)</summary>
+      <p class="hint">These follow the three above until you change one. Tick "auto" to make it follow again.</p>
+      <div class="row"><label>Surface</label><input type="color" data-role="surface"><label class="hint" style="flex:0 0 60px"><input type="checkbox" data-auto="surface" checked> auto</label></div>
+      <div class="row"><label>Muted text</label><input type="color" data-role="muted"><label class="hint" style="flex:0 0 60px"><input type="checkbox" data-auto="muted" checked> auto</label></div>
+      <div class="row"><label>Lines</label><input type="color" data-role="line"><label class="hint" style="flex:0 0 60px"><input type="checkbox" data-auto="line" checked> auto</label></div>
+      <div class="row"><label>On accent</label><input type="color" data-role="on-accent"><label class="hint" style="flex:0 0 60px"><input type="checkbox" data-auto="on-accent" checked> auto</label></div>
+    </details>
+    <div class="row"><label for="fonts">Fonts</label><select id="fonts"></select></div>
+
+    <h2>Can people read it?</h2>
+    <div id="checks" class="list"></div>
+
+    <h2>Save</h2>
+    <button class="primary" id="save" type="submit">Save to my profile</button>
+    <span id="status" class="hint"></span>
+  </form>
+  <div class="stage">
+    <div class="top" style="border:0;padding:8px 12px"><span class="hint">Preview on</span><select id="starter"></select>
+      <label class="hint"><input type="checkbox" id="slots"> slot labels</label></div>
+    <iframe id="pv" title="Preview" style="height:calc(100% - 46px)"></iframe>
+  </div>
+</div>
+<script type="module">
+import { account, allSchemes, api, slug, esc, derive, contrast, onAccent, lum, FONT_SETS, ROLES } from "./make.js";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const q = new URLSearchParams(location.search);
+let user = null, editing = q.get("edit") || "";        // "mine:<id>" when editing a saved scheme
+const roles = {};
+const auto = { surface: true, muted: true, line: true, "on-accent": true };
+
+const schemes = await allSchemes();
+$("#base").innerHTML = schemes.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${s.mode})</option>`).join("");
+$("#fonts").innerHTML = FONT_SETS.map(f => `<option>${f}</option>`).join("");
+const starters = ["product-landing", "agency-studio", "catalogue-shop", "local-business", "editorial-document", "chaptered-story", "one-screen-cabinet", "sticky-stage-portfolio", "single-hue-portfolio"];
+$("#starter").innerHTML = starters.map(s => `<option>${s}</option>`).join("");
+
+function load(id) {
+  const s = schemes.find(x => x.id === id) || schemes.find(x => x.id === "clean-product");
+  Object.assign(roles, s.roles);
+  for (const k in auto) auto[k] = !id.startsWith("mine:");          // your own scheme keeps its fine-tuning
+  $("#fonts").value = s.fonts;
+  if (id.startsWith("mine:")) { $("#name").value = s.name.replace(/^★ /, ""); $("#mood").value = s.mood || ""; }
+  sync();
+}
+
+function sync(changed) {
+  if (changed && changed in auto) auto[changed] = false;
+  const d = derive({ bg: roles.bg, ink: roles.ink, accent: roles.accent });
+  for (const k in auto) if (auto[k]) roles[k] = d[k];
+  for (const k of ROLES) {
+    $(`[data-role="${k}"]`).value = roles[k];
+    const h = $(`[data-hex="${k}"]`); if (h && document.activeElement !== h) h.value = roles[k];
+    const a = $(`[data-auto="${k}"]`); if (a) a.checked = auto[k];
+  }
+  checks(); preview();
+}
+
+function grade(r, need) { return r >= Math.max(7, need) ? ["ok", "great"] : r >= need ? ["mid", "OK"] : ["bad", "too faint"]; }
+function checks() {
+  const rows = [
+    ["Text on background", contrast(roles.ink, roles.bg), 4.5, "ink"],
+    ["Muted text on background", contrast(roles.muted, roles.bg), 4.5, "muted"],
+    ["Text on accent buttons", contrast(roles["on-accent"], roles.accent), 4.5, "on-accent"],
+    ["Accent as text (links)", contrast(roles.accent, roles.bg), 3, null],
+  ];
+  $("#checks").innerHTML = rows.map(([t, r, need, fix]) => {
+    const [cls, word] = grade(r, need);
+    return `<div class="sec"><span class="t">${t}<small>${r.toFixed(2)}:1 · needs ${need}:1</small></span><span class="badge ${cls}">${word}</span>${cls === "bad" && fix ? `<button class="icon" type="button" data-fix="${fix}">Fix</button>` : ""}</div>`;
+  }).join("") + (contrast(roles.accent, roles.bg) < 3 ? `<p class="hint">The accent is faint on the background: fine for big fills and buttons, not for small text or thin lines.</p>` : "");
+  $$("[data-fix]").forEach(b => b.onclick = () => fix(b.dataset.fix));
+}
+function fix(k) {                                   // walk the colour toward black or white until it reads
+  const against = k === "on-accent" ? roles.accent : roles.bg;
+  if (k === "on-accent") { roles[k] = onAccent(roles.accent); auto[k] = true; return sync(); }
+  const toward = lum(against) > 0.18 ? "#000000" : "#ffffff";
+  let c = roles[k];
+  for (let i = 0; i < 40 && contrast(c, against) < (k === "ink" ? 7 : 4.6); i++) c = mixHex(c, toward, 0.08);
+  roles[k] = c; auto[k] = false; sync();
+}
+const mixHex = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) + (parseInt(b.slice(i, i + 2), 16) - parseInt(a.slice(i, i + 2), 16)) * t).toString(16).padStart(2, "0")).join("");
+
+let loadedStarter = "";
+function preview() {
+  const pv = $("#pv"), st = $("#starter").value;
+  const msg = { type: "jevd-scheme", roles: { ...roles }, fonts: $("#fonts").value, mode: lum(roles.bg) < lum(roles.ink) ? "dark" : "light", slots: $("#slots").checked };
+  if (loadedStarter !== st) {
+    loadedStarter = st;
+    pv.src = `../starters/${st}/?clean=1&slots=${$("#slots").checked ? 1 : 0}&fonts=${msg.fonts}&roles=${encodeURIComponent(JSON.stringify(roles))}`;
+    pv.onload = () => pv.contentWindow.postMessage(msg, location.origin);
+  } else pv.contentWindow?.postMessage(msg, location.origin);
+}
+
+$$("[data-role]").forEach(i => i.addEventListener("input", () => { roles[i.dataset.role] = i.value; sync(i.dataset.role); }));
+$$("[data-hex]").forEach(i => i.addEventListener("input", () => { if (/^#[0-9a-fA-F]{6}$/.test(i.value)) { roles[i.dataset.hex] = i.value.toLowerCase(); sync(i.dataset.hex); } }));
+$$("[data-auto]").forEach(c => c.addEventListener("change", () => { auto[c.dataset.auto] = c.checked; sync(); }));
+$("#base").onchange = () => { editing = ""; load($("#base").value); };
+$("#fonts").onchange = $("#starter").onchange = $("#slots").onchange = preview;
+
+$("#f").onsubmit = async e => {
+  e.preventDefault();
+  const st = $("#status");
+  if (!user) { st.textContent = "Sign in first (top right)."; return; }
+  const name = $("#name").value.trim();
+  if (!name) { st.textContent = "Give it a name."; $("#name").focus(); return; }
+  const id = editing.startsWith("mine:") ? editing.slice(5) : slug(name);
+  try {
+    await api.save("schemes", id, { name, mood: $("#mood").value, fonts: $("#fonts").value, roles,
+      mode: lum(roles.bg) < lum(roles.ink) ? "dark" : "light", from: $("#base").value });
+    editing = "mine:" + id;
+    st.innerHTML = `<span class="saved">Saved as “${esc(name)}”.</span> It's in your profile and in every starter's scheme menu.`;
+  } catch (err) { st.textContent = err.message; }
+};
+
+await account($("#acct"), u => { user = u; $("#save").disabled = !u; });
+$("#base").value = editing && schemes.some(s => s.id === editing) ? editing : (q.get("from") || "clean-product");
+load($("#base").value);
+window.__demoReady = true;
+</script>
+</body></html>

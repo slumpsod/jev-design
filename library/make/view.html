@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your template · Jev Design</title>
+<link rel="stylesheet" href="make.css">
+<style> #stage iframe { display: block; width: 100%; border: 0; } .top .acts { display: flex; gap: 8px; } </style>
+</head><body>
+<div class="top"><a class="back" href="../index.html">← Gallery</a><h1 id="title">Your template</h1>
+  <span class="acts"><a id="edit" href="#">Edit</a><button class="link" id="del" type="button">Delete</button></span>
+  <div class="acct" id="acct"></div></div>
+<div id="stage"><p class="hint" style="padding:18px" id="msg">Loading…</p></div>
+<script type="module">
+import { account, api, esc } from "./make.js";
+const $ = s => document.querySelector(s);
+const id = new URLSearchParams(location.search).get("t") || "";
+
+async function show() {
+  const p = await api.profile();
+  const t = p?.templates?.find(x => x.id === id);
+  if (!t) { $("#msg").textContent = p ? "No template with that name in your profile." : "Sign in to see your templates."; return; }
+  document.title = t.name + " · Jev Design"; $("#title").textContent = t.name;
+  $("#edit").href = `template.html?edit=${encodeURIComponent(t.id)}`;
+  const look = `scheme=${encodeURIComponent(t.scheme)}${t.fonts ? "&fonts=" + t.fonts : ""}${t.roles ? "&roles=" + encodeURIComponent(JSON.stringify(t.roles)) : ""}`;
+  $("#stage").innerHTML = t.sections.map(s => `<iframe title="${esc(s.label)}" style="height:300px" src="../starters/${s.starter}/?clean=1&slots=0&only=${s.index}&${look}"></iframe>`).join("");
+  $("#stage").querySelectorAll("iframe").forEach(f => f.onload = () => {
+    const fit = () => {
+      const d = f.contentDocument; if (!d?.body) return;
+      const vis = [...d.body.children].filter(e => e.style.display !== "none" && e.tagName !== "SCRIPT");
+      f.style.height = Math.ceil(Math.min(2400, Math.max(60, ...vis.map(e => e.getBoundingClientRect().bottom)))) + "px";
+    };
+    setTimeout(fit, 250); setTimeout(fit, 1200);
+  });
+}
+$("#del").onclick = async () => {
+  if (!confirm("Delete this template from your profile? This can't be undone.")) return;
+  try { await api.remove("templates", id); location.href = "../index.html#yours"; } catch (e) { alert(e.message); }
+};
+await account($("#acct"), () => show());
+window.__demoReady = true;
+</script>
+</body></html>

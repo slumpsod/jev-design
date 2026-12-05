@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a template · Jev Design</title>
+<link rel="stylesheet" href="make.css">
+</head><body>
+<div class="top"><a class="back" href="../index.html">← Gallery</a><h1>Make a template</h1><div class="acct" id="acct"></div></div>
+<div class="app">
+  <form class="panel" id="f" autocomplete="off">
+    <div class="row"><label for="name">Name</label><input id="name" placeholder="e.g. Bakery with booking" maxlength="60"></div>
+    <div class="row"><label for="notes">Notes</label><input id="notes" placeholder="who it's for, anything the builder should know" maxlength="600"></div>
+    <div class="row"><label for="from">Start from</label><select id="from"></select></div>
+    <p class="hint">Starts with that starter's sections. Move, remove or add sections from any starter, and pick a feature for each slot (or none).</p>
+
+    <h2>Sections, top to bottom</h2>
+    <div id="secs" class="list"></div>
+    <div class="row"><select id="add"><option value="">Add a section from any starter…</option></select><button class="icon" type="button" id="addbtn" style="flex:0 0 auto">Add</button></div>
+
+    <h2>Look</h2>
+    <div class="row"><label for="scheme">Colours</label><select id="scheme"></select></div>
+    <div class="row"><label for="fonts">Fonts</label><select id="fonts"><option value="">the scheme's</option></select></div>
+    <p class="hint">Want your own colours? <a href="scheme.html">Make a colour scheme</a>; once saved it shows up here.</p>
+
+    <h2>Save</h2>
+    <button class="primary" id="save" type="submit">Save to my profile</button>
+    <span id="status" class="hint"></span>
+  </form>
+  <div class="stage" id="stage"></div>
+</div>
+<div id="probe" hidden></div>
+<script type="module">
+import { account, allSchemes, api, slug, esc, FONT_SETS } from "./make.js";
+
+const $ = s => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const STARTERS = ["product-landing", "agency-studio", "catalogue-shop", "local-business", "editorial-document", "chaptered-story", "one-screen-cabinet", "sticky-stage-portfolio", "single-hue-portfolio"];
+let user = null, editing = q.get("edit") || "";
+let sections = [];                       // [{starter, index, label, slots: [[ids]], picks: {"slot 1": id}}]
+const known = {};                        // starter -> its __sections
+
+// read a starter's sections by loading it once, hidden
+function sectionsOf(st) {
+  if (known[st]) return Promise.resolve(known[st]);
+  return new Promise(res => {
+    const f = document.createElement("iframe");
+    f.src = `../starters/${st}/?clean=1`;
+    f.onload = () => {
+      const t0 = Date.now();
+      const poll = () => {
+        const w = f.contentWindow;
+        if (w.__sections || Date.now() - t0 > 8000) { known[st] = w.__sections || []; f.remove(); res(known[st]); }
+        else setTimeout(poll, 100);
+      };
+      poll();
+    };
+    $("#probe").append(f);
+  });
+}
+
+function drawList() {
+  $("#secs").innerHTML = sections.map((s, i) => `<div class="sec">
+      <span class="t">${esc(s.label)}<small>from ${esc(s.starter)}</small>
+      ${(s.slots || []).map((opts, k) => `<select data-pick="${i}" data-slot="slot ${k + 1}" title="slot ${k + 1}">
+        <option value="">slot ${k + 1}: decide later</option><option value="none"${s.picks["slot " + (k + 1)] === "none" ? " selected" : ""}>slot ${k + 1}: none</option>
+        ${opts.map(o => `<option${s.picks["slot " + (k + 1)] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`).join("")}</span>
+      <button class="icon" type="button" data-up="${i}" title="Move up" aria-label="Move up">↑</button>
+      <button class="icon" type="button" data-down="${i}" title="Move down" aria-label="Move down">↓</button>
+      <button class="icon" type="button" data-del="${i}" title="Remove" aria-label="Remove">✕</button></div>`).join("")
+    || `<p class="hint">No sections. Add one below.</p>`;
+  document.querySelectorAll("[data-up]").forEach(b => b.onclick = () => move(+b.dataset.up, -1));
+  document.querySelectorAll("[data-down]").forEach(b => b.onclick = () => move(+b.dataset.down, 1));
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { sections.splice(+b.dataset.del, 1); changed(); });
+  document.querySelectorAll("[data-pick]").forEach(s => s.onchange = () => {
+    const p = sections[+s.dataset.pick].picks;
+    if (s.value) p[s.dataset.slot] = s.value; else delete p[s.dataset.slot];
+  });
+}
+function move(i, d) { const j = i + d; if (j < 0 || j >= sections.length) return; [sections[i], sections[j]] = [sections[j], sections[i]]; changed(); }
+function changed() { drawList(); drawPreview(); }
+
+function look() {
+  const id = $("#scheme").value, f = $("#fonts").value;
+  return `scheme=${encodeURIComponent(id)}${f ? "&fonts=" + f : ""}`;
+}
+function drawPreview() {
+  const stage = $("#stage");
+  stage.innerHTML = sections.map((s, i) => `<iframe data-i="${i}" title="${esc(s.label)}" style="height:300px"
+      src="../starters/${s.starter}/?clean=1&slots=1&only=${s.index}&${look()}"></iframe>`).join("");
+  stage.querySelectorAll("iframe").forEach(f => f.onload = () => {
+    const fit = () => {
+      const d = f.contentDocument; if (!d?.body) return;
+      const vis = [...d.body.children].filter(e => e.style.display !== "none" && e.tagName !== "SCRIPT" && !e.classList.contains("starter-switch"));
+      const h = Math.max(60, ...vis.map(e => e.getBoundingClientRect().bottom + (f.contentWindow.scrollY || 0)));
+      f.style.height = Math.ceil(Math.min(h, 2400)) + "px";
+    };
+    setTimeout(fit, 250); setTimeout(fit, 1200);
+  });
+}
+
+async function startFrom(st) {
+  const list = await sectionsOf(st);
+  sections = list.map(s => ({ starter: st, index: s.index, label: s.label, slots: s.slots, picks: {} }));
+  changed();
+}
+
+// fill the pickers
+$("#from").innerHTML = STARTERS.map(s => `<option>${s}</option>`).join("");
+$("#fonts").innerHTML += FONT_SETS.map(f => `<option>${f}</option>`).join("");
+const schemes = await allSchemes();
+$("#scheme").innerHTML = schemes.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${s.mode})</option>`).join("");
+$("#from").onchange = () => { if (!sections.length || confirm("Replace the sections with that starter's?")) startFrom($("#from").value); };
+$("#scheme").onchange = $("#fonts").onchange = drawPreview;
+$("#addbtn").onclick = () => {
+  const v = $("#add").value; if (!v) return;
+  const [st, i] = v.split("#"); const s = known[st][+i];
+  sections.push({ starter: st, index: s.index, label: s.label, slots: s.slots, picks: {} });
+  $("#add").value = ""; changed();
+  $("#stage").scrollTo({ top: $("#stage").scrollHeight, behavior: "smooth" });
+};
+Promise.all(STARTERS.map(sectionsOf)).then(() => {
+  $("#add").innerHTML = `<option value="">Add a section from any starter…</option>` + STARTERS.map(st =>
+    `<optgroup label="${st}">${known[st].map(s => `<option value="${st}#${s.index}">${esc(s.label)}</option>`).join("")}</optgroup>`).join("");
+});
+
+$("#f").onsubmit = async e => {
+  e.preventDefault();
+  const st = $("#status");
+  if (!user) { st.textContent = "Sign in first (top right)."; return; }
+  const name = $("#name").value.trim();
+  if (!name) { st.textContent = "Give it a name."; $("#name").focus(); return; }
+  if (!sections.length) { st.textContent = "Add at least one section."; return; }
+  const id = editing || slug(name);
+  const scheme = $("#scheme").value, mine = schemes.find(s => s.id === scheme);
+  try {
+    await api.save("templates", id, { name, notes: $("#notes").value, scheme, fonts: $("#fonts").value,
+      roles: mine?.roles, sections: sections.map(({ starter, index, label, picks }) => ({ starter, index, label, picks })) });
+    editing = id;
+    st.innerHTML = `<span class="saved">Saved as “${esc(name)}”.</span> <a href="view.html?t=${encodeURIComponent(id)}">Open it</a>`;
+  } catch (err) { st.textContent = err.message; }
+};
+
+await account($("#acct"), u => { user = u; $("#save").disabled = !u; });
+if (editing) {
+  const p = await api.profile();
+  const t = p?.templates?.find(x => x.id === editing);
+  if (t) {
+    $("#name").value = t.name; $("#notes").value = t.notes || ""; $("#scheme").value = t.scheme; $("#fonts").value = t.fonts || "";
+    await Promise.all([...new Set(t.sections.map(s => s.starter))].map(sectionsOf));
+    sections = t.sections.map(s => ({ ...s, slots: known[s.starter]?.[s.index]?.slots || [], picks: s.picks || {} }));
+    changed();
+  } else editing = "";
+}
+if (!sections.length) { $("#from").value = q.get("from") || "product-landing"; await startFrom($("#from").value); }
+if (q.get("scheme")) { $("#scheme").value = q.get("scheme"); drawPreview(); }
+window.__demoReady = true;
+</script>
+</body></html>

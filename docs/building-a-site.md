@@ -7,6 +7,7 @@ The library does the heavy lifting, so any model can build a premium site: you c
 | Need | Where |
 |---|---|
 | A rough shape for the whole site | `library/starters/<id>/` (`index.html` greybox page + `starter.yaml`: sections, layout, slots with 2-3 fitting features each); 9 starters from one-screen portfolio to local business |
+| A person's own templates and schemes | `workspace/profiles/<name>/templates/<id>.json` and `.../schemes/<id>.json`, made in the gallery's makers (`library/make/`). A saved template is a list of `sections`, each `{starter, index, label, picks}`: copy section `index` (0-based, top-level blocks of `<body>`) of `library/starters/<starter>/index.html`, in that order, with that starter's page CSS; `picks` maps "slot N" (the Nth `data-slot` in that section) to the feature the person chose ("none" = leave it empty; missing = your call). Its `scheme` is a built-in id or `mine:<id>` (their own; `roles` holds its colours). When a brief names one of these, it wins over your own pick. |
 | Colour schemes | `library/schemes.yaml` (+ `schemes.json`): 35 named, contrast-checked schemes with the roles `--bg --surface --ink --muted --line --accent --on-accent` and a font set |
 | Page compositions with slots | `library/templates/` (+ `INDEX.md`): detailed studies of one site each, for when a starter's shape needs a real precedent |
 | Effects with knobs, code and a demo | `library/features/` (+ `INDEX.md`); code is `library/features/<id>/feature.js` (`mount(root, knobs)`), a demo is `<id>/demo.html` |

@@ -108,6 +108,23 @@ fetch("schemes.json").then(r => r.json()).then(list => document.querySelectorAll
   if (s) d.style.background = `linear-gradient(135deg, ${s.roles.bg} 50%, ${s.roles.accent} 50%)`;
 })).catch(() => {});
 
+// yours: the signed-in person's saved schemes and templates (the gallery server's /api/profile)
+const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+fetch("/api/profile", { credentials: "same-origin" }).then(r => r.status === 401 ? { signedOut: true } : r.ok ? r.json() : null).then(p => {
+  const box = document.getElementById("mine");
+  if (!p || !box) return;
+  if (p.signedOut) { box.insertAdjacentHTML("beforeend", `<article><p>Sign in on either maker to save to your profile; your saved schemes and templates then show here.</p></article>`); return; }
+  const cards = [
+    ...(p.templates || []).map(t => `<article class="live mine"><div class="meta">your template · ${t.sections.length} sections · ${escH(t.saved || "")}</div>
+      <h2>${escH(t.name)}</h2><p>${escH(t.notes || "")}</p>
+      <div class="foot"><a href="make/template.html?edit=${encodeURIComponent(t.id)}">Edit</a> <a class="go" href="make/view.html?t=${encodeURIComponent(t.id)}">Open →</a></div></article>`),
+    ...(p.schemes || []).map(s => `<article class="live mine scheme" style="--sb:${s.roles.bg};--si:${s.roles.ink};--sa:${s.roles.accent};--so:${s.roles["on-accent"]}">
+      <div class="sample"><b>Aa</b><span>${escH(s.name)}</span><em>Button</em></div>
+      <div class="meta">your scheme · ${s.mode} · fonts: ${s.fonts}</div><p>${escH(s.mood || "")}</p>
+      <div class="foot"><a href="make/scheme.html?edit=mine:${encodeURIComponent(s.id)}">Edit</a> <a class="go" href="starters/product-landing/?scheme=mine:${encodeURIComponent(s.id)}">Try it →</a></div></article>`)];
+  box.insertAdjacentHTML("beforeend", cards.join("") || `<article><p>Signed in as ${escH(p.user)}. Nothing saved yet.</p></article>`);
+}).catch(() => {});
+
 // search + filters
 const q = document.getElementById("q"), cards = [...document.querySelectorAll("main.feats article")];
 let cat = "", trig = "";
@@ -290,6 +307,7 @@ def gallery():
  .chips button {{ white-space: nowrap; }} .chips button i {{ font-style: normal; color: #77766f; }}
  .bar button.on {{ background: #d4ff00; color: #0f0f10; border-color: #d4ff00; }} .bar button.on i {{ color: #0f0f10; }}
  img.pv {{ height: auto; }}
+ article.make {{ border-color: #d4ff0066; }} article.mine {{ border-color: #8fb3ff66; }} .foot a:not(.go) {{ color: #c9c7bf; }}
  article.starter {{ border-color: #ffffff40; }}
  .dots {{ display: inline-flex; gap: 4px; vertical-align: middle; }} .dot {{ width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff4; display: inline-block; }}
  main.schemes {{ grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }}
@@ -305,6 +323,11 @@ def gallery():
 <div class="bar"><input id="q" type="search" placeholder="Search: cursor, marquee, glass, scroll, webgl…" autocomplete="off">
 <div class="chips" id="cats">{cat_btns}</div>
 <div class="chips" id="trigs">{trig_btns}<span id="count"></span></div></div>
+<h3 id="yours">Yours: make your own and save it to your profile</h3>
+<main class="yours" id="mine">
+<article class="live make"><h2>Make a colour scheme</h2><p>Pick a background, text and accent; the rest follows. Contrast is checked as you go, and it previews live on any starter.</p><div class="foot"><a class="go" href="make/scheme.html">Start →</a></div></article>
+<article class="live make"><h2>Make a template</h2><p>Start from a starter, reorder or drop sections, add sections from other starters, choose a feature for each slot and a colour scheme.</p><div class="foot"><a class="go" href="make/template.html">Start →</a></div></article>
+</main>
 <h3>Starters: a rough shape for a whole site (any colour scheme)</h3>
 <main class="starters">
 {chr(10).join(starters)}
