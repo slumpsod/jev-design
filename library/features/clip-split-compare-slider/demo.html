@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>clip-split-compare-slider: Pixel Press, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --ink: #f1ede4; --mute: rgba(241,237,228,.58); --line: rgba(241,237,228,.14); --ease: cubic-bezier(.2,.7,.2,1); }
+body { background: #070708; color: var(--ink); font-family: var(--font-body); overflow-x: hidden; }
+header { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 clamp(18px, 3vw, 44px); position: relative; z-index: 4; }
+.logo { font: 700 20px var(--font-display); letter-spacing: -.02em; display: flex; gap: 10px; align-items: center; } .logo i { width: 14px; height: 14px; background: conic-gradient(#ffcf3d 0 25%, #ff5a3d 0 50%, #3d7bff 0 75%, #2fe0a0 0); }
+header ul { display: flex; gap: 30px; list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--mute); } header a { color: inherit; text-decoration: none; transition: color .3s; } header a:hover { color: #fff; }
+.open { font: 600 12px var(--font-body); letter-spacing: .05em; text-transform: uppercase; color: #070708 !important; background: var(--ink); padding: 11px 18px; border-left: 4px solid #fff; transition: padding .4s var(--ease); }
+.open:hover { padding-right: 26px; }
+main { padding: 0 clamp(18px, 3vw, 44px); }
+.stage { width: min(100%, calc((100svh - 148px) * 1.6)); margin: 6px auto 0; }
+.intro h1 { font: 700 clamp(34px, 5vw, 76px)/1 var(--font-display); letter-spacing: -.035em; margin: 90px 0 22px; max-width: 14ch; }
+.intro h1 em { font-style: normal; color: #ffcf3d; }
+.intro { max-width: 1240px; margin: 0 auto; padding: 0 0 70px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 6vw; align-items: end; }
+.intro p { color: var(--mute); font-size: 17px; line-height: 1.6; max-width: 46ch; margin: 0 0 22px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); max-width: 1240px; margin: 0 auto; }
+.stats div { padding: 30px 0 70px; border-right: 1px solid var(--line); padding-left: 26px; } .stats div:first-child { padding-left: 0; } .stats div:last-child { border: 0; }
+.stats b { display: block; font: 700 clamp(40px, 5vw, 72px)/1 var(--font-display); letter-spacing: -.04em; margin-bottom: 8px; }
+.stats span { color: var(--mute); font-size: 14px; }
+footer { padding: 24px clamp(18px, 3vw, 44px); border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); }
+@media (max-width: 800px) { header ul { display: none; } .intro { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } .stats div { border: 0; padding: 20px 0; } }
+</style>
+</head>
+<body>
+<header><div class="logo"><i></i>Pixel Press</div><ul><li><a href="#a">Styles</a></li><li><a href="#a">Recipes</a></li><li><a href="#a">Library</a></li><li><a href="#a">Pricing</a></li></ul><a class="open" href="#a">Open studio</a></header>
+<main>
+  <div class="stage" id="stage"></div>
+  <section class="intro" id="a"><h1>Turn any photo into <em>a new print</em></h1><div><p>One image, five renderers. Drag the divider, click anywhere on the picture, or use the arrow keys on the handle. Both sides of every pair are decoded before they appear, so a swap never flashes.</p><p id="credit" style="font-size:12px"></p></div></section>
+  <section class="stats"><div><b>5</b><span>Renderers, each drawn live to a canvas from the photo above</span></div><div><b>0 ms</b><span>The split follows the pointer 1:1, no easing</span></div><div><b>2 px</b><span>One divider, one custom property, no second source of truth</span></div></section>
+</main>
+<footer><span>Pixel Press, a made-up studio for a Jev Design demo.</span><span id="foot">Photo credit</span></footer>
+<script type="module">
+import { knobs, fonts, ready, photos, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("tech");
+const K = knobs("Compare slider", {
+  "media-kind": { value: "image", options: ["image", "video", "mixed"] },
+  aspect: { value: "16/10" },
+  "initial-split": { value: 50, min: 0, max: 100, step: 1, unit: "%" },
+  "split-line": { value: "#ffffff", type: "color" },
+  handle: { value: "arrows-circle", options: ["arrows-circle", "plain-bar", "none"] },
+  "handle-size": { value: 44, min: 28, max: 72, step: 1, unit: "px" },
+  tags: { value: true },
+  "pill-switch": { value: true },
+  "pill-place": { value: "overlay-bottom", options: ["overlay-bottom", "below-media"] },
+  prewarm: { value: true },
+  "ambient-backdrop": { value: true },
+  "backdrop-blur": { value: 48, min: 12, max: 120, step: 1, unit: "px" },
+  keyboard: { value: true },
+  "click-to-jump": { value: true },
+  "drag-ease": { value: "none", options: ["none", "lerp"] },
+}, v => api.update(v));
+
+// ---- real photo, five renderers drawn on demand from it (the "after" side of each pair)
+const [photo] = await photos({ ids: [164], n: 1, w: 1600, h: 1000 });
+const src = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = photo.src; }).catch(() => null);
+document.getElementById("credit").innerHTML = `Photo: <a href="${photo.unsplash || "#"}" style="color:inherit">${photo.author || "Unsplash"}</a> / Unsplash`;
+document.getElementById("foot").textContent = `Photo: ${photo.author || "Unsplash"} / Unsplash`;
+const W = 1600, H = 1000;
+function base() { const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(src, 0, 0, W, H); return { c, g }; }
+function sample(cw, ch) { const t = document.createElement("canvas"); t.width = cw; t.height = ch; const g = t.getContext("2d", { willReadFrequently: true }); g.drawImage(src, 0, 0, cw, ch); return g.getImageData(0, 0, cw, ch).data; }
+const lum = (d, i) => (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+const RENDER = {
+  Characters() { const cw = 10, chh = 16, cols = W / cw | 0, rows = H / chh | 0, d = sample(cols, rows); const { c, g } = base(); g.fillStyle = "#07090a"; g.fillRect(0, 0, W, H); g.globalAlpha = .22; g.drawImage(src, 0, 0, W, H); g.globalAlpha = 1;
+    g.font = `${chh}px ui-monospace, Consolas, monospace`; g.textBaseline = "top"; const ramp = " .,:;i1tfLCG08@";
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const i = (y * cols + x) * 4, l = lum(d, i); const ch = ramp[Math.min(ramp.length - 1, (l * ramp.length) | 0)]; if (ch === " ") continue; g.fillStyle = `rgb(${Math.min(255, d[i] * 1.7 + 30)},${Math.min(255, d[i + 1] * 1.7 + 30)},${Math.min(255, d[i + 2] * 1.7 + 30)})`; g.fillText(ch, x * cw, y * chh); }
+    return c; },
+  Dither() { const s = 2, cols = W / s | 0, rows = H / s | 0, d = sample(cols, rows); const { c, g } = base(); const bayer = [0,48,12,60,3,51,15,63,32,16,44,28,35,19,47,31,8,56,4,52,11,59,7,55,40,24,36,20,43,27,39,23,2,50,14,62,1,49,13,61,34,18,46,30,33,17,45,29,10,58,6,54,9,57,5,53,42,26,38,22,41,25,37,21];
+    const out = g.createImageData(W, H), o = out.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const sx = x / s | 0, sy = y / s | 0, l = lum(d, (sy * cols + sx) * 4); const t = (bayer[(sy & 7) * 8 + (sx & 7)] + .5) / 64, on = l > t, j = (y * W + x) * 4;
+      o[j] = on ? 244 : 14; o[j + 1] = on ? 238 : 16; o[j + 2] = on ? 214 : 22; o[j + 3] = 255; }
+    g.putImageData(out, 0, 0); return c; },
+  "Pixel Art"() { const cols = 200, rows = 125, d = sample(cols, rows); const { c, g } = base(); const q = v => Math.round(v / 255 * 4) * 63.75; const cell = W / cols;
+    g.imageSmoothingEnabled = false; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const i = (y * cols + x) * 4; g.fillStyle = `rgb(${q(d[i])},${q(d[i + 1])},${q(d[i + 2])})`; g.fillRect(Math.floor(x * cell), Math.floor(y * cell), Math.ceil(cell), Math.ceil(cell)); }
+    return c; },
+  Mosaic() { const t = 32, cols = W / t | 0, rows = Math.ceil(H / t), d = sample(cols + 1, rows); const { c, g } = base(); g.fillStyle = "#14110d"; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const i = (y * (cols + 1) + x) * 4; g.fillStyle = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; g.beginPath(); g.roundRect(x * t + 2, y * t + 2, t - 4, t - 4, 6); g.fill();
+      g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(x * t + 2, y * t + 2, t - 4, 3); }
+    return c; },
+  "LED Matrix"() { const p = 14, cols = W / p | 0, rows = H / p | 0, d = sample(cols, rows); const { c, g } = base(); g.fillStyle = "#050506"; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const i = (y * cols + x) * 4, l = lum(d, i); const r = 1.2 + l * (p * .46); g.fillStyle = `rgb(${Math.min(255, d[i] * 1.35)},${Math.min(255, d[i + 1] * 1.35)},${Math.min(255, d[i + 2] * 1.35)})`; g.beginPath(); g.arc(x * p + p / 2, y * p + p / 2, r, 0, 6.2832); g.fill(); }
+    return c; },
+};
+const url = name => () => new Promise(res => { const c = RENDER[name](); c.toBlob(b => res(URL.createObjectURL(b)), "image/jpeg", .9); });
+let pairs, pills = Object.keys(RENDER);
+try { RENDER.Mosaic(); pairs = pills.map(n => ({ before: photo.src, after: url(n), label: n })); }
+catch (e) {    // a tainted canvas (no CORS on the photo host): same pairs, "after" made with CSS filters on a canvas copy
+  console.warn("canvas read blocked, using filter looks", e);
+  const f = { Characters: "grayscale(1) contrast(1.6)", Dither: "grayscale(1) contrast(3)", "Pixel Art": "saturate(2) contrast(1.4)", Mosaic: "sepia(.6) saturate(1.6)", "LED Matrix": "brightness(.6) contrast(2) saturate(2)" };
+  pairs = pills.map(n => ({ before: photo.src, after: () => new Promise(res => { const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.filter = f[n]; g.drawImage(src, 0, 0, W, H); try { c.toBlob(b => res(URL.createObjectURL(b))); } catch { res(photo.src); } }) }));
+}
+const api = await mount(document.getElementById("stage"), { ...K.values, pairs, pills, "tag-texts": ["Before", "After"] });
+window.demo = api;
+
+if (!reducedMotion) {
+  const gsap = (await import(CDN.gsap)).default;
+  gsap.from(".cs-frame", { clipPath: "inset(0 0 100% 0)", duration: 1.3, ease: "expo.inOut", delay: .1 });
+  gsap.from("header > *", { y: -16, opacity: 0, duration: 1, ease: "expo.out", stagger: .07 });
+  gsap.from(".cs-pill", { y: 16, opacity: 0, duration: .9, ease: "expo.out", stagger: .06, delay: .9 });
+}
+ready();
+</script>
+</body>
+</html>

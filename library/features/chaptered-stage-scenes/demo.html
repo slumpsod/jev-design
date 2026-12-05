@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>chaptered-stage-scenes: Editions Atelier, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --paper: #efe8da; --ink: #17130f; --accent: #c4552b; --ease: cubic-bezier(.2,.7,.2,1); }
+body { background: #0e0b0a; color: #f4ede1; font-family: var(--font-body); }
+.hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; mix-blend-mode: normal; }
+.hud > * { pointer-events: auto; }
+.brand { position: absolute; left: 28px; top: 22px; font: 500 14px var(--font-body); letter-spacing: .02em; display: flex; gap: 14px; align-items: baseline; }
+.brand b { font: italic 400 22px var(--font-display); letter-spacing: 0; }
+.brand span { opacity: .6; font-size: 12px; }
+.start { position: absolute; right: 28px; top: 18px; margin-right: 0; padding: 10px 18px; border-radius: 99px; background: #f4ede1; color: #14110f; font: 500 13px var(--font-body); transition: scale .5s var(--ease); cursor: pointer; border: 0; }
+.start:hover { scale: 1.05; }
+.titles { position: absolute; inset: 0; pointer-events: none; }
+.t { position: absolute; left: 7vw; bottom: 17vh; max-width: 14ch; opacity: 0; will-change: transform, opacity; text-shadow: 0 2px 40px rgba(0,0,0,.35); }
+.t .n { font: 500 12px var(--font-body); letter-spacing: .18em; text-transform: uppercase; opacity: .7; display: block; margin-bottom: 14px; }
+.t h2 { margin: 0; font: 400 clamp(54px, 8.4vw, 132px)/.88 var(--font-display); letter-spacing: -.025em; }
+.t h2 em { font-style: italic; }
+.t p { font: 400 15px/1.55 var(--font-body); max-width: 34ch; opacity: .8; margin: 20px 0 0; }
+nav.idx { position: absolute; right: 28px; top: 50%; translate: 0 -50%; display: grid; gap: 6px; text-align: right; font: 400 15px var(--font-display); }
+nav.idx button { all: unset; cursor: pointer; padding: 3px 0 3px 18px; opacity: .45; transition: opacity .4s, translate .5s var(--ease); font-style: italic; }
+nav.idx button:hover { opacity: .9; translate: -4px 0; }
+nav.idx button[aria-current="true"] { opacity: 1; translate: -8px 0; }
+nav.idx button:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+.bar { position: absolute; left: 28px; right: 28px; bottom: 22px; height: 1px; background: rgba(244,237,225,.18); }
+.bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: currentColor; }
+.hint { position: absolute; left: 28px; bottom: 34px; font: 500 11px var(--font-body); letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
+body.on-paper .hud { color: var(--ink); }
+body.on-paper .start { background: var(--ink); color: var(--paper); }
+.hud { color: #f4ede1; transition: color .5s var(--ease); }
+/* paper chapters: a flat ground that slides past the stage */
+.paper { background: var(--paper); color: var(--ink); display: grid; grid-template-columns: 1.05fr 1fr; gap: 6vw; padding: 15vh 7vw 12vh; align-items: center; }
+.paper h2 { font: 400 clamp(44px, 6.6vw, 104px)/.92 var(--font-display); letter-spacing: -.03em; margin: 0 0 28px; }
+.paper h2 em { color: var(--accent); }
+.paper p { font: 400 17px/1.6 var(--font-body); max-width: 44ch; margin: 0 0 16px; color: rgba(23,19,15,.75); }
+.paper .k { font: 500 11px var(--font-body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin-bottom: 22px; display: block; }
+.paper figure { margin: 0; height: 62vh; overflow: hidden; position: relative; }
+.paper figure img { position: absolute; inset: -8% 0; width: 100%; height: 116%; object-fit: cover; transform: translateY(calc((var(--csc-local, 0) - .5) * -60px)); filter: sepia(.25) contrast(1.05); }
+.paper figcaption { position: absolute; left: 12px; bottom: 10px; font: 500 10px var(--font-body); letter-spacing: .1em; color: #fff; text-transform: uppercase; mix-blend-mode: difference; }
+.paper ul { list-style: none; padding: 0; margin: 28px 0 0; max-width: 44ch; }
+.paper li { display: flex; justify-content: space-between; border-top: 1px solid rgba(23,19,15,.2); padding: 12px 0; font: 400 15px var(--font-body); }
+.paper li span:last-child { font: italic 400 18px var(--font-display); }
+.paper.dark { background: #17130f; color: var(--paper); } .paper.dark p { color: rgba(239,232,218,.7); }
+@media (max-width: 800px) { .paper { grid-template-columns: 1fr; padding: 14vh 6vw; } .paper figure { height: 30vh; } nav.idx { display: none; } .t h2 { font-size: 15vw; } }
+</style>
+</head>
+<body>
+<div class="hud" id="hud">
+  <div class="brand"><b>Editions Atelier</b><span>Autumn volume, five chapters</span></div>
+  <button class="start" id="next">Next chapter</button>
+  <div class="titles" id="titles"></div>
+  <nav class="idx" id="idx" aria-label="Chapters"></nav>
+  <div class="hint">Scroll</div>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+
+<section class="paper" id="ledger" aria-label="The ledger">
+  <div><span class="k">Chapter II / The ledger</span><h2>A page that<br>slides <em>past</em> the stage.</h2>
+    <p>Paper chapters are ordinary sections on a flat ground. They ride the same scroll as the scenes: the canvas never leaves the window, the paper simply passes over it.</p>
+    <ul><li><span>Hall</span><span>Marble, key light</span></li><li><span>Harbour</span><span>Dusk, water</span></li><li><span>Lens</span><span>Night, rim light</span></li></ul></div>
+  <figure><img id="ph1" alt="" ><figcaption id="cr1"></figcaption></figure>
+</section>
+<section class="paper dark" id="colophon" aria-label="Colophon">
+  <div><span class="k">Chapter V / Colophon</span><h2>One canvas.<br><em>Five</em> rooms.</h2>
+    <p>The outgoing scene dissolves into the incoming one through noise. Only the current and the next scene are drawn, each into its own target, and only while they trade places.</p>
+    <p>Set in Instrument Serif and Inter Tight. Models and skies are CC0 scans.</p></div>
+  <figure><img id="ph2" alt=""><figcaption id="cr2"></figcaption></figure>
+</section>
+
+<script type="module">
+import { knobs, fonts, ready, photos, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("editorial");
+const K = knobs("Chaptered stage scenes", {
+  "canvas-mode": { value: "fixed", options: ["fixed", "sticky-in-tall-section"] },
+  "travel-per-chapter": { value: 4000, min: 800, max: 12000, step: 100, unit: "px" },
+  "transition-share": { value: 0.35, min: 0.05, max: 0.9, step: 0.01 },
+  "crossfade-feature": { value: "noise-dissolve-scene-crossfade" },
+  "preload-window": { value: 1, min: 0, max: 4, step: 1 },
+  "scene-scrub": { value: "progress", options: ["progress", "timeline", "free"] },
+  "ambient-life": { value: true },
+  parallax: { value: true },
+  "paper-chapters": { value: "interleaved", options: ["interleaved", "end-loaded", "none"] },
+  "chapter-names-live": { value: true },
+  "sky-continuity": { value: "per-chapter", options: ["shared", "per-chapter", "dissolve-only"] },
+  "quality-tier": { value: "full", options: ["full", "light", "stills"] },
+}, v => api.update(v));
+
+const [a, b] = await photos({ n: 2, category: "architecture", orientation: "portrait", w: 900, h: 1100, seed: 4 });
+ph1.src = a.src; ph2.src = b.src;
+cr1.textContent = "Photo " + a.author; cr2.textContent = "Photo " + b.author;
+
+const chapters = [
+  { name: "The hall", type: "stage", sky: "#0e0b0a", load: () => import("./scenes.js").then(m => m.hall),
+    title: "The <em>hall</em>", blurb: "Marble under one warm key. The camera walks a slow arc." },
+  { name: "The ledger", type: "paper", el: document.getElementById("ledger") },
+  { name: "The harbour", type: "stage", sky: "#f08a4b", load: () => import("./scenes.js").then(m => m.harbour),
+    title: "The <em>harbour</em>", blurb: "A different world, with its own sky, water and light." },
+  { name: "The lens", type: "stage", sky: "#3de0d0", load: () => import("./scenes.js").then(m => m.lens),
+    title: "The <em>lens</em>", blurb: "Night, and a rim light circling the glass." },
+  { name: "The colophon", type: "paper", el: document.getElementById("colophon") },
+];
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+const titles = document.getElementById("titles"), idx = document.getElementById("idx");
+const tEls = chapters.map((c, i) => { if (c.type !== "stage") return null; const d = document.createElement("div"); d.className = "t";
+  d.innerHTML = `<span class="n">Chapter ${ROMAN[i]}</span><h2>${c.title}</h2><p>${c.blurb}</p>`; titles.append(d); return d; });
+const idxBtns = chapters.map((c, i) => { const bt = document.createElement("button"); bt.textContent = ROMAN[i]; bt.title = c.name; bt.setAttribute("aria-label", c.name); idx.append(bt); bt.onclick = () => api.goTo(i); return bt; });
+const bar = document.getElementById("bar"), hud = document.getElementById("hud");
+const sm = t => t * t * (3 - 2 * t);
+const api = await mount(document.body, { ...K.values, chapters,
+  onchange: (i) => { idxBtns.forEach((bt, j) => bt.setAttribute("aria-current", String(j === i))); document.body.classList.toggle("on-paper", chapters[i]?.type === "paper"); },
+  onframe: (S) => {
+    bar.style.width = (S.pos / Math.max(1, api.chapters.length) * 100) + "%";
+    api.chapters.forEach((c, i) => { const el = c.title ? tEls[c.id] : null; if (!el) return;
+      let d = S.pos - (i + .5); if (i === 0) d = Math.max(d, 0); const o = sm(Math.max(0, Math.min(1, 1 - (Math.abs(d) - .28) / .16)));
+      el.style.opacity = o; el.style.transform = `translate3d(0, ${(-d * 70).toFixed(1)}px, 0)`; });
+  } });
+window.demo = api;
+document.getElementById("next").onclick = () => api.goTo(Math.min(api.chapters.length - 1, api.index + 1));
+if (!reducedMotion && window.gsap === undefined) {
+  const gsap = (await import("https://cdn.jsdelivr.net/npm/gsap@3.15.1/+esm")).default;
+  gsap.from(".brand, .start, .hint", { opacity: 0, y: -14, duration: 1.1, ease: "expo.out", stagger: .06, delay: .3 });
+  gsap.from("nav.idx", { opacity: 0, x: 24, duration: 1.2, ease: "expo.out", delay: .6 });
+  gsap.from(".bar", { scaleX: 0, transformOrigin: "left", duration: 1.6, ease: "expo.inOut", delay: .3 });
+  gsap.from(".t:first-child h2", { yPercent: 40, duration: 1.4, ease: "expo.out", delay: .5 });
+}
+ready();
+</script>
+</body>
+</html>

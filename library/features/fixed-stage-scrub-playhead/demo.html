@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>fixed-stage-scrub-playhead: Noon Studio Tour, demo</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --scene: #baf6fc; --ink: #0b0b0b; --ease: cubic-bezier(.2,.7,.2,1); }
+html { background: var(--fs-scene-colour, #baf6fc); }
+body { background: var(--fs-scene-colour, #baf6fc); color: var(--ink); font-family: "IBM Plex Mono", monospace; }
+#stage { position: fixed; inset: 0; z-index: 0; }
+#stage canvas { width: 100%; height: 100%; display: block; }
+header { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 20px 28px; font-size: 13px; letter-spacing: .04em; }
+.logo { font: 400 28px/1 Anton, sans-serif; letter-spacing: .01em; text-transform: uppercase; }
+header nav { display: flex; gap: 20px; } header a { color: inherit; text-decoration: none; transition: opacity .3s; } header a:hover { opacity: .5; }
+.scene-labels { position: fixed; z-index: 2; left: 28px; top: 84px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; line-height: 1.7; }
+.scene-labels b { display: block; font-weight: 500; } .scene-labels span { opacity: .6; }
+.pills { position: fixed; z-index: 3; right: 28px; top: 50%; translate: 0 -50%; display: grid; gap: 8px; justify-items: end; }
+.pills button { all: unset; cursor: pointer; font: 500 12px "IBM Plex Mono", monospace; letter-spacing: .06em; padding: 7px 12px; border: 1px solid rgba(11,11,11,.25); border-radius: 99px; background: rgba(255,255,255,.35); backdrop-filter: blur(8px); transition: background .35s var(--ease), color .35s, translate .5s var(--ease); }
+.pills button:hover { translate: -4px 0; border-color: var(--ink); }
+.pills button[aria-current="true"] { background: var(--ink); color: #fff; border-color: var(--ink); translate: -8px 0; }
+.pills button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.caption { position: fixed; z-index: 3; left: 28px; right: 28px; bottom: 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; }
+.caption h2 { margin: 0; font: 400 clamp(22px, 2.6vw, 38px)/1 Anton, sans-serif; text-transform: uppercase; max-width: 30ch; transition: opacity .35s var(--ease), translate .6s var(--ease); }
+.caption .r { font: 400 clamp(22px, 2.6vw, 38px)/1 Anton, sans-serif; text-transform: uppercase; }
+.caption .r small { display: block; font: 500 12px "IBM Plex Mono"; letter-spacing: .08em; margin-top: 8px; text-align: right; opacity: .6; text-transform: none; }
+.hair { position: fixed; z-index: 3; left: 28px; right: 28px; bottom: 14px; height: 6px; border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; }
+.hair i { display: block; height: 100%; width: calc(var(--fs-progress, 0) * 100%); background: var(--ink); }
+.hint { position: fixed; z-index: 3; right: 28px; top: 68px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+@media (max-width: 700px) { .pills { display: none; } .caption h2 { font-size: 20px; } header nav { display: none; } }
+</style>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<header><div class="logo">Noon Studio</div><nav><a href="#">[WORK]</a><a href="#">[TOUR]</a><a href="#">[CONTACT]</a></nav></header>
+<div class="scene-labels"><b id="lab-name">Act 01</b><span id="lab-meta">Marble, studio light</span></div>
+<div class="pills" id="pills"></div>
+<div class="hint">Scroll the tour, scroll back to rewind</div>
+<div class="caption"><h2 id="cap">A tour of five objects</h2><div class="r"><span id="actno">01</span> / 05<small>one scroll position, one playhead</small></div></div>
+<div class="hair"><i></i></div>
+
+<script type="module">
+import { knobs, fonts, ready, asset, HDRI, MODELS, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount } from "./feature.js";
+fonts("brutal");
+const THREE = await import(CDN.three);
+const { GLTFLoader } = await import(CDN.threeAddons("loaders/GLTFLoader.js"));
+const hdrMod = await import(CDN.threeAddons("loaders/HDRLoader.js")); const HDRLoader = hdrMod.HDRLoader || hdrMod.RGBELoader;
+
+const K = knobs("Fixed stage scrub playhead", {
+  "track-length": { value: 10450, min: 2000, max: 30000, step: 50, unit: "px" },
+  acts: { value: 5, min: 2, max: 12, step: 1 },
+  "px-per-act": { value: 2000, min: 600, max: 6000, step: 50, unit: "px" },
+  "scrub-lag": { value: 0, min: 0, max: 2, step: .05, unit: "s" },
+  "clip-duration": { value: 25, min: 2, max: 120, step: 1, unit: "s" },
+  "live-clip": { value: 0, min: 0, max: 10, step: 1 },
+  "ambient-clip": { value: "bob" },
+  "act-easing": { value: "power2.inOut", options: ["power2.inOut", "sine.inOut", "expo.out", "linear"] },
+  "colour-stops": { value: "#baf6fc", type: "color" },
+  "colour-stops-to": { value: "#fffc41", type: "color" },
+  "heading-slide": { value: -15, min: -60, max: 60, step: 1, unit: "world-units" },
+  "cull-out-of-act": { value: true },
+  "cull-pad": { value: 0, min: 0, max: 400, step: 10, unit: "px" },
+  "snap-to-acts": { value: false },
+  "keyboard-stepping": { value: true },
+  "step-size": { value: .05, min: .01, max: .5, step: .01 },
+  "poster-progress": { value: .02, min: 0, max: 1, step: .01 },
+  "announce-acts": { value: true },
+}, v => { api?.update(v); layout(v); });
+
+const ACTS = [
+  { name: "Marble", meta: "Marble, studio light", cap: "A bust that has stood still for two thousand years", model: MODELS.bust, h: 2.3 },
+  { name: "Rangefinder", meta: "Brass and leather", cap: "A camera that only ever looks at one thing", model: MODELS.camera, h: 1.05 },
+  { name: "Duck", meta: "Rubber, pre-1990", cap: "Every tour needs an object that does not take itself seriously", model: MODELS.duck, h: 1.7 },
+  { name: "Horse", meta: "Cast stone", cap: "Mid-stride, forever", model: MODELS.horse, h: 2.4 },
+  { name: "Helmet", meta: "Sci-fi, hard surface", cap: "The last object, and the first one that looks forward", model: MODELS.helmet, h: 2.0 },
+];
+const actFor = i => ACTS[i % ACTS.length];
+
+// ---- the stage: one renderer, one rAF
+const host = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(K.values["colour-stops"]);
+const camera = new THREE.PerspectiveCamera(32, 16 / 10, .1, 100); camera.position.set(0, 1.1, 7.6);
+function layout() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); camera.position.z = w / h < 1 ? 11 : 7.6; }
+layout(); addEventListener("resize", layout);
+new HDRLoader().loadAsync(asset(HDRI.studio)).then(t => { t.mapping = THREE.EquirectangularReflectionMapping; scene.environment = t; scene.environmentIntensity = .85; });
+const sun = new THREE.DirectionalLight("#ffffff", 2.2); sun.position.set(-3, 5, 4); scene.add(sun);
+const pivot = new THREE.Group(); pivot.name = "pivot"; scene.add(pivot);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3.4, 72), new THREE.ShadowMaterial({ opacity: .0 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const blob = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: .13, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .01; scene.add(blob);
+
+// the big flat headline standing in the world behind the object (a canvas texture, redrawn on act change)
+const TW = 4096, TH = 1024, tc = document.createElement("canvas"); tc.width = TW; tc.height = TH; const tg = tc.getContext("2d");
+const tex = new THREE.CanvasTexture(tc); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+function headline(txt) { tg.clearRect(0, 0, TW, TH); tg.fillStyle = "#0b0b0b"; tg.font = "400 900px Anton, Impact, sans-serif"; tg.textAlign = "center"; tg.textBaseline = "middle"; tg.fillText(txt.toUpperCase(), TW / 2, TH / 2 + 60); tex.needsUpdate = true; }
+await document.fonts.load("400 100px Anton").catch(() => {});
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false })); plane.position.set(0, 1.5, -3.2); plane.renderOrder = -1; scene.add(plane);
+headline(ACTS[0].name);
+
+const loader = new GLTFLoader();
+async function hero(a) {
+  const g = (await loader.loadAsync(asset(a.model))).scene, b = new THREE.Box3().setFromObject(g), s = a.h / (b.getSize(new THREE.Vector3()).y || 1);
+  g.scale.setScalar(s); const b2 = new THREE.Box3().setFromObject(g), c = b2.getCenter(new THREE.Vector3()); g.position.set(-c.x, -b2.min.y, -c.z);
+  const wrap = new THREE.Group(); wrap.add(g); wrap.visible = false; pivot.add(wrap); return wrap;
+}
+const heroes = await Promise.all(ACTS.map(hero));
+
+// ---- the clip the playhead walks: written by hand from the scroll, never play()ed; plus an ambient bob on its own clock
+const tour = new THREE.AnimationClip("tour", 25, [new THREE.NumberKeyframeTrack("pivot.rotation[y]", [0, 25], [0, Math.PI * 4])]);
+const bobClip = new THREE.AnimationClip("bob", 4, [new THREE.NumberKeyframeTrack("pivot.position[y]", [0, 2, 4], [0, .08, 0], THREE.InterpolateSmooth)]);
+const mixer = new THREE.AnimationMixer(scene);
+const aTour = mixer.clipAction(tour), aBob = mixer.clipAction(bobClip); aTour.play(); aBob.play();
+
+const api = await mount(document.body, { ...K.values, "act-names": ACTS.map(a => a.name), "fixed-layers": [] });
+window.demo = api;
+api.mixer(mixer, [{ name: "tour", action: aTour, live: true }, { name: "bob", action: aBob }]);
+const gc = (s) => new THREE.Color(s);
+const labName = document.getElementById("lab-name"), labMeta = document.getElementById("lab-meta"), cap = document.getElementById("cap"), actno = document.getElementById("actno");
+let shown = -1;
+// one actor per act: it owns the object's existence (cull), and reads the shared state for everything else
+for (let i = 0; i < 12; i++) {
+  api.actor({ act: i, onVis: (vis) => { const h = heroes[i % heroes.length]; h.visible = vis && i < api.knobs.acts; }, onState: (S) => {
+    if (S.act !== i) return;
+    const h = heroes[i % heroes.length], ease = Math.sin(Math.PI * Math.min(1, Math.max(0, S.local)));       // swells in and out of the act
+    const sc = 0.82 + 0.18 * Math.min(1, ease * 3.2); h.scale.setScalar(sc); h.visible = true;
+    if (shown !== i) { shown = i; const a = actFor(i); headline(a.name); labName.textContent = `Act ${String(i + 1).padStart(2, "0")}`; labMeta.textContent = a.meta; actno.textContent = String(i + 1).padStart(2, "0");
+      cap.style.opacity = 0; cap.style.translate = "0 10px"; setTimeout(() => { cap.textContent = a.cap; cap.style.opacity = 1; cap.style.translate = "0 0"; }, 180);
+      pills.forEach((b, j) => b.setAttribute("aria-current", String(j === i))); }
+  } });
+}
+const pillsEl = document.getElementById("pills");
+const pills = Array.from({ length: ACTS.length }, (_, i) => { const b = document.createElement("button"); b.textContent = `${String(i + 1).padStart(2, "0")} ${ACTS[i].name}`; pillsEl.append(b);
+  b.onclick = () => api.scrubTo((i + .5) / api.knobs.acts, true); return b; });
+pills[0].setAttribute("aria-current", "true"); cap.textContent = ACTS[0].cap; heroes[0].visible = true;
+
+// colours: the feature writes a lerp of the two stops; the stage paints it on the ground
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const S = api.state();
+  scene.background.setRGB(S.colour[0], S.colour[1], S.colour[2], THREE.SRGBColorSpace);
+  document.documentElement.style.background = S.scene;
+  mixer.update(dt);                                                        // only the ambient (unpaused) action moves
+  // headline: slides across the act (heading-slide world units, shaped by the act easing), and the camera leans on the same number
+  const slide = api.knobs["heading-slide"];
+  plane.position.x = -slide / 2 + S.heading;
+  camera.position.x = Math.sin(S.p * Math.PI * 2 * 1.5) * .35; camera.position.y = 1.1 + Math.sin(S.local * Math.PI) * .12; camera.lookAt(0, 1.0, 0);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+if (!reducedMotion) {
+  const gsap = api.gsap;
+  gsap.from("header, .scene-labels, .hint", { opacity: 0, y: -16, duration: 1.1, ease: "expo.out", stagger: .08, delay: .2 });
+  gsap.from(".pills button", { opacity: 0, x: 24, duration: 1, ease: "expo.out", stagger: .06, delay: .5 });
+  gsap.from(".caption, .hair", { opacity: 0, y: 24, duration: 1.2, ease: "expo.out", delay: .6 });
+  gsap.from(plane.scale, { x: .8, y: .8, duration: 1.8, ease: "expo.out" });
+}
+ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>canvas-2d-postfx-chain: Halation, demo</title>
+<link rel="stylesheet" href="../../demo-kit/kit.css">
+<link rel="stylesheet" href="./feature.css">
+<style>
+:root { --ink: #f2efe6; --mute: rgba(242,239,230,.55); --line: rgba(242,239,230,.14); --ease: cubic-bezier(.2,.7,.2,1); }
+html { scroll-behavior: smooth; }
+body { background: #0a0a0c; color: var(--ink); font-family: var(--font-body); overflow-x: hidden; }
+nav.top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 40px; border-bottom: 1px solid var(--line); position: relative; z-index: 3; }
+.logo { font: 700 19px var(--font-display); letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+.logo i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, #ff7a3d 60%, transparent 72%); box-shadow: 0 0 18px #ff7a3d; }
+nav.top ul { display: flex; gap: 34px; list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--mute); }
+nav.top a { color: inherit; text-decoration: none; transition: color .3s; } nav.top a:hover { color: #fff; }
+.cta { font: 600 12px var(--font-body); letter-spacing: .06em; text-transform: uppercase; padding: 11px 18px; background: var(--ink); color: #0a0a0c !important; transition: transform .4s var(--ease), box-shadow .4s; }
+.cta:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(255,122,61,.35); }
+.hero { display: grid; grid-template-columns: 330px 1fr; gap: 44px; padding: 34px 40px 40px; align-items: start; max-width: 1280px; margin: 0 auto; }
+.eyebrow { font: 500 11px var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #ff7a3d; margin: 14px 0 18px; }
+h1 { font: 700 clamp(40px, 4.6vw, 62px)/.95 var(--font-display); letter-spacing: -.04em; margin: 0 0 20px; }
+h1 .ln { display: block; overflow: hidden; padding-bottom: .08em; } h1 .ln span { display: block; }
+.lede { color: var(--mute); font-size: 14.5px; line-height: 1.6; margin: 0 0 22px; max-width: 32ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+.chips small { width: 100%; font: 500 10px var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+.chip { all: unset; cursor: pointer; font: 500 12px var(--font-body); padding: 8px 13px; border: 1px solid var(--line); border-radius: 99px; color: var(--mute); transition: all .35s var(--ease); }
+.chip:hover { color: #fff; border-color: rgba(255,255,255,.5); transform: translateY(-2px); }
+.chip[aria-pressed="true"] { background: var(--ink); color: #0a0a0c; border-color: var(--ink); }
+.chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.stagewrap { position: relative; clip-path: inset(0 0 0 0); }
+.stagewrap .cpfx-stage { box-shadow: 0 40px 90px -30px rgba(255,122,61,.18), 0 0 0 1px var(--line); }
+.tag { position: absolute; right: 14px; bottom: 14px; font: 500 10px var(--font-body); letter-spacing: .12em; text-transform: uppercase; background: rgba(8,8,10,.6); padding: 6px 10px; backdrop-filter: blur(8px); pointer-events: none; }
+section.two { max-width: 1280px; margin: 0 auto; padding: 110px 40px 120px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 60px; }
+section.two h2 { font: 700 clamp(44px, 6vw, 88px)/.92 var(--font-display); letter-spacing: -.045em; margin: 0; }
+section.two ol { list-style: none; counter-reset: n; margin: 0; padding: 0; columns: 2; column-gap: 28px; }
+section.two li { counter-increment: n; border-top: 1px solid var(--line); padding: 14px 0; font-size: 14px; display: flex; gap: 12px; break-inside: avoid; }
+section.two li::before { content: counter(n, decimal-leading-zero); color: #ff7a3d; font: 500 11px/1.9 var(--font-body); letter-spacing: .08em; }
+section.two p { color: var(--mute); max-width: 40ch; line-height: 1.6; }
+footer { padding: 28px 40px; border-top: 1px solid var(--line); color: var(--mute); font-size: 12px; display: flex; justify-content: space-between; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding: 22px 18px; } nav.top { padding: 0 18px; } nav.top ul { display: none; } section.two { grid-template-columns: 1fr; padding: 60px 18px; } }
+</style>
+</head>
+<body>
+<nav class="top"><div class="logo"><i></i>Halation</div><ul><li><a href="#s">Passes</a></li><li><a href="#s">Presets</a></li><li><a href="#s">Docs</a></li><li><a href="#s">Pricing</a></li></ul><a class="cta" href="#s">Open the bench</a></nav>
+<main class="hero">
+  <div class="copy">
+    <div class="eyebrow" data-in>Post-FX studio / canvas 2d</div>
+    <h1><span class="ln"><span>Break the</span></span><span class="ln"><span>picture</span></span><span class="ln"><span>on purpose.</span></span></h1>
+    <p class="lede" data-in>Fourteen passes repaint the clip every frame, live in your browser. Flip them on, drag them up, and watch the footage answer.</p>
+    <div class="chips" data-in id="presets"><small>Presets</small></div>
+    <div class="chips" data-in id="sources"><small>Footage</small></div>
+  </div>
+  <div class="stagewrap" id="stage" data-in></div>
+</main>
+<section class="two" id="s">
+  <h2>14 passes.<br>One canvas.</h2>
+  <div><p>Each pass is a small function of the working canvas. The order they run in is part of the look: texture last, geometry first, nothing allocated per frame.</p>
+  <ol><li>Blur</li><li>Pixelate</li><li>Halftone</li><li>RGB split</li><li>Chromatic aberration</li><li>Bloom</li><li>Glitch</li><li>Colour overlay</li><li>Noise</li><li>CRT curvature</li><li>Scanlines</li><li>Vignette</li><li>Film grain</li><li>Film dust</li></ol></div>
+</section>
+<footer><span>Halation, a made-up studio for a Jev Design demo.</span><span>Clips: our own CC0 renders.</span></footer>
+<script type="module">
+import { knobs, fonts, ready, clips, CDN, reducedMotion } from "../../demo-kit/kit.js";
+import { mount, defaults } from "./feature.js";
+fonts("tech");
+const gsap = (await import(CDN.gsap)).default;
+const K = knobs("Canvas 2D post-FX chain", {
+  "control-panel": { value: "overlay-left", options: ["overlay-left", "bar-below", "corner-pill"] },
+  sliders: { value: true },
+  "work-scale": { value: 0.75, min: 0.25, max: 1, step: 0.05 },
+  "fps-cap": { value: 30, min: 12, max: 60, step: 1, unit: "fps" },
+  "canvas-size": { value: "820x640" },
+  "pixelate-cell": { value: 8, min: 2, max: 32, step: 1, unit: "px" },
+  "scanline-pitch": { value: 3, min: 2, max: 8, step: 1, unit: "px" },
+  "bloom-threshold": { value: 0.7, min: 0.2, max: 0.95, step: 0.01 },
+  "bloom-radius": { value: 12, min: 2, max: 48, step: 1, unit: "px" },
+  "grain-opacity": { value: 0.12, min: 0, max: 0.5, step: 0.01 },
+  "grain-tile": { value: 128, min: 64, max: 512, step: 16, unit: "px" },
+  "glitch-frequency": { value: 2000, min: 400, max: 8000, step: 100, unit: "ms" },
+  "rgb-split-px": { value: 3, min: 0, max: 12, step: 1, unit: "px" },
+  "halftone-cell": { value: 6, min: 3, max: 16, step: 1, unit: "px" },
+  tint: { value: "#ff6a2b", type: "color" },
+  "pixelated-render": { value: true },
+  "pause-offscreen": { value: true },
+}, (v) => api.update(v));
+const cl = await clips({ ids: ["bust_turn", "screen_tide", "screen_scope"] });
+const api = await mount(document.getElementById("stage"), { ...K.values, source: cl[0].mp4 });
+window.demo = api;
+const tag = document.createElement("div"); tag.className = "tag"; tag.textContent = "Live canvas / " + cl[0].what.toLowerCase(); document.getElementById("stage").append(tag);
+
+const presets = {
+  "Clean": {},
+  "Broadcast": { "scanlines": 70, "crt-curvature": 55, "chromatic-ab": 55, "vignette": 60, "noise": 30, "bloom": 40 },
+  "VHS": { "rgb-split": 70, "glitch": 70, "scanlines": 55, "noise": 45, "blur": 18, "film-grain": 50, "color-overlay": 25 },
+  "Newsprint": { "halftone": 90, "film-grain": 60, "vignette": 35, "film-dust": 60 },
+  "Pixel": { "pixelate": 70, "scanlines": 30, "bloom": 50 },
+};
+const pc = document.getElementById("presets");
+const btns = Object.keys(presets).map(n => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n; b.setAttribute("aria-pressed", "false"); pc.append(b);
+  b.onclick = () => { btns.forEach(x => x.setAttribute("aria-pressed", String(x === b))); api.setAll(presets[n]); }; return b; });
+btns[1].click();
+const sc = document.getElementById("sources");
+const sb = cl.map((c, i) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = ["Marble bust", "Harbour tide", "Scope"][i]; b.setAttribute("aria-pressed", String(i === 0)); sc.append(b);
+  b.onclick = () => { sb.forEach(x => x.setAttribute("aria-pressed", String(x === b))); api.setSource(c.mp4); tag.textContent = "Live canvas / " + c.what.toLowerCase(); }; return b; });
+
+// intro
+if (!reducedMotion) {
+  gsap.from("h1 .ln span", { yPercent: 110, duration: 1.2, ease: "expo.out", stagger: 0.09, delay: .15 });
+  gsap.from("[data-in]", { opacity: 0, y: 24, duration: 1, ease: "power3.out", stagger: 0.1, delay: .35 });
+  gsap.from(".cpfx-stage", { clipPath: "inset(0 100% 0 0)", duration: 1.4, ease: "expo.inOut", delay: .2 });
+  gsap.from(".cpfx-toggle", { opacity: 0, x: -16, duration: .8, ease: "power3.out", stagger: .04, delay: 1.1 });
+}
+ready();
+</script>
+</body>
+</html>

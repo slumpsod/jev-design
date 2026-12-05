@@ -1,0 +1,8 @@
+/* chaptered-stage-scenes: one pinned stage, papers that slide past it, an invisible spacer that is the scroll distance */
+.csc-pin { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0e0b0a; }
+.csc-pin[data-mode="sticky-in-tall-section"] { position: sticky; top: 0; height: 100svh; inset: auto; }
+.csc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.csc-paper { position: absolute; inset: 0; z-index: 2; will-change: transform; visibility: hidden; }
+.csc-track { display: block; pointer-events: none; width: 1px; }
+.csc-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .csc-paper { will-change: auto; } }
