@@ -38,7 +38,9 @@ them: read the page's HTML/CSS/JS for where things sit in a 1280x800 window, or 
    `{folder}/preview.mp4` and `{folder}/preview-strip.png` (six frames across the clip) and prints page errors.
 3. look_at `{folder}/preview-strip.png`. Ask: do the frames differ, and does the difference show the effect (not
    just a cursor dot moving over a still page)? Is the first frame a good-looking frame, not a loader or a blank?
-   Is anything covering the effect? If not, change the script and record again. At most four recordings.
+   Is anything covering the effect? If the strip passes, STOP: the job is done. Do not record again to polish
+   it, do not double-check it, go straight to step 4. Only if it fails, change the script and record again
+   (at most four recordings).
 4. Finish with one line saying what the clip shows, frame by frame, and anything you could not get to show.
 
 Write only `workspace/previews/{id}.json` and the two files in `{folder}/`; change nothing else.
