@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-scheme="showroom">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Catalogue shop</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s3); padding-block: var(--s2);
+    background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar .logo { font: 700 var(--step-1)/1 var(--font-display); letter-spacing: -.03em; }
+  .bar ul { display: flex; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+  .search { flex: 1; max-width: 26rem; margin-inline: auto; display: flex; align-items: center; gap: .6em; padding: .55em 1em; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .cart { position: relative; }
+  .cart b { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-left: .4em; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: var(--step--1); }
+  .hero { padding-block: var(--s4) var(--s5); align-items: center; }
+  .hero .shot { grid-column: 1 / 8; min-height: 30rem; }
+  .hero .txt { grid-column: 8 / -1; display: grid; gap: var(--s2); align-content: center; }
+  .hero h1 { font-size: var(--step-4); }
+  .hero .price { font: 600 var(--step-2)/1 var(--font-display); }
+  .hero .ctas { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .chips { display: flex; gap: var(--s1); flex-wrap: wrap; padding-block: var(--s3); }
+  .chips .chip { padding: .5em 1.1em; font-size: var(--step-0); }
+  .chips .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .shop { padding-block: var(--s3) var(--s6); position: relative; }
+  .shop .top { flex-wrap: wrap; gap: var(--s1); display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s3); }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gutter); }
+  .card { display: grid; gap: var(--s1); align-content: start; }
+  .card .ph { aspect-ratio: 1; min-height: 0; }
+  .card .row { display: flex; justify-content: space-between; gap: var(--s1); align-items: center; }
+  .card .add { padding: .45em .9em; font-size: var(--step--1); }
+  .card.sel .ph { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .sheet { position: relative; margin: 0 var(--margin) var(--s6); padding: var(--s4); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface);
+    box-shadow: 0 1.5rem 4rem -1rem color-mix(in srgb, var(--ink) 30%, transparent); display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--s4); }
+  .sheet > * { min-width: 0; } .sheet .gal { display: grid; gap: var(--s1); }
+  .sheet .gal > .ph { min-height: 20rem; } .sheet .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); }
+  .sheet .thumbs .ph { min-height: 0; aspect-ratio: 1; }
+  .sheet .info { display: grid; gap: var(--s2); align-content: start; }
+  .sheet h2 { font-size: var(--step-3); }
+  .sheet .amt { font: 600 var(--step-2)/1 var(--font-display); }
+  .sheet .opts { display: flex; gap: var(--s1); flex-wrap: wrap; }
+  .sheet .close { position: absolute; right: var(--s3); top: var(--s3); width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); }
+  .values { padding-block: var(--s6); background: var(--ink); color: var(--bg); }
+  .values .label { color: inherit; opacity: .7; }
+  .values h2 { grid-column: 1 / 8; font-size: var(--step-4); }
+  .values .pts { grid-column: 8 / -1; display: grid; gap: var(--s2); align-content: end; }
+  .values .pts div { border-top: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); padding-top: var(--s1); }
+  .reviews { padding-block: var(--s6); }
+  .rev { grid-column: span 4; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s2); align-content: start; }
+  .rev .stars { color: var(--accent); letter-spacing: .15em; }
+  .news { padding-block: var(--s5); display: flex; gap: var(--s4); flex-wrap: wrap; justify-content: space-between; align-items: end; }
+  .news h2 { font-size: var(--step-3); }
+  .news form { display: flex; gap: var(--s1); flex: 1; min-width: 16rem; max-width: 30rem; }
+  .news .field { flex: 1; padding: .8em 1.2em; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  footer { padding-block: var(--s4); } footer .col { grid-column: span 3; } footer .col:first-child { grid-column: span 6; }
+  @media (max-width: 760px) { .bar ul, .search span { display: none; } .search { flex: 0 0 auto; margin-left: auto; padding: .55em .8em; }
+    .hero .shot { min-height: 18rem; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sheet { grid-template-columns: minmax(0, 1fr); padding: var(--s3); } .sheet .gal > .ph { min-height: 13rem; } .sheet h2 { padding-right: 2.5rem; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; max-width: 100vw; } .chips .chip { white-space: nowrap; } .news form { max-width: none; } }
+</style>
+</head>
+<body>
+<header class="bar wrap" data-slot="pinned-corner-chrome|frosted-pill-glass-cta|locale-switcher">
+  <span class="logo">Shopname</span>
+  <ul class="muted"><li>Shop</li><li>Story</li><li>Help</li></ul>
+  <div class="search"><span aria-hidden="true">&#9906;</span><span>Search the catalogue</span></div>
+  <a class="cart" href="#">Cart<b>2</b></a>
+</header>
+
+<section class="hero wrap grid">
+  <div class="shot ph" data-ph="hero product: photo or 3D object" data-slot="pointer-steered-glb-hero|css-3d-face-packshot|drag-jog-object"></div>
+  <div class="txt">
+    <span class="label">New · Featured</span>
+    <h1 data-slot="masked-line-rise|glow-shadow-display-type">The one product to look at first.</h1>
+    <p class="muted">Two lines on what it is and why it is the pick this season.</p>
+    <span class="price">$000</span>
+    <div class="ctas"><a class="btn" href="#" data-slot="oval-cta-hover-lift|notched-ticket-pill">Add to cart</a><a class="btn ghost" href="#">See details</a></div>
+  </div>
+</section>
+
+<nav class="chips wrap rule" data-slot="scene-chip-radio-switcher|centre-pill-index">
+  <span class="chip on">All</span><span class="chip">Category one</span><span class="chip">Category two</span><span class="chip">Category three</span><span class="chip">Category four</span><span class="chip">Sale</span>
+</nav>
+
+<section class="shop wrap">
+  <div class="top"><h2 class="display" style="font-size:var(--step-3)">Everything.</h2><span class="label">24 products · Sort: featured</span></div>
+  <div class="cards" data-slot="measured-ratio-card-shelf|notched-corner-card-grid|raycast-card-hover-label">
+    <article class="card" data-slot="hover-variant-swap-card|perspective-lift-appear"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+    <article class="card sel"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+    <article class="card"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+    <article class="card"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+    <article class="card"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+    <article class="card"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+    <article class="card"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+    <article class="card"><div class="ph x" data-ph="product photo"></div><b>Product name</b><div class="row"><span>$00</span><a class="btn ghost add" href="#">Quick add</a></div></article>
+  </div>
+</section>
+
+<aside class="sheet" aria-label="Product detail, shown open" data-slot="object-card-modal|url-pinned-featured-card|full-bleed-action-toast">
+  <span class="close" aria-hidden="true">&times;</span>
+  <div class="gal"><div class="ph" data-ph="product photo, large"></div><div class="thumbs"><span class="ph" data-ph=""></span><span class="ph" data-ph=""></span><span class="ph" data-ph=""></span><span class="ph" data-ph=""></span></div></div>
+  <div class="info">
+    <span class="label">Category one</span><h2>Product name</h2><span class="amt">$00</span>
+    <p class="muted">Two or three lines on what it is, what it is made of and who it is for.</p>
+    <div class="opts"><span class="chip on" style="background:var(--ink);color:var(--bg)">Option A</span><span class="chip">Option B</span><span class="chip">Option C</span></div>
+    <div class="lines"><i></i><i></i><i></i></div>
+    <div style="display:flex;gap:var(--s2);flex-wrap:wrap"><a class="btn" href="#">Add to cart</a><a class="btn ghost" href="#">Save</a></div>
+    <span class="label">Delivery and returns: one line</span>
+  </div>
+</aside>
+
+<section class="values wrap grid" data-slot="bloom-glow-backdrop|full-width-wordmark-band">
+  <h2>The story in one line.</h2>
+  <div class="pts"><span class="label">What we stand for</span>
+    <div><b>Value one</b><p>One short line on it.</p></div><div><b>Value two</b><p>One short line on it.</p></div><div><b>Value three</b><p>One short line on it.</p></div></div>
+</section>
+
+<section class="reviews wrap grid">
+  <h2 class="head">What buyers say.</h2>
+  <figure class="rev" style="margin:0" data-slot="numbered-quote-rows|counter-roll-up"><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span><p>"A short, specific review that names the product."</p><span class="muted">Name · Verified buyer</span></figure>
+  <figure class="rev" style="margin:0"><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span><p>"A short, specific review that names the product."</p><span class="muted">Name · Verified buyer</span></figure>
+  <figure class="rev" style="margin:0"><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9734;</span><p>"A short, specific review that names the product."</p><span class="muted">Name · Verified buyer</span></figure>
+</section>
+
+<section class="news wrap rule">
+  <div><span class="label">Newsletter</span><h2>New arrivals, first.</h2></div>
+  <form onsubmit="return false"><span class="field">Email address</span><a class="btn" href="#" data-slot="oval-cta-hover-lift">Subscribe</a></form>
+</section>
+
+<footer class="wrap grid rule" data-slot="footer-rule-index-drawer">
+  <div class="col"><span class="display" style="font-size:var(--step-2)">Shopname</span><p class="muted">One line of who you are.</p></div>
+  <div class="col"><div class="label">Shop</div><div class="lines"><i></i><i></i><i></i></div></div>
+  <div class="col"><div class="label">Help</div><div class="lines"><i></i><i></i><i></i></div></div>
+</footer>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

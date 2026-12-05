@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-scheme="fog-campaign">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Chaptered story</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { scroll-snap-type: y proximity; }
+  .bar { position: fixed; inset: 0 0 auto 0; z-index: 10; display: flex; align-items: center; gap: var(--s3); padding-block: var(--s2);
+    background: var(--ink); color: var(--bg); }
+  .bar .mark { font: 700 var(--step-0)/1 var(--font-display); letter-spacing: -.02em; margin-right: auto; }
+  .bar .prog { flex: 0 1 14rem; height: 2px; background: color-mix(in srgb, var(--bg) 30%, transparent); }
+  .bar .prog i { display: block; height: 100%; width: 25%; background: var(--accent); }
+  .bar .num { font-size: var(--step--1); letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  .bar .btn { padding: .5em 1em; }
+  @media (min-width: 761px) { .ch { padding-left: calc(var(--margin) + 3.5rem); } }
+  nav.rail[data-slot] { position: fixed; left: 1.1rem; top: 50%; translate: 0 -50%; z-index: 9; display: grid; gap: .5rem; font-size: var(--step--1); letter-spacing: .08em; color: var(--muted); }
+  .rail b { color: var(--ink); font-weight: 600; }
+  .ch { min-height: 100svh; scroll-snap-align: start; display: grid; align-content: center; padding-block: 6rem var(--s5); border-bottom: 1px solid var(--line); align-items: center; }
+  .ch .num { grid-column: 1 / -1; margin-bottom: var(--s3); }
+  .ch .num::before { content: attr(data-n) " — "; color: var(--accent); }
+  .ch h2 { padding-top: 1.4rem; grid-column: 1 / 8; font-size: var(--step-4); line-height: .9; text-wrap: balance; }
+  .ch .vis { grid-column: 8 / -1; grid-row: 2 / span 3; min-height: 55svh; }
+  .ch p.sub { grid-column: 1 / 6; margin-top: var(--s3); color: var(--muted); font-size: var(--step-1); line-height: 1.35; }
+  .ch.alt { background: var(--surface); } .ch.alt h2 { grid-column: 6 / -1; } .ch.alt .vis { grid-column: 1 / 6; } .ch.alt p.sub { grid-column: 6 / 11; }
+  .ch.alt .num { text-align: left; }
+  .ch.wide h2 { grid-column: 1 / -1; font-size: var(--step-5); } .ch.wide .vis { grid-column: 1 / -1; grid-row: auto; min-height: 30svh; margin-top: var(--s4); } .ch.wide p.sub { grid-column: 1 / 8; }
+  .ch.end { background: var(--ink); color: var(--bg); text-align: center; justify-items: center; }
+  .ch.end h2 { grid-column: 1 / -1; font-size: var(--step-5); }
+  .ch.end .ctas { grid-column: 1 / -1; display: flex; gap: var(--s2); margin-top: var(--s4); justify-content: center; flex-wrap: wrap; }
+  .ch.end .btn.ghost { color: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 40%, transparent); }
+  .ch.end .num { color: color-mix(in srgb, var(--bg) 60%, transparent); }
+  .cue { position: fixed; right: var(--margin); bottom: var(--s3); z-index: 9; font-size: var(--step--1); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .seam { height: 3rem; margin-block: -1.5rem; position: relative; z-index: 2; }
+  @media (max-width: 760px) { nav.rail[data-slot], .bar .prog { display: none; } .bar .num { margin-left: auto; } .ch .vis { min-height: 32svh; grid-row: auto; } .ch h2 { margin-bottom: var(--s3); } .ch.alt h2 { order: -1; } .cue { display: none; } }
+</style>
+</head>
+<body>
+<header class="bar wrap" data-slot="pinned-corner-chrome|torn-paper-chrome-bar|mono-nav-dot-strip">
+  <span class="mark">Campaign name</span>
+  <span class="prog" data-slot="shared-progress-colour-sync"><i></i></span>
+  <span class="num">01 / 05</span>
+  <a class="btn" href="#end">Take part</a>
+</header>
+<nav class="rail" data-slot="serif-chapter-index|sentinel-scroll-pager"><b>I</b><span>II</span><span>III</span><span>IV</span><span>V</span></nav>
+<span class="cue">Scroll ↓</span>
+
+<section class="ch wrap grid" id="c1">
+  <span class="num label" data-n="I">Chapter one</span>
+  <h2 data-slot="masked-line-rise|tracked-line-word-stagger|italic-tail-headline">One big line that sets the scene.</h2>
+  <div class="vis ph" data-ph="chapter 1 visual: scene / photo / 3D" data-slot="chaptered-stage-scenes|framed-parallax-layer-stack|pointer-parallax-camera"></div>
+  <p class="sub">One sentence that says what this chapter is about.</p>
+</section>
+
+<section class="ch alt wrap grid" id="c2" data-slot="noise-dissolve-scene-crossfade|slat-curtain-route-wipe|clip-path-wipe-reveal">
+  <span class="num label" data-n="II">Chapter two</span>
+  <h2>One big line for the problem or the turn.</h2>
+  <div class="vis ph" data-ph="chapter 2 visual" data-slot="progress-synced-captions|scroll-scrubbed-vector-artboard"></div>
+  <p class="sub">One sentence. The transition into this chapter is the feature, not the copy.</p>
+</section>
+
+<section class="ch wide wrap grid" id="c3">
+  <span class="num label" data-n="III">Chapter three</span>
+  <h2>The big number or the big claim.</h2>
+  <div class="vis ph" data-ph="chapter 3 visual: full-width strip" data-slot="scroll-direction-marquee|counter-roll-up|photo-column-lateral-parallax"></div>
+  <p class="sub">One sentence of proof.</p>
+</section>
+
+<section class="ch alt wrap grid" id="c4">
+  <span class="num label" data-n="IV">Chapter four</span>
+  <h2>One big line for what people can do.</h2>
+  <div class="vis ph" data-ph="chapter 4 visual" data-slot="sticky-stage-slide-over|inner-scroller-chapters"></div>
+  <p class="sub">One sentence that leads into the ask.</p>
+</section>
+
+<section class="ch end wrap grid" id="end" data-slot="bloom-glow-backdrop|section-palette-scrub">
+  <span class="num label" data-n="V">The ending</span>
+  <h2>One line that asks.</h2>
+  <div class="ctas"><a class="btn" href="#">Take part</a><a class="btn ghost" href="#c1">Back to the start</a></div>
+</section>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

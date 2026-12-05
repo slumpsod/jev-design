@@ -1,0 +1,44 @@
+id: product-landing
+name: Product landing
+for: apps, SaaS, tools, physical products with one clear action (sign up, buy, book a demo)
+page: scroll
+scheme: clean-product            # default; any scheme in library/schemes.yaml works
+also_good_with: [midnight-pro, tool-dark, glow-shelf, showroom, zero-g]
+fonts: grotesk
+examples: [dark-glow-hero-paged-card-shelf, dark-tool-landing-compare-slider, operable-machine-showroom-page]
+summary: The classic conversion page. A sticky bar, a headline that says what it does next to the product itself,
+  a strip of logos, three benefits, how it works, quotes, pricing, questions and one closing call to action.
+sections:
+  - id: nav
+    layout: sticky bar; logo left, 3-4 links, sign-in + primary button right
+    slots: {chrome: [pinned-corner-chrome, frosted-pill-glass-cta]}
+  - id: hero
+    layout: 12-col grid; headline cols 1-7 at --step-5, lede + 2 buttons under it; product visual cols 8-12
+    content: what it does in one line; who it's for and the result in two; the product, not a stock photo
+    slots: {headline: [masked-line-rise, scramble-decode-headline, typewriter-word-rotator],
+            visual: [pointer-steered-glb-hero, clip-split-compare-slider, device-screen-loop]}
+  - id: logos
+    layout: one row of 5-8 customer logos between hairlines
+    slots: {strip: [scroll-direction-marquee, edge-dissolve-ticker-strip]}
+  - id: benefits
+    layout: heading + 3 equal cards (visual, title, two lines)
+    slots: {cards: [hover-variant-swap-card, perspective-lift-appear]}
+  - id: how-it-works
+    layout: visual cols 1-6, text cols 8-12
+    slots: {steps: [sticky-clip-device-stage, scroll-scrubbed-vector-artboard, progress-synced-captions]}
+  - id: proof
+    layout: surface band; 3 quote cards with face + name
+    slots: {numbers: [counter-roll-up]}
+  - id: pricing
+    layout: 3 plans, the middle one marked with the accent
+    slots: {pick: [oval-cta-hover-lift, notched-ticket-pill]}
+  - id: faq
+    layout: centred column of <details>
+  - id: closing-cta
+    layout: inverted ink block, big line + one button
+    slots: {background: [bloom-glow-backdrop, dot-dome-ground]}
+  - id: footer
+    layout: logo + line, then 2-3 link columns
+responsive: nav links hide under 760px; every grid row stacks to one column; the hero visual moves under the copy
+worker_notes: Keep the headline under 8 words. One primary action everywhere (accent button); everything else ghost.
+  Fill slots with at most 3 features on the whole page; a landing page sells the product, not the effects.

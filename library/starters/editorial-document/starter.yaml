@@ -1,0 +1,36 @@
+id: editorial-document
+name: Editorial document
+for: agencies, studios, photographers and one-person practices with strong pictures and a body of work to list
+page: scroll
+scheme: ink-press                # default; any scheme in library/schemes.yaml works
+also_good_with: [letterpress, cocoa-paper, track-cream, zinc, blueprint-paper]
+fonts: grotesk
+examples: [agency-masthead-photo-cascade, paper-editorial-rotor-shader-foot, dark-stage-card-conveyor-editorial]
+summary: A tall off-white document with printed-page manners. A ruled masthead bar, a huge headline over one lead photo,
+  work listed as ruled index rows (number, title, year, tags), a few columns of running text, a dated journal list
+  and a dark ledger footer. Colour lives in the photographs and one accent; the rest is one ink on one paper.
+sections:
+  - id: masthead
+    layout: sticky bar with a hairline-ink underline; nameplate left, 4 uppercase labels, bracketed section counter right; a small meta strip (volume, name, place, year) under it
+    slots: {chrome: [pinned-corner-chrome, index-code-rule-strip]}
+  - id: headline
+    layout: 12-col grid; headline full width at --step-5 with one accent word; lead photo cols 1-7, lede + caption + one button cols 9-12
+    content: one line on what the practice does; a lead photo with a figure caption
+    slots: {headline: [masked-line-rise, tracked-line-word-stagger, justified-display-serif],
+            photo: [oval-mask-photo-flow, layered-print-parallax, photo-pair-caption-row]}
+  - id: index
+    layout: heading then 6 full-width rows between hairlines; columns number | title (--step-2) | year | tags right-aligned
+    content: 5-8 projects, newest first
+    slots: {rows: [name-year-index-columns, cursor-image-trail, underlay-rule-link-hover]}
+  - id: read
+    layout: small label cols 1-3; text in 3 CSS columns with column rules cols 4-12; one large pull quote below
+    slots: {columns: [micro-data-columns, justified-display-serif]}
+  - id: journal
+    layout: heading then 4 dated entries; date | headline | thumbnail | read link, hairline between
+    slots: {entries: [dated-media-card-deck, numbered-quote-rows]}
+  - id: ledger
+    layout: ink-inverted footer block; one big line, 4 small columns (studio, contact, elsewhere, colophon), a fine-print row
+    slots: {footer: [full-width-wordmark-band, footer-rule-index-drawer, edge-dissolve-ticker-strip]}
+responsive: bar links hide under 760px; index rows keep number, title and year and drop tags under the title; text columns become one; journal thumbnails hide; ledger columns go two-up
+worker_notes: Keep the page one ink on one paper; the accent is used once or twice (one headline word, the counter). Photographs carry all other colour.
+  Use at most 3 features on the page, one of them the index rows or the headline, never both loud at once.

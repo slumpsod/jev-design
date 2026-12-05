@@ -1,0 +1,42 @@
+id: local-business
+name: Local business
+for: cafés, restaurants, salons, studios and local services where people need hours, location and a way to book
+page: scroll
+scheme: warm-kitchen             # default; any scheme in library/schemes.yaml works
+also_good_with: [forest-goods, sand-studio, plum-salon, cocoa-paper, track-cream]
+fonts: editorial
+examples: []
+summary: A warm, practical page for a place people visit. A hero photo with the name, a one-line promise and a book
+  button, then opening hours right under it, the story, a two-column menu or services list with prices, a photo
+  strip, reviews, a location block with map, address and hours, and a footer with contact and socials.
+sections:
+  - id: nav
+    layout: sticky bar; name left, 3-4 links, phone number right
+  - id: hero
+    layout: full-width photo with a paper card over its lower left carrying label, name at --step-4, one-line promise, book button + ghost menu button
+    content: what kind of place and where; the name; the one thing you do best
+    slots: {photo: [muted-loop-video-block, framed-parallax-layer-stack, image-fallback-label],
+            headline: [masked-line-rise, italic-tail-headline], cta: [oval-cta-hover-lift, notched-ticket-pill]}
+  - id: hours
+    layout: ink strip directly under the hero; open-now status, weekday hours, "find us" link
+    slots: {status: [live-clock-dial]}
+  - id: about
+    layout: photo cols 1-6, story text cols 8-12
+    slots: {photo: [oval-mask-photo-flow, clip-path-wipe-reveal]}
+  - id: menu
+    layout: surface band; heading, then two columns of items (name, short line, price right-aligned in the accent)
+  - id: gallery
+    layout: horizontal scroll-snap strip of 5 photos
+    slots: {strip: [inertia-drag-archive-grid, overflowing-media-card-row]}
+  - id: reviews
+    layout: heading + 3 quote cards with stars; the third carries the overall rating
+    slots: {rating: [counter-roll-up]}
+  - id: visit
+    layout: surface band; map placeholder cols 1-7, address, hours list and two buttons (directions, call) cols 9-12
+    notes: no library feature for maps; embed the business's map (OpenStreetMap or Google) or a static image
+  - id: footer
+    layout: name + line, contact column, social column
+responsive: nav links hide under 760px; grids and the menu columns stack; a fixed three-button dock (Book / Call / Find us) sits at the bottom of the phone screen
+worker_notes: Hours, address and the booking button must be reachable within two phone screens, so keep the hours strip
+  directly under the hero and the dock on mobile. Real photos of the real place beat any effect; use at most 2 features
+  (hero photo treatment, one reveal). Prices in a consistent format; the booking button goes to the real booking page or phone.

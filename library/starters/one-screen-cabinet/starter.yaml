@@ -1,0 +1,28 @@
+id: one-screen-cabinet
+name: One-screen cabinet
+for: designers, studios and makers with a dozen strong projects who want the work met once, as one object, not scrolled
+page: one-screen
+scheme: ultramarine            # default; any scheme in library/schemes.yaml works
+also_good_with: [putty-cabinet, ink-press, night-blue, cocoa-paper, zinc]
+fonts: grotesk
+examples: [one-screen-wordmark-cabinet, one-screen-orbit-card-cabinet, one-screen-card-ring-ledger, one-screen-drawn-ribbon-cabinet]
+summary: A portfolio that never scrolls. One window holds a centred wordmark and object, small chrome in all four
+  corners (name, nav, availability, socials), and an index of the work that slides up over the page from one button.
+sections:
+  - id: corners
+    layout: four absolute corner groups at --margin; top-left name over role, top-right 4 nav words, bottom-left availability dot + local time, bottom-right 2-3 social links
+    slots: {chrome: [pinned-corner-chrome, lowercase-nav-strip]}
+  - id: hero
+    layout: html and body locked to 100dvh, overflow hidden; lowercase wordmark at --step-5 dead centre, a round object (min(46vh, 28rem)) tucked under it
+    content: the person's name as one lowercase word; one object that can be handled (a ring of cards, a 3D piece, a drawn ribbon)
+    slots: {wordmark: [full-width-wordmark-band, glow-shadow-display-type, masked-line-rise],
+            object: [css-3d-card-ring, orbit-sphere-card-gallery, pointer-drawn-tape-ribbon]}
+  - id: index-button
+    layout: one pill centred at the foot, "Index of work (12)"
+    slots: {opener: [centre-pill-index, footer-rule-index-drawer]}
+  - id: drawer
+    layout: sheet sliding up over the page, up to 56dvh, header with Close, then a row of cover + title + year items; Esc closes (?drawer=1 opens it)
+    slots: {index: [name-year-index-columns, object-card-modal, inertia-drag-archive-grid]}
+responsive: under 760px the nav keeps two words, secondary corner lines hide, the object shrinks to 52vw, the drawer is 62dvh with a 2-column, 4-item grid
+worker_notes: The page must never scroll at any size; if something does not fit, remove it, do not shrink below 11px. One accent only
+  (the availability dot and the primary pill). Use at most 2 features: one on the object, one on the drawer.

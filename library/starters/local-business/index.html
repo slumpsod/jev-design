@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-scheme="warm-kitchen">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Local business</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s3); padding-block: var(--s1);
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .nav .logo { font: 700 var(--step-1)/1 var(--font-display); letter-spacing: -.02em; margin-right: auto; }
+  .nav ul { display: flex; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+  .nav .tel { text-decoration: none; font-weight: 600; }
+
+  .hero { position: relative; min-height: min(78vh, 46rem); display: grid; align-items: end; padding: var(--s5) var(--margin) var(--s4); isolation: isolate; }
+  .hero > .ph { position: absolute; inset: 0; z-index: -1; border-radius: 0; border: 0; min-height: 0; }
+  .hero .over { background: color-mix(in srgb, var(--bg) 88%, transparent); border-radius: calc(var(--radius) * 1.5); padding: var(--s4); max-width: 38rem; display: grid; gap: var(--s2); }
+  .hero h1 { font-size: var(--step-4); line-height: .92; }
+  .hero .promise { font-size: var(--step-1); margin: 0; }
+  .hero .ctas { display: flex; gap: var(--s2); flex-wrap: wrap; }
+
+  .hours-bar { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; padding-block: var(--s2); background: var(--ink); color: var(--bg); }
+  .hours-bar .open { display: inline-flex; gap: .5em; align-items: center; font-weight: 600; }
+  .hours-bar .open::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--accent); }
+  .hours-bar span { font-size: var(--step--1); }
+  .hours-bar a { margin-left: auto; color: inherit; font-weight: 600; }
+
+  section.s { padding-block: var(--s5); }
+  .about { align-items: center; }
+  .about .ph { grid-column: 1 / 7; min-height: 26rem; } .about .txt { grid-column: 8 / -1; }
+  .about h2, .menu h2, .reviews h2, .visit h2 { font-size: var(--step-3); margin-bottom: var(--s3); }
+
+  .menu { background: var(--surface); }
+  .menu .cols { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s5); }
+  .menu .group { display: block; font: 600 var(--step-1)/1 var(--font-display); padding-block: var(--s2) var(--s1); }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: .2rem var(--s2); padding-block: var(--s1); border-bottom: 1px dotted var(--line); align-items: baseline; }
+  .item b { font-weight: 600; } .item .price { font-weight: 600; color: var(--accent); } .item p { grid-column: 1; margin: 0; font-size: var(--step--1); color: var(--muted); }
+
+  .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(14rem, 1fr); gap: var(--gutter); overflow-x: auto; padding-block: var(--s5); scroll-snap-type: x mandatory; }
+  .strip .ph { min-height: 16rem; scroll-snap-align: start; }
+
+  .quote { grid-column: span 4; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s2); align-content: start; }
+  .quote .stars { color: var(--accent); letter-spacing: .15em; } .quote p { margin: 0; font-size: var(--step-1); }
+  .reviews { padding-block: var(--s5); }
+
+  .visit { background: var(--surface); padding-block: var(--s5); align-items: start; }
+  .visit .map { grid-column: 1 / 8; min-height: 24rem; } .visit .info { grid-column: 9 / -1; display: grid; gap: var(--s3); align-content: start; }
+  .visit dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .4rem var(--s3); } .visit dt { color: var(--muted); } .visit dd { margin: 0; text-align: right; }
+  .info .ctas { display: flex; gap: var(--s2); flex-wrap: wrap; }
+
+  footer { padding-block: var(--s5) var(--s6); } footer .col { grid-column: span 3; display: grid; gap: var(--s1); align-content: start; } footer .col:first-child { grid-column: span 6; }
+
+  .dock { display: none; }
+  @media (max-width: 760px) {
+    .nav ul { display: none; }
+    .hero { min-height: 30rem; padding-block: var(--s4); } .hero .over { padding: var(--s3); }
+    .hours-bar a { margin-left: 0; }
+    .about .ph { min-height: 16rem; } .menu .cols { grid-template-columns: 1fr; } .visit .map { min-height: 15rem; }
+    footer { padding-bottom: 6rem; }
+    .dock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--line); border-top: 1px solid var(--line); }
+    .dock a { padding: .9em .5em; text-align: center; font-weight: 600; text-decoration: none; background: var(--bg); }
+    .dock a:first-child { background: var(--accent); color: var(--on-accent); }
+    .starter-switch { bottom: 4.2rem; }
+  }
+</style>
+</head>
+<body>
+<header class="nav wrap">
+  <span class="logo">Businessname</span>
+  <ul class="muted"><li>Menu</li><li>About</li><li>Reviews</li><li>Visit</li></ul>
+  <a class="tel" href="#">01234 567 890</a>
+</header>
+
+<section class="hero">
+  <div class="ph" data-ph="hero photo: the place, people, the food" data-slot="muted-loop-video-block|framed-parallax-layer-stack|image-fallback-label"></div>
+  <div class="over">
+    <span class="label">Café · Town name</span>
+    <h1 data-slot="masked-line-rise|italic-tail-headline">Businessname</h1>
+    <p class="promise">One line that says what you do best and who it's for.</p>
+    <div class="ctas"><a class="btn" href="#" data-slot="oval-cta-hover-lift|notched-ticket-pill">Book a table</a><a class="btn ghost" href="#">See the menu</a></div>
+  </div>
+</section>
+
+<div class="hours-bar wrap">
+  <span class="open" data-slot="live-clock-dial">Open now · until 5pm</span>
+  <span>Mon–Fri 8–5</span><span>Sat 9–4</span><span>Sun closed</span><a href="#">Find us ↓</a>
+</div>
+
+<section class="s about wrap grid">
+  <div class="ph x" data-ph="the owner or the kitchen" data-slot="oval-mask-photo-flow|clip-path-wipe-reveal"></div>
+  <div class="txt"><span class="label">Our story</span><h2>Two lines on why you started.</h2>
+    <p class="muted">Three or four honest sentences: who you are, where the food or the work comes from, what regulars say about you.</p>
+    <div class="lines"><i></i><i></i><i></i></div></div>
+</section>
+
+<section class="s menu wrap grid">
+  <h2 class="head">Menu &amp; prices</h2>
+  <div class="cols">
+<div><span class="group">Group one</span>
+<div class="item"><b>Item name</b><span class="price">£0.00</span><p>A short line on what's in it.</p></div>
+<div class="item"><b>Item name</b><span class="price">£0.00</span><p>A short line on what's in it.</p></div>
+<div class="item"><b>Item name</b><span class="price">£0.00</span><p>A short line on what's in it.</p></div>
+</div>
+<div><span class="group">Group two</span>
+<div class="item"><b>Item name</b><span class="price">£0.00</span><p>A short line on what's in it.</p></div>
+<div class="item"><b>Item name</b><span class="price">£0.00</span><p>A short line on what's in it.</p></div>
+<div class="item"><b>Item name</b><span class="price">£0.00</span><p>A short line on what's in it.</p></div>
+</div>
+</div>
+  <p class="muted" style="grid-column:1/-1;margin:var(--s2) 0 0">Allergies, dietary notes or a link to the full menu.</p>
+</section>
+
+<div class="strip wrap" data-slot="inertia-drag-archive-grid|overflowing-media-card-row">
+  <div class="ph" data-ph="photo"></div><div class="ph" data-ph="photo"></div><div class="ph" data-ph="photo"></div>
+  <div class="ph" data-ph="photo"></div><div class="ph" data-ph="photo"></div>
+</div>
+
+<section class="reviews wrap grid">
+  <h2 class="head">What people say.</h2>
+  <figure class="quote" style="margin:0"><span class="stars">★★★★★</span><p>"A short, specific review that names a dish or a person."</p><span class="muted">First name · Google review</span></figure>
+  <figure class="quote" style="margin:0"><span class="stars">★★★★★</span><p>"A short, specific review that names a dish or a person."</p><span class="muted">First name · Google review</span></figure>
+  <figure class="quote" style="margin:0" data-slot="counter-roll-up"><span class="stars">★★★★★</span><p>"4.8 from 000 reviews."</p><span class="muted">Where the rating comes from</span></figure>
+</section>
+
+<section class="visit wrap grid" id="visit">
+  <h2 class="head">Come and see us.</h2>
+  <div class="map ph x" data-ph="map: embed or static image"></div>
+  <div class="info">
+    <div><div class="label">Address</div><p style="margin:0">12 Street name<br>Town, AB1 2CD</p><p class="muted" style="margin:0">Parking, bus or step-free access in one line.</p></div>
+    <dl><dt>Mon–Fri</dt><dd>8am–5pm</dd><dt>Saturday</dt><dd>9am–4pm</dd><dt>Sunday</dt><dd>Closed</dd></dl>
+    <div class="ctas"><a class="btn" href="#">Get directions</a><a class="btn ghost" href="#">Call us</a></div>
+  </div>
+</section>
+
+<footer class="wrap grid rule">
+  <div class="col"><span class="display" style="font-size:var(--step-2)">Businessname</span><p class="muted">One line of who you are.</p></div>
+  <div class="col"><div class="label">Contact</div><span>01234 567 890</span><span>hello@businessname.com</span></div>
+  <div class="col"><div class="label">Follow</div><span>Instagram</span><span>Facebook</span></div>
+</footer>
+
+<nav class="dock" aria-label="Quick actions"><a href="#">Book</a><a href="#">Call</a><a href="#visit">Find us</a></nav>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

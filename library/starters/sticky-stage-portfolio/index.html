@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-scheme="ember-stage">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Sticky-stage portfolio</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  .bar { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: var(--s4); padding-block: var(--s2);
+    background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar .logo { font: 700 var(--step-1)/1 var(--font-display); letter-spacing: -.03em; margin-right: auto; }
+  .bar ul { display: flex; gap: var(--s4); list-style: none; margin: 0; padding: 0; font-size: var(--step--1); text-transform: uppercase; letter-spacing: .08em; }
+  .bar .yr { font-size: var(--step--1); color: var(--muted); }
+  .stage { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; z-index: 1; overflow: hidden; }
+  .stage .word { font: 700 29vw/.8 var(--font-display); letter-spacing: -.06em; text-transform: lowercase; }
+  .stage .line { position: absolute; bottom: var(--s4); left: 0; right: 0; text-align: center; color: var(--muted); max-width: none; margin: 0; }
+  .panels { position: relative; z-index: 2; }
+  .panel { min-height: 100vh; padding: var(--s6) var(--margin) var(--s5); background: var(--surface); border-top: 1px solid var(--line);
+    display: grid; grid-template-rows: 1fr auto; gap: var(--s3); box-shadow: 0 -2rem 4rem color-mix(in srgb, var(--bg) 70%, transparent); }
+  .panel:nth-child(even) { margin-left: 8vw; } .panel:nth-child(odd) { margin-right: 8vw; }
+  .panel .ph { min-height: 55vh; background: var(--bg); }
+  .panel .meta { display: flex; justify-content: space-between; align-items: end; gap: var(--s3); }
+  .panel .meta h2 { font-size: var(--step-3); text-transform: lowercase; }
+  .panel .meta h2 em { font-style: normal; color: var(--accent); }
+  .about { background: var(--bg); padding-block: var(--s6); align-items: start; border-top: 1px solid var(--line); }
+  .about h2 { grid-column: 1 / 8; font-size: var(--step-4); text-transform: lowercase; }
+  .about .txt { grid-column: 9 / -1; }
+  .about .ph.round { grid-column: 9 / 12; max-width: 12rem; }
+  .facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter); border-top: 1px solid var(--line); padding-top: var(--s3); }
+  .facts b { font: 600 var(--step-3)/1 var(--font-display); display: block; }
+  footer { background: var(--bg); padding-block: var(--s6) var(--s4); border-top: 1px solid var(--line); }
+  footer .big { grid-column: 1 / -1; font-size: var(--step-4); text-transform: lowercase; }
+  footer .big a { color: var(--accent); text-decoration: none; }
+  footer .col { grid-column: span 3; } footer .col:first-of-type { grid-column: 1 / span 6; }
+  @media (max-width: 760px) {
+    .bar ul, .bar .yr { display: none; } .bar .btn { padding: .5em 1em; }
+    .stage .word { font-size: 30vw; }
+    .panel { padding-top: var(--s5); } .panel:nth-child(n) { margin-inline: 0; }
+    .panel .ph { min-height: 40vh; } .panel .meta { flex-direction: column; align-items: start; }
+    .about .ph.round { max-width: 7rem; } .facts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="bar wrap" data-slot="pinned-corner-chrome">
+  <span class="logo">Studio<sup class="accent">®</sup></span>
+  <ul><li>Work</li><li>About</li><li>Contact</li></ul>
+  <span class="yr">© 2020–26</span>
+  <a class="btn" href="#contact">Say hello</a>
+</header>
+
+<main>
+  <section class="stage" data-slot="full-width-wordmark-band|glow-shadow-display-type|fixed-stage-scrub-playhead">
+    <div class="word display">studio</div>
+    <p class="line">One line that says what you make and for whom.</p>
+  </section>
+
+  <div class="panels" id="work">
+    <article class="panel" data-slot="clip-path-wipe-reveal|blob-reveal|grid-stacked-sticky-clip">
+      <div class="ph" data-ph="project one: full-bleed photo or video"></div>
+      <div class="meta"><h2>one short sentence about <em>project one.</em></h2><span class="label">01 · Client · 2026</span></div>
+    </article>
+    <article class="panel" data-slot="offset-panel-cascade|device-screen-loop">
+      <div class="ph" data-ph="project two: full-bleed photo or video"></div>
+      <div class="meta"><h2>one short sentence about <em>project two.</em></h2><span class="label">02 · Client · 2025</span></div>
+    </article>
+    <article class="panel">
+      <div class="ph" data-ph="project three: full-bleed photo or video"></div>
+      <div class="meta"><h2>one short sentence about <em>project three.</em></h2><span class="label">03 · Client · 2025</span></div>
+    </article>
+  </div>
+
+  <section class="about wrap grid rule" id="about">
+    <h2>who is behind it.</h2>
+    <div class="ph round" data-ph="portrait"></div>
+    <div class="txt"><p class="muted">Three lines on who you are, where you work and what you will not do. Plain words.</p><div class="lines"><i></i><i></i><i></i></div></div>
+    <div class="facts" data-slot="counter-roll-up|micro-data-columns">
+      <div><b>00</b><span class="muted">years in practice</span></div>
+      <div><b>00</b><span class="muted">projects shipped</span></div>
+      <div><b>00</b><span class="muted">countries worked in</span></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap grid" id="contact" data-slot="footer-loop-video|keycap-link-bank">
+  <h2 class="big">have a project? <a href="#">hello@studio</a></h2>
+  <div class="col"><span class="label">Studio</span><p class="muted">Address or city, one line.</p></div>
+  <div class="col"><span class="label">Social</span><div class="lines"><i></i><i></i><i></i></div></div>
+  <div class="col"><span class="label">Elsewhere</span><div class="lines"><i></i><i></i></div></div>
+</footer>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

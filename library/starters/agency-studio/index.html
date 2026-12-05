@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-scheme="blade-ember">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Agency studio</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s4); padding-block: var(--s2);
+    background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(10px); }
+  .nav .logo { font: 700 var(--step-1)/1 var(--font-display); letter-spacing: -.03em; }
+  .nav ul { display: flex; gap: var(--s3); list-style: none; margin: 0 auto 0 0; padding: 0; }
+  .nav .avail { display: inline-flex; align-items: center; gap: .5em; }
+  .nav .avail::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--accent); }
+  .reel { padding-block: var(--s2) var(--s4); }
+  .reel .film { grid-column: 1 / -1; min-height: min(70vh, 40rem); }
+  .reel .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: var(--s3); align-items: end; flex-wrap: wrap; }
+  .reel h1 { font-size: var(--step-4); max-width: 14ch; }
+  .reel .play { position: absolute; z-index: 2; right: var(--s3); bottom: var(--s3); }
+  .work { padding-block: var(--s6); }
+  .work .head { display: flex; justify-content: space-between; align-items: baseline; max-width: none; font-size: var(--step-3); }
+  .work .grid { grid-auto-flow: dense; }
+  .proj { display: grid; gap: var(--s1); align-content: start; }
+  .proj .ph { min-height: 0; }
+  .proj .cap { display: flex; justify-content: space-between; gap: var(--s2); }
+  .p1 { grid-column: 1 / 9; } .p1 .ph { aspect-ratio: 16/10; }
+  .p2 { grid-column: 9 / -1; align-self: end; } .p2 .ph { aspect-ratio: 4/5; }
+  .p3 { grid-column: 1 / 5; } .p3 .ph { aspect-ratio: 1; }
+  .p4 { grid-column: 5 / -1; } .p4 .ph { aspect-ratio: 21/9; }
+  .p5 { grid-column: 1 / 6; } .p5 .ph { aspect-ratio: 4/5; }
+  .p6 { grid-column: 6 / -1; align-self: end; } .p6 .ph { aspect-ratio: 16/10; }
+  .svc { padding-block: var(--s6); }
+  .svc ol { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; }
+  .svc li { display: grid; grid-template-columns: 4rem 1fr 1.4fr; gap: var(--gutter); align-items: baseline; padding-block: var(--s3); border-top: 1px solid var(--line); }
+  .svc li:last-child { border-bottom: 1px solid var(--line); }
+  .svc .n { color: var(--accent); font: 500 var(--step-0)/1 var(--font-body); }
+  .svc h3 { font-size: var(--step-3); }
+  .clients { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); justify-content: space-between; align-items: center; padding-block: var(--s4); }
+  .clients .ph { min-height: 2rem; width: 8rem; border-radius: 6px; }
+  .team { padding-block: var(--s6); align-items: start; }
+  .team .intro { grid-column: 1 / 6; } .team .intro h2 { font-size: var(--step-3); margin-bottom: var(--s3); }
+  .team .people { grid-column: 7 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter); }
+  .person .ph { aspect-ratio: 3/4; min-height: 0; margin-bottom: var(--s1); }
+  .awards { padding-block: var(--s6); }
+  .awards ul { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; }
+  .awards li { display: grid; grid-template-columns: 6rem 1fr 1fr auto; gap: var(--gutter); padding-block: var(--s2); border-top: 1px solid var(--line); align-items: baseline; }
+  .awards li b { font: 500 var(--step-1)/1.2 var(--font-display); }
+  .contact { margin-top: var(--s4); padding-block: var(--s6) var(--s4); background: var(--accent); color: var(--on-accent); }
+  .contact .label { color: inherit; opacity: .75; }
+  .contact .mail { display: block; font: 600 var(--step-5)/.9 var(--font-display); letter-spacing: -.04em; margin-block: var(--s3); overflow-wrap: anywhere; text-decoration: none; }
+  .contact .row { display: flex; flex-wrap: wrap; gap: var(--s4); justify-content: space-between; }
+  .contact .btn { background: var(--on-accent); color: var(--accent); }
+  footer { padding-block: var(--s3); display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+  @media (max-width: 760px) { .nav ul { display: none; } .nav .avail { margin-left: auto; }
+    .svc li { grid-template-columns: 2.5rem 1fr; } .svc li p { grid-column: 2; }
+    .team .people { grid-template-columns: repeat(2, 1fr); }
+    .awards li { grid-template-columns: 4rem 1fr; } .awards li > :nth-child(n+3) { grid-column: 2; }
+    .reel .film { min-height: 22rem; } .contact .mail { font-size: 2.6rem; overflow-wrap: normal; } .proj .ph { aspect-ratio: 4/3 !important; } }
+</style>
+</head>
+<body>
+<header class="nav wrap" data-slot="pinned-corner-chrome|lowercase-nav-strip|roll-word-pair-hover">
+  <span class="logo">Studioname</span>
+  <ul class="muted"><li>Work</li><li>Services</li><li>Team</li><li>Contact</li></ul>
+  <span class="avail label">Taking projects from March</span>
+</header>
+
+<section class="reel wrap grid">
+  <div class="film ph" data-ph="showreel: full-width looping video" data-slot="muted-loop-video-block|css-3d-blade-wall|lazy-video-play-gate">
+    <a class="btn play" href="#">Play the reel</a>
+  </div>
+  <div class="meta">
+    <h1 data-slot="masked-line-rise|italic-tail-headline|glow-shadow-display-type">One line on what the studio makes.</h1>
+    <p class="muted" style="max-width:34ch">Two lines on who it works with and the kind of result it is known for.</p>
+  </div>
+</section>
+
+<section class="work wrap">
+  <div class="head display"><span>Selected work</span><span class="label">2020 to now</span></div>
+  <div class="grid" data-slot="mixed-aspect-media-wall|inertia-drag-archive-grid|photo-pair-caption-row">
+    <article class="proj p1"><div class="ph" data-ph="project still or loop"></div><div class="cap"><b>Project one</b><span class="muted">Client · 2025</span></div></article>
+    <article class="proj p2" data-slot="hover-variant-swap-card|cursor-image-trail"><div class="ph" data-ph="portrait still"></div><div class="cap"><b>Project two</b><span class="muted">Client · 2025</span></div></article>
+    <article class="proj p3"><div class="ph" data-ph="square still"></div><div class="cap"><b>Project three</b><span class="muted">Client · 2024</span></div></article>
+    <article class="proj p4"><div class="ph" data-ph="wide still or loop"></div><div class="cap"><b>Project four</b><span class="muted">Client · 2024</span></div></article>
+    <article class="proj p5"><div class="ph" data-ph="project still"></div><div class="cap"><b>Project five</b><span class="muted">Client · 2023</span></div></article>
+    <article class="proj p6"><div class="ph" data-ph="portrait still"></div><div class="cap"><b>Project six</b><span class="muted">Client · 2022</span></div></article>
+  </div>
+</section>
+
+<section class="svc wrap grid rule">
+  <h2 class="head">What we do.</h2>
+  <ol data-slot="numbered-quote-rows|name-year-index-columns|strike-through-link-hover">
+    <li><span class="n">01</span><h3>Service one</h3><p class="muted">One line on what the client gets from it.</p></li>
+    <li><span class="n">02</span><h3>Service two</h3><p class="muted">One line on what the client gets from it.</p></li>
+    <li><span class="n">03</span><h3>Service three</h3><p class="muted">One line on what the client gets from it.</p></li>
+    <li><span class="n">04</span><h3>Service four</h3><p class="muted">One line on what the client gets from it.</p></li>
+  </ol>
+</section>
+
+<div class="clients wrap rule" data-slot="scroll-direction-marquee|edge-dissolve-ticker-strip">
+  <span class="label">Worked with</span>
+  <span class="ph" data-ph="client logo"></span><span class="ph" data-ph="client logo"></span><span class="ph" data-ph="client logo"></span>
+  <span class="ph" data-ph="client logo"></span><span class="ph" data-ph="client logo"></span><span class="ph" data-ph="client logo"></span>
+</div>
+
+<section class="team wrap grid rule">
+  <div class="intro"><span class="label">About</span><h2>A small team that makes the whole thing.</h2>
+    <p class="muted">Three lines on how the studio works, how big it is and where it is.</p><a class="btn ghost" href="#">Read how we work</a></div>
+  <div class="people" data-slot="hover-variant-swap-card|perspective-lift-appear">
+    <div class="person"><div class="ph" data-ph="portrait"></div><b>Name</b><div class="muted">Role</div></div>
+    <div class="person"><div class="ph" data-ph="portrait"></div><b>Name</b><div class="muted">Role</div></div>
+    <div class="person"><div class="ph" data-ph="portrait"></div><b>Name</b><div class="muted">Role</div></div>
+  </div>
+</section>
+
+<section class="awards wrap grid rule">
+  <h2 class="head">Awards and press.</h2>
+  <ul data-slot="name-year-index-columns|counter-roll-up">
+    <li><span class="muted">2025</span><b>Award or publication</b><span class="muted">Project, category</span><span class="chip">Winner</span></li>
+    <li><span class="muted">2024</span><b>Award or publication</b><span class="muted">Project, category</span><span class="chip">Feature</span></li>
+    <li><span class="muted">2024</span><b>Award or publication</b><span class="muted">Project, category</span><span class="chip">Nominee</span></li>
+    <li><span class="muted">2023</span><b>Award or publication</b><span class="muted">Project, category</span><span class="chip">Feature</span></li>
+  </ul>
+</section>
+
+<section class="contact wrap" data-slot="full-width-wordmark-band|underlay-rule-link-hover|blend-difference-dot-cursor">
+  <span class="label">New project? Say hello</span>
+  <a class="mail" href="#">hello@studio.com</a>
+  <div class="row"><p style="max-width:36ch">One line on what to send us and how fast we answer.</p><a class="btn" href="#">Start a brief</a></div>
+</section>
+
+<footer class="wrap"><span class="label">© Studioname</span><span class="label">Instagram · Vimeo · LinkedIn</span><span class="label">City, Country</span></footer>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

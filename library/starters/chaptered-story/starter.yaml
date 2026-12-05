@@ -1,0 +1,37 @@
+id: chaptered-story
+name: Chaptered story
+for: campaigns, launches, annual editions and brand stories told as a sequence rather than read as a document
+page: chapters
+scheme: fog-campaign             # default; any scheme in library/schemes.yaml works
+also_good_with: [ink-press, mono-stage, clock-red, ember-stage, night-blue]
+fonts: studio
+examples: [canvas-chaptered-campaign, black-stage-chaptered-editorial, live-clock-chaptered-stage]
+summary: A story told as full-screen chapters. A pinned bar carries the name, a progress line, a chapter counter and one button;
+  each chapter is one screen with a big line, one sentence and one visual; chapters alternate ground (paper, surface) and the
+  last one is an inverted ending with the call to action.
+sections:
+  - id: bar
+    layout: fixed ink bar; campaign name left, progress line, "01 / 05" counter, one accent button right; a roman-numeral rail at the left edge marks the current chapter
+    slots: {chrome: [pinned-corner-chrome, torn-paper-chrome-bar, mono-nav-dot-strip], progress: [shared-progress-colour-sync],
+            rail: [serif-chapter-index, sentinel-scroll-pager]}
+  - id: chapter-1
+    layout: 100svh; headline cols 1-7 at --step-4, one sentence under it, visual cols 8-12
+    content: the scene-setting line and its one picture
+    slots: {headline: [masked-line-rise, tracked-line-word-stagger, italic-tail-headline],
+            visual: [chaptered-stage-scenes, framed-parallax-layer-stack, pointer-parallax-camera]}
+  - id: chapter-2
+    layout: 100svh on the surface ground, mirrored (visual left, headline right); the way in is a transition
+    slots: {transition: [noise-dissolve-scene-crossfade, slat-curtain-route-wipe, clip-path-wipe-reveal],
+            visual: [progress-synced-captions, scroll-scrubbed-vector-artboard]}
+  - id: chapter-3
+    layout: 100svh; headline across the full width at --step-5, a wide strip visual under it
+    slots: {strip: [scroll-direction-marquee, counter-roll-up, photo-column-lateral-parallax]}
+  - id: chapter-4
+    layout: 100svh, mirrored again; leads into the ask
+    slots: {transition: [sticky-stage-slide-over, inner-scroller-chapters]}
+  - id: ending
+    layout: inverted ink block, centred; one big line, primary button + ghost "back to the start"
+    slots: {background: [bloom-glow-backdrop, section-palette-scrub]}
+responsive: rail and progress line hide under 760px (the counter stays); chapters stack headline above visual; each is still one screen tall
+worker_notes: One idea per chapter, headline under 8 words, 4-6 chapters. Scroll-snap is proximity, never mandatory. The transition between chapters is
+  where the effect budget goes; use at most one transition feature plus one visual feature.

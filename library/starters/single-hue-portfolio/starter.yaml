@@ -1,0 +1,37 @@
+id: single-hue-portfolio
+name: Single-hue portfolio
+for: designers, photographers, studios and makers who want the page itself to be the statement
+page: scroll
+scheme: vermilion-sheet          # default; any scheme in library/schemes.yaml works
+also_good_with: [ultramarine, clock-red, poster-pop, steel-red, lilac-gate]
+fonts: brutal
+examples: [single-hue-band-editorial, corner-pinned-contour-drive]
+summary: A portfolio drawn on one saturated colour. The accent is a full-bleed ground in some bands, with paper and
+  ink bands between them. It opens on a full-width two-word wordmark, then a numbered work list, a profile card, what
+  you do, and a footer where the email and the wordmark come back at display size.
+sections:
+  - id: bar
+    layout: sticky accent bar; name pill and menu pill left, availability line and one CTA pill right
+    slots: {chrome: [pinned-corner-chrome, notched-ticket-pill]}
+  - id: wordmark
+    layout: accent band; row of 4 micro labels over hairline; two-word wordmark filling the full width (second word one step lighter); one-line headline + button under it
+    content: discipline, practice line, place, project count; the name; what you make in one line
+    slots: {wordmark: [full-width-wordmark-band, svg-fit-line-wordmark, artword-sticker-inlay],
+            headline: [masked-line-rise, tracked-line-word-stagger]}
+  - id: work
+    layout: paper band; big heading, then stacked hairline rows (index, name, year, thumb); every fourth row a full-width photo
+    slots: {rows: [roll-word-pair-hover, blend-difference-row-wipe, cursor-image-trail],
+            photo: [clip-path-wipe-reveal, perspective-lift-appear]}
+  - id: profile
+    layout: accent band; ink profile card cols 1-5 (portrait over dark copy block, chips, button); statement cols 7-12
+    slots: {statement: [italic-tail-headline, masked-line-rise]}
+  - id: what-i-do
+    layout: ink band; heading cols 1-4, 4 numbered rows cols 5-12 with deliverables
+    slots: {list: [name-year-index-columns, bracketed-label-columns]}
+  - id: footer
+    layout: accent band; email at display size, small link row, wordmark again full width
+    slots: {wordmark: [full-width-wordmark-band, svg-fit-line-wordmark]}
+responsive: bar hides menu and availability under 760px; the wordmark stacks its two words; work thumbs hide except the big photo; profile and what-I-do stack
+worker_notes: The colour is the design, so keep to one accent and let bands alternate accent / paper / ink; no gradients or
+  extra hues. The wordmark must fit the width on one line per word with no overflow. At most 3 features on the page
+  (wordmark, row hover, one reveal). On-accent text is the scheme's on-accent, check contrast when swapping scheme.

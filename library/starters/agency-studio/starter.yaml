@@ -1,0 +1,44 @@
+id: agency-studio
+name: Agency studio
+for: design studios, film and motion houses, agencies and small creative teams selling projects
+page: scroll
+scheme: blade-ember             # default; any scheme in library/schemes.yaml works
+also_good_with: [ink-press, mono-stage, putty-cabinet, letterpress, sand-studio]
+fonts: editorial
+examples: [blade-wall-editorial-ledger, framed-scene-ticker-works-list, black-hardware-render-bands]
+summary: A work-first studio page. A sticky bar with an availability note, a full-width showreel, a grid of
+  selected projects in mixed sizes, services as a numbered list, a strip of clients, a short team section,
+  awards and press, and a closing block where the email address is the biggest thing on the page.
+sections:
+  - id: nav
+    layout: sticky bar; wordmark left, 3-4 links, availability note right
+    slots: {chrome: [pinned-corner-chrome, lowercase-nav-strip, roll-word-pair-hover]}
+  - id: showreel
+    layout: one wide film block (about 70vh) edge to edge inside the margins; headline under it left, a two-line intro right
+    content: the reel itself, muted and looping; one line on what the studio makes
+    slots: {film: [muted-loop-video-block, css-3d-blade-wall, lazy-video-play-gate],
+            headline: [masked-line-rise, italic-tail-headline, glow-shadow-display-type]}
+  - id: selected-work
+    layout: 12-col grid of 6 projects in mixed aspect ratios (16:10, 4:5, 1:1, 21:9) offset on the grid; name left, client and year right under each
+    slots: {wall: [mixed-aspect-media-wall, inertia-drag-archive-grid, photo-pair-caption-row],
+            hover: [hover-variant-swap-card, cursor-image-trail]}
+  - id: services
+    layout: ruled list; number, service name at --step-3, one line, each row on a hairline
+    slots: {rows: [numbered-quote-rows, name-year-index-columns, strike-through-link-hover]}
+  - id: clients
+    layout: one row of 6 logos between hairlines, with a small label
+    slots: {strip: [scroll-direction-marquee, edge-dissolve-ticker-strip]}
+  - id: team
+    layout: intro text cols 1-5 with a ghost button; three portrait cards cols 7-12
+    slots: {people: [hover-variant-swap-card, perspective-lift-appear]}
+  - id: awards
+    layout: ruled table; year, name, project, result chip
+    slots: {rows: [name-year-index-columns, counter-roll-up]}
+  - id: contact
+    layout: accent block; small label, the email at --step-5 as the hero, one line and one button under it
+    slots: {mail: [full-width-wordmark-band, underlay-rule-link-hover, blend-difference-dot-cursor]}
+  - id: footer
+    layout: one line of copyright, social links, city
+responsive: nav links hide under 760px; grids stack to one column; service and award rows drop their middle columns under the name; the team portraits go two across
+worker_notes: The reel and the work are the page; keep copy to labels. Show at most 6 projects here and link to an index for the rest.
+  Use one accent only, on the numbers, the availability dot and the contact block. Fill slots with at most 3 features.

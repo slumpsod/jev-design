@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-scheme="ink-press">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Editorial document</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  .bar { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s4);
+    padding-block: var(--s2); background: var(--bg); border-bottom: 1px solid var(--ink); }
+  .bar .mark { font: 700 var(--step-1)/1 var(--font-display); letter-spacing: -.03em; }
+  .bar ul { display: flex; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+  .bar li { font-size: var(--step--1); text-transform: uppercase; letter-spacing: .08em; }
+  .bar .count { font-size: var(--step--1); letter-spacing: .08em; color: var(--muted); }
+  .bar .count b { color: var(--accent); font-weight: 600; }
+  .meta { display: flex; justify-content: space-between; gap: var(--s3); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+  .front { padding-block: var(--s5) var(--s5); align-items: end; }
+  .front h1 { padding-top: 1.6rem; grid-column: 1 / -1; font-size: var(--step-5); line-height: .88; letter-spacing: -.045em; text-wrap: balance; }
+  .front h1 em { font-style: normal; color: var(--accent); }
+  .front .photo { grid-column: 1 / 8; min-height: 28rem; margin-top: var(--s4); }
+  .front .side { grid-column: 9 / -1; display: grid; gap: var(--s3); align-content: end; }
+  .front .side .lede { font-size: var(--step-1); line-height: 1.35; }
+  .front .caption { font-size: var(--step--1); color: var(--muted); border-top: 1px solid var(--ink); padding-top: var(--s1); }
+  .index { padding-block: var(--s5); }
+  .index .head { font-size: var(--step-3); }
+  .rows { padding-top: 1.6rem; grid-column: 1 / -1; border-top: 1px solid var(--ink); }
+  .row { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 6rem minmax(0, 18rem); gap: var(--gutter); align-items: baseline;
+    padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+  .row .n { font-size: var(--step--1); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .t { font: 600 var(--step-2)/1.05 var(--font-display); letter-spacing: -.02em; }
+  .row .y { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .row .tags { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+  .read { padding-block: var(--s5); }
+  .read .label { grid-column: 1 / 4; border-top: 1px solid var(--ink); padding-top: var(--s1); }
+  .read .cols { padding-top: 1.6rem; grid-column: 4 / -1; columns: 3 14rem; column-gap: var(--s4); column-rule: 1px solid var(--line); }
+  .read .cols p { max-width: none; break-inside: avoid-column; }
+  .read .cols .lines { margin-bottom: var(--s2); }
+  .read .cols .lead::first-line { text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .read .quote { grid-column: 4 / 11; font: 500 var(--step-3)/1.02 var(--font-display); letter-spacing: -.03em; margin-top: var(--s4); text-wrap: balance; }
+  .journal { padding-block: var(--s5); }
+  .journal .head { font-size: var(--step-3); }
+  .entry { grid-column: 1 / -1; display: grid; grid-template-columns: 9rem minmax(0, 1fr) 7rem 8rem; gap: var(--gutter); align-items: center;
+    padding-block: var(--s2); border-top: 1px solid var(--line); }
+  .entry:first-of-type { border-top: 1px solid var(--ink); }
+  .entry .d { font-size: var(--step--1); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .entry h3 { font-size: var(--step-1); line-height: 1.15; letter-spacing: -.015em; }
+  .entry .ph { min-height: 4rem; }
+  .entry .go { text-align: right; font-size: var(--step--1); text-transform: uppercase; letter-spacing: .08em; }
+  .ledger { padding-block: var(--s5) var(--s4); background: var(--ink); color: var(--bg); }
+  .ledger .big { grid-column: 1 / -1; font: 700 var(--step-4)/.9 var(--font-display); letter-spacing: -.04em; margin-bottom: var(--s5); }
+  .ledger .col { grid-column: span 3; display: grid; gap: var(--s1); align-content: start; font-size: var(--step--1); }
+  .ledger .col .label { color: color-mix(in srgb, var(--bg) 60%, transparent); }
+  .ledger .col .lines i { background: color-mix(in srgb, var(--bg) 35%, transparent); }
+  .ledger .col a { text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--bg) 35%, transparent); width: fit-content; }
+  .ledger .fine { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s5);
+    padding-top: var(--s2); border-top: 1px solid color-mix(in srgb, var(--bg) 35%, transparent); font-size: var(--step--1); color: color-mix(in srgb, var(--bg) 60%, transparent); }
+  @media (max-width: 760px) {
+    .bar { grid-template-columns: 1fr auto; } .bar ul { display: none; } .meta span:nth-child(n+3) { display: none; }
+    .front .photo { min-height: 18rem; }
+    .row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; } .row .tags { grid-column: 2 / -1; justify-content: flex-start; } .row .y { text-align: right; }
+    .read .cols { columns: 1; } .entry { grid-template-columns: 1fr auto; } .entry .ph { display: none; } .entry .d { grid-column: 1 / -1; }
+    .ledger .col { grid-column: span 2 !important; }
+  }
+</style>
+</head>
+<body>
+<header class="bar wrap" data-slot="pinned-corner-chrome|index-code-rule-strip">
+  <span class="mark">Nameplate</span>
+  <ul><li>Work</li><li>Notes</li><li>About</li><li>Contact</li></ul>
+  <span class="count">[<b>01</b>/04]</span>
+</header>
+<div class="meta wrap label"><span>Vol. 12</span><span>Practice name</span><span>City, Country</span><span>Est. 2014</span></div>
+
+<section class="front wrap grid">
+  <h1 data-slot="masked-line-rise|tracked-line-word-stagger|justified-display-serif">One line that says what the practice <em>does.</em></h1>
+  <div class="photo ph" data-ph="lead photo" data-slot="oval-mask-photo-flow|layered-print-parallax|photo-pair-caption-row"></div>
+  <div class="side">
+    <p class="lede">Two lines on who the work is for and what changes because of it. Printed-page voice, no hype.</p>
+    <div class="caption">Fig. 1 — a caption that says what the photo shows, and where.</div>
+    <a class="btn" href="#">Start a project</a>
+  </div>
+</section>
+
+<section class="index wrap grid">
+  <h2 class="head">Selected work.</h2>
+  <div class="rows" data-slot="name-year-index-columns|cursor-image-trail|underlay-rule-link-hover">
+    <div class="row"><span class="n">01</span><span class="t">Project title one</span><span class="y">2025</span><span class="tags"><span class="chip">Identity</span><span class="chip">Web</span></span></div>
+    <div class="row"><span class="n">02</span><span class="t">Project title two</span><span class="y">2025</span><span class="tags"><span class="chip">Editorial</span></span></div>
+    <div class="row"><span class="n">03</span><span class="t">Project title three</span><span class="y">2024</span><span class="tags"><span class="chip">Campaign</span><span class="chip">Film</span></span></div>
+    <div class="row"><span class="n">04</span><span class="t">Project title four</span><span class="y">2023</span><span class="tags"><span class="chip">Packaging</span></span></div>
+    <div class="row"><span class="n">05</span><span class="t">Project title five</span><span class="y">2022</span><span class="tags"><span class="chip">Web</span><span class="chip">Motion</span></span></div>
+    <div class="row"><span class="n">06</span><span class="t">Project title six</span><span class="y">2021</span><span class="tags"><span class="chip">Identity</span></span></div>
+  </div>
+</section>
+
+<section class="read wrap grid">
+  <span class="label">About the practice</span>
+  <div class="cols" data-slot="micro-data-columns|justified-display-serif">
+    <p class="lead">An opening paragraph that says who is behind the work and how they think.</p>
+    <div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="lines"><i></i><i></i><i></i><i></i><i></i></div>
+    <p>A second paragraph on how a project runs from first call to launch.</p>
+    <div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="lines"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <p class="quote">A pull quote, one sentence, the practice's whole position.</p>
+</section>
+
+<section class="journal wrap grid">
+  <h2 class="head">Journal.</h2>
+  <article class="entry" data-slot="dated-media-card-deck|numbered-quote-rows"><span class="d">12 Nov 2025</span><h3>Headline of a note or news item, one or two lines</h3><span class="ph" data-ph="thumb"></span><a class="go" href="#">Read →</a></article>
+  <article class="entry"><span class="d">28 Sep 2025</span><h3>Headline of a note or news item, one or two lines</h3><span class="ph" data-ph="thumb"></span><a class="go" href="#">Read →</a></article>
+  <article class="entry"><span class="d">03 Jul 2025</span><h3>Headline of a note or news item, one or two lines</h3><span class="ph" data-ph="thumb"></span><a class="go" href="#">Read →</a></article>
+  <article class="entry"><span class="d">19 Mar 2025</span><h3>Headline of a note or news item, one or two lines</h3><span class="ph" data-ph="thumb"></span><a class="go" href="#">Read →</a></article>
+</section>
+
+<footer class="ledger wrap grid" data-slot="full-width-wordmark-band|footer-rule-index-drawer|edge-dissolve-ticker-strip">
+  <div class="big">Say hello.</div>
+  <div class="col"><span class="label">Studio</span><div class="lines"><i></i><i></i><i></i></div></div>
+  <div class="col"><span class="label">Contact</span><a href="#">hello@practice.example</a><a href="#">+00 000 000 000</a></div>
+  <div class="col"><span class="label">Elsewhere</span><a href="#">Instagram</a><a href="#">LinkedIn</a><a href="#">Newsletter</a></div>
+  <div class="col"><span class="label">Colophon</span><div class="lines"><i></i><i></i><i></i></div></div>
+  <div class="fine"><span>© 2025 Practice name</span><span>Set in two typefaces</span><span>Back to top ↑</span></div>
+</footer>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

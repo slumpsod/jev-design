@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-scheme="clean-product">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Product landing</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s4); padding-block: var(--s2);
+    background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .nav .logo { font: 700 var(--step-1)/1 var(--font-display); letter-spacing: -.03em; }
+  .nav ul { display: flex; gap: var(--s3); list-style: none; margin: 0 auto 0 0; padding: 0; }
+  .hero { padding-block: var(--s6) var(--s5); align-items: center; }
+  .hero h1 { font-size: var(--step-5); grid-column: 1 / 8; }
+  .hero .lede { grid-column: 1 / 6; font-size: var(--step-1); color: var(--muted); margin-top: var(--s3); }
+  .hero .ctas { grid-column: 1 / 8; display: flex; gap: var(--s2); margin-top: var(--s3); }
+  .hero .shot { grid-column: 8 / -1; grid-row: 1 / span 3; min-height: 26rem; }
+  .logos { display: flex; flex-wrap: wrap; gap: var(--s4); justify-content: space-between; padding-block: var(--s4); }
+  .logos .ph { min-height: 2.2rem; width: 7.5rem; border-radius: 6px; }
+  .feats { padding-block: var(--s6); }
+  .head { font-size: var(--step-3); margin-bottom: var(--s3); }
+  .feat { grid-column: span 4; display: grid; gap: var(--s2); align-content: start; }
+  .feat .ph { min-height: 13rem; }
+  .feat h3 { font-size: var(--step-1); }
+  .split { padding-block: var(--s6); align-items: center; }
+  .split .ph { grid-column: 1 / 7; min-height: 24rem; } .split .txt { grid-column: 8 / -1; }
+  .split h2 { font-size: var(--step-3); margin-bottom: var(--s3); }
+  .proof { padding-block: var(--s6); background: var(--surface); }
+  .quote { grid-column: span 4; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+  .quote p { font-size: var(--step-1); } .quote .who { display: flex; gap: var(--s2); align-items: center; }
+  .quote .ph.round { width: 2.6rem; min-height: 0; }
+  .price { padding-block: var(--s6); }
+  .plan { grid-column: span 4; padding: var(--s4) var(--s3); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s2); }
+  .plan.pick { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .plan .amt { font: 600 var(--step-3)/1 var(--font-display); }
+  .faq { padding-block: var(--s6); } .faq details { grid-column: 3 / 11; border-top: 1px solid var(--line); padding-block: var(--s2); }
+  .faq summary { font-size: var(--step-1); cursor: pointer; }
+  .cta { margin: var(--s5) var(--margin); padding: var(--s6) var(--s4); border-radius: calc(var(--radius) * 2); background: var(--ink); color: var(--bg); text-align: center; }
+  .cta h2 { font-size: var(--step-4); margin-bottom: var(--s3); }
+  footer { padding-block: var(--s5); } footer .col { grid-column: span 3; } footer .col:first-child { grid-column: span 6; }
+  @media (max-width: 760px) { .nav ul, .nav .ghost { display: none; } .nav .btn { margin-left: auto; } .hero .shot { min-height: 18rem; grid-row: auto; } }
+</style>
+</head>
+<body>
+<header class="nav wrap" data-slot="pinned-corner-chrome|frosted-pill-glass-cta">
+  <span class="logo">Productname</span>
+  <ul class="muted"><li>Product</li><li>Pricing</li><li>Customers</li><li>Docs</li></ul>
+  <a class="btn ghost" href="#">Sign in</a><a class="btn" href="#">Start free</a>
+</header>
+
+<section class="hero wrap grid">
+  <h1 data-slot="masked-line-rise|scramble-decode-headline|typewriter-word-rotator">One line that says what it does.</h1>
+  <p class="lede">Two lines on who it's for and the one result they get. Plain words, no jargon.</p>
+  <div class="ctas"><a class="btn" href="#">Start free</a><a class="btn ghost" href="#">Watch the 2-min demo</a></div>
+  <div class="shot ph" data-ph="product shot / live demo" data-slot="pointer-steered-glb-hero|clip-split-compare-slider|device-screen-loop"></div>
+</section>
+
+<div class="logos wrap rule" data-slot="scroll-direction-marquee|edge-dissolve-ticker-strip">
+  <span class="ph" data-ph="logo"></span><span class="ph" data-ph="logo"></span><span class="ph" data-ph="logo"></span>
+  <span class="ph" data-ph="logo"></span><span class="ph" data-ph="logo"></span><span class="ph" data-ph="logo"></span>
+</div>
+
+<section class="feats wrap grid">
+  <h2 class="head">Three things it does better than anything else.</h2>
+  <div class="feat" data-slot="hover-variant-swap-card|perspective-lift-appear"><div class="ph x" data-ph="feature visual"></div><h3>Benefit one</h3><p class="muted">One or two sentences on the benefit, then the proof.</p></div>
+  <div class="feat"><div class="ph x" data-ph="feature visual"></div><h3>Benefit two</h3><p class="muted">One or two sentences on the benefit, then the proof.</p></div>
+  <div class="feat"><div class="ph x" data-ph="feature visual"></div><h3>Benefit three</h3><p class="muted">One or two sentences on the benefit, then the proof.</p></div>
+</section>
+
+<section class="split wrap grid rule">
+  <div class="ph" data-ph="how it works: video or scrubbed steps" data-slot="sticky-clip-device-stage|scroll-scrubbed-vector-artboard|progress-synced-captions"></div>
+  <div class="txt"><span class="label">How it works</span><h2>Set up in three steps.</h2>
+    <p class="muted">1. Connect. 2. Choose. 3. Done. Each step one short line.</p><a class="btn ghost" href="#">Read the docs</a></div>
+</section>
+
+<section class="proof wrap grid">
+  <h2 class="head">People who switched.</h2>
+  <figure class="quote"><p>"A short, specific quote with a number in it."</p><div class="who"><span class="ph round" data-ph=""></span><span class="muted">Name, role, company</span></div></figure>
+  <figure class="quote"><p>"A short, specific quote with a number in it."</p><div class="who"><span class="ph round" data-ph=""></span><span class="muted">Name, role, company</span></div></figure>
+  <figure class="quote" data-slot="counter-roll-up"><p>"A short, specific quote with a number in it."</p><div class="who"><span class="ph round" data-ph=""></span><span class="muted">Name, role, company</span></div></figure>
+</section>
+
+<section class="price wrap grid">
+  <h2 class="head">Simple pricing.</h2>
+  <div class="plan"><span class="label">Starter</span><span class="amt">$0</span><div class="lines"><i></i><i></i><i></i></div><a class="btn ghost" href="#">Start free</a></div>
+  <div class="plan pick" data-slot="oval-cta-hover-lift|notched-ticket-pill"><span class="label accent">Pro · most picked</span><span class="amt">$19</span><div class="lines"><i></i><i></i><i></i><i></i></div><a class="btn" href="#">Start trial</a></div>
+  <div class="plan"><span class="label">Team</span><span class="amt">$49</span><div class="lines"><i></i><i></i><i></i><i></i><i></i></div><a class="btn ghost" href="#">Talk to us</a></div>
+</section>
+
+<section class="faq wrap grid">
+  <h2 class="head" style="grid-column:3/11">Questions</h2>
+  <details><summary>The question people ask first?</summary><p class="muted">The straight answer.</p></details>
+  <details><summary>Does it work with what I already use?</summary><p class="muted">The straight answer.</p></details>
+  <details><summary>What happens to my data?</summary><p class="muted">The straight answer.</p></details>
+</section>
+
+<section class="cta" data-slot="bloom-glow-backdrop|dot-dome-ground">
+  <h2>Try it today.</h2><a class="btn" href="#">Start free</a>
+</section>
+
+<footer class="wrap grid rule">
+  <div class="col"><span class="logo display" style="font-size:var(--step-2)">Productname</span><p class="muted">One line of who you are.</p></div>
+  <div class="col"><div class="label">Product</div><div class="lines"><i></i><i></i><i></i></div></div>
+  <div class="col"><div class="label">Company</div><div class="lines"><i></i><i></i><i></i></div></div>
+</footer>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

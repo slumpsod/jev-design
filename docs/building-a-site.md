@@ -6,7 +6,9 @@ The library does the heavy lifting, so any model can build a premium site: you c
 
 | Need | Where |
 |---|---|
-| Page compositions with slots | `library/templates/` (+ `INDEX.md`) |
+| A rough shape for the whole site | `library/starters/<id>/` (`index.html` greybox page + `starter.yaml`: sections, layout, slots with 2-3 fitting features each); 9 starters from one-screen portfolio to local business |
+| Colour schemes | `library/schemes.yaml` (+ `schemes.json`): 35 named, contrast-checked schemes with the roles `--bg --surface --ink --muted --line --accent --on-accent` and a font set |
+| Page compositions with slots | `library/templates/` (+ `INDEX.md`): detailed studies of one site each, for when a starter's shape needs a real precedent |
 | Effects with knobs, code and a demo | `library/features/` (+ `INDEX.md`); code is `library/features/<id>/feature.js` (`mount(root, knobs)`), a demo is `<id>/demo.html` |
 | Remakes of the studied sites | `library/remakes/<site>/` (`recipe.yaml`: template + features + knob values that reproduce the original) |
 | Real, licensed code to adapt | `library/sources/snippets.yaml`, clones in `workspace/vendor/<id>/` (Codrops MIT demos, three.js, OGL, Lenis, postprocessing) |
@@ -22,9 +24,15 @@ The library does the heavy lifting, so any model can build a premium site: you c
 
 1. **Brief.** Who the site is for, what it must say, the mood. Name the brand and write the copy yourself: the site
    is original - never a source site's name, logo, copy or photos.
-2. **Pick a template** whose `page` and `structure` fit the brief, or lay out sections yourself with the slot names
-   from `docs/library-format.md`.
-3. **Fill the slots with features.** Prefer features with a `feature.js`: import it and `mount(root, knobs)` it,
+2. **Pick a starter and a scheme.** Read `library/starters/*/starter.yaml` (`for`, `page`, `summary`) and pick the
+   shape that fits the brief; pick a scheme from `library/schemes.yaml` by `mood` (the starter's `scheme` and
+   `also_good_with` are good first tries). Copy the starter's `index.html` into `library/builds/<id>/` as the base:
+   keep its grid, type scale and section order, set `<html data-scheme="...">`, and replace greybox blocks (`.ph`,
+   `.lines`) with real content as you go. Colours stay role variables (`var(--accent)`), never hex in the page, so
+   the scheme can still be swapped. For more precedent, the starter's `examples` are full templates in
+   `library/templates/`.
+3. **Fill the slots with features.** Each `data-slot` in the starter names 2-3 features that fit that spot; pick
+   one (or none: a slot is a suggestion, and few strong features beat many). Prefer features with a `feature.js`: import it and `mount(root, knobs)` it,
    don't copy it. To reproduce a studied site, start from its `library/remakes/<site>/recipe.yaml`. Without a
    module, open the feature's `demo.html` and lift the effect code (it is ours or licensed; keep any licence comment). For a slot no feature covers, adapt the closest code
    from `workspace/vendor/` and say so.
@@ -43,7 +51,9 @@ The library does the heavy lifting, so any model can build a premium site: you c
 ```yaml
 id: <id>
 brief: <one paragraph>
-template: <template id or "custom">
+starter: <starter id or "custom">
+scheme: <scheme id>
+template: <template id used as precedent, or none>
 features:                      # slot -> feature, with the knob values used
   - {slot: cursor, feature: cursor-image-trail, knobs: {spacing: 90}}
 built_from: [<snippet ids adapted directly>]

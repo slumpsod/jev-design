@@ -97,6 +97,17 @@ document.querySelectorAll("article.fam").forEach(card => {
   }));
 });
 
+// colour schemes: "try on" picks which starter the Try links open; starter dots show their schemes' colours
+const tryon = document.getElementById("tryon");
+if (tryon) {
+  tryon.value = "product-landing";
+  tryon.addEventListener("change", () => document.querySelectorAll("a.try").forEach(a => a.href = `starters/${tryon.value}/?scheme=${a.dataset.scheme}`));
+}
+fetch("schemes.json").then(r => r.json()).then(list => document.querySelectorAll(".dot").forEach(d => {
+  const s = list.find(x => x.id === d.dataset.scheme);
+  if (s) d.style.background = `linear-gradient(135deg, ${s.roles.bg} 50%, ${s.roles.accent} 50%)`;
+})).catch(() => {});
+
 // search + filters
 const q = document.getElementById("q"), cards = [...document.querySelectorAll("main.feats article")];
 let cat = "", trig = "";
@@ -219,6 +230,40 @@ def gallery():
   <p>{what}</p>
   <div class="foot"><a class="go" href="{folder}/{sid}/">Open →</a></div>
 </article>''')
+    starters = []                                  # rough shapes for a whole site (library/starters/<id>/)
+    for sy in sorted((LIB / "starters").glob("*/starter.yaml")):
+        try:
+            s = yaml.safe_load(sy.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            continue
+        sid = sy.parent.name
+        thumb = f'<img class="pv" src="starters/{sid}/thumb.png" alt="" loading="lazy">' if (sy.parent / "thumb.png").exists() else ""
+        good = [s.get("scheme")] + list(s.get("also_good_with") or [])
+        dots = "".join(f'<a class="dot" title="{h.escape(g)}" href="starters/{sid}/?scheme={h.escape(g)}" data-scheme="{h.escape(g)}"></a>'
+                       for g in good if g)
+        starters.append(f'''<article class="live starter">{thumb}
+  <div class="meta">{h.escape(str(s.get("page", "")))} · {len(s.get("sections") or [])} sections · for {h.escape(one_line(s.get("for"), 90))}</div>
+  <h2>{h.escape(str(s.get("name", sid)))}</h2>
+  <p>{h.escape(one_line(s.get("summary"), 200))}</p>
+  <div class="foot"><span class="dots">{dots}</span> <a class="go" href="starters/{sid}/">Open →</a></div>
+</article>''')
+    schemes, scheme_cards = [], []
+    sj = LIB / "schemes.json"
+    if sj.exists():
+        import json as js
+        schemes = js.loads(sj.read_text(encoding="utf-8"))
+    for s in schemes:
+        r = s["roles"]
+        sw = "".join(f'<i style="background:{r[k]}" title="{k} {r[k]}"></i>' for k in ("bg", "surface", "line", "muted", "ink", "accent"))
+        scheme_cards.append(f'''<article class="live scheme" style="--sb:{r["bg"]};--si:{r["ink"]};--sa:{r["accent"]};--so:{r["on-accent"]};--sm:{r["muted"]}">
+  <div class="sample"><b>Aa</b><span>{h.escape(s["name"])}</span><em>Button</em></div>
+  <div class="sw">{sw}</div>
+  <div class="meta">{s["mode"]} · fonts: {s["fonts"]} · from {h.escape(s["from"])} · ink {s["contrast"]["ink"]}:1</div>
+  <p>{h.escape(s["mood"])}</p>
+  <div class="foot"><code>{s["id"]}</code> <a class="go try" data-scheme="{s["id"]}" href="starters/product-landing/?scheme={s["id"]}">Try it →</a></div>
+</article>''')
+    starter_opts = "".join(f'<option value="{sy.parent.name}">{sy.parent.name}</option>'
+                           for sy in sorted((LIB / "starters").glob("*/starter.yaml")))
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Jev Design · feature demos</title>
 <style>
@@ -244,12 +289,30 @@ def gallery():
  .chips {{ display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 0; scrollbar-width: none; }}
  .chips button {{ white-space: nowrap; }} .chips button i {{ font-style: normal; color: #77766f; }}
  .bar button.on {{ background: #d4ff00; color: #0f0f10; border-color: #d4ff00; }} .bar button.on i {{ color: #0f0f10; }}
+ img.pv {{ height: auto; }}
+ article.starter {{ border-color: #ffffff40; }}
+ .dots {{ display: inline-flex; gap: 4px; vertical-align: middle; }} .dot {{ width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff4; display: inline-block; }}
+ main.schemes {{ grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }}
+ article.scheme {{ padding-top: 0; }}
+ .sample {{ margin: 0 -18px 10px; padding: 18px; border-radius: 13px 13px 0 0; background: var(--sb); color: var(--si); display: flex; align-items: baseline; gap: 10px; }}
+ .sample b {{ font-size: 30px; line-height: 1; }} .sample span {{ flex: 1; font-weight: 600; }}
+ .sample em {{ font-style: normal; font-size: 12px; font-weight: 600; background: var(--sa); color: var(--so); padding: 3px 9px; border-radius: 99px; }}
+ .sw {{ display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }} .sw i {{ flex: 1; }}
+ h3 select {{ font: inherit; text-transform: none; letter-spacing: 0; color: #e9e7e1; background: #222; border: 1px solid #333; border-radius: 6px; }}
  #count {{ font-size: 12px; color: #77766f; margin-left: auto; white-space: nowrap; align-self: center; }}
 </style></head><body>
 <header><h1>Jev Design · features</h1><p>{n} working demos of {len(feats)} features, as {len(cards)} cards ({len(fams)} cards hold variants: pick a flavour on the card). Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
 <div class="bar"><input id="q" type="search" placeholder="Search: cursor, marquee, glass, scroll, webgl…" autocomplete="off">
 <div class="chips" id="cats">{cat_btns}</div>
 <div class="chips" id="trigs">{trig_btns}<span id="count"></span></div></div>
+<h3>Starters: a rough shape for a whole site (any colour scheme)</h3>
+<main class="starters">
+{chr(10).join(starters)}
+</main>
+<h3>Colour schemes · try on <select id="tryon">{starter_opts}</select></h3>
+<main class="schemes">
+{chr(10).join(scheme_cards)}
+</main>
 <h3>Sites: remakes and originals</h3>
 <main class="sites">
 {chr(10).join(sites)}

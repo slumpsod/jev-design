@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-scheme="vermilion-sheet">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · Single-hue portfolio</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  /* one hue carries the page: accent bands, ink bands, paper bands. Text on a band uses that band's own pair. */
+  .band { padding-block: var(--s5); }
+  .on-accent { background: var(--accent); color: var(--on-accent); --rule: color-mix(in srgb, var(--on-accent) 35%, transparent); }
+  .on-ink { background: var(--ink); color: var(--bg); --rule: color-mix(in srgb, var(--bg) 30%, transparent); }
+  .on-paper { background: var(--bg); color: var(--ink); --rule: var(--line); }
+  .band .label, .band .muted { color: inherit; opacity: .7; }
+  .band .btn, .card .btn { background: var(--ink); color: var(--bg); }
+  .on-ink .btn { background: var(--accent); color: var(--on-accent); }
+  .band .btn.ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px var(--rule); }
+  .band .ph { background: color-mix(in srgb, currentColor 10%, transparent); border-color: var(--rule); color: inherit; }
+  .band .lines i { background: var(--rule); }
+  .band .rule { border-color: var(--rule); }
+  .band [data-slot] { outline-color: currentColor; }
+
+  .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s2); padding-block: var(--s1);
+    background: var(--accent); color: var(--on-accent); border-bottom: 1px solid var(--rule); font-size: var(--step--1); }
+  .pill { padding: .35em .9em; border-radius: 99px; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .bar .sp { margin-left: auto; opacity: 1 !important; }
+
+  .mark { padding-block: var(--s4) var(--s5); overflow: hidden; }
+  .micro { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--gutter); border-top: 1px solid var(--rule); padding-top: var(--s1);
+    font-size: var(--step--1); text-transform: uppercase; letter-spacing: .08em; }
+  .wordmark { display: flex; justify-content: space-between; gap: var(--gutter); font: 700 clamp(3.6rem, 15.5vw, 18rem)/.8 var(--font-display);
+    letter-spacing: -.05em; margin-block: var(--s4) var(--s3); text-transform: uppercase; }
+  .wordmark span:last-child { opacity: .55; }
+  .tagrow { display: flex; justify-content: space-between; align-items: end; gap: var(--s3); flex-wrap: wrap; }
+  .tagrow h1 { font-size: var(--step-3); max-width: 16ch; }
+
+  .work .head { font-size: var(--step-4); max-width: none; }
+  .row { grid-column: 1 / -1; display: grid; grid-template-columns: 4rem 1fr auto 11rem; gap: var(--gutter); align-items: center;
+    padding-block: var(--s2); border-top: 1px solid var(--rule); font-size: var(--step-2); font-family: var(--font-display); letter-spacing: -.02em; }
+  .row .n, .row .yr { font: 400 var(--step--1)/1 var(--font-body); text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+  .row .ph { min-height: 4.5rem; }
+  .row.big { grid-template-columns: 1fr; } .row.big .ph { min-height: 22rem; }
+  .row.big .cap { display: flex; justify-content: space-between; }
+
+  .about { align-items: start; }
+  .card { grid-column: 1 / 6; display: grid; border-radius: calc(var(--radius) * 1.5); overflow: hidden; border: 1px solid var(--rule); }
+  .card .ph { min-height: 20rem; border: 0; border-radius: 0; }
+  .card .body { padding: var(--s3); background: var(--ink); color: var(--bg); display: grid; gap: var(--s2); }
+  .card .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .card .btn { background: var(--accent); color: var(--on-accent); justify-self: start; }
+  .card .chip { border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
+  .about .stmt { grid-column: 7 / -1; }
+  .about h2 { font-size: var(--step-3); margin-bottom: var(--s3); }
+
+  .do h2 { grid-column: 1 / 5; font-size: var(--step-3); }
+  .do .list { grid-column: 5 / -1; }
+  .do .item { display: grid; grid-template-columns: 3rem 1fr auto; gap: var(--gutter); padding-block: var(--s2); border-top: 1px solid var(--rule); align-items: baseline; }
+  .do .item h3 { font-size: var(--step-2); }
+  .do .item .n { font-size: var(--step--1); opacity: .7; }
+
+  .foot { padding-block: var(--s5) var(--s3); overflow: hidden; }
+  .foot .mail { font: 600 var(--step-4)/.95 var(--font-display); letter-spacing: -.03em; }
+  .foot .links { display: flex; gap: var(--s3); flex-wrap: wrap; padding-block: var(--s3); font-size: var(--step--1); text-transform: uppercase; letter-spacing: .08em; }
+  .foot .wordmark { margin-block: var(--s3) 0; opacity: .9; }
+
+  @media (max-width: 760px) {
+    .bar .nav-l { display: none; }
+    .micro { grid-template-columns: 1fr 1fr; row-gap: var(--s1); }
+    .wordmark { flex-direction: column; font-size: 24vw; gap: 0; line-height: .85; }
+    .row { grid-template-columns: 2.5rem 1fr auto; font-size: var(--step-1); } .row .ph { display: none; }
+    .row.big .ph { display: grid; min-height: 14rem; }
+    .do .item { grid-template-columns: 2rem 1fr; } .do .item .muted { grid-column: 2; }
+    .foot .wordmark { flex-direction: column; }
+    .foot .mail { font-size: 8.2vw; overflow-wrap: anywhere; }
+  }
+</style>
+</head>
+<body>
+<header class="bar wrap" data-slot="pinned-corner-chrome|notched-ticket-pill">
+  <a class="pill" href="#">Studioname / Home</a><a class="pill nav-l" href="#">Menu</a>
+  <span class="sp muted nav-l">Two slots open in November</span><a class="pill" href="#">Book a call</a>
+</header>
+
+<section class="mark band on-accent wrap">
+  <div class="micro"><span>[Discipline]</span><span>One-line practice</span><span>Place</span><span>00 projects</span></div>
+  <div class="wordmark display" data-slot="full-width-wordmark-band|svg-fit-line-wordmark|artword-sticker-inlay"><span>First</span><span>Last</span></div>
+  <div class="tagrow"><h1 data-slot="masked-line-rise|tracked-line-word-stagger">One line that says what you make.</h1>
+    <a class="btn" href="#">See the work</a></div>
+</section>
+
+<section class="work band on-paper wrap grid">
+  <h2 class="head">Selected work</h2>
+  <div class="row" data-slot="roll-word-pair-hover|blend-difference-row-wipe|cursor-image-trail"><span class="n">01</span><span>Project name</span><span class="yr">2026</span><span class="ph" data-ph="thumb"></span></div>
+  <div class="row"><span class="n">02</span><span>Project name</span><span class="yr">2025</span><span class="ph" data-ph="thumb"></span></div>
+  <div class="row"><span class="n">03</span><span>Project name</span><span class="yr">2025</span><span class="ph" data-ph="thumb"></span></div>
+  <div class="row big"><span class="ph x" data-ph="full-width project photo" data-slot="clip-path-wipe-reveal|perspective-lift-appear"></span><span class="cap"><span>04 · Project name</span><span class="yr label">2024</span></span></div>
+  <div class="row"><span class="n">05</span><span>Project name</span><span class="yr">2024</span><span class="ph" data-ph="thumb"></span></div>
+  <div class="row"><span class="n">06</span><span>Project name</span><span class="yr">2023</span><span class="ph" data-ph="thumb"></span></div>
+</section>
+
+<section class="about band on-accent wrap grid">
+  <div class="card"><div class="ph x" data-ph="portrait"></div>
+    <div class="body"><span class="label">Profile</span><p style="margin:0">Studio of one. A sentence on what you do and for whom.</p>
+      <div class="chips"><span class="chip">Replies in two days</span><span class="chip">Based in Place</span></div><a class="btn" href="#">Say hello</a></div></div>
+  <div class="stmt"><span class="label">About</span><h2 data-slot="italic-tail-headline|masked-line-rise">A statement about how you work, in two lines.</h2>
+    <div class="lines"><i></i><i></i><i></i><i></i></div></div>
+</section>
+
+<section class="do band on-ink wrap grid">
+  <h2 class="display">What I do</h2>
+  <div class="list" data-slot="name-year-index-columns|bracketed-label-columns">
+    <div class="item"><span class="n">01</span><h3>Discipline one</h3><span class="muted">Deliverable, deliverable</span></div>
+    <div class="item"><span class="n">02</span><h3>Discipline two</h3><span class="muted">Deliverable, deliverable</span></div>
+    <div class="item"><span class="n">03</span><h3>Discipline three</h3><span class="muted">Deliverable, deliverable</span></div>
+    <div class="item"><span class="n">04</span><h3>Discipline four</h3><span class="muted">Deliverable, deliverable</span></div>
+  </div>
+</section>
+
+<footer class="foot band on-accent wrap">
+  <span class="label">Start a project</span>
+  <div class="mail">hello@studioname.com</div>
+  <div class="links"><span>Instagram</span><span>Are.na</span><span>LinkedIn</span><span>© 2026</span></div>
+  <div class="wordmark display" data-slot="full-width-wordmark-band|svg-fit-line-wordmark"><span>First</span><span>Last</span></div>
+</footer>
+<script type="module" src="../base.js"></script>
+</body>
+</html>

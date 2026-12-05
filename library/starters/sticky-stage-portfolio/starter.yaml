@@ -1,0 +1,29 @@
+id: sticky-stage-portfolio
+name: Sticky-stage portfolio
+for: studios and individuals with a handful of strong projects who want the work to arrive over a held stage, not sit in a grid
+page: scroll
+scheme: ember-stage            # default; any scheme in library/schemes.yaml works
+also_good_with: [mono-stage, night-blue, blade-ember, ink-press, sand-studio]
+fonts: studio
+examples: [dark-studio-sticky-stage, pinned-device-screen-cascade, type-behind-pinned-clip-spreads]
+summary: A dark stage pinned behind the page. A huge wordmark holds still while full-height project panels slide up over
+  it one by one, followed by an about section and a contact footer.
+sections:
+  - id: bar
+    layout: opaque fixed bar; wordmark left, 3 uppercase labels, year range, one accent button
+    slots: {chrome: [pinned-corner-chrome]}
+  - id: stage
+    layout: sticky 100vh layer; wordmark at 29vw dead centre, one muted line near the bottom; stays pinned while the panels pass over it
+    content: the studio's name as one lowercase word; one line on what it makes
+    slots: {wordmark: [full-width-wordmark-band, glow-shadow-display-type, fixed-stage-scrub-playhead]}
+  - id: work
+    layout: 3 full-height panels on the surface colour, alternately inset 8vw left and right, each with a big visual and a sentence with one accent phrase
+    slots: {reveal: [clip-path-wipe-reveal, blob-reveal, grid-stacked-sticky-clip], visual: [offset-panel-cascade, device-screen-loop]}
+  - id: about
+    layout: 12-col grid on the page colour; heading cols 1-7, portrait and text cols 9-12, then three figures
+    slots: {figures: [counter-roll-up, micro-data-columns]}
+  - id: contact
+    layout: footer with one big email line at --step-4, then 3 short columns
+    slots: {footer: [footer-loop-video, keycap-link-bank]}
+responsive: the bar keeps only the logo and button under 760px; panels lose their inset and the visual shrinks to 40vh; the figures stack
+worker_notes: Panels must be opaque so the stage never shows through them. Keep to 3-5 panels and one accent phrase per panel. Use at most 2 features.

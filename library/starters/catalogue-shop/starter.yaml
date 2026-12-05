@@ -1,0 +1,45 @@
+id: catalogue-shop
+name: Catalogue shop
+for: small online shops and product catalogues with a few dozen items; makers, goods, hardware, apparel
+page: scroll
+scheme: showroom                # default; any scheme in library/schemes.yaml works
+also_good_with: [glow-shelf, clean-product, warm-kitchen, forest-goods, tool-dark]
+fonts: tech
+examples: [dark-glow-hero-paged-card-shelf, operable-machine-showroom-page]
+summary: A shop that shows its product first. A sticky bar with search and cart, one hero product, category chips,
+  a grid of product cards with quick-add, a product-detail sheet shown open under the grid, a story band, reviews
+  and a newsletter footer.
+sections:
+  - id: header
+    layout: sticky bar; logo left, 3 links, search field in the middle, cart with count right
+    slots: {chrome: [pinned-corner-chrome, frosted-pill-glass-cta, locale-switcher]}
+  - id: hero-product
+    layout: product visual cols 1-7 (min 30rem); name at --step-4, two lines, price and add-to-cart + details buttons cols 8-12
+    content: the one product to feature, as a photo or a 3D object
+    slots: {visual: [pointer-steered-glb-hero, css-3d-face-packshot, drag-jog-object],
+            headline: [masked-line-rise, glow-shadow-display-type], cta: [oval-cta-hover-lift, notched-ticket-pill]}
+  - id: categories
+    layout: one row of chips, the active one filled with ink; scrolls sideways on a phone
+    slots: {chips: [scene-chip-radio-switcher, centre-pill-index]}
+  - id: product-grid
+    layout: 4-up grid of square cards (image, name, price left, ghost quick-add right); one card marked as selected
+    slots: {grid: [measured-ratio-card-shelf, notched-corner-card-grid, raycast-card-hover-label],
+            hover: [hover-variant-swap-card, perspective-lift-appear]}
+  - id: product-detail
+    layout: a raised sheet shown open below the grid; gallery with 4 thumbnails left, label, name, price, blurb, options, add-to-cart + save right; close button top right. A worker turns it into a drawer or modal opened by the selected card.
+    slots: {sheet: [object-card-modal, url-pinned-featured-card, full-bleed-action-toast]}
+  - id: story
+    layout: inverted ink band; one big line cols 1-7, three values on hairlines cols 8-12
+    slots: {backdrop: [bloom-glow-backdrop, full-width-wordmark-band]}
+  - id: reviews
+    layout: heading + 3 review cards with stars, quote and name
+    slots: {numbers: [numbered-quote-rows, counter-roll-up]}
+  - id: newsletter
+    layout: heading left, email field + button right, on a hairline
+    slots: {cta: [oval-cta-hover-lift]}
+  - id: footer
+    layout: logo + line, then 2 link columns
+    slots: {index: [footer-rule-index-drawer]}
+responsive: header links and the search text hide under 760px (search keeps its icon); the hero stacks with the product first; the grid goes two across; the detail sheet stacks gallery over info; chips scroll sideways
+worker_notes: Price and the add button must be visible on every card without hovering. Keep one accent (cart count, selected card, stars).
+  The detail sheet is the page's second hero; give it its own URL state if the build has routing. At most 3 features on the page.

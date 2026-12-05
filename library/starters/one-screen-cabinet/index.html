@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-scheme="ultramarine">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter · One-screen cabinet</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+  html, body { height: 100dvh; overflow: hidden; }
+  .stage { position: relative; height: 100dvh; width: 100%; overflow: hidden; }
+  .stage .corner { position: absolute; z-index: 5; display: flex; gap: var(--s2); align-items: center; font-size: var(--step--1);
+    text-transform: uppercase; letter-spacing: .08em; padding: var(--margin); }
+  .corner ul { display: flex; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+  .stage .tl { top: 0; left: 0; flex-direction: column; align-items: flex-start; gap: .2rem; }
+  .tl .name { font: 700 var(--step-1)/1 var(--font-display); letter-spacing: -.02em; text-transform: none; }
+  .stage .tr { top: 0; right: 0; }
+  .stage .bl { bottom: 0; left: 0; }
+  .stage .br { bottom: 0; right: 0; }
+  .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: .5em; }
+  .hero { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; }
+  .hero .mark { position: relative; width: min(78vw, 70rem); text-align: center; }
+  .hero .word { position: relative; z-index: 2; font: 700 var(--step-5)/.85 var(--font-display); letter-spacing: -.05em; text-transform: lowercase; }
+  .hero .obj { width: min(46vh, 28rem); aspect-ratio: 1; margin: calc(var(--s4) * -1) auto 0; border-radius: 50%; }
+  .hero .cap { position: absolute; left: 50%; bottom: -2.2rem; transform: translateX(-50%); }
+  .stage .drawer-btn { position: absolute; z-index: 6; left: 50%; bottom: var(--margin); transform: translateX(-50%); }
+  .stage .drawer { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; height: min(56dvh, 30rem); transform: translateY(101%);
+    transition: transform .5s cubic-bezier(.2,.8,.2,1); background: var(--surface); border-top: 1px solid var(--line);
+    padding: var(--s3) var(--margin) var(--margin); display: grid; grid-template-rows: auto 1fr; gap: var(--s2); }
+  .stage .drawer.open { transform: none; }
+  .drawer header { display: flex; justify-content: space-between; align-items: center; }
+  .drawer .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--gutter); overflow: hidden; align-content: start; }
+  .item { display: grid; gap: .4rem; align-content: start; }
+  .item .ph { min-height: 7rem; height: 100%; max-height: 12rem; }
+  .item span { font-size: var(--step--1); display: flex; justify-content: space-between; }
+  @media (max-width: 760px) {
+    .stage .corner { padding: var(--s2); font-size: .7rem; letter-spacing: .05em; }
+    .tr ul li:nth-child(n+3) { display: none; }
+    .bl .hide-sm, .br .hide-sm { display: none; }
+    .hero .word { font-size: clamp(3rem, 19vw, 5rem); }
+    .hero .obj { width: 52vw; }
+    .stage .drawer { height: 62dvh; } .drawer .rows { grid-template-columns: repeat(2, 1fr); }
+    .item:nth-child(n+5) { display: none; }
+    .stage .drawer-btn { bottom: 3.6rem; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="corner tl" data-slot="pinned-corner-chrome|lowercase-nav-strip"><span class="name">Your Name</span><span class="muted">Role, City</span></div>
+  <nav class="corner tr"><ul><li>Work</li><li>About</li><li>Journal</li><li>Contact</li></ul></nav>
+  <div class="corner bl"><span><i class="dot"></i>Available from Month</span><span class="muted hide-sm">Local time 00:00</span></div>
+  <div class="corner br"><ul><li>Instagram</li><li>Email</li><li class="hide-sm">Read.cv</li></ul></div>
+
+  <div class="hero">
+    <div class="mark">
+      <div class="word" data-slot="full-width-wordmark-band|glow-shadow-display-type|masked-line-rise">yourname</div>
+      <div class="obj ph" data-ph="centre object: 3D piece, card ring or drawn ribbon" data-slot="css-3d-card-ring|orbit-sphere-card-gallery|pointer-drawn-tape-ribbon"></div>
+    </div>
+  </div>
+
+  <button class="btn drawer-btn" id="open" type="button" data-slot="centre-pill-index|footer-rule-index-drawer">Index of work (12)</button>
+
+  <aside class="drawer" id="drawer" aria-label="Index of work" data-slot="name-year-index-columns|object-card-modal|inertia-drag-archive-grid">
+    <header><span class="label">Index · 12 projects</span><button class="btn ghost" id="close" type="button">Close</button></header>
+    <div class="rows">
+      <div class="item"><div class="ph x" data-ph="project cover"></div><span>Project one <i class="muted">2024</i></span></div>
+      <div class="item"><div class="ph x" data-ph="project cover"></div><span>Project two <i class="muted">2024</i></span></div>
+      <div class="item"><div class="ph x" data-ph="project cover"></div><span>Project three <i class="muted">2023</i></span></div>
+      <div class="item"><div class="ph x" data-ph="project cover"></div><span>Project four <i class="muted">2023</i></span></div>
+      <div class="item"><div class="ph x" data-ph="project cover"></div><span>Project five <i class="muted">2022</i></span></div>
+      <div class="item"><div class="ph x" data-ph="project cover"></div><span>Project six <i class="muted">2022</i></span></div>
+    </div>
+  </aside>
+</main>
+<script>
+  const d = document.getElementById("drawer");
+  document.getElementById("open").onclick = () => d.classList.add("open");
+  document.getElementById("close").onclick = () => d.classList.remove("open");
+  addEventListener("keydown", e => { if (e.key === "Escape") d.classList.remove("open"); });
+  if (new URLSearchParams(location.search).get("drawer")) d.classList.add("open");
+</script>
+<script type="module" src="../base.js"></script>
+</body>
+</html>
