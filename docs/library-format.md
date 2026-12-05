@@ -163,6 +163,19 @@ export async function mount(root, knobs = {}) {
 - Page-wide motion (Lenis + GSAP ScrollTrigger) belongs to the page, not a feature: features accept a `lenis`
   knob or read `window.lenis` if they need scroll position.
 
+## Gallery taxonomy (`library/taxonomy.yaml`)
+
+How the gallery (`library/index.html`) is browsed. `tools/library_index.py` reads it; edit it by hand.
+
+- `categories`: the browsing categories (id, name, blurb). They replace a feature YAML's old `category` in the
+  gallery; the YAML's own field is left alone.
+- `features.<id>`: `category` (a category id), `triggers` (load, pointer, hover, click, drag, scroll, key, auto)
+  and `tags` (words people search for). A new feature with no entry falls back to its YAML `category`.
+- `families`: near-duplicates shown as ONE card with a tab per variant: `members`, `lead` (shown first),
+  `variant_labels` (2-4 words on how each differs), `why`. Group only what a designer would call the same effect
+  in a different flavour; a feature is in at most one family.
+- Each card also plays its `preview.mp4` (from `tools/preview_clip.py`; scripts in `workspace/previews/`).
+
 ## Remake (`library/remakes/<site>/`)
 
 ```

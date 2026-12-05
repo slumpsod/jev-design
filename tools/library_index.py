@@ -63,24 +63,137 @@ def clip(rel):
     return f'\n  <video class="pv" src="{rel}/preview.mp4" muted loop playsinline preload="none"></video>'
 
 
+def taxonomy():
+    """library/taxonomy.yaml: browsing categories, per-feature category/triggers/tags, families of variants."""
+    f = LIB / "taxonomy.yaml"
+    t = yaml.safe_load(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return t.get("categories") or [], t.get("families") or [], t.get("features") or {}
+
+
+TRIGGERS = ["pointer", "hover", "click", "drag", "scroll", "key", "load", "auto"]
+
+GALLERY_JS = r"""
+// play a card's preview only while it is on screen (a phone cannot decode a hundred videos at once)
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { rootMargin: "100px" });
+document.querySelectorAll("video.pv").forEach(v => io.observe(v));
+
+// variants: a family card swaps its clip, title, text and link to the chosen member
+document.querySelectorAll("article.fam").forEach(card => {
+  const vs = JSON.parse(card.dataset.variants);
+  card.querySelectorAll(".tabs button").forEach((b, i) => b.addEventListener("click", () => {
+    const v = vs[i];
+    card.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    card.querySelector("h2").textContent = v.name;
+    card.querySelector("p").textContent = v.what;
+    card.querySelector(".foot code").textContent = v.id;
+    card.querySelector(".from").textContent = v.from;
+    const go = card.querySelector(".go");
+    go.href = v.demo || "#"; go.hidden = !v.demo; card.querySelector(".soon").hidden = !!v.demo;
+    let vid = card.querySelector("video.pv");
+    if (v.clip) {
+      if (!vid) { vid = document.createElement("video"); vid.className = "pv"; vid.muted = vid.loop = vid.playsInline = true; card.prepend(vid); io.observe(vid); }
+      vid.src = v.clip; vid.play().catch(() => {});
+    } else if (vid) { vid.remove(); }
+  }));
+});
+
+// search + filters
+const q = document.getElementById("q"), cards = [...document.querySelectorAll("main.feats article")];
+let cat = "", trig = "";
+function apply() {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const c of cards) {
+    const ok = (!cat || c.dataset.cat === cat) && (!trig || c.dataset.trig.split(" ").includes(trig))
+      && words.every(w => c.dataset.q.includes(w));
+    c.hidden = !ok; shown += ok;
+  }
+  document.getElementById("count").textContent = shown + " of " + cards.length;
+  document.querySelectorAll("main.sites article").forEach(c => c.hidden = words.length > 0 && !words.every(w => c.dataset.q.includes(w)));
+}
+q.addEventListener("input", apply);
+for (const [sel, set] of [["#cats", v => cat = v], ["#trigs", v => trig = v]])
+  document.querySelectorAll(sel + " button").forEach(b => b.addEventListener("click", () => {
+    const on = !b.classList.contains("on");
+    document.querySelectorAll(sel + " button").forEach(x => x.classList.remove("on"));
+    b.classList.toggle("on", on); set(on ? b.dataset.v : ""); apply();
+  }));
+apply();
+"""
+
+
 def gallery():
-    """library/index.html: every feature as a card, demos first; the page the phone/laptop link opens."""
+    """library/index.html: every feature as a card (near-duplicates as one card with variants), with search and
+    category/trigger filters from library/taxonomy.yaml; the page the phone/laptop link opens."""
     import html as h
-    cards = []
+    import json as js
+    cats, fams, tax = taxonomy()
+    cat_name = {c["id"]: c["name"] for c in cats}
+    feats = {}
     for f, d in load(LIB / "features"):
         fid = d.get("id", f.stem)
-        has = (LIB / "features" / fid / "demo.html").exists()
-        knobs = len([k for k in d.get("knobs") or [] if isinstance(k, dict)])
-        link = f'<a class="go" href="features/{fid}/demo.html">Open demo →</a>' if has else '<span class="soon">no demo yet</span>'
-        vid = clip(f"features/{fid}")
-        cards.append((not has, fid, f'''<article class="{'live' if has else ''}">{vid}
-  <div class="meta">{h.escape(str(d.get('category', '')))} · {h.escape(', '.join(d.get('slots') or []))} · {knobs} knobs</div>
-  <h2>{h.escape(str(d.get('name', fid)))}</h2>
-  <p>{h.escape(one_line(d.get('what'), 220))}</p>
-  <div class="foot"><code>{h.escape(fid)}</code> · from {h.escape(', '.join(d.get('seen_in') or []))} {link}</div>
-</article>'''))
+        t = tax.get(fid) or {}
+        demo = (LIB / "features" / fid / "demo.html").exists()
+        feats[fid] = dict(id=fid, name=str(d.get("name", fid)), what=one_line(d.get("what"), 220),
+                          from_=", ".join(d.get("seen_in") or []), demo=demo,
+                          cat=t.get("category") or str(d.get("category", "")),
+                          trig=[x for x in t.get("triggers") or [] if x in TRIGGERS], tags=t.get("tags") or [],
+                          clip=f"features/{fid}/preview.mp4" if (LIB / "features" / fid / "preview.mp4").exists() else "")
+    in_fam = {m: fam for fam in fams for m in fam["members"] if m in feats}
+
+    def qtext(fs, extra=""):
+        return h.escape(" ".join(" ".join([x["id"], x["name"], x["what"], " ".join(x["tags"]), cat_name.get(x["cat"], x["cat"]),
+                                           x["from_"]]) for x in fs).lower() + " " + extra.lower())
+
+    def card(members, fam=None):
+        lead = members[0]
+        trig = sorted({t for x in members for t in x["trig"]})
+        live = any(x["demo"] for x in members)
+        vid = f'\n  <video class="pv" src="{lead["clip"]}" muted loop playsinline preload="none"></video>' if lead["clip"] else ""
+        go = (f'<a class="go" href="features/{lead["id"]}/demo.html"{"" if lead["demo"] else " hidden"}>Open demo →</a>'
+              f'<span class="soon"{" hidden" if lead["demo"] else ""}>no demo yet</span>')
+        tabs, attrs = "", ""
+        if fam:
+            labels = fam.get("variant_labels") or {}
+            tabs = '\n  <div class="tabs">' + "".join(
+                f'<button class="{"on" if i == 0 else ""}">{h.escape(labels.get(x["id"], x["name"]))}</button>'
+                for i, x in enumerate(members)) + "</div>"
+            data = [dict(id=x["id"], name=x["name"], what=x["what"], from_=x["from_"], clip=x["clip"],
+                         demo=f'features/{x["id"]}/demo.html' if x["demo"] else "") for x in members]
+            data = [{("from" if k == "from_" else k): v for k, v in d.items()} for d in data]
+            attrs = f' data-variants="{h.escape(js.dumps(data))}"'
+        meta = h.escape(cat_name.get(lead["cat"], lead["cat"])) + (f' · {len(members)} variants of {h.escape(fam["name"])}' if fam else "")
+        meta += (" · " + ", ".join(trig)) if trig else ""
+        cls = " ".join(c for c in ("live" if live else "", "fam" if fam else "") if c)
+        return (not live, lead["cat"], lead["id"], f'''<article class="{cls}" data-cat="{h.escape(lead["cat"])}" data-trig="{" ".join(trig)}" data-q="{qtext(members, fam["name"] if fam else "")}"{attrs}>{vid}{tabs}
+  <div class="meta">{meta}</div>
+  <h2>{h.escape(lead["name"])}</h2>
+  <p>{h.escape(lead["what"])}</p>
+  <div class="foot"><code>{h.escape(lead["id"])}</code> · from <span class="from">{h.escape(lead["from_"])}</span> {go}</div>
+</article>''')
+
+    cards, done = [], set()
+    for fid, x in feats.items():
+        if fid in done:
+            continue
+        fam = in_fam.get(fid)
+        if fam:
+            order = [fam.get("lead")] + [m for m in fam["members"] if m != fam.get("lead")]
+            members = [feats[m] for m in order if m in feats]
+            done.update(m["id"] for m in members)
+            cards.append(card(members, fam))
+        else:
+            done.add(fid)
+            cards.append(card([x]))
     cards.sort()
-    n = sum(1 for c in cards if not c[0])
+    n = sum(1 for x in feats.values() if x["demo"])
+    counts = {}
+    for c in cards:
+        counts[c[1]] = counts.get(c[1], 0) + 1
+    cat_btns = "".join(f'<button data-v="{h.escape(c["id"])}">{h.escape(c["name"])} <i>{counts.get(c["id"], 0)}</i></button>'
+                       for c in cats if counts.get(c["id"]))
+    trig_btns = "".join(f'<button data-v="{t}">{t}</button>' for t in TRIGGERS)
+
     sites = []                                     # remakes (a studied site rebuilt from parts) and original builds
     for kind, folder, label in (("Remake", "remakes", "remake of"), ("Original site", "builds", "brief")):
         for dpath in sorted((LIB / folder).glob("*/index.html")):
@@ -99,7 +212,8 @@ def gallery():
                 what = f"{label} <code>{h.escape(sid)}</code> from {len(d.get('features') or [])} feature modules · {verdicts}"
             else:
                 what = h.escape(one_line(d.get("brief"), 220))
-            sites.append(f'''<article class="live site">{clip(f"{folder}/{sid}")}
+            q = h.escape(f"{sid} {kind} {d.get('brief', '')} {' '.join(str(x.get('id', '') if isinstance(x, dict) else x) for x in d.get('features') or [])}".lower())
+            sites.append(f'''<article class="live site" data-q="{q}">{clip(f"{folder}/{sid}")}
   <div class="meta">{kind}</div>
   <h2>{h.escape(sid)}</h2>
   <p>{what}</p>
@@ -113,29 +227,38 @@ def gallery():
  header p {{ color: #9b9a95; margin: 6px 0 0; }}
  main {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; padding: 20px 5vw 60px; }}
  article {{ border: 1px solid #2a2a2c; border-radius: 14px; padding: 16px 18px; background: #161617; opacity: .55; }}
- article.live {{ opacity: 1; border-color: #3d3d42; }}
+ article.live {{ opacity: 1; border-color: #3d3d42; }} article[hidden] {{ display: none; }}
  h2 {{ margin: 4px 0 6px; font-size: 18px; letter-spacing: -.01em; }} p {{ margin: 0 0 12px; color: #bdbbb4; font-size: 14px; }}
  .meta, .foot {{ font-size: 12px; color: #8a8984; }} code {{ color: #c9c7bf; }}
  .go {{ float: right; color: #0f0f10; background: #d4ff00; padding: 3px 10px; border-radius: 99px; text-decoration: none; font-weight: 600; }}
- .soon {{ float: right; }}
+ .soon {{ float: right; }} .go[hidden], .soon[hidden] {{ display: none; }}
  h3 {{ margin: 22px 5vw 0; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: #8a8984; }}
  .pv {{ display: block; width: calc(100% + 36px); margin: -16px -18px 12px; aspect-ratio: 16 / 10; border-radius: 13px 13px 0 0; background: #0b0b0c; object-fit: cover; }}
  article.site {{ border-color: #d4ff0055; }} article.site p code {{ color: #e9e7e1; }}
+ article.fam {{ border-color: #8fb3ff66; }}
+ .tabs {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }}
+ .tabs button, .bar button {{ font: inherit; font-size: 12px; color: #c9c7bf; background: #222225; border: 1px solid #333338; border-radius: 99px; padding: 3px 10px; cursor: pointer; }}
+ .tabs button.on {{ background: #8fb3ff; color: #0f0f10; border-color: #8fb3ff; }}
+ .bar {{ position: sticky; top: 0; z-index: 5; background: #0f0f10ee; backdrop-filter: blur(8px); padding: 12px 5vw 10px; border-bottom: 1px solid #222; }}
+ .bar input {{ width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: #e9e7e1; background: #19191b; border: 1px solid #333338; border-radius: 10px; padding: 10px 12px; }}
+ .chips {{ display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 0; scrollbar-width: none; }}
+ .chips button {{ white-space: nowrap; }} .chips button i {{ font-style: normal; color: #77766f; }}
+ .bar button.on {{ background: #d4ff00; color: #0f0f10; border-color: #d4ff00; }} .bar button.on i {{ color: #0f0f10; }}
+ #count {{ font-size: 12px; color: #77766f; margin-left: auto; white-space: nowrap; align-self: center; }}
 </style></head><body>
-<header><h1>Jev Design · features</h1><p>{n} working demos of {len(cards)} features. Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
+<header><h1>Jev Design · features</h1><p>{n} working demos of {len(feats)} features, as {len(cards)} cards ({len(fams)} cards hold variants: pick a flavour on the card). Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
+<div class="bar"><input id="q" type="search" placeholder="Search: cursor, marquee, glass, scroll, webgl…" autocomplete="off">
+<div class="chips" id="cats">{cat_btns}</div>
+<div class="chips" id="trigs">{trig_btns}<span id="count"></span></div></div>
 <h3>Sites: remakes and originals</h3>
-<main>
+<main class="sites">
 {chr(10).join(sites)}
 </main>
 <h3>Features</h3>
-<main>
-{chr(10).join(c[2] for c in cards)}
+<main class="feats">
+{chr(10).join(c[3] for c in cards)}
 </main>
-<script>
-// play a card's preview only while it is on screen (a phone cannot decode a hundred videos at once)
-const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {{}}) : e.target.pause()), {{ rootMargin: "100px" }});
-document.querySelectorAll("video.pv").forEach(v => io.observe(v));
-</script></body></html>'''
+<script>{GALLERY_JS}</script></body></html>'''
     (LIB / "index.html").write_text(page, encoding="utf-8")
     return n
 
