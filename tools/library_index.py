@@ -325,6 +325,7 @@ def gallery():
 <div class="chips" id="trigs">{trig_btns}<span id="count"></span></div></div>
 <h3 id="yours">Yours: make your own and save it to your profile</h3>
 <main class="yours" id="mine">
+<article class="live make"><h2>Build a website with Jev</h2><p>Pick as many features as you like in the library, then watch the harness build your site on a live canvas: chat with it, pin comments on anything, add your photos, 3D models and audio.</p><div class="foot"><a class="go" href="app/">Open the app →</a></div></article>
 <article class="live make"><h2>Make a colour scheme</h2><p>Pick a background, text and accent; the rest follows. Contrast is checked as you go, and it previews live on any starter.</p><div class="foot"><a class="go" href="make/scheme.html">Start →</a></div></article>
 <article class="live make"><h2>Make a template</h2><p>Start from a starter, reorder or drop sections, add sections from other starters, choose a feature for each slot and a colour scheme.</p><div class="foot"><a class="go" href="make/template.html">Start →</a></div></article>
 </main>
@@ -346,7 +347,43 @@ def gallery():
 </main>
 <script>{GALLERY_JS}</script></body></html>'''
     (LIB / "index.html").write_text(page, encoding="utf-8")
+    catalog(feats, fams, cats, schemes)
     return n
+
+
+def catalog(feats, fams, cats, schemes):
+    """library/app/catalog.json: what the app's library page lists (features as cards with variants, starters,
+    schemes), so the page needs no second copy of this logic."""
+    import json as js
+    in_fam = {m: fam for fam in fams for m in fam["members"] if m in feats}
+    cards, done = [], set()
+    for fid, x in feats.items():
+        if fid in done:
+            continue
+        fam = in_fam.get(fid)
+        order = ([fam.get("lead")] + [m for m in fam["members"] if m != fam.get("lead")]) if fam else [fid]
+        members = [feats[m] for m in order if m in feats]
+        done.update(m["id"] for m in members)
+        labels = (fam or {}).get("variant_labels") or {}
+        cards.append({"family": fam["name"] if fam else "", "cat": members[0]["cat"],
+                      "variants": [{"id": m["id"], "name": m["name"], "label": labels.get(m["id"], m["name"]), "what": m["what"],
+                                    "from": m["from_"], "tags": m["tags"], "trig": m["trig"], "clip": m["clip"],
+                                    "demo": f"features/{m['id']}/demo.html" if m["demo"] else ""} for m in members]})
+    cards.sort(key=lambda c: (not any(v["demo"] for v in c["variants"]), c["cat"], c["variants"][0]["id"]))
+    starters = []
+    for sy in sorted((LIB / "starters").glob("*/starter.yaml")):
+        try:
+            s = yaml.safe_load(sy.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            continue
+        sid = sy.parent.name
+        starters.append({"id": sid, "name": str(s.get("name", sid)), "for": one_line(s.get("for"), 120),
+                         "summary": one_line(s.get("summary"), 220), "scheme": s.get("scheme") or "",
+                         "thumb": f"starters/{sid}/thumb.png" if (sy.parent / "thumb.png").exists() else ""})
+    out = {"categories": cats, "triggers": TRIGGERS, "cards": cards, "starters": starters,
+           "schemes": [{k: s[k] for k in ("id", "name", "mood", "mode", "fonts", "roles")} for s in schemes]}
+    (LIB / "app").mkdir(exist_ok=True)
+    (LIB / "app/catalog.json").write_text(js.dumps(out, separators=(",", ":")), encoding="utf-8")
 
 
 if __name__ == "__main__":

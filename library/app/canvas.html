@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev Design · canvas</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"></header>
+<div class="cv show-chat" id="cv">
+  <section class="chat">
+    <div class="msgs" id="msgs"></div>
+    <div class="job" id="job" hidden></div>
+    <form class="compose" id="compose">
+      <textarea id="text" placeholder="Tell Jev what to build or change…" rows="3"></textarea>
+      <div class="row"><span>Enter sends · Shift+Enter for a new line</span><button class="btn go" id="send">Send</button></div>
+    </form>
+  </section>
+
+  <section class="stage">
+    <div class="stagebar">
+      <div class="seg" id="device"><button data-v="desktop" class="on">Desktop</button><button data-v="phone">Phone</button></div>
+      <button class="btn comment" id="cmode" title="Click anything on the site to pin a comment">✎ Comment</button>
+      <button class="btn small" id="reload" title="Reload the preview">↻</button>
+      <a class="btn small" id="newtab" target="_blank" title="Open the site in its own tab (a link you can share)">Open ↗</a>
+      <button class="btn small peek" id="peek" hidden title="See the site as Jev has it right now, half-built">Peek at work in progress</button>
+      <span class="ver" id="ver"></span>
+    </div>
+    <div class="frame-wrap">
+      <div class="frame-box" id="box">
+        <iframe id="site" title="Your site"></iframe>
+        <div class="pins" id="pins"></div>
+        <div class="working" id="working" hidden><span class="dotpulse"></span>Jev is working on this. You'll see the result when the turn ends.</div>
+        <div class="hint" id="hint" hidden>Click anything on the site to pin a comment · Esc to stop</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="tabsbar" id="tabs">
+      <button data-t="chat" class="only-narrow">Chat</button>
+      <button data-t="feats" class="on">Picks <i id="nFeats"></i></button>
+      <button data-t="assets">Uploads <i id="nAssets"></i></button>
+      <button data-t="comments">Comments <i id="nComments"></i></button>
+    </div>
+    <div class="pane" id="pane-feats"></div>
+    <div class="pane" id="pane-assets" hidden>
+      <label class="drop" id="drop">Drop images, 3D models or audio here, or tap to choose
+        <input type="file" id="file" multiple hidden accept="image/*,audio/*,video/mp4,video/webm,.glb,.gltf,.bin,.hdr"></label>
+      <div id="uploading"></div>
+      <div id="assetList" style="display:grid;gap:8px"></div>
+    </div>
+    <div class="pane" id="pane-comments" hidden></div>
+  </aside>
+</div>
+
+<script type="module">
+import { api, catalog, shell, esc, allSchemes, kb } from "./app.js";
+
+const pid = new URLSearchParams(location.search).get("p");
+const $ = s => document.querySelector(s);
+if (!pid) location.href = "./";
+await shell("canvas", pid);
+let p, cat, schemes, version = -1, commentMode = false, busy = false, peek = false;
+try { [p, cat, schemes] = await Promise.all([api.project(pid), catalog(), allSchemes()]); }
+catch (e) { document.querySelector(".cv").innerHTML = `<div class="gate"><h1>Can't open this site</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="./">Back to the library</a></div>`; throw e; }
+const byId = {};
+cat.cards.forEach(c => c.variants.forEach(v => byId[v.id] = v));
+document.title = `${p.name} · Jev Design`;
+$("#newtab").href = `/p/${pid}/`;
+const narrow = matchMedia("(max-width: 900px)");
+
+// ---------------------------------------------------------------- preview
+const frame = $("#site");
+let keepScroll = 0;
+function reloadFrame() {
+  try { keepScroll = frame.contentWindow?.scrollY || 0; } catch {}
+  frame.src = `/p/${pid}/${peek ? "_live/" : ""}?v=${Date.now()}`;
+}
+frame.addEventListener("load", () => {
+  try { if (keepScroll) frame.contentWindow.scrollTo(0, keepScroll); } catch {}
+  hookFrame(); drawPins();
+});
+document.querySelectorAll("#device button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#device button").forEach(x => x.classList.toggle("on", x === b));
+  $("#box").classList.toggle("phone", b.dataset.v === "phone");
+  setTimeout(drawPins, 300);
+});
+$("#reload").onclick = reloadFrame;
+
+// ---------------------------------------------------------------- comments: click the site to pin one
+const hl = Object.assign(document.createElement("div"), { className: "hl", hidden: true });
+$("#box").append(hl);
+let pop = null;
+function cssPath(el) {
+  const doc = el.ownerDocument, parts = [];
+  for (let n = el; n && n.nodeType === 1 && n !== doc.documentElement; n = n.parentElement) {
+    if (n.id && /^[A-Za-z][\w-]*$/.test(n.id)) { parts.unshift("#" + n.id); break; }
+    let s = n.tagName.toLowerCase();
+    const cls = [...n.classList].filter(c => /^[A-Za-z][\w-]*$/.test(c) && !/^(is-|on$|active|hover|visible|in-view)/.test(c)).slice(0, 2);
+    if (cls.length) s += "." + cls.join(".");
+    const same = n.parentElement ? [...n.parentElement.children].filter(x => x.tagName === n.tagName) : [];
+    if (same.length > 1) s += `:nth-of-type(${same.indexOf(n) + 1})`;
+    parts.unshift(s);
+    if (n.tagName === "BODY" || parts.length >= 5) break;
+  }
+  return parts.join(" > ");
+}
+function setMode(on) {
+  commentMode = on;
+  $("#cmode").classList.toggle("on", on);
+  $("#hint").hidden = !on;
+  if (!on) { hl.hidden = true; }
+}
+$("#cmode").onclick = () => { setMode(!commentMode); closePop(); };
+addEventListener("keydown", e => { if (e.key === "Escape") { setMode(false); closePop(); } });
+function hookFrame() {
+  let doc;
+  try { doc = frame.contentDocument; } catch { return; }
+  if (!doc) return;
+  const target = e => e.target.nodeType === 1 ? e.target : e.target.parentElement;
+  doc.addEventListener("mousemove", e => {
+    if (!commentMode || pop) return;
+    const r = target(e).getBoundingClientRect();
+    Object.assign(hl.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    hl.hidden = false;
+  }, true);
+  for (const type of ["click", "pointerdown", "mousedown", "touchstart"])
+    doc.addEventListener(type, e => {
+      if (!commentMode) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation?.();
+      if (type === "click") openPop(target(e), e);
+    }, { capture: true, passive: false });
+  doc.addEventListener("keydown", e => { if (e.key === "Escape") { setMode(false); closePop(); } });
+  frame.contentWindow.addEventListener("scroll", drawPins, { passive: true });
+  frame.contentWindow.addEventListener("resize", drawPins);
+}
+function closePop() { pop?.remove(); pop = null; hl.hidden = true; }
+function openPop(el, e) {
+  closePop();
+  const r = el.getBoundingClientRect();
+  Object.assign(hl.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  hl.hidden = false;
+  const quote = (el.innerText || el.getAttribute("alt") || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 120);
+  const selector = cssPath(el);
+  const fx = r.width ? (e.clientX - r.left) / r.width : 0, fy = r.height ? (e.clientY - r.top) / r.height : 0;
+  pop = document.createElement("form");
+  pop.className = "pop";
+  pop.innerHTML = `<div class="what">${esc(el.tagName.toLowerCase())}${quote ? " · “" + esc(quote.slice(0, 60)) + "”" : ""}</div>
+    <textarea placeholder="What should change here?" required></textarea>
+    <label class="muted" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" checked> ask Jev to do it now</label>
+    <div class="row"><button type="button" class="btn small">Cancel</button><button class="btn small go">Pin comment</button></div><span class="err"></span>`;
+  const box = $("#box").getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(e.clientX + 12, box.width - 290)) + "px";
+  pop.style.top = Math.max(8, Math.min(e.clientY + 12, box.height - 200)) + "px";
+  $("#box").append(pop);
+  pop.querySelector("textarea").focus();
+  pop.querySelector("button[type=button]").onclick = closePop;
+  pop.querySelector("textarea").onkeydown = ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); pop.requestSubmit(); } };
+  pop.onsubmit = async ev => {
+    ev.preventDefault();
+    const text = pop.querySelector("textarea").value.trim(), now = pop.querySelector("input").checked;
+    if (!text) return;
+    try {
+      const c = await api.comment(pid, { text, selector, quote, x: fx, y: fy, page: "index.html" });
+      p.comments.push(c);
+      closePop(); setMode(false); drawComments(); drawPins();
+      if (now) await send(`Please deal with my comment ${c.id}${quote ? ` on “${quote.slice(0, 60)}”` : ""}: ${text}`);
+    } catch (err) { pop.querySelector(".err").textContent = err.message; }
+  };
+}
+function findEl(c) {
+  try { return frame.contentDocument?.querySelector(c.selector); } catch { return null; }
+}
+function drawPins() {
+  const pins = $("#pins");
+  pins.innerHTML = "";
+  const open = p.comments.filter(c => c.status === "open");
+  for (const c of open) {
+    const el = findEl(c);
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) continue;
+    const b = document.createElement("div");
+    b.className = "pin";
+    b.textContent = c.id.slice(1);
+    b.title = c.text;
+    b.style.left = r.left + Math.min(Math.max(c.x, 0), 1) * r.width + "px";
+    b.style.top = r.top + Math.min(Math.max(c.y, 0), 1) * r.height + "px";
+    b.onclick = () => { showTab("comments"); document.querySelector(`[data-c="${c.id}"]`)?.scrollIntoView({ block: "center" }); };
+    pins.append(b);
+  }
+}
+setInterval(drawPins, 1500);
+function flash(c) {
+  const el = findEl(c);
+  if (!el) return;
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  setTimeout(() => {
+    const r = el.getBoundingClientRect();
+    Object.assign(hl.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    hl.hidden = false; setTimeout(() => { if (!commentMode) hl.hidden = true; }, 1400); drawPins();
+  }, 500);
+}
+function drawComments() {
+  const open = p.comments.filter(c => c.status === "open"), done = p.comments.filter(c => c.status !== "open");
+  $("#nComments").textContent = open.length || "";
+  const item = c => `<div class="item ${c.status === "open" ? "" : "done"}" data-c="${c.id}">
+      <div class="row"><span class="txt">${esc(c.text)}</span></div>
+      <div class="sub">${c.quote ? "on “" + esc(c.quote.slice(0, 70)) + "”" : esc(c.selector)}</div>
+      <div class="row"><span class="num">${c.id.slice(1)}</span><span></span>
+        <button class="iconbtn" data-a="show">show</button>
+        <button class="iconbtn" data-a="toggle">${c.status === "open" ? "✓ done" : "reopen"}</button>
+        <button class="iconbtn" data-a="del" title="Delete">✕</button></div></div>`;
+  $("#pane-comments").innerHTML = `<p class="muted" style="margin:0;font-size:13px">Press <b>✎ Comment</b> above the site, then click anything on it to pin a note. Open comments go to Jev with every message.</p>
+    ${open.length ? `<button class="btn go small" id="doAll" style="justify-self:start">Ask Jev to deal with ${open.length} open comment${open.length > 1 ? "s" : ""}</button>` : ""}
+    ${open.map(item).join("")}${done.length ? `<h4>Done</h4>${done.map(item).join("")}` : ""}`;
+  $("#doAll") && ($("#doAll").onclick = () => send("Please go through my open comments and deal with each one."));
+  $("#pane-comments").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    const cid = b.closest("[data-c]").dataset.c, c = p.comments.find(x => x.id === cid);
+    if (b.dataset.a === "show") return flash(c);
+    const r = b.dataset.a === "del" ? await api.dropComment(pid, cid) : await api.setComment(pid, cid, { status: c.status === "open" ? "done" : "open" });
+    p.comments = r.comments; drawComments(); drawPins();
+  });
+}
+
+// ---------------------------------------------------------------- picks
+function drawFeats() {
+  const sc = schemes.find(s => s.id === p.scheme);
+  $("#nFeats").textContent = p.features.length || "";
+  $("#pane-feats").innerHTML = `
+    <h4>Site</h4><div class="item"><div class="row"><b>${esc(p.name)}</b></div>${p.brief ? `<div style="font-size:12.5px;color:#b9b7b0;white-space:pre-wrap">${esc(p.brief)}</div>` : ""}</div>
+    <h4>Shape</h4><div class="item">${p.template ? "★ your template " + esc(p.template) : p.starter ? "starter: " + esc(cat.starters.find(s => s.id === p.starter)?.name || p.starter) : "<span class='muted'>Jev picks one</span>"}</div>
+    <h4>Colours</h4><div class="item">${sc ? `<div class="swatch">${["bg", "surface", "line", "muted", "ink", "accent"].map(k => `<i style="background:${sc.roles[k]}"></i>`).join("")}</div><div class="sub">${esc(sc.name)} · ${esc(p.fonts || sc.fonts)}</div>` : "<span class='muted'>Jev picks colours</span>"}</div>
+    <h4>Features</h4>
+    ${p.features.map(id => `<div class="item"><div class="row"><span title="${esc(id)}">${esc(byId[id]?.name || id)}</span>
+      ${byId[id]?.demo ? `<a class="iconbtn" href="/${byId[id].demo}" target="_blank">demo ↗</a>` : ""}<button class="iconbtn" data-f="${id}" title="Remove">✕</button></div></div>`).join("") || "<span class='muted' style='font-size:13px'>None picked: Jev chooses.</span>"}
+    <a class="btn small" href="./?p=${pid}" style="justify-self:start;text-decoration:none">+ Change picks in the library</a>`;
+  $("#pane-feats").querySelectorAll("[data-f]").forEach(b => b.onclick = async () => {
+    p = { ...p, ...(await api.patch(pid, { features: p.features.filter(x => x !== b.dataset.f) })) }; drawFeats();
+  });
+}
+
+// ---------------------------------------------------------------- uploads
+const ALLOWED = /\.(png|jpe?g|webp|gif|avif|svg|glb|gltf|bin|hdr|mp3|wav|ogg|m4a|mp4|webm)$/i;
+function drawAssets(list) {
+  p.assets = list;
+  $("#nAssets").textContent = list.length || "";
+  $("#assetList").innerHTML = list.map(a => `<div class="item" data-n="${esc(a.name)}">
+    ${a.kind === "image" ? `<img class="thumb" src="${a.url}" alt="" loading="lazy">` : a.kind === "audio" ? `<audio controls preload="none" src="${a.url}"></audio>`
+      : a.kind === "video" ? `<video class="thumb" src="${a.url}" muted controls preload="metadata" style="width:100%;max-height:120px"></video>` : ""}
+    <div class="row">${a.kind === "3d" ? `<span class="icon3d">3D</span>` : ""}<span title="${esc(a.name)}">${esc(a.name)}</span>
+      <span class="sub" style="flex:none">${kb(a.size)}</span></div>
+    <div class="row"><span class="sub">assets/${esc(a.name)}</span><button class="iconbtn" data-a="use">use in chat</button><button class="iconbtn" data-a="del" title="Delete">✕</button></div></div>`).join("")
+    || `<p class="muted" style="font-size:13px;margin:0">Your photos, logos, 3D models (.glb) and sounds go here. Jev uses them as <code>assets/&lt;name&gt;</code>.</p>`;
+  $("#assetList").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    const n = b.closest("[data-n]").dataset.n;
+    if (b.dataset.a === "use") {
+      const t = $("#text"); t.value = (t.value ? t.value.trimEnd() + " " : "") + `Use assets/${n} for `; t.focus();
+      if (narrow.matches) showTab("chat");
+      return;
+    }
+    if (!confirm(`Delete ${n}?`)) return;
+    drawAssets((await api.dropAsset(pid, n)).assets);
+  });
+}
+async function uploadAll(files) {
+  for (const f of files) {
+    let name = f.name.replace(/[^A-Za-z0-9._ -]+/g, "-").replace(/^[^A-Za-z0-9]+/, "");
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = `<div class="row"><span>${esc(name)}</span><span class="sub" style="flex:none">${kb(f.size)}</span></div><div class="bar-prog"><i></i></div><span class="err"></span>`;
+    $("#uploading").append(row);
+    if (!ALLOWED.test(name)) { row.querySelector(".err").textContent = "Not a kind of file the site can use (images, .glb/.gltf 3D, audio, mp4/webm)."; setTimeout(() => row.remove(), 6000); continue; }
+    try {
+      const r = await api.upload(pid, name, f, x => row.querySelector(".bar-prog i").style.width = (x * 100).toFixed(0) + "%");
+      drawAssets(r.assets); row.remove();
+    } catch (e) { row.querySelector(".err").textContent = e.message; setTimeout(() => row.remove(), 8000); }
+  }
+}
+$("#file").onchange = e => { uploadAll([...e.target.files]); e.target.value = ""; };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => uploadAll([...e.dataTransfer.files]));
+
+// ---------------------------------------------------------------- tabs (on a phone, Chat is a tab too)
+function showTab(t) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $("#cv").classList.toggle("show-chat", t === "chat");
+  for (const n of ["feats", "assets", "comments"]) $("#pane-" + n).hidden = t !== n && !(t === "chat" && !narrow.matches && n === "feats");
+  if (t === "chat" && !narrow.matches) document.querySelector('#tabs [data-t="feats"]').classList.add("on");
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+showTab(narrow.matches ? "chat" : "feats");
+narrow.addEventListener("change", () => showTab(narrow.matches ? "chat" : "feats"));
+
+// ---------------------------------------------------------------- chat
+const IDEAS = ["Build a first version from my picks.", "Make it feel calmer and more premium.", "Add a section about our story, with my photos."];
+function drawChat() {
+  const box = $("#msgs"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.innerHTML = p.chat.length ? p.chat.map(m => `<div class="msg ${m.role}">${esc(m.text)}${m.resolved?.length ? `<span class="res">✓ dealt with comment ${m.resolved.map(x => x.slice(1)).join(", ")}</span>` : ""}<span class="at">${esc(m.at || "")}</span></div>`).join("")
+    : `<div class="hello"><b>${esc(p.name)}</b> · ${p.features.length} feature${p.features.length === 1 ? "" : "s"} picked.<br>Say what the site is for and Jev builds it here, saving as it goes, so you can watch it take shape. Comment on anything you see.
+       <div class="ideas">${IDEAS.map(x => `<button type="button">${esc(x)}</button>`).join("")}</div></div>`;
+  box.querySelectorAll(".ideas button").forEach(b => b.onclick = () => { $("#text").value = b.textContent; $("#text").focus(); });
+  if (atEnd || !p.chat.length) box.scrollTop = box.scrollHeight;
+}
+function drawJob(job) {
+  busy = !!job?.busy;
+  const el = $("#job");
+  el.hidden = !busy;
+  $("#peek").hidden = !busy && !peek;
+  $("#working").hidden = !busy || peek;
+  if (!busy) return;
+  const mins = job.since ? (job.since < 90 ? `${job.since}s` : `${Math.round(job.since / 60)} min`) : "";
+  el.innerHTML = `<div class="row"><span class="dotpulse"></span><b>Jev is ${esc(job.state || "working")}</b><span class="muted">${mins}</span>
+    <button class="btn small danger" type="button">Stop</button></div>${job.steps?.length ? `<ol>${job.steps.map(s => `<li title="${esc(s)}">${esc(s)}</li>`).join("")}</ol>` : ""}`;
+  el.querySelector("button").onclick = async () => { el.querySelector("button").disabled = true; await api.stop(pid).catch(() => {}); };
+}
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  p.chat.push({ role: "user", text, at: new Date().toTimeString().slice(0, 5) });
+  drawChat();
+  $("#msgs").scrollTop = 1e9;
+  try { const r = await api.chat(pid, text); drawJob(r.job); }
+  catch (e) { p.chat.push({ role: "system", text: "Not sent: " + e.message }); drawChat(); }
+  if (narrow.matches) showTab("chat");
+}
+$("#compose").onsubmit = e => { e.preventDefault(); const t = $("#text").value; $("#text").value = ""; send(t); };
+$("#text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#compose").requestSubmit(); } };
+
+// ---------------------------------------------------------------- keep up with the worker
+let lastReload = 0;
+async function poll() {
+  try {
+    const s = await api.status(pid);
+    drawJob(s.job);
+    if (s.chat !== p.chat.length || JSON.stringify(s.comments) !== JSON.stringify(p.comments)) {
+      const full = await api.project(pid);
+      p = full; drawChat(); drawComments(); drawPins(); drawFeats(); drawAssets(full.assets);
+    }
+    lastStatus = s;
+    const v = peek ? s.live : s.version;
+    // the finished version changes once per turn; a peek follows the worker's saves, at most every few seconds
+    if (v !== version && Date.now() - lastReload > (peek ? 4000 : 0) && !pop) {
+      if (version !== -1) reloadFrame();
+      version = v; lastReload = Date.now();
+      showVer(v);
+    }
+  } catch {}
+  setTimeout(poll, busy ? 2000 : 4000);
+}
+let lastStatus = { version: p.version, live: p.live };
+const showVer = v => $("#ver").textContent = v ? (peek ? "saved " : "finished ") + new Date(v * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+$("#peek").onclick = () => {
+  peek = !peek;
+  $("#peek").classList.toggle("on", peek);
+  $("#peek").textContent = peek ? "Peeking at work in progress · back to finished" : "Peek at work in progress";
+  version = peek ? lastStatus.live : lastStatus.version;
+  showVer(version); reloadFrame();
+};
+drawChat(); drawComments(); drawFeats(); drawAssets(p.assets); drawJob(p.job);
+version = p.version;
+showVer(version);
+reloadFrame();
+setTimeout(poll, 2000);
+</script>
+</body>
+</html>

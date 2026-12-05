@@ -1,0 +1,357 @@
+"""Projects for the app (library/app/): a website someone is building with the harness, one folder each.
+
+  workspace/projects/<pid>/project.json   name, owner, brief, picks (features, starter/template, scheme), comments, chat
+  workspace/projects/<pid>/site/          the website itself (index.html ...), served at /p/<pid>/
+  workspace/projects/<pid>/site/assets/   the person's uploads (images, 3D, audio)
+  workspace/projects/<pid>/logs/          one harness log per chat turn
+
+The pid is random and unguessable: the preview link works without signing in (to show a client), but only the owner
+can change anything (gallery_server.py checks). Chat turns run one at a time on the harness's main model through
+tools/ask_harness.py; each turn is a fresh `jevh -c` that gets the project state and the recent chat in its prompt.
+"""
+import json
+import queue
+import re
+import secrets
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import ask_harness as ah
+
+ROOT = Path(__file__).resolve().parent.parent
+PROJECTS = ROOT / "workspace/projects"
+LIB = ROOT / "library"
+PID_RE = re.compile(r"^[a-f0-9]{16}$")
+ASSET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,90}\.(png|jpe?g|webp|gif|avif|svg|glb|gltf|bin|hdr|mp3|wav|ogg|m4a|mp4|webm)$", re.I)
+KINDS = {"image": ("png", "jpg", "jpeg", "webp", "gif", "avif", "svg"), "3d": ("glb", "gltf", "bin", "hdr"),
+         "audio": ("mp3", "wav", "ogg", "m4a"), "video": ("mp4", "webm")}
+MAX_ASSET = 80 * 1024 * 1024
+TURN_TIMEOUT = 3600
+_lock = threading.RLock()
+
+PLACEHOLDER = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{name}</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;
+background:#f4f2ec;color:#444;text-align:center}}h1{{font-size:28px;color:#111;margin:0 0 8px}}</style></head>
+<body><div><h1>{name}</h1><p>Nothing built yet. Tell the chat what you want, and the site appears here as it's built.</p></div></body></html>"""
+
+
+def kind_of(name):
+    ext = name.rsplit(".", 1)[-1].lower()
+    return next((k for k, exts in KINDS.items() if ext in exts), "file")
+
+
+def path(pid):
+    if not PID_RE.match(pid or ""):
+        raise ValueError("no such project")
+    return PROJECTS / pid
+
+
+def load(pid):
+    with _lock:
+        f = path(pid) / "project.json"
+        if not f.exists():
+            raise ValueError("no such project")
+        return json.loads(f.read_text(encoding="utf-8"))
+
+
+def save(p):
+    with _lock:
+        p["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        f = path(p["id"]) / "project.json"
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(p, indent=1), encoding="utf-8")
+        tmp.replace(f)
+
+
+def create(owner, name, brief=""):
+    pid = secrets.token_hex(8)
+    d = path(pid)
+    (d / "site/assets").mkdir(parents=True)
+    (d / "logs").mkdir()
+    name = str(name or "").strip()[:80] or "Untitled site"
+    (d / "site/index.html").write_text(PLACEHOLDER.format(name=name.replace("<", "&lt;")), encoding="utf-8")
+    p = {"id": pid, "owner": owner, "name": name, "brief": str(brief or "")[:4000], "created": time.strftime("%Y-%m-%d %H:%M"),
+         "features": [], "starter": "", "template": "", "scheme": "", "fonts": "", "comments": [], "chat": []}
+    save(p)
+    publish(pid)
+    return p
+
+
+def mine(owner):
+    out = []
+    for f in PROJECTS.glob("*/project.json"):
+        try:
+            p = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if p.get("owner", "").lower() == owner.lower():
+            out.append({k: p.get(k) for k in ("id", "name", "updated", "created")} | {"features": len(p.get("features") or [])})
+    return sorted(out, key=lambda x: x.get("updated") or "", reverse=True)
+
+
+def assets(pid):
+    d = path(pid) / "site/assets"
+    return [{"name": f.name, "kind": kind_of(f.name), "size": f.stat().st_size, "url": f"/p/{pid}/assets/{f.name}"}
+            for f in sorted(d.iterdir()) if f.is_file()] if d.exists() else []
+
+
+def version(pid, folder="shown"):
+    """Newest change to the shown (finished) site, or with folder="site" to the work in progress."""
+    d = path(pid) / folder
+    return max((f.stat().st_mtime for f in d.rglob("*") if f.is_file() and "assets" not in f.parts), default=0)
+
+
+def publish(pid):
+    """A turn ended: its site becomes the one the canvas and the shared link show (shown/, without assets/, which
+    are always served from site/assets/ so uploads appear at once). The half-built states in between are only seen
+    by peeking at /p/<pid>/_live/."""
+    import shutil
+    d = path(pid)
+    tmp = d / "shown.new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(d / "site", tmp, ignore=lambda folder, names: ["assets"] if Path(folder) == d / "site" else [])
+    shutil.rmtree(d / "shown", ignore_errors=True)
+    tmp.rename(d / "shown")
+
+
+FEATURE_IDS = None
+
+
+def feature_ids():
+    global FEATURE_IDS
+    if FEATURE_IDS is None:
+        FEATURE_IDS = {f.stem for f in (LIB / "features").glob("*.yaml")}
+    return FEATURE_IDS
+
+
+def update(p, d):
+    """The person's picks from the library page / canvas (validated)."""
+    if "name" in d:
+        p["name"] = str(d["name"] or "").strip()[:80] or p["name"]
+    if "brief" in d:
+        p["brief"] = str(d["brief"] or "")[:4000]
+    if "features" in d:
+        p["features"] = [f for f in dict.fromkeys(d["features"] or []) if f in feature_ids()][:60]
+    for k, n in (("starter", 48), ("template", 48), ("scheme", 60), ("fonts", 20)):
+        if k in d:
+            p[k] = re.sub(r"[^a-z0-9:-]", "", str(d[k] or "").lower())[:n]
+    return p
+
+
+def add_comment(p, d):
+    c = {"id": "c" + str(1 + max([int(x["id"][1:]) for x in p["comments"]] or [0])), "text": str(d.get("text") or "")[:1000],
+         "selector": str(d.get("selector") or "")[:400], "quote": str(d.get("quote") or "")[:200],
+         "x": float(d.get("x") or 0), "y": float(d.get("y") or 0), "page": str(d.get("page") or "")[:120],
+         "status": "open", "at": time.strftime("%Y-%m-%d %H:%M")}
+    if not c["text"].strip():
+        raise ValueError("write the comment first")
+    p["comments"].append(c)
+    return c
+
+
+# ---------------------------------------------------------------- chat turns (one at a time, on the main model)
+JOB = """Job: you are building a website with a person, in a chat. Their preview shows the site as it is at the end of each
+turn (they see your result when you stop, not the half-built states), so finish what the message asks and
+leave the site working.
+
+The project is `{dir}` (inside this project folder). The site is `{dir}/site/` (start page `index.html`); their uploads
+are in `{dir}/site/assets/` (use them as `assets/<file>`). Write only inside `{dir}/site/`.
+
+Read `docs/building-a-site.md` first (how to build from the library). In this app the site is served at /p/{pid}/, so
+load library code by absolute path: `/demo-kit/kit.js`, `/demo-kit/kit.css`, `/features/<id>/feature.js` (+ its
+`feature.css`), `/starters/base.css`; never copy a feature's code into the site, and never call /api/ from it. No knob panel: keep knob values in
+one CONFIG object at the top of the site's script.
+
+What they picked in the library:
+{picks}
+
+Their uploads:
+{assets}
+
+Open comments they pinned on the site (each says which element; deal with them if this message asks, or if they
+are small and clearly right):
+{comments}
+
+The conversation so far (oldest first):
+{history}
+
+Their new message:
+{message}
+
+Do what the message asks. If it is the first build, lay out the whole page roughly first (from the starter or
+template if they picked one; their features in sensible places), save it, then improve it. Check your work with
+`python tools/check_project.py {pid}`: it prints errors and failed requests and the paths of desktop and phone
+screenshots; look_at them, fix what is broken or ugly, and check again. Stop when the message is done: they will
+ask for more.
+
+End with a short reply to them: two or three plain sentences on what you did and anything you need from them. If
+you dealt with comments, add a last line `RESOLVED: c1, c3` with their ids."""
+
+
+def picks_text(p):
+    lines = []
+    if p.get("template"):
+        lines.append(f"- Their own template `{p['template']}`: workspace/profiles/{p['owner'].lower()}/templates/{p['template']}.json "
+                     "(sections from starters, in order; see docs/building-a-site.md)")
+    if p.get("starter"):
+        lines.append(f"- Starter (the page's rough shape): library/starters/{p['starter']}/ (index.html + starter.yaml)")
+    if p.get("scheme"):
+        s = p["scheme"]
+        lines.append(f"- Colour scheme `{s}`" + (f": workspace/profiles/{p['owner'].lower()}/schemes/{s[5:]}.json"
+                                                 if s.startswith("mine:") else " from library/schemes.yaml")
+                     + (f", fonts `{p['fonts']}`" if p.get("fonts") else ""))
+    for f in p.get("features") or []:
+        lines.append(f"- Feature `{f}`: library/features/{f}.yaml, code /features/{f}/feature.js, demo library/features/{f}/demo.html")
+    return "\n".join(lines) or "- nothing yet: choose what fits the message"
+
+
+def split_chat(p):
+    """(earlier messages, the new ones): the new ones are the person's messages since the last reply."""
+    chat = p.get("chat") or []
+    i = len(chat)
+    while i and chat[i - 1]["role"] == "user":
+        i -= 1
+    return chat[:i], chat[i:]
+
+
+def history_text(p, keep=10):
+    out = []
+    for m in split_chat(p)[0][-keep:]:
+        who = "Them" if m["role"] == "user" else "You"
+        out.append(f"{who}: {m['text'][:1500]}")
+    return "\n".join(out) or "(this is the first message)"
+
+
+def answer_of(log_text):
+    """The worker's final answer: the boxed block at the end of a jevh -c log."""
+    box = re.findall(r"┌[^\n]*\n((?:│[^\n]*\n)+)└", log_text)
+    if not box:
+        return ""
+    text = "\n".join(l.strip("│ ").rstrip() for l in box[-1].splitlines()).strip()
+    # the box wraps at the terminal width: join those lines back, keeping paragraphs, list items and RESOLVED
+    return re.sub(r"(?<=\S)\n(?!\n|\s*[-*•]\s|\s*\d+[.)]\s|RESOLVED:)(?=\S)", " ", text)
+
+
+def progress_of(log_text, n=4):
+    """The last few things the worker did, for the canvas: its steps (first line of the code it ran, unless that's
+    boilerplate) and hand-offs to other personas (e.g. comfyui_manager making a picture)."""
+    out = []
+    for m in re.finditer(r"\[[a-z_]+ step (\d+)\] ([^\n]{0,140})|↳ [a-z_]+ → ([a-z_]+): ([^\n]{0,110})", log_text):
+        if m.group(1):
+            t = m.group(2).strip()
+            if re.match(r"(base|root|p|d|ROOT)\s*=|import |from \S+ import", t):
+                t = "running code"
+            out.append(f"step {m.group(1)}: {t}")
+        elif not out or not out[-1].startswith("asked " + m.group(3)):
+            out.append(f"asked {m.group(3)}: {m.group(4).strip()}")
+    return out[-n:]
+
+
+class Runner:
+    """One chat turn at a time, in order. Status for the canvas: what is running, what waits, the latest steps."""
+
+    def __init__(self, worker="strata"):
+        self.worker = worker
+        self.q = queue.Queue()
+        self.current = None          # {"pid", "log", "proc", "started", "state"}
+        self.waiting = []            # pids queued
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def submit(self, pid):
+        with _lock:
+            if pid in self.waiting or (self.current and self.current["pid"] == pid):
+                return False          # its next turn will see the new message anyway
+            self.waiting.append(pid)
+        self.q.put(pid)
+        return True
+
+    def status(self, pid):
+        cur = self.current
+        if cur and cur["pid"] == pid:
+            log = cur["log"].read_text(encoding="utf-8", errors="replace") if cur["log"].exists() else ""
+            return {"busy": True, "state": cur["state"], "since": round(time.time() - cur["started"]), "steps": progress_of(log)}
+        if pid in self.waiting:
+            return {"busy": True, "state": "next in line" if self.current else "starting", "steps": []}
+        return {"busy": False}
+
+    def stop(self, pid):
+        cur = self.current
+        if cur and cur["pid"] == pid and cur.get("proc"):
+            ah._kill_tree(cur["proc"].pid)
+            cur["state"] = "stopping"
+            return True
+        return False
+
+    def _loop(self):
+        while True:
+            pid = self.q.get()
+            with _lock:
+                if pid in self.waiting:
+                    self.waiting.remove(pid)
+            try:
+                self._turn(pid)
+            except Exception as e:  # noqa: BLE001 - one broken turn must not stop the queue
+                try:
+                    p = load(pid)
+                    p["chat"].append({"role": "system", "text": f"That turn failed: {e}", "at": time.strftime("%H:%M")})
+                    save(p)
+                except Exception:  # noqa: BLE001
+                    pass
+            self.current = None
+            try:                      # a message sent while that turn ran gets its own turn now
+                if split_chat(load(pid))[1]:
+                    self.submit(pid)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _turn(self, pid):
+        log = path(pid) / "logs" / f"turn-{time.strftime('%Y%m%d-%H%M%S')}.log"
+        self.current = {"pid": pid, "log": log, "proc": None, "started": time.time(), "state": "waiting for the model"}
+        while ah._processing(self.worker):           # Jed's own task (or another program) has the model: wait
+            time.sleep(15)
+        p = load(pid)
+        msg = "\n\n".join(m["text"] for m in split_chat(p)[1]) or "(no new message: carry on with what was asked)"
+        open_c = [c for c in p["comments"] if c["status"] == "open"]
+        job = JOB.format(dir=f"workspace/projects/{pid}", pid=pid, picks=picks_text(p),
+                         assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
+                         comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
+                                            + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
+                         history=history_text(p), message=msg)
+        self.current["state"] = "building"
+        w = ah.WORKERS[self.worker]
+        name = ah._model_name(self.worker)
+        me = f"\nYou are the model `{name}`, served on {w['slots']}." if name else ""
+        cmd = [str(ah.JEVH), "-c", job + me, "--project", str(ROOT), "--tier", w["tier"], "--as", ah.DEFAULT_PERSONA]
+        if w["model"]:
+            cmd += ["--model", w["model"]]
+        env = ah._worker_env() | {"JEVH_NO_LEARN": "1"}
+        with open(log, "w", encoding="utf-8") as f:
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT, env=env)
+            self.current["proc"] = proc
+            try:
+                code = proc.wait(timeout=TURN_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                ah._kill_tree(proc.pid)
+                code = 124
+        text = answer_of(log.read_text(encoding="utf-8", errors="replace"))
+        stopped = self.current.get("state") == "stopping"
+        resolved = []
+        m = re.search(r"^RESOLVED:\s*(.+)$", text, re.M)
+        if m:
+            resolved = re.findall(r"c\d+", m.group(1))
+            text = text[:m.start()].rstrip()
+        p = load(pid)
+        for c in p["comments"]:
+            if c["id"] in resolved and c["status"] == "open":
+                c["status"] = "done"
+        if stopped:
+            text = "Stopped. " + (text or "Whatever was saved before stopping is in the preview.")
+        elif code == 124:
+            text = (text + "\n\n" if text else "") + "(That turn hit the time limit; what it saved is in the preview. Say 'carry on' to continue.)"
+        elif not text:
+            text = f"(The worker finished without a reply; exit {code}. The log is {log.name}.)"
+        publish(pid)
+        p["chat"].append({"role": "assistant", "text": text, "at": time.strftime("%H:%M"), "resolved": resolved})
+        save(p)

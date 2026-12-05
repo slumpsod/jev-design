@@ -14,6 +14,21 @@ API (JSON; every change needs the header X-Jevd: 1, which a page on another site
   GET    /api/profile                     {"user", "schemes": [...], "templates": [...]}
   PUT    /api/profile/<schemes|templates>/<id>   body: the item (validated)
   DELETE /api/profile/<schemes|templates>/<id>
+
+The app (library/app/: the library page and the canvas), owner only:
+  GET/POST       /api/projects                      list yours / create {name, brief}
+  GET/PATCH/DELETE /api/projects/<pid>              the project (+ assets, version, job) / picks {features, starter,
+                                                    template, scheme, fonts, name, brief}
+  GET            /api/projects/<pid>/status         {version, job, chat, comments}: the canvas polls this
+  POST           /api/projects/<pid>/chat {text}    a message to the harness; queued as a turn on the main model
+  POST           /api/projects/<pid>/stop
+  POST/PATCH/DELETE /api/projects/<pid>/comments[/<cid>]   pinned comments {text, selector, quote, x, y}
+  PUT/DELETE     /api/projects/<pid>/assets/<name>  raw file body (images, 3D, audio, video; up to 80 MB)
+  /p/<pid>/...   the project's site as the last turn left it, no sign-in (the id is the secret);
+                 /p/<pid>/_live/... the work in progress
+
+Changes are accepted only from /app/ and /make/ pages (Referer). A built site's own scripts run on this origin, so
+that check is a speed bump, not a wall: the worker is told never to call /api/.
 """
 import argparse
 import functools
@@ -27,6 +42,10 @@ import sys
 import time
 from http.cookies import SimpleCookie
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import projects as pj  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "library"
@@ -39,6 +58,7 @@ HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 ROLES = ("bg", "surface", "ink", "muted", "line", "accent", "on-accent")
 FONT_SETS = ("studio", "grotesk", "editorial", "brutal", "luxe", "tech")
 MAX_BODY = 64 * 1024
+RUNNER = None          # projects.Runner, started in main(): the app's chat turns, one at a time
 
 
 def load_accounts():
@@ -122,9 +142,139 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return PROFILES / re.sub(r"[^a-z0-9._-]", "_", user.lower()) / kind
 
     def end_headers(self):
-        if self.path.endswith((".html", "/")) or self.path.startswith("/api/"):
+        if self.path.split("?")[0].endswith((".html", "/", ".js", ".css")) or self.path.startswith(("/api/", "/p/")):
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def translate_path(self, path):
+        """/p/<pid>/... is a project's site (workspace/projects/<pid>/site/); everything else is library/."""
+        parts = urlsplit(path).path.split("/")
+        if len(parts) > 2 and parts[1] == "p" and pj.PID_RE.match(parts[2]):
+            # /p/<pid>/_live/... is the work in progress (site/); /p/<pid>/assets/... the uploads (site/assets/);
+            # everything else the copy made when the last turn ended (shown/)
+            rest = [unquote(x) for x in parts[3:]]
+            d = pj.PROJECTS / parts[2]
+            if rest[:1] == ["_live"]:
+                rest, site = rest[1:], d / "site"
+            elif rest[:1] == ["assets"] or not (d / "shown").is_dir():
+                site = d / "site"
+            else:
+                site = d / "shown"
+            site = site.resolve()
+            if any(x in (".", "..") or "/" in x or "\\" in x or ":" in x or "\0" in x for x in rest):
+                return str(site / "__denied__" / "x")                   # never exists: a 404
+            rest = [x for x in rest if x]
+            f = site.joinpath(*rest).resolve() if rest else site
+            if f != site and site not in f.parents:
+                return str(site / "__denied__" / "x")
+            return str(f) + (os.sep if not rest or path.split("?")[0].endswith("/") else "")
+        return super().translate_path(path)
+
+    def owned(self, pid, u):
+        p = pj.load(pid)
+        if p.get("owner", "").lower() != (u or "").lower():
+            raise PermissionError("not your project")
+        return p
+
+    # -- projects (the app)
+    def projects_get(self, u):
+        parts = self.path.split("?")[0].split("/")[3:]          # after /api/projects
+        if not parts or parts == [""]:
+            return self.reply(200, {"projects": pj.mine(u)})
+        pid = parts[0]
+        p = self.owned(pid, u)
+        if len(parts) == 1:
+            return self.reply(200, p | {"assets": pj.assets(pid), "version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid)})
+        if parts[1] == "status":
+            return self.reply(200, {"version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid), "chat": len(p["chat"]),
+                                    "comments": p["comments"], "updated": p.get("updated")})
+        return self.reply(404, {"error": "no such api"})
+
+    def projects_change(self, u, method):
+        parts = self.path.split("?")[0].split("/")[3:]
+        if method == "POST" and parts in ([], [""]):
+            d = self.body()
+            return self.reply(200, pj.create(u, d.get("name"), d.get("brief")))
+        pid = parts[0]
+        p = self.owned(pid, u)
+        sub = parts[1] if len(parts) > 1 else ""
+        if method == "PATCH" and not sub:
+            pj.save(pj.update(p, self.body()))
+            return self.reply(200, p)
+        if method == "DELETE" and not sub:
+            import shutil
+            shutil.rmtree(pj.path(pid))
+            return self.reply(200, {"deleted": pid})
+        if sub == "chat" and method == "POST":
+            text = str(self.body().get("text") or "").strip()[:6000]
+            if not text:
+                raise ValueError("write a message first")
+            p["chat"].append({"role": "user", "text": text, "at": time.strftime("%H:%M")})
+            pj.save(p)
+            RUNNER.submit(pid)
+            return self.reply(200, {"queued": True, "job": RUNNER.status(pid)})
+        if sub == "stop" and method == "POST":
+            return self.reply(200, {"stopped": RUNNER.stop(pid)})
+        if sub == "comments":
+            if method == "POST":
+                c = pj.add_comment(p, self.body())
+                pj.save(p)
+                return self.reply(200, c)
+            cid = parts[2] if len(parts) > 2 else ""
+            c = next((x for x in p["comments"] if x["id"] == cid), None)
+            if not c:
+                raise ValueError("no such comment")
+            if method == "PATCH":
+                d = self.body()
+                if d.get("status") in ("open", "done"):
+                    c["status"] = d["status"]
+                if "text" in d:
+                    c["text"] = str(d["text"])[:1000]
+            elif method == "DELETE":
+                p["comments"].remove(c)
+            pj.save(p)
+            return self.reply(200, {"comments": p["comments"]})
+        if sub == "assets" and len(parts) > 2:
+            name = unquote(parts[2])
+            if not pj.ASSET_RE.match(name):
+                raise ValueError("allowed: images (png jpg webp gif avif svg), 3D (glb gltf bin hdr), audio (mp3 wav ogg m4a), video (mp4 webm)")
+            f = pj.path(pid) / "site/assets" / name
+            if method == "DELETE":
+                f.unlink(missing_ok=True)
+                return self.reply(200, {"assets": pj.assets(pid)})
+            if method == "PUT":
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= pj.MAX_ASSET:
+                    raise ValueError(f"files up to {pj.MAX_ASSET // 1024 // 1024} MB")
+                tmp = f.with_name(f.name + ".part")
+                with open(tmp, "wb") as out:
+                    left = n
+                    while left:
+                        chunk = self.rfile.read(min(left, 1 << 20))
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                        left -= len(chunk)
+                if left:
+                    tmp.unlink(missing_ok=True)
+                    raise ValueError("upload cut short")
+                tmp.replace(f)
+                return self.reply(200, {"assets": pj.assets(pid)})
+        return self.reply(404, {"error": "no such api"})
+
+    def api_change(self, method):
+        """PUT/PATCH/DELETE/POST under /api/projects: signed in, and from the app's own pages."""
+        if not self.mutating():
+            return
+        u = self.user()
+        if not u:
+            return self.reply(401, {"error": "sign in first"})
+        try:
+            return self.projects_change(u, method)
+        except PermissionError as e:
+            return self.reply(403, {"error": str(e)})
+        except ValueError as e:
+            return self.reply(400, {"error": str(e)})
 
     # -- routes
     def do_GET(self):
@@ -146,15 +296,38 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         pass
                 out[kind] = items
             return self.reply(200, out)
+        if self.path.startswith("/api/projects"):
+            if not u:
+                return self.reply(401, {"error": "sign in first"})
+            try:
+                return self.projects_get(u)
+            except PermissionError as e:
+                return self.reply(403, {"error": str(e)})
+            except ValueError as e:
+                return self.reply(404, {"error": str(e)})
         self.reply(404, {"error": "no such api"})
 
     def mutating(self):
+        """A change must carry X-Jevd: 1 (a page on another site can't send it) and come from our own app or maker
+        pages, not from a project's site (/p/...): a built site's scripts run on this origin and must not be able
+        to change anyone's profile or projects."""
         if self.headers.get("X-Jevd") != "1":
             self.reply(403, {"error": "missing X-Jevd header"})
             return False
+        ref = urlsplit(self.headers.get("Referer") or "").path
+        if not ref.startswith(("/app/", "/make/")):
+            self.reply(403, {"error": "changes are only accepted from the app's own pages"})
+            return False
         return True
 
+    def do_PATCH(self):
+        if self.path.startswith("/api/projects"):
+            return self.api_change("PATCH")
+        self.reply(404, {"error": "no such api"})
+
     def do_POST(self):
+        if self.path.startswith("/api/projects"):
+            return self.api_change("POST")
         if not self.mutating():
             return
         if self.path == "/api/login":
@@ -188,6 +361,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return kind, sid
 
     def do_PUT(self):
+        if self.path.startswith("/api/projects"):
+            return self.api_change("PUT")
         if not self.mutating():
             return
         u = self.user()
@@ -210,6 +385,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.reply(200, item)
 
     def do_DELETE(self):
+        if self.path.startswith("/api/projects"):
+            return self.api_change("DELETE")
         if not self.mutating():
             return
         u = self.user()
@@ -236,6 +413,9 @@ def main():
         Handler.accounts = load_accounts()
     except Exception as e:  # noqa: BLE001 - the gallery still works without sign-in
         print(f"no accounts ({e}): saving to profiles is off", file=sys.stderr)
+
+    global RUNNER
+    RUNNER = pj.Runner(os.environ.get("JEVD_WORKER", "strata"))
 
     class Server(socketserver.ThreadingTCPServer):
         allow_reuse_address = True

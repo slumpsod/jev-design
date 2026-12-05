@@ -1,0 +1,80 @@
+// Shared by the app's two pages (index.html: the library, canvas.html: the canvas).
+import { account, allSchemes, api as profileApi, esc } from "../make/make.js";
+export { esc, allSchemes };
+
+async function call(method, path, body, raw) {
+  const r = await fetch(path, { method, credentials: "same-origin",
+    headers: raw ? { "X-Jevd": "1" } : { "Content-Type": "application/json", "X-Jevd": "1" },
+    body: raw ? body : body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ error: `server said ${r.status}` }));
+  if (!r.ok) throw new Error(j.error || `server said ${r.status}`);
+  return j;
+}
+const get = p => fetch(p, { credentials: "same-origin" }).then(async r => {
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `server said ${r.status}`);
+  return j;
+});
+
+export const api = {
+  me: profileApi.me,
+  profile: profileApi.profile,
+  projects: () => get("/api/projects").then(j => j.projects),
+  create: (name, brief) => call("POST", "/api/projects", { name, brief }),
+  project: pid => get(`/api/projects/${pid}`),
+  status: pid => get(`/api/projects/${pid}/status`),
+  patch: (pid, d) => call("PATCH", `/api/projects/${pid}`, d),
+  chat: (pid, text) => call("POST", `/api/projects/${pid}/chat`, { text }),
+  stop: pid => call("POST", `/api/projects/${pid}/stop`),
+  comment: (pid, c) => call("POST", `/api/projects/${pid}/comments`, c),
+  setComment: (pid, cid, d) => call("PATCH", `/api/projects/${pid}/comments/${cid}`, d),
+  dropComment: (pid, cid) => call("DELETE", `/api/projects/${pid}/comments/${cid}`),
+  dropAsset: (pid, name) => call("DELETE", `/api/projects/${pid}/assets/${encodeURIComponent(name)}`),
+  // raw upload with progress (fetch has no upload progress)
+  upload: (pid, name, file, onProgress) => new Promise((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", `/api/projects/${pid}/assets/${encodeURIComponent(name)}`);
+    x.setRequestHeader("X-Jevd", "1");
+    x.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {}
+      x.status < 300 ? ok(j) : fail(new Error(j.error || `server said ${x.status}`)); };
+    x.onerror = () => fail(new Error("upload failed (connection)"));
+    x.send(file);
+  }),
+};
+
+let catalogP;
+export const catalog = () => (catalogP ||= fetch("catalog.json").then(r => r.json()));
+
+// the top bar: brand, the two pages, the account. Resolves with the signed-in name; if nobody is signed in,
+// the page body is replaced by a sign-in box (the app saves everything to the person's projects).
+export async function shell(page, pid) {
+  const top = document.querySelector(".top");
+  top.innerHTML = `<a class="brand" href="/">Jev <b>Design</b></a>
+    <nav class="nav"><a href="./${pid ? "?p=" + pid : ""}" class="${page === "library" ? "on" : ""}">Library</a>
+    <a href="${pid ? "canvas.html?p=" + pid : "./"}" class="${page === "canvas" ? "on" : ""}">Canvas</a></nav>
+    <div class="acct"></div>`;
+  const acct = top.querySelector(".acct");
+  return new Promise(resolve => {
+    let gate = null;
+    account(acct, user => {
+      if (user) {
+        if (gate) location.reload();
+        return resolve(user);
+      }
+      if (gate) return;
+      gate = document.createElement("div");
+      gate.className = "gate";
+      gate.innerHTML = `<h1>Build a website with Jev</h1>
+        <p class="muted">Pick features from the library, then watch the harness build your site on the canvas and talk to it as it works.
+        Sign in with your Jev name and password.</p><div class="slot"></div>`;
+      document.querySelectorAll("body > :not(.top):not(script)").forEach(el => el.hidden = true);
+      document.body.append(gate);
+      acct.innerHTML = "";
+      account(gate.querySelector(".slot"), u => u && location.reload());
+    });
+  });
+}
+
+export const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev Design · library</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"></header>
+<div class="lib">
+  <section class="browse">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search features: cursor, marquee, glass, scroll, 3d, gallery…" autocomplete="off">
+      <div class="chips" id="cats"></div>
+      <div class="chips" id="trigs"><span class="count" id="count"></span></div>
+    </div>
+    <div class="sec">1 · A shape for the page <span class="muted" style="text-transform:none;letter-spacing:0">(optional: a starter or one of your templates)</span></div>
+    <div class="grid" id="shapes"></div>
+    <div class="sec">2 · Colours <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span></div>
+    <div class="grid" id="schemes" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div>
+    <div class="sec">3 · Features <span class="muted" style="text-transform:none;letter-spacing:0">(add as many as you like)</span></div>
+    <div class="grid" id="feats"></div>
+  </section>
+
+  <aside class="tray" id="tray">
+    <button class="tray-toggle" id="trayToggle" type="button"><span id="trayTitle">Your site</span> <span class="muted" id="traySum"></span><span class="btn go small">Open canvas →</span></button>
+    <h2>Your site</h2>
+    <label>Project <select id="proj"><option value="">+ New site</option></select></label>
+    <label>Name <input id="name" placeholder="e.g. Halden Coffee"></label>
+    <label>What is it for? <textarea id="brief" placeholder="Who it's for, what it must say, the mood. The chat can fill in the rest."></textarea></label>
+    <div><h2>Shape</h2><div class="picked-list" id="shapePick"></div></div>
+    <div><h2>Colours</h2><div class="picked-list" id="schemePick"></div></div>
+    <div><h2>Features <span id="nf"></span></h2><div class="picked-list" id="featPick"></div></div>
+    <span class="err" id="err"></span>
+    <button class="btn go open" id="open">Open canvas →</button>
+  </aside>
+</div>
+
+<script type="module">
+import { api, catalog, shell, esc, allSchemes, debounce } from "./app.js";
+
+const params = new URLSearchParams(location.search);
+const $ = s => document.querySelector(s);
+const KEY = "jevd-draft";
+const blank = () => ({ pid: "", name: "", brief: "", features: [], starter: "", template: "", scheme: "", fonts: "" });
+let draft = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}"));
+const keep = () => localStorage.setItem(KEY, JSON.stringify(draft));
+
+const user = await shell("library", params.get("p") || draft.pid);
+const [cat, schemes, profile, projects] = await Promise.all([catalog(), allSchemes(), api.profile(), api.projects().catch(() => [])]);
+const byId = {};
+cat.cards.forEach(c => c.variants.forEach(v => byId[v.id] = v));
+const catName = Object.fromEntries(cat.categories.map(c => [c.id, c.name]));
+
+// ---- project choice
+$("#proj").innerHTML += projects.map(p => `<option value="${p.id}">${esc(p.name)} · ${p.features} features</option>`).join("");
+async function useProject(pid) {
+  if (!pid) { draft = blank(); }
+  else {
+    const p = await api.project(pid);
+    draft = { pid, name: p.name, brief: p.brief, features: p.features, starter: p.starter, template: p.template, scheme: p.scheme, fonts: p.fonts };
+  }
+  keep(); drawAll();
+}
+$("#proj").onchange = e => useProject(e.target.value);
+if (params.get("p") && params.get("p") !== draft.pid) await useProject(params.get("p")).catch(() => {});
+if (draft.pid && !projects.some(p => p.id === draft.pid)) { draft.pid = ""; keep(); }
+$("#name").oninput = e => { draft.name = e.target.value; keep(); };
+$("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
+
+// ---- shapes: starters and the person's own templates
+const shapes = [
+  ...(profile?.templates || []).map(t => ({ kind: "template", id: t.id, name: "★ " + t.name, text: `Your template: ${t.sections.length} sections${t.notes ? " · " + t.notes : ""}`, thumb: "" })),
+  ...cat.starters.map(s => ({ kind: "starter", id: s.id, name: s.name, text: s.summary, meta: "for " + s.for, thumb: s.thumb, scheme: s.scheme })),
+];
+function drawShapes() {
+  $("#shapes").innerHTML = shapes.map((s, i) => {
+    const on = draft[s.kind] === s.id;
+    return `<article class="card shape ${on ? "picked" : ""}" data-i="${i}">
+      ${s.thumb ? `<img class="pv" src="/${s.thumb}" alt="" loading="lazy">` : ""}
+      <div class="body"><div class="meta">${s.kind === "template" ? "your template" : "starter"}${s.meta ? " · " + esc(s.meta) : ""}</div>
+      <h3>${esc(s.name)}</h3><p>${esc(s.text)}</p>
+      <div class="foot">${s.kind === "starter" ? `<a href="/starters/${s.id}/" target="_blank">open ↗</a>` : `<a href="/make/view.html?t=${s.id}" target="_blank">open ↗</a>`}
+      <button class="btn small add">${on ? "✓ Chosen" : "Use this"}</button></div></div></article>`;
+  }).join("");
+  $("#shapes").querySelectorAll(".add").forEach(b => b.onclick = () => {
+    const s = shapes[+b.closest(".card").dataset.i];
+    const was = draft[s.kind] === s.id;
+    draft.starter = draft.template = "";
+    if (!was) { draft[s.kind] = s.id; if (s.scheme && !draft.scheme) draft.scheme = s.scheme; }
+    keep(); drawAll();
+  });
+}
+
+// ---- colour schemes
+function drawSchemes() {
+  $("#schemes").innerHTML = schemes.map(s => {
+    const r = s.roles, on = draft.scheme === s.id;
+    return `<article class="card ${on ? "picked" : ""}" data-id="${esc(s.id)}" style="cursor:pointer">
+      <div style="background:${r.bg};color:${r.ink};padding:14px 14px 10px;display:flex;align-items:baseline;gap:8px">
+        <b style="font-size:24px;line-height:1">Aa</b><span style="flex:1;font-weight:600;font-size:13px">${esc(s.name)}</span>
+        <em style="font-style:normal;font-size:11px;font-weight:600;background:${r.accent};color:${r["on-accent"]};padding:2px 8px;border-radius:99px">${on ? "✓" : "Go"}</em></div>
+      <div class="body" style="padding:8px 10px"><div class="swatch">${["bg", "surface", "line", "muted", "ink", "accent"].map(k => `<i style="background:${r[k]}"></i>`).join("")}</div>
+      <div class="meta">${s.mode} · ${esc(s.fonts)}</div></div></article>`;
+  }).join("");
+  $("#schemes").querySelectorAll(".card").forEach(c => c.onclick = () => {
+    const s = schemes.find(x => x.id === c.dataset.id);
+    draft.scheme = draft.scheme === s.id ? "" : s.id;
+    draft.fonts = draft.scheme ? s.fonts : "";
+    keep(); drawAll();
+  });
+}
+
+// ---- features
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { rootMargin: "100px" });
+let fcat = "", ftrig = "";
+const counts = {};
+cat.cards.forEach(c => counts[c.cat] = (counts[c.cat] || 0) + 1);
+$("#cats").innerHTML = cat.categories.filter(c => counts[c.id]).map(c => `<button data-v="${c.id}">${esc(c.name)} <i>${counts[c.id]}</i></button>`).join("");
+$("#trigs").insertAdjacentHTML("afterbegin", cat.triggers.map(t => `<button data-v="${t}">${t}</button>`).join(""));
+for (const [box, set] of [["#cats", v => fcat = v], ["#trigs", v => ftrig = v]])
+  $(box).querySelectorAll("button").forEach(b => b.onclick = () => {
+    const on = !b.classList.contains("on");
+    $(box).querySelectorAll("button").forEach(x => x.classList.remove("on"));
+    b.classList.toggle("on", on); set(on ? b.dataset.v : ""); filter();
+  });
+
+function featCard(c, i) {
+  const v = c.variants.find(x => draft.features.includes(x.id)) || c.variants[0];
+  return `<article class="card" data-i="${i}" data-cur="${v.id}">
+    ${v.clip ? `<video class="pv" src="/${v.clip}" muted loop playsinline preload="none"></video>` : `<div class="pv"></div>`}
+    <div class="body">
+      <div class="meta">${esc(catName[c.cat] || c.cat)}${c.family ? ` · ${c.variants.length} variants of ${esc(c.family)}` : ""}${v.trig.length ? " · " + v.trig.join(", ") : ""}</div>
+      ${c.variants.length > 1 ? `<div class="tabs">${c.variants.map(x => `<button data-id="${x.id}" class="${x.id === v.id ? "on" : ""}">${esc(x.label)}</button>`).join("")}</div>` : ""}
+      <h3>${esc(v.name)}</h3><p>${esc(v.what)}</p>
+      <div class="foot">${v.demo ? `<a href="/${v.demo}" target="_blank">try it ↗</a>` : `<span class="muted" style="font-size:12px">no demo</span>`}
+        <button class="btn small add"></button></div></div></article>`;
+}
+function paintCard(el) {
+  const c = cat.cards[+el.dataset.i], cur = el.dataset.cur;
+  el.classList.toggle("picked", c.variants.some(x => draft.features.includes(x.id)));
+  el.querySelectorAll(".tabs button").forEach(b => { b.classList.toggle("on", b.dataset.id === cur); b.classList.toggle("has", draft.features.includes(b.dataset.id)); });
+  el.querySelector(".add").textContent = draft.features.includes(cur) ? "✓ Added" : "+ Add";
+}
+$("#feats").innerHTML = cat.cards.map(featCard).join("");
+$("#feats").querySelectorAll(".card").forEach(el => {
+  paintCard(el);
+  const vid = el.querySelector("video"); if (vid) io.observe(vid);
+  el.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    const v = byId[b.dataset.id]; el.dataset.cur = v.id;
+    el.querySelector("h3").textContent = v.name; el.querySelector("p").textContent = v.what;
+    const a = el.querySelector(".foot a"); if (a && v.demo) a.href = "/" + v.demo;
+    if (vid && v.clip) { vid.src = "/" + v.clip; vid.play().catch(() => {}); }
+    paintCard(el);
+  });
+  el.querySelector(".add").onclick = () => {
+    const id = el.dataset.cur;
+    draft.features = draft.features.includes(id) ? draft.features.filter(x => x !== id) : [...draft.features, id];
+    keep(); paintCard(el); drawTray();
+  };
+});
+function filter() {
+  const q = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let n = 0;
+  $("#feats").querySelectorAll(".card").forEach(el => {
+    const c = cat.cards[+el.dataset.i];
+    const hay = (c.family + " " + (catName[c.cat] || "") + " " + c.variants.map(v => [v.id, v.name, v.what, v.from, v.tags.join(" ")].join(" ")).join(" ")).toLowerCase();
+    const ok = (!fcat || c.cat === fcat) && (!ftrig || c.variants.some(v => v.trig.includes(ftrig))) && q.every(w => hay.includes(w));
+    el.hidden = !ok; n += ok;
+    // best matches first: a word in the name or id beats one in the description
+    const top = (c.family + " " + c.variants.map(v => v.id + " " + v.name + " " + v.tags.join(" ")).join(" ")).toLowerCase();
+    el.style.order = ok && q.length ? -q.filter(w => top.includes(w)).length : 0;
+  });
+  $("#count").textContent = `${n} of ${cat.cards.length}`;
+}
+$("#q").oninput = debounce(filter, 120);
+
+// ---- the tray
+function drawTray() {
+  $("#proj").value = draft.pid || "";
+  $("#name").value = draft.name; $("#brief").value = draft.brief;
+  const shape = draft.template ? shapes.find(s => s.kind === "template" && s.id === draft.template) : shapes.find(s => s.kind === "starter" && s.id === draft.starter);
+  $("#shapePick").innerHTML = shape ? `<div class="pk"><span>${esc(shape.name)}</span><button data-x="shape" title="Remove">×</button></div>` : `<span class="muted" style="font-size:13px">The worker picks one.</span>`;
+  const sc = schemes.find(s => s.id === draft.scheme);
+  $("#schemePick").innerHTML = sc ? `<div class="pk"><i style="width:14px;height:14px;border-radius:50%;background:${sc.roles.accent};border:3px solid ${sc.roles.bg}"></i><span>${esc(sc.name)}</span><button data-x="scheme">×</button></div>` : `<span class="muted" style="font-size:13px">The worker picks colours.</span>`;
+  $("#nf").textContent = draft.features.length ? `(${draft.features.length})` : "";
+  $("#featPick").innerHTML = draft.features.map(id => `<div class="pk"><span title="${esc(id)}">${esc(byId[id]?.name || id)}</span><button data-f="${id}">×</button></div>`).join("")
+    || `<span class="muted" style="font-size:13px">Add features from the list.</span>`;
+  $("#tray").querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
+    if (b.dataset.x === "shape") draft.starter = draft.template = ""; else draft.scheme = draft.fonts = "";
+    keep(); drawAll();
+  });
+  $("#featPick").querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+    draft.features = draft.features.filter(x => x !== b.dataset.f); keep(); drawAll();
+  });
+  $("#traySum").textContent = `${draft.features.length} features`;
+  $("#trayTitle").textContent = draft.name || "Your site";
+  $("#open").textContent = draft.pid ? "Save and open canvas →" : "Create and open canvas →";
+}
+function drawAll() {
+  drawShapes(); drawSchemes(); drawTray();
+  $("#feats").querySelectorAll(".card").forEach(el => {
+    const c = cat.cards[+el.dataset.i];
+    const has = c.variants.find(x => draft.features.includes(x.id));
+    if (has && has.id !== el.dataset.cur) el.querySelector(`.tabs button[data-id="${has.id}"]`)?.click();
+    paintCard(el);
+  });
+}
+$("#trayToggle").onclick = e => { if (e.target.closest(".btn")) return $("#open").click(); $("#tray").classList.toggle("open-tray"); };
+
+$("#open").onclick = async () => {
+  $("#err").textContent = "";
+  $("#open").disabled = true;
+  try {
+    let pid = draft.pid;
+    if (!pid) pid = (await api.create(draft.name || "Untitled site", draft.brief)).id;
+    await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, features: draft.features, starter: draft.starter,
+                           template: draft.template, scheme: draft.scheme, fonts: draft.fonts });
+    draft.pid = pid; keep();
+    location.href = `canvas.html?p=${pid}`;
+  } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }
+};
+
+drawAll(); filter();
+</script>
+</body>
+</html>

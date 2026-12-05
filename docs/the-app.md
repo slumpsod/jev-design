@@ -1,0 +1,45 @@
+# The app: build a website with Jev
+
+Two pages, served by `tools/gallery_server.py` (start it by hand: `python tools/gallery_server.py`), at `/app/`.
+Sign in with your Jev dashboard name and password.
+
+**Library** (`/app/`): browse and search every feature (the same cards and variants as the gallery), tick as many
+as you want, optionally choose a shape (a starter or one of your own templates) and a colour scheme, give the site
+a name and a line about what it is for, then **Open canvas**. The picks are kept in the browser until then, and
+saved to the project when you open it. Come back with `/app/?p=<id>` (the Canvas's "Change picks" link) to change them.
+
+**Canvas** (`/app/canvas.html?p=<id>`):
+
+- **Chat** with the harness. Each message becomes a turn on the harness's main model (`jevh -c ... --as
+  front_end_designer`, one turn at a time across all projects, waiting while the model is busy with someone's
+  task). The turn gets the picks, the uploads, the open comments and the last 10 messages. Its progress steps and a
+  **Stop** button show while it runs. A message sent during a turn gets its own turn next.
+- **The site** in the middle, as the last turn left it: when a turn ends its result is copied into place
+  (`shown/`) and the preview reloads, keeping your scroll position. Half-built states are not shown (they look
+  broken); while a turn runs, a badge says so, and **Peek at work in progress** shows the site as the worker has it
+  right now (`/p/<id>/_live/`). Desktop or phone width. **Open ↗** is the site on its own: `/p/<id>/`, a link that
+  works without signing in (the id is the secret), so you can show someone.
+- **Comment**: press ✎ Comment, click anything on the site, write a note. It is pinned there (by CSS selector) and
+  goes to Jev with every message; tick "ask Jev to do it now" to send it straight away. The worker marks the
+  comments it dealt with (`RESOLVED: c1, c3`), which ticks them off.
+- **Uploads**: drop images, 3D models (.glb, .gltf + .bin, .hdr), audio and video (up to 80 MB each). They land in
+  the site's `assets/` folder and the worker uses them as `assets/<name>`. "use in chat" starts a message about one.
+
+On a phone the canvas stacks: the site on top, then tabs for Chat, Picks, Uploads and Comments.
+
+## Where things are
+
+`workspace/projects/<id>/project.json` (name, owner, brief, picks, comments, chat), `site/` (the website the worker
+edits), `shown/` (a copy made when each turn ends: what the preview and the link show),
+`site/assets/` (uploads), `logs/turn-*.log` (each turn's full harness log). The worker checks its work with
+`python tools/check_project.py <id>` (desktop and phone screenshots, errors, failed requests).
+Code: `tools/projects.py` (storage, the turn queue, the job prompt), the routes in `tools/gallery_server.py`,
+the pages in `library/app/` (`catalog.json` is written by `tools/library_index.py`).
+
+## Limits
+
+- Only the owner can see or change a project through the API; changes are accepted only from the app's own pages.
+  A built site's scripts run on the same origin as the app, so that is a speed bump, not a wall: the worker is told
+  never to call `/api/`, and you should not paste untrusted scripts into a site.
+- One turn at a time: a second person's message waits for the first turn to end.
+- Turns stop after an hour (say "carry on").

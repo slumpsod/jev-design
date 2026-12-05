@@ -14,6 +14,7 @@ from, and turning them into our own templates and features.
 
 | Path | What it holds |
 |---|---|
+| `library/app/` | **The app**: a library page to pick features (and a shape and colours) and a canvas where the harness builds the site live while you chat, pin comments on it and upload images, 3D and audio. See [docs/the-app.md](docs/the-app.md). Projects live in `workspace/projects/`. |
 | `library/starters/` | Rough shapes for a whole site: greybox pages (product landing, agency, shop, local business, one-screen portfolio…) with the sections, type scale and feature slots in place, taking any colour scheme. Start here. See `starters/BRIEF.md`. |
 | `library/schemes.yaml` | 35 named colour schemes with fixed roles (`--bg --surface --ink --muted --line --accent --on-accent`), contrast-checked; made by `tools/make_schemes.py`. |
 | `library/make/` | The makers: a colour-scheme maker and a template maker (sections from any starter, slot picks, a scheme). Signed-in people save to `workspace/profiles/<name>/` through `tools/gallery_server.py` (sign-in = their Jev dashboard account). |
