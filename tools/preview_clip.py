@@ -13,6 +13,10 @@ The script is a JSON list of steps, run in order after the page is ready; the cl
   {"do": "wheel", "dy": 600, "ms": 1000}           scrolls dy px, spread over ms
   {"do": "key",   "key": "ArrowRight"}
   {"do": "start"}                                  the clip begins here (what came before is cut)
+  {"do": "crop", "box": [x, y, w]}                 film only this part of the window, zoomed to fill the card
+                                                   (w wide, w*10/16 tall, from x,y): for small effects
+  {"do": "reload"}                               reload the page, to film an effect that only runs on load
+                                                   (put "start" just before it; the first frames may be blank)
 
 Writes <page folder>/preview.mp4 (H.264, 640x400, muted, about 8-10 s, loops) and
 <page folder>/preview-strip.png (six frames side by side, to check the clip without playing it), and prints
@@ -84,6 +88,9 @@ async def record(page_path: str, steps: list, tmp: Path) -> tuple[Path, float, f
                     await page.wait_for_timeout(50)
             elif d == "key":
                 await page.keyboard.press(s["key"])
+            elif d == "reload":                    # replay a load-time effect (intro, count-up, reveal cues) on camera
+                await page.reload(wait_until="commit")   # not "load": by then a short intro has already played
+                await page.add_style_tag(content=".lil-gui.lil-root,.lil-gui.root{display:none!important}")
             if time.monotonic() - t0 - start > MAX_S:
                 break
         await page.wait_for_timeout(400)
@@ -108,8 +115,15 @@ def main():
         # The recording starts at page creation; the timestamps above share that origin, so cut [start, end].
         dur = min(MAX_S, max(1.0, end - start))
         mp4 = out_dir / "preview.mp4"
+        vf = "scale=640:400:flags=lanczos,fps=30"
+        box = next((s["box"] for s in steps if s.get("do") == "crop"), None)
+        if box:
+            bx, by, bw = (int(v) for v in box[:3])
+            bw = max(160, min(bw, W)); bh = bw * 10 // 16
+            bx = max(0, min(bx, W - bw)); by = max(0, min(by, H - bh))
+            vf = f"crop={bw}:{bh}:{bx}:{by}," + vf
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-i", str(video), "-t", f"{dur:.2f}",
-                        "-vf", "scale=640:400:flags=lanczos,fps=30", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        "-vf", vf, "-c:v", "libx264", "-pix_fmt", "yuv420p",
                         "-crf", "26", "-preset", "slow", "-an", "-movflags", "+faststart", str(mp4)], check=True)
         strip = out_dir / "preview-strip.png"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-vf",
