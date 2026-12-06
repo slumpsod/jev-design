@@ -58,7 +58,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   if (lA) tl.set(lA, { opacity: 0 }, { at: 0 });
   let t = at + 0.5 + Math.max(0.6, readTime(1));            // the "before" is seen alone first
   if (lB) tl.to(lB, { opacity: [0, 1], y: [-12 * u, 0] }, { at: at + 0.3, dur: 0.5 });
-  tl.to(div, { opacity: 1 }, { at: t - 0.2, dur: 0.2, ease: "linear" });
+  tl.to(div, { opacity: 1 }, { at: t, dur: 0.25, ease: "linear" });     // as it leaves the edge: never a half grip parked at x = 0
   let shown = t;
   k.stops.forEach((s, i) => {
     tl.to(aft, { inset: [0, (1 - s) * 100, 0, 0] }, { at: t, dur: k.move, ease: "inOutCubic" });
