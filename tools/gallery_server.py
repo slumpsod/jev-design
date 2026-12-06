@@ -409,6 +409,7 @@ def main():
     ap.add_argument("--port", type=int, default=int(os.environ.get("JEVD_CHECK_PORT", "8770")))
     ap.add_argument("--host", default="127.0.0.1")
     a = ap.parse_args()
+    os.environ["JEVD_CHECK_PORT"] = str(a.port)   # the worker's preview address and check_project.py follow it
     try:
         Handler.accounts = load_accounts()
     except Exception as e:  # noqa: BLE001 - the gallery still works without sign-in

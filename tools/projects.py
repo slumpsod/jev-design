@@ -10,6 +10,7 @@ can change anything (gallery_server.py checks). Chat turns run one at a time on 
 tools/ask_harness.py; each turn is a fresh `jevh -c` that gets the project state and the recent chat in its prompt.
 """
 import json
+import os
 import queue
 import re
 import secrets
@@ -22,6 +23,7 @@ import ask_harness as ah
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = ROOT / "workspace/projects"
+PROFILES = ROOT / "workspace/profiles"
 LIB = ROOT / "library"
 PID_RE = re.compile(r"^[a-f0-9]{16}$")
 ASSET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,90}\.(png|jpe?g|webp|gif|avif|svg|glb|gltf|bin|hdr|mp3|wav|ogg|m4a|mp4|webm)$", re.I)
@@ -156,16 +158,26 @@ JOB = """Job: you are building a website with a person, in a chat. Their preview
 turn (they see your result when you stop, not the half-built states), so finish what the message asks and
 leave the site working.
 
-The project is `{dir}` (inside this project folder). The site is `{dir}/site/` (start page `index.html`); their uploads
+The project is `{dir}` (absolute path; your working directory is somewhere else, so use full paths; the library is
+`{root}/library`). The site is `{dir}/site/` (start page `index.html`); their uploads
 are in `{dir}/site/assets/` (use them as `assets/<file>`). Write only inside `{dir}/site/`.
 
-Read `docs/building-a-site.md` first (how to build from the library). In this app the site is served at /p/{pid}/, so
-load library code by absolute path: `/demo-kit/kit.js`, `/demo-kit/kit.css`, `/features/<id>/feature.js` (+ its
+Everything you need to use their picks is in "How to use the picks" below: the scheme's colours, the starter's plan
+and, for each feature, how to mount it and every knob. (The harness's "Skills you can use" were learned on other jobs
+and give other paths and checkers: this job's instructions win, so don't open them.) Text in the defaults, like words or captions, is the
+demo's: write the site's own. Build from that; don't read the features' code or demos (open
+one only if its mount fails and the card doesn't say why), and don't read the server or tools code. The library's
+other pieces (photos(), fonts(), marks(), CDN in `/demo-kit/kit.js`; the starters' greybox pages) are described in
+`{root}/docs/building-a-site.md` if you need them. The site is served at /p/{pid}/ (the work in progress at http://127.0.0.1:{port}/p/{pid}/_live/ :
+the server is already running, never start another), so load library code by absolute path: `/demo-kit/kit.js`, `/demo-kit/kit.css`, `/features/<id>/feature.js` (+ its
 `feature.css`), `/starters/base.css`; never copy a feature's code into the site, and never call /api/ from it. No knob panel: keep knob values in
 one CONFIG object at the top of the site's script.
 
 What they picked in the library:
 {picks}
+
+How to use the picks:
+{notes}
 
 Their uploads:
 {assets}
@@ -180,8 +192,10 @@ The conversation so far (oldest first):
 Their new message:
 {message}
 
-Do what the message asks. If it is the first build, lay out the whole page roughly first (from the starter or
-template if they picked one; their features in sensible places), save it, then improve it. Check your work with
+Do what the message asks. If it is the first build, write the whole site (index.html, site.css, site.js, with every
+section, real copy and all their features mounted) within your first few steps, from the starter's greybox page if
+they picked one, and check it; then improve it. A working whole page first, polish after: the turn is cut off after an
+hour. Decide and write rather than deliberating at length: the check shows you what is wrong. Check your work with
 `python tools/check_project.py {pid}`: it prints errors and failed requests and the paths of desktop and phone
 screenshots; look_at them, fix what is broken or ugly, and check again. Stop when the message is done: they will
 ask for more.
@@ -203,8 +217,93 @@ def picks_text(p):
                                                  if s.startswith("mine:") else " from library/schemes.yaml")
                      + (f", fonts `{p['fonts']}`" if p.get("fonts") else ""))
     for f in p.get("features") or []:
-        lines.append(f"- Feature `{f}`: library/features/{f}.yaml, code /features/{f}/feature.js, demo library/features/{f}/demo.html")
+        lines.append(f"- Feature `{f}` (its card is below)")
     return "\n".join(lines) or "- nothing yet: choose what fits the message"
+
+
+def _yaml(f):
+    import yaml
+    try:
+        return yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError, yaml.YAMLError):
+        return {}
+
+
+def usage_card(fid, cap=4500):
+    """What a worker needs to USE a feature, so it need not read the whole feature.js (a turn on a local model spent
+    40 of its 77 steps reading library code before writing a line): the module's header comment (what it does, what
+    markup it takes), its `defaults` (every knob, commented), the mount signature, whether it has a stylesheet, and
+    the yaml's needs and fallbacks."""
+    y = _yaml(LIB / "features" / f"{fid}.yaml")
+    js = LIB / "features" / fid / "feature.js"
+    out = [f"### `{fid}`: {y.get('name', fid)}"]
+    if js.exists():
+        src = js.read_text(encoding="utf-8", errors="replace")
+        head = []
+        for line in src.splitlines():
+            if line.startswith("//"):
+                head.append(line)
+            elif line.strip() and not line.startswith("import"):
+                break
+        out.append("\n".join(head[1:]))                 # line 0 is just the file path
+        m = re.search(r"^export const defaults = \{.*?^\};", src, re.M | re.S)
+        if m:
+            out.append(m.group(0))
+        m = re.search(r"^export (?:async )?function mount\([^)]*\)", src, re.M)
+        out.append(f"Use: `const api = await (await import(\"/features/{fid}/feature.js\")).{re.sub(r"^export (?:async )?function ", "", m.group(0)) if m else 'mount(el, knobs)'}`"
+                   + (f" and link `/features/{fid}/feature.css`" if (js.parent / "feature.css").exists() else " (no stylesheet)"))
+    else:
+        out.append(str(y.get("what", "")).strip())
+        knobs = "; ".join(f"{k.get('name')}={k.get('default')}" for k in y.get("knobs") or [] if isinstance(k, dict))
+        out.append(f"No module: lift the effect from library/features/{fid}/demo.html. Knobs: {knobs}")
+    needs = [n.get("lib", "") if isinstance(n, dict) else str(n) for n in y.get("needs") or []]
+    needs = [n for n in needs if n and n.lower() != "none"]
+    if needs:
+        out.append("Needs: " + ", ".join(needs))
+    fb = y.get("fallbacks")
+    if fb:
+        fb = "; ".join(f"{k}: {v}" for k, v in fb.items()) if isinstance(fb, dict) else str(fb)
+        out.append("Fallbacks and gotchas: " + " ".join(fb.split())[:900])
+    card = "\n".join(s for s in out if s)
+    return card if len(card) <= cap else card[:cap] + "\n... (cut: the rest is in feature.js)"
+
+
+def scheme_text(p):
+    s = p.get("scheme") or ""
+    if s.startswith("mine:"):
+        y = {}
+        f = PROFILES / re.sub(r"[^a-z0-9._-]", "_", p["owner"].lower()) / "schemes" / f"{s[5:]}.json"
+        try:
+            y = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    else:
+        y = next((x for x in _yaml(LIB / "schemes.yaml").get("schemes") or [] if x.get("id") == s), {})
+    roles = y.get("roles") or {}
+    if not roles:
+        return ""
+    return (f"Scheme `{s}` ({y.get('mood', '')}): " + ", ".join(f"--{k}: {v}" for k, v in roles.items())
+            + (". Accent is not for body text." if y.get("accent_as_text") is False else "") + " Set these as CSS variables on :root and use only the roles.")
+
+
+def build_notes(p):
+    """The picks, ready to use: the scheme's colours, the starter's plan and a usage card per feature."""
+    parts = []
+    sc = scheme_text(p)
+    if sc:
+        parts.append(sc)
+    if p.get("starter"):
+        f = LIB / "starters" / p["starter"] / "starter.yaml"
+        if f.exists():
+            parts.append(f"Starter plan (library/starters/{p['starter']}/starter.yaml; its greybox page is index.html beside it):\n"
+                         + f.read_text(encoding="utf-8", errors="replace").strip())
+    parts.append('The kit (`import { fonts, photos, marks, CDN, asset, MODELS, HDRI } from "/demo-kit/kit.js"`): '
+                 f'`fonts("{p.get("fonts") or "studio"}")` loads the font pair and sets --font-display and --font-body; '
+                 "`await photos({ n, tags, orientation, w, h })` gives placeholder photos as `[{src, ...}]` (use "
+                 "their uploads instead where they fit);`CDN.gsap`, `CDN.three`, `CDN.lenis` are pinned library URLs for `import()`; three.js addons "
+                 "need the importmap shown in kit.js.")
+    parts += [usage_card(f) for f in p.get("features") or []]
+    return "\n\n".join(parts)
 
 
 def split_chat(p):
@@ -314,11 +413,11 @@ class Runner:
         p = load(pid)
         msg = "\n\n".join(m["text"] for m in split_chat(p)[1]) or "(no new message: carry on with what was asked)"
         open_c = [c for c in p["comments"] if c["status"] == "open"]
-        job = JOB.format(dir=f"workspace/projects/{pid}", pid=pid, picks=picks_text(p),
+        job = JOB.format(dir=str(path(pid)), root=str(ROOT), port=os.environ.get("JEVD_CHECK_PORT", "8770"), pid=pid, picks=picks_text(p),
                          assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
                          comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
                                             + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
-                         history=history_text(p), message=msg)
+                         history=history_text(p), message=msg, notes=build_notes(p))
         self.current["state"] = "building"
         w = ah.WORKERS[self.worker]
         name = ah._model_name(self.worker)
