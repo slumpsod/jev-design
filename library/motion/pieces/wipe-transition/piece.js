@@ -9,6 +9,9 @@ export const defaults = {
   direction: "left",            // left (panels travel left to right) | right | up | down
   dur: 0.9,                     // s for the whole wipe
   skew: 0,                      // deg of slant on the panels' edges (e.g. 12 for a diagonal wipe)
+  style: "panels",              // panels: whole-frame panels sweep across | slats: thin strips rise one after another
+                                // (in the first colour), then leave the same way (from the website library's slat-curtain-route-wipe)
+  slats: 20,                    // strips, for style slats
 };
 
 css("wipe-transition", `.wt{position:absolute;inset:0;pointer-events:none;z-index:50}
@@ -16,6 +19,7 @@ css("wipe-transition", `.wt{position:absolute;inset:0;pointer-events:none;z-inde
 
 export async function build(film, knobs = {}, { at = film.tl.end, parent = film.stage } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl;
+  if (k.style === "slats") return slats(film, k, at, parent);
   const box = film.add(`<div class="wt">${k.colours.map(c => `<div class="wt-panel" style="background:${c}"></div>`).join("")}</div>`, parent);
   const panels = [...box.children];
   const horiz = k.direction === "left" || k.direction === "right";
@@ -30,4 +34,24 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   });
   const cover = at + (panels.length - 1) * gap + half;
   return { cover, end: at + half + panels.length * gap + half, el: box };
+}
+
+// Slats: strips of one colour grow across the frame one after another (a curtain), and leave the same way.
+function slats(film, k, at, parent) {
+  const tl = film.tl, n = k.slats, horiz = k.direction === "left" || k.direction === "right";
+  const box = film.add(`<div class="wt">${Array.from({ length: n }, (_, i) => `<div style="position:absolute;background:${k.colours[0]};${
+    horiz ? `top:0;bottom:0;left:${(i * 100 / n).toFixed(3)}%;width:${(100 / n + 0.2).toFixed(3)}%`
+          : `left:0;right:0;top:${(i * 100 / n).toFixed(3)}%;height:${(100 / n + 0.2).toFixed(3)}%`}"></div>`).join("")}</div>`, parent);
+  const strips = [...box.children], half = k.dur / 2, each = half * 0.55, gap = (half - each) / Math.max(1, n - 1);
+  const rev = k.direction === "right" || k.direction === "down";
+  // vertical strips (left/right) grow up from the bottom; horizontal ones (up/down) grow in from the left
+  const shut = horiz ? [[100, 0, 0, 0], [0, 0, 0, 0]] : [[0, 100, 0, 0], [0, 0, 0, 0]];
+  const open = horiz ? [0, 0, 100, 0] : [0, 0, 0, 100];
+  strips.forEach((s, i) => {
+    const j = rev ? n - 1 - i : i;
+    tl.set(s, { inset: shut[0] }, { at: 0 });
+    tl.to(s, { inset: shut }, { at: at + j * gap, dur: each, ease: "inOutCubic" });
+    tl.to(s, { inset: open }, { at: at + half + j * gap, dur: each, ease: "inOutCubic" });
+  });
+  return { cover: at + half, end: at + k.dur, el: box };
 }

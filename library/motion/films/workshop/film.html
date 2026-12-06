@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Jev Design motion: workshop</title>
+<body>
+<script type="module">
+// The third example: the calm, product-led pieces taken from the website library (veil intro, contour background,
+// wordmark band, a cut-out object, a readout panel, before/after, a card deck, rolling digits, a type ring) for a
+// made-up camera repair shop. Names and numbers are placeholders, not a client's.
+// Shot list:
+//   0-3    veil: "Oldfield · Camera repair" squeezes to a line and opens
+//   3-8    wordmark OLDFIELD across the frame, small print above and below (contours behind, the whole film)
+//   8-14   a cut-out cine camera floats in, its name beside it
+//   14-20  readout panel: the camera's details
+//   20-26  before / after (placeholder picture, greyed "before")
+//   26-32  card deck: three services
+//   32-36  rolling digits: cameras back in use
+//   36-41  type ring round an "O", then the end card
+import { Film } from "/motion/core/motion.js";
+import * as veil from "/motion/pieces/veil-intro/piece.js";
+import * as bg from "/motion/pieces/background-field/piece.js";
+import * as wordmark from "/motion/pieces/wordmark-band/piece.js";
+import * as object from "/motion/pieces/object-float/piece.js";
+import * as readout from "/motion/pieces/readout-panel/piece.js";
+import * as beforeAfter from "/motion/pieces/before-after/piece.js";
+import * as deck from "/motion/pieces/card-deck/piece.js";
+import * as stat from "/motion/pieces/stat-counter/piece.js";
+import * as ring from "/motion/pieces/type-ring/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+const film = await Film.create({ scheme: "sand-studio" });
+await bg.build(film, { style: "contours", strength: 0.22 });
+const v = await veil.build(film, { text: "Oldfield · Camera repair", collapse: "line" });
+
+const w = await wordmark.build(film, { word: "OLDFIELD", above: "Camera repair | Est. 1987", below: "Lenses · Bodies · Cine | Leeds" }, { at: v.open + 0.2 });
+const o = await object.build(film, { ids: ["vintage_video_camera"], kicker: "In for repair", name: "Cine camera, 1968",
+  line: "Shutter stuck, light seals gone", height: 560 }, { at: w.end + 0.1 });
+const r = await readout.build(film, { title: "Job card", code: "No. 0412",
+  rows: [["Received", "3 March"], ["Parts", "14"], ["Bench time", "6.5 h"], ["Status", "Ready"]] }, { at: o.end + 0.1 });
+const b = await beforeAfter.build(film, { tags: ["interior"], frame: "inset", seed: 5 }, { at: r.end + 0.1 });
+const d = await deck.build(film, { heading: "What we do", cards: [
+  { kicker: "01 · Clean", title: "Lenses cleared of haze" }, { kicker: "02 · Repair", title: "Shutters timed again" },
+  { kicker: "03 · Restore", title: "Bodies made whole" }], tags: ["interior"] }, { at: b.end + 0.1 });
+const s = await stat.build(film, { value: 3214, suffix: "", label: "cameras back in use (placeholder)", bar: false, style: "roll" }, { at: d.end + 0.1 });
+const t = await ring.build(film, { text: "CAMERA REPAIR · LEEDS · SINCE 1987 · ", centre: "O", radius: 280 }, { at: s.end + 0.1, dur: 4.2 });
+await endCard.build(film, { cta: "Book a repair", url: "oldfield.example" }, { at: t.end - 0.2 });
+await texture.build(film, { grain: 0.07, vignette: 0.25 });
+film.ready();
+</script>
+</body></html>

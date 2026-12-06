@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Jev Design motion: signal</title>
+<body>
+<script type="module">
+// The fourth example: the loud, textured pieces taken from the website library (TV static, LED sign, scramble,
+// typewriter, wire floor, glitch, word cloud, photo wall, card ring, shape reveal, slat wipe, scanlines) for a
+// made-up late-night radio station. Names are placeholders, not a client's.
+// Shot list:
+//   0-1.2  static, "PLAY ▶" in the corner
+//   1-8    LED sign running "NIGHT SIGNAL 98.4 FM" over a wire floor
+//   6-10   scramble: "Radio after midnight"
+//   10-15  typewriter: "Tonight on air:" + three shows
+//   15     glitch cut
+//   15-21  word cloud of genres (dot dome behind)
+//   21-27  photo wall in ovals, "Made in the city"
+//   27-33  card ring of pictures
+//   33     slat wipe
+//   33-38  blob reveal of one picture with a caption
+//   38-    end card; scanlines and grain over everything
+import { Film } from "/motion/core/motion.js";
+import * as bg from "/motion/pieces/background-field/piece.js";
+import * as staticFx from "/motion/pieces/tv-static/piece.js";
+import * as led from "/motion/pieces/led-sign/piece.js";
+import * as scramble from "/motion/pieces/scramble-text/piece.js";
+import * as typewriter from "/motion/pieces/typewriter/piece.js";
+import * as glitch from "/motion/pieces/glitch/piece.js";
+import * as cloud from "/motion/pieces/word-cloud/piece.js";
+import * as wall from "/motion/pieces/photo-wall/piece.js";
+import * as cardRing from "/motion/pieces/card-ring/piece.js";
+import * as wipe from "/motion/pieces/wipe-transition/piece.js";
+import * as reveal from "/motion/pieces/shape-reveal/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+const film = await Film.create({ scheme: "signal-green" });
+const st = await staticFx.build(film, { dur: 1.2, label: "PLAY ▶", fadeIn: 0 }, { at: 0 });
+const l = await led.build(film, { text: "NIGHT SIGNAL 98.4 FM", y: 40 }, { at: st.cover + 0.3 });
+const sc = await scramble.build(film, { text: "Radio after midnight", kicker: "Night Signal", font: "mono" }, { at: l.end });
+const tw = await typewriter.build(film, { text: "Tonight on air:", words: ["slow jazz", "city dub", "phone-ins"], font: "mono", size: 96 }, { at: sc.end + 0.1 });
+await bg.build(film, { style: "wire", strength: 0.35, from: 0, to: tw.end + 0.25 });
+
+const g = await glitch.build(film, {}, { at: tw.end - 0.05 });
+await bg.build(film, { style: "dots", strength: 0.3, from: g.cover });
+const c = await cloud.build(film, { words: ["Jazz", "Dub", "Soul", "Ambient", "Talk", "Disco", "Folk", "Electro"], title: "All night" }, { at: g.cover + 0.1 });
+const w = await wall.build(film, { tags: ["city"], shape: "oval", title: "Made in the city", dur: 5.5 }, { at: c.end + 0.1 });
+const r = await cardRing.build(film, { tags: ["city"], n: 14, title: "Heard across town", dur: 6, seed: 8 }, { at: w.end });
+const wp = await wipe.build(film, { style: "slats", colours: ["var(--accent)"] }, { at: r.end - 0.5 });
+const sr = await reveal.build(film, { tags: ["city"], shape: "blob", caption: "Tune in after midnight", dur: 5, seed: 4 }, { at: wp.cover });
+await endCard.build(film, { cta: "Tune in tonight", url: "nightsignal.example" }, { at: sr.end - 0.4 });
+await texture.build(film, { grain: 0.09, scanlines: 0.18, vignette: 0.4 });
+film.ready();
+</script>
+</body></html>

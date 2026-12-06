@@ -103,7 +103,7 @@ PROBE = r"""(() => {
       vis++;
       for (const b of bs) { x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom); }
     }
-    if (!e.__fid) e.__fid = 'b' + i;
+    if (!e.__fid) e.__fid = 'b' + (window.__fidN = (window.__fidN || 0) + 1);   // never reused: a block seen later can't take an earlier one's id
     const fs = parseFloat(getComputedStyle(e).fontSize) * k;
     const shown = vis > 0 && vis >= all * 0.9 && x1 > S.left && x0 < S.right && y1 > S.top && y0 < S.bottom;
     const name = (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''));
@@ -450,6 +450,9 @@ def main(argv=None):
     ap.add_argument("--every", type=float, help="contact sheet spacing in seconds")
     ap.add_argument("--dir", help="where stills and check frames go (default: out/ beside the film)")
     a = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):          # a film's text (▶, ·, ü) must not crash a Windows console
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     f = Path(a.film).resolve()
     if f.is_dir():
         f = f / "film.html"

@@ -2,9 +2,18 @@
 
 A film is a video: titles, a logo sting, an explainer, a social clip. You write it as one web page, `film.html`, and
 `tools/render_motion.py` turns it into an MP4. The parts are in `library/motion/`: the core (`core/motion.js`), the
-pieces (`pieces/<id>/piece.js`, cards in `library/motion/PIECES.md`), and two examples: `films/showreel/film.html`
-(titles, sting, photo, stat, list, end card) and `films/explainer/film.html` (background, word swap, steps, a site in
-a browser with callouts, chart, quote, captions, marquee). Start from an example and the cards, not from scratch.
+pieces (`pieces/<id>/piece.js`, cards in `library/motion/PIECES.md`), and four examples: `films/showreel/film.html`
+(titles, sting, photo, stat, list, end card), `films/explainer/film.html` (background, word swap, steps, a site in
+a browser with callouts, chart, quote, captions, marquee), `films/workshop/film.html` (calm and product-led: veil
+intro, contour background, wordmark band, a cut-out object, readout panel, before/after, card deck, rolling digits,
+type ring, grain) and `films/signal/film.html` (loud and textured: TV static, LED sign, scramble, typewriter, wire
+floor, glitch, word cloud, photo wall, card ring, slat wipe, shape reveal, scanlines). Start from the example nearest
+the brief's mood and the cards, not from scratch.
+
+Many pieces are the website library's effects (`library/features/`) put on the film's clock: a card's "From the
+website library" line names the feature, whose demo shows the idea live. The library's pictures work in films too:
+`photos()` (placeholders), `cutouts()` and `inked()` (objects with no background, for object-float or type-ring's
+centre), `marks()` (logo-sting, end-card). A site you built goes in as a screenshot (device-mockup, before-after).
 
 ## The one rule: every frame comes from the time
 
@@ -76,6 +85,8 @@ then changing one piece moves everything after it.
   At most about 8 words in a headline. Use the scheme's two fonts only.
 - **Colour.** The scheme's roles only. The accent is for one thing per scene (a word, a bar, a mark).
 - **Safe area.** Text inside the 5% margins (`film.layer` keeps it there).
+- **Vertical films** (`{ w: 1080, h: 1920 }`): the pieces fit themselves to the narrower frame (card rows stack,
+  objects put their text underneath), but check the sheet: long words still wrap.
 - **Length.** Social clip 6–15 s, sting 3–5 s, explainer 30–60 s. Hold the last frame about 1.5 s (automatic).
 - **Point at what is there.** A callout's dot must sit on the thing it names: take a still and look before you
   trust a position.

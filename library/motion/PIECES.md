@@ -5,11 +5,12 @@ Every piece: `const r = await NAME.build(film, { knobs }, { at, parent })`. Knob
 
 ## background-field
 
-A full-frame background that keeps gently moving behind everything: soft colour blobs drifting, a fine grid panning, or rings breathing out.
+A full-frame background that keeps gently moving behind everything: soft colour blobs drifting, a fine grid panning, rings breathing out, topographic contour lines, a perspective wire floor, a dot dome, or scattered registration crosses.
 
 **Use for:** Text-only films and scenes, so a hold never looks frozen. Build it first; it runs for the whole film.  
 **Avoid:** Strength above 0.5 behind small text; a busy style behind photos (photos cover it anyway).  
-**Returns:** { end, el }
+**Returns:** { end, el }  
+**From the website library:** topographic-contour-field, perspective-wire-grid, dot-dome-ground, crosshair-mark-field
 
 ```js
 import * as backgroundField from "/motion/pieces/background-field/piece.js";
@@ -17,6 +18,8 @@ await backgroundField.build(film, { style: "blobs" });
 // knobs (defaults):
 {
   style: "blobs",               // blobs: soft colour light drifting | grid: a fine line grid panning | rings: circles breathing out from the centre
+                                // contours: topographic lines slowly shifting | wire: a perspective grid floor running towards you
+                                // dots: a grid of dots bulging as if on a dome, drifting | crosses: small + marks scattered, drifting
   colours: ["var(--accent)", "var(--surface)", "var(--muted)"],   // blobs' colours
   strength: 0.35,               // 0..1: how strong it is against the background colour (keep text readable: 0.2-0.5)
   speed: 1,                     // 1 = slow and calm; 2 = livelier
@@ -46,6 +49,35 @@ await barChart.build(film, { title: "Cups a day", data: [{ label: "Mon", value: 
   direction: "vertical",        // vertical | horizontal
   place: "center",
   hold: "auto",
+}
+```
+
+## before-after
+
+Two pictures in one frame and a divider with a round grip sweeping across, uncovering the "after"; labels in the corners.
+
+**Use for:** A redesign (old site, new site), a renovation, a retouch, a product's old and new version.  
+**Avoid:** Two pictures that aren't lined up (same framing, same size), or the default greyed "before" in a client film when they gave you a real one.  
+**Returns:** { end, shown, el }  
+**From the website library:** clip-split-compare-slider
+
+```js
+import * as beforeAfter from "/motion/pieces/before-after/piece.js";
+await beforeAfter.build(film, { before: "/film/assets/old-site.png", after: "/film/assets/new-site.png" }, { at: 1 });
+// knobs (defaults):
+{
+  before: "",                   // a picture path; "" = the after picture, greyed and flattened
+  after: "",                    // a picture path; "" picks a photo from the catalogue by tags (placeholder only)
+  tags: ["interior"],
+  labels: ["Before", "After"],  // ["", ""] for none
+  stops: [0.5, 1],              // where the divider stops in turn (share of the frame showing "after", from the left)
+  each: 1.2,                    // s it rests at each stop
+  move: 1.1,                    // s each move takes
+  frame: "full",                // full | inset (framed with margins and rounded corners)
+  fit: "cover",                 // cover | contain (screenshots you need whole)
+  handle: true,                 // the round grip on the divider
+  fadeOut: 0.5,
+  seed: 2,
 }
 ```
 
@@ -117,6 +149,61 @@ const c = await captions.build(film, { text: "We roast in small batches, slowly,
 }
 ```
 
+## card-deck
+
+Two to four cards in a row (a picture, a small dated or numbered line, a title) lifting into place one after another, tipped back in 3D as they come; then they drop away.
+
+**Use for:** Services, products, chapters, seasons, case studies: a few parallel things with a picture each.  
+**Avoid:** More than 4 cards (too small to read) or titles over about 5 words; on a vertical film use 2 cards or smaller width.  
+**Returns:** { end, shown, el }  
+**From the website library:** dated-media-card-deck, perspective-lift-appear
+
+```js
+import * as cardDeck from "/motion/pieces/card-deck/piece.js";
+await cardDeck.build(film, { cards: [{ kicker: "Spring", title: "Ethiopia Guji" }, { kicker: "Summer", title: "Kenya Nyeri" }] }, { at: 1 });
+// knobs (defaults):
+{
+  heading: "",                  // a line above the row ("" for none)
+  cards: [{ kicker: "01 · Brand", title: "A name people repeat" }, { kicker: "02 · Web", title: "A site that sells" },
+          { kicker: "03 · Film", title: "A story in 30 seconds" }],   // each { kicker, title, src } (src: a picture path)
+  tags: ["interior"],           // catalogue photos for cards without src (placeholder only)
+  ratio: 0.75,                  // picture height / width
+  width: 470,                   // card width in px at 1080p
+  place: "center",
+  stagger: 0.18,
+  hold: "auto",
+  seed: 4,
+}
+```
+
+## card-ring
+
+Pictures standing on a ring in 3D that unfolds out of a spin, turns slowly (the far cards darker) and lifts away; an optional headline over it.
+
+**Use for:** A body of work, a range of products, a team's faces: many pictures at once where no single one matters.  
+**Avoid:** Pictures people must study (they turn away); fewer than 8 cards (the ring looks empty); a long title.  
+**Returns:** { end, shown, el }  
+**From the website library:** css-3d-card-ring
+
+```js
+import * as cardRing from "/motion/pieces/card-ring/piece.js";
+await cardRing.build(film, { tags: ["architecture"], n: 12, title: "Selected work" }, { at: 1, dur: 6 });
+// knobs (defaults):
+{
+  srcs: [],                     // picture paths; [] picks from the photo catalogue by tags (placeholder only)
+  tags: ["architecture"],
+  n: 12,                        // cards on the ring (8-20)
+  card: [300, 400],             // card size in px at 1080p
+  radius: "auto",               // px at 1080p ("auto" = just enough for the cards to stand side by side)
+  tilt: -10,                    // deg the ring leans towards us (negative = seen from a little above)
+  turn: 0.25,                   // turns of the ring over its time on screen
+  title: "",                    // a headline over the ring ("" for none)
+  dur: 6,                       // s on screen
+  y: 54,                        // the ring's centre, % of the frame height
+  seed: 3,
+}
+```
+
 ## device-mockup
 
 A phone or browser window rises into frame and its screen scrolls through a tall screenshot of a page.
@@ -161,6 +248,52 @@ await endCard.build(film, { cta: "Start a project", url: "halden.coffee" }, { at
   place: "center",
   background: "var(--accent)",  // the card's colour ("" keeps the scene behind)
   ink: "var(--on-accent)",      // its text colour
+}
+```
+
+## film-texture
+
+A finish over the whole film: grain that changes every frame, optional scanlines, a soft vignette and a faint flicker.
+
+**Use for:** To make clean digital frames feel printed, filmic or like a screen. Build it last (it sits on top); it runs to the end.  
+**Avoid:** Grain above about 0.15 or scanlines behind small text; using it on a crisp corporate or UI-demo film.  
+**Returns:** { end, el }  
+**From the website library:** generated-grain-tile, crt-glass-overlay
+
+```js
+import * as filmTexture from "/motion/pieces/film-texture/piece.js";
+await filmTexture.build(film, { grain: 0.1, vignette: 0.35 });
+// knobs (defaults):
+{
+  grain: 0.08,                  // 0..0.25: how visible the grain is (0 = none)
+  scanlines: 0,                 // 0..0.4: horizontal lines, a screen feel (0 = none)
+  vignette: 0.3,                // 0..0.7: corners darkened (0 = none)
+  flicker: 0,                   // 0..0.08: brightness wobble frame to frame (an old projector)
+  from: 0, to: null,            // s it is shown (to: null = to the end)
+  seed: 13,
+}
+```
+
+## glitch
+
+The frame tears for a moment and heals: it jolts, splits into red and cyan, torn coloured bands flash across, then it is clean. Returns cover for a hard cut inside it.
+
+**Use for:** A cut between two scenes in a tech, music, gaming or street-style film; a hit on a single beat.  
+**Avoid:** More than one or two in a film; calm, premium or food brands; running it over text people are still reading.  
+**Returns:** { cover, end, el }: cut the old scene off and the new one on at cover.  
+**From the website library:** one-shot-glitch-pass
+
+```js
+import * as glitch from "/motion/pieces/glitch/piece.js";
+const g = await glitch.build(film, {}, { at: 4 });  film.show(sceneA, 0, g.cover); film.show(sceneB, g.cover);
+// knobs (defaults):
+{
+  dur: 0.6,                     // s the tear lasts
+  strength: 1,                  // 0.5 = a flicker, 1 = a tear, 1.5 = violent
+  bands: 7,                     // torn bands flashing across
+  colours: ["var(--accent)", "#00e5ff", "#ff2a6d"],   // the bands
+  target: null,                 // an element to tear (null = the whole frame)
+  seed: 9,
 }
 ```
 
@@ -211,6 +344,36 @@ const t = await kineticTitle.build(film, { headline: "Make it move", kicker: "St
   exit: "rise",                 // rise | fade | none
   accent: "kicker",             // which part takes the accent colour: kicker | headline | none
   drift: 0.04,                  // how much it slowly grows while on screen (0 = none): keeps a hold alive
+}
+```
+
+## led-sign
+
+Text drawn as a panel of glowing round diodes (the unlit ones faintly visible), running across the frame or lighting up column by column and holding.
+
+**Use for:** Venues, events, transit, retro or night-time brands; a "now showing" line; texture between scenes.  
+**Avoid:** Long messages in static mode (keep it under about 16 letters: they are shown in capitals); letters outside A-Z, 0-9 and common punctuation (they show as ?).  
+**Returns:** { end, shown, el }  
+**From the website library:** diode-matrix-marquee
+
+```js
+import * as ledSign from "/motion/pieces/led-sign/piece.js";
+await ledSign.build(film, { text: "NOW ROASTING · ETHIOPIA GUJI · ", mode: "scroll", dur: 5 }, { at: 1 });
+// knobs (defaults):
+{
+  text: "NOW SHOWING · A SMALL PROJECT · ",
+  mode: "scroll",               // scroll: runs right to left | static: lights up, holds, goes dark
+  pitch: 22,                    // px per diode at 1080p (letters are 7 diodes tall: 22 makes them about 150 px)
+  y: 50,                        // the panel's centre, % of the frame height
+  width: 100,                   // % of the frame width the panel spans (static mode fits the text inside it)
+  ink: "var(--accent)",         // lit diodes
+  ground: "#0b0b0b",            // the panel ("" for none: diodes straight on the scene)
+  unlit: 0.12,                  // how visible unlit diodes are, 0..1
+  glow: 0.6,
+  speed: 30,                    // diode columns a second (scroll mode; a letter is 6 columns)
+  dur: "auto",                  // s on screen. "auto": scroll = until the whole text has run across; static = light up, time to read, go dark
+  shape: "round",               // round | square
+  radius: 16,                   // panel corner radius, px at 1080p
 }
 ```
 
@@ -285,6 +448,36 @@ await marqueeBand.build(film, { text: "Coffee · Roastery · Antwerp", dur: 4 },
 }
 ```
 
+## object-float
+
+A cut-out object rises in with a soft shadow, hovers and rocks gently, while its name and a line about it slide out beside it.
+
+**Use for:** A product moment: a bag of coffee, a bottle, a gadget, from the client's cut-out (transparent PNG/WebP), or the library's cutouts/inked catalogues for placeholders.  
+**Avoid:** A photo with a background (it needs a cut-out); a catalogue object standing in for the client's real product in a finished film.  
+**Returns:** { end, shown, el }  
+**From the website library:** library/assets cutouts + inked, scattered-keepsake-cluster, pointer-magnet-stop-motion
+
+```js
+import * as objectFloat from "/motion/pieces/object-float/piece.js";
+await objectFloat.build(film, { src: "/film/assets/bag.png", name: "Guji, washed", line: "Peach, jasmine, black tea" }, { at: 1 });
+// knobs (defaults):
+{
+  src: "",                      // a cut-out picture path; "" picks from the catalogue below
+  ids: [],                      // catalogue ids (e.g. ["camera_01"]); [] picks by tags
+  tags: ["retro"],
+  pack: "cutouts",              // cutouts (photoreal) | inked (hand-inked drawings)
+  name: "Camera 01",            // "" for no text (the object alone, centred)
+  line: "",                     // a short line under the name ("" for none)
+  kicker: "",                   // a small line above the name ("" for none)
+  side: "right",                // which side of the object the text goes: right | left
+  height: 640,                  // the object's height in px at 1080p
+  turn: 6,                      // deg it rocks back and forth
+  shadow: true,
+  hold: "auto",                 // s after the text lands ("auto" = time to read; null keeps it)
+  seed: 2,
+}
+```
+
 ## photo-push
 
 A photo filling the frame (or framed with margins) that slowly pushes in and drifts, with an optional caption on a shade.
@@ -311,6 +504,35 @@ const p = await photoPush.build(film, { tags: ["architecture"], caption: "Built 
 }
 ```
 
+## photo-wall
+
+A slightly turned wall of pictures in columns sliding past each other (rectangles or tall ovals), with an optional headline on a shade.
+
+**Use for:** An opener or a "this is our world" moment: lots of pictures as texture behind one line.  
+**Avoid:** Pictures that have to be recognised one by one; a title over a light wall without the shade.  
+**Returns:** { end, shown, el }  
+**From the website library:** mixed-aspect-media-wall, oval-mask-photo-flow
+
+```js
+import * as photoWall from "/motion/pieces/photo-wall/piece.js";
+await photoWall.build(film, { tags: ["food"], title: "Made by hand" }, { at: 1, dur: 5 });
+// knobs (defaults):
+{
+  srcs: [],                     // picture paths; [] picks from the photo catalogue by tags (placeholder only)
+  tags: ["architecture"],
+  cols: 5,                      // columns across the frame (3-7)
+  shape: "rect",                // rect | oval (tall lens shapes)
+  gap: 22,                      // px at 1080p
+  rotate: -8,                   // deg the wall is turned
+  speed: 70,                    // px a second each column travels (at 1080p)
+  title: "",                    // over the wall on a shade ("" for none)
+  shade: 0.5,                   // how dark the shade under the title is, 0..1
+  dur: 5,                       // s on screen
+  fadeIn: 0.5, fadeOut: 0.5,
+  seed: 5,
+}
+```
+
 ## quote-card
 
 A testimonial: big quote marks land, the quote rises line by line, a rule draws and the person's name and role follow.
@@ -331,6 +553,88 @@ await quoteCard.build(film, { quote: "They made our launch film in a day.", name
   place: "left",
   marks: true,                  // the big quote marks
   hold: "auto",                 // s fully shown ("auto" = time to read it all; null keeps it)
+}
+```
+
+## readout-panel
+
+A hairline-ruled panel of labels and values like an instrument spec sheet: the frame draws, rules run out, labels appear, numbers count up and text values type in.
+
+**Use for:** Product specs, a project's facts (client, year, scope), a coffee's origin details: 3 to 6 label/value pairs the brief gave you.  
+**Avoid:** Invented specs; more than 6 rows; long values (over about 18 letters: they won't fit the column).  
+**Returns:** { end, shown, el }  
+**From the website library:** parameter-readout-panel, micro-data-columns
+
+```js
+import * as readoutPanel from "/motion/pieces/readout-panel/piece.js";
+await readoutPanel.build(film, { title: "Guji, washed", rows: [["Altitude", "2,100 m"], ["Process", "Washed"], ["Roast", "Light"]] }, { at: 1 });
+// knobs (defaults):
+{
+  title: "Specification",       // "" for none
+  code: "",                     // a small code in the corner, e.g. "No. 04" ("" for none)
+  rows: [["Frame rate", "30 fps"], ["Resolution", "1920 × 1080"], ["Pieces", "34"], ["Render", "8 s"]],
+  width: 900,                   // px at 1080p
+  place: "center",
+  mono: true,                   // values in a monospace face
+  pace: 0.35,                   // s between rows
+  hold: "auto",
+}
+```
+
+## scramble-text
+
+A headline that decodes itself out of random glyphs, letter by letter (scrambled letters in the accent colour), holds, then scrambles away.
+
+**Use for:** Tech, data, audio or security brands; an opener or a chapter title that should feel like a signal coming in.  
+**Avoid:** More than about 6 words; using it for every title in a film (once or twice is a moment, more is noise).  
+**Returns:** { end, shown, el, layer }  
+**From the website library:** scramble-decode-headline
+
+```js
+import * as scrambleText from "/motion/pieces/scramble-text/piece.js";
+const s = await scrambleText.build(film, { text: "Signal over noise", kicker: "Halden audio" }, { at: 0.5 });
+// knobs (defaults):
+{
+  text: "Signal over noise",
+  kicker: "",                   // a small line above, fades in ("" for none)
+  size: 140,                    // px at 1080p
+  font: "display",              // display | mono (a monospace face reads more like a terminal)
+  order: "left",                // which letters resolve first: left | centre | random
+  dur: 1.3,                     // s the decode takes
+  glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=/<>",
+  resample: 0.07,               // s between changes of the filler glyphs (smaller = busier)
+  colour: "var(--accent)",      // the scrambled letters' colour (settled letters are ink)
+  place: "center",
+  hold: "auto",                 // s fully readable ("auto" = time to read; null keeps it)
+  exit: "scramble",             // scramble: it decodes backwards and vanishes | fade | none
+  seed: 4,
+}
+```
+
+## shape-reveal
+
+A full-frame picture arriving through a shaped hole (an ellipse rising from the bottom edge, an organic blob, a diamond, or bars), then pushing in slowly; optional caption.
+
+**Use for:** The first picture of a film or a chapter: a more designed entrance than photo-push's fade. Pair with photo-push for the pictures after it.  
+**Avoid:** Using a different shape for every picture (pick one per film); the blob on a busy picture where its edge gets lost.  
+**Returns:** { end, shown, el }  
+**From the website library:** clip-path-wipe-reveal, blob-reveal
+
+```js
+import * as shapeReveal from "/motion/pieces/shape-reveal/piece.js";
+const s = await shapeReveal.build(film, { src: "/film/assets/shop.jpg", shape: "blob", caption: "Open every day" }, { at: 2, dur: 5 });
+// knobs (defaults):
+{
+  src: "",                      // a picture path; "" picks from the photo catalogue by tags (placeholder only)
+  tags: ["interior"],
+  seed: 1,
+  shape: "ellipse",             // ellipse: grows up from the bottom edge | blob: an organic hole opening | diamond | bars
+  bars: 6,                      // how many bars (shape bars)
+  reveal: 1.1,                  // s the reveal takes
+  push: 0.08,                   // how far it zooms in over its time
+  dur: 5,                       // s on screen
+  caption: "",                  // "" for none
+  fadeOut: 0.5,
 }
 ```
 
@@ -357,6 +661,8 @@ await statCounter.build(film, { value: 1240, suffix: "+", label: "sites built wi
   size: 220,                    // number size in px at 1080p
   place: "center",
   dur: 1.6,                     // s the count takes
+  style: "count",               // count: the number ticks up | roll: each digit rolls up like an odometer, the last digits
+                                // spinning furthest (from the website library's counter-roll-up)
   hold: "auto",
 }
 ```
@@ -383,13 +689,113 @@ await stepsTimeline.build(film, { title: "How it works", steps: ["Pick the parts
 }
 ```
 
+## tv-static
+
+The frame fills with grey television snow and a rolling tracking band (optionally tinted, with a blinking on-screen word like "PLAY"), then clears.
+
+**Use for:** An opening or a channel-change cut in a retro, music, film-festival or nostalgic film. Cut scenes at r.cover.  
+**Avoid:** More than about 1.5 s of it; more than one or two in a film; calm or premium brands.  
+**Returns:** { cover, end, el }: cover = the frame is fully snow (cut scenes there).  
+**From the website library:** vcr-static-intro
+
+```js
+import * as tvStatic from "/motion/pieces/tv-static/piece.js";
+const s = await tvStatic.build(film, { dur: 1.2 }, { at: 0 });  film.show(firstScene, s.cover);
+// knobs (defaults):
+{
+  dur: 1.2,                     // s on screen
+  fadeIn: 0.15, fadeOut: 0.35,  // s
+  tint: "",                     // a colour laid over the snow ("" for plain grey; e.g. "var(--accent)")
+  label: "",                    // a small on-screen-display word in a corner, e.g. "PLAY ▶" ("" for none)
+  seed: 11,
+}
+```
+
+## type-ring
+
+A line of text set round a circle that turns slowly, with a letter, a word or a picture (a logo, a cut-out) in the middle; it zooms in and fades out.
+
+**Use for:** A badge-like brand moment ("roasted in Antwerp · since 2014"), a sting, beside a title as a seal.  
+**Avoid:** Text that must be read in full (half of it is upside down); more than about 8 words round the ring.  
+**Returns:** { end, shown, el }  
+**From the website library:** kinetic-globe-ring-type
+
+```js
+import * as typeRing from "/motion/pieces/type-ring/piece.js";
+await typeRing.build(film, { text: "ROASTED IN ANTWERP · SINCE 2014 · ", centre: "H" }, { at: 1, dur: 5 });
+// knobs (defaults):
+{
+  text: "MOTION · TITLES · STINGS · EXPLAINERS · ",   // wraps once round the ring: end it with a separator
+  centre: "",                   // a short word or letter in the middle ("" for none)
+  src: "",                      // or a picture in the middle (a logo or a cut-out path)
+  radius: 300,                  // px at 1080p
+  size: 46,                     // letter size, px at 1080p
+  turns: 0.15,                  // turns over its time on screen (negative = anticlockwise)
+  ring: true,                   // a hairline circle inside the text
+  place: "center",              // center | left | right (where the ring stands)
+  dur: 5,                       // s on screen
+}
+```
+
+## typewriter
+
+A line types itself out behind a blinking caret; its last word can be deleted and retyped through a list of words.
+
+**Use for:** A conversational opener ("Hello, we are ..."), a search-box or chat feel, saying a range of things in one line.  
+**Avoid:** Long sentences (typing is slow to watch: keep the text under about 30 letters); more than 4 words in the list.  
+**Returns:** { end, shown, el, layer }  
+**From the website library:** typewriter-word-rotator
+
+```js
+import * as typewriter from "/motion/pieces/typewriter/piece.js";
+const w = await typewriter.build(film, { text: "Hello, we are", words: ["Halden", "roasters", "neighbours"] }, { at: 0.5 });
+// knobs (defaults):
+{
+  text: "Hello, we are",        // typed first, and stays
+  words: ["Halden"],            // typed after it, one at a time: each but the last is deleted again ([] for none)
+  size: 110,                    // px at 1080p
+  font: "display",              // display | mono
+  cps: 14,                      // letters typed a second (deleting is 2.5x faster)
+  accent: true,                 // the rotating words in the accent colour
+  caret: "bar",                 // bar | block | none
+  place: "center",
+  each: "auto",                 // s each word holds before it is deleted ("auto" = time to read the line)
+  hold: "auto",                 // s the last word holds before it leaves ("auto"; null keeps it)
+}
+```
+
+## veil-intro
+
+The film opens on a solid panel with one letterspaced line (optionally a 0-100 counter); then the panel squeezes to a line, lifts off, or opens as a growing circle to uncover the film.
+
+**Use for:** The very start of a film, instead of a fade in from black. Build it first; start the first scene at r.open (it is behind the veil until then).  
+**Avoid:** Using it anywhere but the start; a long line (under about 6 words); starting the first scene's reveal before r.open.  
+**Returns:** { open, end, shown, el }: open = the film under it starts to show.  
+**From the website library:** intro-veil-collapse, ring-gauge-gate-screen
+
+```js
+import * as veilIntro from "/motion/pieces/veil-intro/piece.js";
+const v = await veilIntro.build(film, { text: "Halden — season four" });   // start the first scene at v.open
+// knobs (defaults):
+{
+  text: "Halden · Season four",
+  colour: "var(--ink)",         // the panel
+  ink: "var(--bg)",             // the line's colour
+  collapse: "line",             // line: squeezes to a hairline then shrinks to nothing | up: lifts off the top | circle: closes to a dot
+  counter: false,               // a 0-100 counter under the line while it holds (a loader feel)
+  hold: "auto",                 // s the line holds ("auto" = time to read it)
+  at: 0,
+}
+```
+
 ## wipe-transition
 
-Coloured panels sweep across the whole frame to change scene; returns `cover`, the moment the frame is fully covered.
+Coloured panels sweep across the whole frame (or thin slats rise one after another, a curtain) to change scene; returns `cover`, the moment the frame is fully covered.
 
 **Use for:** Between scenes that look different (a dark text scene to a photo, a photo to a stat). Cut the old scene off and the new one on at `cover` (film.show).  
 **Avoid:** Using one between every scene (it gets tiresome: 1 or 2 per 30 s); starting a piece's reveal before `cover` + 0.2.  
-**Returns:** { cover, end, el }
+**Returns:** { cover, end, el }  
+**From the website library:** slat-curtain-route-wipe (style slats)
 
 ```js
 import * as wipeTransition from "/motion/pieces/wipe-transition/piece.js";
@@ -400,6 +806,33 @@ const w = await wipeTransition.build(film, { colours: ["var(--accent)", "var(--i
   direction: "left",            // left (panels travel left to right) | right | up | down
   dur: 0.9,                     // s for the whole wipe
   skew: 0,                      // deg of slant on the panels' edges (e.g. 12 for a diagonal wipe)
+  style: "panels",              // panels: whole-frame panels sweep across | slats: thin strips rise one after another
+                                // (in the first colour), then leave the same way (from the website library's slat-curtain-route-wipe)
+  slats: 20,                    // strips, for style slats
+}
+```
+
+## word-cloud
+
+Short words burst out of the centre to scattered places at different sizes (the biggest in the accent colour), drift while read, then are pulled back in.
+
+**Use for:** A range of services, values, tools or ingredients: 5 to 10 one- or two-word items, around an optional title.  
+**Avoid:** More than about 10 words or long phrases (they won't fit or be read); anything whose order matters (use bullet-list).  
+**Returns:** { end, shown, el }  
+**From the website library:** centre-out-word-cloud
+
+```js
+import * as wordCloud from "/motion/pieces/word-cloud/piece.js";
+await wordCloud.build(film, { words: ["Roasting", "Brewing", "Training", "Wholesale"], title: "What we do" }, { at: 1 });
+// knobs (defaults):
+{
+  words: ["Brand", "Web", "Motion", "Type", "Print", "3D", "Sound", "Strategy"],
+  title: "",                    // a line in the middle the words burst out of ("" for none)
+  sizes: [52, 116],              // smallest and biggest word, px at 1080p
+  accent: 1,                    // how many words (the biggest) take the accent colour
+  spread: 0.8,                  // how far out they go, 0..1 of the frame
+  hold: "auto",                 // s held ("auto" = time to read them all; null keeps them)
+  seed: 6,
 }
 ```
 
@@ -425,5 +858,31 @@ await wordSwap.build(film, { before: "We make", words: ["websites", "films", "br
   each: "auto",                 // s each word holds ("auto" = time to read the sentence, then 1 s a word)
   roll: 0.55,                   // s each roll takes
   hold: "auto",                 // s the last word holds before it leaves ("auto"; null keeps it)
+}
+```
+
+## wordmark-band
+
+One word set exactly as wide as the frame, its letters rising from behind a line one after another between two hairlines, with small print above and below.
+
+**Use for:** A name that should feel big and confident: an opener, the end of an intro, a poster-like brand moment.  
+**Avoid:** More than one or two short words (it gets thin and small); lowercase descenders cut by the mask (use capitals or check a still).  
+**Returns:** { end, shown, el }  
+**From the website library:** full-width-wordmark-band, svg-fit-line-wordmark
+
+```js
+import * as wordmarkBand from "/motion/pieces/wordmark-band/piece.js";
+await wordmarkBand.build(film, { word: "HALDEN", above: "Coffee roasters", below: "Antwerp · since 2014" }, { at: 0.5 });
+// knobs (defaults):
+{
+  word: "HALDEN",
+  above: "",                    // small print above, left and right halves split at " | " (e.g. "Coffee | No. 01")
+  below: "",                    // small print below, the same way
+  width: 100,                   // % of the safe width the word fills
+  y: "center",                  // center | bottom (the band sits on the bottom margin) | top
+  accent: false,                // the word in the accent colour
+  rule: true,                   // hairlines above and below the word
+  stagger: 0.05,
+  hold: "auto",
 }
 ```

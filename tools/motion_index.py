@@ -24,7 +24,8 @@ def card(d):
     knobs = m.group(1).rstrip() if m else ""
     ex = re.search(r"^//\s+(?:const \w+ = )?await build\(.*$", js, re.M)
     out = [f"## {y['id']}", "", y["what"], "", f"**Use for:** {y['when']}  ", f"**Avoid:** {y['avoid']}  ",
-           f"**Returns:** {y['returns']}", "",
+           f"**Returns:** {y['returns']}" + ("  " if y.get("from") else ""),
+           *([f"**From the website library:** {y['from']}"] if y.get("from") else []), "",
            "```js", f'import * as {alias(y["id"])} from "/motion/pieces/{y["id"]}/piece.js";']
     if ex:
         out.append(ex.group(0).lstrip("/ ").strip().replace("await build(", "await " + alias(y["id"]) + ".build("))

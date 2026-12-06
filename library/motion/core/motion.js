@@ -239,6 +239,20 @@ export function rand(seed = 1) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+// A colour a canvas can use: "var(--accent)" read off the stage, anything else as it is.
+export function cssColour(c) {
+  c = String(c).trim();
+  if (!c.startsWith("var(")) return c;
+  return getComputedStyle(document.querySelector(".film-stage") || document.body).getPropertyValue(c.slice(4, -1).split(",")[0].trim()).trim() || "#888";
+}
+
+// A number 0..1 from integers, the same every time (for per-frame noise: hash(i, frame, seed)).
+export function hash(a = 0, b = 0, c = 0) {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1442695041)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
 // How far to push text down so a mask hides all of it: its font size times 1.3 (line height plus descenders).
 export const below = el => parseFloat(getComputedStyle(el).fontSize) * 1.3;
 
