@@ -1,0 +1,96 @@
+# Making a film (motion graphics)
+
+A film is a video: titles, a logo sting, an explainer, a social clip. You write it as one web page, `film.html`, and
+`tools/render_motion.py` turns it into an MP4. The parts are in `library/motion/`: the core (`core/motion.js`), the
+pieces (`pieces/<id>/piece.js`, cards in `library/motion/PIECES.md`), and an example that uses every piece
+(`films/showreel/film.html`). Start from the example and the cards, not from scratch.
+
+## The one rule: every frame comes from the time
+
+The renderer asks the page for one moment at a time (`seek(t)`) and photographs it. So everything that moves must
+be on the timeline (`film.tl`), and must look the same every time it is asked for the same moment.
+
+- **Never** use CSS `transition`, CSS `@keyframes`/`animation`, `setTimeout`, `setInterval`, `requestAnimationFrame`,
+  `Math.random()` at draw time, GSAP's own clock, or a `<video>` that plays by itself. They run on the wall clock, and
+  the video will stutter, skip or freeze. (`Math.random()` once while building is fine; a seeded pick is better.)
+- Canvas, WebGL or anything drawn by code: `film.tl.fn((p, t) => draw(p, t), { at, dur })`, drawing from p and t alone.
+
+## A film, start to finish
+
+```html
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Halden: brand film</title><body>
+<script type="module">
+import { Film } from "/motion/core/motion.js";
+import * as logoSting from "/motion/pieces/logo-sting/piece.js";
+import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+
+const film = await Film.create({ scheme: "ember-stage" });        // 1920x1080, 30 fps; { w: 1080, h: 1920 } for vertical
+const s = await logoSting.build(film, { name: "Halden", mark: "round" }, { at: 0.3 });
+const t = await kineticTitle.build(film, { headline: "Coffee, roasted slow" }, { at: s.end + 0.1 });
+await endCard.build(film, { cta: "Visit the roastery", url: "halden.coffee" }, { at: t.end });
+film.ready();                                                      // always last
+</script>
+```
+
+Chain the pieces by their returned times (`s.end`, `t.shown`, `w.cover`), never by numbers you added up yourself:
+then changing one piece moves everything after it.
+
+## The core (`/motion/core/motion.js`)
+
+- `await Film.create({ w, h, fps, duration, scheme, fonts })`: the stage. `scheme` is an id from `library/schemes.json`
+  (its colours become `--bg --surface --ink --muted --line --accent --on-accent`, its font pair
+  `--font-display --font-body`). Leave `duration` out: it is the last move + 1.5 s.
+- `film.add(html, parent?)` adds elements (returns the first). `film.layer(place)` is a full-frame box inside the
+  safe margins with its content placed: `center left right top bottom top-left bottom-left top-right bottom-right`.
+- Sizes: write them in 1080p pixels times `var(--u)` (`font-size: calc(96*var(--u))`), so a vertical or 4K film
+  scales. `--safe-x` and `--safe-y` are the 5% margins.
+- `film.split(el, "chars" | "words" | "lines", { mask: true })`: spans to animate one by one (mask: each sits in an
+  overflow-hidden box, for the rise-from-a-line reveal).
+- `film.tl.to(targets, { prop: [from, to] }, { at, dur, ease, stagger, order, grow })` returns when it ends.
+  Props: `x y` (px), `scale scaleX scaleY rotate skewX`, `opacity`, `blur` (px), `draw` (0..1, SVG strokes),
+  `inset: [[t, r, b, l], [t, r, b, l]]` (a clip wipe, %), `circle` (a round reveal, %, `origin: "50% 100%"`),
+  `count` (a number written as text; `format: { decimals, prefix, suffix }`), colours
+  (`color background fill stroke borderColor`, as `#hex` or `var(--accent)`), any CSS property or `--var`.
+  A value given alone (`{ opacity: 0 }`) carries on from that prop's last tween. Add tweens in time order.
+  `grow: false` for a slow background drift that runs to the end without making the film longer.
+- `film.tl.set(targets, props, { at })` jumps; `film.show(el, from, to)` cuts something in at `from` and out at `to`.
+- Eases: `outCubic` (default), `outQuart`, `outExpo` (fast start, long settle: reveals), `inCubic` (exits),
+  `inOutCubic` (moves between two places, wipes), `outBack` (a little overshoot), `spring` (a settle with a bounce),
+  `linear` (only for drifts and pushes).
+- `readTime(words)`: the seconds a viewer needs to read that many words. The check holds you to it.
+
+## Craft: what makes it look professional
+
+- **One idea per scene, one main move at a time.** If two things move, one leads and the other follows 0.1–0.3 s later.
+- **Reading time.** Text stays fully shown and still (or slowly drifting) for at least `readTime(words)`: about
+  0.6 s + 0.3 s a word. A 6-word line needs 2.4 s. The pieces' `hold: "auto"` does this for you.
+- **Timing.** Entrances 0.4–0.9 s, exits faster (0.3–0.5 s). Staggers 0.03–0.06 s between letters, 0.06–0.12 s
+  between words or lines. Nothing frozen for more than about 3 s: give holds a slow drift (scale 1 → 1.03).
+- **Easing.** Things arrive with an ease-out (`outExpo`, `outCubic`), leave with an ease-in (`inCubic`), and travel
+  with an in-out. Never `linear` on something arriving.
+- **Direction.** Keep one direction of travel through a film (things come in from the left and leave to the right,
+  or rise in and rise out) unless a change of direction means something.
+- **Type.** Body text at least 40px at 1080p, nothing under 32px (people watch on phones). Headlines 110–180px.
+  At most about 8 words in a headline. Use the scheme's two fonts only.
+- **Colour.** The scheme's roles only. The accent is for one thing per scene (a word, a bar, a mark).
+- **Safe area.** Text inside the 5% margins (`film.layer` keeps it there).
+- **Length.** Social clip 6–15 s, sting 3–5 s, explainer 30–60 s. Hold the last frame about 1.5 s (automatic).
+- **Content.** Use the words the brief gives. Never invent statistics, names or quotes. The photo catalogue is
+  placeholder only: in a client film use their uploads (`src: "/film/assets/<name>"`).
+
+## Work in this order
+
+1. **Shot list first.** Before writing code, write the beats in a comment at the top of film.html: each scene, its
+   words, the piece that shows it, and roughly how long it lasts. Check that the total fits the length asked for.
+2. **Write the whole film**, from the cards in `library/motion/PIECES.md` (don't read the pieces' code unless a card
+   leaves you stuck). Your own elements: `film.add` + `film.tl.to`.
+3. **Check it:** `python tools/render_motion.py <film folder> --check`. It prints errors and the things to look at
+   (timing, safe area, size, overlap, pacing, empty frames, the ending), and writes a contact sheet (`out/sheet.png`,
+   a frame every second or so). Look at the sheet with `look_at`. Fix what it says, then check again.
+4. **Look closely** at the moments that matter: `--stills 1.2,4.5,9` writes those frames as PNGs.
+5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`
+   (`--scale 0.5` for a quick draft; a 30 s film takes about half a minute at full size).
+6. Say what you made: its length, its scenes, and anything you left out or guessed.
+
+Opening film.html in a browser plays it with a scrubber (space to play, arrows to step, `?t=4.2` to open at a moment).

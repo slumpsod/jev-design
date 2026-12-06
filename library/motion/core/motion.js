@@ -1,0 +1,382 @@
+// Jev Design motion core: films (rendered videos) written as an HTML page whose every frame is a pure function of
+// time. Nothing in a film runs on its own clock: the page draws whatever moment it is asked for (film.seek(t)), so
+// tools/render_motion.py can step through the frames one by one and hand them to ffmpeg, and a slow machine renders
+// the same video as a fast one. Opened in a browser normally, the same page plays with a scrubber (space, arrows).
+//
+//   import { Film } from "/motion/core/motion.js";
+//   const film = await Film.create({ scheme: "ember-stage", fonts: "studio" });   // 1920x1080, 30 fps
+//   const h = film.add(`<h1 class="title">Make it move</h1>`);
+//   film.tl.to(film.split(h, "chars"), { y: [80, 0], opacity: [0, 1] }, { at: 0.3, dur: 0.7, stagger: 0.03 });
+//   film.ready();          // duration = the last tween's end + 1.5 s hold, unless you gave { duration }
+//
+// Props a tween can move (each value [from, to], or just `to` to carry on from the last tween of that prop):
+//   x, y (px), scale, scaleX, scaleY, rotate, skewX (deg), opacity, blur (px), draw (0..1, SVG strokes),
+//   inset ([top, right, bottom, left] in %, a clip-path wipe), circle (radius %, a round reveal; origin: "50% 50%"),
+//   count (a number written as the element's text; format: { decimals, prefix, suffix, sep }),
+//   colours (color, background, fill, stroke, borderColor: "#hex" or "rgb()"), and any other CSS property or
+//   --custom-property ("12px", "40%" or plain numbers are interpolated, keeping the unit).
+
+export const EASE = {
+  linear: p => p,
+  inQuad: p => p * p, outQuad: p => 1 - (1 - p) * (1 - p), inOutQuad: p => p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2,
+  inCubic: p => p ** 3, outCubic: p => 1 - (1 - p) ** 3, inOutCubic: p => p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2,
+  inQuart: p => p ** 4, outQuart: p => 1 - (1 - p) ** 4, inOutQuart: p => p < .5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2,
+  inExpo: p => p === 0 ? 0 : 2 ** (10 * p - 10), outExpo: p => p === 1 ? 1 : 1 - 2 ** (-10 * p),
+  inOutExpo: p => p === 0 ? 0 : p === 1 ? 1 : p < .5 ? 2 ** (20 * p - 10) / 2 : (2 - 2 ** (-20 * p + 10)) / 2,
+  outBack: p => 1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2,
+  inBack: p => 2.70158 * p ** 3 - 1.70158 * p * p,
+  outElastic: p => p === 0 || p === 1 ? p : 2 ** (-10 * p) * Math.sin((p * 10 - .75) * (2 * Math.PI / 3)) + 1,
+  // a damped spring that settles by p = 1 (a little overshoot, then still)
+  spring: p => 1 - Math.exp(-6 * p) * Math.cos(9 * p) * (1 - p ** 6),
+};
+const easeOf = e => typeof e === "function" ? e : EASE[e] || (() => { throw new Error(`unknown ease "${e}": one of ${Object.keys(EASE).join(", ")}`); })();
+
+const TRANSFORM = { x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, rotate: 0, skewX: 0 };
+const DEFAULTS = { ...TRANSFORM, opacity: 1, blur: 0, draw: 1, inset: [0, 0, 0, 0], circle: 150 };
+const COLOUR_PROPS = new Set(["color", "background", "backgroundColor", "fill", "stroke", "borderColor"]);
+
+function parseColour(c) {
+  c = String(c).trim();
+  let m = c.match(/^#([0-9a-f]{3,8})$/i);
+  if (m) {
+    let h = m[1];
+    if (h.length <= 4) h = [...h].map(x => x + x).join("");
+    return [0, 2, 4, 6].map(i => i < h.length ? parseInt(h.slice(i, i + 2), 16) : 255).map((v, i) => i === 3 ? v / 255 : v);
+  }
+  m = c.match(/^rgba?\(([^)]+)\)$/i);
+  if (m) { const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; }
+  if (c.startsWith("var(")) {                  // a scheme role: read it off the stage
+    return parseColour(getComputedStyle(document.querySelector(".film-stage") || document.body).getPropertyValue(c.slice(4, -1)).trim());
+  }
+  throw new Error(`can't read colour "${c}" (use #hex, rgb() or var(--role))`);
+}
+const lerp = (a, b, p) => a + (b - a) * p;
+function mix(key, a, b, p) {
+  if (COLOUR_PROPS.has(key)) {
+    const x = parseColour(a), y = parseColour(b);
+    return `rgba(${x.slice(0, 3).map((v, i) => Math.round(lerp(v, y[i], p))).join(",")},${lerp(x[3], y[3], p).toFixed(3)})`;
+  }
+  if (Array.isArray(a)) return a.map((v, i) => lerp(v, b[i], p));
+  if (typeof a === "number") return lerp(a, b, p);
+  const ma = String(a).match(/^(-?[\d.]+)(\D*)$/), mb = String(b).match(/^(-?[\d.]+)(\D*)$/);
+  if (ma && mb) return lerp(+ma[1], +mb[1], p) + (mb[2] || ma[2]);
+  return p < 1 ? a : b;                          // not interpolable (a keyword): switch at the end
+}
+
+function fmtCount(v, f = {}) {
+  const d = f.decimals ?? 0;
+  let s = v.toFixed(d);
+  if (f.sep !== "" ) {
+    const [i, frac] = s.split(".");
+    s = i.replace(/\B(?=(\d{3})+(?!\d))/g, f.sep ?? ",") + (frac ? "." + frac : "");
+  }
+  return (f.prefix || "") + s + (f.suffix || "");
+}
+
+// What one element looks like at a moment: transform parts are combined in a fixed order.
+function apply(el, vals, opts) {
+  const s = el.style;
+  let tf = null;
+  for (const [k, v] of Object.entries(vals)) {
+    if (k in TRANSFORM) { (tf ??= {})[k] = v; continue; }
+    if (k === "opacity") s.opacity = v;
+    else if (k === "blur") s.filter = v > 0.01 ? `blur(${v}px)` : "";
+    else if (k === "draw") { el.setAttribute("pathLength", "1"); s.strokeDasharray = "1 1"; s.strokeDashoffset = String(1 - v); }
+    else if (k === "inset") s.clipPath = `inset(${v.map(x => x.toFixed(3) + "%").join(" ")})`;
+    else if (k === "circle") s.clipPath = `circle(${v.toFixed(3)}% at ${opts[k]?.origin || "50% 50%"})`;
+    else if (k === "count") el.textContent = fmtCount(v, opts.count?.format);
+    else if (k.startsWith("--")) s.setProperty(k, typeof v === "number" ? String(v) : v);
+    else s[k] = typeof v === "number" && !/opacity|zIndex|fontWeight|lineHeight/.test(k) ? v + "px" : v;
+  }
+  if (tf) {
+    const t = { ...TRANSFORM, ...el.__tf, ...tf };
+    el.__tf = t;
+    s.transform = `translate(${t.x}px, ${t.y}px) rotate(${t.rotate}deg) skewX(${t.skewX}deg) scale(${t.scale * t.scaleX}, ${t.scale * t.scaleY})`;
+  }
+}
+
+export class Timeline {
+  constructor(root) { this.root = root; this.tracks = new Map(); this.fns = []; this.end = 0; }
+
+  _targets(t) {
+    if (typeof t === "string") return [...this.root.querySelectorAll(t)];
+    if (t instanceof Element) return [t];
+    return [...t];
+  }
+
+  // Move props of one or more elements. at: start (s), dur: length (s), ease, stagger: delay between targets (s),
+  // order: "start" | "end" | "center" | "random" (which target goes first). Returns the time the last one ends.
+  // grow: false keeps it from making the film longer (a background drift that runs on to the end).
+  to(targets, props, { at = this.end, dur = 0.6, ease = "outCubic", stagger = 0, order = "start", grow = true, ...opts } = {}) {
+    const els = this._targets(targets);
+    if (!els.length) throw new Error(`tl.to: no elements for ${targets}`);
+    const n = els.length, rank = i => order === "end" ? n - 1 - i : order === "center" ? Math.abs(i - (n - 1) / 2)
+      : order === "random" ? ((i * 7919) % n) : i;
+    let last = at;
+    els.forEach((el, i) => {
+      const start = at + rank(i) * stagger;
+      for (const [k, v] of Object.entries(props)) {
+        const key = el; if (!this.tracks.has(key)) this.tracks.set(key, { opts: {}, props: {} });
+        const tr = this.tracks.get(key);
+        const list = (tr.props[k] ??= []);
+        let from, to;
+        if (Array.isArray(v) && (k !== "inset" || Array.isArray(v[0]))) [from, to] = v;
+        else { to = v; from = list.length ? list[list.length - 1].to : DEFAULTS[k]; }
+        if (from === undefined) throw new Error(`tl.to: give "${k}" as [from, to] the first time (no default for it)`);
+        list.push({ from, to, at: start, dur: Math.max(dur, 1e-6), ease: easeOf(ease) });
+        list.sort((a, b) => a.at - b.at);
+        if (k === "count" && opts.format) tr.opts.count = { format: opts.format };
+        if (k === "circle" && opts.origin) tr.opts.circle = { origin: opts.origin };
+      }
+      last = Math.max(last, start + dur);
+    });
+    if (grow) this.end = Math.max(this.end, last);
+    return last;
+  }
+
+  // Jump props to values at a time (no motion).
+  set(targets, props, { at = this.end } = {}) {
+    const els = this._targets(targets);
+    for (const el of els) for (const [k, v] of Object.entries(props)) {
+      const tr = this.tracks.get(el), list = tr?.props[k];
+      const prev = list?.length ? list[list.length - 1].to : DEFAULTS[k] ?? v;
+      this.to(el, { [k]: [at === 0 ? v : prev, v] }, { at, dur: 1e-6, ease: "linear" });
+    }
+    return at;
+  }
+
+  // Your own drawing for a stretch of time (canvas, three.js, anything): cb(p, t) is called on every seek with the
+  // eased progress p (0 before `at`, 1 after the end) and the film time t. It must draw from p and t alone.
+  fn(cb, { at = this.end, dur = 1, ease = "linear" } = {}) {
+    this.fns.push({ cb, at, dur: Math.max(dur, 1e-6), ease: easeOf(ease) });
+    this.fns.sort((a, b) => a.at - b.at);
+    this.end = Math.max(this.end, at + dur);
+    return at + dur;
+  }
+
+  seek(t) {
+    for (const [el, tr] of this.tracks) {
+      const vals = {};
+      for (const [k, list] of Object.entries(tr.props)) {
+        let cur = null;
+        for (const tw of list) if (tw.at <= t) cur = tw;
+        vals[k] = cur ? mix(k, cur.from, cur.to, cur.ease(Math.min(1, (t - cur.at) / cur.dur))) : list[0].from;
+      }
+      apply(el, vals, tr.opts);
+    }
+    for (const f of this.fns) f.cb(f.ease(Math.min(1, Math.max(0, (t - f.at) / f.dur))), t);
+  }
+}
+
+// Split an element's text into spans to animate one by one. by: "chars" | "words" | "lines".
+// mask: true wraps each piece in an overflow-hidden box, for the "rise from behind a line" reveal.
+// Words stay whole (a word's letters never wrap apart). Call after fonts are loaded (Film.create waits for them).
+export function split(el, by = "chars", { mask = false } = {}) {
+  const text = el.textContent;
+  el.textContent = "";
+  el.setAttribute("aria-label", text);
+  const out = [], words = [];
+  const wrap = (inner, cls) => {
+    if (!mask) return inner;
+    const m = document.createElement("span");
+    m.className = "film-mask " + cls + "-mask";
+    m.style.cssText = "display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em";
+    m.appendChild(inner);
+    return m;
+  };
+  text.split(/(\s+)/).forEach(part => {
+    if (!part) return;
+    if (/^\s+$/.test(part)) { el.appendChild(document.createTextNode(" ")); return; }
+    const w = document.createElement("span");
+    w.className = "film-word";
+    w.style.display = "inline-block";
+    w.style.whiteSpace = "nowrap";
+    if (by === "chars") {
+      for (const ch of part) {
+        const c = document.createElement("span");
+        c.className = "film-char";
+        c.style.display = "inline-block";
+        c.textContent = ch;
+        w.appendChild(wrap(c, "film-char"));
+        out.push(c);
+      }
+      el.appendChild(w);
+    } else {
+      w.textContent = part;
+      el.appendChild(by === "words" ? wrap(w, "film-word") : w);
+      if (by === "words") out.push(w);
+    }
+    words.push(w);
+  });
+  if (by !== "lines") return out;
+  // lines: group the words by where they landed, then wrap each line
+  const lines = [];
+  for (const w of words) {
+    const top = Math.round(w.offsetTop);
+    if (!lines.length || Math.abs(lines[lines.length - 1].top - top) > 2) lines.push({ top, words: [] });
+    lines[lines.length - 1].words.push(w);
+  }
+  el.textContent = "";
+  for (const ln of lines) {
+    const l = document.createElement("span");
+    l.className = "film-line";
+    l.style.display = "inline-block";
+    l.textContent = ln.words.map(w => w.textContent).join(" ");
+    const box = mask ? wrap(l, "film-line") : l;
+    box.style.display = "block";
+    el.appendChild(box);
+    out.push(l);
+  }
+  return out;
+}
+
+// Seconds a viewer needs to read `words` words once: what the checker holds text to (about 3 words a second).
+export const readTime = words => +(0.6 + words * 0.3).toFixed(2);
+
+const PLACE = {
+  center: ["center", "center"], left: ["center", "flex-start"], right: ["center", "flex-end"],
+  top: ["flex-start", "center"], bottom: ["flex-end", "center"],
+  "top-left": ["flex-start", "flex-start"], "top-right": ["flex-start", "flex-end"],
+  "bottom-left": ["flex-end", "flex-start"], "bottom-right": ["flex-end", "flex-end"],
+};
+
+// Inject a piece's stylesheet once.
+const _css = new Set();
+export function css(id, text) {
+  if (_css.has(id)) return;
+  _css.add(id);
+  const s = document.createElement("style");
+  s.textContent = text;
+  document.head.appendChild(s);
+}
+
+let _schemes;
+async function loadScheme(id) {
+  _schemes ??= await (await fetch(new URL("../../schemes.json", import.meta.url))).json();
+  const s = _schemes.find(x => x.id === id);
+  if (!s) throw new Error(`no scheme "${id}" in library/schemes.json`);
+  return s;
+}
+
+export class Film {
+  // Film.create({ w, h, fps, duration, scheme, fonts, bg }): sets up the stage, loads the scheme's colours (as
+  // --bg --surface --ink --muted --line --accent --on-accent) and the font pair (--font-display, --font-body), and
+  // waits for the fonts. Then add elements, put tweens on film.tl, and call film.ready().
+  static async create(o = {}) {
+    const f = new Film(o);
+    let pair = o.fonts;
+    if (o.scheme) {
+      const s = await loadScheme(o.scheme);
+      for (const [k, v] of Object.entries(s.roles)) f.stage.style.setProperty("--" + k, v);
+      pair ??= s.fonts;
+    }
+    if (o.bg) f.stage.style.setProperty("--bg", o.bg);
+    if (pair !== false) {
+      const { fonts } = await import("../../demo-kit/kit.js");
+      const p = fonts(pair || "studio");
+      await Promise.all([p.display, p.body].map(fam => document.fonts.load(`500 64px ${fam}`).catch(() => {})));
+    }
+    await document.fonts.ready;
+    return f;
+  }
+
+  constructor({ w = 1920, h = 1080, fps = 30, duration } = {}) {
+    Object.assign(this, { w, h, fps, duration });
+    this.render = new URLSearchParams(location.search).has("render");
+    const css = document.createElement("style");
+    css.textContent = `
+      html,body{margin:0;background:#0b0b0b;overflow:hidden}
+      .film-stage{position:relative;overflow:hidden;width:${w}px;height:${h}px;background:var(--bg,#111);color:var(--ink,#eee);
+        font-family:var(--font-body,system-ui);transform-origin:0 0;--safe-x:${Math.round(w * .05)}px;--safe-y:${Math.round(h * .05)}px;
+        --u:${h / 1080}px}
+      .film-stage *{box-sizing:border-box}
+      .film-bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;padding:8px 14px;
+        background:rgba(0,0,0,.72);color:#ddd;font:13px/1 system-ui;z-index:9}
+      .film-bar input{flex:1}.film-bar button{background:#333;color:#eee;border:0;border-radius:4px;padding:6px 10px;cursor:pointer}`;
+    document.head.appendChild(css);
+    this.stage = document.createElement("div");
+    this.stage.className = "film-stage";
+    document.body.appendChild(this.stage);
+    this.tl = new Timeline(this.stage);
+    this.waits = [];
+  }
+
+  // Add elements from an HTML string (into the stage, or into `parent`); returns the first one.
+  add(html, parent = this.stage) {
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    const first = t.content.firstElementChild;
+    for (const img of t.content.querySelectorAll("img")) this.waits.push(img.decode?.().catch(() => {}));
+    parent.appendChild(t.content);
+    return first;
+  }
+
+  split(el, by, o) { return split(el, by, o); }
+
+  // A full-frame box to lay a scene or piece out in, inside the safe margins when `safe`. place: where its content
+  // sits ("center", "left", "right", "top", "bottom", "top-left", "bottom-left", "bottom-right", "top-right").
+  layer(place = "center", { safe = true, cls = "", parent = this.stage } = {}) {
+    const [v, h] = PLACE[place] || PLACE.center;
+    return this.add(`<div class="film-layer ${cls}" style="position:absolute;inset:0;display:flex;flex-direction:column;
+      justify-content:${v};align-items:${h};text-align:${h === "center" ? "center" : h === "flex-end" ? "right" : "left"};
+      padding:${safe ? "calc(var(--safe-y) * 1.6) calc(var(--safe-x) * 1.6)" : "0"}"></div>`, parent);
+  }
+
+  // Show an element only from `from` to `to` (seconds): a hard cut in and out. Leave `to` out to keep it.
+  show(el, from, to) {
+    this.tl.set(el, { opacity: from > 0 ? 0 : 1 }, { at: 0 });
+    if (from > 0) this.tl.set(el, { opacity: 1 }, { at: from });
+    if (to != null) this.tl.set(el, { opacity: 0 }, { at: to });
+  }
+
+  seek(t) { this.tl.seek(t); }
+
+  // Call once everything is on the timeline. Hands the film to the renderer, or starts the preview player.
+  async ready() {
+    await Promise.all(this.waits);
+    const duration = this.duration ?? +(this.tl.end + 1.5).toFixed(3);
+    this.duration = duration;
+    this.seek(0);
+    window.__motion = {
+      w: this.w, h: this.h, fps: this.fps, duration, lastMove: this.tl.end,
+      seek: async t => { this.seek(t); await new Promise(r => requestAnimationFrame(() => r())); },
+    };
+    window.__motionReady = true;
+    if (!this.render) this._player();
+  }
+
+  _player() {
+    const bar = document.createElement("div");
+    bar.className = "film-bar";
+    bar.innerHTML = `<button>❚❚</button><input type="range" min="0" max="${this.duration}" step="${1 / this.fps}" value="0"><span>0.00 s</span>`;
+    document.body.appendChild(bar);
+    const [btn, range, label] = bar.children;
+    const fit = () => {
+      const k = Math.min(innerWidth / this.w, (innerHeight - 40) / this.h);
+      this.stage.style.transform = `scale(${k})`;
+      this.stage.style.margin = `0 ${Math.max(0, (innerWidth - this.w * k) / 2)}px`;
+    };
+    fit(); addEventListener("resize", fit);
+    let playing = true, t = 0, last = performance.now();
+    const show = () => { this.seek(t); range.value = t; label.textContent = `${t.toFixed(2)} / ${this.duration} s`; };
+    const toggle = () => { playing = !playing; btn.textContent = playing ? "❚❚" : "▶"; last = performance.now(); };
+    btn.onclick = toggle;
+    range.oninput = () => { t = +range.value; if (playing) toggle(); show(); };
+    addEventListener("keydown", e => {
+      if (e.code === "Space") { e.preventDefault(); toggle(); }
+      if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
+        if (playing) toggle();
+        t = Math.min(this.duration, Math.max(0, t + (e.code === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 1 : 1 / this.fps)));
+        show();
+      }
+    });
+    const q = new URLSearchParams(location.search);
+    if (q.has("t")) { t = +q.get("t"); toggle(); show(); }
+    const loop = now => {
+      if (playing) { t += (now - last) / 1000; if (t > this.duration) t = 0; show(); }
+      last = now;
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+}

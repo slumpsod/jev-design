@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Jev Design motion: showreel</title>
+<body>
+<script type="module">
+// Every piece in the library, one after another: the example a new film starts from.
+// Each build() returns its times (end, shown, cover for a wipe), and the next piece starts from them,
+// so a change to one piece's timing moves everything after it.
+import { Film } from "/motion/core/motion.js";
+import * as sting from "/motion/pieces/logo-sting/piece.js";
+import * as title from "/motion/pieces/kinetic-title/piece.js";
+import * as wipe from "/motion/pieces/wipe-transition/piece.js";
+import * as photo from "/motion/pieces/photo-push/piece.js";
+import * as l3 from "/motion/pieces/lower-third/piece.js";
+import * as stat from "/motion/pieces/stat-counter/piece.js";
+import * as hl from "/motion/pieces/highlight-sweep/piece.js";
+import * as list from "/motion/pieces/bullet-list/piece.js";
+import * as endc from "/motion/pieces/end-card/piece.js";
+
+const film = await Film.create({ scheme: "ember-stage" });
+
+const s = await sting.build(film, { name: "Jev Design", tagline: "Motion library", mark: "round" }, { at: 0.3 });
+const t = await title.build(film, { kicker: "Rendered frame by frame", headline: "Motion, made to measure",
+  sub: "Titles, stings and explainers." }, { at: s.end + 0.1 });
+
+// scene change: a wipe covers the frame, the photo starts under it
+const w1 = await wipe.build(film, {}, { at: t.end - 0.1 });
+const shot = 6;
+const p = await photo.build(film, { tags: ["architecture"], caption: "Built from parts", fadeIn: 0, fadeOut: 0, dur: shot, seed: 3 }, { at: w1.cover });
+await l3.build(film, { name: "Halden Coffee", role: "Brand film, 2026", place: "bottom-right" }, { at: w1.cover + 1.4 });
+const w2 = await wipe.build(film, { colours: ["var(--ink)", "var(--accent)"], direction: "up" }, { at: p.end - 0.53 });
+
+const n = await stat.build(film, { value: 391, suffix: "", label: "effects in the library to build from", max: 400 }, { at: w2.cover + 0.3 });
+const h = await hl.build(film, { text: "Good motion shows people where to look", mark: "where to look" }, { at: n.end + 0.1 });
+const b = await list.build(film, { heading: "Every film gets", items: ["Text held long enough to read", "One idea per scene", "A check before it renders"] }, { at: h.end + 0.2 });
+await endc.build(film, { cta: "Make it move", url: "jev.design", mark: "round" }, { at: b.end });
+
+film.ready();
+</script>
+</body></html>
