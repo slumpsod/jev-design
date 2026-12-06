@@ -95,7 +95,9 @@ then changing one piece moves everything after it.
 5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`. It is quick
    (8 browsers capture frames side by side and the RTX 4080 encodes them: a 40 s film takes about 10 s), so render
    again after every fix rather than reasoning about whether a change worked.
-6. Say what you made: its length, its scenes, and anything you left out or guessed.
+6. Say what you made: its length, its scenes, and anything you left out or guessed. Hand over the video
+   (`out/film.mp4`), not film.html: the harness opens handed-over pages straight from disk, where a film can't load
+   its modules, and would report it as broken.
 
 **Look at a film through the renderer** (`--check`'s sheet, `--stills`), never by opening film.html from disk: a
 `file://` page can't load the library's modules, and that is expected, not a bug to work around. Never copy or inline
