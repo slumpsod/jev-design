@@ -196,8 +196,10 @@ Do what the message asks. If it is the first build, write the whole site (index.
 section, real copy and all their features mounted) within your first few steps, from the starter's greybox page if
 they picked one, and check it; then improve it. A working whole page first, polish after: the turn is cut off after an
 hour. Decide and write rather than deliberating at length: the check shows you what is wrong. Check your work with
-`python tools/check_project.py {pid}`: it prints errors and failed requests and the paths of desktop and phone
-screenshots; look_at them, fix what is broken or ugly, and check again. Stop when the message is done: they will
+`python tools/check_project.py {pid}`: it prints errors, failed requests, `layout:` warnings (a heading taking
+a cell in a card grid, text running into text or half over a picture, sideways scrolling, something the pointer
+leaves changed: its after-pointer screenshot shows it at rest) and the paths of desktop and phone screenshots;
+look_at them, fix what is broken or ugly (every error, and each layout warning that looks wrong), and check again. Stop when the message is done: they will
 ask for more.
 
 End with a short reply to them: two or three plain sentences on what you did and anything you need from them. If

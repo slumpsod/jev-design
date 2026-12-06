@@ -1,10 +1,20 @@
-"""Check an app project's site in a headless browser: errors, failed requests, and screenshots to look at.
+"""Check an app project's site in a headless browser: errors, failed requests, layout problems, and screenshots.
 
   python tools/check_project.py <pid> [--path index.html]
 
 Loads http://127.0.0.1:8770/p/<pid>/_live/<path> (the site as the worker has it now) (the gallery server must be running) at 1440x900 and at phone size,
-scrolls, and writes screenshots to workspace/projects/<pid>/logs/check/. Prints the screenshot paths and every page
-error, console error and failed request.
+scrolls, and writes screenshots to workspace/projects/<pid>/logs/check/. Prints the screenshot paths, every page
+error, console error and failed request, and the layout problems a screenshot is easy to miss them in:
+
+- a heading or paragraph sitting in a grid cell beside the cards of that grid, so the cards wrap unevenly;
+- text that collides with other text, or half-covers a picture, canvas or video;
+- anything wider than the page (sideways scrolling);
+- (desktop) things the pointer changes and leaves changed after it moves away: letters that stay stretched, panels
+  that stay tilted. It moves the pointer over the first screens, takes it off the page, and compares every element
+  with how it was before (ignoring things that animate on their own); a screenshot of the first one is written as
+  desktop_4_after_pointer.png, to look at.
+
+Each is a hint, not a verdict: look at the element and fix it if it looks wrong.
 """
 import argparse
 import asyncio
@@ -16,9 +26,143 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parent.parent
 PORT = int(os.environ.get("JEVD_CHECK_PORT", "8770"))
 
+# shared helpers for the page scripts: visibility, a short readable selector, document-space boxes
+HELPERS = r"""
+const vis = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+  return r.width > 4 && r.height > 4 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05; };
+const nm = (el) => { const t = el.tagName.toLowerCase(); if (el.id) return t + "#" + el.id;
+  const c = [...el.classList].filter((c) => !/^(psl|cit|is-|js-)/.test(c) && c.length < 30).slice(0, 2);
+  return t + (c.length ? "." + c.join(".") : ""); };
+const pth = (el) => { const p = []; for (let e = el; e && e !== document.body && p.length < 3; e = e.parentElement) p.unshift(nm(e)); return p.join(" > "); };
+const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
+const inter = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+const hidden = (el) => !!el.closest('[aria-hidden="true"]');
+const settled = (el) => { let o = 1;   // fully faded in, not mid-reveal (faded or still sliding into place)
+  for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const s = getComputedStyle(e); o *= +s.opacity;
+    if (s.transform !== "none" && Math.abs(new DOMMatrix(s.transform).m42) > 2 && (o < 0.999 || e.parentElement && getComputedStyle(e.parentElement).overflow !== "visible")) return false; }
+  return o > 0.9; };
+"""
 
-async def main(pid, page_path):
-    out = ROOT / "workspace/projects" / pid / "logs/check"
+LAYOUT = "() => {" + HELPERS + r"""
+  const out = [];
+  // 1. text taking a grid cell beside that grid's cards
+  for (const g of document.querySelectorAll("body *")) {
+    const d = getComputedStyle(g).display;
+    if (d !== "grid" && d !== "inline-grid") continue;
+    const kids = [...g.children].filter(vis);
+    if (kids.length < 3) continue;
+    const key = (k) => k.tagName + "." + [...k.classList].sort().join(".");
+    const n = {}; kids.forEach((k) => (n[key(k)] = (n[key(k)] || 0) + 1));
+    const ck = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    if (n[ck] < 2) continue;
+    const cards = kids.filter((k) => key(k) === ck), gw = g.getBoundingClientRect().width;
+    const bad = kids.filter((k) => key(k) !== ck && /^(H[1-6]|P|HEADER|HGROUP)$/.test(k.tagName) && k.getBoundingClientRect().width < gw * 0.8
+      && cards.some((c) => { const a = c.getBoundingClientRect(), b = k.getBoundingClientRect(); return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 8; }));
+    if (bad.length) out.push(`grid ${pth(g)}: ${bad.map(nm).join(", ")} take grid cells beside its cards (${nm(cards[0])} x${cards.length}), so the cards wrap unevenly: move them out of the grid or give them grid-column: 1 / -1`);
+  }
+  // 2. text on text, text half over a picture
+  const ink = (el) => {   // the box of the text that shows: hidden measuring copies and screen-reader text left out
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const p = n.parentElement;
+      if (!n.textContent.trim() || !p || !vis(p) || hidden(p) || !settled(p)) continue;   // (a line still rising behind its mask)
+      const r = document.createRange(); r.selectNodeContents(n);
+      for (const q of r.getClientRects()) { if (q.width < 2 || q.height < 2) continue;
+        x0 = Math.min(x0, q.left); y0 = Math.min(y0, q.top); x1 = Math.max(x1, q.right); y1 = Math.max(y1, q.bottom); }
+    }
+    return x1 < x0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: x0 + scrollX, y: y0 + scrollY, w: x1 - x0, h: y1 - y0 };
+  };
+  const texts = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,a,button,figcaption,blockquote,label,dt,dd")]
+    .filter((e) => vis(e) && !hidden(e) && settled(e) && e.textContent.trim() && !e.querySelector("h1,h2,h3,h4,h5,h6,p,li,blockquote"))
+    .map((e) => ({ e, b: ink(e) })).filter((t) => t.b.w > 2 && t.b.h > 2);
+  const seen = new Set();
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+    const a = texts[i], b = texts[j];
+    if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const core = (q) => ({ x: q.x, y: q.y + q.h * 0.22, w: q.w, h: q.h * 0.56 });   // glyphs, not the line's leading
+    const o = inter(core(a.b), core(b.b)), small = Math.min(a.b.w * a.b.h, b.b.w * b.b.h) * 0.56;
+    if (o > small * 0.2 && !seen.has(a.e) && out.length < 12) { seen.add(a.e); out.push(`text on text: "${a.e.textContent.trim().slice(0, 40)}" (${pth(a.e)}) runs into "${b.e.textContent.trim().slice(0, 40)}" (${pth(b.e)})`); }
+  }
+  const media = [...document.querySelectorAll("img,video,canvas")].filter((m) => vis(m) && !hidden(m) && getComputedStyle(m).pointerEvents !== "none")
+    .map((m) => ({ m, b: box(m) })).filter((x) => x.b.w * x.b.h > innerWidth * innerHeight * 0.02 && x.b.w < innerWidth * 0.9);
+  for (const t of texts) for (const x of media) {
+    if (x.m.contains(t.e) || t.e.contains(x.m) || seen.has(t.e)) continue;
+    const o = inter(t.b, x.b), a = t.b.w * t.b.h;
+    if (o > a * 0.15 && o < a * 0.95) { seen.add(t.e); out.push(`text half over a ${x.m.tagName.toLowerCase()}: "${t.e.textContent.trim().slice(0, 50)}" (${pth(t.e)}) is partly on ${pth(x.m)}: move it clear, or put it fully on the picture with a backing that keeps it readable`); }
+  }
+  // 3. wider than the page
+  if (document.documentElement.scrollWidth > innerWidth + 1) {
+    const wide = [...document.querySelectorAll("body *")].filter((e) => vis(e) && e.getBoundingClientRect().right > innerWidth + 1
+      && !(e.parentElement && e.parentElement.getBoundingClientRect().right > innerWidth + 1)).slice(0, 3);
+    out.push(`the page scrolls sideways (${document.documentElement.scrollWidth}px wide in ${innerWidth}px): ${wide.map(pth).join("; ") || "find what overflows"}`);
+  }
+  return out;
+}"""
+
+SNAP = "() => {" + HELPERS + r"""
+  const m = new Map();
+  for (const el of document.querySelectorAll("body *"))
+    if (vis(el) && !el.closest("canvas,svg") && getComputedStyle(el).pointerEvents !== "none") m.set(el, { ...box(el), t: el.textContent.length });
+  return m;
+}"""
+
+# elements the pointer changed and left changed: compare with the snapshot before (window.__jcB), skipping what
+# moved by itself between two snapshots taken without the pointer (window.__jcA vs __jcB)
+DRIFT = "() => {" + HELPERS + r"""
+  const A = window.__jcA, B = window.__jcB, B2 = window.__jcB2, self = new Set();
+  const diff = (p, q) => Math.abs(p.w - q.w) > Math.max(3, p.w * 0.06) || Math.abs(p.h - q.h) > Math.max(3, p.h * 0.06)
+    || Math.abs(p.x - q.x) > 12 || Math.abs(p.y - q.y) > 12;
+  for (const [el, b] of B2) { const a = A.get(el), m = B.get(el); if (!a || !m || diff(a, m) || diff(m, b) || a.t !== b.t) self.add(el); }
+  const changed = [];
+  for (const [el, b] of B2) {
+    if (!el.isConnected || self.has(el)) continue;
+    const c = box(el);   // size only: things below a grown element move down without being changed themselves
+    if (Math.abs(b.w - c.w) > Math.max(3, b.w * 0.06) || Math.abs(b.h - c.h) > Math.max(3, b.h * 0.06)) changed.push({ el, b, c });
+  }
+  const leaves = changed.filter((x) => !changed.some((y) => y.el !== x.el && x.el.contains(y.el)));
+  const groups = new Map();
+  for (const x of leaves) {
+    const home = x.el.closest("[id],h1,h2,h3,figure,li,article,section") || x.el;
+    const g = groups.get(home) || { n: 0, ex: `${Math.round(x.b.w)}x${Math.round(x.b.h)} -> ${Math.round(x.c.w)}x${Math.round(x.c.h)}`, y: x.c.y };
+    g.n++; groups.set(home, g);
+  }
+  return [...groups].slice(0, 5).map(([el, g]) => ({ y: g.y, text: `${pth(el)}: the pointer changes it and it stays changed after the pointer leaves (${g.n} part(s), e.g. ${g.ex}); look at desktop_4_after_pointer.png: if it looks broken at rest, make it settle back (a relax/leave knob, or a rest state)` }));
+}"""
+
+
+async def pointer_drift(pg, out):
+    """Sweep the pointer over the first screens, take it off the page, list what stayed changed."""
+    await pg.evaluate("() => window.scrollTo(0, 0)")
+    await pg.wait_for_timeout(600)
+    await pg.evaluate(f"() => {{ window.__jcA = ({SNAP})(); }}")
+    await pg.wait_for_timeout(1500)
+    await pg.evaluate(f"() => {{ window.__jcB = ({SNAP})(); }}")
+    await pg.wait_for_timeout(1500)
+    await pg.evaluate(f"() => {{ window.__jcB2 = ({SNAP})(); }}")
+    h = await pg.evaluate("() => document.documentElement.scrollHeight")
+    for y in range(0, min(h, 900 * 4), 900):
+        await pg.evaluate(f"() => window.scrollTo(0, {y})")
+        await pg.wait_for_timeout(300)
+        for i in range(24):
+            await pg.mouse.move(60 + (i % 12) * 115, 120 + (i // 12) * 420 + (i % 3) * 90, steps=3)
+            await pg.wait_for_timeout(20)
+    await pg.mouse.move(720, -40)            # off the page
+    await pg.evaluate("() => { document.documentElement.dispatchEvent(new PointerEvent('pointerleave')); "
+                      "document.dispatchEvent(new MouseEvent('mouseout', {relatedTarget: null})); window.scrollTo(0, 0); }")
+    await pg.wait_for_timeout(2000)
+    found = await pg.evaluate(DRIFT)
+    shot = None
+    if found:
+        await pg.evaluate(f"() => window.scrollTo(0, {max(0, found[0]['y'] - 200)})")
+        await pg.wait_for_timeout(400)
+        shot = out / "desktop_4_after_pointer.png"
+        await pg.screenshot(path=str(shot))
+    return [f["text"] for f in found], shot
+
+
+async def main(pid, page_path, out=None):
+    out = Path(out) if out else ROOT / "workspace/projects" / pid / "logs/check"
     out.mkdir(parents=True, exist_ok=True)
     url = f"http://127.0.0.1:{PORT}/p/{pid}/_live/{page_path}"   # the work in progress, not the last finished copy
     import urllib.error
@@ -45,15 +189,31 @@ async def main(pid, page_path):
             await pg.wait_for_timeout(2500)
             shots = [out / f"{tag}_1_top.png"]
             await pg.screenshot(path=str(shots[0]))
+            layout = []
+            try:
+                layout = await pg.evaluate(LAYOUT)
+            except Exception as e:  # noqa: BLE001 - a check that fails must not hide the screenshots
+                layout = [f"(layout check failed: {str(e)[:120]})"]
             await pg.mouse.wheel(0, 900)
             await pg.wait_for_timeout(1200)
             shots.append(out / f"{tag}_2_scrolled.png")
             await pg.screenshot(path=str(shots[1]))
             shots.append(out / f"{tag}_3_full.png")
             await pg.screenshot(path=str(shots[2]), full_page=True)
-            print(f"{tag}: {len(errs)} problems; screenshots:", *[str(s.relative_to(ROOT)) for s in shots])
+            if tag == "desktop":
+                try:
+                    drift, shot = await pointer_drift(pg, out)
+                    layout += drift
+                    if shot:
+                        shots.append(shot)
+                except Exception as e:  # noqa: BLE001
+                    layout.append(f"(pointer check failed: {str(e)[:120]})")
+            print(f"{tag}: {len(errs)} errors, {len(layout)} layout things to look at; screenshots:",
+                  *[str(s.relative_to(ROOT)) if s.is_relative_to(ROOT) else str(s) for s in shots])
             for e in errs:
                 print("  ", e)
+            for line in layout:
+                print("   layout:", line)
             await pg.close()
         await b.close()
 
@@ -62,5 +222,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("pid")
     ap.add_argument("--path", default="index.html")
+    ap.add_argument("--out", help="screenshot folder (default: the project's logs/check)")
     a = ap.parse_args()
-    asyncio.run(main(a.pid, a.path))
+    asyncio.run(main(a.pid, a.path, a.out))
