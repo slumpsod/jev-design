@@ -1,6 +1,7 @@
 """Write library/motion/PIECES.md: one card per motion piece (what it is, when to use it, its knobs with their
 defaults and comments, what build() returns), from each piece's piece.yaml and the `defaults` in its piece.js.
 Run it after adding or changing a piece:  python tools/motion_index.py
+then python tools/motion_previews.py (the app's Motion page: a preview clip per piece and film, library/app/motion.json).
 """
 import re
 from pathlib import Path

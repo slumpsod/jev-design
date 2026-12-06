@@ -1,6 +1,6 @@
 # The app: build a website with Jev
 
-Two pages, served by `tools/gallery_server.py` (start it by hand: `python tools/gallery_server.py`), at `/app/`.
+Three pages, served by `tools/gallery_server.py` (start it by hand: `python tools/gallery_server.py`), at `/app/`.
 Sign in with your Jev dashboard name and password.
 
 **Library** (`/app/`): browse and search every feature (the same cards and variants as the gallery), tick as many
@@ -25,6 +25,11 @@ saved to the project when you open it. Come back with `/app/?p=<id>` (the Canvas
 - **Uploads**: drop images, 3D models (.glb, .gltf + .bin, .hdr), audio and video (up to 80 MB each). They land in
   the site's `assets/` folder and the worker uses them as `assets/<name>`. "use in chat" starts a message about one.
 
+**Motion** (`/app/motion.html`): the film library. The example films and every motion piece, each playing as a
+short clip, searchable, with **play ↗** (the piece or film in the browser with a scrubber) and a link to the
+website feature it came from. Nothing to pick here yet: ask for a film in the canvas chat and the worker chooses
+the pieces (`docs/making-a-film.md`).
+
 On a phone the canvas stacks: the site on top, then tabs for Chat, Picks, Uploads and Comments.
 
 ## Where things are
@@ -34,7 +39,8 @@ edits), `shown/` (a copy made when each turn ends: what the preview and the link
 `site/assets/` (uploads), `logs/turn-*.log` (each turn's full harness log). The worker checks its work with
 `python tools/check_project.py <id>` (desktop and phone screenshots, errors, failed requests).
 Code: `tools/projects.py` (storage, the turn queue, the job prompt), the routes in `tools/gallery_server.py`,
-the pages in `library/app/` (`catalog.json` is written by `tools/library_index.py`).
+the pages in `library/app/` (`catalog.json` is written by `tools/library_index.py`, `motion.json` and the clips by
+`tools/motion_previews.py`).
 
 ## Limits
 

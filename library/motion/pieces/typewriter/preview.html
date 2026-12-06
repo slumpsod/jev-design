@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Motion piece: typewriter</title>
+<body>
+<script type="module">
+// typewriter with its default knobs: the app's preview of the piece (written by tools/motion_previews.py).
+import { Film } from "/motion/core/motion.js";
+import * as typewriter from "/motion/pieces/typewriter/piece.js";
+const film = await Film.create({ scheme: "ember-stage" });
+await typewriter.build(film, {}, { at: 0.3 });
+if (film.tl.end < 4) film.duration = 5;            // a background or an overlay alone runs on; show it a while
+film.ready();
+</script>
+</body></html>

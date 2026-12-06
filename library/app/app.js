@@ -1,4 +1,4 @@
-// Shared by the app's two pages (index.html: the library, canvas.html: the canvas).
+// Shared by the app's pages (index.html: the library, canvas.html: the canvas, motion.html: films and their pieces).
 import { account, allSchemes, api as profileApi, esc } from "../make/make.js";
 export { esc, allSchemes };
 
@@ -46,13 +46,14 @@ export const api = {
 let catalogP;
 export const catalog = () => (catalogP ||= fetch("catalog.json").then(r => r.json()));
 
-// the top bar: brand, the two pages, the account. Resolves with the signed-in name; if nobody is signed in,
+// the top bar: brand, the pages, the account. Resolves with the signed-in name; if nobody is signed in,
 // the page body is replaced by a sign-in box (the app saves everything to the person's projects).
 export async function shell(page, pid) {
   const top = document.querySelector(".top");
   top.innerHTML = `<a class="brand" href="/">Jev <b>Design</b></a>
     <nav class="nav"><a href="./${pid ? "?p=" + pid : ""}" class="${page === "library" ? "on" : ""}">Library</a>
-    <a href="${pid ? "canvas.html?p=" + pid : "./"}" class="${page === "canvas" ? "on" : ""}">Canvas</a></nav>
+    <a href="${pid ? "canvas.html?p=" + pid : "./"}" class="${page === "canvas" ? "on" : ""}">Canvas</a>
+    <a href="motion.html${pid ? "?p=" + pid : ""}" class="${page === "motion" ? "on" : ""}">Motion</a></nav>
     <div class="acct"></div>`;
   const acct = top.querySelector(".acct");
   return new Promise(resolve => {

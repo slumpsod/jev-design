@@ -6,7 +6,7 @@ import { css, readTime } from "../../core/motion.js";
 
 export const defaults = {
   src: "",                      // a cut-out picture path; "" picks from the catalogue below
-  ids: [],                      // catalogue ids (e.g. ["camera_01"]); [] picks by tags
+  ids: ["camera_01"],           // catalogue ids; [] picks by tags (then name it to match what is picked)
   tags: ["retro"],
   pack: "cutouts",              // cutouts (photoreal) | inked (hand-inked drawings)
   name: "Camera 01",            // "" for no text (the object alone, centred)

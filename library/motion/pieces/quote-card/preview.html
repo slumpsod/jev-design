@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Motion piece: quote-card</title>
+<body>
+<script type="module">
+// quote-card with its default knobs: the app's preview of the piece (written by tools/motion_previews.py).
+import { Film } from "/motion/core/motion.js";
+import * as quoteCard from "/motion/pieces/quote-card/piece.js";
+const film = await Film.create({ scheme: "ember-stage" });
+await quoteCard.build(film, {}, { at: 0.3 });
+if (film.tl.end < 4) film.duration = 5;            // a background or an overlay alone runs on; show it a while
+film.ready();
+</script>
+</body></html>

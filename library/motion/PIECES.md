@@ -463,7 +463,7 @@ await objectFloat.build(film, { src: "/film/assets/bag.png", name: "Guji, washed
 // knobs (defaults):
 {
   src: "",                      // a cut-out picture path; "" picks from the catalogue below
-  ids: [],                      // catalogue ids (e.g. ["camera_01"]); [] picks by tags
+  ids: ["camera_01"],           // catalogue ids; [] picks by tags (then name it to match what is picked)
   tags: ["retro"],
   pack: "cutouts",              // cutouts (photoreal) | inked (hand-inked drawings)
   name: "Camera 01",            // "" for no text (the object alone, centred)

@@ -14,6 +14,8 @@ Many pieces are the website library's effects (`library/features/`) put on the f
 website library" line names the feature, whose demo shows the idea live. The library's pictures work in films too:
 `photos()` (placeholders), `cutouts()` and `inked()` (objects with no background, for object-float or type-ring's
 centre), `marks()` (logo-sting, end-card). A site you built goes in as a screenshot (device-mockup, before-after).
+The app's Motion page (`/app/motion.html`) shows every piece and example film playing, each with a link to play it
+with a scrubber.
 
 ## The one rule: every frame comes from the time
 
