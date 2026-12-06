@@ -26,7 +26,7 @@ css("bar-chart", `
 .bc-label{flex:1;max-width:calc(220*var(--u));text-align:center;font:500 calc(36*var(--u))/1.2 var(--font-body);color:var(--muted)}
 .bc.h .bc-plot{flex-direction:column;align-items:stretch;height:auto;border:0;gap:calc(28*var(--u))}
 .bc.h .bc-col{flex-direction:row;justify-content:flex-start;max-width:none;height:calc(70*var(--u))}
-.bc.h .bc-bar{height:100%;border-radius:0 calc(10*var(--u)) calc(10*var(--u)) 0;transform-origin:0 50%}
+.bc.h .bc-bar{height:100%;flex:none;border-radius:0 calc(10*var(--u)) calc(10*var(--u)) 0;transform-origin:0 50%}
 .bc.h .bc-label{flex:none;width:calc(360*var(--u));text-align:right;max-width:none}`);
 
 export async function build(film, knobs = {}, { at = film.tl.end, parent } = {}) {
@@ -37,7 +37,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   const max = k.max || Math.max(...k.data.map(d => d.value));
   const fmt = { decimals: k.decimals, prefix: k.prefix, suffix: k.suffix };
   const col = d => `<div class="bc-col ${d.label === k.highlight ? "hi" : ""}">${H ? `<div class="bc-label"></div>` : ""}
-    ${H ? "" : `<div class="bc-val film-count"></div>`}<div class="bc-bar" style="${H ? "width" : "height"}:${(d.value / max) * (H ? 70 : 100)}%"></div>
+    ${H ? "" : `<div class="bc-val film-count"></div>`}<div class="bc-bar"></div>
     ${H ? `<div class="bc-val film-count"></div>` : ""}</div>`;
   const box = film.add(`<div class="bc ${H ? "h" : ""}">${k.title ? `<h2 class="bc-title"></h2>` : ""}
     <div class="bc-plot">${k.data.map(col).join("")}</div>
@@ -51,7 +51,9 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   let shown = t;
   cols.forEach((c, i) => {
     const s = t + 0.2 + i * 0.25;
-    tl.to(c.querySelector(".bc-bar"), { [H ? "scaleX" : "scaleY"]: [0, 1] }, { at: s, dur: 1.1, ease: "outQuart" });
+    // grow the bar's real size (not a scale), so the value next to it rides along with its end
+    const full = (k.data[i].value / max) * (H ? 70 : 100);
+    tl.to(c.querySelector(".bc-bar"), { [H ? "width" : "height"]: ["0%", full + "%"] }, { at: s, dur: 1.1, ease: "outQuart" });
     tl.to(c.querySelector(".bc-val"), { opacity: [0, 1] }, { at: s, dur: 0.3 });
     shown = Math.max(shown, tl.to(c.querySelector(".bc-val"), { count: [0, k.data[i].value] }, { at: s, dur: 1.1, ease: "outQuart", format: fmt }));
   });
