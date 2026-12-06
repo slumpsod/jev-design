@@ -25,6 +25,7 @@ const MARK = { dot: () => `<span class="bl-dot"></span>`, number: i => String(i 
 export async function build(film, knobs = {}, { at = film.tl.end, parent } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const layer = film.layer(k.place, { parent });
+  film.show(layer, at);                 // nothing of it shows before it starts
   const box = film.add(`<div class="bl">${k.heading ? `<div class="bl-head"></div>` : ""}
     ${k.items.map((_, i) => `<div class="bl-item"><span class="bl-mark">${(MARK[k.marker] || MARK.dot)(i)}</span><span class="bl-text"></span></div>`).join("")}</div>`, layer);
   const head = box.querySelector(".bl-head"), items = [...box.querySelectorAll(".bl-item")];

@@ -29,6 +29,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   const host = parent || film.layer(k.place);
   const box = film.add(`<div class="sc" style="--sc-size:${k.size}"><div class="sc-num film-count"></div>
     ${k.bar ? `<div class="sc-track"><div class="sc-fill"></div></div>` : ""}<div class="sc-label"></div></div>`, host);
+  film.show(box, at);
   const num = box.querySelector(".sc-num"), fill = box.querySelector(".sc-fill"), label = box.querySelector(".sc-label");
   label.textContent = k.label;
   tl.to(box, { opacity: [0, 1], y: [40 * u, 0] }, { at, dur: 0.6 });

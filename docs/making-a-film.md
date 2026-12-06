@@ -2,8 +2,9 @@
 
 A film is a video: titles, a logo sting, an explainer, a social clip. You write it as one web page, `film.html`, and
 `tools/render_motion.py` turns it into an MP4. The parts are in `library/motion/`: the core (`core/motion.js`), the
-pieces (`pieces/<id>/piece.js`, cards in `library/motion/PIECES.md`), and an example that uses every piece
-(`films/showreel/film.html`). Start from the example and the cards, not from scratch.
+pieces (`pieces/<id>/piece.js`, cards in `library/motion/PIECES.md`), and two examples: `films/showreel/film.html`
+(titles, sting, photo, stat, list, end card) and `films/explainer/film.html` (background, word swap, steps, a site in
+a browser with callouts, chart, quote, captions, marquee). Start from an example and the cards, not from scratch.
 
 ## The one rule: every frame comes from the time
 
@@ -76,6 +77,8 @@ then changing one piece moves everything after it.
 - **Colour.** The scheme's roles only. The accent is for one thing per scene (a word, a bar, a mark).
 - **Safe area.** Text inside the 5% margins (`film.layer` keeps it there).
 - **Length.** Social clip 6–15 s, sting 3–5 s, explainer 30–60 s. Hold the last frame about 1.5 s (automatic).
+- **Point at what is there.** A callout's dot must sit on the thing it names: take a still and look before you
+  trust a position.
 - **Content.** Use the words the brief gives. Never invent statistics, names or quotes. The photo catalogue is
   placeholder only: in a client film use their uploads (`src: "/film/assets/<name>"`).
 

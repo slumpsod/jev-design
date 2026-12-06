@@ -23,6 +23,7 @@ css("lower-third", `
 export async function build(film, knobs = {}, { at = film.tl.end, parent } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const layer = film.layer(k.place, { parent });
+  film.show(layer, at);                 // nothing of it shows before it starts
   const box = film.add(`<div class="l3 ${k.panel ? "has-panel" : ""}"><div class="l3-bar"></div><div class="l3-text">
     <div class="l3-name"><span style="display:inline-block"></span></div><div class="l3-role"><span style="display:inline-block"></span></div></div></div>`, layer);
   const bar = box.querySelector(".l3-bar"), [n, r] = box.querySelectorAll(".l3-text span");

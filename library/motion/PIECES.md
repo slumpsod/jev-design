@@ -3,6 +3,52 @@
 Written by `tools/motion_index.py` from each piece's piece.yaml and piece.js: don't edit by hand.
 Every piece: `const r = await NAME.build(film, { knobs }, { at, parent })`. Knobs you leave out keep their defaults. `at` is when it starts (s); r.end is when it is done, r.shown when its text has landed.
 
+## background-field
+
+A full-frame background that keeps gently moving behind everything: soft colour blobs drifting, a fine grid panning, or rings breathing out.
+
+**Use for:** Text-only films and scenes, so a hold never looks frozen. Build it first; it runs for the whole film.  
+**Avoid:** Strength above 0.5 behind small text; a busy style behind photos (photos cover it anyway).  
+**Returns:** { end, el }
+
+```js
+import * as backgroundField from "/motion/pieces/background-field/piece.js";
+await backgroundField.build(film, { style: "blobs" });
+// knobs (defaults):
+{
+  style: "blobs",               // blobs: soft colour light drifting | grid: a fine line grid panning | rings: circles breathing out from the centre
+  colours: ["var(--accent)", "var(--surface)", "var(--muted)"],   // blobs' colours
+  strength: 0.35,               // 0..1: how strong it is against the background colour (keep text readable: 0.2-0.5)
+  speed: 1,                     // 1 = slow and calm; 2 = livelier
+  from: 0, to: null,            // s it is shown (to: null = to the end)
+  seed: 3,
+}
+```
+
+## bar-chart
+
+A titled bar chart: bars grow one after another, values count up, one bar picked out in the accent colour. Vertical or horizontal.
+
+**Use for:** Comparing 2 to 6 numbers the brief gave you (before/after, by month, by product).  
+**Avoid:** Made-up numbers; more than 6 bars; long category labels on a vertical chart (use direction horizontal).  
+**Returns:** { end, shown, el, layer }
+
+```js
+import * as barChart from "/motion/pieces/bar-chart/piece.js";
+await barChart.build(film, { title: "Cups a day", data: [{ label: "Mon", value: 120 }, { label: "Sat", value: 340 }], highlight: "Sat" }, { at: 1 });
+// knobs (defaults):
+{
+  title: "Visitors who stay past the first screen",   // "" for none
+  data: [{ label: "Before", value: 38 }, { label: "After", value: 71 }],
+  suffix: "%", prefix: "", decimals: 0,
+  highlight: "After",           // the label of the bar in the accent colour ("" for none: all bars ink-coloured)
+  max: null,                    // what the full height means (null = the biggest value)
+  direction: "vertical",        // vertical | horizontal
+  place: "center",
+  hold: "auto",
+}
+```
+
 ## bullet-list
 
 A heading, then points arriving one at a time, each held long enough to read before the next; earlier ones dim.
@@ -23,6 +69,76 @@ await bulletList.build(film, { heading: "What you get", items: ["Titles", "Sting
   dim: true,                    // earlier points fade to the muted colour as the next arrives
   pace: "auto",                 // s between points ("auto" = time to read each)
   hold: "auto",                 // s after the last point before it leaves ("auto"; null keeps it)
+}
+```
+
+## callout
+
+Points at a spot in the frame: a dot lands and pulses, a line draws out, a label slides out at its end.
+
+**Use for:** Over a photo-push or device-mockup, naming a part of the picture. One build per spot; stagger them by about 0.8 s.  
+**Avoid:** Pointing at a spot you haven't looked at (check a still: the dot must sit on the thing); more than 3 at once.  
+**Returns:** { end, shown, el }
+
+```js
+import * as callout from "/motion/pieces/callout/piece.js";
+await callout.build(film, { x: 62, y: 40, label: "Roasted on site", side: "right" }, { at: p.shown + 0.5 });
+// knobs (defaults):
+{
+  x: 50, y: 50,                 // the spot, in % of the frame
+  label: "Hand-roasted",
+  side: "right",                // which way the line goes: right | left | up | down
+  length: 220,                  // line length in px at 1080p
+  plate: true,                  // the label on a plate (for photos); false = bare text
+  hold: "auto",                 // s shown ("auto" = time to read; null keeps it)
+}
+```
+
+## captions
+
+Words appearing as they would be spoken, a few at a time, the current word picked out: the social-video caption style.
+
+**Use for:** Social clips meant to be watched without sound; a voice-over's words.  
+**Avoid:** Using it as the only way a long message is said (people skim captions); more than 6 words a screen.  
+**Returns:** { end, shown, el, layer }
+
+```js
+import * as captions from "/motion/pieces/captions/piece.js";
+const c = await captions.build(film, { text: "We roast in small batches, slowly, by hand." }, { at: 1 });
+// knobs (defaults):
+{
+  text: "Every frame of this film was drawn from time alone, so it renders the same on any machine.",
+  wps: 2.6,                     // words per second (2.3-3 is natural speech)
+  perScreen: 4,                 // words on screen at once (3-6)
+  place: "bottom",              // bottom | center | top
+  size: 64,                     // px at 1080p
+  style: "pop",                 // pop: the current word scales up in the accent colour | plain: words just appear
+  plate: true,                  // a dark plate behind (for photos and footage)
+}
+```
+
+## device-mockup
+
+A phone or browser window rises into frame and its screen scrolls through a tall screenshot of a page.
+
+**Use for:** Showing a website or app in a film: give src a full-page screenshot (a built site's shown/ page, captured tall).  
+**Avoid:** A short screenshot (it can't scroll); text in the screenshot you need people to read (it is small: say it with a title instead).  
+**Returns:** { end, shown, still, el, device }: still = when the page stops scrolling (with hold > 0): start callouts after it.
+
+```js
+import * as deviceMockup from "/motion/pieces/device-mockup/piece.js";
+await deviceMockup.build(film, { device: "browser", src: "/film/assets/site-full.png", url: "halden.coffee" }, { at: 2, dur: 6 });
+// knobs (defaults):
+{
+  device: "phone",              // phone | browser
+  src: "",                      // a tall screenshot (full page); "" draws a placeholder page in the scheme's colours
+  url: "jev.design",            // the browser's address bar ("" for none)
+  dur: 6,                       // s on screen
+  scroll: 0.7,                  // how far it scrolls: 0 = stays at the top, 1 = all the way to the bottom
+  place: "center",              // center | left | right: where the device stands
+  tilt: 0,                      // deg of rotation for a dynamic angle (e.g. -6)
+  hold: 0,                      // s at the end where the page stops scrolling (point callouts at it then: r.still)
+  fadeOut: 0.5,
 }
 ```
 
@@ -144,6 +260,31 @@ await lowerThird.build(film, { name: "Ana Ruiz", role: "Head of design, Halden" 
 }
 ```
 
+## marquee-band
+
+A band of repeated words sliding steadily across the frame, slanted, optionally two bands crossing.
+
+**Use for:** Energy between scenes, a list of services, an event name: texture, not information.  
+**Avoid:** Anything people must read once; leaving it on longer than about 4 s.  
+**Returns:** { end, el }
+
+```js
+import * as marqueeBand from "/motion/pieces/marquee-band/piece.js";
+await marqueeBand.build(film, { text: "Coffee · Roastery · Antwerp", dur: 4 }, { at: 6 });
+// knobs (defaults):
+{
+  text: "Motion · Titles · Stings · Explainers",
+  dur: 4,                       // s on screen
+  speed: 260,                   // px a second at 1080p
+  angle: -6,                    // deg of slant (0 = level)
+  y: 50,                        // where the band sits, % of the frame height
+  size: 120,                    // px at 1080p
+  cross: false,                 // a second band slanting the other way, moving the other way
+  colours: ["var(--accent)", "var(--on-accent)"],   // band, text
+  fadeIn: 0.3, fadeOut: 0.3,
+}
+```
+
 ## photo-push
 
 A photo filling the frame (or framed with margins) that slowly pushes in and drifts, with an optional caption on a shade.
@@ -167,6 +308,29 @@ const p = await photoPush.build(film, { tags: ["architecture"], caption: "Built 
   caption: "",                  // "" for none
   shade: 0.35,                  // a dark gradient under the caption, 0..1
   fadeIn: 0.6, fadeOut: 0.6,    // s (0 for a hard cut)
+}
+```
+
+## quote-card
+
+A testimonial: big quote marks land, the quote rises line by line, a rule draws and the person's name and role follow.
+
+**Use for:** A real quote the brief gave you, with who said it.  
+**Avoid:** Inventing quotes or names (never); quotes over about 25 words.  
+**Returns:** { end, shown, el, layer }
+
+```js
+import * as quoteCard from "/motion/pieces/quote-card/piece.js";
+await quoteCard.build(film, { quote: "They made our launch film in a day.", name: "Ana Ruiz", role: "Halden Coffee" }, { at: 2 });
+// knobs (defaults):
+{
+  quote: "The film did in twenty seconds what our site took a page to say.",
+  name: "Ana Ruiz",
+  role: "Founder, Halden Coffee",   // "" for none
+  size: 76,                     // quote size in px at 1080p
+  place: "left",
+  marks: true,                  // the big quote marks
+  hold: "auto",                 // s fully shown ("auto" = time to read it all; null keeps it)
 }
 ```
 
@@ -197,6 +361,28 @@ await statCounter.build(film, { value: 1240, suffix: "+", label: "sites built wi
 }
 ```
 
+## steps-timeline
+
+Numbered steps on a line that draws from one to the next; each dot pops and its words arrive in turn, held to be read.
+
+**Use for:** A process, how it works, a short history: 3 to 5 steps.  
+**Avoid:** More than 5 steps or step names over about 4 words (put the rest in details).  
+**Returns:** { end, shown, el, layer }
+
+```js
+import * as stepsTimeline from "/motion/pieces/steps-timeline/piece.js";
+await stepsTimeline.build(film, { title: "How it works", steps: ["Pick the parts", "Write the film", "Render"] }, { at: 1 });
+// knobs (defaults):
+{
+  title: "How it works",        // "" for none
+  steps: ["Pick the pieces", "Write the shot list", "Check every frame", "Render"],
+  details: [],                  // optional second line per step (same order; "" to skip one)
+  numbers: true,                // numbers in the dots
+  place: "center",
+  hold: "auto",
+}
+```
+
 ## wipe-transition
 
 Coloured panels sweep across the whole frame to change scene; returns `cover`, the moment the frame is fully covered.
@@ -214,5 +400,30 @@ const w = await wipeTransition.build(film, { colours: ["var(--accent)", "var(--i
   direction: "left",            // left (panels travel left to right) | right | up | down
   dur: 0.9,                     // s for the whole wipe
   skew: 0,                      // deg of slant on the panels' edges (e.g. 12 for a diagonal wipe)
+}
+```
+
+## word-swap
+
+A sentence where one word rolls through a list (We make websites / films / brands), each held to be read, the gap resizing to fit.
+
+**Use for:** Saying the range of what someone does, in one line; a punchy opener.  
+**Avoid:** More than 4 words in the list, or long words that push the sentence past the frame (keep the sentence under about 30 characters).  
+**Returns:** { end, shown, el, layer }
+
+```js
+import * as wordSwap from "/motion/pieces/word-swap/piece.js";
+await wordSwap.build(film, { before: "We make", words: ["websites", "films", "brands"], after: "" }, { at: 1 });
+// knobs (defaults):
+{
+  before: "We make",            // the text before the swapping word
+  words: ["websites", "films", "brands"],
+  after: "",                    // the text after it ("" for none)
+  size: 130,                    // px at 1080p
+  place: "center",
+  accent: true,                 // the swapping word in the accent colour
+  each: "auto",                 // s each word holds ("auto" = time to read the sentence, then 1 s a word)
+  roll: 0.55,                   // s each roll takes
+  hold: "auto",                 // s the last word holds before it leaves ("auto"; null keeps it)
 }
 ```

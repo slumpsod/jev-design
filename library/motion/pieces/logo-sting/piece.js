@@ -37,6 +37,7 @@ async function markHTML(mark) {
 export async function build(film, knobs = {}, { at = film.tl.end, parent } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const layer = film.layer(k.place, { parent });
+  film.show(layer, at);                 // nothing of it shows before it starts
   const box = film.add(`<div class="ls" style="--ls-size:${k.size}">
     ${k.mark ? `<div class="ls-mark">${await markHTML(k.mark)}</div>` : ""}
     ${k.name ? `<div class="ls-text"><div class="ls-name"></div>${k.tagline ? `<div class="ls-tag"></div>` : ""}

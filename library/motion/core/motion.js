@@ -147,10 +147,11 @@ export class Timeline {
 
   // Your own drawing for a stretch of time (canvas, three.js, anything): cb(p, t) is called on every seek with the
   // eased progress p (0 before `at`, 1 after the end) and the film time t. It must draw from p and t alone.
-  fn(cb, { at = this.end, dur = 1, ease = "linear" } = {}) {
+  // dur: Infinity (with grow: false) runs it for the whole film, p then stays 0: use t.
+  fn(cb, { at = this.end, dur = 1, ease = "linear", grow = true } = {}) {
     this.fns.push({ cb, at, dur: Math.max(dur, 1e-6), ease: easeOf(ease) });
     this.fns.sort((a, b) => a.at - b.at);
-    this.end = Math.max(this.end, at + dur);
+    if (grow && isFinite(dur)) this.end = Math.max(this.end, at + dur);
     return at + dur;
   }
 
@@ -221,6 +222,7 @@ export function split(el, by = "chars", { mask = false } = {}) {
     const l = document.createElement("span");
     l.className = "film-line";
     l.style.display = "inline-block";
+    l.style.whiteSpace = "nowrap";             // a measured line must never wrap again (it would show two rows in one mask)
     l.textContent = ln.words.map(w => w.textContent).join(" ");
     const box = mask ? wrap(l, "film-line") : l;
     box.style.display = "block";
@@ -228,6 +230,13 @@ export function split(el, by = "chars", { mask = false } = {}) {
     out.push(l);
   }
   return out;
+}
+
+// A seeded random number source (the same film gives the same numbers every time): const r = rand(7); r() -> 0..1
+export function rand(seed = 1) {
+  let a = (seed * 2654435761) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
 // How far to push text down so a mask hides all of it: its font size times 1.3 (line height plus descenders).
@@ -253,6 +262,16 @@ export function css(id, text) {
   document.head.appendChild(s);
 }
 
+// Wait for the font stylesheets, then load every face they declare (every weight). A weight is otherwise only
+// fetched when text first uses it: text measured before then (a piece's widths and line breaks) is measured in a
+// fallback font, and frames rendered before then show it.
+async function loadAllFonts() {
+  await Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.sheet ? null
+    : new Promise(r => { l.addEventListener("load", r, { once: true }); l.addEventListener("error", r, { once: true }); setTimeout(r, 15000); })));
+  await Promise.all([...document.fonts].map(f => f.load().catch(() => {})));
+  await document.fonts.ready;
+}
+
 let _schemes;
 async function loadScheme(id) {
   _schemes ??= await (await fetch(new URL("../../schemes.json", import.meta.url))).json();
@@ -276,10 +295,9 @@ export class Film {
     if (o.bg) f.stage.style.setProperty("--bg", o.bg);
     if (pair !== false) {
       const { fonts } = await import("../../demo-kit/kit.js");
-      const p = fonts(pair || "studio");
-      await Promise.all([p.display, p.body].map(fam => document.fonts.load(`500 64px ${fam}`).catch(() => {})));
+      fonts(pair || "studio");
     }
-    await document.fonts.ready;
+    await loadAllFonts();     // before anything is built: pieces measure text (widths, line breaks) as they build
     return f;
   }
 
@@ -289,7 +307,7 @@ export class Film {
     const css = document.createElement("style");
     css.textContent = `
       html,body{margin:0;background:#0b0b0b;overflow:hidden}
-      .film-stage{position:relative;overflow:hidden;width:${w}px;height:${h}px;background:var(--bg,#111);color:var(--ink,#eee);
+      .film-stage{position:relative;overflow:hidden;isolation:isolate;width:${w}px;height:${h}px;background:var(--bg,#111);color:var(--ink,#eee);
         font-family:var(--font-body,system-ui);transform-origin:0 0;--safe-x:${Math.round(w * .05)}px;--safe-y:${Math.round(h * .05)}px;
         --u:${h / 1080}px}
       .film-stage *{box-sizing:border-box}
@@ -339,8 +357,7 @@ export class Film {
     await Promise.all(this.waits);
     // Every font face the page declared, every weight: a weight is otherwise fetched the first time some text uses
     // it, and the frames rendered before it arrives show a fallback font.
-    await Promise.all([...document.fonts].map(f => f.load().catch(() => {})));
-    await document.fonts.ready;
+    await loadAllFonts();     // again: a film may have added fonts of its own
     const failed = [...document.fonts].filter(f => f.status !== "loaded").map(f => `${f.family} ${f.weight}`);
     if (failed.length) console.error(`fonts that did not load (the video would use a fallback): ${failed.join(", ")}`);
     const duration = this.duration ?? +(this.tl.end + 1.5).toFixed(3);

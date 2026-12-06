@@ -25,6 +25,8 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const bg = k.background ? film.add(`<div class="ec-bg" style="background:${k.background}"></div>`, parent || film.stage) : null;
   const layer = film.layer(k.place, { parent });
+  film.show(layer, at);
+  if (bg) film.show(bg, at);                 // nothing of it shows before it starts
   layer.style.color = k.ink;
   let markHTML = "";
   if (k.mark) {

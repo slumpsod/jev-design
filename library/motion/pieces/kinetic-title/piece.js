@@ -28,6 +28,7 @@ css("kinetic-title", `
 export async function build(film, knobs = {}, { at = film.tl.end, parent } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const layer = film.layer(k.place, { parent });
+  film.show(layer, at);                 // nothing of it shows before it starts
   const box = film.add(`<div class="kt" style="--kt-size:${k.size};align-items:inherit">
     ${k.kicker ? `<div class="kt-kicker" ${k.accent === "kicker" ? "data-accent" : ""}></div>` : ""}
     <h1 class="kt-head" ${k.accent === "headline" ? "data-accent" : ""}></h1>

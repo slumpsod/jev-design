@@ -24,6 +24,7 @@ css("highlight-sweep", `
 export async function build(film, knobs = {}, { at = film.tl.end, parent } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const layer = film.layer(k.place, { parent });
+  film.show(layer, at);                 // nothing of it shows before it starts
   const i = k.text.indexOf(k.mark);
   if (i < 0) throw new Error(`highlight-sweep: "${k.mark}" is not in "${k.text}"`);
   const box = film.add(`<h2 class="hs" style="--hs-size:${k.size};isolation:isolate"><span class="hs-a"></span><span class="hs-mark">

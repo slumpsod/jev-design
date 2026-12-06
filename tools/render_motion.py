@@ -71,11 +71,12 @@ PROBE = r"""(() => {
         x0 = Math.max(x0, r.left + r.width * l / 100); x1 = Math.min(x1, r.right - r.width * ri / 100);
         y0 = Math.max(y0, r.top + r.height * t / 100); y1 = Math.min(y1, r.bottom - r.height * bo / 100); }
     }
-    return x1 - x0 > 1 && y1 - y0 > 1 ? { left: x0, top: y0, right: x1, bottom: y1, width: x1 - x0, height: y1 - y0, full: (x1 - x0) * (y1 - y0) >= b.width * b.height * 0.9 } : null; };
+    return x1 - x0 > 1 && y1 - y0 > 1 ? { left: x0, top: y0, right: x1, bottom: y1, width: x1 - x0, height: y1 - y0, full: (x1 - x0) * (y1 - y0) >= b.width * b.height * 0.97 } : null; };
   const eff = el => { let o = 1; for (let e = el; e && e !== st.parentElement; e = e.parentElement) {
     const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') return 0; o *= +c.opacity; } return o; };
   // a text block: an element with its own text, or a split one (aria-label); never a piece inside a split
-  const blocks = [...st.querySelectorAll('*')].filter(e => !e.closest('[aria-label] *, svg *') &&
+  // data-check-ignore="all" leaves an element out (a marquee, interface chrome); "timing" skips only the reading-time check
+  const blocks = [...st.querySelectorAll('*')].filter(e => !e.closest('[aria-label] *, svg *, [data-check-ignore="all"]') &&
     (e.hasAttribute('aria-label') || [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())));
   blocks.forEach((e, i) => {
     const words = (e.getAttribute('aria-label') || e.textContent).trim().split(/\s+/).filter(Boolean).length;
@@ -103,11 +104,11 @@ PROBE = r"""(() => {
     const fs = parseFloat(getComputedStyle(e).fontSize) * k;
     const shown = vis > 0 && vis >= all * 0.9 && x1 > S.left && x0 < S.right && y1 > S.top && y0 < S.bottom;
     const name = (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''));
-    out.texts.push({ id: e.__fid, name, text: (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 60), words, shown, ink: vis > 0, peek: peek.length ? JSON.stringify(peek) : '',
+    out.texts.push({ id: e.__fid, name, text: (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 60), words, shown, ink: vis > 0, notime: !!e.closest('[data-check-ignore="timing"]'), peek: peek.length ? JSON.stringify(peek) : '',
       box: shown ? [(x0 - S.left) / k, (y0 - S.top) / k, (x1 - S.left) / k, (y1 - S.top) / k] : null,
       fsize: fs / k * (1080 / __motion.h) });
   });
-  for (const e of st.querySelectorAll('img,video,canvas,svg')) if (eff(e) > 0.3 && e.getBoundingClientRect().width > 4) out.media++;
+  for (const e of st.querySelectorAll('img,video,canvas,svg,[data-check-ignore="all"]')) if (eff(e) > 0.3 && e.getBoundingClientRect().width > 4) out.media++;
   out.sig = [...st.querySelectorAll('[style]')].map(e => e.getAttribute('style')).join('|').length + ':' +
     [...st.querySelectorAll('[style]')].map(e => e.getAttribute('style')).join('|').split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0)
     + ':' + [...st.querySelectorAll('[aria-label],.film-count')].map(e => e.textContent).join('|');
@@ -343,7 +344,7 @@ async def check(film, out_dir, step=0.1, every=None):
             r["last"] = x["box"] if x["shown"] else None
     for r in runs.values():
         x = r["x"]
-        if not r["seen"] or x["words"] == 0:
+        if not r["seen"] or x["words"] == 0 or x.get("notime"):
             continue
         need = read_time(x["words"])
         if r["best"] + step < need and dur - 0.2 > r["best"]:
@@ -407,8 +408,16 @@ async def check(film, out_dir, step=0.1, every=None):
             warn.append(f'peeking: part of "{x["text"] if x else bid}" shows past its mask from {start:.1f} s for {run * step:.1f} s '
                         f'(sliver at {json.loads(prev)[0] if prev else "?"}): push it further out of sight, or hide it until it starts')
     empty = [t for t, s in samples if 0.4 < t < dur - 0.4 and not any(x["ink"] for x in s["texts"]) and not s["media"]]
-    if len(empty) * step > 1.0:
-        warn.append(f"empty: the frame is blank (no text or pictures) for {len(empty) * step:.1f} s, from {empty[0]:.1f} s")
+    runs_e, cur = [], []
+    for t in empty:                       # blank stretches: a short gap between scenes is fine, a long one reads as broken
+        if cur and t - cur[-1] > step * 1.5:
+            runs_e.append(cur); cur = []
+        cur.append(t)
+    if cur:
+        runs_e.append(cur)
+    for r_ in runs_e:
+        if len(r_) * step > 1.0:
+            warn.append(f"empty: the frame is blank (no text or pictures) for {len(r_) * step:.1f} s, from {r_[0]:.1f} s")
     hold = dur - m["lastMove"]          # the timeline's last move (background drifts that don't grow the film excepted)
     if hold < 0.8:
         warn.append(f"ending: the last move ends {hold:.1f} s before the end: hold the final frame for about 1 s")

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Jev Design motion: explainer</title>
+<body>
+<script type="module">
+// The second example: the explainer pieces (background, word swap, steps, device + callouts, chart, quote,
+// captions, marquee) in one film about how a film gets made here.
+// Shot list:
+//   0-6   word swap "We make websites / films / brands" over a drifting background
+//   6-15  steps: shot list, write, check, render
+//   15-22 a site in a browser, scrolling, with two callouts
+//   22-24 marquee band (energy into the numbers)
+//   24-30 bar chart: render time, before and after (measured 2026-12-06)
+//   30-37 quote card: the one rule
+//   37-42 captions
+//   42-   end card
+import { Film } from "/motion/core/motion.js";
+import * as backgroundField from "/motion/pieces/background-field/piece.js";
+import * as wordSwap from "/motion/pieces/word-swap/piece.js";
+import * as stepsTimeline from "/motion/pieces/steps-timeline/piece.js";
+import * as deviceMockup from "/motion/pieces/device-mockup/piece.js";
+import * as callout from "/motion/pieces/callout/piece.js";
+import * as marqueeBand from "/motion/pieces/marquee-band/piece.js";
+import * as barChart from "/motion/pieces/bar-chart/piece.js";
+import * as quoteCard from "/motion/pieces/quote-card/piece.js";
+import * as captions from "/motion/pieces/captions/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+
+const film = await Film.create({ scheme: "ember-stage" });
+await backgroundField.build(film, { style: "blobs", strength: 0.3 });
+
+const a = await wordSwap.build(film, { before: "We make", words: ["websites", "films", "brands"] }, { at: 0.4 });
+const b = await stepsTimeline.build(film, { title: "How a film gets made", steps: ["Shot list", "Write", "Check", "Render"],
+  details: ["beats and timings", "from the pieces", "every frame", "on the 4080"] }, { at: a.end + 0.1 });
+
+const d = await deviceMockup.build(film, { device: "browser", src: "/film/assets/site.jpg", url: "halden.studio", dur: 8, scroll: 0, hold: 0 }, { at: b.end });
+// the page stays at the top (scroll 0) so the callouts point at what is really there: checked on a still
+await callout.build(film, { x: 33, y: 44, label: "Library type", side: "down", length: 260 }, { at: d.shown + 0.6 });
+await callout.build(film, { x: 66, y: 46, label: "Real photos", side: "right", length: 120 }, { at: d.shown + 1.4 });
+
+const m = await marqueeBand.build(film, { text: "Check · Render · Ship", dur: 2.4, cross: true }, { at: d.end - 0.6 });
+const c = await barChart.build(film, { title: "Seconds to render a 39 s film", data: [{ label: "One browser", value: 43 },
+  { label: "Eight on the 4080", value: 8 }], suffix: " s", highlight: "Eight on the 4080", direction: "horizontal" }, { at: m.end - 0.2 });
+const q = await quoteCard.build(film, { quote: "Every frame comes from the time, so the video looks the same on any machine.",
+  name: "The one rule", role: "docs/making-a-film.md" }, { at: c.end + 0.1 });
+const s = await captions.build(film, { text: "Pick the pieces. Write the beats. Let the checker catch what you missed.", place: "center", plate: false, size: 80 }, { at: q.end + 0.2 });
+await endCard.build(film, { cta: "Make it move", url: "jev.design" }, { at: s.end });
+
+film.ready();
+</script>
+</body></html>
