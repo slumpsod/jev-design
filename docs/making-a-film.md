@@ -86,11 +86,12 @@ then changing one piece moves everything after it.
 2. **Write the whole film**, from the cards in `library/motion/PIECES.md` (don't read the pieces' code unless a card
    leaves you stuck). Your own elements: `film.add` + `film.tl.to`.
 3. **Check it:** `python tools/render_motion.py <film folder> --check`. It prints errors and the things to look at
-   (timing, safe area, size, overlap, pacing, empty frames, the ending), and writes a contact sheet (`out/sheet.png`,
+   (timing, safe area, size, overlap, text peeking past a mask, pacing, empty frames, the ending), and writes a contact sheet (`out/sheet.png`,
    a frame every second or so). Look at the sheet with `look_at`. Fix what it says, then check again.
 4. **Look closely** at the moments that matter: `--stills 1.2,4.5,9` writes those frames as PNGs.
-5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`
-   (`--scale 0.5` for a quick draft; a 30 s film takes about half a minute at full size).
+5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`. It is quick
+   (8 browsers capture frames side by side and the RTX 4080 encodes them: a 40 s film takes about 10 s), so render
+   again after every fix rather than reasoning about whether a change worked.
 6. Say what you made: its length, its scenes, and anything you left out or guessed.
 
 Opening film.html in a browser plays it with a scrubber (space to play, arrows to step, `?t=4.2` to open at a moment).

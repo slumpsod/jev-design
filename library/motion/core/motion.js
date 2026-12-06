@@ -230,6 +230,9 @@ export function split(el, by = "chars", { mask = false } = {}) {
   return out;
 }
 
+// How far to push text down so a mask hides all of it: its font size times 1.3 (line height plus descenders).
+export const below = el => parseFloat(getComputedStyle(el).fontSize) * 1.3;
+
 // Seconds a viewer needs to read `words` words once: what the checker holds text to (about 3 words a second).
 export const readTime = words => +(0.6 + words * 0.3).toFixed(2);
 
@@ -334,6 +337,12 @@ export class Film {
   // Call once everything is on the timeline. Hands the film to the renderer, or starts the preview player.
   async ready() {
     await Promise.all(this.waits);
+    // Every font face the page declared, every weight: a weight is otherwise fetched the first time some text uses
+    // it, and the frames rendered before it arrives show a fallback font.
+    await Promise.all([...document.fonts].map(f => f.load().catch(() => {})));
+    await document.fonts.ready;
+    const failed = [...document.fonts].filter(f => f.status !== "loaded").map(f => `${f.family} ${f.weight}`);
+    if (failed.length) console.error(`fonts that did not load (the video would use a fallback): ${failed.join(", ")}`);
     const duration = this.duration ?? +(this.tl.end + 1.5).toFixed(3);
     this.duration = duration;
     this.seek(0);

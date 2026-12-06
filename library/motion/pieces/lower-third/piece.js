@@ -1,7 +1,7 @@
 // Lower third: a name and a role in the bottom corner, over footage or a scene. An accent bar grows, the two lines
 // slide out of it, it holds, and wipes away.
 //   await build(film, { name: "Ana Ruiz", role: "Head of design, Halden" }, { at: 2 });
-import { css, readTime } from "../../core/motion.js";
+import { css, readTime, below } from "../../core/motion.js";
 
 export const defaults = {
   name: "Ana Ruiz",
@@ -31,11 +31,12 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   const right = k.place.endsWith("right");
   tl.to(bar, { scaleY: [0, 1] }, { at, dur: 0.45, ease: "outExpo" });
   if (k.panel) tl.to(box, { inset: [[0, right ? 0 : 100, 0, right ? 100 : 0], [0, 0, 0, 0]] }, { at: at + 0.1, dur: 0.6, ease: "outExpo" });
-  tl.to(n, { y: [70 * u, 0] }, { at: at + 0.2, dur: 0.6, ease: "outExpo" });
-  const shown = tl.to(r, { y: [44 * u, 0] }, { at: at + 0.32, dur: 0.6, ease: "outExpo" });
+  tl.to(n, { y: [below(n), 0] }, { at: at + 0.2, dur: 0.6, ease: "outExpo" });
+  const shown = tl.to(r, { y: [below(r), 0] }, { at: at + 0.32, dur: 0.6, ease: "outExpo" });
   if (k.hold == null) return { end: shown, shown, el: box, layer };
   const out = shown + (k.hold === "auto" ? Math.max(2, readTime(`${k.name} ${k.role}`.split(/\s+/).length)) : k.hold);
-  tl.to([n, r], { y: -60 * u }, { at: out, dur: 0.35, ease: "inCubic", stagger: 0.05 });
+  tl.to(n, { y: -below(n) }, { at: out, dur: 0.35, ease: "inCubic" });
+  tl.to(r, { y: -below(r) }, { at: out, dur: 0.35, ease: "inCubic", stagger: 0.05 });
   const end = tl.to(box, { inset: [0, right ? 100 : 0, 0, right ? 0 : 100] }, { at: out + 0.15, dur: 0.4, ease: "inCubic" });
   return { end, shown, el: box, layer };
 }

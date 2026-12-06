@@ -1,7 +1,7 @@
 // End card: the last frame. A call to action, the address under it with an underline that draws itself, and the
 // mark. It stays to the end of the film (give the film a second or two after `shown`).
 //   await build(film, { cta: "Start a project", url: "halden.coffee" }, { at: 12 });
-import { css } from "../../core/motion.js";
+import { css, below } from "../../core/motion.js";
 
 export const defaults = {
   cta: "Let's make something",
@@ -44,7 +44,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   const mark = box.querySelector(".ec-mark");
   if (mark) tl.to(mark, { scale: [0, 1], rotate: [-90, 0] }, { at: t, dur: 0.9, ease: "spring" });
   const words = film.split(box.querySelector(".ec-cta"), "words", { mask: true });
-  let shown = tl.to(words, { y: [140 * u, 0] }, { at: t + 0.15, dur: 0.8, ease: "outExpo", stagger: 0.07 });
+  let shown = tl.to(words, { y: [below(box.querySelector(".ec-cta")), 0] }, { at: t + 0.15, dur: 0.8, ease: "outExpo", stagger: 0.07 });
   if (k.url) {
     tl.to(box.querySelector(".ec-url span"), { opacity: [0, 1] }, { at: shown - 0.3, dur: 0.5 });
     shown = tl.to(box.querySelector(".ec-url path"), { draw: [0, 1] }, { at: shown - 0.1, dur: 0.7, ease: "inOutCubic" });

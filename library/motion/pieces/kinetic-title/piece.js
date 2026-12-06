@@ -48,7 +48,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
     t = tl.to(parts, { x: [-120, 0], opacity: [0, 1] }, { at: t, dur: k.dur, stagger: k.stagger * 3, ease: "outExpo" });
   } else {
     parts = film.split(head, "lines", { mask: true });
-    t = tl.to(parts, { y: [k.size * 1.1 * u, 0] }, { at: t, dur: k.dur, stagger: k.stagger * 3, ease: "outExpo" });
+    t = tl.to(parts, { y: [k.size * 1.3 * u, 0] }, { at: t, dur: k.dur, stagger: k.stagger * 3, ease: "outExpo" });
   }
   const shown = t;
   if (sub) t = Math.max(t, tl.to(sub, { opacity: [0, 1], y: [24, 0] }, { at: shown - k.dur * 0.4, dur: 0.6 }));
@@ -63,7 +63,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   let end = out;
   if (k.exit === "fade") end = tl.to(box, { opacity: 0 }, { at: out, dur: 0.4, ease: "inCubic" });
   else {
-    end = tl.to(parts, { y: k.style === "rise" ? -k.size * 1.1 * u : -40 * u, opacity: k.style === "rise" ? 1 : 0 },
+    end = tl.to(parts, { y: k.style === "rise" ? -k.size * 1.3 * u : -40 * u, opacity: k.style === "rise" ? 1 : 0 },
       { at: out, dur: 0.5, stagger: k.stagger, ease: "inCubic" });
     for (const e of [kick, sub].filter(Boolean)) end = Math.max(end, tl.to(e, { opacity: 0, y: -20 }, { at: out, dur: 0.35, ease: "inCubic" }));
   }
