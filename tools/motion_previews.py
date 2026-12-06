@@ -99,7 +99,17 @@ def catalogue():
                       "about": re.sub(r"\s*\n//\s*", " ", about.group(1)).strip() if about else (title.group(1) if title else ""),
                       "clip": f"motion/films/{d.name}/preview.mp4" if (d / "preview.mp4").exists() else "",
                       "page": f"motion/films/{d.name}/film.html"})
-    (LIB / "app/motion.json").write_text(json.dumps({"films": films, "pieces": pieces}, ensure_ascii=False, separators=(",", ":")),
+    looks = []
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from make_grades import LOOKS
+        for gid, (_chain, what, when) in LOOKS.items():
+            if (LIB / f"grades/{gid}.cube").exists():
+                looks.append({"id": gid, "what": what, "when": when, "cube": f"grades/{gid}.cube",
+                              "preview": f"grades/{gid}.jpg" if (LIB / f"grades/{gid}.jpg").exists() else ""})
+    except ImportError:
+        pass
+    (LIB / "app/motion.json").write_text(json.dumps({"films": films, "pieces": pieces, "looks": looks}, ensure_ascii=False, separators=(",", ":")),
                                           encoding="utf-8")
     return len(films), len(pieces)
 

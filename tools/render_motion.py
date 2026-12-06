@@ -225,9 +225,10 @@ async def _shoot_frames(pw, film, scale, frames, fps, buf, ready):
     return errors, gpu
 
 
-async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto"):
+async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None):
     """Several browsers render frames side by side (each takes every Nth frame), and the frames go into ffmpeg in
-    order while the rest are still rendering; ffmpeg encodes with NVENC on the 4080 when it can."""
+    order while the rest are still rendering; ffmpeg encodes with NVENC on the 4080 when it can. grade: a .cube
+    look (or the film's own, Film.create({ grade })) applied to every frame by ffmpeg as it encodes."""
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is not on PATH")
     from playwright.async_api import async_playwright
@@ -236,15 +237,18 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
     t0 = time.time()
     async with async_playwright() as pw:
         b, pg, m, _ = await open_film(pw, film, scale)          # for the length and size
+        film_grade = await pg.evaluate("window.__motion.grade || null")
         await b.close()
+        cube = find_grade(grade or film_grade, film["path"])
         fps = fps_over or m["fps"]
         n = int(round(m["duration"] * fps))
         w, h = round(m["w"] * scale) // 2 * 2, round(m["h"] * scale) // 2 * 2
         enc = (["-c:v", "h264_nvenc", "-gpu", str(gpu), "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0"]
                if use_nvenc else ["-c:v", "libx264", "-preset", "medium", "-crf", "18"])
+        vf = f"scale={w}:{h}" + (f",lut3d=file='{cube.name}':interp=tetrahedral" if cube else "")
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps),
-                               "-i", "-", "-vf", f"scale={w}:{h}", *enc, "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-                               str(out)], stdin=subprocess.PIPE)
+                               "-i", "-", "-vf", vf, *enc, "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                               str(Path(out).resolve())], stdin=subprocess.PIPE, cwd=str(cube.parent) if cube else None)
         buf, ready = {}, asyncio.Event()
         async def staggered(k):           # browsers start 0.25 s apart, so their page loads don't all land at once
             await asyncio.sleep(k * 0.25)
@@ -273,9 +277,21 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
             raise SystemExit(f"ffmpeg failed ({code})")
     errors = sorted({e for res in results for e in res[0]})
     print(f"\r{out}: {n} frames, {m['duration']} s at {fps} fps, {w}x{h}, rendered in {time.time() - t0:.0f} s on {workers} "
-          f"browsers ({results[0][1] or 'unknown GPU'}), encoded with {'NVENC on GPU ' + str(gpu) if use_nvenc else 'libx264 on the CPU'}")
+          f"browsers ({results[0][1] or 'unknown GPU'}), encoded with {'NVENC on GPU ' + str(gpu) if use_nvenc else 'libx264 on the CPU'}"
+          + (f", graded with {cube.stem}" if cube else ""))
     for e in errors[:8]:
         print("  " + e)
+
+
+def find_grade(name, film_path):
+    """A grade by name: a .cube path (relative to the film), or a look in library/grades/ ("teal-orange")."""
+    if not name:
+        return None
+    for p in (Path(name), Path(film_path).parent / name, LIB / "grades" / name, LIB / "grades" / f"{name}.cube"):
+        if p.suffix == ".cube" and p.is_file():
+            return p.resolve()
+    looks = sorted(x.stem for x in (LIB / "grades").glob("*.cube"))
+    raise SystemExit(f'no grade "{name}": give a .cube path or one of library/grades/: {", ".join(looks)}')
 
 
 async def stills(film, times, out_dir):
@@ -447,6 +463,7 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, help="browsers rendering frames side by side (default: a third of the CPU threads, at most 8)")
     ap.add_argument("--gpu", type=int, default=GPU, help="NVIDIA GPU index for the encoder (default 0, the 4080)")
     ap.add_argument("--encoder", choices=["auto", "nvenc", "x264"], default="auto")
+    ap.add_argument("--grade", help="a colour grade for --out: a .cube file or a look in library/grades/ (overrides the film's own)")
     ap.add_argument("--every", type=float, help="contact sheet spacing in seconds")
     ap.add_argument("--dir", help="where stills and check frames go (default: out/ beside the film)")
     a = ap.parse_args(argv)
@@ -474,7 +491,7 @@ def main(argv=None):
                 old.unlink()
             asyncio.run(check(film, out_dir, every=a.every))
         if a.out:
-            asyncio.run(render(film, Path(a.out).resolve(), a.scale, a.fps, a.workers, a.gpu, a.encoder))
+            asyncio.run(render(film, Path(a.out).resolve(), a.scale, a.fps, a.workers, a.gpu, a.encoder, a.grade))
     finally:
         srv.shutdown()
 

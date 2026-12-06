@@ -10,6 +10,7 @@
 .motion .pv { aspect-ratio: 16 / 9; }
 .motion .card p.when { -webkit-line-clamp: 4; color: #9c9a93; font-size: 12.5px; }
 .motion .card .foot { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 12.5px; margin-top: auto; }
+.motion .pv.look { aspect-ratio: 3 / 2; }
 .motion .films { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .motion .films .card p { -webkit-line-clamp: 4; }
 .motion .src { font-size: 11.5px; color: var(--dim); }
@@ -29,6 +30,8 @@
     film's clock. Ask the chat for a film and the worker picks pieces from here (<code>docs/making-a-film.md</code>).</p>
   <div class="sec">Example films</div>
   <div class="grid films" id="films"></div>
+  <div class="sec">Looks <span class="muted" style="text-transform:none;letter-spacing:0">(colour grades: left as shot, right graded)</span></div>
+  <div class="grid looks" id="looks"></div>
   <div class="sec">Pieces <span class="muted" id="np" style="text-transform:none;letter-spacing:0"></span></div>
   <div class="grid" id="pieces"></div>
 </div>
@@ -46,6 +49,11 @@ $("#films").innerHTML = m.films.map(f => `<article class="card">${video(f.clip)}
   <div class="body"><h3>${esc(f.title)}</h3><p>${esc(f.about)}</p>
   <div class="foot"><a href="/${f.page}" target="_blank">play with scrubber ↗</a></div></div></article>`).join("");
 
+$("#looks").innerHTML = (m.looks || []).map(g => `<article class="card">
+  ${g.preview ? `<img class="pv look" src="/${g.preview}" alt="" loading="lazy">` : ""}
+  <div class="body"><div class="meta"><code>grade: "${esc(g.id)}"</code></div><h3>${esc(title(g.id))}</h3>
+  <p>${esc(g.what)}</p><p class="when"><b>Use for:</b> ${esc(g.when)}</p>
+  <div class="foot"><a href="/${g.cube}" download>.cube ↓</a></div></div></article>`).join("");
 $("#pieces").innerHTML = m.pieces.map((p, i) => `<article class="card" data-i="${i}">${video(p.clip)}
   <div class="body"><div class="meta"><code>${esc(p.id)}</code></div><h3>${esc(title(p.id))}</h3>
   <p>${esc(p.what)}</p><p class="when"><b>Use for:</b> ${esc(p.when)}</p>

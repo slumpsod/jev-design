@@ -50,9 +50,12 @@ then changing one piece moves everything after it.
 
 ## The core (`/motion/core/motion.js`)
 
-- `await Film.create({ w, h, fps, duration, scheme, fonts })`: the stage. `scheme` is an id from `library/schemes.json`
+- `await Film.create({ w, h, fps, duration, scheme, fonts, grade })`: the stage. `scheme` is an id from `library/schemes.json`
   (its colours become `--bg --surface --ink --muted --line --accent --on-accent`, its font pair
-  `--font-display --font-body`). Leave `duration` out: it is the last move + 1.5 s.
+  `--font-display --font-body`). Leave `duration` out: it is the last move + 1.5 s. `grade` is a look from `library/grades/`
+  (`GRADES.md`; the app's Motion page shows them) or a `.cube` path: the renderer colour-grades the video as it
+  encodes (`docs/colour-grading.md`). Pick one when the film is mostly photos and the brief has a mood; skip it for
+  flat, all-type films.
 - `film.add(html, parent?)` adds elements (returns the first). `film.layer(place)` is a full-frame box inside the
   safe margins with its content placed: `center left right top bottom top-left bottom-left top-right bottom-right`.
 - Sizes: write them in 1080p pixels times `var(--u)` (`font-size: calc(96*var(--u))`), so a vertical or 4K film

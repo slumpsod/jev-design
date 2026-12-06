@@ -315,8 +315,8 @@ export class Film {
     return f;
   }
 
-  constructor({ w = 1920, h = 1080, fps = 30, duration } = {}) {
-    Object.assign(this, { w, h, fps, duration });
+  constructor({ w = 1920, h = 1080, fps = 30, duration, grade } = {}) {
+    Object.assign(this, { w, h, fps, duration, grade });   // grade: a look the renderer puts on the video (library/grades/)
     this.render = new URLSearchParams(location.search).has("render");
     const css = document.createElement("style");
     css.textContent = `
@@ -378,7 +378,7 @@ export class Film {
     this.duration = duration;
     this.seek(0);
     window.__motion = {
-      w: this.w, h: this.h, fps: this.fps, duration, lastMove: this.tl.end,
+      w: this.w, h: this.h, fps: this.fps, duration, lastMove: this.tl.end, grade: this.grade || null,
       seek: async t => { this.seek(t); await new Promise(r => requestAnimationFrame(() => r())); },
     };
     window.__motionReady = true;
