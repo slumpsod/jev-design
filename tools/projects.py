@@ -326,13 +326,39 @@ def history_text(p, keep=10):
 
 
 def answer_of(log_text):
-    """The worker's final answer: the boxed block at the end of a jevh -c log."""
-    box = re.findall(r"┌[^\n]*\n((?:│[^\n]*\n)+)└", log_text)
+    """The worker's final answer: the box jevh -c prints at the end, titled with the persona. Boxes titled "output" or
+    "code" are a step's error or code, never the answer: a turn cut off before answering has none, so this is ""."""
+    box = [b for t, b in re.findall(r"┌─+ (.+?) ─[^\n]*\n((?:│[^\n]*\n)+)└", log_text) if t not in ("output", "code")]
     if not box:
         return ""
     text = "\n".join(l.strip("│ ").rstrip() for l in box[-1].splitlines()).strip()
     # the box wraps at the terminal width: join those lines back, keeping paragraphs, list items and RESOLVED
     return re.sub(r"(?<=\S)\n(?!\n|\s*[-*•]\s|\s*\d+[.)]\s|RESOLVED:)(?=\S)", " ", text)
+
+
+def site_stamps(pid):
+    """Each site file's modified time, to tell afterwards what a turn changed (assets/ uploads left out)."""
+    site = path(pid) / "site"
+    return {str(f.relative_to(site)).replace("\\", "/"): f.stat().st_mtime
+            for f in site.rglob("*") if f.is_file() and f.relative_to(site).parts[0] != "assets"} if site.exists() else {}
+
+
+def cut_off_note(log_text, before, after, minutes):
+    """What to tell them when a turn ran out of time before answering: what it changed and what it was last doing,
+    taken from the log (no model call: the model is the thing that ran out of time)."""
+    changed = sorted(k for k, t in after.items() if before.get(k) != t)
+    looked = []          # the question of each look_at (the quoted text with a space: paths have none); the log cuts it
+    for line in re.findall(r"look_at\(([^\n]*)", log_text):
+        q = next((s for s in re.finditer(r"([\"'])(.*?)(\1|$)", line) if " " in s.group(2)), None)
+        if q:
+            looked.append(q.group(2).strip() + ("" if q.group(3) else "…"))
+    steps = re.findall(r"\[[a-z_]+ step (\d+)\]", log_text)
+    out = [f"I ran out of time ({minutes} min, {steps[-1] if steps else 0} steps) before writing a reply."]
+    out.append("Changed: " + ", ".join(changed) + "." if changed else "No site files changed.")
+    if looked:
+        out.append(f"Last thing I was checking: “{looked[-1][:160]}”")
+    out.append("What it saved is in the preview. Say 'carry on' to continue.")
+    return "\n\n".join(out)
 
 
 def progress_of(log_text, n=4):
@@ -428,6 +454,7 @@ class Runner:
         if w["model"]:
             cmd += ["--model", w["model"]]
         env = ah._worker_env() | {"JEVH_NO_LEARN": "1"}
+        before = site_stamps(pid)
         with open(log, "w", encoding="utf-8") as f:
             proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT, env=env)
             self.current["proc"] = proc
@@ -436,7 +463,8 @@ class Runner:
             except subprocess.TimeoutExpired:
                 ah._kill_tree(proc.pid)
                 code = 124
-        text = answer_of(log.read_text(encoding="utf-8", errors="replace"))
+        log_text = log.read_text(encoding="utf-8", errors="replace")
+        text = answer_of(log_text)
         stopped = self.current.get("state") == "stopping"
         resolved = []
         m = re.search(r"^RESOLVED:\s*(.+)$", text, re.M)
@@ -450,7 +478,7 @@ class Runner:
         if stopped:
             text = "Stopped. " + (text or "Whatever was saved before stopping is in the preview.")
         elif code == 124:
-            text = (text + "\n\n" if text else "") + "(That turn hit the time limit; what it saved is in the preview. Say 'carry on' to continue.)"
+            text = text or cut_off_note(log_text, before, site_stamps(pid), TURN_TIMEOUT // 60)
         elif not text:
             text = f"(The worker finished without a reply; exit {code}. The log is {log.name}.)"
         publish(pid)
