@@ -50,7 +50,10 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
 
 def serve(film_dir):
     h = type("H", (_Handler,), {"film_dir": film_dir})
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(h, directory=str(LIB)))
+    # a deep listen queue: 8 browsers loading a film's modules at once overflowed the default of 5 on Windows
+    # (ERR_CONNECTION_REFUSED on some piece.js, found by a live worker 2026-12-06)
+    srv_cls = type("S", (http.server.ThreadingHTTPServer,), {"request_queue_size": 256, "daemon_threads": True})
+    srv = srv_cls(("127.0.0.1", 0), functools.partial(h, directory=str(LIB)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
@@ -243,7 +246,10 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
                                "-i", "-", "-vf", f"scale={w}:{h}", *enc, "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                                str(out)], stdin=subprocess.PIPE)
         buf, ready = {}, asyncio.Event()
-        jobs = [asyncio.create_task(_shoot_frames(pw, film, scale, range(k, n, workers), fps, buf, ready)) for k in range(workers)]
+        async def staggered(k):           # browsers start 0.25 s apart, so their page loads don't all land at once
+            await asyncio.sleep(k * 0.25)
+            return await _shoot_frames(pw, film, scale, range(k, n, workers), fps, buf, ready)
+        jobs = [asyncio.create_task(staggered(k)) for k in range(workers)]
         try:
             for i in range(n):                                    # feed ffmpeg in order as frames arrive
                 while i not in buf:

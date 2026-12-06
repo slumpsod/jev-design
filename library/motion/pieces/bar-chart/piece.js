@@ -24,7 +24,7 @@ css("bar-chart", `
 .bc-col.hi .bc-bar{background:var(--accent)}.bc-col.hi .bc-val{color:var(--accent)}
 .bc-labels{display:flex;justify-content:center;gap:calc(48*var(--u));width:100%;margin-top:calc(-28*var(--u))}
 .bc-label{flex:1;max-width:calc(220*var(--u));text-align:center;font:500 calc(36*var(--u))/1.2 var(--font-body);color:var(--muted)}
-.bc.h .bc-plot{flex-direction:column;align-items:stretch;height:auto;border:0;border-left:calc(3*var(--u)) solid var(--line);gap:calc(28*var(--u))}
+.bc.h .bc-plot{flex-direction:column;align-items:stretch;height:auto;border:0;gap:calc(28*var(--u))}
 .bc.h .bc-col{flex-direction:row;justify-content:flex-start;max-width:none;height:calc(70*var(--u))}
 .bc.h .bc-bar{height:100%;border-radius:0 calc(10*var(--u)) calc(10*var(--u)) 0;transform-origin:0 50%}
 .bc.h .bc-label{flex:none;width:calc(360*var(--u));text-align:right;max-width:none}`);

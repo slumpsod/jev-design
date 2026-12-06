@@ -112,7 +112,7 @@ const c = await captions.build(film, { text: "We roast in small batches, slowly,
   perScreen: 4,                 // words on screen at once (3-6)
   place: "bottom",              // bottom | center | top
   size: 64,                     // px at 1080p
-  style: "pop",                 // pop: the current word scales up in the accent colour | plain: words just appear
+  style: "pop",                 // pop: the whole screen shows, the word being said scales up in the accent colour | plain: words appear one by one
   plate: true,                  // a dark plate behind (for photos and footage)
 }
 ```
@@ -419,7 +419,7 @@ await wordSwap.build(film, { before: "We make", words: ["websites", "films", "br
   before: "We make",            // the text before the swapping word
   words: ["websites", "films", "brands"],
   after: "",                    // the text after it ("" for none)
-  size: 130,                    // px at 1080p
+  size: 130,                    // px at 1080p (shrinks to fit the frame if the longest word wouldn't)
   place: "center",
   accent: true,                 // the swapping word in the accent colour
   each: "auto",                 // s each word holds ("auto" = time to read the sentence, then 1 s a word)

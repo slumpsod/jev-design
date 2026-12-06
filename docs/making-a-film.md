@@ -97,4 +97,10 @@ then changing one piece moves everything after it.
    again after every fix rather than reasoning about whether a change worked.
 6. Say what you made: its length, its scenes, and anything you left out or guessed.
 
-Opening film.html in a browser plays it with a scrubber (space to play, arrows to step, `?t=4.2` to open at a moment).
+**Look at a film through the renderer** (`--check`'s sheet, `--stills`), never by opening film.html from disk: a
+`file://` page can't load the library's modules, and that is expected, not a bug to work around. Never copy or inline
+the library's code into a film. (A film inside `library/motion/films/` also plays in a browser from the gallery
+server, e.g. `http://127.0.0.1:8770/motion/films/showreel/film.html`, with a scrubber: space, arrows, `?t=4.2`.)
+
+**When the check is clean and the film is rendered, you are done:** reply. Don't keep polishing past the brief, and
+never kill browser or other processes on this machine: if the renderer fails, say how it failed.
