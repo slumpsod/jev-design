@@ -38,6 +38,8 @@ On a phone the canvas stacks: the site on top, then tabs for Chat, Picks, Upload
 edits), `shown/` (a copy made when each turn ends: what the preview and the link show),
 `site/assets/` (uploads), `logs/turn-*.log` (each turn's full harness log). The worker checks its work with
 `python tools/check_project.py <id>` (desktop and phone screenshots, errors, failed requests).
+Each turn's prompt ends with the website skill (`skills/website.md`, through `tools/job_skills.py`): the order of
+work and the rules, in the prompt itself so a small model can't skip it.
 Code: `tools/projects.py` (storage, the turn queue, the job prompt), the routes in `tools/gallery_server.py`,
 the pages in `library/app/` (`catalog.json` is written by `tools/library_index.py`, `motion.json` and the clips by
 `tools/motion_previews.py`).

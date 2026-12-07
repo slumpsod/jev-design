@@ -1,9 +1,11 @@
 """Hand a job to Jed's harness (jevh) on one of its two workers, only while that worker is idle.
 
   python tools/ask_harness.py --job jobs/x.md --log workspace/logs/x.log [--worker strata|sensenova] [--as persona]
+                               [--skill auto|none|grade,sound,...]
 
 Runs one turn: `jevh -c <job> --project <jev-design> --tier strong`. The job gets a footer telling the worker
-no one is at the terminal and to write its result to the file the job names. Exits 2 without sending if
+no one is at the terminal and to write its result to the file the job names, and the skill for its kind of job
+(skills/<kind>.md: website, film, grade, sound; see tools/job_skills.py) right in the prompt. Exits 2 without sending if
 Strata's slot is busy (that is Jed's own task: a side call would drop his cache).
 """
 import argparse
@@ -14,6 +16,8 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+
+import job_skills
 
 ROOT = Path(__file__).resolve().parent.parent
 JEVH = Path(os.environ.get("JEVH_EXE", Path.home() / "Projects/jev-harness/.venv/Scripts/jevh.exe"))
@@ -80,15 +84,25 @@ def _kill_tree(pid: int):
         os.killpg(pid, 9)
 
 
+def skill_text(job_text: str, skills=None, **fill) -> str:
+    """The skill block for a job: `skills` None = detect the kinds from the job's text, a list = those kinds,
+    [] = none. JEVD_JOB_SKILLS=0 turns it off everywhere (the before arm of a comparison)."""
+    if os.environ.get("JEVD_JOB_SKILLS", "1") == "0":
+        return ""
+    return job_skills.block(job_skills.kinds_for(job_text) if skills is None else skills, **fill)
+
+
 def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout: int = 3600,
-        worker: str = "strata") -> tuple[int, float]:
+        worker: str = "strata", skills=()) -> tuple[int, float]:
+    # skills: () = none (the library pipelines: remakes, demos, previews have their own tuned jobs), None = detect
+    # from the job's text (the command line's default), or a list of kinds.
     if busy(worker):
         return 2, 0.0
     w = WORKERS[worker]
     name = _model_name(worker)
     me = (f"\nYou are the model `{name}`, served on {w['slots']}: wherever a file asks for `model:`, write that."
           if name else "")
-    cmd = [str(JEVH), "-c", job_text + FOOTER + me, "--project", str(ROOT), "--tier", w["tier"]]
+    cmd = [str(JEVH), "-c", job_text + skill_text(job_text, skills) + FOOTER + me, "--project", str(ROOT), "--tier", w["tier"]]
     if w["model"]:
         cmd += ["--model", w["model"]]
     if persona:
@@ -115,8 +129,14 @@ def main():
     ap.add_argument("--as", dest="persona", default=DEFAULT_PERSONA)
     ap.add_argument("--worker", choices=list(WORKERS), default="strata")
     ap.add_argument("--timeout", type=int, default=3600)
+    ap.add_argument("--skill", default="auto", help="the skill(s) put in the prompt: auto (from the job's text), none, "
+                    "or kinds joined by commas: " + ", ".join(job_skills.KINDS))
     a = ap.parse_args()
-    code, secs = run(Path(a.job).read_text(encoding="utf-8"), Path(a.log), a.persona, a.timeout, a.worker)
+    skills = None if a.skill == "auto" else [] if a.skill == "none" else a.skill.split(",")
+    bad = [k for k in skills or [] if k not in job_skills.KINDS]
+    if bad:
+        ap.error(f"no skill {bad}; kinds: {', '.join(job_skills.KINDS)}")
+    code, secs = run(Path(a.job).read_text(encoding="utf-8"), Path(a.log), a.persona, a.timeout, a.worker, skills)
     if code == 2 and secs == 0:
         print("harness model is busy (Jed's task); not sending", file=sys.stderr)
     print(f"jevh exit {code}, {secs:.0f}s, log -> {a.log}")

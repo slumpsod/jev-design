@@ -192,18 +192,16 @@ The conversation so far (oldest first):
 Their new message:
 {message}
 
-Do what the message asks. If it is the first build, write the whole site (index.html, site.css, site.js, with every
-section, real copy and all their features mounted) within your first few steps, from the starter's greybox page if
-they picked one, and check it; then improve it. A working whole page first, polish after: the turn is cut off after an
-hour. Decide and write rather than deliberating at length: the check shows you what is wrong. Check your work with
-`python tools/check_project.py {pid}`: it prints errors, failed requests, `layout:` warnings (a heading taking
-a cell in a card grid, text running into text or half over a picture, sideways scrolling, something the pointer
-leaves changed: its after-pointer screenshot shows it at rest) and the paths of desktop and phone screenshots;
-look_at them, fix what is broken or ugly (every error, and each layout warning that looks wrong), and check again. Stop when the message is done: they will
-ask for more.
+Do what the message asks, following your skill below (if it is the first build, that is the whole site within your
+first few steps; the turn is cut off after an hour). Stop when the message is done: they will ask for more.
 
 End with a short reply to them: two or three plain sentences on what you did and anything you need from them. If
 you dealt with comments, add a last line `RESOLVED: c1, c3` with their ids."""
+
+# The checker named in the website skill, for an app project (its old JOB text, kept word for word).
+CHECK = ("`python tools/check_project.py {pid}` (its `layout:` warnings: a heading taking a cell in a card grid, text "
+         "running into text or half over a picture, sideways scrolling, something the pointer leaves changed: its "
+         "after-pointer screenshot shows it at rest)")
 
 
 def picks_text(p):
@@ -446,6 +444,7 @@ class Runner:
                          comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
                                             + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
                          history=history_text(p), message=msg, notes=build_notes(p))
+        job += ah.skill_text(job, ["website"], check=CHECK.format(pid=pid))
         self.current["state"] = "building"
         w = ah.WORKERS[self.worker]
         name = ah._model_name(self.worker)

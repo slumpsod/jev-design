@@ -1,0 +1,37 @@
+---
+kind: film
+title: Motion graphics films (titles, stings, explainers, social clips) rendered to MP4
+---
+# Skill: making a film (motion graphics)
+
+A film is one web page, `film.html`, built from the library's pieces and turned into an MP4 by
+`{root}/tools/render_motion.py`. Build from the pieces; don't write your own animation engine, and don't edit or
+copy the library's code.
+
+Read these two first, and only these: `{root}/docs/making-a-film.md` (the rules and the core's API) and
+`{root}/library/motion/PIECES.md` (each piece's card: what it shows, its knobs, what it returns). Start from the
+example film nearest the brief's mood in `{root}/library/motion/films/` (showreel, explainer, workshop, signal):
+copy its shape, not its words. Use full paths: your working directory is not the project folder.
+
+## The one rule
+
+Everything that moves goes on the film's timeline (`film.tl.to`, `film.tl.fn`). Never CSS transitions or
+animations, setTimeout/setInterval/requestAnimationFrame, Math.random() while drawing, or a playing `<video>`.
+
+## Work in this order
+
+1. **Shot list** in a comment at the top of film.html: each scene, its words (the brief's own words; never invent
+   numbers, names or quotes), the piece that shows it, about how long. Check the total fits the length asked.
+2. **Write the whole film in one go**, within your first few steps: `await Film.create({ scheme })`, then the pieces
+   chained by their returned times (`a.end`, `b.shown`), never by numbers you added up; `film.ready()` last.
+3. **Check:** `python {root}/tools/render_motion.py <film folder> --check`. Fix every error it prints, then
+   look_at `<film folder>/out/sheet.png` and fix what looks wrong (overlaps, text off the frame, empty frames). Check again.
+4. **Render:** `python {root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4` (about 10 s).
+5. **Reply** with the film's length, its scenes, and anything you guessed. Hand over `out/film.mp4`.
+
+Look at a film only through the renderer (`--check`'s sheet, `--stills 1.2,4.5`), never by opening film.html from
+disk (a `file://` page can't load the modules: expected, not a bug). If the renderer fails, say how; never kill
+browsers or other processes. When the check is clean and the MP4 is rendered, stop: don't polish past the brief.
+
+Sound effects: `film.sound("id", at)` (see the sound skill or `{root}/library/sounds/SOUNDS.md`). A colour look:
+`Film.create({ ..., grade: "<id>" })` from `{root}/library/grades/GRADES.md`.
