@@ -56,6 +56,12 @@ then changing one piece moves everything after it.
   (`GRADES.md`; the app's Motion page shows them) or a `.cube` path: the renderer colour-grades the video as it
   encodes (`docs/colour-grading.md`). Pick one when the film is mostly photos and the brief has a mood; skip it for
   flat, all-type films.
+- `film.sound(id, at, { gain_db, rate })`: a sound effect from `library/sounds/` (`SOUNDS.md`) on a moment; the
+  renderer mixes it in (`--no-sound` leaves them out; the browser preview is silent). `at` is **when the moment
+  happens** (a card lands, a word appears, the logo hits), not when the sound starts: the sound's sync point is put
+  on it. Use a piece's returned times (`shown` is when its entrance has finished, so a hit on an arrival goes a little
+  before it, where the move settles). Find sounds by what happens on screen: `python tools/sound.py find "card slides in"`.
+  A few well-placed sounds beat one on every move; keep one intensity (soft, medium or hard) for the whole film.
 - `film.add(html, parent?)` adds elements (returns the first). `film.layer(place)` is a full-frame box inside the
   safe margins with its content placed: `center left right top bottom top-left bottom-left top-right bottom-right`.
 - Sizes: write them in 1080p pixels times `var(--u)` (`font-size: calc(96*var(--u))`), so a vertical or 4K film

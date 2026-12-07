@@ -23,6 +23,7 @@ from, and turning them into our own templates and features.
 | `library/remakes/` | Each studied site rebuilt from library parts only, with a `recipe.yaml` (template + features + knob values + assets) and how close it got: the library's test, and the starting point for new designs. |
 | `library/sources/` | The research the two come from: one YAML entry per website studied, plus `tools.yaml` for libraries, each with its licence and how we may use it. |
 | `tools/` | The probe (headless browser pass over each site) and the runner that has the harness worker write the entries and split them into templates and features. |
+| `library/sounds/` + `tools/sound.py` | **Sound effects**: 641 free (CC0) sounds for films and videos, each with a sync point and a level, a search by what happens on screen, and a mixer that puts them on any video or film (`film.sound(id, at)`). See [library/sounds/SOUNDS.md](library/sounds/SOUNDS.md). |
 | `library/grades/` + `tools/grade.py` | **Colour grading**: 12 ready looks (`.cube` LUTs, `GRADES.md`), and a grader that learns a look from before/after pictures and applies it to a picture, a video or a film. See [docs/colour-grading.md](docs/colour-grading.md). |
 | `library/motion/` | **Films** (motion graphics rendered to MP4): pieces, example films. See [docs/making-a-film.md](docs/making-a-film.md). |
 | `docs/` | [The library format](docs/library-format.md) and notes. |

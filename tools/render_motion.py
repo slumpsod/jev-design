@@ -225,7 +225,7 @@ async def _shoot_frames(pw, film, scale, frames, fps, buf, ready):
     return errors, gpu
 
 
-async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None):
+async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True):
     """Several browsers render frames side by side (each takes every Nth frame), and the frames go into ffmpeg in
     order while the rest are still rendering; ffmpeg encodes with NVENC on the 4080 when it can. grade: a .cube
     look (or the film's own, Film.create({ grade })) applied to every frame by ffmpeg as it encodes."""
@@ -238,6 +238,7 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
     async with async_playwright() as pw:
         b, pg, m, _ = await open_film(pw, film, scale)          # for the length and size
         film_grade = await pg.evaluate("window.__motion.grade || null")
+        cues = await pg.evaluate("window.__motion.sounds || []") if sound else []
         await b.close()
         cube = find_grade(grade or film_grade, film["path"])
         fps = fps_over or m["fps"]
@@ -275,10 +276,21 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
                 j.cancel()
         if code:
             raise SystemExit(f"ffmpeg failed ({code})")
+    if cues:                                      # sound effects: the picture is copied, the cues mixed on (tools/sound.py)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import sound as snd
+        silent = Path(out).with_name(Path(out).stem + ".silent.mp4")
+        Path(out).replace(silent)
+        try:
+            snd.mix(silent, cues, out)
+        except BaseException:
+            silent.replace(out)
+            raise
+        silent.unlink()
     errors = sorted({e for res in results for e in res[0]})
     print(f"\r{out}: {n} frames, {m['duration']} s at {fps} fps, {w}x{h}, rendered in {time.time() - t0:.0f} s on {workers} "
           f"browsers ({results[0][1] or 'unknown GPU'}), encoded with {'NVENC on GPU ' + str(gpu) if use_nvenc else 'libx264 on the CPU'}"
-          + (f", graded with {cube.stem}" if cube else ""))
+          + (f", graded with {cube.stem}" if cube else "") + (f", {len(cues)} sound cues mixed in" if cues else ""))
     for e in errors[:8]:
         print("  " + e)
 
@@ -464,6 +476,7 @@ def main(argv=None):
     ap.add_argument("--gpu", type=int, default=GPU, help="NVIDIA GPU index for the encoder (default 0, the 4080)")
     ap.add_argument("--encoder", choices=["auto", "nvenc", "x264"], default="auto")
     ap.add_argument("--grade", help="a colour grade for --out: a .cube file or a look in library/grades/ (overrides the film's own)")
+    ap.add_argument("--no-sound", action="store_true", help="leave out the film's sound cues (a silent video)")
     ap.add_argument("--every", type=float, help="contact sheet spacing in seconds")
     ap.add_argument("--dir", help="where stills and check frames go (default: out/ beside the film)")
     a = ap.parse_args(argv)
@@ -491,7 +504,8 @@ def main(argv=None):
                 old.unlink()
             asyncio.run(check(film, out_dir, every=a.every))
         if a.out:
-            asyncio.run(render(film, Path(a.out).resolve(), a.scale, a.fps, a.workers, a.gpu, a.encoder, a.grade))
+            asyncio.run(render(film, Path(a.out).resolve(), a.scale, a.fps, a.workers, a.gpu, a.encoder, a.grade,
+                               sound=not a.no_sound))
     finally:
         srv.shutdown()
 

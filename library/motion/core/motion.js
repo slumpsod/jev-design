@@ -315,8 +315,9 @@ export class Film {
     return f;
   }
 
-  constructor({ w = 1920, h = 1080, fps = 30, duration, grade } = {}) {
+  constructor({ w = 1920, h = 1080, fps = 30, duration, grade, sounds = [] } = {}) {
     Object.assign(this, { w, h, fps, duration, grade });   // grade: a look the renderer puts on the video (library/grades/)
+    this.sounds = [...sounds];                              // sound cues the renderer mixes in (library/sounds/, tools/sound.py)
     this.render = new URLSearchParams(location.search).has("render");
     const css = document.createElement("style");
     css.textContent = `
@@ -364,6 +365,11 @@ export class Film {
     if (to != null) this.tl.set(el, { opacity: 0 }, { at: to });
   }
 
+  // A sound effect from library/sounds/ on a moment: `at` is when the moment happens (the move's fastest point, the
+  // landing, the reveal), not when the sound starts; the renderer lines up the sound's sync point with it.
+  // o: { gain_db, rate }. Find sounds with `python tools/sound.py find "what happens"`.
+  sound(id, at, o = {}) { this.sounds.push({ sound: id, at: +(+at).toFixed(3), ...o }); return this; }
+
   seek(t) { this.tl.seek(t); }
 
   // Call once everything is on the timeline. Hands the film to the renderer, or starts the preview player.
@@ -379,6 +385,7 @@ export class Film {
     this.seek(0);
     window.__motion = {
       w: this.w, h: this.h, fps: this.fps, duration, lastMove: this.tl.end, grade: this.grade || null,
+      sounds: this.sounds,
       seek: async t => { this.seek(t); await new Promise(r => requestAnimationFrame(() => r())); },
     };
     window.__motionReady = true;
