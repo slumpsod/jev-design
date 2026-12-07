@@ -1,7 +1,7 @@
 # Jev Design
 
 A companion app for [jev-harness](https://github.com/slumpsod/jev-harness): a design worker that makes
-**motion graphics and websites** (video editing and colour grading come later). It runs on the harness's
+**motion graphics, websites and colour grading** (video editing comes later). It runs on the harness's
 strong model (Strata) and leans on a large library of **sources, assets and recipes** instead of
 inventing designs from nothing.
 
@@ -23,6 +23,8 @@ from, and turning them into our own templates and features.
 | `library/remakes/` | Each studied site rebuilt from library parts only, with a `recipe.yaml` (template + features + knob values + assets) and how close it got: the library's test, and the starting point for new designs. |
 | `library/sources/` | The research the two come from: one YAML entry per website studied, plus `tools.yaml` for libraries, each with its licence and how we may use it. |
 | `tools/` | The probe (headless browser pass over each site) and the runner that has the harness worker write the entries and split them into templates and features. |
+| `library/grades/` + `tools/grade.py` | **Colour grading**: 12 ready looks (`.cube` LUTs, `GRADES.md`), and a grader that learns a look from before/after pictures and applies it to a picture, a video or a film. See [docs/colour-grading.md](docs/colour-grading.md). |
+| `library/motion/` | **Films** (motion graphics rendered to MP4): pieces, example films. See [docs/making-a-film.md](docs/making-a-film.md). |
 | `docs/` | [The library format](docs/library-format.md) and notes. |
 
 A design is **one template + its slots filled with features + knob values**, so any part can be swapped or
