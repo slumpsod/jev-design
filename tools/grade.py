@@ -12,8 +12,9 @@ read, so the same look goes on a photo, a video or a rendered film and matches e
 
 fit: the pairs must be the same picture (any size: the after is resized to the before). The LUT is solved by least
 squares over sampled pixels with a smoothness term, so colours the pictures don't contain follow the nearby trend
-instead of jumping. `fit` also prints how much of the change it could not explain: a large rest means part of the
-edit was local (a vignette, a mask, a brush), which no LUT can carry.
+instead of jumping. When a LUT leaves a large rest, fit also tries a smooth brightness map over the frame (a vignette,
+a graduated filter) fitted together with the LUT; if that explains it, it writes look_mask.png beside the .cube, and
+apply/video take it with --mask. A rest still large after that is a mask or a brush, which neither can carry.
 """
 from __future__ import annotations
 
@@ -160,6 +161,94 @@ def fit(pairs, n=N, smooth=0.02, k=250_000) -> np.ndarray:
     return np.clip(out, 0, 1).reshape(n, n, n, 3).astype(np.float32)
 
 
+# ---------------------------------------------------------------- the local part (a vignette, a graduated filter)
+
+def _basis(h, w):
+    """Smooth functions of position: centred, scaled so the corner is at radius 1 for any shape."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    half = np.hypot(w, h) / 2
+    u, v = (x - (w - 1) / 2) / half, (y - (h - 1) / 2) / half
+    r2 = u * u + v * v
+    return np.stack([np.ones_like(u), u, v, u * u, u * v, v * v, u ** 3, u * u * v, u * v * v, v ** 3, r2 * r2, r2 ** 3], -1)
+
+
+def _lum(img):
+    return img @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+
+def mask_from(coef, h, w) -> np.ndarray:
+    """The brightness map (0..1, brightest point 1) at any size."""
+    g = np.exp(_basis(h, w) @ coef)
+    return (g / g.max()).astype(np.float32)
+
+
+def _fit_gain(pairs, preds):
+    """log(after / LUT(before)) in brightness, as a smooth function of position, over every pair."""
+    X, Y = [], []
+    for (_, a), p in zip(pairs, preds):
+        h, w = p.shape[:2]
+        s = max(1, round(max(h, w) / 240))                         # about 240 px a side is plenty for a smooth map
+        la, lp = _lum(a[::s, ::s]), _lum(p[::s, ::s])
+        ok = (la > 0.03) & (la < 0.97) & (lp > 0.03) & (lp < 0.97)
+        X.append(_basis(h, w)[::s, ::s][ok]); Y.append(np.log(la[ok] / lp[ok]))
+    X, Y = np.concatenate(X), np.concatenate(Y)
+    wts = np.ones_like(Y)
+    for _ in range(3):                                               # reweight: edges and highlights don't pull it
+        sw = np.sqrt(wts)
+        coef, *_ = np.linalg.lstsq(X * sw[:, None], Y * sw, rcond=None)
+        r = np.abs(Y - X @ coef)
+        wts = 1 / np.maximum(r / (1.5 * np.median(r) + 1e-6), 1)
+    return coef
+
+
+def _same(b, a):
+    return a if a.shape == b.shape else resize(a, (b.shape[1], b.shape[0]))
+
+
+def fit_local(pairs, smooth=0.02, rounds=3):
+    """A LUT and a brightness map over the frame, fitted together: after ~= mask(x, y) * LUT(before).
+    The map is shared by every pair (a vignette or a graduated filter is part of the look, not of one photo)."""
+    pairs = [(b, _same(b, a)) for b, a in pairs]
+    masks = [np.ones(b.shape[:2], np.float32) for b, _ in pairs]
+    coef = None
+    for _ in range(rounds):
+        lut = fit([(b, np.clip(a / np.maximum(m, 0.05)[..., None], 0, 1)) for (b, a), m in zip(pairs, masks)], smooth=smooth)
+        preds = [apply(lut, b) for b, _ in pairs]
+        coef = _fit_gain(pairs, preds)
+        coef[0] = 0
+        masks = [mask_from(coef, *b.shape[:2]) for b, _ in pairs]
+    lut = fit([(b, np.clip(a / np.maximum(m, 0.05)[..., None], 0, 1)) for (b, a), m in zip(pairs, masks)], smooth=smooth)
+    return lut, coef
+
+
+def fit_grade(pairs, smooth=0.02, local=True):
+    """What `fit` does: a LUT; and when it leaves a local-sized rest, a LUT plus brightness map, kept only if the map
+    cuts the rest by a quarter or more. Returns (lut, map coefficients or None, change per pair, rest per pair)."""
+    pairs = [(b, _same(b, a)) for b, a in pairs]
+    lut = fit(pairs, smooth=smooth)
+    total = [delta_e(b, a) for b, a in pairs]
+    rest = [delta_e(apply(lut, b), a) for b, a in pairs]
+    if local and any(local_edit(r, t) for r, t in zip(rest, total)):
+        llut, coef = fit_local(pairs, smooth=smooth)
+        lrest = [delta_e(apply_mask(apply(llut, b), mask_from(coef, *b.shape[:2])), a) for b, a in pairs]
+        if np.mean(lrest) < 0.75 * np.mean(rest):
+            return llut, coef, total, lrest
+    return lut, None, total, rest
+
+
+def apply_mask(img, mask_img):
+    """Darken a picture by a saved brightness map (any size: it is stretched to the picture)."""
+    m = mask_img if mask_img.ndim == 2 else mask_img[..., 0]
+    if m.shape != img.shape[:2]:
+        m = resize(m, (img.shape[1], img.shape[0]))
+    return img * m[..., None]
+
+
+def save_mask(mask, path):
+    import cv2
+    cv2.imwrite(str(path), (np.clip(mask, 0, 1) * 65535 + 0.5).astype(np.uint16))
+
+
 def fit_affine(pairs) -> np.ndarray:
     """The simplest baseline: one 3x4 colour matrix, as a LUT."""
     src, dst = sample(pairs, 100_000)
@@ -291,12 +380,22 @@ def _encoder() -> list[str]:
     return ["-c:v", "libx264", "-crf", "17", "-preset", "medium"]
 
 
-def video(cube, src, out, extra_filter=""):
+def video(cube, src, out, extra_filter="", mask=None):
     cube, src, out = Path(cube).resolve(), Path(src).resolve(), Path(out).resolve()
     f, cwd = _ffmpeg_lut_filter(cube)
     vf = f + ("," + extra_filter if extra_filter else "")
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-vf", vf, *_encoder(),
-           "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(out)]
+    if mask:
+        # the map is one still, held for the whole clip (blend repeats its last frame), stretched to the video
+        wh = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                             "-of", "csv=p=0:s=x", str(src)], capture_output=True, text=True, check=True).stdout.split()[0]
+        fc = (f"[0:v]{vf},format=gbrp16le[g];[1:v]scale={wh.replace('x', ':')}:flags=bicubic,format=gbrp16le[m];"
+              f"[g][m]blend=all_mode=multiply,format=yuv420p[v]")
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-i", str(Path(mask).resolve()),
+               "-filter_complex", fc, "-map", "[v]", "-map", "0:a?", *_encoder(),
+               "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(out)]
+    else:
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-vf", vf, *_encoder(),
+               "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True, cwd=cwd)
 
 
@@ -331,10 +430,13 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("fit"); p.add_argument("pictures", nargs="+"); p.add_argument("--out", required=True)
     p.add_argument("--smooth", type=float, default=0.02); p.add_argument("--max-side", type=int, default=1600)
+    p.add_argument("--no-local", action="store_true", help="never add a brightness map, only the LUT")
     p = sub.add_parser("match"); p.add_argument("reference"); p.add_argument("target"); p.add_argument("--out", required=True)
     p.add_argument("--strength", type=float, default=1.0)
     p = sub.add_parser("apply"); p.add_argument("cube"); p.add_argument("picture"); p.add_argument("--out", required=True)
+    p.add_argument("--mask", help="the brightness map fit wrote beside the .cube (a vignette or graduated filter)")
     p = sub.add_parser("video"); p.add_argument("cube"); p.add_argument("src"); p.add_argument("--out", required=True)
+    p.add_argument("--mask", help="the brightness map fit wrote beside the .cube (a vignette or graduated filter)")
     p = sub.add_parser("describe"); p.add_argument("cube")
     p = sub.add_parser("from-ffmpeg"); p.add_argument("chain"); p.add_argument("--out", required=True)
     a = ap.parse_args(argv)
@@ -343,25 +445,38 @@ def main(argv=None):
         if len(a.pictures) % 2:
             raise SystemExit("fit takes pairs: BEFORE AFTER [BEFORE AFTER ...]")
         pairs = [(load(a.pictures[i], a.max_side), load(a.pictures[i + 1], a.max_side)) for i in range(0, len(a.pictures), 2)]
-        lut = fit(pairs, smooth=a.smooth)
+        pairs = [(b, _same(b, af)) for b, af in pairs]
+        lut, coef, total, rest = fit_grade(pairs, smooth=a.smooth, local=not a.no_local)
+        names = [Path(n).name for n in a.pictures[::2]]
+        mask_path = None
+        if coef is not None:
+            mask_path = Path(a.out).with_name(Path(a.out).stem + "_mask.png")
+            b0 = pairs[0][0]
+            k = 1920 / max(b0.shape[:2])
+            save_mask(mask_from(coef, round(b0.shape[0] * k), round(b0.shape[1] * k)), mask_path)
         write_cube(lut, a.out, Path(a.out).stem)
-        for (b, af), name in zip(pairs, a.pictures[::2]):
-            af = af if af.shape == b.shape else resize(af, (b.shape[1], b.shape[0]))
-            before, after = delta_e(b, af), delta_e(apply(lut, b), af)
-            print(f"{Path(name).name}: the grade changed it by {before:.1f} dE; the LUT reproduces it to {after:.1f} dE"
-                  + ("  (a large rest: part of this edit is local, a vignette or a mask, which a LUT can't carry)"
-                     if local_edit(after, before) else ""))
+        for n, t, r in zip(names, total, rest):
+            print(f"{n}: the grade changed it by {t:.1f} dE; the grade reproduces it to {r:.1f} dE"
+                  + ("  (a large rest: part of this edit is local, a mask or a brush, which neither a LUT nor a "
+                     "brightness map can carry)" if local_edit(r, t) else ""))
         print(f"{a.out}: {describe(lut)['words']}")
+        if mask_path:
+            m = load(mask_path)[..., 0]
+            print(f"{mask_path}: part of the edit was a brightness change over the frame (a vignette or a graduated "
+                  f"filter; darkest {m.min():.2f} of the brightest). It is part of the look: apply BOTH, with "
+                  f"--mask {mask_path} on apply and video. corners: {[round(float(x), 2) for x in m[[0, -1]][:, [0, -1]].ravel()]}, "
+                  f"top/bottom middle: {m[0, m.shape[1] // 2]:.2f}/{m[-1, m.shape[1] // 2]:.2f}")
     elif a.cmd == "match":
         tgt = load(a.target, 1200) if not a.target.lower().endswith((".mp4", ".mov", ".webm", ".mkv")) else _frame(a.target)
         lut = match(load(a.reference, 1200), tgt, strength=a.strength)
         write_cube(lut, a.out, Path(a.out).stem)
         print(f"{a.out}: {describe(lut)['words']}")
     elif a.cmd == "apply":
-        save(apply(read_cube(a.cube), load(a.picture)), a.out)
+        img = apply(read_cube(a.cube), load(a.picture))
+        save(apply_mask(img, load(a.mask)[..., 0]) if a.mask else img, a.out)
         print(a.out)
     elif a.cmd == "video":
-        video(a.cube, a.src, a.out)
+        video(a.cube, a.src, a.out, mask=a.mask)
         print(a.out)
     elif a.cmd == "describe":
         print(json.dumps(describe(read_cube(a.cube)), indent=1))

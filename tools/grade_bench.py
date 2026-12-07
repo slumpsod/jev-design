@@ -3,6 +3,7 @@
   python tools/grade_bench.py synthetic [--holdout] [--reps 3]   # grades made with ffmpeg filters (exact truth)
   python tools/grade_bench.py video                             # the same, on video clips, frame by frame
   python tools/grade_bench.py fivek                             # real retouches: MIT-Adobe FiveK, Expert C
+  python tools/grade_bench.py local                             # grades with a vignette or graduated filter
   python tools/grade_bench.py all
   python tools/grade_bench.py summary                           # re-print the last results
 
@@ -18,6 +19,11 @@ that no LUT can carry: the check is that fit says so).
 
 video: a clip graded with the ffmpeg chain is the truth; the LUT is learned from ONE frame pair and run over the whole
 clip with ffmpeg lut3d; every 10th frame is compared. Also reports flicker (how much the error moves frame to frame).
+
+local: grades with a position part (vignettes, graduated filters), none of them seen while the brightness map was
+built (it was built on one vignette pair, the Qwen4 test t4). A grade is learned from ONE pair the way `fit` does it
+(G.fit_grade: a map only when the LUT leaves a local-sized rest and the map cuts it by a quarter) and applied to 10
+other photos. The global grades run too: there the map must never be kept (a false map would darken every frame).
 
 fivek: 40 photos from MIT-Adobe FiveK (research-only licence: kept in workspace/, never committed), the raw input
 developed with rawpy, against Expert C's retouch. recreate: a LUT fitted on the photo itself (how much of a real
@@ -55,6 +61,13 @@ HOLDOUT = {
     "sepia": "hue=s=0,colorchannelmixer=rr=0.393:rg=0.769:rb=0.189:gr=0.349:gg=0.686:gb=0.168:br=0.272:bg=0.534:bb=0.131",
     "green-matrix": "colorbalance=gs=0.12:gm=0.08:rh=-0.05,eq=saturation=0.85,curves=preset=medium_contrast",
     "vignette-warm (local)": "colortemperature=temperature=5000,vignette=PI/4",
+}
+LOCAL = {
+    "vignette-light": "colorbalance=rm=0.05:bm=-0.05,vignette=PI/6",
+    "vignette-offcentre": "eq=saturation=0.8:contrast=1.1,vignette=angle=PI/4.5:x0=w*0.38:y0=h*0.42",
+    "graduated-sky": "format=gbrp,geq=r='r(X,Y)*min(1,0.55+0.9*Y/H)':g='g(X,Y)*min(1,0.55+0.9*Y/H)':b='b(X,Y)*min(1,0.6+0.8*Y/H)',curves=preset=lighter",
+    "teal-vignette": "colorbalance=rs=-0.1:bs=0.15:rh=0.12:bh=-0.1,vignette=PI/3.5",
+    "graduated-side": "format=gbrp,geq=r='r(X,Y)*min(1,0.65+0.7*X/W)':g='g(X,Y)*min(1,0.65+0.7*X/W)':b='b(X,Y)*min(1,0.65+0.7*X/W)',colortemperature=temperature=5600",
 }
 SMOOTHS = [0.005, 0.02, 0.08]            # tried on DEV only; the chosen one is G.fit's default
 
@@ -109,6 +122,37 @@ def synthetic(a) -> dict:
                 for s, l in extra.items():
                     r[f"lut_1pair_s{s}"].append(G.delta_e(G.apply(l, b), t))
             print(f"  {name} rep {rep}: lut {np.mean(r['lut_1pair'][-len(test):]):.2f} / none {np.mean(r['none'][-len(test):]):.2f}", flush=True)
+        res[name] = {k: (stat(v) if isinstance(v, list) else v) for k, v in r.items()}
+    return res
+
+
+def local(a) -> dict:
+    photos = sorted(PHOTOS.glob("p*.png"))
+    train, test = photos[:6], photos[20:30]
+    res = {}
+    for name, chain in {**LOCAL, **DEV, **{k: v for k, v in HOLDOUT.items() if "local" not in k}}.items():
+        kind = "local" if name in LOCAL else "global"
+        before = {p: G.load(p) for p in train + test}
+        after = {p: graded(p, name, chain) for p in train + test}
+        r = {"kind": kind, "none": [], "lut_only": [], "ours": [], "maps_kept": 0, "secs": []}
+        for rep in range(a.reps):
+            tr = train[rep]
+            t0 = time.time()
+            lut, coef, _, _ = G.fit_grade([(before[tr], after[tr])])
+            r["secs"].append(time.time() - t0)
+            plain = G.fit([(before[tr], after[tr])]) if coef is not None else lut
+            r["maps_kept"] += int(coef is not None)
+            for p in test:
+                b, t = before[p], after[p]
+                o = G.apply(lut, b)
+                if coef is not None:
+                    o = G.apply_mask(o, G.mask_from(coef, *b.shape[:2]))
+                r["none"].append(G.delta_e(b, t))
+                r["lut_only"].append(G.delta_e(G.apply(plain, b), t))
+                r["ours"].append(G.delta_e(o, t))
+            print(f"  {name} rep {rep}: ours {np.mean(r['ours'][-len(test):]):.2f} / lut only "
+                  f"{np.mean(r['lut_only'][-len(test):]):.2f} / none {np.mean(r['none'][-len(test):]):.2f}"
+                  f"  map {'kept' if coef is not None else 'no'}  {r['secs'][-1]:.0f} s", flush=True)
         res[name] = {k: (stat(v) if isinstance(v, list) else v) for k, v in r.items()}
     return res
 
@@ -224,7 +268,7 @@ def fivek(a) -> dict:
 
 def summary():
     lines = ["Colour grading bench (tools/grade_bench.py). Mean CIEDE2000 to the real graded picture; lower is better.", ""]
-    for part in ("synthetic", "synthetic_holdout", "video", "fivek"):
+    for part in ("synthetic", "synthetic_holdout", "video", "local", "fivek"):
         f = OUT / f"{part}_raw.json"
         if not f.exists():
             continue
@@ -238,6 +282,16 @@ def summary():
                              + f"   {v['fit_rest']['mean']:.2f} / {v['fit_warns']} of {v['fit_rest']['n']}")
             m = {c: np.mean([v[c]["mean"] for g, v in r.items() if "local" not in g]) for c in cols}
             lines.append(f"{'mean (global grades)':24}" + "".join(f"{m[c]:>15.2f}" for c in cols))
+        elif part == "local":
+            lines.append(f"{'grade':24}{'kind':>8}{'none':>8}{'lut only':>10}{'ours':>8}{'map kept':>10}{'s/fit':>8}")
+            for g, v in r.items():
+                lines.append(f"{g:24}{v['kind']:>8}{v['none']['mean']:>8.2f}{v['lut_only']['mean']:>10.2f}{v['ours']['mean']:>8.2f}"
+                             f"{v['maps_kept']:>6} of {v['secs']['n']}{v['secs']['mean']:>8.0f}")
+            for kind in ("local", "global"):
+                rows = [v for v in r.values() if v["kind"] == kind]
+                lines.append(f"{'mean (' + kind + ')':24}{'':>8}{np.mean([v['none']['mean'] for v in rows]):>8.2f}"
+                             f"{np.mean([v['lut_only']['mean'] for v in rows]):>10.2f}{np.mean([v['ours']['mean'] for v in rows]):>8.2f}"
+                             f"{sum(v['maps_kept'] for v in rows):>6} of {sum(v['secs']['n'] for v in rows)}")
         elif part == "video":
             lines.append(f"{'grade':24}{'none':>10}{'lut':>10}{'worst':>10}{'flicker':>10}{'s/clip':>10}")
             for g, v in r.items():
@@ -262,12 +316,12 @@ def main():
         if hasattr(s, "reconfigure"):
             s.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
-    ap.add_argument("part", choices=["synthetic", "video", "fivek", "all", "summary"])
+    ap.add_argument("part", choices=["synthetic", "video", "local", "fivek", "all", "summary"])
     ap.add_argument("--holdout", action="store_true")
     ap.add_argument("--reps", type=int, default=3)
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    parts = ["synthetic", "synthetic_holdout", "video", "fivek"] if a.part == "all" else [a.part]
+    parts = ["synthetic", "synthetic_holdout", "video", "local", "fivek"] if a.part == "all" else [a.part]
     for p in parts:
         if p == "summary":
             break
@@ -278,6 +332,8 @@ def main():
             r = synthetic(a)
         elif p == "video":
             name, r = "video", video(a)
+        elif p == "local":
+            name, r = "local", local(a)
         else:
             name, r = "fivek", fivek(a)
         (OUT / f"{name}_raw.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
