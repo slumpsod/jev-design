@@ -63,6 +63,33 @@
 .make p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .mine-x { float: right; background: none; border: 0; color: var(--dim); font-size: 12px; }
 .mine-x:hover { color: var(--red); }
+.rtabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.rtabs button { flex: 1; background: #202023; border: 1px solid #333338; border-radius: 99px; padding: 6px 10px; color: #c9c7bf; font-size: 13.5px; }
+.rtabs button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+.ask { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 18px; display: grid; gap: 8px; }
+.thread { display: grid; gap: 6px; max-height: 260px; overflow: auto; }
+.thread:empty { display: none; }
+.msg { font-size: 13px; line-height: 1.45; padding: 7px 10px; border-radius: 10px; background: var(--panel2); }
+.msg.you { background: #2a2d1a; justify-self: end; max-width: 90%; }
+.msg.err { color: var(--red); }
+.askstat { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.askstat ol { margin: 4px 0 0; padding-left: 18px; width: 100%; color: var(--dim); font-size: 11.5px; }
+.ask textarea { min-height: 64px; resize: vertical; }
+.ask .row { display: flex; gap: 8px; align-items: center; }
+.ask .row .askhint { font-size: 11.5px; color: var(--dim); flex: 1; min-width: 0; line-height: 1.35; }
+.ask { grid-template-columns: minmax(0, 1fr); }
+.ask > *, .ask textarea { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.sl { display: grid; grid-template-columns: 112px minmax(0, 1fr) 40px; gap: 8px; align-items: center; font-size: 12.5px; margin-bottom: 4px; }
+.sl span:first-child { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl input { width: 100%; accent-color: var(--accent); }
+.sl .v { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+.sl.set span:first-child { color: var(--ink); }
+.sl .hue { height: 6px; border-radius: 3px; background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, magenta, red); grid-column: 2; margin-top: -6px; }
+.h2row { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; }
+.h2row h2 { margin: 0; }
+.link { background: none; border: 0; color: var(--muted); font-size: 12.5px; text-decoration: underline; padding: 0; }
+.preset { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.preset input { flex: 1; min-width: 120px; }
 
 @media (max-width: 900px) {
   .gr { display: flex; flex-direction: column; height: auto; }
@@ -102,6 +129,22 @@
   </section>
 
   <section class="looks">
+    <div class="rtabs"><button type="button" data-t="looks" class="on">Looks</button><button type="button" data-t="adjust">Adjust &amp; ask Jev</button></div>
+    <div id="tAdjust" hidden>
+      <div class="ask">
+        <h2 style="margin:0">Ask Jev</h2>
+        <div class="thread" id="thread"></div>
+        <div class="askstat" id="askStat" hidden></div>
+        <textarea id="askText" placeholder="e.g. make the darks darker and the colours more vibrant"></textarea>
+        <div class="row"><span class="askhint">Jev tries it on your picture, checks it and sets the sliders below. It takes a few minutes.</span>
+          <button class="btn go small" type="button" id="askGo">Ask</button></div>
+      </div>
+      <div class="h2row"><h2>Sliders</h2><button class="link" type="button" id="reset">Reset</button></div>
+      <div id="sliders"></div>
+      <div class="preset"><input id="pname" placeholder="Name your preset" maxlength="60"><button class="btn small" type="button" id="psave">Save as my preset</button></div>
+      <span class="err" id="perr"></span>
+    </div>
+    <div id="tLooks">
     <h2>Your looks</h2>
     <div class="make">
       <div class="modes"><button type="button" data-m="pair" class="on">From before &amp; after</button><button type="button" data-m="copy">Copy a picture's look</button></div>
@@ -110,6 +153,7 @@
     <div class="lgrid" id="mine"></div>
     <h2>Ready-made looks</h2>
     <div class="lgrid" id="builtin"></div>
+    </div>
   </section>
 </div>
 
@@ -136,7 +180,12 @@ const upload = (file, onProgress) => new Promise((ok, fail) => {
   x.send(file);
 });
 
-let S = { looks: [], mine: [], files: [] }, cur = null, look = "builtin:warm-film", mode = "pair";
+let S = { looks: [], mine: [], files: [], sliders: [] }, cur = null, look = "builtin:warm-film", mode = "pair";
+let adj = JSON.parse(localStorage.getItem("jevd-grade-adj") || "{}");                 // the sliders, on top of the look
+let thread = JSON.parse(localStorage.getItem("jevd-grade-thread") || "[]");           // the Ask Jev messages
+const hasAdj = () => Object.values(adj).some(v => v);
+const adjQ = () => hasAdj() ? "&a=" + encodeURIComponent(JSON.stringify(adj)) : "";
+const keep = () => { localStorage.setItem("jevd-grade-adj", JSON.stringify(adj)); localStorage.setItem("jevd-grade-thread", JSON.stringify(thread.slice(-30))); };
 const strength = () => +$("#strength").value / 100;
 const file = () => S.files.find(f => f.id === cur);
 const lookOf = id => [...S.mine, ...S.looks].find(l => l.id === id);
@@ -161,6 +210,8 @@ function draw() {
     : `<p class="muted" style="grid-column:1/-1;font-size:12.5px;margin:0">None yet. Make one above, from a picture someone graded.</p>`;
   $("#builtin").innerHTML = S.looks.map(l => card(l, l.use)).join("");
   drawMake();
+  drawSliders();
+  drawThread();
   drawStage();
 }
 
@@ -170,15 +221,15 @@ function drawStage() {
   if (!f) {
     $("#cmpWrap").innerHTML = `<div class="empty"><b>Grade your own pictures and videos.</b><br>Upload one on the left, then pick a look on the
       right: drag across the picture to compare. Or make your own look from a before/after pair someone graded.
-      <br><br>It all runs here on your computer, in seconds: no model needed.</div>`;
+      <br><br>Looks and sliders work in seconds. Or open <b>Adjust &amp; ask Jev</b> and say what you want in words.</div>`;
     return;
   }
   const s = strength();
   $("#cmpWrap").innerHTML = `<div class="cmp" id="cmp"><img src="${f.still}" alt="as shot">
-    <div class="after"><img src="${prev(f.id, look, "l", s)}" alt="graded"></div><div class="bar"></div>
-    <span class="tag l">As shot</span><span class="tag r">${esc(l?.name || "")}</span></div>`;
+    <div class="after"><img src="${prev(f.id, look, "l", s)}${adjQ()}" alt="graded"></div><div class="bar"></div>
+    <span class="tag l">As shot</span><span class="tag r">${esc(l?.name || "")}${hasAdj() ? " + your sliders" : ""}</span></div>`;
   $("#lookName").innerHTML = `${esc(l?.name || "")}<small>${esc(l?.about || "")}</small>`;
-  $("#cube").href = (l?.cube ? l.cube : `/grades/${look.split(":")[1]}.cube`);
+  $("#cube").href = `/api/grade/cube?look=${encodeURIComponent(look)}&s=${s}${adjQ()}&download`;
   $("#save").textContent = f.kind === "video" ? "Grade the whole video" : "Download graded";
   const job = S.jobs?.find(j => j.file === f.id && j.look === look && j.state === "working");
   if (job) watch(job.out);
@@ -241,7 +292,7 @@ $("#strength").oninput = () => { $("#sv").textContent = $("#strength").value + "
 $("#save").onclick = async () => {
   const b = $("#save"); b.disabled = true;
   try {
-    const r = await call("POST", "/api/grade/apply", { file: cur, look, strength: strength() });
+    const r = await call("POST", "/api/grade/apply", { file: cur, look, strength: strength(), adjust: adj });
     if (r.state === "done") { location.href = r.url + "?download"; $("#note").textContent = "Saved: " + r.out.split("__").slice(1).join("-"); }
     else watch(r.out);
   } catch (e) { $("#note").textContent = "Not graded: " + e.message; }
@@ -262,6 +313,81 @@ async function watch(out) {
   if (watching === out) watching = null;
 }
 
+// -------------------------------------------------------------- the sliders and Ask Jev
+const scale = sl => sl.max > 1 ? 1 : 100;              // hues are degrees; the rest are shown as -100..100 or 0..100
+function drawSliders() {
+  $("#sliders").innerHTML = (S.sliders || []).map(sl => { const k = scale(sl), v = Math.round((adj[sl.id] || 0) * k);
+    return `<label class="sl ${adj[sl.id] ? "set" : ""}" title="${esc(sl.what)}"><span>${esc(sl.name)}</span>
+      <input type="range" data-s="${sl.id}" min="${sl.min * k}" max="${sl.max * k}" step="1" value="${v}"><span class="v">${v}</span>
+      ${sl.max > 1 ? `<i class="hue"></i>` : ""}</label>`; }).join("");
+}
+let adjTimer;
+$("#sliders").addEventListener("input", e => {
+  const i = e.target.closest("input[data-s]"); if (!i) return;
+  const sl = S.sliders.find(x => x.id === i.dataset.s), v = +i.value / scale(sl);
+  if (v) adj[sl.id] = v; else delete adj[sl.id];
+  i.parentElement.querySelector(".v").textContent = i.value;
+  i.parentElement.classList.toggle("set", !!v);
+  keep(); clearTimeout(adjTimer); adjTimer = setTimeout(drawStage, 250);
+});
+$("#reset").onclick = () => { adj = {}; keep(); drawSliders(); drawStage(); };
+
+function drawThread() {
+  $("#thread").innerHTML = thread.map(m => `<div class="msg ${m.role === "user" ? "you" : ""} ${m.err ? "err" : ""}">${esc(m.text)}</div>`).join("");
+  $("#thread").scrollTop = 1e6;
+}
+let asking = localStorage.getItem("jevd-grade-ask") || null;
+$("#askGo").onclick = async () => {
+  const text = $("#askText").value.trim();
+  if (!text) return;
+  if (!cur) { thread.push({ role: "jev", text: "Upload a picture first, then tell me what to change.", err: true }); drawThread(); return; }
+  try {
+    const r = await call("POST", "/api/grade/ask", { file: cur, look, strength: strength(), adjust: adj, text, history: thread.slice(-8) });
+    thread.push({ role: "user", text }); keep(); drawThread();
+    $("#askText").value = "";
+    asking = r.id; localStorage.setItem("jevd-grade-ask", asking); pollAsk();
+  } catch (e) { thread.push({ role: "jev", text: "Not sent: " + e.message, err: true }); drawThread(); }
+};
+$("#askText").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#askGo").click(); } };
+async function pollAsk() {
+  if (!asking) { $("#askStat").hidden = true; $("#askGo").disabled = false; return; }
+  let r;
+  try { r = await fetch("/api/grade/ask/" + asking, { credentials: "same-origin" }).then(x => x.ok ? x.json() : null); } catch { r = null; }
+  if (!r) { asking = null; localStorage.removeItem("jevd-grade-ask"); return pollAsk(); }   // (the app was restarted)
+  if (r.state === "done" || r.state === "failed") {
+    if (r.state === "done") {
+      adj = r.adjust || {};
+      if (r.look && r.look !== look) look = r.look;
+      thread.push({ role: "jev", text: r.reply });
+    } else thread.push({ role: "jev", text: r.error || "That didn't work.", err: true });
+    asking = null; localStorage.removeItem("jevd-grade-ask"); keep();
+    $("#askStat").hidden = true; $("#askGo").disabled = false;
+    return draw();
+  }
+  $("#askGo").disabled = true;
+  const st = r.state === "queued" ? `Waiting: ${r.ahead} request${r.ahead === 1 ? "" : "s"} ahead` : r.state === "working" ?
+    `Jev is working on it${r.since ? ` (${r.since < 90 ? r.since + " s" : Math.round(r.since / 60) + " min"})` : ""}` :
+    "Waiting for the model (another task is using it)";
+  $("#askStat").hidden = false;
+  $("#askStat").innerHTML = `<span class="dotpulse"></span>${esc(st)} <button class="link" type="button" id="askStop">Stop</button>
+    ${r.steps?.length ? `<ol>${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}`;
+  $("#askStop").onclick = () => call("POST", `/api/grade/ask/${asking}/stop`).catch(() => {});
+  setTimeout(pollAsk, 3000);
+}
+$("#psave").onclick = async () => {
+  $("#perr").textContent = "";
+  try {
+    const r = await call("POST", "/api/grade/presets", { look, strength: strength(), adjust: adj, name: $("#pname").value.trim() });
+    look = r.id; adj = {}; keep(); $("#strength").value = 100; $("#sv").textContent = "100%"; $("#pname").value = "";
+    $("#note").textContent = `Saved "${r.name}" to your looks.`;
+    await refresh();
+  } catch (e) { $("#perr").textContent = e.message; }
+};
+document.querySelectorAll(".rtabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".rtabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("#tAdjust").hidden = b.dataset.t !== "adjust"; $("#tLooks").hidden = b.dataset.t !== "looks";
+});
+
 async function sendFiles(list) {
   for (const f of list) {
     const row = document.createElement("div");
@@ -278,7 +404,7 @@ const drop = $("#drop");
 ["dragleave", "drop"].forEach(k => drop.addEventListener(k, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => sendFiles([...e.dataTransfer.files]));
 
-refresh();
+refresh().then(pollAsk);
 </script>
 </body>
 </html>

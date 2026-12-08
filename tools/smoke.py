@@ -136,6 +136,24 @@ def main(argv=None):
             assert o["state"] == "done" and len(app.req("GET", o["url"] + "?download").read()) > 10000
         picture()
 
+        @check("grade: sliders on a look, a preset of it, its .cube")
+        def sliders():
+            import urllib.parse
+            adj = {"blacks": -0.4, "vibrance": 0.5, "temperature": 0.2}
+            q = urllib.parse.quote(json.dumps(adj))
+            plain = app.req("GET", f"/api/grade/preview?file={state['pic']['id']}&look=builtin:warm-film&s=1&size=s").read()
+            moved = app.req("GET", f"/api/grade/preview?file={state['pic']['id']}&look=builtin:warm-film&s=1&size=s&a={q}").read()
+            assert plain != moved, "the sliders changed nothing"
+            ps = app.json("POST", "/api/grade/presets", {"look": "builtin:warm-film", "strength": 0.8, "adjust": adj, "name": "Smoke preset"},
+                          page="/app/grade.html")
+            assert ps["id"].startswith("mine:") and ps["name"] == "Smoke preset", ps
+            cube = app.req("GET", f"/api/grade/cube?look=builtin:warm-film&s=0.8&a={q}&download").read().decode()
+            assert "LUT_3D_SIZE" in cube
+            st = app.json("GET", "/api/grade")
+            assert len(st["sliders"]) >= 10 and any(l["id"] == ps["id"] for l in st["mine"])
+            return f"{len(st['sliders'])} sliders"
+        sliders()
+
         @check("grade: learn a look from a before/after pair")
         def learn():
             lk = app.json("POST", "/api/grade/learn", {"before": state["pic"]["id"], "after": state["aft"]["id"], "name": "Learned"},

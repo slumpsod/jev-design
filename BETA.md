@@ -82,7 +82,13 @@ The **Grade** tab colour-grades your own pictures and videos. No model is involv
   and gives you a download when it's done.
 - **Your looks:** upload the same picture as shot and as someone graded it, and **Learn this look** (about
   20 seconds) to put that look on anything else. Or **Copy a picture's look** from any picture whose colours you like.
-- **Look file (.cube)** downloads the look as a LUT that editors such as Premiere, DaVinci Resolve and Final Cut can open.
+- **Adjust & ask Jev:** 14 sliders on top of any look (exposure, contrast, blacks, shadows, highlights, whites,
+  saturation, vibrance, warmth, tint, and a colour for the shadows and the highlights). Or just tell Jev in words,
+  e.g. *"make the darks darker and the colours more vibrant"*: it tries the change on your picture, measures it and
+  looks at it, then sets the sliders and tells you what it did. That is a worker turn, so it takes a few minutes.
+- **Save as my preset** keeps the look, its strength and your sliders as one of your own looks, to put on anything.
+- **Look file (.cube)** downloads the whole grade (the look with your sliders) as a LUT that editors such as Premiere,
+  DaVinci Resolve and Final Cut can open.
 
 Your files and looks are saved in `jev-design/workspace/grading/`.
 

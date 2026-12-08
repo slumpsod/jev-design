@@ -32,6 +32,10 @@ The app (library/app/: the library page and the canvas), owner only:
   POST           /api/grade/copy {reference, target, name} a look copied from a graded reference picture
   GET            /api/grade/preview?file=&look=&s=  a small graded still;  /api/grade/job/<out>  a video's progress
   GET            /api/grade/raw/<files|thumbs|looks|out|previews>/<name>[?download]
+  POST           /api/grade/ask {file, look, strength, adjust, text, history}   a change in words, for the worker
+  GET            /api/grade/ask/<id>  its state, then {adjust, reply, look};  POST /api/grade/ask/<id>/stop
+  POST           /api/grade/presets {look, strength, adjust, name}  save it as their own look
+  (preview takes &a=<adjustments JSON> and apply takes "adjust": the sliders on top of the look)
   DELETE         /api/grade/files/<id>, /api/grade/looks/mine:<id>
   /p/<pid>/...   the project's site as the last turn left it, no sign-in (the id is the secret);
                  /p/<pid>/_live/... the work in progress
@@ -343,15 +347,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     f = gd.raw(u, parts[1] + "/" + parts[2])
                     return self.send_path(f) if f else self.reply(404, {"error": "no such file"})
                 if parts[0] == "preview" and len(parts) == 1:
-                    return self.send_path(gd.preview(u, q.get("file", ""), unquote(q.get("look", "")), float(q.get("s", 1)), q.get("size", "l")))
+                    adj = json.loads(unquote(q.get("a", "")) or "{}")
+                    return self.send_path(gd.preview(u, q.get("file", ""), unquote(q.get("look", "")), float(q.get("s", 1)),
+                                                     q.get("size", "l"), adj))
                 if parts[0] == "job" and len(parts) == 2:
                     return self.reply(200, gd.job(u, parts[1]))
+                if parts[0] == "cube" and len(parts) == 1:
+                    return self.send_path(gd.cube_file(u, unquote(q.get("look", "")), float(q.get("s", 1)),
+                                                       json.loads(unquote(q.get("a", "")) or "{}")))
+                if parts[0] == "ask" and len(parts) == 2:
+                    return self.reply(200, gd.ask_status(u, parts[1]))
             elif method == "PUT" and parts[0] == "files" and len(parts) == 2:
                 return self.reply(200, gd.add_file(u, parts[1], self.rfile, int(self.headers.get("Content-Length") or 0)))
+            elif method == "POST" and len(parts) == 3 and parts[0] == "ask" and parts[2] == "stop":
+                gd.cancel_ask(u, parts[1])
+                return self.reply(200, gd.ask_status(u, parts[1]))
             elif method == "POST" and len(parts) == 1:
                 d = self.body()
                 if parts[0] == "apply":
-                    return self.reply(200, gd.apply(u, str(d.get("file")), str(d.get("look")), float(d.get("strength", 1))))
+                    return self.reply(200, gd.apply(u, str(d.get("file")), str(d.get("look")), float(d.get("strength", 1)),
+                                                    d.get("adjust")))
+                if parts[0] == "ask":
+                    return self.reply(200, gd.ask(u, str(d.get("file")), str(d.get("look") or ""), float(d.get("strength", 1)),
+                                                  d.get("adjust"), str(d.get("text") or ""), d.get("history")))
+                if parts[0] == "presets":
+                    return self.reply(200, gd.save_preset(u, str(d.get("look") or ""), float(d.get("strength", 1)),
+                                                          d.get("adjust"), text(d.get("name"), 60)))
                 if parts[0] == "learn":
                     return self.reply(200, gd.learn(u, str(d.get("before")), str(d.get("after")), text(d.get("name"), 60)))
                 if parts[0] == "copy":

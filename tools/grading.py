@@ -16,11 +16,15 @@ A look is "builtin:<id>" (library/grades/<id>.cube) or "mine:<id>".
 from __future__ import annotations
 
 import json
+import os
+import queue
 import re
 import secrets
 import threading
 import time
 from pathlib import Path
+
+import numpy as np
 
 import grade as g
 
@@ -86,7 +90,7 @@ def state(user: str) -> dict:
             for lid, lk in sorted(idx["looks"].items(), key=lambda kv: kv[1]["added"], reverse=True)
             if (d / "looks" / f"{lid}.cube").exists()]
     jobs = {k: v for k, v in _jobs.items() if k.startswith(str(d))}
-    return {"looks": builtin_looks(), "mine": mine, "files": files,
+    return {"looks": builtin_looks(), "mine": mine, "files": files, "sliders": [{"id": k, "min": v[0], "max": v[1], "name": v[2], "what": v[3]} for k, v in ADJUST.items()],
             "jobs": [{"out": Path(k).name, **v} for k, v in jobs.items()]}
 
 
@@ -188,50 +192,82 @@ def _look(user: str, look: str) -> tuple[Path, Path | None]:
     raise ValueError("no such look")
 
 
-def _lut(cube: Path, strength: float):
-    lut = g.read_cube(cube)
-    s = max(0.0, min(1.0, float(strength)))
-    return lut if s >= 1 else g.identity(lut.shape[0]) + s * (lut - g.identity(lut.shape[0]))
+# ---------------------------------------------------------------- adjustments (on top of a look): the maths is in grade.py
+ADJUST, clean_adjust, adjust_rgb = g.ADJUST, g.clean_adjust, g.adjust_rgb
 
 
-def _graded(user, fid, look, strength, img):
-    """The picture in the look; at a strength under 1, that far from the original toward the full look."""
-    cube, mask = _look(user, look)
-    full = g.apply(g.read_cube(cube), img)
-    if mask is not None:
-        full = g.apply_mask(full, g.load(mask)[..., 0])
-    s = max(0.0, min(1.0, float(strength)))
-    return full if s >= 1 else img + (full - img) * s
+def adjust_key(a: dict) -> str:
+    """A short name for a set of adjustments (for cache and file names); "" for none."""
+    a = clean_adjust(a)
+    if not a:
+        return ""
+    import hashlib
+    return hashlib.sha1(json.dumps(a, sort_keys=True).encode()).hexdigest()[:8]
 
 
-def preview(user: str, fid: str, look: str, strength: float = 1.0, size: str = "l") -> Path:
-    """A graded still of one file in one look (cached): size "s" for the look grid, "l" for the before/after view."""
+def baked(user: str, look: str, strength: float = 1.0, adj: dict | None = None):
+    """The whole grade as one LUT (look at its strength, then the adjustments) and the look's brightness map (or None).
+    look may be "" or "none": the adjustments alone."""
+    if look in ("", "none", None):
+        lut, mask = g.identity(), None
+    else:
+        cube, mask = _look(user, look)
+        lut = g.read_cube(cube)
+        s = max(0.0, min(1.0, float(strength)))
+        if s < 1:
+            lut = g.identity(lut.shape[0]) + s * (lut - g.identity(lut.shape[0]))
+    return adjust_rgb(lut, adj or {}), mask
+
+
+def _graded(user, fid, look, strength, img, adj=None):
+    lut, mask = baked(user, look, strength, adj)
+    out = g.apply(lut, img)
+    return g.apply_mask(out, g.load(mask)[..., 0]) if mask is not None else out
+
+
+def preview(user: str, fid: str, look: str, strength: float = 1.0, size: str = "l", adj: dict | None = None) -> Path:
+    """A graded still of one file (cached): size "s" for the look grid, "l" for the before/after view."""
     size = "s" if size == "s" else "l"
     _file(user, fid)
     s = round(max(0.0, min(1.0, float(strength))), 2)
     d = area(user) / "previews"
     d.mkdir(parents=True, exist_ok=True)
-    out = d / f"{fid}__{look.replace(':', '-')}__{s}__{size}.jpg"
+    key = adjust_key(adj)
+    out = d / f"{fid}__{(look or 'none').replace(':', '-')}__{s}__{size}{'__' + key if key else ''}.jpg"
     if not out.exists():
-        _look(user, look)
         img = g.load(area(user) / "thumbs" / (f"{fid}_s.jpg" if size == "s" else f"{fid}.jpg"))
-        g.save(_graded(user, fid, look, s, img), out)
+        g.save(_graded(user, fid, look, s, img, adj), out)
     return out
 
 
-def apply(user: str, fid: str, look: str, strength: float = 1.0) -> dict:
+def cube_file(user: str, look: str, strength: float = 1.0, adj: dict | None = None) -> Path:
+    """The whole grade (look, strength, adjustments) as a .cube to download, for any editor."""
+    lut, _ = baked(user, look, strength, adj)
+    d = area(user) / "previews"
+    d.mkdir(parents=True, exist_ok=True)
+    s = round(max(0.0, min(1.0, float(strength))), 2)
+    name = (look or "none").split(":")[-1][:20] + (f"-{int(s * 100)}" if s < 1 else "") + (f"-{adjust_key(adj)}" if adjust_key(adj) else "")
+    out = d / f"cube__{name}.cube"
+    if not out.exists():
+        g.write_cube(lut, out, name)
+    return out
+
+
+def apply(user: str, fid: str, look: str, strength: float = 1.0, adj: dict | None = None) -> dict:
     """The full-size result: a picture at once, a video as a background job. {"out": name, "state": "done"|"working"}"""
     f, meta = _file(user, fid)
-    cube, mask = _look(user, look)
+    lut, mask = baked(user, look, strength, adj)          # (also checks the look exists)
     s = round(max(0.0, min(1.0, float(strength))), 2)
     d = area(user) / "out"
     d.mkdir(parents=True, exist_ok=True)
     base = Path(meta["name"]).stem[:60].replace(" ", "-")
     ext = "jpg" if meta["kind"] == "picture" and meta["ext"] in ("jpg", "jpeg") else ("png" if meta["kind"] == "picture" else "mp4")
-    out = d / f"{fid}__{base}__{look.split(':')[1][:20]}__{int(s * 100)}.{ext}"
+    key = adjust_key(adj)
+    lname = (look or "none").split(":")[-1][:20]
+    out = d / f"{fid}__{base}__{lname}__{int(s * 100)}{'__' + key if key else ''}.{ext}"
     if meta["kind"] == "picture":
         if not out.exists():
-            g.save(_graded(user, fid, look, s, g.load(f)), out)
+            g.save(_graded(user, fid, look, s, g.load(f), adj), out)
         return {"out": out.name, "state": "done", "url": f"/api/grade/raw/out/{out.name}"}
     key = str(out)
     with _lock:
@@ -244,11 +280,9 @@ def apply(user: str, fid: str, look: str, strength: float = 1.0) -> dict:
     def run():
         tmp_cube = None
         try:
-            use = cube
-            if s < 1:                     # a weaker grade is its own LUT
-                tmp_cube = out.with_suffix(".cube")
-                g.write_cube(_lut(cube, s), tmp_cube, "strength")
-                use = tmp_cube
+            tmp_cube = out.with_suffix(".cube")        # the whole grade, baked: look, strength, adjustments
+            g.write_cube(lut, tmp_cube, "grade")
+            use = tmp_cube
             part = out.with_name(out.stem + ".part.mp4")
             g.video(use, f, part, mask=str(mask) if mask else None)
             part.replace(out)
@@ -286,6 +320,173 @@ def _new_look(user: str, lut, name: str, how: str, mask=None) -> dict:
                              "added": time.strftime("%Y-%m-%d %H:%M:%S")}
         _save(user, idx)
     return idx["looks"][lid] | {"id": "mine:" + lid}
+
+
+def save_preset(user: str, look: str, strength: float, adj: dict, name: str) -> dict:
+    """Their own preset: the look at its strength with their adjustments, baked into one look of theirs."""
+    adj = clean_adjust(adj)
+    if (look in ("", "none", None)) and not adj:
+        raise ValueError("nothing to save yet: pick a look or make an adjustment first")
+    lut, mask = baked(user, look, strength, adj)
+    base = "" if look in ("", "none", None) else next((l["name"] for l in builtin_looks() if l["id"] == look), "")
+    if look and look.startswith("mine:"):
+        base = _index(user)["looks"].get(look[5:], {}).get("name", "")
+    how = "your preset" + (f": {base}" if base else "") + (" + adjustments" if adj else "")
+    out = _new_look(user, lut, name or "My preset", how, g.load(mask)[..., 0] if mask is not None else None)
+    with _lock:
+        idx = _index(user)
+        idx["looks"][out["id"][5:]]["recipe"] = {"look": look or "none", "strength": strength, "adjust": adj}
+        _save(user, idx)
+    return out
+
+
+# ---------------------------------------------------------------- asking Jev for a change, in words
+# Their message ("make the darks darker and the colours more vibrant") becomes a job for the harness's worker, with the
+# adjust skill (skills/adjust.md) in its prompt: it renders, measures and looks before it answers with slider values.
+# One job at a time; they wait while another task (a site's build turn) has the model.
+ASK_TIMEOUT = 20 * 60
+_asks: dict[str, dict] = {}          # ask id -> {"user", "state", "reply", "adjust", "look", ...}
+_ask_q: "queue.Queue[str]" = queue.Queue()
+_ask_worker = None
+
+
+def ask(user: str, fid: str, look: str, strength: float, adj: dict | None, text: str, history: list | None = None) -> dict:
+    """Queue their request for the worker. Returns {"id", "state"}; poll ask_status."""
+    global _ask_worker
+    text = str(text or "").strip()[:1500]
+    if not text:
+        raise ValueError("say what to change")
+    _file(user, fid)
+    if look not in ("", "none", None):
+        _look(user, look)
+    aid = secrets.token_hex(6)
+    with _lock:
+        _asks[aid] = {"user": user, "file": fid, "look": look or "none", "strength": max(0.0, min(1.0, float(strength))),
+                      "adjust_before": clean_adjust(adj), "text": text, "state": "queued", "queued": time.time(),
+                      "history": [{"role": str(m.get("role")), "text": str(m.get("text"))[:400]}
+                                  for m in (history or [])[-8:] if isinstance(m, dict)]}
+        if _ask_worker is None or not _ask_worker.is_alive():
+            _ask_worker = threading.Thread(target=_ask_loop, daemon=True)
+            _ask_worker.start()
+    _ask_q.put(aid)
+    return ask_status(user, aid)
+
+
+def ask_status(user: str, aid: str) -> dict:
+    a = _asks.get(aid)
+    if not a or a["user"] != user:
+        raise ValueError("no such request")
+    ahead = sum(1 for k in list(_ask_q.queue) if k != aid and _asks.get(k, {}).get("queued", 0) < a["queued"])
+    out = {"id": aid, "state": a["state"], "ahead": ahead if a["state"] == "queued" else 0}
+    for k in ("reply", "adjust", "look", "error", "steps", "started"):
+        if k in a:
+            out[k] = a[k]
+    if a.get("started"):
+        out["since"] = round(time.time() - a["started"])
+    return out
+
+
+def _ask_loop():
+    while True:
+        aid = _ask_q.get()
+        a = _asks.get(aid)
+        if not a or a["state"] != "queued":
+            continue
+        try:
+            _ask_run(aid, a)
+        except Exception as e:  # noqa: BLE001 - one broken request must not stop the queue
+            a.update(state="failed", error=f"that didn't work: {type(e).__name__}: {str(e)[:200]}")
+
+
+def _ask_run(aid: str, a: dict):
+    import ask_harness as ah
+    import job_skills
+    import projects as pj
+    user, fid = a["user"], a["file"]
+    folder = area(user) / "asks" / aid
+    folder.mkdir(parents=True, exist_ok=True)
+    meta = _index(user)["files"][fid]
+    still = folder / "still.jpg"
+    import shutil
+    shutil.copyfile(area(user) / "thumbs" / f"{fid}.jpg", still)
+    a["state"] = "waiting for the model"
+    worker = os.environ.get("JEVD_WORKER", "strata")
+    while ah._processing(worker):            # another task (a site's build) has the model
+        time.sleep(15)
+    look = a["look"]
+    if look == "none":
+        look_text = "none (only the sliders)"
+        flags = ""
+    else:
+        cube, mask = _look(user, look)
+        info = next((l for l in builtin_looks() if l["id"] == look), None) or _index(user)["looks"].get(look[5:], {})
+        look_text = f"{info.get('name', look)} ({info.get('about', '')})"
+        flags = f"--look {cube.as_posix()} --strength {a['strength']}" + (f" --mask {mask.as_posix()}" if mask else "")
+    hist = "\n".join(f"{'Them' if m['role'] == 'user' else 'You'}: {m['text']}" for m in a["history"]) or "(none)"
+    job = f"""Job: change a picture's colour grade the way a person asks in words, in the Grade tab of an app. Follow your
+skill below, step by step. No one is at the terminal: don't ask questions, decide.
+
+The picture: `{still.as_posix()}` ({'a frame from their video ' if meta['kind'] == 'video' else 'their picture '}{meta['name']}).
+The look on it: {look_text}.
+For grade.py adjust, use these flags as they are: {flags or '(none: leave out --look)'}
+Sliders already set (absolute values; the rest are 0): {json.dumps(a['adjust_before'])}
+Ready-made looks, if they name one: {', '.join(l['id'] for l in builtin_looks())}
+
+Earlier messages about this picture (oldest first):
+{hist}
+
+Their message: {a['text']}
+
+Work in `{folder.as_posix()}` (write before.jpg and after.jpg there). Write your answer to
+`{(folder / 'result.json').as_posix()}` as the skill says, then stop."""
+    job += job_skills.block(["adjust"])
+    log = folder / "turn.log"
+    w = ah.WORKERS[worker]
+    cmd = [str(ah.JEVH), "-c", job, "--project", str(ROOT), "--tier", w["tier"], "--as", ah.DEFAULT_PERSONA]
+    if w["model"]:
+        cmd += ["--model", w["model"]]
+    a.update(state="working", started=time.time())
+    import subprocess
+    with open(log, "w", encoding="utf-8") as f:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT,
+                             env=ah._worker_env() | {"JEVH_NO_LEARN": "1"}, **ah.NEW_SESSION)
+        a["proc"] = p
+        deadline = time.time() + ASK_TIMEOUT
+        while p.poll() is None and time.time() < deadline:
+            time.sleep(3)
+            try:
+                a["steps"] = pj.progress_of(log.read_text(encoding="utf-8", errors="replace"), 3)
+            except OSError:
+                pass
+        if p.poll() is None:
+            ah._kill_tree(p.pid)
+    a.pop("proc", None)
+    res = folder / "result.json"
+    try:
+        out = json.loads(res.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        a.update(state="failed", error="Jev didn't write an answer" + (" in time" if time.time() >= deadline else "") +
+                 f" (its log: workspace/grading/.../asks/{aid}/turn.log). Try saying it another way.")
+        return
+    new_look = out.get("look") if isinstance(out.get("look"), str) else None
+    if new_look:
+        try:
+            _look(user, new_look)
+        except ValueError:
+            new_look = None
+    a.update(state="done", adjust=clean_adjust(out.get("adjust")), reply=str(out.get("reply") or "Done.")[:600],
+             look=new_look or a["look"])
+
+
+def cancel_ask(user: str, aid: str):
+    import ask_harness as ah
+    a = _asks.get(aid)
+    if not a or a["user"] != user:
+        raise ValueError("no such request")
+    if a.get("proc"):
+        ah._kill_tree(a["proc"].pid)
+    if a["state"] in ("queued", "waiting for the model", "working"):
+        a.update(state="failed", error="Stopped.")
 
 
 def learn(user: str, before: str, after: str, name: str = "") -> dict:

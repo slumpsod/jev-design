@@ -422,6 +422,109 @@ def from_ffmpeg(chain: str, n=N) -> np.ndarray:
 
 # ---------------------------------------------------------------- the command
 
+# ---------------------------------------------------------------- adjustments (sliders, on top of a look)
+# Each slider is 0 when untouched. They work on the look's output colours, so a look + adjustments is still one LUT.
+ADJUST = {
+    "exposure":    (-1.0, 1.0, "Exposure", "brighter or darker overall (1 = one stop)"),
+    "contrast":    (-1.0, 1.0, "Contrast", "more or less difference between darks and lights"),
+    "blacks":      (-1.0, 1.0, "Blacks", "the very darkest tones: down = deeper, crushed blacks; up = lifted, faded"),
+    "shadows":     (-1.0, 1.0, "Shadows", "dark tones: down = darker darks, up = open them up"),
+    "highlights":  (-1.0, 1.0, "Highlights", "light tones: down = recover/soften, up = brighter"),
+    "whites":      (-1.0, 1.0, "Whites", "the very brightest tones"),
+    "saturation":  (-1.0, 1.0, "Saturation", "all colours stronger or weaker (-1 = black and white)"),
+    "vibrance":    (-1.0, 1.0, "Vibrance", "dull colours stronger, already-strong ones left alone"),
+    "temperature": (-1.0, 1.0, "Warmth", "up = warmer (orange), down = cooler (blue)"),
+    "tint":        (-1.0, 1.0, "Tint", "up = magenta, down = green"),
+    "shadow_hue":  (0.0, 360.0, "Shadow colour", "the hue the shadows lean to (0 red, 30 orange, 200 teal, 220 blue)"),
+    "shadow_tone": (0.0, 1.0, "Shadow colour amount", "how much the shadows take that colour"),
+    "highlight_hue":  (0.0, 360.0, "Highlight colour", "the hue the highlights lean to"),
+    "highlight_tone": (0.0, 1.0, "Highlight colour amount", "how much the highlights take that colour"),
+}
+
+
+def clean_adjust(d) -> dict:
+    """Only known sliders, as numbers in range; untouched ones left out."""
+    out = {}
+    for k, v in (d or {}).items() if isinstance(d, dict) else []:
+        if k in ADJUST:
+            try:
+                x = float(v)
+            except (TypeError, ValueError):
+                continue
+            lo, hi = ADJUST[k][:2]
+            x = round(max(lo, min(hi, x)), 3 if hi <= 1 else 0)
+            if x:
+                out[k] = x
+    return out
+
+
+def _hue_rgb(h):
+    import colorsys
+    return np.array(colorsys.hsv_to_rgb((h % 360) / 360, 1, 1), dtype=np.float32)
+
+
+def adjust_rgb(x, a: dict):
+    """Apply the sliders to colours (any array ending in RGB, 0..1): a LUT's outputs or a picture."""
+    a = clean_adjust(a)
+    if not a:
+        return x
+    x = np.asarray(x, dtype=np.float32).copy()
+    w = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    if a.get("exposure"):
+        x = x * (2.0 ** a["exposure"])
+    t, n = a.get("temperature", 0.0), a.get("tint", 0.0)
+    if t or n:
+        x = x * np.array([1 + 0.10 * t + 0.03 * n, 1 - 0.07 * n, 1 - 0.12 * t + 0.03 * n], dtype=np.float32)
+    lum = np.clip(x @ w, 0, 1)
+    d = np.zeros_like(lum)
+    if a.get("blacks"):
+        d += a["blacks"] * 0.10 * np.clip(1 - lum / 0.3, 0, 1) ** 2
+    if a.get("shadows"):
+        d += a["shadows"] * 0.14 * np.exp(-((lum - 0.25) / 0.17) ** 2)
+    if a.get("highlights"):
+        d += a["highlights"] * 0.14 * np.exp(-((lum - 0.75) / 0.17) ** 2)
+    if a.get("whites"):
+        d += a["whites"] * 0.10 * np.clip((lum - 0.7) / 0.3, 0, 1) ** 2
+    if a.get("contrast"):
+        s_curve = lum * lum * (3 - 2 * lum)
+        d += a["contrast"] * 0.9 * (s_curve - lum)
+    x = x + d[..., None]
+    lum = x @ w
+    sat, vib = a.get("saturation", 0.0), a.get("vibrance", 0.0)
+    if sat or vib:
+        chroma = x - lum[..., None]
+        spread = np.clip(x.max(-1) - x.min(-1), 0, 1)
+        k = 1 + sat + vib * (1 - spread) ** 2 * 1.2
+        x = lum[..., None] + chroma * np.clip(k, 0, None)[..., None]
+    for part, weight in (("shadow", lambda l: np.clip(1 - l / 0.5, 0, 1) ** 2), ("highlight", lambda l: np.clip((l - 0.5) / 0.5, 0, 1) ** 2)):
+        amt = a.get(part + "_tone", 0.0)
+        if amt:
+            c = _hue_rgb(a.get(part + "_hue", 0.0))
+            c = c - c @ w                      # the colour without its brightness: tints, doesn't brighten
+            x = x + amt * 0.18 * weight(np.clip(lum, 0, 1))[..., None] * c
+    return np.clip(x, 0, 1)
+
+
+def measure(img) -> dict:
+    """Numbers to check a grade by (0..1 unless said): where the blacks and whites sit, how much is crushed or
+    clipped, the tones' middle, how colourful and how warm it is."""
+    w = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    lum = np.clip(img @ w, 0, 1)
+    spread = img.max(-1) - img.min(-1)
+    p = lambda q: float(np.percentile(lum, q))
+    out = {"black_point": p(1), "shadows": float(lum[lum < 0.33].mean()) if (lum < 0.33).any() else 0.0,
+           "midtones": p(50), "highlights": float(lum[lum > 0.66].mean()) if (lum > 0.66).any() else 1.0,
+           "white_point": p(99), "crushed_pct": float((lum < 0.02).mean() * 100), "clipped_pct": float((lum > 0.98).mean() * 100),
+           "contrast": float(lum.std()), "saturation": float(spread.mean()),
+           "warmth": float((img[..., 0] - img[..., 2]).mean()), "tint": float((img[..., 1] - (img[..., 0] + img[..., 2]) / 2).mean())}
+    return {k: round(v, 3) for k, v in out.items()}
+
+
+MEASURE_NOTES = {"black_point": "darkest 1%", "shadows": "mean of the darks", "midtones": "median", "highlights": "mean of the lights",
+                 "white_point": "brightest 1%", "crushed_pct": "% pure black", "clipped_pct": "% pure white",
+                 "contrast": "tone spread", "saturation": "colourfulness", "warmth": "+ warm / - cool", "tint": "+ green / - magenta"}
+
+
 def main(argv=None):
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
@@ -437,6 +540,13 @@ def main(argv=None):
     p.add_argument("--mask", help="the brightness map fit wrote beside the .cube (a vignette or graduated filter)")
     p = sub.add_parser("video"); p.add_argument("cube"); p.add_argument("src"); p.add_argument("--out", required=True)
     p.add_argument("--mask", help="the brightness map fit wrote beside the .cube (a vignette or graduated filter)")
+    p = sub.add_parser("adjust", help="put slider values (and optionally a look) on a picture")
+    p.add_argument("picture"); p.add_argument("--set", default="{}", help='JSON, e.g. {"blacks": -0.3, "vibrance": 0.35}')
+    p.add_argument("--look", help="a .cube to apply first"); p.add_argument("--strength", type=float, default=1.0)
+    p.add_argument("--mask", help="the look's brightness map, if it has one"); p.add_argument("--out", required=True)
+    p = sub.add_parser("measure", help="the numbers to check a grade by")
+    p.add_argument("picture"); p.add_argument("--vs", help="another picture (e.g. the one before your change): show both")
+    p = sub.add_parser("sliders", help="the adjustment sliders, their ranges and what each does")
     p = sub.add_parser("describe"); p.add_argument("cube")
     p = sub.add_parser("from-ffmpeg"); p.add_argument("chain"); p.add_argument("--out", required=True)
     a = ap.parse_args(argv)
@@ -478,6 +588,24 @@ def main(argv=None):
     elif a.cmd == "video":
         video(a.cube, a.src, a.out, mask=a.mask)
         print(a.out)
+    elif a.cmd == "adjust":
+        lut = identity()
+        if a.look:
+            lut = read_cube(a.look)
+            if a.strength < 1:
+                lut = identity(lut.shape[0]) + max(0.0, a.strength) * (lut - identity(lut.shape[0]))
+        adj = clean_adjust(json.loads(a.set))
+        img = apply(adjust_rgb(lut, adj), load(a.picture))
+        save(apply_mask(img, load(a.mask)[..., 0]) if a.mask else img, a.out)
+        print(a.out, json.dumps(adj))
+    elif a.cmd == "measure":
+        m = measure(load(a.picture, 1200))
+        o = measure(load(a.vs, 1200)) if a.vs else None
+        for k, v in m.items():
+            print(f"{k:13} {v:7.3f}" + (f"   (other: {o[k]:7.3f}, change {v - o[k]:+.3f})" if o else "") + f"   {MEASURE_NOTES[k]}")
+    elif a.cmd == "sliders":
+        for k, (lo, hi, name, what) in ADJUST.items():
+            print(f"{k:15} {lo:g}..{hi:g}  {name}: {what}")
     elif a.cmd == "describe":
         print(json.dumps(describe(read_cube(a.cube)), indent=1))
     elif a.cmd == "from-ffmpeg":

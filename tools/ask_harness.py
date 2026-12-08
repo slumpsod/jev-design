@@ -122,8 +122,7 @@ def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT, **NEW_SESSION,
                              # a job that carries its skill has nothing to learn: the harness would only write
                              # a job-specific copy of it (2026-12-07: learned-color-grade-video-from-still)
-                             env=_worker_env() | ({"JEVH_NO_LEARN": "1"} if skill else {}),
-                             start_new_session=os.name != "nt")
+                             env=_worker_env() | ({"JEVH_NO_LEARN": "1"} if skill else {}))
         try:
             code = p.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
