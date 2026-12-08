@@ -227,3 +227,10 @@ a.btn { text-decoration: none; display: inline-block; }
   .top .acct { display: none; }
   .top .fb { padding: 2px 7px; font-size: 11.5px; }
 }
+@media (max-width: 480px) {
+  /* wider fonts (Linux's DejaVu) must not push the page sideways: the nav shrinks and scrolls instead */
+  .nav { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { flex: none; }
+  .top .brand, .top .fb { flex: none; }
+}
