@@ -1,12 +1,12 @@
 # Does the app install and run on a tester's Mac or Linux machine? A fresh setup as BETA.md describes (the harness
 # from its stable branch, next to this folder), then tools/smoke.py: no model, so no build turns.
-# Run by hand (Actions > Platforms > Run workflow) or on a push to the beta branch.
+# Run by hand (Actions > Platforms > Run workflow) or on a push to main or beta.
 name: Platforms
 
 on:
   workflow_dispatch:
   push:
-    branches: [beta]
+    branches: [main, beta]
 
 jobs:
   smoke:

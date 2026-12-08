@@ -30,7 +30,7 @@ finds the harness by itself:
 
 ```
 cd <the folder that holds jev-harness>
-git clone -b beta https://github.com/slumpsod/jev-design.git
+git clone https://github.com/slumpsod/jev-design.git
 cd jev-design
 python -m pip install -r requirements.txt
 python -m playwright install chromium
