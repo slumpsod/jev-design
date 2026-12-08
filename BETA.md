@@ -20,7 +20,6 @@ This is a beta. Things will break, and some turns will go badly. When they do, p
   a simple page but gets lost on long jobs. We test with a 35B model on a 24 GB GPU.
 - **Python 3.11 or newer**, **git**, and **ffmpeg** on your PATH (Windows: `winget install Gyan.FFmpeg`).
 - About **1 GB of disk** (the library of features, sounds and film pieces).
-- Access to the `slumpsod/jev-design` repository on GitHub (it is private during the beta: we'll invite you).
 
 Windows is what we use every day. Linux and macOS should work but are less tested: tell us what breaks.
 
@@ -31,7 +30,7 @@ finds the harness by itself:
 
 ```
 cd <the folder that holds jev-harness>
-git clone https://github.com/slumpsod/jev-design.git
+git clone -b beta https://github.com/slumpsod/jev-design.git
 cd jev-design
 python -m pip install -r requirements.txt
 python -m playwright install chromium
