@@ -72,6 +72,25 @@ Turns run **one at a time**: a second project waits its turn (the canvas shows h
 Your projects are saved in `jev-design/workspace/projects/` (each one a folder with the site, the chat, the
 comments and a log of every turn).
 
+## Make a film
+
+The **Motion** tab makes motion graphics: short films rendered to an MP4 (a teaser, an explainer, a product
+reveal, a social clip). The page has its own *How to make a film* guide at the top.
+
+1. On **Motion**, pick what goes in it (all optional): an **example film** to start from, **colours**, a **look**
+   (a colour grade over the whole film) and the **pieces** you want (titles, logo reveals, photo moves, charts,
+   captions...). Click *play ↗* on any card to see it.
+2. In **Your film** on the right, give it a name, say what it's for (the subject, the words it must say, the
+   mood), and choose the format (16:9, 9:16 vertical, 1:1), the length and the sound effects.
+3. **Create and open film canvas**. Upload your photos, logo, clips or music under **Uploads**, then tell Jev in
+   the chat what you want (or click *Make a first version from my picks*).
+4. Jev writes the film, checks stills from it and renders the MP4: like a site, **a turn takes 20 to 60
+   minutes**. **Rendered film** plays the MP4 from the last turn; **Live preview** plays the film in your browser
+   with a scrubber and follows Jev's saves while it works.
+5. Ask for changes (*"make scene 2 shorter"*, *"warmer colours"*), then **Download MP4**.
+
+Films are projects too, saved in `workspace/projects/<id>/film/` (`film.html`, your `assets/`, `out/film.mp4`).
+
 ## Grade pictures and videos
 
 The **Grade** tab colour-grades your own pictures and videos. No model is involved, so it takes seconds:
@@ -113,8 +132,8 @@ Then restart `python tools/start.py`.
 
 ## Known limits
 
-- Films (the Motion page shows their pieces) and sound effects are tools Jev can use, but the app has no maker
-  of its own for them yet, and they are less tested than sites and grading.
+- Films are newer than sites and less tested: a local model may need a second turn (*"render it"*,
+  *"carry on"*) to finish one.
 - Quality depends heavily on your model. A turn that runs out of time (60 minutes) says what it changed;
   reply *carry on* to continue.
 - One turn at a time, across all projects.

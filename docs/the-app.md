@@ -27,8 +27,18 @@ saved to the project when you open it. Come back with `/app/?p=<id>` (the Canvas
 
 **Motion** (`/app/motion.html`): the film library. The example films and every motion piece, each playing as a
 short clip, searchable, with **play ↗** (the piece or film in the browser with a scrubber) and a link to the
-website feature it came from. Nothing to pick here yet: ask for a film in the canvas chat and the worker chooses
-the pieces (`docs/making-a-film.md`).
+website feature it came from. A guide at the top says how to make a film. Pick an example film to start from,
+colours, a look and pieces; the **Your film** tray takes the name, what it's for, the format (16:9, 9:16, 1:1), the
+length (3 to 180 s) and the sound effects (none, soft, medium, hard), and **Create and open film canvas** makes a
+film project (`kind: "film"`).
+
+**Film canvas** (`/app/film.html?p=<id>`; the site canvas sends a film here): the chat, **Rendered film** (the MP4
+from the last finished turn, with **Download MP4**), **Live preview** (the project's `film.html` with its
+scrubber, reloaded as the worker saves), and tabs for Picks (format, length and sound can be changed here),
+Uploads and a Guide. A film turn's prompt (`FILM_JOB` in `tools/projects.py`) carries the picks, the picked
+pieces' cards from `library/motion/PIECES.md`, and the `film` skill (plus `sound` unless the film is silent).
+A film project keeps `film/film.html`, `film/assets/` (uploads) and `film/out/film.mp4`; the version the canvas
+follows is the MP4's time, the live one `film.html`'s.
 
 On a phone the canvas stacks: the site on top, then tabs for Chat, Picks, Uploads and Comments.
 

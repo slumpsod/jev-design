@@ -67,11 +67,12 @@ cat.cards.forEach(c => c.variants.forEach(v => byId[v.id] = v));
 const catName = Object.fromEntries(cat.categories.map(c => [c.id, c.name]));
 
 // ---- project choice
-$("#proj").innerHTML += projects.map(p => `<option value="${p.id}">${esc(p.name)} · ${p.features} features</option>`).join("");
+$("#proj").innerHTML += projects.filter(p => p.kind !== "film").map(p => `<option value="${p.id}">${esc(p.name)} · ${p.features} features</option>`).join("");
 async function useProject(pid) {
   if (!pid) { draft = blank(); }
   else {
     const p = await api.project(pid);
+    if (p.kind === "film") return;
     draft = { pid, name: p.name, brief: p.brief, features: p.features, starter: p.starter, template: p.template, scheme: p.scheme, fonts: p.fonts };
   }
   keep(); drawAll();

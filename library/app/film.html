@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev Design · film</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.film-stage { background: #000; display: flex; align-items: center; justify-content: center; }
+.film-stage video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.film-stage iframe { width: 100%; height: 100%; border: 0; background: #000; display: block; }
+.film-stage .empty { color: #b9b7b0; max-width: 460px; text-align: center; padding: 24px; line-height: 1.55; font-size: 14px; }
+.film-stage .empty b { color: #fff; }
+.guide-mini { font-size: 12.5px; color: #b9b7b0; line-height: 1.5; margin: 0; }
+.guide-mini li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<header class="top"></header>
+<div class="cv show-chat" id="cv">
+  <section class="chat">
+    <div class="msgs" id="msgs"></div>
+    <div class="job" id="job" hidden></div>
+    <form class="compose" id="compose">
+      <textarea id="text" placeholder="Tell Jev what the film should be, or what to change…" rows="3"></textarea>
+      <div class="row"><span>Enter sends · Shift+Enter for a new line</span><button class="btn go" id="send">Send</button></div>
+    </form>
+  </section>
+
+  <section class="stage">
+    <div class="stagebar">
+      <div class="seg" id="view"><button data-v="video" class="on" title="The rendered MP4 from the last finished turn">Rendered film</button><button data-v="live" title="film.html in your browser, with a scrubber: follows Jev's saves while it works">Live preview</button></div>
+      <button class="btn small" id="reload" title="Reload">↻</button>
+      <a class="btn small" id="download" download hidden title="Download the MP4">Download MP4 ↓</a>
+      <a class="btn small" id="newtab" target="_blank" title="Open the live film with its scrubber in its own tab">Open ↗</a>
+      <span class="ver" id="ver"></span>
+    </div>
+    <div class="frame-wrap">
+      <div class="frame-box film-stage" id="box">
+        <video id="vid" controls playsinline hidden></video>
+        <iframe id="live" title="Live preview of the film" hidden></iframe>
+        <div class="empty" id="empty" hidden></div>
+        <div class="working" id="working" hidden><span class="dotpulse"></span>Jev is making this film. The video appears when the turn ends (20 to 60 minutes on a local model). Switch to <b>Live preview</b> to watch film.html take shape. You can leave this page and come back.</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="tabsbar" id="tabs">
+      <button data-t="chat" class="only-narrow">Chat</button>
+      <button data-t="feats" class="on">Picks <i id="nFeats"></i></button>
+      <button data-t="assets">Uploads <i id="nAssets"></i></button>
+      <button data-t="help">Guide</button>
+    </div>
+    <div class="pane" id="pane-feats"></div>
+    <div class="pane" id="pane-assets" hidden>
+      <label class="drop" id="drop">Drop photos, a logo, video clips or music here, or tap to choose
+        <input type="file" id="file" multiple hidden accept="image/*,audio/*,video/mp4,video/webm"></label>
+      <div id="uploading"></div>
+      <div id="assetList" style="display:grid;gap:8px"></div>
+    </div>
+    <div class="pane" id="pane-help" hidden>
+      <h4>Making a film</h4>
+      <ol class="guide-mini">
+        <li>Upload what it should show (photos, logo, clips, music) under <b>Uploads</b>.</li>
+        <li>Say in the chat what the film is for and what happens in it. Name your uploads, or press <i>use in chat</i>.</li>
+        <li>Jev writes the film, checks stills from it, and renders an MP4. The video shows here when the turn ends.</li>
+        <li>Watch it and ask for changes, one or two at a time. Every turn renders a new MP4.</li>
+        <li><b>Download MP4</b> when you're happy.</li>
+      </ol>
+      <h4>Things to ask</h4>
+      <ul class="guide-mini">
+        <li>“Make scene 2 shorter and the title bigger.”</li>
+        <li>“Use the Warm Film look and slower moves.”</li>
+        <li>“End on my logo with the website address.”</li>
+        <li>“Make a 9:16 version for stories.” (change the format under Picks first)</li>
+        <li>“No sound effects.” / “Add music: assets/track.mp3.”</li>
+      </ul>
+      <h4>Views</h4>
+      <p class="guide-mini"><b>Rendered film</b> is the MP4 from the last finished turn. <b>Live preview</b> plays
+        film.html in your browser with a scrubber; while Jev works it follows the saves, so you can see the film take shape.</p>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { api, shell, esc, allSchemes, kb } from "./app.js";
+const pid = new URLSearchParams(location.search).get("p");
+const $ = s => document.querySelector(s);
+if (!pid) location.href = "motion.html";
+await shell("canvas", pid);
+let p, m, schemes, busy = false, view = "video", shown = -1, live = -1, lastLive = 0;
+try { [p, m, schemes] = await Promise.all([api.project(pid), fetch("motion.json").then(r => r.json()), allSchemes()]); }
+catch (e) { $("#cv").innerHTML = `<div class="gate"><h1>Can't open this film</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="motion.html">Back to Motion</a></div>`; throw e; }
+if (p.kind !== "film") location.replace(`canvas.html?p=${pid}`);
+document.title = `${p.name} · Jev Design`;
+const narrow = matchMedia("(max-width: 900px)");
+const title = id => id.replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
+const mp4 = v => `/p/${pid}/film/out/film.mp4?v=${v}`;
+$("#newtab").href = `/p/${pid}/film/film.html`;
+
+// ---------------------------------------------------------------- the stage: rendered MP4 or the live film.html
+const built = () => p.chat.some(m => m.role === "assistant");
+function drawStage() {
+  const hasVideo = shown > 0;
+  $("#vid").hidden = view !== "video" || !hasVideo;
+  $("#live").hidden = view !== "live";
+  $("#download").hidden = !hasVideo;
+  if (hasVideo) $("#download").href = mp4(shown) + "&download";
+  const empty = view === "video" && !hasVideo;
+  $("#empty").hidden = !empty || busy;
+  $("#working").hidden = !busy || view === "live";
+  if (empty) $("#empty").innerHTML = `<b>No film rendered yet.</b><br>Say in the chat what the film is for${p.pieces?.length ? "" : " (or pick pieces in Motion first)"}, and Jev makes it here.
+    ${built() ? "<br><br>The last turn ended without a video: ask Jev to render it." : ""}`;
+  $("#ver").textContent = hasVideo ? "rendered " + new Date(shown * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : built() ? "no video yet" : "not made yet";
+}
+function loadVideo() { if (shown > 0) { $("#vid").src = mp4(shown); } }
+function loadLive() { $("#live").src = `/p/${pid}/film/film.html?v=${Date.now()}`; lastLive = Date.now(); }
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll("#view button").forEach(x => x.classList.toggle("on", x === b));
+  if (view === "live") loadLive(); else $("#live").src = "about:blank";
+  drawStage();
+});
+$("#reload").onclick = () => view === "live" ? loadLive() : loadVideo();
+
+// ---------------------------------------------------------------- picks
+const FORMATS = { "16:9": "16:9 wide", "9:16": "9:16 vertical", "1:1": "1:1 square" };
+async function patch(d) { p = { ...p, ...(await api.patch(pid, d)) }; drawFeats(); }
+function drawFeats() {
+  const sc = schemes.find(s => s.id === p.scheme), base = m.films.find(f => f.id === p.base);
+  const pieces = p.pieces || [];
+  $("#nFeats").textContent = pieces.length || "";
+  $("#pane-feats").innerHTML = `
+    <h4>Film</h4><div class="item"><div class="row"><b>${esc(p.name)}</b></div>${p.brief ? `<div style="font-size:12.5px;color:#b9b7b0;white-space:pre-wrap">${esc(p.brief)}</div>` : ""}</div>
+    <h4>Format</h4><div class="seg" id="fmt">${Object.entries(FORMATS).map(([k, v]) => `<button data-v="${k}" class="${(p.format || "16:9") === k ? "on" : ""}">${v}</button>`).join("")}</div>
+    <div class="item"><div class="row"><span>Length</span><input id="len" type="number" min="3" max="180" value="${p.length || 20}" style="width:70px"> s</div>
+      <div class="row"><span>Sound effects</span><select id="snd">${["none", "soft", "medium", "hard"].map(s => `<option value="${s}" ${p.sound === s ? "selected" : ""}>${s === "none" ? "none (silent)" : s}</option>`).join("")}</select></div></div>
+    <h4>Example film</h4><div class="item">${base ? `${esc(base.title)} <a class="iconbtn" href="/${base.page}" target="_blank">play ↗</a>` : "<span class='muted'>Jev picks the nearest one</span>"}</div>
+    <h4>Colours</h4><div class="item">${sc ? `<div class="swatch">${["bg", "surface", "line", "muted", "ink", "accent"].map(k => `<i style="background:${sc.roles[k]}"></i>`).join("")}</div><div class="sub">${esc(sc.name)}</div>` : "<span class='muted'>Jev picks colours</span>"}</div>
+    <h4>Look</h4><div class="item">${p.grade ? esc(title(p.grade)) : "<span class='muted'>none</span>"}</div>
+    <h4>Pieces</h4>
+    ${pieces.map(id => { const x = m.pieces.find(y => y.id === id); return `<div class="item"><div class="row"><span title="${esc(x?.what || id)}">${esc(title(id))}</span>
+      ${x ? `<a class="iconbtn" href="/${x.page}" target="_blank">play ↗</a>` : ""}<button class="iconbtn" data-f="${id}" title="Remove">✕</button></div></div>`; }).join("") || "<span class='muted' style='font-size:13px'>None picked: Jev chooses.</span>"}
+    <a class="btn small" href="motion.html?p=${pid}" style="justify-self:start;text-decoration:none">+ Change picks in Motion</a>
+    <p class="muted" style="font-size:12px;margin:0">Picks go to Jev with your next message.</p>`;
+  $("#pane-feats").querySelectorAll("[data-f]").forEach(b => b.onclick = () => patch({ pieces: pieces.filter(x => x !== b.dataset.f) }));
+  $("#fmt").querySelectorAll("button").forEach(b => b.onclick = () => patch({ format: b.dataset.v }));
+  $("#len").onchange = e => patch({ length: +e.target.value });
+  $("#snd").onchange = e => patch({ sound: e.target.value });
+}
+
+// ---------------------------------------------------------------- uploads
+const ALLOWED = /\.(png|jpe?g|webp|gif|avif|svg|mp3|wav|ogg|m4a|mp4|webm)$/i;
+function drawAssets(list) {
+  p.assets = list;
+  $("#nAssets").textContent = list.length || "";
+  $("#assetList").innerHTML = list.map(a => `<div class="item" data-n="${esc(a.name)}">
+    ${a.kind === "image" ? `<img class="thumb" src="${a.url}" alt="" loading="lazy">` : a.kind === "audio" ? `<audio controls preload="none" src="${a.url}"></audio>`
+      : a.kind === "video" ? `<video class="thumb" src="${a.url}" muted controls preload="metadata" style="width:100%;max-height:120px"></video>` : ""}
+    <div class="row"><span title="${esc(a.name)}">${esc(a.name)}</span><span class="sub" style="flex:none">${kb(a.size)}</span></div>
+    <div class="row"><span class="sub">assets/${esc(a.name)}</span><button class="iconbtn" data-a="use">use in chat</button><button class="iconbtn" data-a="del" title="Delete">✕</button></div></div>`).join("")
+    || `<p class="muted" style="font-size:13px;margin:0">Your photos, logo, video clips and music go here. Jev uses them in the film as <code>assets/&lt;name&gt;</code>.</p>`;
+  $("#assetList").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    const n = b.closest("[data-n]").dataset.n;
+    if (b.dataset.a === "use") {
+      const t = $("#text"); t.value = (t.value ? t.value.trimEnd() + " " : "") + `Use assets/${n} for `; t.focus();
+      if (narrow.matches) showTab("chat");
+      return;
+    }
+    if (!confirm(`Delete ${n}?`)) return;
+    drawAssets((await api.dropAsset(pid, n)).assets);
+  });
+}
+async function uploadAll(files) {
+  for (const f of files) {
+    const name = f.name.replace(/[^A-Za-z0-9._ -]+/g, "-").replace(/^[^A-Za-z0-9]+/, "");
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = `<div class="row"><span>${esc(name)}</span><span class="sub" style="flex:none">${kb(f.size)}</span></div><div class="bar-prog"><i></i></div><span class="err"></span>`;
+    $("#uploading").append(row);
+    if (!ALLOWED.test(name)) { row.querySelector(".err").textContent = "Not a kind of file a film can use (images, audio, mp4/webm)."; setTimeout(() => row.remove(), 6000); continue; }
+    try {
+      const r = await api.upload(pid, name, f, x => row.querySelector(".bar-prog i").style.width = (x * 100).toFixed(0) + "%");
+      drawAssets(r.assets); row.remove();
+    } catch (e) { row.querySelector(".err").textContent = e.message; setTimeout(() => row.remove(), 8000); }
+  }
+}
+$("#file").onchange = e => { uploadAll([...e.target.files]); e.target.value = ""; };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => uploadAll([...e.dataTransfer.files]));
+
+// ---------------------------------------------------------------- tabs (on a phone, Chat is a tab too)
+const PANES = ["feats", "assets", "help"];
+function showTab(t) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $("#cv").classList.toggle("show-chat", t === "chat");
+  for (const n of PANES) $("#pane-" + n).hidden = t !== n && !(t === "chat" && !narrow.matches && n === "feats");
+  if (t === "chat" && !narrow.matches) document.querySelector('#tabs [data-t="feats"]').classList.add("on");
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+showTab(narrow.matches ? "chat" : p.chat.length ? "feats" : "help");
+narrow.addEventListener("change", () => showTab(narrow.matches ? "chat" : "feats"));
+
+// ---------------------------------------------------------------- chat
+const IDEAS = ["Make a first version from my picks and brief.", "A 15-second teaser that ends on my logo.", "Turn my photos into a slow, warm slideshow with titles."];
+function drawChat() {
+  const box = $("#msgs"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.innerHTML = p.chat.length ? p.chat.map(m => `<div class="msg ${m.role}">${esc(m.text)}<span class="at">${esc(m.at || "")}</span></div>`).join("")
+    : `<div class="hello"><b>${esc(p.name)}</b> · ${(p.pieces || []).length} piece${(p.pieces || []).length === 1 ? "" : "s"} picked · ${esc(p.format || "16:9")} · ${p.length || 20}s.<br>
+       Say what the film is for and what should happen in it. Upload photos, a logo or music first if it should use them.
+       Jev writes the film, checks it and renders an MP4 you can watch and download.
+       <div class="ideas">${IDEAS.map(x => `<button type="button">${esc(x)}</button>`).join("")}</div></div>`;
+  box.querySelectorAll(".ideas button").forEach(b => b.onclick = () => { $("#text").value = b.textContent; $("#text").focus(); });
+  if (atEnd || !p.chat.length) box.scrollTop = box.scrollHeight;
+}
+function drawJob(job) {
+  busy = !!job?.busy;
+  const el = $("#job");
+  el.hidden = !busy;
+  drawStage();
+  if (!busy) return;
+  const mins = job.since ? (job.since < 90 ? `${job.since}s` : `${Math.round(job.since / 60)} min`) : "";
+  el.innerHTML = `<div class="row"><span class="dotpulse"></span><b>Jev is ${esc(job.state || "working")}</b><span class="muted">${mins}</span>
+    <button class="btn small danger" type="button">Stop</button></div>${job.steps?.length ? `<ol>${job.steps.map(s => `<li title="${esc(s)}">${esc(s)}</li>`).join("")}</ol>` : ""}`;
+  el.querySelector("button").onclick = async () => { el.querySelector("button").disabled = true; await api.stop(pid).catch(() => {}); };
+}
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  p.chat.push({ role: "user", text, at: new Date().toTimeString().slice(0, 5) });
+  drawChat();
+  $("#msgs").scrollTop = 1e9;
+  try { const r = await api.chat(pid, text); drawJob(r.job); }
+  catch (e) { p.chat.push({ role: "system", text: "Not sent: " + e.message }); drawChat(); }
+  if (narrow.matches) showTab("chat");
+}
+$("#compose").onsubmit = e => { e.preventDefault(); const t = $("#text").value; $("#text").value = ""; send(t); };
+$("#text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#compose").requestSubmit(); } };
+
+// ---------------------------------------------------------------- keep up with the worker
+async function poll() {
+  try {
+    const s = await api.status(pid);
+    if (s.chat !== p.chat.length) {
+      const full = await api.project(pid);
+      p = full; drawChat(); drawFeats(); drawAssets(full.assets);
+    }
+    if (s.version !== shown) { shown = s.version; loadVideo(); }
+    // the live view follows film.html as Jev saves it, at most every few seconds
+    if (s.live !== live) { if (live !== -1 && view === "live" && Date.now() - lastLive > 4000) loadLive(); live = s.live; }
+    drawJob(s.job);
+  } catch {}
+  setTimeout(poll, busy ? 2000 : 4000);
+}
+drawChat(); drawFeats(); drawAssets(p.assets || []);
+shown = p.version || 0; live = p.live ?? -1;
+loadVideo(); drawJob(p.job);
+setTimeout(poll, 1500);
+</script>
+</body>
+</html>

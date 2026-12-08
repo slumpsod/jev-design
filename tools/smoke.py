@@ -177,6 +177,38 @@ def main(argv=None):
             assert r.status == 206 and len(r.read()) == 100 and r.headers["Content-Range"].startswith("bytes 0-99/")
         vid()
 
+        @check("film: create, picks, upload, its film.html and rendered video")
+        def film():
+            f = app.json("POST", "/api/projects", {"name": "Smoke Film", "brief": "a test film", "kind": "film"}, page="/app/motion.html")
+            state["film"] = fid = f["id"]
+            assert f["kind"] == "film", f
+            m = json.loads(app.req("GET", "/app/motion.json").read())
+            picks = {"pieces": [m["pieces"][0]["id"], "nope"], "base": m["films"][0]["id"], "grade": m["looks"][0]["id"],
+                     "sound": "none", "format": "9:16", "length": 12}
+            f = app.json("PATCH", f"/api/projects/{fid}", picks, page="/app/motion.html")
+            assert f["pieces"] == [m["pieces"][0]["id"]] and f["format"] == "9:16" and f["sound"] == "none" and f["length"] == 12, f
+            assert "Smoke Film" in app.req("GET", f"/p/{fid}/film/film.html").read().decode()
+            pic = app.json("PUT", f"/api/projects/{fid}/assets/logo.jpg", raw=sample.read_bytes(), page="/app/film.html")["assets"]
+            assert pic and pic[0]["url"].startswith(f"/p/{fid}/film/assets/"), pic
+            assert len(app.req("GET", pic[0]["url"]).read()) > 1000
+            listed = app.json("GET", "/api/projects")["projects"]
+            assert any(x["id"] == fid and x["kind"] == "film" for x in listed)
+            assert app.json("GET", f"/api/projects/{fid}/status")["version"] == 0
+            # a turn's render: out/film.mp4 becomes the version, and plays in byte ranges
+            out = ROOT / "workspace/projects" / fid / "film/out"
+            out.mkdir(parents=True, exist_ok=True)
+            shutil.copy(video, out / "film.mp4")
+            assert app.json("GET", f"/api/projects/{fid}/status")["version"] > 0
+            r = app.req("GET", f"/p/{fid}/film/out/film.mp4", headers={"Range": "bytes=0-99"})
+            assert r.status == 206 and len(r.read()) == 100
+            # what the worker is told
+            import projects as pj
+            p = pj.load(fid)
+            text = pj.film_picks_text(p) + pj.piece_cards(p["pieces"])
+            assert "9:16" in text and m["pieces"][0]["id"] in text and "silent" in text, text[:400]
+            return fid
+        film()
+
         @check("pages: desktop and phone, no console errors")
         def pages():
             from playwright.sync_api import sync_playwright
@@ -189,7 +221,8 @@ def main(argv=None):
                     pg.on("console", lambda m, t=tag: errors.append(f"{t} {m.text[:160]}") if m.type == "error" else None)
                     pg.on("pageerror", lambda e, t=tag: errors.append(f"{t} {str(e)[:160]}"))
                     for name, path in (("library", "/app/"), ("canvas", f"/app/canvas.html?p={state.get('pid', '')}"),
-                                       ("motion", "/app/motion.html"), ("grade", "/app/grade.html"), ("gallery", "/")):
+                                       ("motion", "/app/motion.html"), ("film", f"/app/film.html?p={state.get('film', '')}"),
+                                       ("grade", "/app/grade.html"), ("gallery", "/")):
                         pg.goto(app.base + path)
                         pg.wait_for_timeout(2500)
                         pg.screenshot(path=str(shots / f"{tag}_{name}.png"))
@@ -229,8 +262,9 @@ def main(argv=None):
         # the smoke test's own files in the app's workspace
         import grading
         shutil.rmtree(grading.area("local"), ignore_errors=True)
-        if state.get("pid"):
-            shutil.rmtree(ROOT / "workspace/projects" / state["pid"], ignore_errors=True)
+        for k in ("pid", "film"):
+            if state.get(k):
+                shutil.rmtree(ROOT / "workspace/projects" / state[k], ignore_errors=True)
 
     bad = [r for r in RESULTS if not r[0]]
     print(f"\n{len(RESULTS) - len(bad)}/{len(RESULTS)} checks passed" + (": FAILED " + ", ".join(r[1] for r in bad) if bad else ""))

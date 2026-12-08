@@ -39,6 +39,11 @@ PLACEHOLDER = """<!doctype html><html lang="en"><head><meta charset="utf-8"><met
 background:#f4f2ec;color:#444;text-align:center}}h1{{font-size:28px;color:#111;margin:0 0 8px}}</style></head>
 <body><div><h1>{name}</h1><p>Nothing built yet. Tell the chat what you want, and the site appears here as it's built.</p></div></body></html>"""
 
+FILM_PLACEHOLDER = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{name}</title><style>body{{margin:0;min-height:100vh;
+display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#111;color:#bbb;text-align:center}}h1{{font-size:28px;
+color:#fff;margin:0 0 8px}}</style></head><body><div><h1>{name}</h1><p>No film yet. Tell the chat what it's for, and Jev makes it
+here, then renders the video.</p></div></body></html>"""
+
 
 def kind_of(name):
     ext = name.rsplit(".", 1)[-1].lower()
@@ -68,18 +73,33 @@ def save(p):
         tmp.replace(f)
 
 
-def create(owner, name, brief=""):
+def create(owner, name, brief="", kind="site"):
+    """A new project: a website (site/, the default) or a film (film/: film.html, assets/, out/film.mp4)."""
     pid = secrets.token_hex(8)
     d = path(pid)
-    (d / "site/assets").mkdir(parents=True)
+    film = kind == "film"
+    (d / ("film/assets" if film else "site/assets")).mkdir(parents=True)
     (d / "logs").mkdir()
-    name = str(name or "").strip()[:80] or "Untitled site"
-    (d / "site/index.html").write_text(PLACEHOLDER.format(name=name.replace("<", "&lt;")), encoding="utf-8")
-    p = {"id": pid, "owner": owner, "name": name, "brief": str(brief or "")[:4000], "created": time.strftime("%Y-%m-%d %H:%M"),
-         "features": [], "starter": "", "template": "", "scheme": "", "fonts": "", "comments": [], "chat": []}
+    name = str(name or "").strip()[:80] or ("Untitled film" if film else "Untitled site")
+    page = FILM_PLACEHOLDER if film else PLACEHOLDER
+    (d / ("film/film.html" if film else "site/index.html")).write_text(page.format(name=name.replace("<", "&lt;")), encoding="utf-8")
+    p = {"id": pid, "owner": owner, "kind": "film" if film else "site", "name": name, "brief": str(brief or "")[:4000],
+         "created": time.strftime("%Y-%m-%d %H:%M"), "features": [], "starter": "", "template": "", "scheme": "", "fonts": "",
+         "comments": [], "chat": []}
+    if film:
+        p |= {"pieces": [], "base": "", "grade": "", "sound": "soft", "format": "16:9", "length": 20}
     save(p)
     publish(pid)
     return p
+
+
+def is_film(pid):
+    return (path(pid) / "film").is_dir()
+
+
+def work_dir(pid):
+    """Where the worker writes: film/ for a film, site/ for a site."""
+    return path(pid) / ("film" if is_film(pid) else "site")
 
 
 def mine(owner):
@@ -90,18 +110,24 @@ def mine(owner):
         except ValueError:
             continue
         if p.get("owner", "").lower() == owner.lower():
-            out.append({k: p.get(k) for k in ("id", "name", "updated", "created")} | {"features": len(p.get("features") or [])})
+            out.append({k: p.get(k) for k in ("id", "name", "updated", "created")} | {"kind": p.get("kind") or "site",
+                       "features": len(p.get("features") or []) + len(p.get("pieces") or [])})
     return sorted(out, key=lambda x: x.get("updated") or "", reverse=True)
 
 
 def assets(pid):
-    d = path(pid) / "site/assets"
-    return [{"name": f.name, "kind": kind_of(f.name), "size": f.stat().st_size, "url": f"/p/{pid}/assets/{f.name}"}
+    d = work_dir(pid) / "assets"
+    base = f"/p/{pid}/film/assets" if is_film(pid) else f"/p/{pid}/assets"
+    return [{"name": f.name, "kind": kind_of(f.name), "size": f.stat().st_size, "url": f"{base}/{f.name}"}
             for f in sorted(d.iterdir()) if f.is_file()] if d.exists() else []
 
 
 def version(pid, folder="shown"):
-    """Newest change to the shown (finished) site, or with folder="site" to the work in progress."""
+    """Newest change to the shown (finished) site, or with folder="site" to the work in progress. A film: its rendered
+    video (out/film.mp4), or with folder="site" its film.html."""
+    if is_film(pid):
+        f = path(pid) / "film" / ("out/film.mp4" if folder == "shown" else "film.html")
+        return f.stat().st_mtime if f.exists() else 0
     d = path(pid) / folder
     return max((f.stat().st_mtime for f in d.rglob("*") if f.is_file() and "assets" not in f.parts), default=0)
 
@@ -112,6 +138,8 @@ def publish(pid):
     by peeking at /p/<pid>/_live/."""
     import shutil
     d = path(pid)
+    if is_film(pid):          # a film's finished state is its rendered video
+        return
     tmp = d / "shown.new"
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(d / "site", tmp, ignore=lambda folder, names: ["assets"] if Path(folder) == d / "site" else [])
@@ -129,8 +157,36 @@ def feature_ids():
     return FEATURE_IDS
 
 
+FILM_FORMATS = {"16:9": "1920x1080 (the default: leave w and h out of Film.create)",
+                "9:16": "vertical 1080x1920: Film.create({ w: 1080, h: 1920, ... })",
+                "1:1": "square 1080x1080: Film.create({ w: 1080, h: 1080, ... })"}
+SOUNDS = ("none", "soft", "medium", "hard")
+
+
+def motion_catalog():
+    return json.loads((LIB / "app/motion.json").read_text(encoding="utf-8"))
+
+
 def update(p, d):
     """The person's picks from the library page / canvas (validated)."""
+    if p.get("kind") == "film":
+        cat = motion_catalog()
+        if "pieces" in d:
+            ok = {x["id"] for x in cat["pieces"]}
+            p["pieces"] = [x for x in dict.fromkeys(d["pieces"] or []) if x in ok][:30]
+        if "base" in d:
+            p["base"] = d["base"] if d["base"] in {x["id"] for x in cat["films"]} else ""
+        if "grade" in d:
+            p["grade"] = d["grade"] if d["grade"] in {x["id"] for x in cat["looks"]} else ""
+        if "sound" in d:
+            p["sound"] = d["sound"] if d["sound"] in SOUNDS else "soft"
+        if "format" in d:
+            p["format"] = d["format"] if d["format"] in FILM_FORMATS else "16:9"
+        if "length" in d:
+            try:
+                p["length"] = max(3, min(180, int(d["length"])))
+            except (TypeError, ValueError):
+                pass
     if "name" in d:
         p["name"] = str(d["name"] or "").strip()[:80] or p["name"]
     if "brief" in d:
@@ -207,6 +263,69 @@ you dealt with comments, add a last line `RESOLVED: c1, c3` with their ids."""
 CHECK = ("`{python} {root}/tools/check_project.py {pid}` (its `layout:` warnings: a heading taking a cell in a card grid, text "
          "running into text or half over a picture, sideways scrolling, something the pointer leaves changed: its "
          "after-pointer screenshot shows it at rest)")
+
+
+def piece_cards(ids):
+    """Their picked pieces' cards from library/motion/PIECES.md (what it is, use/avoid, returns, import and knobs)."""
+    text = (LIB / "motion/PIECES.md").read_text(encoding="utf-8")
+    cards = {m.group(1): m.group(0).strip() for m in re.finditer(r"^## ([a-z0-9-]+)\n.*?(?=^## |\Z)", text, re.M | re.S)}
+    return "\n\n".join(cards[i] for i in ids if i in cards)
+
+
+def film_picks_text(p):
+    cat = motion_catalog()
+    lines = [f"- Format: {p.get('format') or '16:9'}: {FILM_FORMATS.get(p.get('format') or '16:9')}",
+             f"- Length: about {p.get('length') or 20} seconds"]
+    base = next((f for f in cat["films"] if f["id"] == p.get("base")), None)
+    lines.append(f"- Start from the example film `{{root}}/library/motion/{base['page'][len('motion/'):]}` ({base['about']}): copy its "
+                 "shape and pacing, not its words" if base else
+                 "- No example picked: start from the one nearest the brief's mood in `{root}/library/motion/films/`")
+    lines.append(f"- Colours: `Film.create({{ scheme: \"{p['scheme']}\" }})`" if p.get("scheme") else "- Colours: choose a scheme that fits")
+    look = next((g for g in cat["looks"] if g["id"] == p.get("grade")), None)
+    lines.append(f"- Colour look: `grade: \"{look['id']}\"` in Film.create ({look['what']})" if look else "- Colour look: none")
+    snd = p.get("sound") or "soft"
+    lines.append("- Sound effects: none (a silent film)" if snd == "none" else
+                 f"- Sound effects: yes, {snd} intensity throughout (follow the sound skill; a few well-placed ones)")
+    pieces = p.get("pieces") or []
+    lines.append("- Pieces they picked (use each, in an order that fits): " + ", ".join(f"`{x}`" for x in pieces) if pieces
+                 else "- Pieces: none picked: choose from library/motion/PIECES.md")
+    return "\n".join(lines).replace("{root}", ROOT.as_posix())
+
+
+FILM_JOB = """Job: you are making a film (motion graphics, rendered to an MP4) with a person, in a chat. They see the rendered
+video when your turn ends (and can scrub film.html live), so finish what the message asks and leave a rendered film.
+
+The film's folder is `{dir}` (absolute path; your working directory is somewhere else, so use full paths; the
+library is `{root}/library`). Write the film as `{dir}/film.html` and render it to `{dir}/out/film.mp4`. Their uploads
+are in `{dir}/assets/`: use them in the film as `assets/<file>` (a relative path, so the film plays both in the
+renderer and in their browser; never `/film/assets/` or a disk path). Write only inside `{dir}`. The app's server is
+already running: never start another, and never call /api/.
+
+The film: **{name}**. What it is for, in their words (the film's business, subject, words and mood come from here:
+never invent a different business, name, numbers or quotes; where it doesn't say, keep the words short and plain):
+{brief}
+
+What they picked on the Motion page:
+{picks}
+
+The cards for the pieces they picked (from library/motion/PIECES.md; the rest are there too):
+{cards}
+
+Their uploads:
+{assets}
+
+The conversation so far (oldest first):
+{history}
+
+Their new message:
+{message}
+
+Do what the message asks, following your skill below: shot list, the whole film in one go within your first few
+steps, `--check` and look at the contact sheet, fix, then render `out/film.mp4` (the turn is cut off after an hour).
+Stop when the film is rendered and the message is done: they will ask for more.
+
+End with a short reply to them: two or three plain sentences on the film (its length and scenes) and anything you
+need from them."""
 
 
 def picks_text(p):
@@ -343,8 +462,8 @@ def answer_of(log_text):
 
 
 def site_stamps(pid):
-    """Each site file's modified time, to tell afterwards what a turn changed (assets/ uploads left out)."""
-    site = path(pid) / "site"
+    """Each site (or film) file's modified time, to tell afterwards what a turn changed (assets/ uploads left out)."""
+    site = work_dir(pid)
     return {str(f.relative_to(site)).replace("\\", "/"): f.stat().st_mtime
             for f in site.rglob("*") if f.is_file() and f.relative_to(site).parts[0] != "assets"} if site.exists() else {}
 
@@ -449,14 +568,23 @@ class Runner:
         p = load(pid)
         msg = "\n\n".join(m["text"] for m in split_chat(p)[1]) or "(no new message: carry on with what was asked)"
         open_c = [c for c in p["comments"] if c["status"] == "open"]
-        job = JOB.format(dir=str(path(pid)), root=str(ROOT), port=os.environ.get("JEVD_CHECK_PORT", "8770"), pid=pid, picks=picks_text(p),
-                         name=p.get("name") or "Untitled site",
-                         brief=(p.get("brief") or "").strip() or "(they didn't say: ask in your reply, and build from their message meanwhile)",
-                         assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
-                         comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
-                                            + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
-                         history=history_text(p), message=msg, notes=build_notes(p))
-        job += ah.skill_text(job, ["website"], check=CHECK.format(pid=pid, python=local.python(), root=ROOT.as_posix()))
+        film = p.get("kind") == "film"
+        if film:
+            job = FILM_JOB.format(dir=work_dir(pid).as_posix(), root=ROOT.as_posix(), name=p.get("name") or "Untitled film",
+                                  brief=(p.get("brief") or "").strip() or "(they didn't say: ask in your reply, and make it from their message meanwhile)",
+                                  picks=film_picks_text(p), cards=piece_cards(p.get("pieces") or []) or "(none picked)",
+                                  assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
+                                  history=history_text(p), message=msg)
+            job += ah.skill_text(job, ["film"] + ([] if p.get("sound") == "none" else ["sound"]))
+        else:
+            job = JOB.format(dir=str(path(pid)), root=str(ROOT), port=os.environ.get("JEVD_CHECK_PORT", "8770"), pid=pid, picks=picks_text(p),
+                             name=p.get("name") or "Untitled site",
+                             brief=(p.get("brief") or "").strip() or "(they didn't say: ask in your reply, and build from their message meanwhile)",
+                             assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
+                             comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
+                                                + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
+                             history=history_text(p), message=msg, notes=build_notes(p))
+            job += ah.skill_text(job, ["website"], check=CHECK.format(pid=pid, python=local.python(), root=ROOT.as_posix()))
         self.current["state"] = "building"
         w = ah.WORKERS[self.worker]
         name = ah._model_name(self.worker)

@@ -21,7 +21,7 @@ export const api = {
   me: profileApi.me,
   profile: profileApi.profile,
   projects: () => get("/api/projects").then(j => j.projects),
-  create: (name, brief) => call("POST", "/api/projects", { name, brief }),
+  create: (name, brief, kind = "site") => call("POST", "/api/projects", { name, brief, kind }),
   project: pid => get(`/api/projects/${pid}`),
   status: pid => get(`/api/projects/${pid}/status`),
   patch: (pid, d) => call("PATCH", `/api/projects/${pid}`, d),

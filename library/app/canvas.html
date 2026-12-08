@@ -65,6 +65,7 @@ await shell("canvas", pid);
 let p, cat, schemes, version = -1, commentMode = false, busy = false, peek = false;
 try { [p, cat, schemes] = await Promise.all([api.project(pid), catalog(), allSchemes()]); }
 catch (e) { document.querySelector(".cv").innerHTML = `<div class="gate"><h1>Can't open this site</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="./">Back to the library</a></div>`; throw e; }
+if (p.kind === "film") { location.replace(`film.html?p=${pid}`); throw new Error("a film"); }
 const byId = {};
 cat.cards.forEach(c => c.variants.forEach(v => byId[v.id] = v));
 document.title = `${p.name} · Jev Design`;

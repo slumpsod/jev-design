@@ -6,67 +6,192 @@
 <title>Jev Design · motion</title>
 <link rel="stylesheet" href="app.css">
 <style>
-.motion { padding: 0 0 80px; }
 .motion .pv { aspect-ratio: 16 / 9; }
 .motion .card p.when { -webkit-line-clamp: 4; color: #9c9a93; font-size: 12.5px; }
 .motion .card .foot { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 12.5px; margin-top: auto; }
 .motion .pv.look { aspect-ratio: 3 / 2; }
-.motion .films { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.motion .films { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .motion .films .card p { -webkit-line-clamp: 4; }
+.motion .looks .card { cursor: pointer; }
 .motion .src { font-size: 11.5px; color: var(--dim); }
-.motion .intro { margin: 18px 18px 0; color: #b9b7b0; font-size: 14px; max-width: 760px; line-height: 1.5; }
 .motion code { font-size: 12.5px; }
+.guide { margin: 18px 18px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #141416;
+  color: #c9c7c0; font-size: 14px; line-height: 1.5; max-width: 900px; }
+.guide b { color: #fff; }
+.guide ol { margin: 8px 0 6px; padding-left: 20px; }
+.guide li { margin: 3px 0; }
+.guide .muted { font-size: 13px; }
+.guide summary { cursor: pointer; font-weight: 600; color: #fff; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts button { background: #1b1b1e; border: 1px solid var(--line); color: #d6d4cd; border-radius: 99px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.opts button.on { background: var(--accent, #e8e6df); color: #111; border-color: transparent; }
+.tray .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
 </head>
 <body>
 <header class="top"></header>
-<div class="motion">
-  <div class="filters">
-    <input id="q" type="search" placeholder="Search motion pieces: title, glitch, photo, chart, logo…" autocomplete="off">
-    <div class="chips"><span class="count" id="count"></span></div>
-  </div>
-  <p class="intro">Films are videos made from pieces: each piece is one scene or effect, written as a web page that
-    draws every frame from the time and is rendered to MP4. Many are the website library's features put on a
-    film's clock. Ask Jev in a project's chat for a film and it picks pieces from here.</p>
-  <div class="sec">Example films</div>
-  <div class="grid films" id="films"></div>
-  <div class="sec">Looks <span class="muted" style="text-transform:none;letter-spacing:0">(colour grades: left as shot, right graded. Try them on your own pictures and videos in <a href="grade.html">Grade</a>)</span></div>
-  <div class="grid looks" id="looks"></div>
-  <div class="sec">Pieces <span class="muted" id="np" style="text-transform:none;letter-spacing:0"></span></div>
-  <div class="grid" id="pieces"></div>
+<div class="lib motion">
+  <section class="browse">
+    <details class="guide" id="guide" open>
+      <summary>How to make a film</summary>
+      <ol>
+        <li><b>Pick what goes in it</b> (all optional): an example film to start from, colours, a look (colour grade) and the
+          pieces you want: titles, logo reveals, photo moves, charts, captions… Click <i>play ↗</i> on any card to see it.</li>
+        <li>In <b>Your film</b> on the right, give it a name, say <b>what it is for</b> (the subject, the words it must say,
+          the mood), and choose the format, length and sound effects.</li>
+        <li><b>Create and open film canvas</b>. Upload your photos, logo or video there, then tell Jev in the chat what you
+          want, for example <i>“A 20-second launch teaser using my photos, ending on the logo.”</i></li>
+        <li>Jev writes the film and renders it to an MP4 on your computer: a turn takes 20 to 60 minutes on a local model.
+          Watch it, scrub through it live, then ask for changes (<i>“make scene 2 shorter”</i>, <i>“warmer colours”</i>)
+          and download the MP4.</li>
+      </ol>
+      <span class="muted">Nothing picked? Jev chooses pieces from this page by itself. A film is made of pieces: each is one
+        scene or effect, a web page drawn frame by frame from the time. Many are the website library's features put on a
+        film's clock.</span>
+    </details>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search pieces: title, glitch, photo, chart, logo, captions…" autocomplete="off">
+      <div class="chips"><span class="count" id="count"></span></div>
+    </div>
+    <div class="sec">1 · Start from an example film <span class="muted" style="text-transform:none;letter-spacing:0">(optional: its shape and pacing)</span></div>
+    <div class="grid films" id="films"></div>
+    <div class="sec">2 · Colours <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span></div>
+    <div class="grid" id="schemes" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div>
+    <div class="sec">3 · A look <span class="muted" style="text-transform:none;letter-spacing:0">(optional colour grade over the whole film: left as shot, right graded. Try them on your own pictures in <a href="grade.html">Grade</a>)</span></div>
+    <div class="grid looks" id="looks"></div>
+    <div class="sec">4 · Pieces <span class="muted" style="text-transform:none;letter-spacing:0">(scenes and effects: add as many as you like) <span id="np"></span></span></div>
+    <div class="grid" id="pieces"></div>
+  </section>
+
+  <aside class="tray" id="tray">
+    <button class="tray-toggle" id="trayToggle" type="button"><span id="trayTitle">Your film</span> <span class="muted" id="traySum"></span><span class="btn go small">Open canvas →</span></button>
+    <h2>Your film</h2>
+    <label>Project <select id="proj"><option value="">+ New film</option></select></label>
+    <label>Name <input id="name" placeholder="e.g. Halden Coffee launch"></label>
+    <label>What is it for? <textarea id="brief" placeholder="The subject, the words it must say, who watches it, the mood. The chat can fill in the rest."></textarea></label>
+    <div><h2>Format</h2><div class="opts" id="format"></div></div>
+    <div class="row2">
+      <label>Length (seconds) <input id="length" type="number" min="3" max="180" step="1"></label>
+      <label>Sound effects <select id="sound"><option value="none">None (silent)</option><option value="soft">Soft</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+    </div>
+    <div><h2>Example film</h2><div class="picked-list" id="basePick"></div></div>
+    <div><h2>Colours</h2><div class="picked-list" id="schemePick"></div></div>
+    <div><h2>Look</h2><div class="picked-list" id="gradePick"></div></div>
+    <div><h2>Pieces <span id="nf"></span></h2><div class="picked-list" id="piecePick"></div></div>
+    <span class="err" id="err"></span>
+    <button class="btn go open" id="open">Create and open film canvas →</button>
+  </aside>
 </div>
 
 <script type="module">
-import { shell, esc, debounce } from "./app.js";
+import { api, shell, esc, allSchemes, debounce } from "./app.js";
 const $ = s => document.querySelector(s);
-await shell("motion", new URLSearchParams(location.search).get("p") || "");
-const m = await fetch("motion.json").then(r => r.json());
+const params = new URLSearchParams(location.search);
+const KEY = "jevd-film-draft";
+const FORMATS = { "16:9": "16:9 wide", "9:16": "9:16 vertical", "1:1": "1:1 square" };
+const blank = () => ({ pid: "", name: "", brief: "", pieces: [], base: "", scheme: "", fonts: "", grade: "", sound: "soft", format: "16:9", length: 20 });
+let draft = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}"));
+const keep = () => localStorage.setItem(KEY, JSON.stringify(draft));
+if (localStorage.getItem("jevd-film-guide") === "closed") $("#guide").open = false;
+$("#guide").ontoggle = () => localStorage.setItem("jevd-film-guide", $("#guide").open ? "open" : "closed");
+
+await shell("motion", params.get("p") || draft.pid);
+const [m, schemes, projects] = await Promise.all([fetch("motion.json").then(r => r.json()), allSchemes(), api.projects().catch(() => [])]);
+const films = projects.filter(p => p.kind === "film");
+const title = id => id.replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
+const pieceById = Object.fromEntries(m.pieces.map(p => [p.id, p]));
 const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { rootMargin: "100px" });
 const video = clip => clip ? `<video class="pv" src="/${clip}" muted loop playsinline preload="none"></video>` : `<div class="pv"></div>`;
-const title = id => id.replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
 
-$("#films").innerHTML = m.films.map(f => `<article class="card">${video(f.clip)}
-  <div class="body"><h3>${esc(f.title)}</h3><p>${esc(f.about)}</p>
-  <div class="foot"><a href="/${f.page}" target="_blank">play with scrubber ↗</a></div></div></article>`).join("");
+// ---- project choice
+$("#proj").innerHTML += films.map(p => `<option value="${p.id}">${esc(p.name)} · ${p.features} pieces</option>`).join("");
+async function useProject(pid) {
+  if (!pid) draft = blank();
+  else {
+    const p = await api.project(pid);
+    if (p.kind !== "film") return;
+    draft = { pid, name: p.name, brief: p.brief, pieces: p.pieces || [], base: p.base || "", scheme: p.scheme || "", fonts: p.fonts || "",
+              grade: p.grade || "", sound: p.sound || "soft", format: p.format || "16:9", length: p.length || 20 };
+  }
+  keep(); drawAll();
+}
+$("#proj").onchange = e => useProject(e.target.value);
+if (params.get("p") && params.get("p") !== draft.pid && films.some(p => p.id === params.get("p"))) await useProject(params.get("p")).catch(() => {});
+if (draft.pid && !films.some(p => p.id === draft.pid)) { draft.pid = ""; keep(); }
+$("#name").oninput = e => { draft.name = e.target.value; keep(); drawTray(); };
+$("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
+$("#length").oninput = e => { draft.length = Math.max(3, Math.min(180, +e.target.value || 20)); keep(); };
+$("#sound").onchange = e => { draft.sound = e.target.value; keep(); };
 
-$("#looks").innerHTML = (m.looks || []).map(g => `<article class="card">
-  ${g.preview ? `<img class="pv look" src="/${g.preview}" alt="" loading="lazy">` : ""}
-  <div class="body"><div class="meta"><code>grade: "${esc(g.id)}"</code></div><h3>${esc(title(g.id))}</h3>
-  <p>${esc(g.what)}</p><p class="when"><b>Use for:</b> ${esc(g.when)}</p>
-  <div class="foot"><a href="/${g.cube}" download>.cube ↓</a></div></div></article>`).join("");
+// ---- example films
+function drawFilms() {
+  $("#films").innerHTML = m.films.map(f => `<article class="card ${draft.base === f.id ? "picked" : ""}" data-id="${f.id}">${video(f.clip)}
+    <div class="body"><h3>${esc(f.title)}</h3><p>${esc(f.about)}</p>
+    <div class="foot"><a href="/${f.page}" target="_blank">play with scrubber ↗</a>
+    <button class="btn small add">${draft.base === f.id ? "✓ Starting from this" : "Start from this"}</button></div></div></article>`).join("");
+  $("#films").querySelectorAll(".add").forEach(b => b.onclick = () => {
+    const id = b.closest(".card").dataset.id;
+    draft.base = draft.base === id ? "" : id; keep(); drawAll();
+  });
+  $("#films").querySelectorAll("video").forEach(v => io.observe(v));
+}
+
+// ---- colour schemes (the same ones as websites)
+function drawSchemes() {
+  $("#schemes").innerHTML = schemes.map(s => {
+    const r = s.roles, on = draft.scheme === s.id;
+    return `<article class="card ${on ? "picked" : ""}" data-id="${esc(s.id)}" style="cursor:pointer">
+      <div style="background:${r.bg};color:${r.ink};padding:14px 14px 10px;display:flex;align-items:baseline;gap:8px">
+        <b style="font-size:24px;line-height:1">Aa</b><span style="flex:1;font-weight:600;font-size:13px">${esc(s.name)}</span>
+        <em style="font-style:normal;font-size:11px;font-weight:600;background:${r.accent};color:${r["on-accent"]};padding:2px 8px;border-radius:99px">${on ? "✓" : "Go"}</em></div>
+      <div class="body" style="padding:8px 10px"><div class="swatch">${["bg", "surface", "line", "muted", "ink", "accent"].map(k => `<i style="background:${r[k]}"></i>`).join("")}</div>
+      <div class="meta">${s.mode} · ${esc(s.fonts)}</div></div></article>`;
+  }).join("");
+  $("#schemes").querySelectorAll(".card").forEach(c => c.onclick = () => {
+    const s = schemes.find(x => x.id === c.dataset.id);
+    draft.scheme = draft.scheme === s.id ? "" : s.id;
+    draft.fonts = draft.scheme ? s.fonts : "";
+    keep(); drawAll();
+  });
+}
+
+// ---- looks
+function drawLooks() {
+  $("#looks").innerHTML = (m.looks || []).map(g => `<article class="card ${draft.grade === g.id ? "picked" : ""}" data-id="${g.id}">
+    ${g.preview ? `<img class="pv look" src="/${g.preview}" alt="" loading="lazy">` : ""}
+    <div class="body"><h3>${esc(title(g.id))}</h3><p>${esc(g.what)}</p><p class="when"><b>Use for:</b> ${esc(g.when)}</p>
+    <div class="foot"><a href="/${g.cube}" download>.cube ↓</a><button class="btn small add">${draft.grade === g.id ? "✓ Chosen" : "Use this look"}</button></div></div></article>`).join("");
+  $("#looks").querySelectorAll(".card").forEach(c => c.onclick = e => {
+    if (e.target.closest("a")) return;
+    draft.grade = draft.grade === c.dataset.id ? "" : c.dataset.id; keep(); drawAll();
+  });
+}
+
+// ---- pieces
 $("#pieces").innerHTML = m.pieces.map((p, i) => `<article class="card" data-i="${i}">${video(p.clip)}
   <div class="body"><div class="meta"><code>${esc(p.id)}</code></div><h3>${esc(title(p.id))}</h3>
   <p>${esc(p.what)}</p><p class="when"><b>Use for:</b> ${esc(p.when)}</p>
   ${p.from.length ? `<div class="src">From the website library: ${p.from.map(f => f.demo
       ? `<a href="/${f.demo}" target="_blank">${esc(f.id)}</a>` : esc(f.id)).join(", ")}</div>` : ""}
-  <div class="foot"><a href="/${p.page}" target="_blank">play ↗</a></div></div></article>`).join("");
-document.querySelectorAll("video").forEach(v => io.observe(v));
+  <div class="foot"><a href="/${p.page}" target="_blank">play ↗</a><button class="btn small add"></button></div></div></article>`).join("");
+$("#pieces").querySelectorAll("video").forEach(v => io.observe(v));
 $("#np").textContent = `(${m.pieces.length})`;
-
+function paintPieces() {
+  $("#pieces").querySelectorAll(".card").forEach(el => {
+    const id = m.pieces[+el.dataset.i].id, on = draft.pieces.includes(id);
+    el.classList.toggle("picked", on);
+    el.querySelector(".add").textContent = on ? "✓ Added" : "+ Add";
+  });
+}
+$("#pieces").querySelectorAll(".add").forEach(b => b.onclick = () => {
+  const id = m.pieces[+b.closest(".card").dataset.i].id;
+  draft.pieces = draft.pieces.includes(id) ? draft.pieces.filter(x => x !== id) : [...draft.pieces, id];
+  keep(); paintPieces(); drawTray();
+});
 function filter() {
   const q = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let n = 0;
-  document.querySelectorAll("#pieces .card").forEach(el => {
+  $("#pieces").querySelectorAll(".card").forEach(el => {
     const p = m.pieces[+el.dataset.i];
     const ok = q.every(w => [p.id, p.what, p.when, p.from.map(f => f.id).join(" ")].join(" ").toLowerCase().includes(w));
     el.hidden = !ok; n += ok;
@@ -74,7 +199,53 @@ function filter() {
   $("#count").textContent = `${n} of ${m.pieces.length} pieces`;
 }
 $("#q").oninput = debounce(filter, 120);
-filter();
+
+// ---- the tray
+function drawTray() {
+  $("#proj").value = draft.pid || "";
+  $("#name").value = draft.name; $("#brief").value = draft.brief;
+  $("#length").value = draft.length; $("#sound").value = draft.sound;
+  $("#format").innerHTML = Object.entries(FORMATS).map(([k, v]) => `<button type="button" data-v="${k}" class="${draft.format === k ? "on" : ""}">${v}</button>`).join("");
+  $("#format").querySelectorAll("button").forEach(b => b.onclick = () => { draft.format = b.dataset.v; keep(); drawTray(); });
+  const none = t => `<span class="muted" style="font-size:13px">${t}</span>`;
+  const pk = (label, x) => `<div class="pk"><span>${esc(label)}</span><button data-x="${x}" title="Remove">×</button></div>`;
+  const base = m.films.find(f => f.id === draft.base);
+  $("#basePick").innerHTML = base ? pk(base.title, "base") : none("Jev picks the nearest one.");
+  const sc = schemes.find(s => s.id === draft.scheme);
+  $("#schemePick").innerHTML = sc ? `<div class="pk"><i style="width:14px;height:14px;border-radius:50%;background:${sc.roles.accent};border:3px solid ${sc.roles.bg}"></i><span>${esc(sc.name)}</span><button data-x="scheme">×</button></div>` : none("Jev picks colours.");
+  $("#gradePick").innerHTML = draft.grade ? pk(title(draft.grade), "grade") : none("No look (or Jev picks one).");
+  $("#nf").textContent = draft.pieces.length ? `(${draft.pieces.length})` : "";
+  $("#piecePick").innerHTML = draft.pieces.map(id => `<div class="pk"><span title="${esc(pieceById[id]?.what || id)}">${esc(title(id))}</span><button data-f="${id}">×</button></div>`).join("")
+    || none("Add pieces from the list, or let Jev choose.");
+  $("#tray").querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
+    const x = b.dataset.x;
+    if (x === "scheme") draft.scheme = draft.fonts = ""; else draft[x] = "";
+    keep(); drawAll();
+  });
+  $("#piecePick").querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+    draft.pieces = draft.pieces.filter(x => x !== b.dataset.f); keep(); drawAll();
+  });
+  $("#traySum").textContent = `${draft.pieces.length} pieces · ${draft.length}s`;
+  $("#trayTitle").textContent = draft.name || "Your film";
+  $("#open").textContent = draft.pid ? "Save and open film canvas →" : "Create and open film canvas →";
+}
+function drawAll() { drawFilms(); drawSchemes(); drawLooks(); paintPieces(); drawTray(); }
+$("#trayToggle").onclick = e => { if (e.target.closest(".btn")) return $("#open").click(); $("#tray").classList.toggle("open-tray"); };
+
+$("#open").onclick = async () => {
+  $("#err").textContent = "";
+  $("#open").disabled = true;
+  try {
+    let pid = draft.pid;
+    if (!pid) pid = (await api.create(draft.name || "Untitled film", draft.brief, "film")).id;
+    await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, pieces: draft.pieces, base: draft.base, scheme: draft.scheme,
+                           fonts: draft.fonts, grade: draft.grade, sound: draft.sound, format: draft.format, length: draft.length });
+    draft.pid = pid; keep();
+    location.href = `film.html?p=${pid}`;
+  } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }
+};
+
+drawAll(); filter();
 </script>
 </body>
 </html>

@@ -184,7 +184,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             # everything else the copy made when the last turn ended (shown/)
             rest = [unquote(x) for x in parts[3:]]
             d = pj.PROJECTS / parts[2]
-            if rest[:1] == ["_live"]:
+            if rest[:1] == ["film"] and (d / "film").is_dir():      # a film: its film.html (scrubbable), assets and out/film.mp4
+                rest, site = rest[1:], d / "film"
+            elif rest[:1] == ["_live"]:
                 rest, site = rest[1:], d / "site"
             elif rest[:1] == ["assets"] or not (d / "shown").is_dir():
                 site = d / "site"
@@ -214,7 +216,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pid = parts[0]
         p = self.owned(pid, u)
         if len(parts) == 1:
-            return self.reply(200, p | {"assets": pj.assets(pid), "version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid)})
+            return self.reply(200, p | {"assets": pj.assets(pid), "version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid),
+                                        "kind": p.get("kind") or "site"})
         if parts[1] == "status":
             return self.reply(200, {"version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid), "chat": len(p["chat"]),
                                     "comments": p["comments"], "updated": p.get("updated")})
@@ -224,7 +227,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         parts = self.path.split("?")[0].split("/")[3:]
         if method == "POST" and parts in ([], [""]):
             d = self.body()
-            return self.reply(200, pj.create(u, d.get("name"), d.get("brief")))
+            return self.reply(200, pj.create(u, d.get("name"), d.get("brief"), "film" if d.get("kind") == "film" else "site"))
         pid = parts[0]
         p = self.owned(pid, u)
         sub = parts[1] if len(parts) > 1 else ""
@@ -268,7 +271,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             name = unquote(parts[2])
             if not pj.ASSET_RE.match(name):
                 raise ValueError("allowed: images (png jpg webp gif avif svg), 3D (glb gltf bin hdr), audio (mp3 wav ogg m4a), video (mp4 webm)")
-            f = pj.path(pid) / "site/assets" / name
+            f = pj.work_dir(pid) / "assets" / name
             if method == "DELETE":
                 f.unlink(missing_ok=True)
                 return self.reply(200, {"assets": pj.assets(pid)})
@@ -409,6 +412,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/api/grade"):
             return self.grade_api("GET")
         if not self.path.startswith("/api/"):
+            if self.path.startswith("/p/") and urlsplit(self.path).path.lower().endswith((".mp4", ".webm")):
+                f = Path(self.translate_path(self.path))       # (a film's video: byte ranges, so the player can seek)
+                if f.is_file():
+                    return self.send_path(f)
             return super().do_GET()
         u = self.user()
         if self.path == "/api/me":
