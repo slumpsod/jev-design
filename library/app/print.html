@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev Design · print</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.printlib .pv { aspect-ratio: 16 / 9; object-fit: contain; background: #ecebe6; padding: 10px; }
+.printlib .card p.when { color: #9c9a93; font-size: 12.5px; -webkit-line-clamp: 3; }
+.printlib .feats { display: flex; flex-wrap: wrap; gap: 4px; }
+.printlib .feats span { font-size: 11px; background: #222225; border: 1px solid #333338; border-radius: 99px; padding: 1px 8px; color: #c9c7bf; }
+.guide { margin: 18px 18px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #141416;
+  color: #c9c7c0; font-size: 14px; line-height: 1.5; max-width: 900px; }
+.guide b { color: #fff; } .guide ol { margin: 8px 0 6px; padding-left: 20px; } .guide li { margin: 3px 0; }
+.guide .muted { font-size: 13px; } .guide summary { cursor: pointer; font-weight: 600; color: #fff; }
+.tray .fields { display: grid; gap: 8px; }
+.tray .cols { display: flex; flex-wrap: wrap; gap: 8px; }
+.tray .cols label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.tray .cols input[type=color] { width: 30px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.mine { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px; }
+.mine a { font-size: 13px; text-decoration: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="top"></header>
+<div class="lib printlib">
+  <section class="browse">
+    <details class="guide" id="guide" open>
+      <summary>How to make a business card, flyer or banner</summary>
+      <ol>
+        <li><b>Pick a template</b> below. Each has something a plain card doesn't: a banknote guilloche, a monogram
+          watermark, survey contours, a halftone, hot foil, a QR code that saves your contact.</li>
+        <li>Fill in <b>your details</b> on the right and pick the size. Leave a line empty to leave it off.</li>
+        <li><b>Create</b>: it renders at once. On the canvas you can change the words and colours, upload your logo, and
+          ask Jev in the chat for anything else (<i>“make the name bigger”</i>, <i>“put my logo on the front”</i>).</li>
+        <li><b>Download</b> <code>print.pdf</code> for the printer: exact size with 3 mm bleed, vector, fonts embedded, text
+          still editable in Illustrator, Affinity, Inkscape or Acrobat. There's a copy with crop marks, PNG proofs, and a
+          foil mask for the foil template.</li>
+      </ol>
+      <span class="muted">Every template is a plain HTML file with the words in one block at the top: anyone can open it in
+        an editor and change it by hand.</span>
+    </details>
+    <div class="filters"><div class="chips" id="kinds"></div></div>
+    <div class="sec" id="mineSec" hidden>Your print pieces</div>
+    <div class="mine" id="mine"></div>
+    <div class="sec">Templates</div>
+    <div class="grid" id="templates"></div>
+  </section>
+
+  <aside class="tray" id="tray">
+    <button class="tray-toggle" id="trayToggle" type="button"><span id="trayTitle">Your piece</span><span class="btn go small">Create →</span></button>
+    <h2>Your piece</h2>
+    <div id="picked" class="picked-list"></div>
+    <label>Size <select id="format"></select></label>
+    <div class="fields" id="fields"></div>
+    <div><h2>Colours</h2><div class="cols" id="colours"></div></div>
+    <label>Type <select id="fonts"></select></label>
+    <label>Anything else for Jev? <textarea id="brief" placeholder="Optional: who it's for, the mood, what to stress. The chat on the canvas can do the rest."></textarea></label>
+    <span class="err" id="err"></span>
+    <button class="btn go open" id="open">Create and open →</button>
+  </aside>
+</div>
+
+<script type="module">
+import { api, shell, esc, PRINT_FIELDS, PRINT_LONG, PRINT_COLOURS } from "./app.js";
+const $ = s => document.querySelector(s);
+await shell("print");
+const [cat, projects] = await Promise.all([fetch("print.json").then(r => r.json()), api.projects().catch(() => [])]);
+const KEY = "jevd-print-draft";
+let draft = JSON.parse(localStorage.getItem(KEY) || "{}");
+const keep = () => localStorage.setItem(KEY, JSON.stringify(draft));
+if (localStorage.getItem("jevd-print-guide") === "closed") $("#guide").open = false;
+$("#guide").ontoggle = () => localStorage.setItem("jevd-print-guide", $("#guide").open ? "open" : "closed");
+const KIND = f => f.startsWith("card") ? "Cards" : f === "rollup" || f.startsWith("banner") ? "Banners" : "Flyers and posters";
+let kind = "All";
+
+// ---- their pieces
+const mine = projects.filter(p => p.kind === "print");
+$("#mineSec").hidden = !mine.length;
+$("#mine").innerHTML = mine.map(p => `<a href="print-canvas.html?p=${p.id}">${esc(p.name)} →</a>`).join("");
+
+// ---- templates
+const kinds = ["All", ...new Set(cat.templates.map(t => KIND(t.formats[0])))];
+function drawKinds() {
+  $("#kinds").innerHTML = kinds.map(k => `<button class="${k === kind ? "on" : ""}">${esc(k)}</button>`).join("");
+  $("#kinds").querySelectorAll("button").forEach(b => b.onclick = () => { kind = b.textContent; drawKinds(); drawTemplates(); });
+}
+function drawTemplates() {
+  $("#templates").innerHTML = cat.templates.filter(t => kind === "All" || KIND(t.formats[0]) === kind).map(t => `
+    <article class="card ${draft.template === t.id ? "picked" : ""}" data-id="${t.id}">
+      <img class="pv" src="${t.preview}" alt="" loading="lazy">
+      <div class="body"><h3>${esc(t.name)}</h3><p>${esc(t.what)}</p><p class="when">${esc(t.when)}</p>
+        <div class="feats">${(t.features || []).map(f => `<span>${esc(f)}</span>`).join("")}</div>
+        <div class="foot"><span class="muted" style="font-size:12px">${t.formats.map(f => esc((cat.formats[f] || f).replace(/ \(.*/, ""))).join(" · ")}</span>
+        <button class="btn small add">${draft.template === t.id ? "✓ Picked" : "Use this"}</button></div></div></article>`).join("");
+  $("#templates").querySelectorAll(".card").forEach(c => c.onclick = e => {
+    if (e.target.closest("a")) return;
+    pick(c.dataset.id);
+  });
+}
+function pick(id) {
+  const t = cat.templates.find(x => x.id === id);
+  const old = draft.values || {};
+  // keep what they typed in fields the new template also has
+  const values = Object.fromEntries(Object.entries(t.fields).filter(([k]) => k !== "scheme").map(([k, v]) =>
+    [k, k in old && k !== "format" && k !== "colours" && k !== "fonts" ? old[k] : v]));
+  draft = { template: id, values, brief: draft.brief || "" };
+  keep(); drawTemplates(); drawTray();
+  if (matchMedia("(max-width: 900px)").matches) $("#tray").classList.add("open-tray");
+}
+
+// ---- the tray: their details
+function drawTray() {
+  const t = cat.templates.find(x => x.id === draft.template);
+  $("#open").disabled = !t;
+  $("#trayTitle").textContent = t ? t.name : "Pick a template";
+  $("#picked").innerHTML = t ? `<div class="pk"><span>${esc(t.name)}</span></div>` : `<span class="muted" style="font-size:13px">Pick a template on the left.</span>`;
+  for (const el of ["#format", "#fonts", "#brief"]) $(el).closest("label").hidden = !t;
+  $("#colours").parentElement.hidden = !t;
+  if (!t) { $("#fields").innerHTML = ""; return; }
+  const v = draft.values;
+  $("#format").innerHTML = t.formats.map(f => `<option value="${f}" ${v.format === f ? "selected" : ""}>${esc(cat.formats[f] || f)}</option>`).join("");
+  $("#fonts").innerHTML = cat.fonts.map(f => `<option ${v.fonts === f ? "selected" : ""}>${f}</option>`).join("");
+  $("#brief").value = draft.brief || "";
+  $("#fields").innerHTML = Object.keys(t.fields).filter(k => k in PRINT_FIELDS).map(k => {
+    const val = v[k] ?? "";
+    const input = PRINT_LONG.has(k) ? `<textarea data-k="${k}" rows="2" style="min-height:0">${esc(String(val))}</textarea>`
+      : `<input data-k="${k}" ${typeof t.fields[k] === "number" ? 'type="number" step="0.1"' : ""} value="${esc(String(val))}">`;
+    return `<label>${esc(PRINT_FIELDS[k])} ${input}</label>`;
+  }).join("") + (("logo" in t.fields || "photo" in t.fields) ? `<p class="muted" style="font-size:12px;margin:0">Your ${"logo" in t.fields ? "logo" : "photo"}: upload it on the canvas after you create this.</p>` : "");
+  $("#fields").querySelectorAll("[data-k]").forEach(el => el.oninput = () => {
+    v[el.dataset.k] = el.type === "number" ? +el.value : el.value; keep();
+  });
+  $("#colours").innerHTML = Object.entries(v.colours || {}).map(([k, c]) =>
+    `<label><input type="color" data-c="${k}" value="${/^#[0-9a-f]{6}$/i.test(c) ? c : "#000000"}">${esc(PRINT_COLOURS[k] || k)}</label>`).join("");
+  $("#colours").querySelectorAll("[data-c]").forEach(el => el.oninput = () => { v.colours[el.dataset.c] = el.value; keep(); });
+}
+$("#format").onchange = e => { draft.values.format = e.target.value; keep(); };
+$("#fonts").onchange = e => { draft.values.fonts = e.target.value; keep(); };
+$("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
+$("#trayToggle").onclick = e => { if (e.target.closest(".btn")) return $("#open").click(); $("#tray").classList.toggle("open-tray"); };
+
+$("#open").onclick = async () => {
+  $("#err").textContent = "";
+  $("#open").disabled = true;
+  try {
+    const v = draft.values, name = v.company || v.name || v.headline || "";
+    const p = await api.createPrint(name, draft.brief || "", draft.template, v);
+    location.href = `print-canvas.html?p=${p.id}`;
+  } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }
+};
+
+if (draft.template && !cat.templates.some(t => t.id === draft.template)) draft = {};
+drawKinds(); drawTemplates(); drawTray();
+</script>
+</body>
+</html>

@@ -38,6 +38,8 @@
     <label>Project <select id="proj"><option value="">+ New site</option></select></label>
     <label>Name <input id="name" placeholder="e.g. Halden Coffee"></label>
     <label>What is it for? <textarea id="brief" placeholder="Who it's for, what it must say, the mood. The chat can fill in the rest."></textarea></label>
+    <label>Revamping a site? Its address <input id="oldsite" placeholder="e.g. halden.coffee (optional)" autocomplete="off">
+      <span class="muted" style="font-size:11.5px">Jev brings over its logo, pictures, words and colours. Only for a site you own or may reuse.</span></label>
     <div><h2>Shape</h2><div class="picked-list" id="shapePick"></div></div>
     <div><h2>Colours</h2><div class="picked-list" id="schemePick"></div></div>
     <div><h2>Features <span id="nf"></span></h2><div class="picked-list" id="featPick"></div></div>
@@ -56,7 +58,7 @@ import { api, catalog, shell, esc, allSchemes, debounce } from "./app.js";
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const KEY = "jevd-draft";
-const blank = () => ({ pid: "", name: "", brief: "", features: [], starter: "", template: "", scheme: "", fonts: "" });
+const blank = () => ({ pid: "", name: "", brief: "", oldsite: "", features: [], starter: "", template: "", scheme: "", fonts: "" });
 let draft = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}"));
 const keep = () => localStorage.setItem(KEY, JSON.stringify(draft));
 
@@ -67,12 +69,12 @@ cat.cards.forEach(c => c.variants.forEach(v => byId[v.id] = v));
 const catName = Object.fromEntries(cat.categories.map(c => [c.id, c.name]));
 
 // ---- project choice
-$("#proj").innerHTML += projects.filter(p => p.kind !== "film").map(p => `<option value="${p.id}">${esc(p.name)} · ${p.features} features</option>`).join("");
+$("#proj").innerHTML += projects.filter(p => (p.kind || "site") === "site").map(p => `<option value="${p.id}">${esc(p.name)} · ${p.features} features</option>`).join("");
 async function useProject(pid) {
   if (!pid) { draft = blank(); }
   else {
     const p = await api.project(pid);
-    if (p.kind === "film") return;
+    if (p.kind === "film" || p.kind === "print") return;
     draft = { pid, name: p.name, brief: p.brief, features: p.features, starter: p.starter, template: p.template, scheme: p.scheme, fonts: p.fonts };
   }
   keep(); drawAll();
@@ -82,6 +84,7 @@ if (params.get("p") && params.get("p") !== draft.pid) await useProject(params.ge
 if (draft.pid && !projects.some(p => p.id === draft.pid)) { draft.pid = ""; keep(); }
 $("#name").oninput = e => { draft.name = e.target.value; keep(); };
 $("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
+$("#oldsite").oninput = e => { draft.oldsite = e.target.value.trim(); keep(); };
 
 // ---- shapes: starters and the person's own templates
 const shapes = [
@@ -193,7 +196,7 @@ $("#q").oninput = debounce(filter, 120);
 // ---- the tray
 function drawTray() {
   $("#proj").value = draft.pid || "";
-  $("#name").value = draft.name; $("#brief").value = draft.brief;
+  $("#name").value = draft.name; $("#brief").value = draft.brief; $("#oldsite").value = draft.oldsite || "";
   const shape = draft.template ? shapes.find(s => s.kind === "template" && s.id === draft.template) : shapes.find(s => s.kind === "starter" && s.id === draft.starter);
   $("#shapePick").innerHTML = shape ? `<div class="pk"><span>${esc(shape.name)}</span><button data-x="shape" title="Remove">×</button></div>` : `<span class="muted" style="font-size:13px">Jev picks one.</span>`;
   const sc = schemes.find(s => s.id === draft.scheme);
@@ -231,6 +234,7 @@ $("#open").onclick = async () => {
     if (!pid) pid = (await api.create(draft.name || "Untitled site", draft.brief)).id;
     await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, features: draft.features, starter: draft.starter,
                            template: draft.template, scheme: draft.scheme, fonts: draft.fonts });
+    if (draft.oldsite) { await api.importSite(pid, draft.oldsite); draft.oldsite = ""; }   // runs on; the canvas shows it
     draft.pid = pid; keep();
     location.href = `canvas.html?p=${pid}`;
   } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }

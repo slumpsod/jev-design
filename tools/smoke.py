@@ -209,6 +209,89 @@ def main(argv=None):
             return fid
         film()
 
+        @check("print: a card from a template, its details, the print files")
+        def printed():
+            f = app.json("POST", "/api/projects", {"kind": "print", "template": "guilloche",
+                                                   "fields": {"name": "Smoke Person", "company": "Smoke & Co", "phone": "", "format": "card-us",
+                                                              "colours": {"accent": "#123456"}}}, page="/app/print.html")
+            state["print"] = pid = f["id"]
+            assert f["kind"] == "print", f
+            st = app.json("GET", f"/api/projects/{pid}/print")
+            c = st["config"]
+            assert c["name"] == "Smoke Person" and c["phone"] == "" and c["format"] == "card-us" and c["colours"]["accent"] == "#123456", c
+            assert c["colours"]["bg"], "colours not sent must stay"
+            assert "Smoke Person" in app.req("GET", f"/p/{pid}/print/design.html").read().decode()
+
+            def rendered(after=0):
+                for _ in range(120):
+                    r = app.json("GET", f"/api/projects/{pid}/print")["render"]
+                    if r["state"] in ("done", "failed") and (r.get("checked") or 0) > after:
+                        return r
+                    time.sleep(1)
+                raise TimeoutError("the render did not finish in 2 minutes")
+            r = rendered()
+            assert r["state"] == "done", r.get("error")
+            names = {x["name"] for x in r["files"]}
+            assert {"print.pdf", "print-marks.pdf", "front.png", "back.png"} <= names, names
+            assert not r["check"]["problems"], r["check"]["problems"]
+            pdf = app.req("GET", f"/p/{pid}/print/out/print.pdf").read()
+            assert pdf[:5] == b"%PDF-", pdf[:20]
+            # the Details form: a change, a logo from the uploads, and a value it must refuse
+            up = app.json("PUT", f"/api/projects/{pid}/assets/logo.jpg", raw=sample.read_bytes(), page="/app/print-canvas.html")["assets"]
+            assert up and up[0]["url"].startswith(f"/p/{pid}/print/assets/"), up
+            st = app.json("PATCH", f"/api/projects/{pid}/print", {"values": {"title": "Chief Tester", "logo": "assets/logo.jpg",
+                                                                             "nosuch": 1, "format": "rollup"}}, page="/app/print-canvas.html")
+            c = st["config"]
+            assert c["title"] == "Chief Tester" and c["logo"] == "assets/logo.jpg" and "nosuch" not in c and c["format"] == "card-us", c
+            r = rendered(r["checked"])
+            assert r["state"] == "done", r.get("error")
+            # what the worker is told
+            import projects as pj
+            assert pj.is_print(pid) and pj.work_dir(pid).name == "print"
+            return f"{len(r['check']['problems'])} print problems after adding a logo"
+        printed()
+        printed()
+
+        @check("site import: an old site's logo, pictures and words into a project")
+        def imported():
+            import functools
+            import http.server
+            import threading
+            old = tmp / "oldsite"
+            old.mkdir(exist_ok=True)
+            shutil.copy(sample, old / "shopfront.jpg")
+            (old / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="120" height="40" fill="#c33"/>'
+                                          '<text x="10" y="27" font-size="20" fill="#fff">Oldco</text></svg>', encoding="utf-8")
+            (old / "index.html").write_text(
+                '<!doctype html><title>Oldco bakery</title><meta name="description" content="Bread since 1950">'
+                '<header><a href="/"><img src="logo.svg" alt="Oldco logo" class="logo" width="120" height="40"></a></header>'
+                '<h1>Fresh bread every morning</h1><p>Our sourdough is baked at 5am.</p><img src="shopfront.jpg" alt="The shop">'
+                '<a href="tel:+441174960000">Call us</a> <a href="about.html">About</a>', encoding="utf-8")
+            (old / "about.html").write_text('<!doctype html><title>About Oldco</title><h1>About us</h1><p>Three generations of bakers.</p>',
+                                            encoding="utf-8")
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(type("Q", (http.server.SimpleHTTPRequestHandler,),
+                                                  {"log_message": lambda *a: None}), directory=str(old)))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                pid = state["pid"]
+                app.json("POST", f"/api/projects/{pid}/import", {"url": f"http://127.0.0.1:{srv.server_address[1]}/", "pages": 3}, page="/app/canvas.html")
+                for _ in range(120):
+                    st = app.json("GET", f"/api/projects/{pid}/import")
+                    if st["state"] != "working":
+                        break
+                    time.sleep(1)
+                assert st["state"] == "done", st
+                names = [a["name"] for a in app.json("GET", f"/api/projects/{pid}")["assets"]]
+                assert any(n.startswith("old-") and n.endswith(".svg") for n in names) and any(n.endswith(".jpg") for n in names), names
+                content = (ROOT / "workspace/projects" / pid / "imported/content.md").read_text(encoding="utf-8")
+                assert "Fresh bread every morning" in content and "Three generations" in content and "+441174960000" in content.replace(" ", ""), content[:600]
+                import projects as pj
+                assert "old-" in pj.asset_lines(pid) and "content.md" in pj.imported_note(pid)
+                return f"{len(names)} pictures from {len(st['last']['pages'])} pages"
+            finally:
+                srv.shutdown()
+        imported()
+
         @check("pages: desktop and phone, no console errors")
         def pages():
             from playwright.sync_api import sync_playwright
@@ -222,7 +305,8 @@ def main(argv=None):
                     pg.on("pageerror", lambda e, t=tag: errors.append(f"{t} {str(e)[:160]}"))
                     for name, path in (("library", "/app/"), ("canvas", f"/app/canvas.html?p={state.get('pid', '')}"),
                                        ("motion", "/app/motion.html"), ("film", f"/app/film.html?p={state.get('film', '')}"),
-                                       ("grade", "/app/grade.html"), ("gallery", "/")):
+                                       ("grade", "/app/grade.html"), ("print", "/app/print.html"),
+                                       ("print-canvas", f"/app/print-canvas.html?p={state.get('print', '')}"), ("gallery", "/")):
                         pg.goto(app.base + path)
                         pg.wait_for_timeout(2500)
                         pg.screenshot(path=str(shots / f"{tag}_{name}.png"))
@@ -262,7 +346,7 @@ def main(argv=None):
         # the smoke test's own files in the app's workspace
         import grading
         shutil.rmtree(grading.area("local"), ignore_errors=True)
-        for k in ("pid", "film"):
+        for k in ("pid", "film", "print"):
             if state.get(k):
                 shutil.rmtree(ROOT / "workspace/projects" / state[k], ignore_errors=True)
 

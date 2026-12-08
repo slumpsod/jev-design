@@ -5,7 +5,8 @@ Thanks for trying Jev Design. It is an app for making websites with Jev: you pic
 chat with it and pin comments on what you see. It runs on **your own computer, with your own Jev harness and
 your own model**: nothing is sent to us.
 
-There is also a **Grade** tab that colour-grades your own pictures and videos.
+There is also a **Motion** tab for short films, a **Grade** tab that colour-grades your own pictures and videos, and
+a **Print** tab for business cards, flyers and banners.
 
 This is a beta. Things will break, and some turns will go badly. When they do, please tell us (see
 [Feedback](#feedback)).
@@ -72,6 +73,22 @@ Turns run **one at a time**: a second project waits its turn (the canvas shows h
 Your projects are saved in `jev-design/workspace/projects/` (each one a folder with the site, the chat, the
 comments and a log of every turn).
 
+### Revamping a site you already have
+
+Put its address in **Revamping a site?** in the Library tray (or under **Uploads** on the canvas). Jev's app opens it
+and brings in its logo, pictures, words and contact details, so the new site keeps them. Only use it on sites you own
+or may reuse.
+
+## Make a business card, flyer or banner
+
+1. On **Print**, pick a template: cards with a guilloche watermark, a monogram, survey lines, a halftone, gold foil or
+   a QR code that saves your contact; a bold flyer; a roll-up banner; a wide banner.
+2. Fill in your details on the right, pick the size, and **Create and open**. It renders in a few seconds.
+3. On the canvas, change the words and colours under **Details**, upload your logo, and ask Jev in the chat for
+   anything else. The yellow list above the design says what a printer would trip on.
+4. **Download** `print.pdf` for the printer (exact size plus 3 mm bleed, vector, text still editable in Illustrator,
+   Affinity, Inkscape or Acrobat). There's a copy with crop marks, PNG proofs, and a foil mask for the foil card.
+
 ## Make a film
 
 The **Motion** tab makes motion graphics: short films rendered to an MP4 (a teaser, an explainer, a product
@@ -137,5 +154,7 @@ Then restart `python tools/start.py`.
 - Quality depends heavily on your model. A turn that runs out of time (60 minutes) says what it changed;
   reply *carry on* to continue.
 - One turn at a time, across all projects.
+- Print PDFs are RGB. Most online printers convert them; if yours insists on CMYK, it can convert them for you.
+- QR codes on print designs load a small library from a public CDN: offline they show a placeholder box.
 - Some features (3D scenes, some scroll effects) load libraries from public CDNs, so they need an internet
   connection.

@@ -1,0 +1,58 @@
+/* Jev Design print core: sides at their print size in mm, with bleed. See print.js. */
+@page { margin: 0; }
+html, body { margin: 0; padding: 0; }
+* { box-sizing: border-box; }
+:root { --bg: #ffffff; --ink: #111111; --accent: #333333; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* one side of the piece (a card's front or back, a flyer, a banner): the trim plus bleed all round.
+   The look (paper, ink, font) is in :where() so a template's own .front / .back rules win over it. */
+.side {
+  position: relative; overflow: hidden; flex: none;
+  width: calc(var(--trim-w) + 2 * var(--bleed)); height: calc(var(--trim-h) + 2 * var(--bleed));
+}
+:where(.side) {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body, sans-serif);
+  font-size: calc(var(--k) * 2.9mm);         /* ~8.2 pt on a business card: body copy; --k scales a design to its format */
+  line-height: 1.3;
+}
+/* .full: art that runs to the bleed edge (backgrounds, photos, patterns). .trim: the finished size.
+   .safe: where text and logos go (inside the trim by the format's safe margin). */
+.side > .full, .side .full { position: absolute; inset: 0; }
+.side > .trim { position: absolute; inset: var(--bleed); }
+.side > .safe { position: absolute; inset: calc(var(--bleed) + var(--safe)); }
+.side svg { display: block; }
+.micro { font-size: 1.6pt; letter-spacing: .02em; }   /* microtext: a security line, legible only up close */
+.spot { }                                             /* foil or spot UV: also drawn black on its own in spot.pdf */
+
+/* rendering: one side per PDF page */
+body.render .side { break-after: page; page-break-after: always; }
+body.render .side:last-child { break-after: auto; page-break-after: auto; }
+body.render.marks .sheet { position: relative; width: calc(var(--trim-w) + 2 * var(--bleed) + 2 * var(--slug));
+  height: calc(var(--trim-h) + 2 * var(--bleed) + 2 * var(--slug)); break-after: page; page-break-after: always; background: #fff; }
+body.render.marks .sheet:last-child { break-after: auto; page-break-after: auto; }
+body.render.marks .sheet > .side { position: absolute; left: var(--slug); top: var(--slug); }
+body.render.marks .sheet > svg.marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+body.render.marks .sheet > .label { position: absolute; left: var(--slug); bottom: calc(var(--slug) * .25); font: 7pt/1 monospace; color: #000; }
+/* the spot layer: only the .spot elements, solid black, everything else gone */
+body.render.spot .side { background: #fff !important; }
+body.render.spot .side * { visibility: hidden !important; }
+body.render.spot .side .spot, body.render.spot .side .spot * { visibility: visible !important; color: #000 !important; fill: #000 !important;
+  stroke: #000 !important; border-color: #000 !important; background: transparent !important; -webkit-text-fill-color: #000 !important; }
+body.render.spot .side .spot img { filter: brightness(0) !important; }
+
+/* preview (the canvas and a normal browser): the sides on grey, with the bleed, trim and safe lines */
+body.preview { background: #2a2a2c; min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 22px 12px 40px; font-family: system-ui, sans-serif; }
+body.preview .sides { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; align-items: flex-start; }
+body.preview .holder { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+body.preview .holder > .cap { color: #aaa; font: 12px/1 system-ui, sans-serif; letter-spacing: .04em; }
+body.preview .scaler { transform-origin: 0 0; }
+body.preview .side { box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+body.preview .guides { position: absolute; inset: 0; pointer-events: none; z-index: 99; }
+body.preview .guides .bleed { position: absolute; inset: 0; border: var(--bleed) solid rgba(255, 40, 120, .22); }
+body.preview .guides .trimline { position: absolute; inset: var(--bleed); outline: 1px solid rgba(255, 40, 120, .9); }
+body.preview .guides .safeline { position: absolute; inset: calc(var(--bleed) + var(--safe)); outline: 1px dashed rgba(0, 170, 255, .9); }
+body.preview.no-guides .guides { display: none; }
+body.preview.trimmed .side { clip-path: inset(var(--bleed)); box-shadow: none; }
+body.preview .bar { display: flex; gap: 10px; align-items: center; color: #ccc; font-size: 12.5px; flex-wrap: wrap; justify-content: center; }
+body.preview .bar label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+body.preview .bar i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; }

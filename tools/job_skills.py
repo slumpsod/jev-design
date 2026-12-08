@@ -16,7 +16,7 @@ import local
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
-KINDS = ("website", "film", "grade", "sound", "adjust")
+KINDS = ("website", "film", "grade", "sound", "adjust", "print")
 
 # Detection for jobs that don't say their kind. Each pattern is a thing only that kind of job talks about; a job can
 # be several kinds (a film with sound design). Explicit kinds (--skill, the app's turns) never go through this.
@@ -29,6 +29,7 @@ _PATTERNS = {
             r"|\b\d+[- ]second (film|video|clip|explainer|sting)",
     # "a film for their website's hero" is not a website job: the site has to be the thing made or changed.
     "adjust": r"grade\.py adjust|skills/adjust\.md",   # (the Grade tab names it explicitly)
+    "print": r"render_print|business ?cards?|\bflyers?\b|roll-?up banner|\bbleed\b.{0,40}\btrim\b|print[- ]ready",
     "website": r"\b(build|make|create|design|redesign|change|update|edit|fix)\w*\b[^.\n]{0,40}\b(website|web ?page|landing page|site)\b"
                r"|check_project",
 }

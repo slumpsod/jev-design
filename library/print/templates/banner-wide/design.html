@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Banner: wide</title>
+<style>
+/* A wide outdoor or stage banner (3000 x 1000 mm, 3:1): one line, read from across a street. The safe area
+   is generous because banners are hemmed and have eyelets near the edge. */
+.front { background: var(--ink); color: var(--bg); }
+.front .field { position: absolute; right: 0; top: 0; bottom: 0; width: calc(var(--bleed) + 42%); background: var(--accent); }
+.front .field svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ink); opacity: .9; }
+.front .say { position: absolute; left: calc(var(--bleed) + var(--safe) + var(--k) * 60mm); top: calc(var(--bleed) + var(--safe)); bottom: calc(var(--bleed) + var(--safe));
+  width: calc(58% - var(--safe) - var(--k) * 120mm); display: flex; flex-direction: column; justify-content: center; }
+.kicker { font: 700 calc(var(--k) * 52mm)/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.headline { font: 800 calc(var(--k) * 210mm)/.95 var(--font-display); letter-spacing: -.02em; margin: calc(var(--k) * 30mm) 0 0; }
+.web { font: 700 calc(var(--k) * 78mm)/1 var(--font-body); margin-top: calc(var(--k) * 60mm); color: var(--bg); text-decoration: none; }
+.front .mark { position: absolute; right: calc(var(--bleed) + var(--safe) + var(--k) * 60mm); top: 50%; transform: translateY(-50%);
+  width: calc(42% - var(--safe) - var(--k) * 160mm); display: grid; justify-items: center; gap: calc(var(--k) * 40mm); text-align: center; color: var(--on-accent, #fff); }
+.mark img { max-width: 100%; max-height: calc(var(--k) * 420mm); }
+.mark .company { font: 800 calc(var(--k) * 120mm)/1 var(--font-display); background: var(--accent); padding: 0 calc(var(--k) * 30mm); }
+</style>
+<body>
+<section class="side front" data-side="banner">
+  <div class="field"><svg id="ht" preserveAspectRatio="xMidYMid slice"></svg></div>
+  <div class="say">
+    <div class="kicker" data-k="kicker"></div>
+    <h1 class="headline" data-k="headline"></h1>
+    <a class="web" data-k="web" data-href="web"></a>
+  </div>
+  <div class="mark">
+    <img data-src="logo" alt="">
+    <div class="company" data-k="company"></div>
+  </div>
+</section>
+<script type="module">
+// Edit the words here (or ask Jev). An empty field ("") leaves its line out. One line of headline is best.
+const CONFIG = {
+  format: "banner-3x1",         // banner-3x1 (3000 x 1000 mm)
+  scheme: "",                   // a colour scheme from library/schemes.json, or "" for the colours below
+  fonts: "brutal",              // studio | grotesk | editorial | brutal | luxe | tech
+  colours: { bg: "#f5f2ea", ink: "#111111", accent: "#ffd23f", "on-accent": "#111111" },
+  kicker: "Now open",
+  headline: "Fresh bread, every morning",
+  web: "oakandember.bakery",
+  company: "Oak & Ember",
+  logo: "",                     // a logo file (an SVG is best at this size)
+};
+import { design, halftone } from "/print/core/print.js";
+const ht = document.getElementById("ht");
+ht.setAttribute("viewBox", "0 0 128 104");
+ht.innerHTML = halftone({ w: 128, h: 104, cell: 4, angle: 45, from: 0.68, to: 1.2, max: 0.6 });
+await design(CONFIG);
+</script>
+</body></html>

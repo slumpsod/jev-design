@@ -22,8 +22,14 @@ export const api = {
   profile: profileApi.profile,
   projects: () => get("/api/projects").then(j => j.projects),
   create: (name, brief, kind = "site") => call("POST", "/api/projects", { name, brief, kind }),
+  createPrint: (name, brief, template, fields) => call("POST", "/api/projects", { name, brief, kind: "print", template, fields }),
+  print: pid => get(`/api/projects/${pid}/print`),
+  setPrint: (pid, values) => call("PATCH", `/api/projects/${pid}/print`, { values }),
+  renderPrint: pid => call("POST", `/api/projects/${pid}/print/render`),
   project: pid => get(`/api/projects/${pid}`),
   status: pid => get(`/api/projects/${pid}/status`),
+  importSite: (pid, url) => call("POST", `/api/projects/${pid}/import`, { url }),
+  importState: pid => get(`/api/projects/${pid}/import`),
   patch: (pid, d) => call("PATCH", `/api/projects/${pid}`, d),
   chat: (pid, text) => call("POST", `/api/projects/${pid}/chat`, { text }),
   stop: pid => call("POST", `/api/projects/${pid}/stop`),
@@ -58,7 +64,8 @@ export async function shell(page, pid) {
     <nav class="nav"><a href="./${pid ? "?p=" + pid : ""}" class="${page === "library" ? "on" : ""}">Library</a>
     <a href="${pid ? "canvas.html?p=" + pid : "./"}" class="${page === "canvas" ? "on" : ""}">Canvas</a>
     <a href="motion.html${pid ? "?p=" + pid : ""}" class="${page === "motion" ? "on" : ""}">Motion</a>
-    <a href="grade.html${pid ? "?p=" + pid : ""}" class="${page === "grade" ? "on" : ""}">Grade</a></nav>
+    <a href="grade.html${pid ? "?p=" + pid : ""}" class="${page === "grade" ? "on" : ""}">Grade</a>
+    <a href="print.html" class="${page === "print" ? "on" : ""}">Print</a></nav>
     <div class="acct"></div><a class="fb" href="${FEEDBACK}" target="_blank" rel="noopener" title="Something broken, confusing or good? Tell us (a GitHub issue)"><span class="wide">Beta · </span>feedback</a>`;
   const acct = top.querySelector(".acct");
   return new Promise(resolve => {
@@ -81,6 +88,17 @@ export async function shell(page, pid) {
     });
   });
 }
+
+// the print templates' CONFIG fields, in words (print.html, print-canvas.html); `long` ones get a text box
+export const PRINT_FIELDS = {
+  name: "Name", title: "Job title", company: "Company", tagline: "Tagline", phone: "Phone", email: "Email", web: "Website",
+  address: "Address", coords: "Corner line (coordinates, a year, a motto)", kicker: "Small label", headline: "Headline",
+  subhead: "Under the headline", point1: "Point 1", point2: "Point 2", point3: "Point 3", when: "When", where: "Where",
+  contact: "Contact line", scan: "Beside the QR code", scan_note: "Small print by the QR code", dot: "Dot spacing (mm)",
+  pattern: "Pattern number (each draws a different one)",
+};
+export const PRINT_LONG = new Set(["address", "coords", "subhead"]);
+export const PRINT_COLOURS = { bg: "Paper", ink: "Ink", accent: "Accent", "on-accent": "Text on accent", foil: "Foil (on screen)", muted: "Muted" };
 
 export const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };

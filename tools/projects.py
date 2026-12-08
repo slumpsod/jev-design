@@ -21,6 +21,7 @@ from pathlib import Path
 
 import ask_harness as ah
 import local
+import printwork
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = ROOT / "workspace/projects"
@@ -73,10 +74,22 @@ def save(p):
         tmp.replace(f)
 
 
-def create(owner, name, brief="", kind="site"):
-    """A new project: a website (site/, the default) or a film (film/: film.html, assets/, out/film.mp4)."""
+def create(owner, name, brief="", kind="site", template="", fields=None):
+    """A new project: a website (site/, the default), a film (film/: film.html, assets/, out/film.mp4) or a print
+    piece (print/: design.html from a print template with `fields` in its CONFIG, assets/, out/print.pdf ...)."""
     pid = secrets.token_hex(8)
     d = path(pid)
+    if kind == "print":
+        t = printwork.template(template)          # (raises for an unknown template before anything is made)
+        d.mkdir(parents=True)
+        (d / "logs").mkdir()
+        printwork.new_design(d / "print", t["id"], fields or {})
+        name = str(name or "").strip()[:80] or (fields or {}).get("company") or (fields or {}).get("name") or t["name"]
+        p = {"id": pid, "owner": owner, "kind": "print", "name": str(name)[:80], "brief": str(brief or "")[:4000],
+             "created": time.strftime("%Y-%m-%d %H:%M"), "template": "", "print_template": t["id"], "features": [], "comments": [], "chat": []}
+        save(p)
+        printwork.start_render(pid, d / "print")
+        return p
     film = kind == "film"
     (d / ("film/assets" if film else "site/assets")).mkdir(parents=True)
     (d / "logs").mkdir()
@@ -97,9 +110,13 @@ def is_film(pid):
     return (path(pid) / "film").is_dir()
 
 
+def is_print(pid):
+    return (path(pid) / "print").is_dir()
+
+
 def work_dir(pid):
-    """Where the worker writes: film/ for a film, site/ for a site."""
-    return path(pid) / ("film" if is_film(pid) else "site")
+    """Where the worker writes: film/ for a film, print/ for a print piece, site/ for a site."""
+    return path(pid) / ("film" if is_film(pid) else "print" if is_print(pid) else "site")
 
 
 def mine(owner):
@@ -117,7 +134,7 @@ def mine(owner):
 
 def assets(pid):
     d = work_dir(pid) / "assets"
-    base = f"/p/{pid}/film/assets" if is_film(pid) else f"/p/{pid}/assets"
+    base = f"/p/{pid}/film/assets" if is_film(pid) else f"/p/{pid}/print/assets" if is_print(pid) else f"/p/{pid}/assets"
     return [{"name": f.name, "kind": kind_of(f.name), "size": f.stat().st_size, "url": f"{base}/{f.name}"}
             for f in sorted(d.iterdir()) if f.is_file()] if d.exists() else []
 
@@ -127,6 +144,9 @@ def version(pid, folder="shown"):
     video (out/film.mp4), or with folder="site" its film.html."""
     if is_film(pid):
         f = path(pid) / "film" / ("out/film.mp4" if folder == "shown" else "film.html")
+        return f.stat().st_mtime if f.exists() else 0
+    if is_print(pid):         # a print piece: its rendered PDF, or with folder="site" its design.html
+        f = path(pid) / "print" / ("out/print.pdf" if folder == "shown" else "design.html")
         return f.stat().st_mtime if f.exists() else 0
     d = path(pid) / folder
     return max((f.stat().st_mtime for f in d.rglob("*") if f.is_file() and "assets" not in f.parts), default=0)
@@ -138,7 +158,7 @@ def publish(pid):
     by peeking at /p/<pid>/_live/."""
     import shutil
     d = path(pid)
-    if is_film(pid):          # a film's finished state is its rendered video
+    if is_film(pid) or is_print(pid):     # a film's finished state is its rendered video, a print piece's its PDF
         return
     tmp = d / "shown.new"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -328,6 +348,40 @@ End with a short reply to them: two or three plain sentences on the film (its le
 need from them."""
 
 
+PRINT_JOB = """Job: you are making a print piece ({what}) with a person, in a chat. They see the rendered proofs and can
+download the print files when your turn ends, so finish what the message asks and leave it rendered.
+
+The design's folder is `{dir}` (absolute path; your working directory is somewhere else, so use full paths; the
+library is `{root}/library`). The design is `{dir}/design.html`, made from the print template `{template}`
+(`{root}/library/print/templates/{template}/`). Its words, colours, fonts and format are in the CONFIG block at the
+top of its script: change those first; change its CSS and markup for anything CONFIG can't do. Their uploads are in
+`{dir}/assets/`: use them as `assets/<file>` (a relative path). Write only inside `{dir}`. The app's server is
+already running: never start another, and never call /api/.
+
+The piece: **{name}**. What it is for, in their words (the business, names, numbers and words come from here and
+from CONFIG: never invent a different business, name, phone number, address or quote):
+{brief}
+
+Its CONFIG now:
+{config}
+
+Their uploads:
+{assets}
+
+The conversation so far (oldest first):
+{history}
+
+Their new message:
+{message}
+
+Do what the message asks, following your skill below: edit design.html, render with
+`{python} {root}/tools/render_print.py {dir}`, fix every problem it prints, look_at the proofs in `{dir}/out/`, fix
+what looks wrong, render again. Stop when it is rendered with no problems and the message is done.
+
+End with a short reply to them: two or three plain sentences on what changed, any problem you could not fix, and
+anything you need from them (a logo file, a missing phone number)."""
+
+
 def picks_text(p):
     lines = []
     if p.get("template"):
@@ -411,6 +465,70 @@ def scheme_text(p):
             + (". Accent is not for body text." if y.get("accent_as_text") is False else "") + " Set these as CSS variables on :root and use only the roles.")
 
 
+# ---------------------------------------------------------------- an existing site's pictures and words (site_import.py)
+IMPORTS: dict[str, dict] = {}       # pid -> {state: working|done|failed, url, log: [...], counts, error}
+_IMPORT_LOCK = threading.Lock()     # one import at a time (each runs a browser)
+_SITE_ADDR = re.compile(r"^(https?://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:\d+)?(/\S*)?$|^https?://(127\.0\.0\.1|localhost)(:\d+)?(/\S*)?$")
+
+
+def imported(pid):
+    """The last import's manifest (url, pages, pictures, brand, counts), or None."""
+    f = path(pid) / "imported" / "manifest.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    except ValueError:
+        return None
+
+
+def start_import(pid, url, pages=6):
+    """Fetch an existing site's pictures and words into the project, in the background. -> the import's state."""
+    url = str(url or "").strip()
+    if not _SITE_ADDR.match(url):
+        raise ValueError("give the site's address, like halden.coffee or https://halden.coffee/")
+    if IMPORTS.get(pid, {}).get("state") == "working":
+        return IMPORTS[pid]
+    st = IMPORTS[pid] = {"state": "working", "url": url, "log": [], "counts": {}, "error": ""}
+
+    def go():
+        import asyncio
+        import site_import
+        with _IMPORT_LOCK:
+            try:
+                r = asyncio.run(site_import.run(url, work_dir(pid), max(1, min(12, int(pages or 6))),
+                                                log=lambda m: st["log"].append(str(m)[:200])))
+                st.update(state="done", counts=r["counts"], pictures=len(r["pictures"]), pages=len(r["pages"]))
+            except Exception as e:  # noqa: BLE001 - shown on the canvas
+                st.update(state="failed", error=str(e).splitlines()[0][:300] if str(e) else type(e).__name__)
+    threading.Thread(target=go, daemon=True, name=f"import-{pid}").start()
+    return st
+
+
+def asset_lines(pid):
+    """The uploads for the job, each picture from their old site saying what it was there."""
+    man = {x["file"]: x for x in (imported(pid) or {}).get("pictures", [])}
+    out = []
+    for a in assets(pid):
+        line = f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)"
+        m = man.get(f"assets/{a['name']}")
+        if m:
+            line += f", from their old site: {m['role']}" + (f" {m['w']}x{m['h']}" if m.get("w") else "") + (f", alt “{m['alt'][:60]}”" if m.get("alt") else "")
+        out.append(line)
+    return "\n".join(out) or "- none"
+
+
+def imported_note(pid):
+    """What the job says about an imported site: where its words and brand are, and how to use them."""
+    m = imported(pid)
+    if not m:
+        return ""
+    d = (path(pid) / "imported").as_posix()
+    return (f"Their existing site ({m['url']}) was imported for this revamp: its pictures are the assets/old-* files in the uploads "
+            f"(logos marked logo), its words and contact details are in `{d}/content.md` and its colours and fonts in "
+            f"`{d}/brand.json`. Read content.md before writing any copy: keep their facts, names, prices, opening hours and contact "
+            "details, and their logo; use their photos where they fit. Restyle everything else unless they ask to keep the look "
+            "(then start from brand.json's colours). Their font files were not copied (licensed to the old site): pick a similar pair.")
+
+
 def build_notes(p):
     """The picks, ready to use: the scheme's colours, the starter's plan and a usage card per feature."""
     parts = []
@@ -428,7 +546,8 @@ def build_notes(p):
                  "their uploads instead where they fit);`CDN.gsap`, `CDN.three`, `CDN.lenis` are pinned library URLs for `import()`; three.js addons "
                  "need the importmap shown in kit.js.")
     parts += [usage_card(f) for f in p.get("features") or []]
-    return "\n\n".join(parts)
+    note = imported_note(p["id"]) if p.get("id") else ""
+    return "\n\n".join(([note] if note else []) + parts)
 
 
 def split_chat(p):
@@ -569,18 +688,28 @@ class Runner:
         msg = "\n\n".join(m["text"] for m in split_chat(p)[1]) or "(no new message: carry on with what was asked)"
         open_c = [c for c in p["comments"] if c["status"] == "open"]
         film = p.get("kind") == "film"
-        if film:
+        if p.get("kind") == "print":
+            d = work_dir(pid)
+            cfg = printwork.get_config((d / "design.html").read_text(encoding="utf-8"))
+            fmt = printwork.formats().get(cfg.get("format"), cfg.get("format") or "")
+            job = PRINT_JOB.format(dir=d.as_posix(), root=ROOT.as_posix(), python=local.python(), what=fmt or "print",
+                                   template=p.get("print_template") or "?", name=p.get("name") or "Untitled",
+                                   brief=(p.get("brief") or "").strip() or "(they didn't say beyond CONFIG: ask in your reply if you need more)",
+                                   config="\n".join(f"- {k}: {json.dumps(v, ensure_ascii=False)}" for k, v in cfg.items()),
+                                   assets=asset_lines(pid), history=history_text(p), message=msg)
+            job += ah.skill_text(job, ["print"])
+        elif film:
             job = FILM_JOB.format(dir=work_dir(pid).as_posix(), root=ROOT.as_posix(), name=p.get("name") or "Untitled film",
                                   brief=(p.get("brief") or "").strip() or "(they didn't say: ask in your reply, and make it from their message meanwhile)",
-                                  picks=film_picks_text(p), cards=piece_cards(p.get("pieces") or []) or "(none picked)",
-                                  assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
+                                  picks=film_picks_text(p) + (" " + imported_note(pid) if imported(pid) else ""), cards=piece_cards(p.get("pieces") or []) or "(none picked)",
+                                  assets=asset_lines(pid),
                                   history=history_text(p), message=msg)
             job += ah.skill_text(job, ["film"] + ([] if p.get("sound") == "none" else ["sound"]))
         else:
             job = JOB.format(dir=str(path(pid)), root=str(ROOT), port=os.environ.get("JEVD_CHECK_PORT", "8770"), pid=pid, picks=picks_text(p),
                              name=p.get("name") or "Untitled site",
                              brief=(p.get("brief") or "").strip() or "(they didn't say: ask in your reply, and build from their message meanwhile)",
-                             assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
+                             assets=asset_lines(pid),
                              comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
                                                 + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
                              history=history_text(p), message=msg, notes=build_notes(p))
@@ -622,5 +751,7 @@ class Runner:
             text = (f"I stopped without writing a reply (exit {code}). Whatever I saved is in the preview: say 'carry on' "
                     f"to continue. If it keeps happening, the log is logs/{log.name} in this project's folder.")
         publish(pid)
+        if is_print(pid) and version(pid, "site") > version(pid):      # the worker left design.html newer than its PDF
+            printwork.start_render(pid, work_dir(pid))
         p["chat"].append({"role": "assistant", "text": text, "at": time.strftime("%H:%M"), "resolved": resolved})
         save(p)

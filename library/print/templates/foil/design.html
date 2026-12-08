@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Business card: foil</title>
+<style>
+/* A dark card with hot-foil parts. Everything marked class="spot" is foil: it shows gold here, and the renderer
+   also draws it solid black on its own in spot.pdf, the mask a printer needs for foil or spot UV. */
+.front, .back { background: var(--ink); color: var(--bg); }
+.spot { color: var(--foil); }
+.foil-fill { background: linear-gradient(120deg, #9c7a3c, #e9d08f 38%, #b8913f 55%, #f2dd9d 75%, #a17d3a); }
+.front .frame { position: absolute; inset: calc(var(--bleed) + var(--k) * 3mm); border: .3mm solid var(--foil); }
+.front .safe { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: calc(var(--k) * 1.2mm); }
+.name { font: 500 calc(var(--k) * 5.4mm)/1.1 var(--font-display); letter-spacing: .03em; }
+.title { font-size: calc(var(--k) * 2.4mm); letter-spacing: .26em; text-transform: uppercase; opacity: .8; }
+.dot { width: calc(var(--k) * 1.4mm); height: calc(var(--k) * 1.4mm); transform: rotate(45deg); background: var(--foil); margin: calc(var(--k) * 1.4mm) 0; }
+.lines { font-size: calc(var(--k) * 2.4mm); display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(var(--k) * 3mm); opacity: .9; }
+.lines a { color: inherit; text-decoration: none; }
+.back .safe { display: grid; place-items: center; align-content: center; gap: calc(var(--k) * 2mm); }
+.back .crest { width: calc(var(--k) * 18mm); height: calc(var(--k) * 18mm); fill: none; stroke: var(--foil); stroke-width: .9; }
+.back img { max-width: 55%; max-height: calc(var(--k) * 18mm); }
+.back .company { font: 500 calc(var(--k) * 3mm)/1 var(--font-display); letter-spacing: .32em; text-transform: uppercase; color: var(--foil); }
+</style>
+<body>
+<section class="side front" data-side="front">
+  <div class="frame spot"></div>
+  <div class="safe">
+    <div class="name spot" data-k="name"></div>
+    <div class="title" data-k="title"></div>
+    <div class="dot spot"></div>
+    <div class="lines">
+      <a data-k="phone" data-href="phone"></a>
+      <a data-k="email" data-href="email"></a>
+      <a data-k="web" data-href="web"></a>
+    </div>
+  </div>
+</section>
+<section class="side back" data-side="back">
+  <div class="safe">
+    <img class="spot" data-src="logo" alt="">
+    <svg class="crest spot" viewBox="0 0 40 40" data-row><path d="M20 2 37 11v18L20 38 3 29V11Z"/><path d="M20 8 31 14v12L20 32 9 26V14Z" stroke-width=".5"/></svg>
+    <div class="company spot" data-k="company"></div>
+  </div>
+</section>
+<script type="module">
+// Edit the words here (or ask Jev). An empty field ("") leaves its line out.
+const CONFIG = {
+  format: "card-eu",            // card-eu | card-us | card-square
+  scheme: "",                   // a colour scheme from library/schemes.json, or "" for the colours below
+  fonts: "luxe",                // studio | grotesk | editorial | brutal | luxe | tech
+  colours: { bg: "#efe9dc", ink: "#121417", foil: "#d4b46a" },   // foil: how the foil looks on screen and in print.pdf
+  name: "Elise Marchetti",
+  title: "Sommelier",
+  company: "Cantina Nove",
+  phone: "+44 20 7946 0310",
+  email: "elise@cantinanove.com",
+  web: "cantinanove.com",
+  logo: "",                     // a logo file: printed in foil (a one-colour SVG or a PNG with a clear background works best)
+};
+import { design } from "/print/core/print.js";
+if (CONFIG.logo) document.querySelector(".back .crest").remove();
+await design(CONFIG);
+</script>
+</body></html>

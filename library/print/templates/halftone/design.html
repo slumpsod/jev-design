@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Business card: halftone</title>
+<style>
+/* A print-shop halftone: dots that grow across the card and run off its edge, with bold type. */
+.front { background: var(--bg); color: var(--ink); }
+.dots { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--accent); }
+.front .safe { display: flex; flex-direction: column; justify-content: space-between; }
+.name { font: 800 calc(var(--k) * 6.2mm)/.95 var(--font-display); text-transform: uppercase; letter-spacing: -.01em; max-width: 62%; }
+.title { margin-top: calc(var(--k) * 1.4mm); font: 600 calc(var(--k) * 2.6mm)/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
+.lines { display: grid; gap: calc(var(--k) * .4mm); font-size: calc(var(--k) * 2.5mm); }
+.lines a { color: inherit; text-decoration: none; }
+.back { background: var(--accent); color: var(--on-accent, #fff); }
+.back .dots { fill: var(--on-accent, #fff); opacity: .9; }
+.back .safe { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: calc(var(--k) * 1mm); }
+.back img { max-width: 50%; max-height: calc(var(--k) * 14mm); margin-bottom: auto; }
+.back .wordmark { font: 800 calc(var(--k) * 7mm)/.95 var(--font-display); text-transform: uppercase; margin-bottom: auto; }
+.back .web { font: 600 calc(var(--k) * 2.8mm)/1 var(--font-body); letter-spacing: .04em; }
+</style>
+<body>
+<section class="side front" data-side="front">
+  <svg class="dots" id="d1" preserveAspectRatio="none"></svg>
+  <div class="safe">
+    <div>
+      <div class="name" data-k="name"></div>
+      <div class="title" data-k="title"></div>
+    </div>
+    <div class="lines">
+      <a data-k="phone" data-href="phone"></a>
+      <a data-k="email" data-href="email"></a>
+      <span data-k="address"></span>
+    </div>
+  </div>
+</section>
+<section class="side back" data-side="back">
+  <svg class="dots" id="d2" preserveAspectRatio="none"></svg>
+  <div class="safe">
+    <img data-src="logo" alt="">
+    <div class="wordmark" data-k="company"></div>
+    <a class="web" data-k="web" data-href="web" style="color:inherit;text-decoration:none"></a>
+  </div>
+</section>
+<script type="module">
+// Edit the words here (or ask Jev). An empty field ("") leaves its line out.
+const CONFIG = {
+  format: "card-eu",            // card-eu | card-us | card-square
+  scheme: "",                   // a colour scheme from library/schemes.json, or "" for the colours below
+  fonts: "brutal",              // studio | grotesk | editorial | brutal | luxe | tech
+  colours: { bg: "#f7f5f0", ink: "#141414", accent: "#e8442a", "on-accent": "#141414" },
+  name: "Rae Lindqvist",
+  title: "Screen printer",
+  company: "Inkhouse",
+  phone: "+44 117 496 0221",
+  email: "rae@inkhouse.press",
+  web: "inkhouse.press",
+  address: "Unit 4, Spike Island, Bristol",
+  logo: "",
+  dot: 2.1,                     // dot spacing in mm (smaller = finer; keep above 1.2 so the dots print cleanly)
+};
+import { design, halftone } from "/print/core/print.js";
+// the side with its bleed is 91 x 61 mm on an EU card; the pattern is drawn to that and stretched to other formats
+const W = 91, H = 61;
+const d1 = document.getElementById("d1"), d2 = document.getElementById("d2");
+d1.setAttribute("viewBox", `0 0 ${W} ${H}`); d2.setAttribute("viewBox", `0 0 ${W} ${H}`);
+d1.innerHTML = halftone({ w: W, h: H, cell: CONFIG.dot, angle: 45, from: 0.6, to: 1.1, max: 0.6 });
+d2.innerHTML = halftone({ w: W, h: H, cell: CONFIG.dot, angle: 15, from: 0.35, to: 1.5, max: 0.5 });
+await design(CONFIG);
+</script>
+</body></html>

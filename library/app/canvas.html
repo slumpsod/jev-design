@@ -46,6 +46,12 @@
     </div>
     <div class="pane" id="pane-feats"></div>
     <div class="pane" id="pane-assets" hidden>
+      <form class="item" id="imp" style="gap:6px">
+        <b style="font-size:13px">Bring over an existing site</b>
+        <span class="muted" style="font-size:12px">Its logo, pictures, words and colours, for a revamp. Only for a site you own or may reuse.</span>
+        <div class="row"><input id="impUrl" placeholder="e.g. halden.coffee" autocomplete="off" style="flex:1;min-width:0"><button class="btn small">Import</button></div>
+        <span class="sub" id="impState"></span>
+      </form>
       <label class="drop" id="drop">Drop images, 3D models or audio here, or tap to choose
         <input type="file" id="file" multiple hidden accept="image/*,audio/*,video/mp4,video/webm,.glb,.gltf,.bin,.hdr"></label>
       <div id="uploading"></div>
@@ -66,6 +72,7 @@ let p, cat, schemes, version = -1, commentMode = false, busy = false, peek = fal
 try { [p, cat, schemes] = await Promise.all([api.project(pid), catalog(), allSchemes()]); }
 catch (e) { document.querySelector(".cv").innerHTML = `<div class="gate"><h1>Can't open this site</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="./">Back to the library</a></div>`; throw e; }
 if (p.kind === "film") { location.replace(`film.html?p=${pid}`); throw new Error("a film"); }
+if (p.kind === "print") { location.replace(`print-canvas.html?p=${pid}`); throw new Error("a print piece"); }
 const byId = {};
 cat.cards.forEach(c => c.variants.forEach(v => byId[v.id] = v));
 document.title = `${p.name} · Jev Design`;
@@ -285,6 +292,31 @@ const drop = $("#drop");
 ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => uploadAll([...e.dataTransfer.files]));
+
+// ---------------------------------------------------------------- an existing site's pictures and words
+let impTimer = 0;
+function drawImport(st) {
+  const el = $("#impState"), last = st.last;
+  if (st.state === "working") el.textContent = "Importing " + st.url + "… " + (st.log?.slice(-1)[0] || "");
+  else if (st.state === "failed") el.textContent = "Couldn't import it: " + st.error;
+  else if (last) el.innerHTML = `From <b>${esc(last.url)}</b> (${esc(last.at)}): ${last.counts.logo || 0} logo${last.counts.logo === 1 ? "" : "s"}, `
+    + `${(last.counts.photo || 0) + (last.counts.background || 0)} pictures, ${(last.counts.icon || 0) + (last.counts.share || 0)} icons and the words of ${last.pages.length} page${last.pages.length === 1 ? "" : "s"}. `
+    + `They're the <code>old-…</code> files below; Jev reads the words and colours too.`;
+  else el.textContent = "";
+  clearTimeout(impTimer);
+  if (st.state === "working") impTimer = setTimeout(async () => {
+    const s = await api.importState(pid).catch(() => null);
+    if (s) { drawImport(s); if (s.state !== "working") drawAssets((await api.project(pid)).assets); }
+  }, 2000);
+}
+$("#imp").onsubmit = async e => {
+  e.preventDefault();
+  const url = $("#impUrl").value.trim();
+  if (!url) return;
+  try { drawImport(await api.importSite(pid, url)); $("#impUrl").value = ""; }
+  catch (err) { $("#impState").textContent = err.message; }
+};
+api.importState(pid).then(s => { drawImport(s); if (s.state === "working") showTab("assets"); }).catch(() => {});
 
 // ---------------------------------------------------------------- tabs (on a phone, Chat is a tab too)
 function showTab(t) {

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Business card: guilloche</title>
+<style>
+/* Banknote-style: an engraved guilloche rosette as a watermark, a microtext border, a fine rule. */
+.front { background: var(--bg); color: var(--ink); }
+.front .rosette { position: absolute; right: calc(var(--k) * -14mm); top: 50%; width: calc(var(--k) * 62mm); height: calc(var(--k) * 62mm);
+  transform: translateY(-50%); stroke: var(--accent); fill: none; stroke-width: .22; opacity: .5; }
+.front .mb { position: absolute; inset: var(--bleed); fill: var(--accent); opacity: .9; }
+.front .safe { display: flex; flex-direction: column; justify-content: space-between; }
+.name { font: 500 calc(var(--k) * 5.6mm)/1.05 var(--font-display); letter-spacing: .01em; }
+.title { margin-top: calc(var(--k) * 1.2mm); font-size: calc(var(--k) * 2.7mm); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.rule { width: calc(var(--k) * 14mm); height: .3mm; background: var(--accent); margin: calc(var(--k) * 2.4mm) 0 0; }
+.lines { display: grid; gap: calc(var(--k) * .6mm); font-size: calc(var(--k) * 2.6mm); }
+.lines a { color: inherit; text-decoration: none; }
+.company { font: 600 calc(var(--k) * 2.6mm)/1 var(--font-body); letter-spacing: .18em; text-transform: uppercase; }
+.back { background: var(--accent); color: var(--bg); }
+.back .field { position: absolute; inset: 0; stroke: var(--bg); fill: none; stroke-width: .12; opacity: .28; }
+.back .safe { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: calc(var(--k) * 2mm); text-align: center; }
+.back img { max-width: 60%; max-height: calc(var(--k) * 16mm); }
+.back .wordmark { font: 500 calc(var(--k) * 6.4mm)/1 var(--font-display); letter-spacing: .04em; }
+.back .tag { font-size: calc(var(--k) * 2.5mm); letter-spacing: .2em; text-transform: uppercase; opacity: .85; }
+</style>
+<body>
+<section class="side front" data-side="front">
+  <svg class="rosette" viewBox="0 0 100 100" id="ros"></svg>
+  <svg class="mb" viewBox="0 0 85 55" preserveAspectRatio="none" id="mb"></svg>
+  <div class="safe">
+    <div><div class="company" data-k="company"></div></div>
+    <div>
+      <div class="name" data-k="name"></div>
+      <div class="title" data-k="title"></div>
+      <div class="rule"></div>
+    </div>
+    <div class="lines">
+      <a data-k="phone" data-href="phone"></a>
+      <a data-k="email" data-href="email"></a>
+      <a data-k="web" data-href="web"></a>
+      <span data-k="address"></span>
+    </div>
+  </div>
+</section>
+<section class="side back" data-side="back">
+  <svg class="field" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid slice" id="field"></svg>
+  <div class="safe">
+    <img data-src="logo" alt="">
+    <div class="wordmark" data-k="company"></div>
+    <div class="tag" data-k="tagline"></div>
+  </div>
+</section>
+<script type="module">
+// Edit the words here (or ask Jev). An empty field ("") leaves its line out.
+const CONFIG = {
+  format: "card-eu",            // card-eu | card-us | card-square
+  scheme: "",                   // a colour scheme from library/schemes.json, or "" for the colours below
+  fonts: "luxe",                // studio | grotesk | editorial | brutal | luxe | tech
+  colours: { bg: "#f6f2e9", ink: "#1d1c1a", accent: "#1f4d3a" },   // bg, ink, accent, muted, on-accent: as in a scheme
+  name: "Ada Holt",
+  title: "Managing Partner",
+  company: "Holt & Mercer",
+  tagline: "Private wealth since 1987",
+  phone: "+44 20 7946 0958",
+  email: "ada@holtmercer.co.uk",
+  web: "holtmercer.co.uk",
+  address: "14 Bury Street, London SW1Y 6AL",
+  logo: "",                     // a logo file, e.g. "assets/logo.svg" ("" for the wordmark alone)
+};
+import { design, guilloche, microBorder } from "/print/core/print.js";
+document.getElementById("ros").innerHTML = guilloche({ loops: 40, r: 34, waveA: 8, freqA: 11, waveB: 3.5, freqB: 29, turn: 2.2 });
+document.getElementById("mb").innerHTML = microBorder({ text: (CONFIG.company || CONFIG.name).toUpperCase(), w: 85, h: 55, inset: 2.2, size: 0.62, id: "mbline" });
+document.getElementById("field").innerHTML = [0, 1].map(i => guilloche({ loops: 18, r: 30 + i * 12, waveA: 5 + i, freqA: 7 + 2 * i, waveB: 2.5, freqB: 19 + 4 * i, turn: 3.1, cx: 50, cy: 32 })).join("");
+await design(CONFIG);
+</script>
+</body></html>

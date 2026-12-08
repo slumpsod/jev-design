@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev Design · print</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.print-stage { background: #2a2a2c; display: flex; flex-direction: column; }
+.print-stage iframe { flex: 1; width: 100%; border: 0; background: #2a2a2c; display: block; }
+.print-stage .proofs { flex: 1; overflow: auto; display: flex; flex-wrap: wrap; gap: 20px; align-content: flex-start; justify-content: center; padding: 22px; }
+.print-stage .proofs figure { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.print-stage .proofs img { max-width: min(100%, 560px); max-height: 70vh; box-shadow: 0 8px 30px #0008; background: #fff; }
+.print-stage .proofs figcaption { color: #aaa; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.problems { margin: 0; padding: 8px 14px 8px 30px; background: #2b1d10; border-bottom: 1px solid #ffb84d44; color: #ffcf8a; font-size: 12.5px; max-height: 110px; overflow: auto; }
+.problems.ok { background: #16210f; color: #b9e58a; border-color: #b9e58a33; list-style: none; padding-left: 14px; }
+.dl { position: relative; }
+.dl .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 6px; display: grid; min-width: 290px; box-shadow: 0 10px 30px #0009; }
+.dl .menu a { display: grid; gap: 1px; padding: 7px 10px; border-radius: 8px; text-decoration: none; color: var(--ink); font-size: 13px; }
+.dl .menu a:hover { background: var(--panel2); }
+.dl .menu a small { color: var(--muted); font-size: 11.5px; }
+.form { display: grid; gap: 8px; }
+.form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.form .cols { display: flex; flex-wrap: wrap; gap: 8px; }
+.form .cols label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.form .cols input[type=color] { width: 30px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.guide-mini { font-size: 12.5px; color: #b9b7b0; line-height: 1.5; margin: 0; }
+.guide-mini li { margin: 2px 0; }
+#imp { display: grid; gap: 6px; margin-bottom: 10px; }
+#imp .row { display: flex; gap: 6px; } #imp input { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<header class="top"></header>
+<div class="cv show-chat" id="cv">
+  <section class="chat">
+    <div class="msgs" id="msgs"></div>
+    <div class="job" id="job" hidden></div>
+    <form class="compose" id="compose">
+      <textarea id="text" placeholder="Ask Jev for a change: bigger name, logo on the front, a darker back…" rows="3"></textarea>
+      <div class="row"><span>Enter sends · Shift+Enter for a new line</span><button class="btn go" id="send">Send</button></div>
+    </form>
+  </section>
+
+  <section class="stage">
+    <div class="stagebar">
+      <div class="seg" id="view"><button data-v="live" class="on" title="design.html with the bleed, trim and safe lines">Design</button><button data-v="proofs" title="Each side as it will be cut, from the last render">Proofs</button></div>
+      <button class="btn small" id="reload" title="Reload">↻</button>
+      <button class="btn small" id="render" title="Make the print files again">Render</button>
+      <span class="dl"><button class="btn small go" id="dlBtn" hidden>Download ▾</button><div class="menu" id="dlMenu" hidden></div></span>
+      <a class="btn small" id="newtab" target="_blank" title="Open the design in its own tab">Open ↗</a>
+      <span class="ver" id="ver"></span>
+    </div>
+    <ul class="problems" id="problems" hidden></ul>
+    <div class="frame-wrap">
+      <div class="frame-box print-stage" id="box">
+        <iframe id="live" title="The design"></iframe>
+        <div class="proofs" id="proofs" hidden></div>
+        <div class="working" id="working" hidden><span class="dotpulse"></span><span id="workingText">Jev is working on this. The files render again when the turn ends.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="tabsbar" id="tabs">
+      <button data-t="chat" class="only-narrow">Chat</button>
+      <button data-t="feats" class="on">Details</button>
+      <button data-t="assets">Uploads <i id="nAssets"></i></button>
+      <button data-t="help">Guide</button>
+    </div>
+    <div class="pane" id="pane-feats"><div class="form" id="form"></div></div>
+    <div class="pane" id="pane-assets" hidden>
+      <form id="imp"><b style="font-size:13px">Pull your logo and pictures from a website</b>
+        <div class="row"><input id="impUrl" placeholder="yourbusiness.com" autocomplete="url"><button class="btn small">Fetch</button></div>
+        <span class="muted" id="impState" style="font-size:12px"></span></form>
+      <label class="drop" id="drop">Drop your logo or photos here, or tap to choose (an SVG logo is best; photos at 300 dpi for their printed size)
+        <input type="file" id="file" multiple hidden accept="image/*"></label>
+      <div id="uploading"></div>
+      <div id="assetList" style="display:grid;gap:8px"></div>
+    </div>
+    <div class="pane" id="pane-help" hidden>
+      <h4>Making it print-ready</h4>
+      <ol class="guide-mini">
+        <li>Change the words and colours under <b>Details</b>, and <b>Save</b>: it renders again (a few seconds for a card).</li>
+        <li>Upload your logo under <b>Uploads</b>, then pick it in Details.</li>
+        <li>Ask Jev in the chat for anything else: the layout, sizes, a different pattern, a second version.</li>
+        <li>Check the <b>Proofs</b>, and the yellow list if there is one: it says what a printer would trip on.</li>
+        <li><b>Download</b> <code>print.pdf</code> and send it to the printer.</li>
+      </ol>
+      <h4>The files</h4>
+      <ul class="guide-mini">
+        <li><b>print.pdf</b>: for the printer. Each side a page at its exact size plus 3 mm bleed (cut off), vector, fonts
+          embedded. The text stays text: it opens for editing in Illustrator, Affinity, Inkscape or Acrobat.</li>
+        <li><b>print-marks.pdf</b>: the same with crop marks, to print at home and cut, or to check.</li>
+        <li><b>spot.pdf</b> (foil designs): the foil or spot UV parts in black, the mask the printer needs.</li>
+        <li><b>PNG proofs</b>: each side as cut, to show someone.</li>
+      </ul>
+      <p class="guide-mini">The PDFs are RGB. Most online printers convert them; if yours asks for CMYK, it can convert it with its own profile.</p>
+      <h4>Editing by hand</h4>
+      <p class="guide-mini">The design is one HTML file. <b>Open ↗</b> shows it; the words are in the <code>CONFIG</code> block at
+        the top of its script, the look in its <code>&lt;style&gt;</code>. Ask Jev for the file path, or edit the PDF.</p>
+      <h4>The lines on the Design view</h4>
+      <p class="guide-mini">Pink: the bleed, cut off. The pink line: where it is cut. Blue dashes: the safe area, where text must stay.</p>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { api, shell, esc, kb, PRINT_FIELDS, PRINT_LONG, PRINT_COLOURS } from "./app.js";
+const pid = new URLSearchParams(location.search).get("p");
+const $ = s => document.querySelector(s);
+if (!pid) location.href = "print.html";
+await shell("canvas", pid);
+let p, st, busy = false, view = "live", rendered = 0, lastLive = 0, live = -1, dirty = false;
+try { [p, st] = await Promise.all([api.project(pid), api.print(pid)]); }
+catch (e) { $("#cv").innerHTML = `<div class="gate"><h1>Can't open this</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="print.html">Back to Print</a></div>`; throw e; }
+if (p.kind !== "print") { location.replace(`canvas.html?p=${pid}`); throw new Error("not a print piece"); }
+document.title = `${p.name} · Jev Design`;
+const narrow = matchMedia("(max-width: 900px)");
+const out = name => `/p/${pid}/print/out/${name}`;
+$("#newtab").href = `/p/${pid}/print/design.html`;
+
+// ---------------------------------------------------------------- the stage: the design (with guides) or the proofs
+function loadLive() { $("#live").src = `/p/${pid}/print/design.html?v=${Date.now()}`; lastLive = Date.now(); }
+const FILES = [["print.pdf", "For the printer: trim + bleed, vector, editable text"], ["print-marks.pdf", "With crop marks: print at home and cut"],
+               ["spot.pdf", "Foil / spot UV mask (send with print.pdf)"]];
+function drawStage() {
+  const r = st.render || {}, files = r.files || [], v = Math.round(r.checked || 0);
+  $("#live").hidden = view !== "live";
+  $("#proofs").hidden = view !== "proofs";
+  const order = (r.check?.files || []).map(f => f.replace(/^out\//, ""));      // the sides in the design's order
+  const pngs = files.filter(f => f.name.endsWith(".png") && f.name !== "sheet.png").sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+  $("#proofs").innerHTML = pngs.map(f => `<figure><img src="${out(f.name)}?v=${Math.round(f.mtime)}" alt=""><figcaption>${esc(f.name.replace(/\.png$/, ""))}</figcaption></figure>`).join("")
+    || `<p class="muted">No proofs yet: press Render.</p>`;
+  const pdfs = files.filter(f => f.name.endsWith(".pdf"));
+  $("#dlBtn").hidden = !pdfs.length;
+  $("#dlMenu").innerHTML = [...FILES.filter(([n]) => pdfs.some(f => f.name === n)).map(([n, what]) => [n, what, pdfs.find(f => f.name === n)]),
+                            ...pngs.map(f => [f.name, "Proof of one side (PNG)", f])]
+    .map(([n, what, f]) => `<a href="${out(n)}?v=${Math.round(f.mtime)}" download="${esc(p.name.replace(/[^\w -]+/g, "").trim() || "print")}-${n}"><b>${n}</b><small>${what} · ${kb(f.size)}</small></a>`).join("");
+  const rendering = r.state === "running";
+  $("#render").disabled = rendering;
+  $("#render").textContent = rendering ? "Rendering…" : "Render";
+  $("#ver").textContent = rendering ? "rendering…" : r.state === "failed" ? "render failed" : v ? "rendered " + new Date(v * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const probs = r.state === "failed" ? [r.error || "The render failed."] : (r.check?.problems || []);
+  $("#problems").hidden = rendering || (!probs.length && !r.check);
+  $("#problems").className = "problems" + (probs.length ? "" : " ok");
+  $("#problems").innerHTML = probs.length ? probs.map(x => `<li>${esc(x)}</li>`).join("")
+    : `<li>✓ Print check passed: ${esc((r.check?.notes || [])[0] || "")}</li>`;
+  $("#working").hidden = !busy && !rendering;
+  $("#workingText").textContent = busy ? "Jev is working on this. The files render again when the turn ends." : "Rendering the print files…";
+}
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll("#view button").forEach(x => x.classList.toggle("on", x === b));
+  drawStage();
+});
+$("#reload").onclick = () => { loadLive(); drawStage(); };
+$("#render").onclick = async () => { st.render = (await api.renderPrint(pid)).render; drawStage(); };
+$("#dlBtn").onclick = e => { e.stopPropagation(); $("#dlMenu").hidden = !$("#dlMenu").hidden; };
+document.addEventListener("click", () => $("#dlMenu").hidden = true);
+
+// ---------------------------------------------------------------- details: the CONFIG block
+function drawForm() {
+  const c = st.config, imgs = (p.assets || []).filter(a => a.kind === "image");
+  const pic = k => `<label>${k === "logo" ? "Logo" : "Photo"} <select data-k="${k}"><option value="">${k === "logo" ? "none (the name as a wordmark)" : "none"}</option>
+    ${imgs.map(a => `<option value="assets/${esc(a.name)}" ${c[k] === "assets/" + a.name ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>`;
+  $("#form").innerHTML = `
+    <h4 style="margin:0">${esc(p.name)}</h4>
+    <label>Size <select data-k="format">${Object.entries(st.formats).filter(([f]) => sameKind(f, c.format)).map(([f, l]) => `<option value="${f}" ${c.format === f ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+    ${Object.keys(c).filter(k => k in PRINT_FIELDS).map(k => PRINT_LONG.has(k)
+      ? `<label>${esc(PRINT_FIELDS[k])} <textarea data-k="${k}" rows="2" style="min-height:0">${esc(String(c[k] ?? ""))}</textarea></label>`
+      : `<label>${esc(PRINT_FIELDS[k])} <input data-k="${k}" ${typeof c[k] === "number" ? 'type="number" step="0.1"' : ""} value="${esc(String(c[k] ?? ""))}"></label>`).join("")}
+    ${"logo" in c ? pic("logo") : ""}${"photo" in c ? pic("photo") : ""}
+    ${c.colours ? `<label>Colours</label><div class="cols">${Object.entries(c.colours).map(([k, v]) => `<label><input type="color" data-c="${k}" value="${/^#[0-9a-f]{6}$/i.test(v) ? v : "#000000"}">${esc(PRINT_COLOURS[k] || k)}</label>`).join("")}</div>` : ""}
+    ${"fonts" in c ? `<label>Type <select data-k="fonts">${["studio", "grotesk", "editorial", "brutal", "luxe", "tech"].map(f => `<option ${c.fonts === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>` : ""}
+    <span class="err" id="formErr"></span>
+    <button class="btn go" id="save" type="button" disabled>Save and render</button>
+    <p class="muted" style="font-size:12px;margin:0">An empty line is left off the card. For anything else, ask in the chat.</p>`;
+  const mark = () => { dirty = true; $("#save").disabled = false; };
+  $("#form").querySelectorAll("[data-k], [data-c]").forEach(el => el.oninput = el.onchange = mark);
+  $("#save").onclick = save;
+}
+function sameKind(a, b) { const k = f => f.startsWith("card") ? "card" : ["rollup", "banner-3x1"].includes(f) ? f : "paper"; return k(a) === k(b); }
+async function save() {
+  const values = {}, colours = {};
+  $("#form").querySelectorAll("[data-k]").forEach(el => values[el.dataset.k] = el.type === "number" ? +el.value : el.value);
+  $("#form").querySelectorAll("[data-c]").forEach(el => colours[el.dataset.c] = el.value);
+  if (Object.keys(colours).length) values.colours = colours;
+  $("#save").disabled = true;
+  try { st = await api.setPrint(pid, values); dirty = false; drawForm(); drawStage(); loadLive(); }
+  catch (e) { $("#formErr").textContent = e.message; $("#save").disabled = false; }
+}
+
+// ---------------------------------------------------------------- uploads, and pulling a logo from their website
+const ALLOWED = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+function drawAssets(list) {
+  p.assets = list;
+  $("#nAssets").textContent = list.length || "";
+  $("#assetList").innerHTML = list.map(a => `<div class="item" data-n="${esc(a.name)}">
+    ${a.kind === "image" ? `<img class="thumb" src="${a.url}" alt="" loading="lazy" style="background:#fff">` : ""}
+    <div class="row"><span title="${esc(a.name)}">${esc(a.name)}</span><span class="sub" style="flex:none">${kb(a.size)}</span></div>
+    <div class="row"><span class="sub">assets/${esc(a.name)}</span><button class="iconbtn" data-a="logo">use as logo</button><button class="iconbtn" data-a="del" title="Delete">✕</button></div></div>`).join("")
+    || `<p class="muted" style="font-size:13px;margin:0">Your logo and photos go here.</p>`;
+  $("#assetList").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    const n = b.closest("[data-n]").dataset.n;
+    if (b.dataset.a === "logo") {
+      const k = "logo" in st.config ? "logo" : "photo" in st.config ? "photo" : "";
+      if (!k) { const t = $("#text"); t.value = `Use assets/${n} on the design`; t.focus(); return; }
+      st = await api.setPrint(pid, { [k]: "assets/" + n }); drawForm(); drawStage(); return;
+    }
+    if (!confirm(`Delete ${n}?`)) return;
+    drawAssets((await api.dropAsset(pid, n)).assets); drawForm();
+  });
+  if (!dirty) drawForm();
+}
+async function uploadAll(files) {
+  for (const f of files) {
+    const name = f.name.replace(/[^A-Za-z0-9._ -]+/g, "-").replace(/^[^A-Za-z0-9]+/, "");
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = `<div class="row"><span>${esc(name)}</span><span class="sub" style="flex:none">${kb(f.size)}</span></div><div class="bar-prog"><i></i></div><span class="err"></span>`;
+    $("#uploading").append(row);
+    if (!ALLOWED.test(name)) { row.querySelector(".err").textContent = "Pictures only: png, jpg, webp, gif, avif or svg."; setTimeout(() => row.remove(), 6000); continue; }
+    try { drawAssets((await api.upload(pid, name, f, x => row.querySelector(".bar-prog i").style.width = (x * 100).toFixed(0) + "%")).assets); row.remove(); }
+    catch (e) { row.querySelector(".err").textContent = e.message; setTimeout(() => row.remove(), 8000); }
+  }
+}
+$("#file").onchange = e => { uploadAll([...e.target.files]); e.target.value = ""; };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => uploadAll([...e.dataTransfer.files]));
+let impTimer;
+async function drawImport() {
+  clearTimeout(impTimer);
+  const s = await api.importState(pid).catch(() => null);
+  if (!s) return;
+  if (s.state === "working") { $("#impState").textContent = "Fetching… " + (s.log?.slice(-1)[0] || ""); impTimer = setTimeout(drawImport, 2000); return; }
+  if (s.state === "failed") $("#impState").textContent = "Couldn't fetch it: " + (s.error || "");
+  else if (s.last) { $("#impState").textContent = `From ${s.last.url}: ${s.last.counts?.logo || 0} logos, ${s.last.counts?.photo || 0} photos (named old-…).`; drawAssets((await api.project(pid)).assets); }
+}
+$("#imp").onsubmit = async e => {
+  e.preventDefault();
+  try { await api.importSite(pid, $("#impUrl").value); drawImport(); } catch (er) { $("#impState").textContent = er.message; }
+};
+
+// ---------------------------------------------------------------- tabs (on a phone, Chat is a tab too)
+const PANES = ["feats", "assets", "help"];
+function showTab(t) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $("#cv").classList.toggle("show-chat", t === "chat");
+  for (const n of PANES) $("#pane-" + n).hidden = t !== n && !(t === "chat" && !narrow.matches && n === "feats");
+  if (t === "chat" && !narrow.matches) document.querySelector('#tabs [data-t="feats"]').classList.add("on");
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+showTab(narrow.matches ? "chat" : "feats");
+narrow.addEventListener("change", () => showTab(narrow.matches ? "chat" : "feats"));
+
+// ---------------------------------------------------------------- chat
+const IDEAS = ["Make the name bigger and give the back more room.", "Put my logo (in Uploads) on the front, top left.", "Make a version in my brand colours: dark green and cream."];
+function drawChat() {
+  const box = $("#msgs"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.innerHTML = p.chat.length ? p.chat.map(m => `<div class="msg ${m.role}">${esc(m.text)}<span class="at">${esc(m.at || "")}</span></div>`).join("")
+    : `<div class="hello"><b>${esc(p.name)}</b> · ${esc(st.formats[st.config.format] || "")}.<br>
+       Change the words under <b>Details</b>. For anything else (layout, sizes, a logo, another pattern), ask here: Jev edits
+       the design, checks it like a printer would, and renders the files again.
+       <div class="ideas">${IDEAS.map(x => `<button type="button">${esc(x)}</button>`).join("")}</div></div>`;
+  box.querySelectorAll(".ideas button").forEach(b => b.onclick = () => { $("#text").value = b.textContent; $("#text").focus(); });
+  if (atEnd || !p.chat.length) box.scrollTop = box.scrollHeight;
+}
+function drawJob(job) {
+  busy = !!job?.busy;
+  const el = $("#job");
+  el.hidden = !busy;
+  drawStage();
+  if (!busy) return;
+  const mins = job.since ? (job.since < 90 ? `${job.since}s` : `${Math.round(job.since / 60)} min`) : "";
+  el.innerHTML = `<div class="row"><span class="dotpulse"></span><b>Jev is ${esc(job.state || "working")}</b><span class="muted">${mins}</span>
+    <button class="btn small danger" type="button">Stop</button></div>${job.steps?.length ? `<ol>${job.steps.map(s => `<li title="${esc(s)}">${esc(s)}</li>`).join("")}</ol>` : ""}`;
+  el.querySelector("button").onclick = async () => { el.querySelector("button").disabled = true; await api.stop(pid).catch(() => {}); };
+}
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  if (dirty) await save();
+  p.chat.push({ role: "user", text, at: new Date().toTimeString().slice(0, 5) });
+  drawChat();
+  $("#msgs").scrollTop = 1e9;
+  try { const r = await api.chat(pid, text); drawJob(r.job); }
+  catch (e) { p.chat.push({ role: "system", text: "Not sent: " + e.message }); drawChat(); }
+  if (narrow.matches) showTab("chat");
+}
+$("#compose").onsubmit = e => { e.preventDefault(); const t = $("#text").value; $("#text").value = ""; send(t); };
+$("#text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#compose").requestSubmit(); } };
+
+// ---------------------------------------------------------------- keep up with the worker and the renderer
+async function poll() {
+  try {
+    const [s, ps] = await Promise.all([api.status(pid), api.print(pid)]);
+    if (s.chat !== p.chat.length) { const full = await api.project(pid); p = full; drawChat(); drawAssets(full.assets); }
+    const was = st.render?.state;
+    st = { ...ps, config: dirty ? st.config : ps.config };
+    if ((ps.render.checked || 0) !== rendered) { rendered = ps.render.checked || 0; if (!dirty) drawForm(); if (Date.now() - lastLive > 1500) loadLive(); }
+    // while Jev works, follow its saves to design.html (at most every few seconds)
+    if (s.live !== live) { if (live !== -1 && Date.now() - lastLive > 4000) loadLive(); live = s.live; }
+    drawJob(s.job);
+    if (was !== ps.render.state) drawStage();
+  } catch {}
+  setTimeout(poll, busy || st.render?.state === "running" ? 2000 : 5000);
+}
+drawChat(); drawAssets(p.assets || []); drawForm(); drawStage(); loadLive(); drawImport();
+rendered = st.render?.checked || 0; live = p.live ?? -1;
+drawJob(p.job);
+setTimeout(poll, 1500);
+</script>
+</body>
+</html>

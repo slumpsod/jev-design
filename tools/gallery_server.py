@@ -23,6 +23,10 @@ The app (library/app/: the library page and the canvas), owner only:
   POST           /api/projects/<pid>/chat {text}    a message to the harness; queued as a turn on the main model
   POST           /api/projects/<pid>/stop
   POST/PATCH/DELETE /api/projects/<pid>/comments[/<cid>]   pinned comments {text, selector, quote, x, y}
+  GET/POST /api/projects/<pid>/import                  bring an existing site's pictures and words in {url, pages} (site_import.py)
+  POST           /api/projects {kind: "print", template, fields}   a print piece from a template (printwork.py)
+  GET/PATCH      /api/projects/<pid>/print          its CONFIG, render state, check and files / {values}: change CONFIG, re-render
+  POST           /api/projects/<pid>/print/render   render again (print.pdf, print-marks.pdf, spot.pdf, PNG proofs)
   PUT/DELETE     /api/projects/<pid>/assets/<name>  raw file body (images, 3D, audio, video; up to 80 MB)
   The Grade tab (library/app/grade.html, tools/grading.py), each person's own files only:
   GET            /api/grade                         {looks, mine, files, jobs}
@@ -59,6 +63,7 @@ from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import projects as pj  # noqa: E402
+import printwork  # noqa: E402
 import local  # noqa: E402
 import grading as gd  # noqa: E402
 
@@ -186,6 +191,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             d = pj.PROJECTS / parts[2]
             if rest[:1] == ["film"] and (d / "film").is_dir():      # a film: its film.html (scrubbable), assets and out/film.mp4
                 rest, site = rest[1:], d / "film"
+            elif rest[:1] == ["print"] and (d / "print").is_dir():  # a print piece: design.html, assets and out/ (PDFs, proofs)
+                rest, site = rest[1:], d / "print"
             elif rest[:1] == ["_live"]:
                 rest, site = rest[1:], d / "site"
             elif rest[:1] == ["assets"] or not (d / "shown").is_dir():
@@ -201,6 +208,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return str(site / "__denied__" / "x")
             return str(f) + (os.sep if not rest or path.split("?")[0].endswith("/") else "")
         return super().translate_path(path)
+
+    def print_state(self, pid):
+        d = pj.work_dir(pid)
+        return {"config": printwork.get_config((d / "design.html").read_text(encoding="utf-8")),
+                "render": printwork.render_state(pid, d), "formats": printwork.formats()}
 
     def owned(self, pid, u):
         p = pj.load(pid)
@@ -218,6 +230,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if len(parts) == 1:
             return self.reply(200, p | {"assets": pj.assets(pid), "version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid),
                                         "kind": p.get("kind") or "site"})
+        if parts[1] == "import":          # an existing site being brought in (site_import.py), and the last one's summary
+            m = pj.imported(pid)
+            return self.reply(200, (pj.IMPORTS.get(pid) or {"state": "done" if m else "none"})
+                              | {"last": {k: m[k] for k in ("url", "at", "counts", "pages", "brand")} if m else None})
+        if parts[1] == "print" and pj.is_print(pid):
+            return self.reply(200, self.print_state(pid))
         if parts[1] == "status":
             return self.reply(200, {"version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid), "chat": len(p["chat"]),
                                     "comments": p["comments"], "updated": p.get("updated")})
@@ -227,7 +245,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         parts = self.path.split("?")[0].split("/")[3:]
         if method == "POST" and parts in ([], [""]):
             d = self.body()
-            return self.reply(200, pj.create(u, d.get("name"), d.get("brief"), "film" if d.get("kind") == "film" else "site"))
+            kind = d.get("kind") if d.get("kind") in ("film", "print") else "site"
+            return self.reply(200, pj.create(u, d.get("name"), d.get("brief"), kind, str(d.get("template") or ""),
+                                             d.get("fields") if isinstance(d.get("fields"), dict) else {}))
         pid = parts[0]
         p = self.owned(pid, u)
         sub = parts[1] if len(parts) > 1 else ""
@@ -246,6 +266,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             pj.save(p)
             RUNNER.submit(pid)
             return self.reply(200, {"queued": True, "job": RUNNER.status(pid)})
+        if sub == "import" and method == "POST":
+            d = self.body()
+            return self.reply(200, pj.start_import(pid, d.get("url"), d.get("pages") or 6))
+        if sub == "print" and pj.is_print(pid):
+            f = pj.work_dir(pid) / "design.html"
+            if method == "PATCH":                 # the Details form: CONFIG values, then a fresh render
+                cur = printwork.get_config(f.read_text(encoding="utf-8"))
+                t = next((x for x in printwork.templates() if x.get("id") == p.get("print_template")), {})
+                vals = printwork.clean_values(self.body().get("values") or {}, cur, t.get("formats") or ())
+                if vals:
+                    f.write_text(printwork.set_config(f.read_text(encoding="utf-8"), vals), encoding="utf-8")
+                    printwork.start_render(pid, pj.work_dir(pid))
+                return self.reply(200, self.print_state(pid))
+            if method == "POST" and parts[2:3] == ["render"]:
+                printwork.start_render(pid, pj.work_dir(pid))
+                return self.reply(200, self.print_state(pid))
         if sub == "stop" and method == "POST":
             return self.reply(200, {"stopped": RUNNER.stop(pid)})
         if sub == "comments":

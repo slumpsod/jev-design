@@ -24,6 +24,12 @@ saved to the project when you open it. Come back with `/app/?p=<id>` (the Canvas
   comments it dealt with (`RESOLVED: c1, c3`), which ticks them off.
 - **Uploads**: drop images, 3D models (.glb, .gltf + .bin, .hdr), audio and video (up to 80 MB each). They land in
   the site's `assets/` folder and the worker uses them as `assets/<name>`. "use in chat" starts a message about one.
+- **Bring in an existing site** (Uploads, or *Revamping a site?* in the Library tray): give the address of a site
+  the person owns, and `tools/site_import.py` opens it in a browser, walks the start page and a few pages it links to,
+  and saves its pictures once each as `assets/old-<name>` (logos, icons, photos, backgrounds, the share image, each
+  with a guessed role), its words and contact details as `imported/content.md`, and its colours and font names as
+  `imported/brand.json` (font files are not copied). The next turns are told to keep the facts and the logo and
+  restyle the rest. A print piece can do the same to fetch a logo.
 
 **Motion** (`/app/motion.html`): the film library. The example films and every motion piece, each playing as a
 short clip, searchable, with **play ↗** (the piece or film in the browser with a scrubber) and a link to the
@@ -39,6 +45,9 @@ Uploads and a Guide. A film turn's prompt (`FILM_JOB` in `tools/projects.py`) ca
 pieces' cards from `library/motion/PIECES.md`, and the `film` skill (plus `sound` unless the film is silent).
 A film project keeps `film/film.html`, `film/assets/` (uploads) and `film/out/film.mp4`; the version the canvas
 follows is the MP4's time, the live one `film.html`'s.
+
+**Print** (`/app/print.html`) and the **print canvas** (`/app/print-canvas.html?p=<id>`): business cards, flyers,
+posters, roll-ups and banners from print templates, rendered to print-ready PDFs. See [print.md](print.md).
 
 On a phone the canvas stacks: the site on top, then tabs for Chat, Picks, Uploads and Comments.
 

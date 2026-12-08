@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Business card: QR split</title>
+<style>
+/* A colour block and a white one on the front; on the back a QR code holding the whole contact card (vCard),
+   so a phone camera saves the person in one scan. */
+.front { background: var(--bg); color: var(--ink); }
+.front .block { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--bleed) + 38%); background: var(--accent); }
+.front .who { position: absolute; left: calc(var(--bleed) + var(--safe)); top: calc(var(--bleed) + var(--safe)); bottom: calc(var(--bleed) + var(--safe));
+  width: calc(38% - var(--safe) - var(--k) * 3mm); color: var(--on-accent, #fff); display: flex; flex-direction: column; justify-content: space-between; }
+.name { font: 700 calc(var(--k) * 4.4mm)/1.05 var(--font-display); }
+.title { font-size: calc(var(--k) * 2.4mm); margin-top: calc(var(--k) * 1mm); opacity: .85; }
+.company { font: 700 calc(var(--k) * 2.4mm)/1.1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; }
+.front .info { position: absolute; left: calc(var(--bleed) + 38% + var(--k) * 4mm); right: calc(var(--bleed) + var(--safe)); top: calc(var(--bleed) + var(--safe));
+  bottom: calc(var(--bleed) + var(--safe)); display: grid; align-content: center; gap: calc(var(--k) * 1.6mm); font-size: calc(var(--k) * 2.5mm); }
+.info small { display: block; font-size: calc(var(--k) * 2.2mm); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); font-weight: 700; }
+.info a { color: inherit; text-decoration: none; }
+.back { background: var(--accent); color: var(--on-accent, #fff); }
+.back .safe { display: flex; align-items: center; justify-content: center; gap: calc(var(--k) * 5mm); }
+.back .qr { width: calc(var(--k) * 30mm); height: calc(var(--k) * 30mm); padding: calc(var(--k) * 2mm); background: #fff; color: #000; border-radius: calc(var(--k) * 1.5mm); flex: none; }
+.back .say { font: 700 calc(var(--k) * 3.4mm)/1.15 var(--font-display); max-width: calc(var(--k) * 26mm); }
+.back .say small { display: block; font: 400 calc(var(--k) * 2.2mm)/1.3 var(--font-body); opacity: .85; margin-top: calc(var(--k) * 1.4mm); }
+</style>
+<body>
+<section class="side front" data-side="front">
+  <div class="block"></div>
+  <div class="who">
+    <div>
+      <div class="name" data-k="name"></div>
+      <div class="title" data-k="title"></div>
+    </div>
+    <div class="company" data-k="company"></div>
+  </div>
+  <div class="info">
+    <div data-row><small>Phone</small><a data-k="phone" data-href="phone"></a></div>
+    <div data-row><small>Email</small><a data-k="email" data-href="email"></a></div>
+    <div data-row><small>Web</small><a data-k="web" data-href="web"></a></div>
+  </div>
+</section>
+<section class="side back" data-side="back">
+  <div class="safe">
+    <div class="qr" data-qr="vcard"></div>
+    <div class="say"><span data-k="scan"></span><small data-k="scan_note"></small></div>
+  </div>
+</section>
+<script type="module">
+// Edit the words here (or ask Jev). An empty field ("") leaves its line out.
+const CONFIG = {
+  format: "card-eu",            // card-eu | card-us | card-square
+  scheme: "",                   // a colour scheme from library/schemes.json, or "" for the colours below
+  fonts: "studio",              // studio | grotesk | editorial | brutal | luxe | tech
+  colours: { bg: "#ffffff", ink: "#16181d", accent: "#3046d9", "on-accent": "#ffffff" },
+  name: "Tomás Reyes",
+  title: "Product designer",
+  company: "Northgrid",
+  phone: "+44 20 7946 0144",
+  email: "tomas@northgrid.io",
+  web: "northgrid.io",
+  address: "",                  // goes into the QR code's contact card
+  scan: "Scan to save my details",
+  scan_note: "Point your phone's camera at the code.",
+};
+import { design } from "/print/core/print.js";
+await design(CONFIG);
+</script>
+</body></html>

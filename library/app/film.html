@@ -93,7 +93,7 @@ await shell("canvas", pid);
 let p, m, schemes, busy = false, view = "video", shown = -1, live = -1, lastLive = 0;
 try { [p, m, schemes] = await Promise.all([api.project(pid), fetch("motion.json").then(r => r.json()), allSchemes()]); }
 catch (e) { $("#cv").innerHTML = `<div class="gate"><h1>Can't open this film</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="motion.html">Back to Motion</a></div>`; throw e; }
-if (p.kind !== "film") location.replace(`canvas.html?p=${pid}`);
+if (p.kind !== "film") { location.replace(`canvas.html?p=${pid}`); throw new Error("not a film"); }
 document.title = `${p.name} · Jev Design`;
 const narrow = matchMedia("(max-width: 900px)");
 const title = id => id.replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
