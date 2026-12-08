@@ -174,6 +174,10 @@ the server is already running, never start another), so load library code by abs
 `feature.css`), `/starters/base.css`; never copy a feature's code into the site, and never call /api/ from it. No knob panel: keep knob values in
 one CONFIG object at the top of the site's script.
 
+The site: **{name}**. What it is for, in their words (the site's business, place, offer and mood come from here: never
+invent a different business, name or place; where it doesn't say, write plausible placeholder text that fits it):
+{brief}
+
 What they picked in the library:
 {picks}
 
@@ -445,6 +449,8 @@ class Runner:
         msg = "\n\n".join(m["text"] for m in split_chat(p)[1]) or "(no new message: carry on with what was asked)"
         open_c = [c for c in p["comments"] if c["status"] == "open"]
         job = JOB.format(dir=str(path(pid)), root=str(ROOT), port=os.environ.get("JEVD_CHECK_PORT", "8770"), pid=pid, picks=picks_text(p),
+                         name=p.get("name") or "Untitled site",
+                         brief=(p.get("brief") or "").strip() or "(they didn't say: ask in your reply, and build from their message meanwhile)",
                          assets="\n".join(f"- assets/{a['name']} ({a['kind']}, {a['size'] // 1024} KB)" for a in assets(pid)) or "- none",
                          comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
                                             + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
