@@ -29,7 +29,7 @@ STRATA = os.environ.get("JEVD_STRATA", "http://127.0.0.1:8086")
 WORKERS = {
     "strata": {"slots": STRATA, "model": None, "tier": "strong"},
     "sensenova": {"slots": os.environ.get("JEVD_SENSENOVA", "http://127.0.0.1:8090"),
-                  "model": "sensenova:sensenova-loop-9b", "tier": "fast"},
+                  "model": os.environ.get("JEVD_SENSENOVA_MODEL", "sensenova:sensenova-loop-9b"), "tier": "fast"},
 }
 DEFAULT_PERSONA = "front_end_designer"   # pinned so no routing call is made (it would queue on a busy model)
 
@@ -102,7 +102,8 @@ def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout
     name = _model_name(worker)
     me = (f"\nYou are the model `{name}`, served on {w['slots']}: wherever a file asks for `model:`, write that."
           if name else "")
-    cmd = [str(JEVH), "-c", job_text + skill_text(job_text, skills) + FOOTER + me, "--project", str(ROOT), "--tier", w["tier"]]
+    skill = skill_text(job_text, skills)
+    cmd = [str(JEVH), "-c", job_text + skill + FOOTER + me, "--project", str(ROOT), "--tier", w["tier"]]
     if w["model"]:
         cmd += ["--model", w["model"]]
     if persona:
@@ -111,7 +112,9 @@ def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout
     t = time.time()
     with open(log, "w", encoding="utf-8") as f:
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT,
-                             env=_worker_env(),
+                             # a job that carries its skill has nothing to learn: the harness would only write
+                             # a job-specific copy of it (2026-12-07: learned-color-grade-video-from-still)
+                             env=_worker_env() | ({"JEVH_NO_LEARN": "1"} if skill else {}),
                              start_new_session=os.name != "nt")
         try:
             code = p.wait(timeout=timeout)
