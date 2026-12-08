@@ -46,6 +46,9 @@ export const api = {
 let catalogP;
 export const catalog = () => (catalogP ||= fetch("catalog.json").then(r => r.json()));
 
+// where beta testers report problems (a new GitHub issue, title filled in)
+export const FEEDBACK = "https://github.com/slumpsod/jev-design/issues/new?title=" + encodeURIComponent("Beta feedback: ");
+
 // the top bar: brand, the pages, the account. Resolves with the signed-in name; if nobody is signed in,
 // the page body is replaced by a sign-in box (the app saves everything to the person's projects).
 export async function shell(page, pid) {
@@ -54,7 +57,7 @@ export async function shell(page, pid) {
     <nav class="nav"><a href="./${pid ? "?p=" + pid : ""}" class="${page === "library" ? "on" : ""}">Library</a>
     <a href="${pid ? "canvas.html?p=" + pid : "./"}" class="${page === "canvas" ? "on" : ""}">Canvas</a>
     <a href="motion.html${pid ? "?p=" + pid : ""}" class="${page === "motion" ? "on" : ""}">Motion</a></nav>
-    <div class="acct"></div>`;
+    <div class="acct"></div><a class="fb" href="${FEEDBACK}" target="_blank" rel="noopener" title="Something broken, confusing or good? Tell us (a GitHub issue)"><span class="wide">Beta · </span>feedback</a>`;
   const acct = top.querySelector(".acct");
   return new Promise(resolve => {
     let gate = null;
@@ -67,8 +70,8 @@ export async function shell(page, pid) {
       gate = document.createElement("div");
       gate.className = "gate";
       gate.innerHTML = `<h1>Build a website with Jev</h1>
-        <p class="muted">Pick features from the library, then watch the harness build your site on the canvas and talk to it as it works.
-        Sign in with your Jev name and password.</p><div class="slot"></div>`;
+        <p class="muted">Pick features from the library, then watch Jev, the AI running on your own computer, build your site
+        on the canvas. Talk to it and pin comments on anything as it works.</p><div class="slot"></div>`;
       document.querySelectorAll("body > :not(.top):not(script)").forEach(el => el.hidden = true);
       document.body.append(gate);
       acct.innerHTML = "";

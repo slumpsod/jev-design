@@ -6,7 +6,7 @@ title: Sound effects and sound design (whooshes, hits, clicks, stings) on a vide
 
 Jev Design has 641 free (CC0) sound effects in `{root}/library/sounds/` (`SOUNDS.md` says what is there) and a
 tool, `{root}/tools/sound.py`, that finds them, puts each on its moment and mixes them. Use them: don't search the
-web, generate sounds, or mix with your own ffmpeg filters. Run it with `C:/Python314/python.exe` (never a venv or
+web, generate sounds, or mix with your own ffmpeg filters. Run it with `{python}` (never a venv or
 pip install). Use full paths: the job's `workspace/...` paths are inside `{root}`.
 
 ## 1. The moments
@@ -18,7 +18,7 @@ A cue's time is **when the moment happens on screen**.
 
 ## 2. The sounds
 
-`C:/Python314/python.exe {root}/tools/sound.py find "what happens on screen"` (e.g. "scene change", "logo reveal",
+`{python} {root}/tools/sound.py find "what happens on screen"` (e.g. "scene change", "logo reveal",
 "message arrives", "card slides in"). Prefer the `sfx-kit` results (they have sync points and use-for notes);
 `{root}/library/sounds/sfx-kit/GUIDE.md` has a table of moments and sounds. One intensity for a whole piece: soft
 for calm, medium, hard for energetic.
@@ -29,8 +29,8 @@ for calm, medium, hard for energetic.
   times; render as usual (`{root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4`): the renderer
   mixes the sounds in.
 - **Any video**: write `cues.json`, `[{"sound": "whoosh-medium-soft", "at": 3.33}, ...]` (optional `gain_db`,
-  `rate`), then `C:/Python314/python.exe {root}/tools/sound.py mix IN.mp4 cues.json --out OUT.mp4`.
-- **Just one sound to save** (e.g. as a .wav): `C:/Python314/python.exe {root}/tools/sound.py play <id> --out OUT.wav`
+  `rate`), then `{python} {root}/tools/sound.py mix IN.mp4 cues.json --out OUT.mp4`.
+- **Just one sound to save** (e.g. as a .wav): `{python} {root}/tools/sound.py play <id> --out OUT.wav`
   writes it, levelled. `sound.py show <id>` prints its details and file. All library sounds are CC0 (free for
   commercial use, no credit needed); `{root}/library/sounds/SOUNDS.md` names each source and licence.
 

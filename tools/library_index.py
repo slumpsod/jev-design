@@ -319,13 +319,13 @@ def gallery():
  h3 select {{ font: inherit; text-transform: none; letter-spacing: 0; color: #e9e7e1; background: #222; border: 1px solid #333; border-radius: 6px; }}
  #count {{ font-size: 12px; color: #77766f; margin-left: auto; white-space: nowrap; align-self: center; }}
 </style></head><body>
-<header><h1>Jev Design · features</h1><p>{n} working demos of {len(feats)} features, as {len(cards)} cards ({len(fams)} cards hold variants: pick a flavour on the card). Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
+<header><h1>Jev Design · features</h1><p>{len(cards)} website features to try live and pick for your site ({len(fams)} come in flavours: pick one on the card). Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
 <div class="bar"><input id="q" type="search" placeholder="Search: cursor, marquee, glass, scroll, webgl…" autocomplete="off">
 <div class="chips" id="cats">{cat_btns}</div>
 <div class="chips" id="trigs">{trig_btns}<span id="count"></span></div></div>
 <h3 id="yours">Yours: make your own and save it to your profile</h3>
 <main class="yours" id="mine">
-<article class="live make"><h2>Build a website with Jev</h2><p>Pick as many features as you like in the library, then watch the harness build your site on a live canvas: chat with it, pin comments on anything, add your photos, 3D models and audio.</p><div class="foot"><a class="go" href="app/">Open the app →</a></div></article>
+<article class="live make"><h2>Build a website with Jev</h2><p>Pick as many features as you like in the library, then watch Jev, the AI running on your own computer, build your site on a live canvas: chat with it, pin comments on anything, add your photos, 3D models and audio.</p><div class="foot"><a class="go" href="app/">Open the app →</a></div></article>
 <article class="live make"><h2>Make a colour scheme</h2><p>Pick a background, text and accent; the rest follows. Contrast is checked as you go, and it previews live on any starter.</p><div class="foot"><a class="go" href="make/scheme.html">Start →</a></div></article>
 <article class="live make"><h2>Make a template</h2><p>Start from a starter, reorder or drop sections, add sections from other starters, choose a feature for each slot and a colour scheme.</p><div class="foot"><a class="go" href="make/template.html">Start →</a></div></article>
 </main>

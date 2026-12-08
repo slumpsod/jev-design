@@ -46,11 +46,12 @@ from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import projects as pj  # noqa: E402
+import local  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "library"
 PROFILES = ROOT / "workspace/profiles"
-HARNESS = Path(os.environ.get("JEVH_HOME_REPO", Path.home() / "Projects/jev-harness"))
+HARNESS = local.harness_repo() or Path.home() / "Projects/jev-harness"   # tools/local.py
 ACCOUNTS_DB = Path(os.environ.get("JEVD_ACCOUNTS", HARNESS / "workspace/accounts.db"))
 COOKIE = "jevd_session"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
@@ -58,6 +59,11 @@ HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 ROLES = ("bg", "surface", "ink", "muted", "line", "accent", "on-accent")
 FONT_SETS = ("studio", "grotesk", "editorial", "brutal", "luxe", "tech")
 MAX_BODY = 64 * 1024
+# Local mode: on a harness with no accounts yet (a fresh install), whoever uses the app on this computer itself is
+# signed in as LOCAL_USER, with no account to make. Only for requests from this computer (not through a proxy); once
+# the harness has an account (`jevh users add NAME`), everyone signs in. JEVD_LOCAL=0 turns it off.
+LOCAL_USER = "local"
+LOCAL_MODE = os.environ.get("JEVD_LOCAL", "1") != "0"
 RUNNER = None          # projects.Runner, started in main(): the app's chat turns, one at a time
 
 
@@ -119,7 +125,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def user(self):
         c = SimpleCookie(self.headers.get("Cookie") or "")
         tok = c[COOKIE].value if COOKIE in c else None
-        return self.accounts.session_user(tok) if (tok and self.accounts) else None
+        u = self.accounts.session_user(tok) if (tok and self.accounts) else None
+        return u or (LOCAL_USER if self.local() else None)
+
+    def local(self):
+        """Local mode applies to this request: no accounts yet, and it comes from this computer itself."""
+        if not LOCAL_MODE or self.client_address[0] not in ("127.0.0.1", "::1") or self.headers.get("X-Forwarded-For"):
+            return False
+        try:
+            return not (self.accounts and self.accounts.has_users())
+        except Exception:  # noqa: BLE001 - an unreadable accounts file: no local mode
+            return False
 
     def reply(self, code, obj, cookie=None):
         body = json.dumps(obj).encode()
@@ -282,7 +298,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return super().do_GET()
         u = self.user()
         if self.path == "/api/me":
-            return self.reply(200, {"user": u, "accounts": self.accounts is not None})
+            loc = self.local()
+            return self.reply(200, {"user": u, "accounts": self.accounts is not None or loc, "local": loc})
         if self.path == "/api/profile":
             if not u:
                 return self.reply(401, {"error": "sign in first"})

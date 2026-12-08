@@ -10,6 +10,15 @@
 <header class="top"></header>
 <div class="lib">
   <section class="browse">
+    <div class="welcome" id="welcome" hidden>
+      <b>Welcome to the Jev Design beta.</b> Making a site takes three steps:
+      <ol><li>Pick features below (and, if you like, a starter shape and colours). Click <i>preview ↗</i> to try one.</li>
+        <li><i>Create and open canvas</i>, then tell Jev in the chat what the site is for.</li>
+        <li>Watch it build, pin comments on anything, and keep chatting. Each turn runs on your own computer's model, so it
+          can take 20 to 60 minutes.</li></ol>
+      <span class="muted">Something broken or confusing? Use <b>Beta · feedback</b> at the top.</span>
+      <button class="btn small" type="button" id="welcomeOk">Got it</button>
+    </div>
     <div class="filters">
       <input id="q" type="search" placeholder="Search features: cursor, marquee, glass, scroll, 3d, gallery…" autocomplete="off">
       <div class="chips" id="cats"></div>
@@ -38,6 +47,10 @@
 </div>
 
 <script type="module">
+if (!localStorage.getItem("jevd-welcome")) {
+  document.getElementById("welcome").hidden = false;
+  document.getElementById("welcomeOk").onclick = () => { localStorage.setItem("jevd-welcome", "1"); document.getElementById("welcome").hidden = true; };
+}
 import { api, catalog, shell, esc, allSchemes, debounce } from "./app.js";
 
 const params = new URLSearchParams(location.search);
@@ -81,7 +94,7 @@ function drawShapes() {
       ${s.thumb ? `<img class="pv" src="/${s.thumb}" alt="" loading="lazy">` : ""}
       <div class="body"><div class="meta">${s.kind === "template" ? "your template" : "starter"}${s.meta ? " · " + esc(s.meta) : ""}</div>
       <h3>${esc(s.name)}</h3><p>${esc(s.text)}</p>
-      <div class="foot">${s.kind === "starter" ? `<a href="/starters/${s.id}/" target="_blank">open ↗</a>` : `<a href="/make/view.html?t=${s.id}" target="_blank">open ↗</a>`}
+      <div class="foot">${s.kind === "starter" ? `<a href="/starters/${s.id}/" target="_blank">preview ↗</a>` : `<a href="/make/view.html?t=${s.id}" target="_blank">preview ↗</a>`}
       <button class="btn small add">${on ? "✓ Chosen" : "Use this"}</button></div></div></article>`;
   }).join("");
   $("#shapes").querySelectorAll(".add").forEach(b => b.onclick = () => {
@@ -134,7 +147,7 @@ function featCard(c, i) {
       <div class="meta">${esc(catName[c.cat] || c.cat)}${c.family ? ` · ${c.variants.length} variants of ${esc(c.family)}` : ""}${v.trig.length ? " · " + v.trig.join(", ") : ""}</div>
       ${c.variants.length > 1 ? `<div class="tabs">${c.variants.map(x => `<button data-id="${x.id}" class="${x.id === v.id ? "on" : ""}">${esc(x.label)}</button>`).join("")}</div>` : ""}
       <h3>${esc(v.name)}</h3><p>${esc(v.what)}</p>
-      <div class="foot">${v.demo ? `<a href="/${v.demo}" target="_blank">try it ↗</a>` : `<span class="muted" style="font-size:12px">no demo</span>`}
+      <div class="foot">${v.demo ? `<a href="/${v.demo}" target="_blank">preview ↗</a>` : `<span class="muted" style="font-size:12px">no demo</span>`}
         <button class="btn small add"></button></div></div></article>`;
 }
 function paintCard(el) {
@@ -181,9 +194,9 @@ function drawTray() {
   $("#proj").value = draft.pid || "";
   $("#name").value = draft.name; $("#brief").value = draft.brief;
   const shape = draft.template ? shapes.find(s => s.kind === "template" && s.id === draft.template) : shapes.find(s => s.kind === "starter" && s.id === draft.starter);
-  $("#shapePick").innerHTML = shape ? `<div class="pk"><span>${esc(shape.name)}</span><button data-x="shape" title="Remove">×</button></div>` : `<span class="muted" style="font-size:13px">The worker picks one.</span>`;
+  $("#shapePick").innerHTML = shape ? `<div class="pk"><span>${esc(shape.name)}</span><button data-x="shape" title="Remove">×</button></div>` : `<span class="muted" style="font-size:13px">Jev picks one.</span>`;
   const sc = schemes.find(s => s.id === draft.scheme);
-  $("#schemePick").innerHTML = sc ? `<div class="pk"><i style="width:14px;height:14px;border-radius:50%;background:${sc.roles.accent};border:3px solid ${sc.roles.bg}"></i><span>${esc(sc.name)}</span><button data-x="scheme">×</button></div>` : `<span class="muted" style="font-size:13px">The worker picks colours.</span>`;
+  $("#schemePick").innerHTML = sc ? `<div class="pk"><i style="width:14px;height:14px;border-radius:50%;background:${sc.roles.accent};border:3px solid ${sc.roles.bg}"></i><span>${esc(sc.name)}</span><button data-x="scheme">×</button></div>` : `<span class="muted" style="font-size:13px">Jev picks colours.</span>`;
   $("#nf").textContent = draft.features.length ? `(${draft.features.length})` : "";
   $("#featPick").innerHTML = draft.features.map(id => `<div class="pk"><span title="${esc(id)}">${esc(byId[id]?.name || id)}</span><button data-f="${id}">×</button></div>`).join("")
     || `<span class="muted" style="font-size:13px">Add features from the list.</span>`;

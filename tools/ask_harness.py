@@ -18,9 +18,10 @@ import urllib.request
 from pathlib import Path
 
 import job_skills
+import local
 
 ROOT = Path(__file__).resolve().parent.parent
-JEVH = Path(os.environ.get("JEVH_EXE", Path.home() / "Projects/jev-harness/.venv/Scripts/jevh.exe"))
+JEVH = local.jevh_exe() or Path("jevh")   # tools/local.py: JEVH_EXE, the harness's .venv, or jevh on PATH
 # The harness's main model (2026-12-04: Qwen4 35B A3B on :8086; was Strata on :8083). The worker key stays "strata".
 STRATA = os.environ.get("JEVD_STRATA", "http://127.0.0.1:8086")
 
@@ -40,6 +41,10 @@ Notes for this job: it was sent by Claude (the coding agent working in this fold
 no one is at the terminal, so do not ask questions: decide, and say what you assumed. Work in the project
 folder; put any scratch files (downloads, notes, test pages) under workspace/scratch/. Only write facts you saw (in the files given, the screenshots, or the live site); mark a guess
 as a guess. Write your result to the file named above, in the format asked, and stop."""
+
+
+# On Linux/macOS a worker gets its own process group, so stopping it stops its REPL and children too (_kill_tree).
+NEW_SESSION = {} if os.name == "nt" else {"start_new_session": True}
 
 
 def _worker_env():
@@ -81,7 +86,10 @@ def _kill_tree(pid: int):
     if os.name == "nt":
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
     else:
-        os.killpg(pid, 9)
+        try:                       # the worker runs in its own session (NEW_SESSION): its group is its pid
+            os.killpg(pid, 9)
+        except OSError:
+            pass
 
 
 def skill_text(job_text: str, skills=None, **fill) -> str:
@@ -111,7 +119,7 @@ def run(job_text: str, log: Path, persona: str | None = DEFAULT_PERSONA, timeout
     log.parent.mkdir(parents=True, exist_ok=True)
     t = time.time()
     with open(log, "w", encoding="utf-8") as f:
-        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT,
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT, **NEW_SESSION,
                              # a job that carries its skill has nothing to learn: the harness would only write
                              # a job-specific copy of it (2026-12-07: learned-color-grade-video-from-still)
                              env=_worker_env() | ({"JEVH_NO_LEARN": "1"} if skill else {}),

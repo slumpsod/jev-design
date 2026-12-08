@@ -1,0 +1,99 @@
+# Jev Design beta: setup for testers
+
+Thanks for trying Jev Design. It is an app for making websites with Jev: you pick features from a library
+(cursor effects, galleries, scroll motion, 3D scenes...), then Jev builds the site on a live canvas while you
+chat with it and pin comments on what you see. It runs on **your own computer, with your own Jev harness and
+your own model**: nothing is sent to us.
+
+This is a beta. Things will break, and some turns will go badly. When they do, please tell us (see
+[Feedback](#feedback)).
+
+## What you need
+
+- **A working Jev harness** ([jev-harness](https://github.com/slumpsod/jev-harness)), on the `stable` update
+  channel and up to date (`jevh update`). Check it works first: `jevh --as front_end_designer -c "say hi"`
+  should answer.
+- **A capable strong model** in the harness (`models.strong` in its config, or the dashboard's Settings page).
+  The app always runs its turns on the strong tier. Bigger is better here: a small model (around 9B) can build
+  a simple page but gets lost on long jobs. We test with a 35B model on a 24 GB GPU.
+- **Python 3.11 or newer**, **git**, and **ffmpeg** on your PATH (Windows: `winget install Gyan.FFmpeg`).
+- About **1 GB of disk** (the library of features, sounds and film pieces).
+- Access to the `slumpsod/jev-design` repository on GitHub (it is private during the beta: we'll invite you).
+
+Windows is what we use every day. Linux and macOS should work but are less tested: tell us what breaks.
+
+## Set up (once)
+
+Put it **next to your harness** (so `.../jev-harness` and `.../jev-design` share a parent folder) and it
+finds the harness by itself:
+
+```
+cd <the folder that holds jev-harness>
+git clone https://github.com/slumpsod/jev-design.git
+cd jev-design
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python tools/start.py --check
+```
+
+The check lists anything missing and how to get it. If your harness is somewhere else, set `JEVH_HOME_REPO`
+to its folder (and `JEVH_EXE` to its `jevh` command if that isn't in the harness's `.venv`).
+
+## Start it
+
+```
+python tools/start.py
+```
+
+It checks again, starts the app at <http://127.0.0.1:8770/app/> and opens your browser. Ctrl+C stops it.
+Use `--port 8775` if 8770 is taken.
+
+**Signing in:** if your harness has no accounts (most don't), you're signed in automatically on this
+computer and the top bar says "On this computer". If it has accounts (`jevh users add NAME`), sign in with
+one. Other devices on your network can only use the app with an account.
+
+## Make your first site
+
+1. On the **Library** page, pick a few features (click *preview ↗* to try one first). A starter shape and
+   colours are optional: Jev picks them if you don't.
+2. Give it a name and say what it's for, then **Create and open canvas**.
+3. In the chat, say what you want (or click *Build a first version from my picks*).
+4. Wait. **A turn often takes 20 to 60 minutes** on a local model. You can close the page and come back;
+   *Peek at work in progress* shows what it has saved so far.
+5. When it replies, look at the site (Desktop and Phone views), pin comments on anything with **Comment**,
+   upload your own photos, and send the next message. Each message is one turn.
+
+Turns run **one at a time**: a second project waits its turn (the canvas shows how many are ahead).
+**Stop** ends a turn early; what it saved stays.
+
+Your projects are saved in `jev-design/workspace/projects/` (each one a folder with the site, the chat, the
+comments and a log of every turn).
+
+## Feedback
+
+Use **Beta · feedback** in the app's top bar (it opens a GitHub issue), or message Jed. Most useful:
+
+- what you asked for, what you expected, and what happened (a screenshot helps);
+- your model (name and size) and your OS;
+- for a turn that went wrong: the project's latest `logs/turn-*.log` from
+  `workspace/projects/<project id>/` (the id is the `?p=` in the canvas address). Logs can contain the
+  text of your project: look before you attach one.
+
+## Updating
+
+```
+cd jev-design && git pull
+jevh update
+```
+
+Then restart `python tools/start.py`.
+
+## Known limits
+
+- The app is built for **websites**. Films (the Motion page shows their pieces), colour grading and sound
+  effects are tools Jev can use, but the app has no maker of its own for them yet, and they are less tested.
+- Quality depends heavily on your model. A turn that runs out of time (60 minutes) says what it changed;
+  reply *carry on* to continue.
+- One turn at a time, across all projects.
+- Some features (3D scenes, some scroll effects) load libraries from public CDNs, so they need an internet
+  connection.

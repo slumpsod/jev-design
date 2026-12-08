@@ -24,9 +24,9 @@ animations, setTimeout/setInterval/requestAnimationFrame, Math.random() while dr
    numbers, names or quotes), the piece that shows it, about how long. Check the total fits the length asked.
 2. **Write the whole film in one go**, within your first few steps: `await Film.create({ scheme })`, then the pieces
    chained by their returned times (`a.end`, `b.shown`), never by numbers you added up; `film.ready()` last.
-3. **Check:** `python {root}/tools/render_motion.py <film folder> --check`. Fix every error it prints, then
+3. **Check:** `{python} {root}/tools/render_motion.py <film folder> --check`. Fix every error it prints, then
    look_at `<film folder>/out/sheet.png` and fix what looks wrong (overlaps, text off the frame, empty frames). Check again.
-4. **Render:** `python {root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4` (about 10 s).
+4. **Render:** `{python} {root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4` (about 10 s).
 5. **Reply** with the film's length, its scenes, and anything you guessed. Hand over `out/film.mp4`.
 
 Look at a film only through the renderer (`--check`'s sheet, `--stills 1.2,4.5`), never by opening film.html from

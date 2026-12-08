@@ -31,7 +31,7 @@
       <div class="frame-box" id="box">
         <iframe id="site" title="Your site"></iframe>
         <div class="pins" id="pins"></div>
-        <div class="working" id="working" hidden><span class="dotpulse"></span>Jev is working on this. You'll see the result when the turn ends.</div>
+        <div class="working" id="working" hidden><span class="dotpulse"></span>Jev is working on this. You'll see the result when the turn ends: on a local model a turn often takes 20 to 60 minutes. You can leave this page and come back.</div>
         <div class="hint" id="hint" hidden>Click anything on the site to pin a comment · Esc to stop</div>
       </div>
     </div>
@@ -353,7 +353,8 @@ async function poll() {
   setTimeout(poll, busy ? 2000 : 4000);
 }
 let lastStatus = { version: p.version, live: p.live };
-const showVer = v => $("#ver").textContent = v ? (peek ? "saved " : "finished ") + new Date(v * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+const built = () => p.chat.some(m => m.role === "assistant");
+const showVer = v => $("#ver").textContent = !peek && !built() ? "not built yet" : v ? (peek ? "saved " : "finished ") + new Date(v * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 $("#peek").onclick = () => {
   peek = !peek;
   $("#peek").classList.toggle("on", peek);

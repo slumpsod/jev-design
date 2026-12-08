@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 import ask_harness as ah
+import local
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = ROOT / "workspace/projects"
@@ -199,7 +200,7 @@ End with a short reply to them: two or three plain sentences on what you did and
 you dealt with comments, add a last line `RESOLVED: c1, c3` with their ids."""
 
 # The checker named in the website skill, for an app project (its old JOB text, kept word for word).
-CHECK = ("`python tools/check_project.py {pid}` (its `layout:` warnings: a heading taking a cell in a card grid, text "
+CHECK = ("`{python} {root}/tools/check_project.py {pid}` (its `layout:` warnings: a heading taking a cell in a card grid, text "
          "running into text or half over a picture, sideways scrolling, something the pointer leaves changed: its "
          "after-pointer screenshot shows it at rest)")
 
@@ -330,6 +331,8 @@ def answer_of(log_text):
     if not box:
         return ""
     text = "\n".join(l.strip("│ ").rstrip() for l in box[-1].splitlines()).strip()
+    if re.match(r'(Traceback|File "<cell>"|\w+Error: )', text):      # a step's error that ended the run, not a reply
+        return ""
     # the box wraps at the terminal width: join those lines back, keeping paragraphs, list items and RESOLVED
     return re.sub(r"(?<=\S)\n(?!\n|\s*[-*•]\s|\s*\d+[.)]\s|RESOLVED:)(?=\S)", " ", text)
 
@@ -398,7 +401,9 @@ class Runner:
             log = cur["log"].read_text(encoding="utf-8", errors="replace") if cur["log"].exists() else ""
             return {"busy": True, "state": cur["state"], "since": round(time.time() - cur["started"]), "steps": progress_of(log)}
         if pid in self.waiting:
-            return {"busy": True, "state": "next in line" if self.current else "starting", "steps": []}
+            ahead = self.waiting.index(pid) + (1 if self.current else 0)
+            return {"busy": True, "state": "starting" if not ahead else
+                    f"waiting: {ahead} turn{'s' if ahead > 1 else ''} ahead of yours (one at a time)", "steps": []}
         return {"busy": False}
 
     def stop(self, pid):
@@ -434,7 +439,7 @@ class Runner:
     def _turn(self, pid):
         log = path(pid) / "logs" / f"turn-{time.strftime('%Y%m%d-%H%M%S')}.log"
         self.current = {"pid": pid, "log": log, "proc": None, "started": time.time(), "state": "waiting for the model"}
-        while ah._processing(self.worker):           # Jed's own task (or another program) has the model: wait
+        while ah._processing(self.worker):           # another task (or program) has the model: wait
             time.sleep(15)
         p = load(pid)
         msg = "\n\n".join(m["text"] for m in split_chat(p)[1]) or "(no new message: carry on with what was asked)"
@@ -444,7 +449,7 @@ class Runner:
                          comments="\n".join(f"- {c['id']}: on `{c['selector']}`"
                                             + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
                          history=history_text(p), message=msg, notes=build_notes(p))
-        job += ah.skill_text(job, ["website"], check=CHECK.format(pid=pid))
+        job += ah.skill_text(job, ["website"], check=CHECK.format(pid=pid, python=local.python(), root=ROOT.as_posix()))
         self.current["state"] = "building"
         w = ah.WORKERS[self.worker]
         name = ah._model_name(self.worker)
@@ -455,7 +460,7 @@ class Runner:
         env = ah._worker_env() | {"JEVH_NO_LEARN": "1"}
         before = site_stamps(pid)
         with open(log, "w", encoding="utf-8") as f:
-            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT, env=env)
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT, env=env, **ah.NEW_SESSION)
             self.current["proc"] = proc
             try:
                 code = proc.wait(timeout=TURN_TIMEOUT)
@@ -479,7 +484,8 @@ class Runner:
         elif code == 124:
             text = text or cut_off_note(log_text, before, site_stamps(pid), TURN_TIMEOUT // 60)
         elif not text:
-            text = f"(The worker finished without a reply; exit {code}. The log is {log.name}.)"
+            text = (f"I stopped without writing a reply (exit {code}). Whatever I saved is in the preview: say 'carry on' "
+                    f"to continue. If it keeps happening, the log is logs/{log.name} in this project's folder.")
         publish(pid)
         p["chat"].append({"role": "assistant", "text": text, "at": time.strftime("%H:%M"), "resolved": resolved})
         save(p)

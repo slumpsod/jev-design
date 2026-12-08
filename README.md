@@ -5,6 +5,8 @@ A companion app for [jev-harness](https://github.com/slumpsod/jev-harness): a de
 strong model (Strata) and leans on a large library of **sources, assets and recipes** instead of
 inventing designs from nothing.
 
+**Trying the beta?** Read [BETA.md](BETA.md): setup on your own computer, then `python tools/start.py`.
+
 ## Status
 
 Early, and unverified. The first job is the library: studying the sites, templates and tools worth learning

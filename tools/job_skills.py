@@ -12,6 +12,8 @@ import re
 import sys
 from pathlib import Path
 
+import local
+
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 KINDS = ("website", "film", "grade", "sound")
@@ -47,7 +49,7 @@ def kinds_for(text: str) -> list[str]:
 def text(kind: str, **fill) -> str:
     raw = (SKILLS / f"{kind}.md").read_text(encoding="utf-8")
     body = raw.split("---", 2)[2].strip() if raw.startswith("---") else raw
-    fill = {"root": ROOT.as_posix(), "check": "the job's check command", **fill}
+    fill = {"root": ROOT.as_posix(), "python": local.python(), "check": "the job's check command", **fill}
     for k, v in fill.items():
         body = body.replace("{" + k + "}", str(v))
     return body
