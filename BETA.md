@@ -21,7 +21,9 @@ This is a beta. Things will break, and some turns will go badly. When they do, p
 - **Python 3.11 or newer**, **git**, and **ffmpeg** on your PATH (Windows: `winget install Gyan.FFmpeg`).
 - About **1 GB of disk** (the library of features, sounds and film pieces).
 
-Windows is what we use every day. Linux and macOS should work but are less tested: tell us what breaks.
+Windows is what we use every day. Linux and macOS are less tested: tell us what breaks. On a Mac (Apple Silicon) the
+app passes `python tools/smoke.py`, but the harness's own test suite does not finish there yet: about 10 tests fail
+(most in the dashboard's browser tests) and one stalls, likely the test of stopping a whole process tree.
 
 ## Set up (once)
 
