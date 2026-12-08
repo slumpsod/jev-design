@@ -255,7 +255,8 @@ def usage_card(fid, cap=4500):
         if m:
             out.append(m.group(0))
         m = re.search(r"^export (?:async )?function mount\([^)]*\)", src, re.M)
-        out.append(f"Use: `const api = await (await import(\"/features/{fid}/feature.js\")).{re.sub(r"^export (?:async )?function ", "", m.group(0)) if m else 'mount(el, knobs)'}`"
+        call = re.sub(r"^export (?:async )?function ", "", m.group(0)) if m else "mount(el, knobs)"   # (outside the f-string: Python 3.11)
+        out.append(f"Use: `const api = await (await import(\"/features/{fid}/feature.js\")).{call}`"
                    + (f" and link `/features/{fid}/feature.css`" if (js.parent / "feature.css").exists() else " (no stylesheet)"))
     else:
         out.append(str(y.get("what", "")).strip())
