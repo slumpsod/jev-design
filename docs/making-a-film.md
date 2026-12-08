@@ -81,6 +81,26 @@ then changing one piece moves everything after it.
   `linear` (only for drifts and pushes).
 - `readTime(words)`: the seconds a viewer needs to read that many words. The check holds you to it.
 
+## 3D pieces (`/motion/core/stage3d.js`)
+
+Seven pieces are real 3D scenes, made from the website library's 3D features: `glass-ball`, `block-build`,
+`chrome-voxels`, `model-spin` (a client's .glb/.gltf model on a turntable), `terrain-flyover`, `jellyfish`,
+`orbit-cards` (photos on rings in 3D), and `particle-morph` (points forming a word, logo or photo, then the next) is
+drawn the same way. Use them like any piece: they return `end` and `shown`, take `kicker`/`title`/`line` for words over
+the scene, and `dur` for their length. Each one is a full-frame scene of its own, so cut to it (or into it with
+`noise-dissolve` / `wipe-transition`) rather than layering two 3D pieces at once. Put `line-draw` over `model-spin` to
+point at parts of a product.
+
+They run on the film's clock through `stage3d(film, { at, dur, camera, environment, build })`: a three.js stage whose
+frames are stepped 1/60 s at a time from the start, so every frame is the same picture however often it is asked
+for. To build your own 3D scene, use it rather than a renderer of your own: put the objects in `build(rig)`, move
+them in `rig.onFrame((dt, t) => ...)` from `t` alone, and give the camera as keys
+`[{ t, pos, look, fov }]` (t in the stage's own seconds). A rig-based feature from `library/features/` (its demo
+mounts `scene-timeline-scroll-rig`) builds straight into it: `build: rig => feature.mount(null, { rig, ... })`.
+
+A 3D piece takes a few seconds to assemble and reads best held 5 to 8 s: one or two in a 30 s film, not one after
+another.
+
 ## Craft: what makes it look professional
 
 - **One idea per scene, one main move at a time.** If two things move, one leads and the other follows 0.1–0.3 s later.

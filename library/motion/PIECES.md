@@ -81,6 +81,35 @@ await beforeAfter.build(film, { before: "/film/assets/old-site.png", after: "/fi
 }
 ```
 
+## block-build
+
+Rough stone blocks fly in and set themselves into a dome with a tunnel, a ring, a tower or a wall, lit from inside, on rocky ground under a soft sky, while the camera swings slowly round it.
+
+**Use for:** Building, making, foundations, a brand that 'builds': an opener or a chapter card, with a short title over it.  
+**Avoid:** Back to back with another 3D piece (each takes a few seconds to assemble); a long caption covering the build.  
+**Returns:** { end, shown, el }  
+**From the website library:** block-assembly, noise-terrain-horizon
+
+```js
+import * as blockBuild from "/motion/pieces/block-build/piece.js";
+await blockBuild.build(film, { shape: "ring", title: "Built to last" }, { at: 0 });
+// knobs (defaults):
+{
+  shape: "dome",                // dome | ring | tower | wall
+  colour: "#5d616b",            // the blocks
+  glow: "#e9f3ff",              // the light inside
+  frost: 0.22,                  // 0..1 pale dust on the blocks' tops
+  ground: true,                 // rocky ground and a sky; false: a flat background colour
+  palette: "dusk",              // the ground and sky: dusk | snow | desert | night
+  background: "#ffb9a6",        // the sky colour when ground is false
+  dur: 7,                       // s on screen
+  swing: 24,                    // deg the camera travels round it
+  kicker: "", title: "", line: "", place: "bottom-left",
+  fadeIn: 0.3, fadeOut: 0.4,
+  seed: 3,
+}
+```
+
 ## bullet-list
 
 A heading, then points arriving one at a time, each held long enough to read before the next; earlier ones dim.
@@ -204,6 +233,35 @@ await cardRing.build(film, { tags: ["architecture"], n: 12, title: "Selected wor
 }
 ```
 
+## chrome-voxels
+
+A short word or a small pixel drawing built as a sculpture of polished chrome (or clay, or iridescent) bars, each run of cells one rounded bar, turning slowly in a studio's reflections.
+
+**Use for:** A playful, techy or retro brand moment: a short word (OPEN, NEW, a 3-5 letter name) or a pixel icon, on a bold colour.  
+**Avoid:** Words over ~6 letters (the pixels get too fine); calm, serious films.  
+**Returns:** { end, shown, el }  
+**From the website library:** voxel-chrome-sculpture, shared-chrome-env-material
+
+```js
+import * as chromeVoxels from "/motion/pieces/chrome-voxels/piece.js";
+await chromeVoxels.build(film, { word: "OPEN", material: "chrome", title: "Now open" }, { at: 0 });
+// knobs (defaults):
+{
+  word: "",                     // a short word (up to ~6 letters) drawn in pixels; "" uses the drawing
+  rows: [],                     // or your own pixel drawing: rows of text, a digit 0-9 = a cell on that layer (3 = middle,
+                                // higher stands forward), the same digits side by side join into one bar, "." = empty
+  drawing: "key",               // when no word or rows: snail | umbrella | key | cup
+  material: "chrome",           // chrome | clay | iridescent
+  background: "var(--accent)",
+  bands: ["#ff8a5c", "#ffd9c9", "#7a0d02"],   // the reflection's colours (chrome): bright, pale, dark
+  dur: 6,                       // s on screen
+  height: 4.4,                  // world units: how big it stands
+  kicker: "", title: "", line: "", place: "bottom-left",
+  fadeIn: 0.3, fadeOut: 0.4,
+  seed: 1,
+}
+```
+
 ## device-mockup
 
 A phone or browser window rises into frame and its screen scrolls through a tall screenshot of a page.
@@ -274,6 +332,34 @@ await filmTexture.build(film, { grain: 0.1, vignette: 0.35 });
 }
 ```
 
+## glass-ball
+
+A 3D sphere of bevelled glass tiles flies together in front of a word, the word bending and splitting into colour through every tile; mid-way a hand sweeps past and knocks tiles loose, and they float home.
+
+**Use for:** A striking opener or brand moment: the brand's name or one word behind the glass, on a bold colour.  
+**Avoid:** Long words or sentences behind it (one short word); busy photo backgrounds (it needs a flat colour to bend).  
+**Returns:** { end, shown, el }  
+**From the website library:** glass-tile-ball
+
+```js
+import * as glassBall from "/motion/pieces/glass-ball/piece.js";
+await glassBall.build(film, { word: "Halden", title: "Slow coffee, done properly." }, { at: 0 });
+// knobs (defaults):
+{
+  word: "Jev",                  // the word behind the glass, bent by it ("" for none; \n for two lines)
+  wordColour: "var(--ink)",
+  background: "var(--accent)",
+  tint: "#ffffff",              // the glass's tint
+  dur: 6,                       // s on screen
+  knock: true,                  // a hand sweeps across mid-way and knocks tiles loose
+  turn: 8,                      // deg a second the ball turns
+  kicker: "", title: "", line: "",   // words over the scene ("" for none)
+  place: "bottom-left",         // where the words go: bottom-left | bottom | center | top-left
+  fadeIn: 0, fadeOut: 0.4,      // s
+  seed: 5,
+}
+```
+
 ## glitch
 
 The frame tears for a moment and heals: it jolts, splits into red and cyan, torn coloured bands flash across, then it is clean. Returns cover for a hard cut inside it.
@@ -316,6 +402,31 @@ await highlightSweep.build(film, { text: "Most sites lose people in the first fi
   size: 96,                     // px at 1080p
   place: "center",
   hold: "auto",                 // s after the highlight ("auto" = time to read; null keeps it)
+}
+```
+
+## jellyfish
+
+One to three soft jellyfish drift in a deep tank, bells pulsing, ruffled arms and long threads trailing a beat behind; a calm, living backdrop for a line or two.
+
+**Use for:** Calm, dreamy, wellness, ocean or 'breathe' moments; an ambient opener or a pause between busier scenes.  
+**Avoid:** Corporate or data films; text in the middle of the frame (the main jellyfish sits there: use bottom-left).  
+**Returns:** { end, shown, el }  
+**From the website library:** drifting-jellyfish
+
+```js
+import * as jellyfish from "/motion/pieces/jellyfish/piece.js";
+await jellyfish.build(film, { count: 3, title: "Breathe out" }, { at: 0 });
+// knobs (defaults):
+{
+  count: 3,                     // 1 to 3
+  colour: "#ff7ac6", core: "#ff4d5e", rim: "#fff2fb", deep: "#7a5cff",   // the bell, its centre, its edge, the inside
+  water: "#0b1f8f",             // the tank
+  beat: 0.42,                   // strokes a second
+  dur: 7,                       // s on screen
+  kicker: "", title: "", line: "", place: "bottom-left",
+  fadeIn: 0.6, fadeOut: 0.6,
+  seed: 3,
 }
 ```
 
@@ -374,6 +485,34 @@ await ledSign.build(film, { text: "NOW ROASTING · ETHIOPIA GUJI · ", mode: "sc
   dur: "auto",                  // s on screen. "auto": scroll = until the whole text has run across; static = light up, time to read, go dark
   shape: "round",               // round | square
   radius: 16,                   // panel corner radius, px at 1080p
+}
+```
+
+## line-draw
+
+Hairline connectors draw themselves across the frame from one point to another (straight, an elbow or a soft arc), a small ring landing at the end and a label arriving beside it, one after another.
+
+**Use for:** Pointing out parts of a product, a photo or a 3D scene (over model-spin, photo-push, a screenshot); joining a word to a picture; a simple diagram.  
+**Avoid:** More than 4 lines at once; labels near the frame's edge (keep points between 15% and 85%).  
+**Returns:** { end, shown, el }  
+**From the website library:** svg-line-draw-arrow-labels, geometry-readout-callouts
+
+```js
+import * as lineDraw from "/motion/pieces/line-draw/piece.js";
+await lineDraw.build(film, { lines: [{ from: [30, 60], to: [62, 30], label: "Hand-roasted" }] }, { at: 2 });
+// knobs (defaults):
+{
+  lines: [                      // from / to in % of the frame [x, y]; label at the end, note at the start ("" for none)
+    { from: [22, 70], to: [46, 34], label: "Hand-roasted", note: "" },
+    { from: [78, 72], to: [56, 46], label: "Single origin", note: "" },
+  ],
+  shape: "elbow",               // elbow | arc | straight
+  colour: "var(--ink)",
+  width: 2,                     // px at 1080p
+  ring: true,                   // a small ring where it lands
+  draw: 0.9,                    // s each line takes to draw
+  stagger: 0.5,                 // s between lines
+  hold: 2.5,                    // s they stay once all have landed (null keeps them)
 }
 ```
 
@@ -448,6 +587,59 @@ await marqueeBand.build(film, { text: "Coffee · Roastery · Antwerp", dur: 4 },
 }
 ```
 
+## model-spin
+
+A 3D model rises onto a soft studio floor and turns on a turntable under studio light, its shadow under it, while the camera eases in; a name and a line can sit beside it.
+
+**Use for:** A product shot when the client has a 3D model (.glb/.gltf) of it: a bottle, a gadget, a shoe. The library's scans (camera, helmet, bust, duck...) only as placeholders.  
+**Avoid:** A library scan standing in for the client's real product in a finished film; models over ~30 MB (slow to load).  
+**Returns:** { end, shown, el }  
+**From the website library:** pointer-steered-glb-hero, shared-chrome-env-material (library/assets/models, hdri)
+
+```js
+import * as modelSpin from "/motion/pieces/model-spin/piece.js";
+await modelSpin.build(film, { src: "assets/bottle.glb", title: "Halden Cold Brew", line: "Slow-steeped for 18 hours" }, { at: 1 });
+// knobs (defaults):
+{
+  src: "",                      // your model: a .glb or .gltf path (e.g. "assets/bottle.glb"); "" uses `model`
+  model: "helmet",              // the library's: helmet | camera | bust | duck | horse | apple | cat | tape
+  background: "var(--surface)",
+  floor: true,                  // a soft floor that catches its shadow
+  light: "studio",              // studio | studioWarm | sky | sunset | night
+  turn: 40,                     // deg it turns a second (0: still)
+  start: -30,                   // deg it starts turned
+  size: 3,                      // world units its biggest side is scaled to (the camera frames it whatever the size)
+  side: "left",                 // where the model stands when there are words: left | right (center when no words)
+  dur: 6,                       // s on screen
+  kicker: "", title: "", line: "",
+  fadeIn: 0.3, fadeOut: 0.4,
+}
+```
+
+## noise-dissolve
+
+A scene change that neither cuts nor fades: a colour eats into the frame through soft noisy islands with a glowing edge until it is covered, then dissolves away through a different noise to show the next scene; returns `cover`, the moment the frame is fully covered.
+
+**Use for:** Between two scenes, especially into or out of a 3D or photo scene, for an organic, dreamy or premium change. Cut the old scene off and the new one on at `cover` (film.show).  
+**Avoid:** Using it between every scene (1 or 2 per 30 s); hard-edged, techy films (use wipe-transition).  
+**Returns:** { cover, end, el }  
+**From the website library:** noise-dissolve-scene-crossfade
+
+```js
+import * as noiseDissolve from "/motion/pieces/noise-dissolve/piece.js";
+const w = await noiseDissolve.build(film, { colour: "var(--accent)" }, { at: a.end - 0.5 });   // then the next scene from w.cover
+// knobs (defaults):
+{
+  colour: "var(--accent)",      // what covers the frame
+  edge: "#ffffff",              // the glow along the dissolving edge ("" for none)
+  dur: 1.4,                     // s for the whole dissolve, in and out
+  grain: 3.5,                   // the islands' size: 2 large and soft, 8 fine and busy
+  soft: 0.08,                   // 0..0.3 how soft the edge is
+  from: "none",                 // a direction the dissolve leans: none | left | right | up | down | center
+  seed: 3,
+}
+```
+
 ## object-float
 
 A cut-out object rises in with a soft shadow, hovers and rocks gently, while its name and a line about it slide out beside it.
@@ -475,6 +667,65 @@ await objectFloat.build(film, { src: "/film/assets/bag.png", name: "Guji, washed
   shadow: true,
   hold: "auto",                 // s after the text lands ("auto" = time to read; null keeps it)
   seed: 2,
+}
+```
+
+## orbit-cards
+
+Photos stand as cards on rings round the centre, the set turning slowly, then the rings unwind into one rising spiral while the camera drifts in: a lot of pictures shown at once, in 3D.
+
+**Use for:** A portfolio, a menu, a year in pictures, a collection: 6 or more of the client's photos (fewer repeat round the rings).  
+**Avoid:** Pictures that must be read (they are small and turning); a single hero photo (use photo-push).  
+**Returns:** { end, shown, el }  
+**From the website library:** ring-spiral-card-carousel
+
+```js
+import * as orbitCards from "/motion/pieces/orbit-cards/piece.js";
+await orbitCards.build(film, { srcs: ["assets/1.jpg", "assets/2.jpg", "assets/3.jpg"], title: "A year of work" }, { at: 0 });
+// knobs (defaults):
+{
+  srcs: [],                     // your pictures (repeated round the rings if there are few); [] uses the library's photos
+  category: "food",             // the library's photos when srcs is empty: food | architecture | people | nature | product ...
+  rows: 3,                      // rings
+  perRing: 14,                  // cards on a ring
+  spiral: true,                 // the rings unwind into a spiral half-way
+  spin: 1,                      // how fast the set turns (1 = slow)
+  background: "var(--bg)",
+  dur: 7,                       // s on screen
+  kicker: "", title: "", line: "", place: "bottom-left",
+  fadeIn: 0.3, fadeOut: 0.4,
+  seed: 4,
+}
+```
+
+## particle-morph
+
+Tens of thousands of glowing points gather out of a drifting cloud into a word, a logo or a picture, hold, then stream along bowed paths into the next shape; at the end they scatter again. The camera swings slowly, so the points read in depth.
+
+**Use for:** A logo reveal (cloud to logo to name), a transformation (old name to new, problem to answer), a photo or product built from light. 2 or 3 shapes.  
+**Avoid:** Long sentences (one or two words a shape); a photo with fine detail people must read; more than 4 shapes.  
+**Returns:** { end, shown, formed (when each shape has formed), el }  
+**From the website library:** particle-image-solid, glyph-cloud-morph-scrub, drag-mix-point-cloud
+
+```js
+import * as particleMorph from "/motion/pieces/particle-morph/piece.js";
+await particleMorph.build(film, { shapes: [{ src: "assets/logo.png" }, { text: "Halden" }] }, { at: 0 });
+// knobs (defaults):
+{
+  shapes: [{ text: "Jev" }, { text: "Design" }],   // in order: { text } a word, or { src } a logo (PNG with transparency:
+                                                   // its shape, in its colours) or a photo (points in its colours)
+  points: 40000,
+  colour: "var(--accent)",      // the words' colour (logos and photos keep their own)
+  size: 3.4,                    // a point's size, px at 1080p (at the shape's depth)
+  background: "var(--bg)",
+  hold: 1.4,                    // s each shape holds
+  morph: 1.6,                   // s each move takes
+  scatter: true,                // they scatter back into a cloud at the end
+  depth: 0.5,                   // how far the points stand off the plane
+  swing: 12,                    // deg the camera swings across the piece
+  kicker: "", title: "", line: "", place: "bottom-left",
+  fadeIn: 0.3, fadeOut: 0.4,
+  seed: 1,
 }
 ```
 
@@ -686,6 +937,31 @@ await stepsTimeline.build(film, { title: "How it works", steps: ["Pick the parts
   numbers: true,                // numbers in the dots
   place: "center",
   hold: "auto",
+}
+```
+
+## terrain-flyover
+
+The camera glides low over rocky ground towards a ridge line fading into haze, dust drifting in the wind, the sun low to one side; a title can rise over it.
+
+**Use for:** An opener or a calm chapter card about journeys, the outdoors, ambition, distance; a quiet backdrop for one strong line.  
+**Avoid:** Busy text over it (one title and a short line); fast-cut, loud films.  
+**Returns:** { end, shown, el }  
+**From the website library:** noise-terrain-horizon
+
+```js
+import * as terrainFlyover from "/motion/pieces/terrain-flyover/piece.js";
+await terrainFlyover.build(film, { palette: "desert", title: "Further than you think" }, { at: 0 });
+// knobs (defaults):
+{
+  palette: "dusk",              // dusk | snow | desert | night | mist
+  dur: 7,                       // s on screen
+  speed: 1,                     // how far it travels (1 = a calm glide)
+  rise: false,                  // true: the camera climbs as it goes, the horizon opening up
+  dust: 260,                    // drifting grains in the air (0 for none)
+  kicker: "", title: "", line: "", place: "center",
+  fadeIn: 0.5, fadeOut: 0.5,
+  seed: 2,
 }
 ```
 

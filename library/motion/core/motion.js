@@ -335,6 +335,7 @@ export class Film {
     document.body.appendChild(this.stage);
     this.tl = new Timeline(this.stage);
     this.waits = [];
+    this.pending = [];      // work a seek started and the frame must wait for (a 3D stage rebuilding: stage3d.js)
   }
 
   // Add elements from an HTML string (into the stage, or into `parent`); returns the first one.
@@ -386,7 +387,11 @@ export class Film {
     window.__motion = {
       w: this.w, h: this.h, fps: this.fps, duration, lastMove: this.tl.end, grade: this.grade || null,
       sounds: this.sounds,
-      seek: async t => { this.seek(t); await new Promise(r => requestAnimationFrame(() => r())); },
+      seek: async t => {
+        this.seek(t);
+        while (this.pending.length) { await Promise.all(this.pending.splice(0)); this.seek(t); }
+        await new Promise(r => requestAnimationFrame(() => r()));
+      },
     };
     window.__motionReady = true;
     if (!this.render) this._player();
@@ -405,7 +410,7 @@ export class Film {
     };
     fit(); addEventListener("resize", fit);
     let playing = true, t = 0, last = performance.now();
-    const show = () => { this.seek(t); range.value = t; label.textContent = `${t.toFixed(2)} / ${this.duration} s`; };
+    const show = () => { this.seek(t); if (this.pending.length) Promise.all(this.pending.splice(0)).then(() => this.seek(t)); range.value = t; label.textContent = `${t.toFixed(2)} / ${this.duration} s`; };
     const toggle = () => { playing = !playing; btn.textContent = playing ? "❚❚" : "▶"; last = performance.now(); };
     btn.onclick = toggle;
     range.oninput = () => { t = +range.value; if (playing) toggle(); show(); };

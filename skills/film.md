@@ -33,5 +33,9 @@ Look at a film only through the renderer (`--check`'s sheet, `--stills 1.2,4.5`)
 disk (a `file://` page can't load the modules: expected, not a bug). If the renderer fails, say how; never kill
 browsers or other processes. When the check is clean and the MP4 is rendered, stop: don't polish past the brief.
 
+3D: `glass-ball`, `block-build`, `chrome-voxels`, `model-spin` (their own .glb model), `terrain-flyover`, `jellyfish`,
+`orbit-cards` and `particle-morph` are real 3D scenes (see "3D pieces" in making-a-film.md): one or two per film,
+each held 5 to 8 s, cut to or joined by `noise-dissolve`. Never write your own three.js loop: use `stage3d`.
+
 Sound effects: `film.sound("id", at)` (see the sound skill or `{root}/library/sounds/SOUNDS.md`). A colour look:
 `Film.create({ ..., grade: "<id>" })` from `{root}/library/grades/GRADES.md`.

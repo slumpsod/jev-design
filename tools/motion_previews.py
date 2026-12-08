@@ -25,7 +25,8 @@ PIECES = LIB / "motion/pieces"
 FILMS = LIB / "motion/films"
 
 # pieces that need something behind them to show what they do
-OVER_PHOTO = {"callout", "lower-third", "glitch", "film-texture", "captions", "wipe-transition", "tv-static", "veil-intro"}
+OVER_PHOTO = {"callout", "lower-third", "glitch", "film-texture", "captions", "wipe-transition", "tv-static", "veil-intro",
+              "noise-dissolve", "line-draw"}
 SCHEME = "ember-stage"
 
 

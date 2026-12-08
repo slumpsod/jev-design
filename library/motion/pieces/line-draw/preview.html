@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Motion piece: line-draw</title>
+<body>
+<script type="module">
+// line-draw with its default knobs: the app's preview of the piece (written by tools/motion_previews.py).
+import { Film } from "/motion/core/motion.js";
+import * as lineDraw from "/motion/pieces/line-draw/piece.js";
+const film = await Film.create({ scheme: "ember-stage" });
+import * as photoPush from "/motion/pieces/photo-push/piece.js";
+await photoPush.build(film, { tags: ["architecture"], dur: 6, fadeIn: 0, fadeOut: 0, seed: 2 }, { at: 0 });
+await lineDraw.build(film, {}, { at: 0.8 });
+if (film.tl.end < 4) film.duration = 5;            // a background or an overlay alone runs on; show it a while
+film.ready();
+</script>
+</body></html>

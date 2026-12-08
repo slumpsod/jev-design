@@ -162,7 +162,9 @@ async def open_film(pw, film, scale=1.0):
     await pg.route(_CACHED, _cached_route)
     pg.on("pageerror", lambda e: errors.append(f"page error: {e}"))
     pg.on("console", lambda m: m.type == "error" and errors.append(f"console: {m.text[:200]}"))
-    pg.on("requestfailed", lambda r: errors.append(f"failed request: {r.url[:120]}"))
+    # ERR_ABORTED is the browser cancelling a request itself (a duplicate, a stream it no longer needs), not a
+    # missing file: the 3D pieces' models and lights see it now and then while everything still loads
+    pg.on("requestfailed", lambda r: "ERR_ABORTED" in str(r.failure) or errors.append(f"failed request: {r.url[:120]} ({r.failure})"))
     await pg.goto(film["url"] + "?render")
     try:
         await pg.wait_for_function("window.__motionReady === true", timeout=60000)

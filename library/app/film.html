@@ -54,8 +54,8 @@
     </div>
     <div class="pane" id="pane-feats"></div>
     <div class="pane" id="pane-assets" hidden>
-      <label class="drop" id="drop">Drop photos, a logo, video clips or music here, or tap to choose
-        <input type="file" id="file" multiple hidden accept="image/*,audio/*,video/mp4,video/webm"></label>
+      <label class="drop" id="drop">Drop photos, a logo, video clips, music or a 3D model (.glb) here, or tap to choose
+        <input type="file" id="file" multiple hidden accept="image/*,audio/*,video/mp4,video/webm,.glb,.gltf,.bin"></label>
       <div id="uploading"></div>
       <div id="assetList" style="display:grid;gap:8px"></div>
     </div>
@@ -73,6 +73,7 @@
         <li>“Make scene 2 shorter and the title bigger.”</li>
         <li>“Slower moves and warmer colours.”</li>
         <li>“End on my logo with the website address.”</li>
+        <li>“Open with my logo forming out of particles.” / “Spin my 3D model (assets/bottle.glb) with its name beside it.”</li>
         <li>“Make a 9:16 version for stories.” (change the format under Picks first)</li>
         <li>“No sound effects.” / “Add music: assets/track.mp3.”</li>
       </ul>
@@ -150,7 +151,7 @@ function drawFeats() {
 }
 
 // ---------------------------------------------------------------- uploads
-const ALLOWED = /\.(png|jpe?g|webp|gif|avif|svg|mp3|wav|ogg|m4a|mp4|webm)$/i;
+const ALLOWED = /\.(png|jpe?g|webp|gif|avif|svg|mp3|wav|ogg|m4a|mp4|webm|glb|gltf|bin)$/i;
 function drawAssets(list) {
   p.assets = list;
   $("#nAssets").textContent = list.length || "";
@@ -159,7 +160,7 @@ function drawAssets(list) {
       : a.kind === "video" ? `<video class="thumb" src="${a.url}" muted controls preload="metadata" style="width:100%;max-height:120px"></video>` : ""}
     <div class="row"><span title="${esc(a.name)}">${esc(a.name)}</span><span class="sub" style="flex:none">${kb(a.size)}</span></div>
     <div class="row"><span class="sub">assets/${esc(a.name)}</span><button class="iconbtn" data-a="use">use in chat</button><button class="iconbtn" data-a="del" title="Delete">✕</button></div></div>`).join("")
-    || `<p class="muted" style="font-size:13px;margin:0">Your photos, logo, video clips and music go here. Jev uses them in the film as <code>assets/&lt;name&gt;</code>.</p>`;
+    || `<p class="muted" style="font-size:13px;margin:0">Your photos, logo, video clips, music and 3D models (.glb) go here. Jev uses them in the film as <code>assets/&lt;name&gt;</code>.</p>`;
   $("#assetList").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     const n = b.closest("[data-n]").dataset.n;
     if (b.dataset.a === "use") {
@@ -178,7 +179,7 @@ async function uploadAll(files) {
     row.className = "item";
     row.innerHTML = `<div class="row"><span>${esc(name)}</span><span class="sub" style="flex:none">${kb(f.size)}</span></div><div class="bar-prog"><i></i></div><span class="err"></span>`;
     $("#uploading").append(row);
-    if (!ALLOWED.test(name)) { row.querySelector(".err").textContent = "Not a kind of file a film can use (images, audio, mp4/webm)."; setTimeout(() => row.remove(), 6000); continue; }
+    if (!ALLOWED.test(name)) { row.querySelector(".err").textContent = "Not a kind of file a film can use (images, audio, mp4/webm, .glb/.gltf 3D models)."; setTimeout(() => row.remove(), 6000); continue; }
     try {
       const r = await api.upload(pid, name, f, x => row.querySelector(".bar-prog i").style.width = (x * 100).toFixed(0) + "%");
       drawAssets(r.assets); row.remove();
