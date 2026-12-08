@@ -24,6 +24,15 @@ The app (library/app/: the library page and the canvas), owner only:
   POST           /api/projects/<pid>/stop
   POST/PATCH/DELETE /api/projects/<pid>/comments[/<cid>]   pinned comments {text, selector, quote, x, y}
   PUT/DELETE     /api/projects/<pid>/assets/<name>  raw file body (images, 3D, audio, video; up to 80 MB)
+  The Grade tab (library/app/grade.html, tools/grading.py), each person's own files only:
+  GET            /api/grade                         {looks, mine, files, jobs}
+  PUT            /api/grade/files/<name>            raw upload: a picture or a video (up to 500 MB)
+  POST           /api/grade/apply {file, look, strength}   the graded file (a video: a background job)
+  POST           /api/grade/learn {before, after, name}    a look from a before/after pair
+  POST           /api/grade/copy {reference, target, name} a look copied from a graded reference picture
+  GET            /api/grade/preview?file=&look=&s=  a small graded still;  /api/grade/job/<out>  a video's progress
+  GET            /api/grade/raw/<files|thumbs|looks|out|previews>/<name>[?download]
+  DELETE         /api/grade/files/<id>, /api/grade/looks/mine:<id>
   /p/<pid>/...   the project's site as the last turn left it, no sign-in (the id is the secret);
                  /p/<pid>/_live/... the work in progress
 
@@ -47,6 +56,7 @@ from urllib.parse import unquote, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import projects as pj  # noqa: E402
 import local  # noqa: E402
+import grading as gd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "library"
@@ -278,6 +288,87 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.reply(200, {"assets": pj.assets(pid)})
         return self.reply(404, {"error": "no such api"})
 
+    # -- the Grade tab (tools/grading.py): no model, owner only
+    def send_path(self, f: Path):
+        """A file, with byte ranges (a <video> asks for them to seek)."""
+        import mimetypes
+        size = f.stat().st_size
+        ctype = {".cube": "text/plain; charset=utf-8"}.get(f.suffix.lower()) or mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+        start, end = 0, size - 1
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start, end = int(m.group(1)), min(int(m.group(2) or size - 1), size - 1)
+            else:
+                start = max(0, size - int(m.group(2)))
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if "download" in (urlsplit(self.path).query or ""):
+            self.send_header("Content-Disposition", f'attachment; filename="{f.name.split("__", 1)[-1]}"')
+        self.end_headers()
+        with open(f, "rb") as src:
+            src.seek(start)
+            left = end - start + 1
+            while left > 0:
+                chunk = src.read(min(left, 1 << 20))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                left -= len(chunk)
+
+    def grade_api(self, method):
+        if method != "GET" and not self.mutating():
+            return
+        u = self.user()
+        if not u:
+            return self.reply(401, {"error": "sign in first"})
+        url = urlsplit(self.path)
+        parts = [unquote(x) for x in url.path.split("/")[3:]]         # after /api/grade
+        q = dict(x.split("=", 1) for x in url.query.split("&") if "=" in x)
+        try:
+            if method == "GET":
+                if parts in ([], [""]):
+                    return self.reply(200, gd.state(u))
+                if parts[0] == "raw" and len(parts) == 3:
+                    f = gd.raw(u, parts[1] + "/" + parts[2])
+                    return self.send_path(f) if f else self.reply(404, {"error": "no such file"})
+                if parts[0] == "preview" and len(parts) == 1:
+                    return self.send_path(gd.preview(u, q.get("file", ""), unquote(q.get("look", "")), float(q.get("s", 1)), q.get("size", "l")))
+                if parts[0] == "job" and len(parts) == 2:
+                    return self.reply(200, gd.job(u, parts[1]))
+            elif method == "PUT" and parts[0] == "files" and len(parts) == 2:
+                return self.reply(200, gd.add_file(u, parts[1], self.rfile, int(self.headers.get("Content-Length") or 0)))
+            elif method == "POST" and len(parts) == 1:
+                d = self.body()
+                if parts[0] == "apply":
+                    return self.reply(200, gd.apply(u, str(d.get("file")), str(d.get("look")), float(d.get("strength", 1))))
+                if parts[0] == "learn":
+                    return self.reply(200, gd.learn(u, str(d.get("before")), str(d.get("after")), text(d.get("name"), 60)))
+                if parts[0] == "copy":
+                    return self.reply(200, gd.copy_look(u, str(d.get("reference")), str(d.get("target")), text(d.get("name"), 60)))
+            elif method == "DELETE" and len(parts) == 2:
+                if parts[0] == "files":
+                    gd.remove_file(u, parts[1])
+                    return self.reply(200, gd.state(u))
+                if parts[0] == "looks":
+                    gd.remove_look(u, parts[1])
+                    return self.reply(200, gd.state(u))
+        except (ValueError, TypeError) as e:
+            return self.reply(400, {"error": str(e)})
+        except Exception as e:  # noqa: BLE001 - a picture the grader choked on: say so, keep serving
+            return self.reply(500, {"error": f"grading failed: {type(e).__name__}"})
+        return self.reply(404, {"error": "no such api"})
+
     def api_change(self, method):
         """PUT/PATCH/DELETE/POST under /api/projects: signed in, and from the app's own pages."""
         if not self.mutating():
@@ -294,6 +385,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     # -- routes
     def do_GET(self):
+        if self.path.startswith("/api/grade"):
+            return self.grade_api("GET")
         if not self.path.startswith("/api/"):
             return super().do_GET()
         u = self.user()
@@ -343,6 +436,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.reply(404, {"error": "no such api"})
 
     def do_POST(self):
+        if self.path.startswith("/api/grade"):
+            return self.grade_api("POST")
         if self.path.startswith("/api/projects"):
             return self.api_change("POST")
         if not self.mutating():
@@ -378,6 +473,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return kind, sid
 
     def do_PUT(self):
+        if self.path.startswith("/api/grade"):
+            return self.grade_api("PUT")
         if self.path.startswith("/api/projects"):
             return self.api_change("PUT")
         if not self.mutating():
@@ -402,6 +499,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.reply(200, item)
 
     def do_DELETE(self):
+        if self.path.startswith("/api/grade"):
+            return self.grade_api("DELETE")
         if self.path.startswith("/api/projects"):
             return self.api_change("DELETE")
         if not self.mutating():

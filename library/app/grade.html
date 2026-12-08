@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev Design · grade</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.gr { display: grid; grid-template-columns: 260px minmax(0, 1fr) 340px; height: calc(100vh - 54px); height: calc(100dvh - 54px); }
+.gr > * { min-height: 0; overflow: auto; }
+.gr h2 { margin: 0 0 10px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); font-weight: 500; }
+.files, .looks { padding: 16px; background: var(--panel); }
+.files { border-right: 1px solid var(--line); }
+.looks { border-left: 1px solid var(--line); }
+.drop { display: block; border: 1px dashed #44444a; border-radius: 12px; padding: 16px 12px; text-align: center; font-size: 13px; color: var(--muted); cursor: pointer; }
+.drop.over { border-color: var(--accent); color: var(--ink); }
+.drop b { color: var(--ink); }
+.drop input { display: none; }
+.flist { display: grid; gap: 8px; margin-top: 12px; }
+.f { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; text-align: left; background: none; color: inherit; }
+.f:hover { background: var(--panel2); }
+.f.on { border-color: var(--accent); background: var(--panel2); }
+.f img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; background: #0b0b0c; }
+.f .n { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f .k { font-size: 11.5px; color: var(--dim); }
+.f .x { background: none; border: 0; color: var(--dim); font-size: 16px; padding: 2px 6px; }
+.f .x:hover { color: var(--red); }
+.prog { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+.prog i { display: block; height: 100%; background: var(--accent); width: 0; }
+
+.stage { display: flex; flex-direction: column; background: #0b0b0c; }
+.cmp-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.cmp { position: relative; max-width: 100%; max-height: 100%; user-select: none; touch-action: none; cursor: ew-resize; line-height: 0; }
+.cmp img { display: block; max-width: 100%; max-height: calc(100dvh - 54px - 170px); border-radius: 6px; }
+.cmp .after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cut, 50%)); }
+.cmp .after img { width: 100%; height: 100%; }
+.cmp .bar { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px #0008; }
+.cmp .bar::after { content: "◂ ▸"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #111; font: 600 11px/1 system-ui; padding: 6px 7px; border-radius: 99px; white-space: nowrap; }
+.cmp .tag { position: absolute; top: 10px; font: 600 11px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; background: #000a; color: #fff; padding: 5px 8px; border-radius: 99px; }
+.cmp .tag.l { left: 10px; } .cmp .tag.r { right: 10px; }
+.empty { color: var(--muted); font-size: 14px; text-align: center; max-width: 420px; line-height: 1.6; }
+.empty b { color: var(--ink); }
+.ctl { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.ctl .look { font-size: 14px; min-width: 0; }
+.ctl .look small { display: block; color: var(--dim); font-size: 12px; }
+.ctl label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.ctl input[type=range] { width: 140px; accent-color: var(--accent); }
+.ctl .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ctl .note { font-size: 12.5px; color: var(--muted); width: 100%; }
+.ctl .note:empty { display: none; }
+
+.lgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.lk { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel2); cursor: pointer; text-align: left; padding: 0; color: inherit; display: flex; flex-direction: column; }
+.lk.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.lk img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: #0b0b0c; }
+.lk .t { padding: 6px 8px 7px; font-size: 12.5px; line-height: 1.3; }
+.lk .t small { display: block; color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.make { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 18px; font-size: 13px; display: grid; gap: 8px; }
+.make .modes { display: flex; gap: 6px; }
+.make .modes button { flex: 1; font-size: 12.5px; background: #202023; border: 1px solid #333338; border-radius: 99px; padding: 4px 8px; color: #c9c7bf; }
+.make .modes button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.make label { display: grid; gap: 4px; color: var(--muted); font-size: 12.5px; }
+.make p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.mine-x { float: right; background: none; border: 0; color: var(--dim); font-size: 12px; }
+.mine-x:hover { color: var(--red); }
+
+@media (max-width: 900px) {
+  .gr { display: flex; flex-direction: column; height: auto; }
+  .gr > * { overflow: visible; }
+  .files, .looks { border: 0; }
+  .flist { grid-auto-flow: column; grid-auto-columns: 210px; overflow-x: auto; }
+  .gr .stage { order: -1; height: auto; }
+  .cmp-wrap { padding: 10px; flex: none; }
+  .ctl .acts { margin-left: 0; }
+  .cmp img { max-height: 55vh; max-height: 55dvh; }
+  .lgrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+</style>
+</head>
+<body>
+<header class="top"></header>
+<div class="gr">
+  <section class="files">
+    <h2>Your pictures and videos</h2>
+    <label class="drop" id="drop"><b>Upload</b> or drop files here<br><span style="font-size:12px">pictures (jpg, png, webp, tif) and videos (mp4, mov, webm)</span>
+      <input type="file" id="pick" multiple accept="image/jpeg,image/png,image/webp,image/tiff,video/mp4,video/quicktime,video/webm,.mkv,.m4v"></label>
+    <div id="up"></div>
+    <div class="flist" id="flist"></div>
+  </section>
+
+  <section class="stage">
+    <div class="cmp-wrap" id="cmpWrap"></div>
+    <div class="ctl" id="ctl" hidden>
+      <div class="look" id="lookName"></div>
+      <label>Strength <input type="range" id="strength" min="0" max="100" step="5" value="100"> <span id="sv">100%</span></label>
+      <div class="acts">
+        <a class="btn small" id="cube" download>Look file (.cube)</a>
+        <button class="btn go" type="button" id="save">Download graded</button>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+  </section>
+
+  <section class="looks">
+    <h2>Your looks</h2>
+    <div class="make">
+      <div class="modes"><button type="button" data-m="pair" class="on">From before &amp; after</button><button type="button" data-m="copy">Copy a picture's look</button></div>
+      <div id="makeBody"></div>
+    </div>
+    <div class="lgrid" id="mine"></div>
+    <h2>Ready-made looks</h2>
+    <div class="lgrid" id="builtin"></div>
+  </section>
+</div>
+
+<script type="module">
+import { shell, esc } from "./app.js";
+const $ = s => document.querySelector(s);
+await shell("grade", new URLSearchParams(location.search).get("p") || "");
+
+async function call(method, path, body) {
+  const r = await fetch(path, { method, credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Jevd": "1" },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ error: `server said ${r.status}` }));
+  if (!r.ok) throw new Error(j.error || `server said ${r.status}`);
+  return j;
+}
+const upload = (file, onProgress) => new Promise((ok, fail) => {
+  const x = new XMLHttpRequest();
+  x.open("PUT", "/api/grade/files/" + encodeURIComponent(file.name.replace(/[^\w .()&+,'-]/g, "_")));
+  x.setRequestHeader("X-Jevd", "1");
+  x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
+  x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {}
+    x.status < 300 ? ok(j) : fail(new Error(j.error || `server said ${x.status}`)); };
+  x.onerror = () => fail(new Error("upload failed (connection)"));
+  x.send(file);
+});
+
+let S = { looks: [], mine: [], files: [] }, cur = null, look = "builtin:warm-film", mode = "pair";
+const strength = () => +$("#strength").value / 100;
+const file = () => S.files.find(f => f.id === cur);
+const lookOf = id => [...S.mine, ...S.looks].find(l => l.id === id);
+const prev = (fid, lid, size, s = 1) => `/api/grade/preview?file=${fid}&look=${encodeURIComponent(lid)}&s=${s}&size=${size}`;
+
+async function refresh() {
+  S = await fetch("/api/grade", { credentials: "same-origin" }).then(r => r.json());
+  if (cur && !file()) cur = null;
+  if (!cur && S.files.length) cur = S.files[0].id;
+  if (!lookOf(look)) look = S.looks[0]?.id;
+  draw();
+}
+
+function draw() {
+  $("#flist").innerHTML = S.files.map(f => `<div class="f ${f.id === cur ? "on" : ""}" data-id="${f.id}" role="button" tabindex="0">
+    <img src="${f.thumb}" alt=""><div><div class="n" title="${esc(f.name)}">${esc(f.name)}</div>
+    <div class="k">${f.kind} · ${f.w}×${f.h}</div></div><button class="x" type="button" title="Remove" data-x="${f.id}">×</button></div>`).join("");
+  const card = (l, sub) => `<button type="button" class="lk ${l.id === look ? "on" : ""}" data-l="${l.id}" title="${esc(l.about || "")}">
+    <img src="${cur ? prev(cur, l.id, "s") : (l.preview || "")}" alt="" loading="lazy">
+    <div class="t">${esc(l.name)}<small>${esc(sub)}</small></div></button>`;
+  $("#mine").innerHTML = S.mine.length ? S.mine.map(l => card(l, l.about)).join("")
+    : `<p class="muted" style="grid-column:1/-1;font-size:12.5px;margin:0">None yet. Make one above, from a picture someone graded.</p>`;
+  $("#builtin").innerHTML = S.looks.map(l => card(l, l.use)).join("");
+  drawMake();
+  drawStage();
+}
+
+function drawStage() {
+  const f = file(), l = lookOf(look);
+  $("#ctl").hidden = !f;
+  if (!f) {
+    $("#cmpWrap").innerHTML = `<div class="empty"><b>Grade your own pictures and videos.</b><br>Upload one on the left, then pick a look on the
+      right: drag across the picture to compare. Or make your own look from a before/after pair someone graded.
+      <br><br>It all runs here on your computer, in seconds: no model needed.</div>`;
+    return;
+  }
+  const s = strength();
+  $("#cmpWrap").innerHTML = `<div class="cmp" id="cmp"><img src="${f.still}" alt="as shot">
+    <div class="after"><img src="${prev(f.id, look, "l", s)}" alt="graded"></div><div class="bar"></div>
+    <span class="tag l">As shot</span><span class="tag r">${esc(l?.name || "")}</span></div>`;
+  $("#lookName").innerHTML = `${esc(l?.name || "")}<small>${esc(l?.about || "")}</small>`;
+  $("#cube").href = (l?.cube ? l.cube : `/grades/${look.split(":")[1]}.cube`);
+  $("#save").textContent = f.kind === "video" ? "Grade the whole video" : "Download graded";
+  const job = S.jobs?.find(j => j.file === f.id && j.look === look && j.state === "working");
+  if (job) watch(job.out);
+  const cmp = $("#cmp");
+  const at = e => { const r = cmp.getBoundingClientRect(); cmp.style.setProperty("--cut", Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) + "%"); };
+  cmp.onpointerdown = e => { cmp.setPointerCapture(e.pointerId); at(e); };
+  cmp.onpointermove = e => { if (e.buttons || e.pointerType === "mouse") at(e); };
+}
+
+// -------------------------------------------------------------- make a look
+function opts(kind) {
+  return S.files.filter(f => !kind || f.kind === kind).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join("");
+}
+function drawMake() {
+  document.querySelectorAll(".make .modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
+  const pics = S.files.filter(f => f.kind === "picture");
+  if (mode === "pair") {
+    $("#makeBody").innerHTML = pics.length < 2
+      ? `<p>Upload the same picture twice: as shot, and as someone graded it (an editor's export, a photographer's finished shot). Jev learns the look and you can put it on anything.</p>`
+      : `<p>The same picture, as shot and as graded.</p>
+        <label>Before (as shot) <select id="mb">${opts("picture")}</select></label>
+        <label>After (graded) <select id="ma">${opts("picture")}</select></label>
+        <label>Name <input id="mn" placeholder="e.g. Client's warm look"></label>
+        <button class="btn go small" type="button" id="mk">Learn this look</button><span class="err" id="me"></span>`;
+    if ($("#ma") && pics[1]) $("#ma").value = pics[1].id;
+  } else {
+    $("#makeBody").innerHTML = !pics.length || !cur
+      ? `<p>Upload a picture whose colours you like (a film still, a photo, a moodboard): its look is copied onto the picture or video you have open.</p>`
+      : `<p>A picture whose colours you like: its look is copied onto <b>${esc(file()?.name || "")}</b>.</p>
+        <label>Reference <select id="mr">${opts("picture")}</select></label>
+        <label>Name <input id="mn" placeholder="e.g. Like that film"></label>
+        <button class="btn go small" type="button" id="mk">Copy this look</button><span class="err" id="me"></span>`;
+  }
+  const mk = $("#mk");
+  if (mk) mk.onclick = async () => {
+    mk.disabled = true; $("#me").textContent = ""; mk.textContent = mode === "pair" ? "Learning the look (about 20 s)…" : "Copying the look…";
+    try {
+      const r = mode === "pair" ? await call("POST", "/api/grade/learn", { before: $("#mb").value, after: $("#ma").value, name: $("#mn").value })
+        : await call("POST", "/api/grade/copy", { reference: $("#mr").value, target: cur, name: $("#mn").value });
+      look = r.id; await refresh();
+      $("#note").textContent = r.fit || "";
+    } catch (e) { $("#me").textContent = e.message; mk.disabled = false; mk.textContent = mode === "pair" ? "Learn this look" : "Copy this look"; }
+  };
+}
+
+// -------------------------------------------------------------- events
+document.addEventListener("click", async e => {
+  const x = e.target.closest("[data-x]");
+  if (x) { e.stopPropagation(); if (confirm("Remove this file and its graded copies?")) { await call("DELETE", "/api/grade/files/" + x.dataset.x); refresh(); } return; }
+  const f = e.target.closest(".f[data-id]");
+  if (f) { cur = f.dataset.id; $("#note").textContent = ""; draw(); return; }
+  const l = e.target.closest(".lk[data-l]");
+  if (l) { look = l.dataset.l; $("#note").textContent = ""; draw(); return; }
+  const m = e.target.closest(".make .modes button");
+  if (m) { mode = m.dataset.m; drawMake(); }
+});
+let sTimer;
+$("#strength").oninput = () => { $("#sv").textContent = $("#strength").value + "%"; clearTimeout(sTimer); sTimer = setTimeout(drawStage, 150); };
+
+$("#save").onclick = async () => {
+  const b = $("#save"); b.disabled = true;
+  try {
+    const r = await call("POST", "/api/grade/apply", { file: cur, look, strength: strength() });
+    if (r.state === "done") { location.href = r.url + "?download"; $("#note").textContent = "Saved: " + r.out.split("__").slice(1).join("-"); }
+    else watch(r.out);
+  } catch (e) { $("#note").textContent = "Not graded: " + e.message; }
+  b.disabled = false;
+};
+let watching = null;
+async function watch(out) {
+  if (watching === out) return;
+  watching = out;
+  const t0 = Date.now();
+  while (watching === out) {
+    const j = await fetch("/api/grade/job/" + encodeURIComponent(out), { credentials: "same-origin" }).then(r => r.json()).catch(() => ({}));
+    if (j.state === "done") { $("#note").innerHTML = `The graded video is ready: <a href="${j.url}?download">download it</a> or <a href="${j.url}" target="_blank">play it ↗</a>.`; break; }
+    if (j.state === "failed" || j.error) { $("#note").textContent = "The video didn't grade: " + (j.error || "unknown error"); break; }
+    $("#note").innerHTML = `<span class="dotpulse" style="display:inline-block;margin-right:6px"></span>Grading the whole video (${Math.round((Date.now() - t0) / 1000)} s). You can keep picking looks meanwhile.`;
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  if (watching === out) watching = null;
+}
+
+async function sendFiles(list) {
+  for (const f of list) {
+    const row = document.createElement("div");
+    row.innerHTML = `<div style="font-size:12.5px;margin-top:10px">${esc(f.name)}</div><div class="prog"><i></i></div>`;
+    $("#up").append(row);
+    try { const r = await upload(f, p => row.querySelector("i").style.width = (p * 100) + "%"); cur = r.id; row.remove(); }
+    catch (e) { row.innerHTML = `<div class="err" style="margin-top:10px">${esc(f.name)}: ${esc(e.message)}</div>`; setTimeout(() => row.remove(), 8000); }
+  }
+  refresh();
+}
+$("#pick").onchange = () => { sendFiles([...$("#pick").files]); $("#pick").value = ""; };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(k => drop.addEventListener(k, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(k => drop.addEventListener(k, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => sendFiles([...e.dataTransfer.files]));
+
+refresh();
+</script>
+</body>
+</html>

@@ -5,6 +5,8 @@ Thanks for trying Jev Design. It is an app for making websites with Jev: you pic
 chat with it and pin comments on what you see. It runs on **your own computer, with your own Jev harness and
 your own model**: nothing is sent to us.
 
+There is also a **Grade** tab that colour-grades your own pictures and videos.
+
 This is a beta. Things will break, and some turns will go badly. When they do, please tell us (see
 [Feedback](#feedback)).
 
@@ -69,6 +71,20 @@ Turns run **one at a time**: a second project waits its turn (the canvas shows h
 Your projects are saved in `jev-design/workspace/projects/` (each one a folder with the site, the chat, the
 comments and a log of every turn).
 
+## Grade pictures and videos
+
+The **Grade** tab colour-grades your own pictures and videos. No model is involved, so it takes seconds:
+
+- Upload pictures or videos, pick one of the 12 ready-made looks (each card shows *your* picture in that look),
+  and drag across the picture to compare it with the original. **Strength** tones the look down.
+- **Download graded** saves the full-size picture. For a video, **Grade the whole video** runs in the background
+  and gives you a download when it's done.
+- **Your looks:** upload the same picture as shot and as someone graded it, and **Learn this look** (about
+  20 seconds) to put that look on anything else. Or **Copy a picture's look** from any picture whose colours you like.
+- **Look file (.cube)** downloads the look as a LUT that editors such as Premiere, DaVinci Resolve and Final Cut can open.
+
+Your files and looks are saved in `jev-design/workspace/grading/`.
+
 ## Feedback
 
 Use **Beta · feedback** in the app's top bar (it opens a GitHub issue), or message Jed. Most useful:
@@ -90,8 +106,8 @@ Then restart `python tools/start.py`.
 
 ## Known limits
 
-- The app is built for **websites**. Films (the Motion page shows their pieces), colour grading and sound
-  effects are tools Jev can use, but the app has no maker of its own for them yet, and they are less tested.
+- Films (the Motion page shows their pieces) and sound effects are tools Jev can use, but the app has no maker
+  of its own for them yet, and they are less tested than sites and grading.
 - Quality depends heavily on your model. A turn that runs out of time (60 minutes) says what it changed;
   reply *carry on* to continue.
 - One turn at a time, across all projects.
