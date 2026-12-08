@@ -9,10 +9,8 @@
 .motion .pv { aspect-ratio: 16 / 9; }
 .motion .card p.when { -webkit-line-clamp: 4; color: #9c9a93; font-size: 12.5px; }
 .motion .card .foot { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 12.5px; margin-top: auto; }
-.motion .pv.look { aspect-ratio: 3 / 2; }
 .motion .films { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .motion .films .card p { -webkit-line-clamp: 4; }
-.motion .looks .card { cursor: pointer; }
 .motion .src { font-size: 11.5px; color: var(--dim); }
 .motion code { font-size: 12.5px; }
 .guide { margin: 18px 18px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #141416;
@@ -35,8 +33,7 @@
     <details class="guide" id="guide" open>
       <summary>How to make a film</summary>
       <ol>
-        <li><b>Pick what goes in it</b> (all optional): an example film to start from, colours, a look (colour grade) and the
-          pieces you want: titles, logo reveals, photo moves, charts, captions… Click <i>play ↗</i> on any card to see it.</li>
+        <li><b>Pick what goes in it</b> (all optional): an example film to start from, colours and the pieces you want: titles, logo reveals, photo moves, charts, captions… Click <i>play ↗</i> on any card to see it.</li>
         <li>In <b>Your film</b> on the right, give it a name, say <b>what it is for</b> (the subject, the words it must say,
           the mood), and choose the format, length and sound effects.</li>
         <li><b>Create and open film canvas</b>. Upload your photos, logo or video there, then tell Jev in the chat what you
@@ -57,9 +54,7 @@
     <div class="grid films" id="films"></div>
     <div class="sec">2 · Colours <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span></div>
     <div class="grid" id="schemes" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div>
-    <div class="sec">3 · A look <span class="muted" style="text-transform:none;letter-spacing:0">(optional colour grade over the whole film: left as shot, right graded. Try them on your own pictures in <a href="grade.html">Grade</a>)</span></div>
-    <div class="grid looks" id="looks"></div>
-    <div class="sec">4 · Pieces <span class="muted" style="text-transform:none;letter-spacing:0">(scenes and effects: add as many as you like) <span id="np"></span></span></div>
+    <div class="sec">3 · Pieces <span class="muted" style="text-transform:none;letter-spacing:0">(scenes and effects: add as many as you like) <span id="np"></span></span></div>
     <div class="grid" id="pieces"></div>
   </section>
 
@@ -76,7 +71,6 @@
     </div>
     <div><h2>Example film</h2><div class="picked-list" id="basePick"></div></div>
     <div><h2>Colours</h2><div class="picked-list" id="schemePick"></div></div>
-    <div><h2>Look</h2><div class="picked-list" id="gradePick"></div></div>
     <div><h2>Pieces <span id="nf"></span></h2><div class="picked-list" id="piecePick"></div></div>
     <span class="err" id="err"></span>
     <button class="btn go open" id="open">Create and open film canvas →</button>
@@ -155,18 +149,6 @@ function drawSchemes() {
   });
 }
 
-// ---- looks
-function drawLooks() {
-  $("#looks").innerHTML = (m.looks || []).map(g => `<article class="card ${draft.grade === g.id ? "picked" : ""}" data-id="${g.id}">
-    ${g.preview ? `<img class="pv look" src="/${g.preview}" alt="" loading="lazy">` : ""}
-    <div class="body"><h3>${esc(title(g.id))}</h3><p>${esc(g.what)}</p><p class="when"><b>Use for:</b> ${esc(g.when)}</p>
-    <div class="foot"><a href="/${g.cube}" download>.cube ↓</a><button class="btn small add">${draft.grade === g.id ? "✓ Chosen" : "Use this look"}</button></div></div></article>`).join("");
-  $("#looks").querySelectorAll(".card").forEach(c => c.onclick = e => {
-    if (e.target.closest("a")) return;
-    draft.grade = draft.grade === c.dataset.id ? "" : c.dataset.id; keep(); drawAll();
-  });
-}
-
 // ---- pieces
 $("#pieces").innerHTML = m.pieces.map((p, i) => `<article class="card" data-i="${i}">${video(p.clip)}
   <div class="body"><div class="meta"><code>${esc(p.id)}</code></div><h3>${esc(title(p.id))}</h3>
@@ -213,7 +195,6 @@ function drawTray() {
   $("#basePick").innerHTML = base ? pk(base.title, "base") : none("Jev picks the nearest one.");
   const sc = schemes.find(s => s.id === draft.scheme);
   $("#schemePick").innerHTML = sc ? `<div class="pk"><i style="width:14px;height:14px;border-radius:50%;background:${sc.roles.accent};border:3px solid ${sc.roles.bg}"></i><span>${esc(sc.name)}</span><button data-x="scheme">×</button></div>` : none("Jev picks colours.");
-  $("#gradePick").innerHTML = draft.grade ? pk(title(draft.grade), "grade") : none("No look (or Jev picks one).");
   $("#nf").textContent = draft.pieces.length ? `(${draft.pieces.length})` : "";
   $("#piecePick").innerHTML = draft.pieces.map(id => `<div class="pk"><span title="${esc(pieceById[id]?.what || id)}">${esc(title(id))}</span><button data-f="${id}">×</button></div>`).join("")
     || none("Add pieces from the list, or let Jev choose.");
@@ -229,7 +210,7 @@ function drawTray() {
   $("#trayTitle").textContent = draft.name || "Your film";
   $("#open").textContent = draft.pid ? "Save and open film canvas →" : "Create and open film canvas →";
 }
-function drawAll() { drawFilms(); drawSchemes(); drawLooks(); paintPieces(); drawTray(); }
+function drawAll() { drawFilms(); drawSchemes(); paintPieces(); drawTray(); }
 $("#trayToggle").onclick = e => { if (e.target.closest(".btn")) return $("#open").click(); $("#tray").classList.toggle("open-tray"); };
 
 $("#open").onclick = async () => {
@@ -239,7 +220,7 @@ $("#open").onclick = async () => {
     let pid = draft.pid;
     if (!pid) pid = (await api.create(draft.name || "Untitled film", draft.brief, "film")).id;
     await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, pieces: draft.pieces, base: draft.base, scheme: draft.scheme,
-                           fonts: draft.fonts, grade: draft.grade, sound: draft.sound, format: draft.format, length: draft.length });
+                           fonts: draft.fonts, sound: draft.sound, format: draft.format, length: draft.length });
     draft.pid = pid; keep();
     location.href = `film.html?p=${pid}`;
   } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }

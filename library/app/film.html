@@ -71,7 +71,7 @@
       <h4>Things to ask</h4>
       <ul class="guide-mini">
         <li>“Make scene 2 shorter and the title bigger.”</li>
-        <li>“Use the Warm Film look and slower moves.”</li>
+        <li>“Slower moves and warmer colours.”</li>
         <li>“End on my logo with the website address.”</li>
         <li>“Make a 9:16 version for stories.” (change the format under Picks first)</li>
         <li>“No sound effects.” / “Add music: assets/track.mp3.”</li>
@@ -138,7 +138,6 @@ function drawFeats() {
       <div class="row"><span>Sound effects</span><select id="snd">${["none", "soft", "medium", "hard"].map(s => `<option value="${s}" ${p.sound === s ? "selected" : ""}>${s === "none" ? "none (silent)" : s}</option>`).join("")}</select></div></div>
     <h4>Example film</h4><div class="item">${base ? `${esc(base.title)} <a class="iconbtn" href="/${base.page}" target="_blank">play ↗</a>` : "<span class='muted'>Jev picks the nearest one</span>"}</div>
     <h4>Colours</h4><div class="item">${sc ? `<div class="swatch">${["bg", "surface", "line", "muted", "ink", "accent"].map(k => `<i style="background:${sc.roles[k]}"></i>`).join("")}</div><div class="sub">${esc(sc.name)}</div>` : "<span class='muted'>Jev picks colours</span>"}</div>
-    <h4>Look</h4><div class="item">${p.grade ? esc(title(p.grade)) : "<span class='muted'>none</span>"}</div>
     <h4>Pieces</h4>
     ${pieces.map(id => { const x = m.pieces.find(y => y.id === id); return `<div class="item"><div class="row"><span title="${esc(x?.what || id)}">${esc(title(id))}</span>
       ${x ? `<a class="iconbtn" href="/${x.page}" target="_blank">play ↗</a>` : ""}<button class="iconbtn" data-f="${id}" title="Remove">✕</button></div></div>`; }).join("") || "<span class='muted' style='font-size:13px'>None picked: Jev chooses.</span>"}

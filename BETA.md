@@ -77,8 +77,8 @@ comments and a log of every turn).
 The **Motion** tab makes motion graphics: short films rendered to an MP4 (a teaser, an explainer, a product
 reveal, a social clip). The page has its own *How to make a film* guide at the top.
 
-1. On **Motion**, pick what goes in it (all optional): an **example film** to start from, **colours**, a **look**
-   (a colour grade over the whole film) and the **pieces** you want (titles, logo reveals, photo moves, charts,
+1. On **Motion**, pick what goes in it (all optional): an **example film** to start from, **colours** and the
+   **pieces** you want (titles, logo reveals, photo moves, charts,
    captions...). Click *play ↗* on any card to see it.
 2. In **Your film** on the right, give it a name, say what it's for (the subject, the words it must say, the
    mood), and choose the format (16:9, 9:16 vertical, 1:1), the length and the sound effects.
