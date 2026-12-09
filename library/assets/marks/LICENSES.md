@@ -1,6 +1,6 @@
 # Marks: licences
 
-All 74 marks in this folder are **authored for Jev Design** (circles, arcs, polygons, stroked letterforms and
+All 74 marks in this folder are **authored for Pantheon** (circles, arcs, polygons, stroked letterforms and
 noise blobs built by `tools/make_marks.py`). They are dedicated to the public domain under **CC0 1.0**; use,
 change and redistribute them freely, no credit needed.
 

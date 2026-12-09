@@ -1,4 +1,4 @@
-// Jev Design motion core: films (rendered videos) written as an HTML page whose every frame is a pure function of
+// Pantheon motion core: films (rendered videos) written as an HTML page whose every frame is a pure function of
 // time. Nothing in a film runs on its own clock: the page draws whatever moment it is asked for (film.seek(t)), so
 // tools/render_motion.py can step through the frames one by one and hand them to ffmpeg, and a slow machine renders
 // the same video as a fast one. Opened in a browser normally, the same page plays with a scrubber (space, arrows).

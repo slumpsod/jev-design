@@ -282,7 +282,7 @@ def gallery():
     starter_opts = "".join(f'<option value="{sy.parent.name}">{sy.parent.name}</option>'
                            for sy in sorted((LIB / "starters").glob("*/starter.yaml")))
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Jev Design · feature demos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Pantheon · feature demos</title>
 <style>
  body {{ margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #0f0f10; color: #e9e7e1; }}
  header {{ padding: 32px 5vw 8px; }} h1 {{ margin: 0; font-size: clamp(28px, 6vw, 56px); letter-spacing: -.03em; }}
@@ -319,7 +319,7 @@ def gallery():
  h3 select {{ font: inherit; text-transform: none; letter-spacing: 0; color: #e9e7e1; background: #222; border: 1px solid #333; border-radius: 6px; }}
  #count {{ font-size: 12px; color: #77766f; margin-left: auto; white-space: nowrap; align-self: center; }}
 </style></head><body>
-<header><h1>Jev Design · features</h1><p>{len(cards)} website features to try live and pick for your site ({len(fams)} come in flavours: pick one on the card). Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
+<header><h1>Pantheon · features</h1><p>{len(cards)} website features to try live and pick for your site ({len(fams)} come in flavours: pick one on the card). Each demo has a knob panel (top right); "Copy values" copies the settings.</p></header>
 <div class="bar"><input id="q" type="search" placeholder="Search: cursor, marquee, glass, scroll, webgl…" autocomplete="off">
 <div class="chips" id="cats">{cat_btns}</div>
 <div class="chips" id="trigs">{trig_btns}<span id="count"></span></div></div>

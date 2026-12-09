@@ -1,6 +1,6 @@
-# Jev Design
+# Pantheon
 
-A companion app for [jev-harness](https://github.com/slumpsod/jev-harness): a design worker that makes
+A companion app for [Paragon](https://github.com/slumpsod/jev-harness): a design worker that makes
 **motion graphics, websites and colour grading** (video editing comes later). It runs on the harness's
 strong model (Strata) and leans on a large library of **sources, assets and recipes** instead of
 inventing designs from nothing.
@@ -19,7 +19,7 @@ from, and turning them into our own templates and features.
 | `library/app/` | **The app**: a library page to pick features (and a shape and colours) and a canvas where the harness builds the site live while you chat, pin comments on it and upload images, 3D and audio. See [docs/the-app.md](docs/the-app.md). Projects live in `workspace/projects/`. |
 | `library/starters/` | Rough shapes for a whole site: greybox pages (product landing, agency, shop, local business, one-screen portfolio…) with the sections, type scale and feature slots in place, taking any colour scheme. Start here. See `starters/BRIEF.md`. |
 | `library/schemes.yaml` | 35 named colour schemes with fixed roles (`--bg --surface --ink --muted --line --accent --on-accent`), contrast-checked; made by `tools/make_schemes.py`. |
-| `library/make/` | The makers: a colour-scheme maker and a template maker (sections from any starter, slot picks, a scheme). Signed-in people save to `workspace/profiles/<name>/` through `tools/gallery_server.py` (sign-in = their Jev dashboard account). |
+| `library/make/` | The makers: a colour-scheme maker and a template maker (sections from any starter, slot picks, a scheme). Signed-in people save to `workspace/profiles/<name>/` through `tools/gallery_server.py` (sign-in = their Paragon dashboard account). |
 | `library/templates/` | Whole-page compositions (layout, sections, type, palette, motion) with named **slots** for features. |
 | `library/features/` | Single effects and components (cursor trail, glass lens, fluid reveal, smooth scroll…), each with the **knobs** a design can turn and the slots it fits; with code, a `feature.js` module and a `demo.html`. |
 | `library/remakes/` | Each studied site rebuilt from library parts only, with a `recipe.yaml` (template + features + knob values + assets) and how close it got: the library's test, and the starting point for new designs. |
@@ -40,7 +40,7 @@ tuned. Each template and feature moves from `described` to `demo` (a working dem
 
 ## How the library is built
 
-The harness worker (Jed's strong model, Strata, through `jevh`) does the research and writing; Claude sets
+The harness worker (Jed's strong model, Strata, through `paragon`) does the research and writing; Claude sets
 the jobs and checks the results.
 
 ```powershell

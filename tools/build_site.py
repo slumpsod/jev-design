@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from ask_harness import ROOT, WORKERS, run  # noqa: E402
 
-JOB = """Job: build an original website from the Jev Design library.
+JOB = """Job: build an original website from the Pantheon library.
 
 Read `docs/building-a-site.md` (how to build from the library: templates, features, real code, assets, kit) and the
 brief `library/builds/{id}/brief.md`. Then build it:

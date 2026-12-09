@@ -20,7 +20,7 @@ from ask_harness import ROOT, WORKERS, busy, run  # noqa: E402
 LIB = ROOT / "library"
 LOGS = ROOT / "workspace/logs/previews"
 
-JOB = """Job: record the preview video for one card of the Jev Design gallery, and check it yourself.
+JOB = """Job: record the preview video for one card of the Pantheon gallery, and check it yourself.
 
 The card: {what}. Its page is `library/{page}`. Read {read} first: what the effect or the site does, and what
 sets each part off (load, mouse move, hover, click, drag, scroll, key).

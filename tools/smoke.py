@@ -66,7 +66,7 @@ def main(argv=None):
     shots.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="jevd-smoke-"))
     app = App(a.port)
-    print(f"Jev Design smoke test ({sys.platform}, Python {sys.version.split()[0]})\n")
+    print(f"Pantheon smoke test ({sys.platform}, Python {sys.version.split()[0]})\n")
 
     @check("setup check (tools/start.py --check)")
     def setup():
@@ -348,7 +348,14 @@ def main(argv=None):
         shutil.rmtree(grading.area("local"), ignore_errors=True)
         for k in ("pid", "film", "print"):
             if state.get(k):
-                shutil.rmtree(ROOT / "workspace/projects" / state[k], ignore_errors=True)
+                d = ROOT / "workspace/projects" / state[k]
+                for _ in range(10):        # (Windows: a render's browser can still hold a file for a moment)
+                    shutil.rmtree(d, ignore_errors=True)
+                    if not d.exists():
+                        break
+                    time.sleep(1)
+                else:
+                    print(f"  note  could not remove the smoke test's project {d}")
 
     bad = [r for r in RESULTS if not r[0]]
     print(f"\n{len(RESULTS) - len(bad)}/{len(RESULTS)} checks passed" + (": FAILED " + ", ".join(r[1] for r in bad) if bad else ""))

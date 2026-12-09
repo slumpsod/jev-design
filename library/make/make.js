@@ -41,7 +41,7 @@ export async function account(el, onChange = () => {}) {
       return onChange(null);
     }
     if (me.local) {   // a fresh harness with no accounts: on this computer, nobody needs to sign in
-      el.innerHTML = `<span class="who" title="Nobody has a Jev account on this computer yet, so the app is yours here without signing in. To let other devices in, make one: jevh users add NAME">On this computer</span>`;
+      el.innerHTML = `<span class="who" title="Nobody has a Paragon account on this computer yet, so the app is yours here without signing in. To let other devices in, make one: paragon users add NAME">On this computer</span>`;
       return onChange(me.user);
     }
     if (me.user) {
@@ -49,7 +49,7 @@ export async function account(el, onChange = () => {}) {
       el.querySelector("button").onclick = async () => { await api.logout(); draw(); };
       return onChange(me.user);
     }
-    el.innerHTML = `<form class="signin"><span class="who">Sign in with your Jev harness account (made with <code>jevh users add NAME</code>):</span>
+    el.innerHTML = `<form class="signin"><span class="who">Sign in with your Paragon account (made with <code>paragon users add NAME</code>):</span>
       <input name="name" placeholder="Name" autocomplete="username" required>
       <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
       <button>Sign in</button><span class="err"></span></form>`;

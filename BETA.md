@@ -1,8 +1,8 @@
-# Jev Design beta: setup for testers
+# Pantheon beta: setup for testers
 
-Thanks for trying Jev Design. It is an app for making websites with Jev: you pick features from a library
+Thanks for trying Pantheon. It is an app for making websites with Jev: you pick features from a library
 (cursor effects, galleries, scroll motion, 3D scenes...), then Jev builds the site on a live canvas while you
-chat with it and pin comments on what you see. It runs on **your own computer, with your own Jev harness and
+chat with it and pin comments on what you see. It runs on **your own computer, with your own Paragon and
 your own model**: nothing is sent to us.
 
 There is also a **Motion** tab for short films, a **Grade** tab that colour-grades your own pictures and videos, and
@@ -13,8 +13,8 @@ This is a beta. Things will break, and some turns will go badly. When they do, p
 
 ## What you need
 
-- **A working Jev harness** ([jev-harness](https://github.com/slumpsod/jev-harness)), on the `stable` update
-  channel and up to date (`jevh update`). Check it works first: `jevh --as front_end_designer -c "say hi"`
+- **A working Paragon** ([Paragon](https://github.com/slumpsod/jev-harness)), on the `stable` update
+  channel and up to date (`paragon update`). Check it works first: `jevh --as front_end_designer -c "say hi"`
   should answer.
 - **A capable strong model** in the harness (`models.strong` in its config, or the dashboard's Settings page).
   The app always runs its turns on the strong tier. Bigger is better here: a small model (around 9B) can build
@@ -41,7 +41,7 @@ python tools/start.py --check
 ```
 
 The check lists anything missing and how to get it. If your harness is somewhere else, set `JEVH_HOME_REPO`
-to its folder (and `JEVH_EXE` to its `jevh` command if that isn't in the harness's `.venv`).
+to its folder (and `JEVH_EXE` to its `paragon` command if that isn't in the harness's `.venv`).
 
 ## Start it
 
@@ -53,7 +53,7 @@ It checks again, starts the app at <http://127.0.0.1:8770/app/> and opens your b
 Use `--port 8775` if 8770 is taken.
 
 **Signing in:** if your harness has no accounts (most don't), you're signed in automatically on this
-computer and the top bar says "On this computer". If it has accounts (`jevh users add NAME`), sign in with
+computer and the top bar says "On this computer". If it has accounts (`paragon users add NAME`), sign in with
 one. Other devices on your network can only use the app with an account.
 
 ## Make your first site
@@ -75,7 +75,7 @@ comments and a log of every turn).
 
 ### Revamping a site you already have
 
-Put its address in **Revamping a site?** in the Library tray (or under **Uploads** on the canvas). Jev's app opens it
+Put its address in **Revamping a site?** in the Library tray (or under **Uploads** on the canvas). Pantheon opens it
 and brings in its logo, pictures, words and contact details, so the new site keeps them. Only use it on sites you own
 or may reuse.
 
@@ -142,7 +142,7 @@ Use **Beta · feedback** in the app's top bar (it opens a GitHub issue), or mess
 
 ```
 cd jev-design && git pull
-jevh update
+paragon update
 ```
 
 Then restart `python tools/start.py`.

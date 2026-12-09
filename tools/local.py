@@ -1,11 +1,11 @@
-"""Where things are on this computer: the Jev harness, its `jevh` command, and the Python that runs the tools.
+"""Where things are on this computer: Paragon, its `paragon` command, and the Python that runs the tools.
 
 Nothing here assumes one person's folders. Each can be set with an environment variable; otherwise it is looked for:
 
   JEVH_HOME_REPO   the harness checkout (the folder with jevh/): next to this one (../jev-harness), then
-                   ~/Projects/jev-harness, ~/jev-harness, then the folder of a `jevh` found on PATH
-  JEVH_EXE         the jevh command: the harness's own .venv (Scripts/jevh.exe on Windows, bin/jevh elsewhere),
-                   then `jevh` on PATH
+                   ~/Projects/jev-harness, ~/jev-harness, then the folder of a `paragon` (or `jevh`) found on PATH
+  JEVH_EXE         the paragon command (jevh still works): the harness's own .venv (Scripts/jevh.exe on Windows, bin/jevh elsewhere),
+                   then `paragon` on PATH
   JEVD_PYTHON      the Python with this repo's requirements (requirements.txt): default, the one running now
 
   python tools/local.py      # prints what was found
@@ -32,7 +32,7 @@ def harness_repo() -> Path | None:
     for p in (ROOT.parent / "jev-harness", home / "Projects" / "jev-harness", home / "jev-harness"):
         if _is_harness(p):
             return p
-    exe = shutil.which("jevh")
+    exe = shutil.which("paragon") or shutil.which("jevh")
     if exe:   # .../jev-harness/.venv/Scripts/jevh(.exe): walk up to the checkout
         for parent in Path(exe).resolve().parents:
             if _is_harness(parent):
@@ -49,7 +49,7 @@ def jevh_exe() -> Path | None:
         for p in (repo / ".venv" / "Scripts" / "jevh.exe", repo / ".venv" / "bin" / "jevh"):
             if p.is_file():
                 return p
-    exe = shutil.which("jevh")
+    exe = shutil.which("paragon") or shutil.which("jevh")
     return Path(exe) if exe else None
 
 
@@ -59,7 +59,7 @@ def python() -> str:
 
 
 if __name__ == "__main__":
-    print("jev-design:   ", ROOT)
+    print("Pantheon:     ", ROOT)
     print("harness repo: ", harness_repo() or "NOT FOUND (set JEVH_HOME_REPO)")
     print("jevh command: ", jevh_exe() or "NOT FOUND (set JEVH_EXE)")
     print("tools python: ", python())

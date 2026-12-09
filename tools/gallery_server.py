@@ -3,7 +3,7 @@ schemes and templates to their profile.
 
   python tools/gallery_server.py [--port 8770]
 
-Sign-in uses the Jev harness's accounts (the same name and password as the Jev dashboard; a new person gets an invite
+Sign-in uses Paragon's accounts (the same name and password as the Paragon dashboard; a new person gets an invite
 from the dashboard). Saved items live in workspace/profiles/<name>/schemes/<id>.json and .../templates/<id>.json, one
 file each, so the site worker can read them too (docs/building-a-site.md).
 
@@ -80,7 +80,7 @@ FONT_SETS = ("studio", "grotesk", "editorial", "brutal", "luxe", "tech")
 MAX_BODY = 64 * 1024
 # Local mode: on a harness with no accounts yet (a fresh install), whoever uses the app on this computer itself is
 # signed in as LOCAL_USER, with no account to make. Only for requests from this computer (not through a proxy); once
-# the harness has an account (`jevh users add NAME`), everyone signs in. JEVD_LOCAL=0 turns it off.
+# the harness has an account (`paragon users add NAME`), everyone signs in. JEVD_LOCAL=0 turns it off.
 LOCAL_USER = "local"
 LOCAL_MODE = os.environ.get("JEVD_LOCAL", "1") != "0"
 RUNNER = None          # projects.Runner, started in main(): the app's chat turns, one at a time

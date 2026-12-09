@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your template · Jev Design</title>
+<title>Your template · Pantheon</title>
 <link rel="stylesheet" href="make.css">
 <style> #stage iframe { display: block; width: 100%; border: 0; } .top .acts { display: flex; gap: 8px; } </style>
 </head><body>
@@ -17,7 +17,7 @@ async function show() {
   const p = await api.profile();
   const t = p?.templates?.find(x => x.id === id);
   if (!t) { $("#msg").textContent = p ? "No template with that name in your profile." : "Sign in to see your templates."; return; }
-  document.title = t.name + " · Jev Design"; $("#title").textContent = t.name;
+  document.title = t.name + " · Pantheon"; $("#title").textContent = t.name;
   $("#edit").href = `template.html?edit=${encodeURIComponent(t.id)}`;
   const look = `scheme=${encodeURIComponent(t.scheme)}${t.fonts ? "&fonts=" + t.fonts : ""}${t.roles ? "&roles=" + encodeURIComponent(JSON.stringify(t.roles)) : ""}`;
   $("#stage").innerHTML = t.sections.map(s => `<iframe title="${esc(s.label)}" style="height:300px" src="../starters/${s.starter}/?clean=1&slots=0&only=${s.index}&${look}"></iframe>`).join("");

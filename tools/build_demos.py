@@ -19,7 +19,7 @@ from ask_harness import ROOT, busy, run  # noqa: E402
 FEAT = ROOT / "library/features"
 LOGS = ROOT / "workspace/logs/demos"
 
-JOB = """Job: build a PREMIUM demo of one Jev Design feature from real, licensed code and assets, and check it yourself.
+JOB = """Job: build a PREMIUM demo of one Pantheon feature from real, licensed code and assets, and check it yourself.
 
 Feature: `{id}`, described in `library/features/{id}.yaml`{create_note}. Read all of it (`how`, `knobs`,
 `fallbacks`). Its source sites are the `seen_in` ids: entries in `library/sources/sites/`, screenshots in

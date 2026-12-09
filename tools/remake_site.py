@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from ask_harness import ROOT, WORKERS, run  # noqa: E402
 
-JOB = """Job: remake the website `{site}` from Jev Design library parts, and record how close it got.
+JOB = """Job: remake the website `{site}` from Pantheon library parts, and record how close it got.
 
 The library exists so any model can reproduce a design from assets, code and instructions instead of reinventing
 it. This job is its test. Read `docs/library-format.md` (templates, features, the `feature.js` module contract,

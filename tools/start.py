@@ -1,4 +1,4 @@
-"""Start Jev Design: check that everything it needs is here, then run the app and open it in your browser.
+"""Start Pantheon: check that everything it needs is here, then run the app and open it in your browser.
 
   python tools/start.py              # check, start on http://127.0.0.1:8770/app/ and open the browser
   python tools/start.py --check      # only check (prints what is missing and how to get it)
@@ -55,7 +55,7 @@ def checks() -> list[tuple[bool, str, str]]:
                 "install ffmpeg and put it on PATH (Windows: winget install Gyan.FFmpeg)"))
 
     repo = local.harness_repo()
-    out.append((bool(repo and local._is_harness(repo)), f"Jev harness checkout ({repo or 'not found'})",
+    out.append((bool(repo and local._is_harness(repo)), f"Paragon checkout ({repo or 'not found'})",
                 "clone jev-harness next to this folder, or set JEVH_HOME_REPO to its folder"))
     exe = local.jevh_exe()
     good = False
@@ -66,11 +66,11 @@ def checks() -> list[tuple[bool, str, str]]:
         except Exception:  # noqa: BLE001
             good = False
     out.append((good, f"jevh command ({exe or 'not found'})",
-                "install the harness (its README), then `jevh update` so it has --project; or set JEVH_EXE"))
+                "install the harness (its README), then `paragon update` so it has --project; or set JEVH_EXE"))
     if repo:
         persona = any((d / "front_end_designer.yaml").is_file()
                       for d in (repo / "personas", Path(os.environ.get("JEVH_HOME", Path.home() / ".jevh")) / "personas"))
-        out.append((persona, "the harness's front_end_designer persona (it builds the sites)", "run `jevh update`"))
+        out.append((persona, "the harness's front_end_designer persona (it builds the sites)", "run `paragon update`"))
     return out
 
 
@@ -90,7 +90,7 @@ def main(argv=None):
     ap.add_argument("--anyway", action="store_true", help="start even if a check fails")
     a = ap.parse_args(argv)
 
-    print("Jev Design: checking what it needs\n")
+    print("Pantheon: checking what it needs\n")
     ready = report(checks())
     if a.check:
         sys.exit(0 if ready else 1)
@@ -98,7 +98,7 @@ def main(argv=None):
         sys.exit("\nFix the MISSING lines above, then run this again (or --anyway to start without them).")
 
     url = f"http://127.0.0.1:{a.port}/app/"
-    print(f"\nStarting Jev Design at {url}  (Ctrl+C stops it)\n")
+    print(f"\nStarting Pantheon at {url}  (Ctrl+C stops it)\n")
     if not a.no_browser:
         def open_when_up():
             for _ in range(60):

@@ -4,7 +4,7 @@ title: Sound effects and sound design (whooshes, hits, clicks, stings) on a vide
 ---
 # Skill: sound effects
 
-Jev Design has 641 free (CC0) sound effects in `{root}/library/sounds/` (`SOUNDS.md` says what is there) and a
+Pantheon has 641 free (CC0) sound effects in `{root}/library/sounds/` (`SOUNDS.md` says what is there) and a
 tool, `{root}/tools/sound.py`, that finds them, puts each on its moment and mixes them. Use them: don't search the
 web, generate sounds, or mix with your own ffmpeg filters. Run it with `{python}` (never a venv or
 pip install). Use full paths: the job's `workspace/...` paths are inside `{root}`.
@@ -25,7 +25,7 @@ for calm, medium, hard for energetic.
 
 ## 3. Put them on
 
-- **A Jev Design film** (film.html): `film.sound("id", at)` before `film.ready()`, `at` from the pieces' returned
+- **A Pantheon film** (film.html): `film.sound("id", at)` before `film.ready()`, `at` from the pieces' returned
   times; render as usual (`{root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4`): the renderer
   mixes the sounds in.
 - **Any video**: write `cues.json`, `[{"sound": "whoosh-medium-soft", "at": 3.33}, ...]` (optional `gain_db`,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jev Design · print</title>
+<title>Pantheon · print</title>
 <link rel="stylesheet" href="app.css">
 <style>
 .print-stage { background: #2a2a2c; display: flex; flex-direction: column; }
@@ -116,7 +116,7 @@ let p, st, busy = false, view = "live", rendered = 0, lastLive = 0, live = -1, d
 try { [p, st] = await Promise.all([api.project(pid), api.print(pid)]); }
 catch (e) { $("#cv").innerHTML = `<div class="gate"><h1>Can't open this</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="print.html">Back to Print</a></div>`; throw e; }
 if (p.kind !== "print") { location.replace(`canvas.html?p=${pid}`); throw new Error("not a print piece"); }
-document.title = `${p.name} · Jev Design`;
+document.title = `${p.name} · Pantheon`;
 const narrow = matchMedia("(max-width: 900px)");
 const out = name => `/p/${pid}/print/out/${name}`;
 $("#newtab").href = `/p/${pid}/print/design.html`;

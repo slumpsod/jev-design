@@ -1,4 +1,4 @@
-// Jev Design demo kit: what every feature demo shares, so demos look and behave the same.
+// Pantheon demo kit: what every feature demo shares, so demos look and behave the same.
 //
 //   import { knobs, placeholders, ready } from "../../demo-kit/kit.js";
 //

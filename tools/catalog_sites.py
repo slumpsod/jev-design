@@ -22,7 +22,7 @@ PROBE = ROOT / "workspace/probe"
 OUT = ROOT / "library/sources/sites"
 LOGS = ROOT / "workspace/logs/catalog"
 
-JOB = """Job: write the Jev Design library entry for one website.
+JOB = """Job: write the Pantheon library entry for one website.
 
 Site id: {id}
 URL: {url}
@@ -67,7 +67,7 @@ study, we never copy). Aim to be done in about 10 minutes. If the probe saw litt
 rendered headless), find the real page as you would by hand. Only the YAML file; no other files."""
 
 
-SPLIT_JOB = """Job: split one studied website into a Jev Design template and features.
+SPLIT_JOB = """Job: split one studied website into a Pantheon template and features.
 
 Read `docs/library-format.md` first: it defines templates, features, slots and knobs. Then read the site's entry
 `library/sources/sites/{id}.yaml`, and the screenshots in `{probe}/` with look_at if the layout isn't clear from the

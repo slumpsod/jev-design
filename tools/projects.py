@@ -7,7 +7,7 @@
 
 The pid is random and unguessable: the preview link works without signing in (to show a client), but only the owner
 can change anything (gallery_server.py checks). Chat turns run one at a time on the harness's main model through
-tools/ask_harness.py; each turn is a fresh `jevh -c` that gets the project state and the recent chat in its prompt.
+tools/ask_harness.py; each turn is a fresh `paragon -c` that gets the project state and the recent chat in its prompt.
 """
 import json
 import os
@@ -568,7 +568,7 @@ def history_text(p, keep=10):
 
 
 def answer_of(log_text):
-    """The worker's final answer: the box jevh -c prints at the end, titled with the persona. Boxes titled "output" or
+    """The worker's final answer: the box paragon -c prints at the end, titled with the persona. Boxes titled "output" or
     "code" are a step's error or code, never the answer: a turn cut off before answering has none, so this is ""."""
     box = [b for t, b in re.findall(r"┌─+ (.+?) ─[^\n]*\n((?:│[^\n]*\n)+)└", log_text) if t not in ("output", "code")]
     if not box:

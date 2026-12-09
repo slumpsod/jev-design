@@ -1,4 +1,4 @@
-// Jev Design motion core: a three.js stage on the film's clock. The website library's 3D features build into a "rig"
+// Pantheon motion core: a three.js stage on the film's clock. The website library's 3D features build into a "rig"
 // (library/features/scene-timeline-scroll-rig) that runs them from requestAnimationFrame; this is the same rig, but
 // every frame is stepped by the film instead: a fixed 1/60 s step, always from the start, so frame N of the film is
 // the same picture every time it is asked for, in the renderer and in the preview, however the frames are visited.

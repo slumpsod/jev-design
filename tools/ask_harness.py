@@ -3,7 +3,7 @@
   python tools/ask_harness.py --job jobs/x.md --log workspace/logs/x.log [--worker strata|sensenova] [--as persona]
                                [--skill auto|none|grade,sound,...]
 
-Runs one turn: `jevh -c <job> --project <jev-design> --tier strong`. The job gets a footer telling the worker
+Runs one turn: `paragon -c <job> --project <jev-design> --tier strong`. The job gets a footer telling the worker
 no one is at the terminal and to write its result to the file the job names, and the skill for its kind of job
 (skills/<kind>.md: website, film, grade, sound; see tools/job_skills.py) right in the prompt. Exits 2 without sending if
 Strata's slot is busy (that is Jed's own task: a side call would drop his cache).

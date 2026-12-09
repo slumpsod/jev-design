@@ -60,7 +60,7 @@ export const FEEDBACK = "https://github.com/slumpsod/jev-design/issues/new?title
 // the page body is replaced by a sign-in box (the app saves everything to the person's projects).
 export async function shell(page, pid) {
   const top = document.querySelector(".top");
-  top.innerHTML = `<a class="brand" href="/">Jev <b>Design</b></a>
+  top.innerHTML = `<a class="brand" href="/"><b>Pantheon</b></a>
     <nav class="nav"><a href="./${pid ? "?p=" + pid : ""}" class="${page === "library" ? "on" : ""}">Library</a>
     <a href="${pid ? "canvas.html?p=" + pid : "./"}" class="${page === "canvas" ? "on" : ""}">Canvas</a>
     <a href="motion.html${pid ? "?p=" + pid : ""}" class="${page === "motion" ? "on" : ""}">Motion</a>

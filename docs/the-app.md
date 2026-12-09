@@ -1,7 +1,7 @@
 # The app: build a website with Jev
 
 Three pages, served by `tools/gallery_server.py` (start it by hand: `python tools/gallery_server.py`), at `/app/`.
-Sign in with your Jev dashboard name and password.
+Sign in with your Paragon dashboard name and password.
 
 **Library** (`/app/`): browse and search every feature (the same cards and variants as the gallery), tick as many
 as you want, optionally choose a shape (a starter or one of your own templates) and a colour scheme, give the site
@@ -10,7 +10,7 @@ saved to the project when you open it. Come back with `/app/?p=<id>` (the Canvas
 
 **Canvas** (`/app/canvas.html?p=<id>`):
 
-- **Chat** with the harness. Each message becomes a turn on the harness's main model (`jevh -c ... --as
+- **Chat** with the harness. Each message becomes a turn on the harness's main model (`paragon -c ... --as
   front_end_designer`, one turn at a time across all projects, waiting while the model is busy with someone's
   task). The turn gets the picks, the uploads, the open comments and the last 10 messages. Its progress steps and a
   **Stop** button show while it runs. A message sent during a turn gets its own turn next.

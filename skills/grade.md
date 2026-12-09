@@ -4,7 +4,7 @@ title: Colour grading (a look, a LUT, or matching someone's edit)
 ---
 # Skill: colour grading
 
-Jev Design's grader, `{root}/tools/grade.py`, does the work. **Your first real command is one of the grader
+Pantheon's grader, `{root}/tools/grade.py`, does the work. **Your first real command is one of the grader
 commands below.** Don't work out the grade yourself (no numpy colour maths, no hand-written ffmpeg colour filters, no
 decoding frames to measure them): the grader is measured and gets within about 1 CIEDE2000 of a real grade.
 

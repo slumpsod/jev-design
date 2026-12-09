@@ -1,4 +1,4 @@
-// Jev Design print core: business cards, flyers, posters and banners written as one HTML page, sized in mm with bleed,
+// Pantheon print core: business cards, flyers, posters and banners written as one HTML page, sized in mm with bleed,
 // and turned into print-ready PDFs by tools/render_print.py. A design is a page of sides (<section class="side">):
 //   <section class="side" data-side="front">
 //     <div class="full">art to the bleed edge</div>
@@ -244,7 +244,7 @@ export function halftone({ w = 100, h = 60, cell = 2.2, angle = 45, from = 0.25,
 }
 
 // Microtext along a rectangle's edge (a security border): `text` repeated round it at `size` (viewBox units).
-export function microBorder({ text = "JEV DESIGN", w = 100, h = 60, inset = 3, size = 1.1, id = "microline" } = {}) {   // id must not clash with an element on the page
+export function microBorder({ text = "Pantheon", w = 100, h = 60, inset = 3, size = 1.1, id = "microline" } = {}) {   // id must not clash with an element on the page
   const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
   const per = 2 * (x1 - x0 + y1 - y0), one = (text + "  ·  ");
   const reps = Math.ceil(per / (one.length * size * 0.55)) + 1;
