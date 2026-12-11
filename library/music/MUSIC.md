@@ -9,9 +9,9 @@ bars, the sections, the drop and the hits, exact because the track was written f
 | `bright-118` | 118 | 16 | bar 9 (16.27 s) | bright, optimistic | product demos, hardware, feature tours |
 | `calm-84` | 84 | 12 | none | calm, cinematic, spacious | model launches, thoughtful announcements |
 | `playful-108` | 108 | 16 | none | friendly, playful, light | consumer features, friendly assistants |
-| `tech-124` | 124 | 16 | bar 9 (15.48 s) | technical, precise, cool | developer tools, 3D, glassy UI |
+| `tech-124` | 124 | 18 | bar 11 (19.35 s) | technical, precise, cool | developer tools, 3D, glassy UI |
 | `teaser-96` | 96 | 12 | bar 9 (20.00 s) | dark, tense, minimal | teasers, countdowns, monochrome reveals |
-| `drive-128` | 128 | 16 | bar 9 (15.00 s) | energetic | roundups, many announcements, fast cuts |
+| `drive-128` | 128 | 20 | bar 9 (15.00 s) | energetic | roundups, many announcements, fast cuts |
 
 They are made, not played: nobody had listened to them when they were added (2026-12-11). Listen before a client
 hears one, and change `BEDS` in `tools/music.py` if one sounds off (`python tools/music.py build <id>` remakes it).
