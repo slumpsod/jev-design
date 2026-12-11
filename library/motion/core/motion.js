@@ -96,7 +96,9 @@ function apply(el, vals, opts) {
 }
 
 export class Timeline {
-  constructor(root) { this.root = root; this.tracks = new Map(); this.fns = []; this.end = 0; }
+  // instants: the times something jumps instead of moving (a tl.set, a show); the renderer's motion blur never
+  // spans one, so a cut stays a clean cut
+  constructor(root) { this.root = root; this.tracks = new Map(); this.fns = []; this.end = 0; this.instants = new Set(); }
 
   _targets(t) {
     if (typeof t === "string") return [...this.root.querySelectorAll(t)];
@@ -124,6 +126,7 @@ export class Timeline {
         else { to = v; from = list.length ? list[list.length - 1].to : DEFAULTS[k]; }
         if (from === undefined) throw new Error(`tl.to: give "${k}" as [from, to] the first time (no default for it)`);
         list.push({ from, to, at: start, dur: Math.max(dur, 1e-6), ease: easeOf(ease) });
+        if (dur <= 1e-3 && start > 0) this.instants.add(+start.toFixed(6));
         list.sort((a, b) => a.at - b.at);
         if (k === "count" && opts.format) tr.opts.count = { format: opts.format };
         if (k === "circle" && opts.origin) tr.opts.circle = { origin: opts.origin };
@@ -161,7 +164,8 @@ export class Timeline {
       for (const [k, list] of Object.entries(tr.props)) {
         let cur = null;
         for (const tw of list) if (tw.at <= t) cur = tw;
-        vals[k] = cur ? mix(k, cur.from, cur.to, cur.ease(Math.min(1, (t - cur.at) / cur.dur))) : list[0].from;
+        // a jump (a set, dur 1e-6) is already done at its own moment: a cut at 2.1 s shows on the frame at 2.1 s
+        vals[k] = cur ? mix(k, cur.from, cur.to, cur.dur <= 1e-6 ? 1 : cur.ease(Math.min(1, (t - cur.at) / cur.dur))) : list[0].from;
       }
       apply(el, vals, tr.opts);
     }
@@ -315,9 +319,13 @@ export class Film {
     return f;
   }
 
-  constructor({ w = 1920, h = 1080, fps = 30, duration, grade, sounds = [] } = {}) {
+  constructor({ w = 1920, h = 1080, fps = 30, duration, grade, sounds = [], shutter } = {}) {
     Object.assign(this, { w, h, fps, duration, grade });   // grade: a look the renderer puts on the video (library/grades/)
     this.sounds = [...sounds];                              // sound cues the renderer mixes in (library/sounds/, tools/sound.py)
+    // shutter: motion blur, as a fraction of a frame the shutter is open (0.5, a film camera's 180 degrees, is the
+    // renderer's default); false or 0 for none (a film of UI that must stay crisp). The renderer's --shutter wins.
+    this.shutter = shutter;
+    this.cuts = new Set();                                  // hard cuts the motion blur must not cross (film.cut)
     this.render = new URLSearchParams(location.search).has("render");
     const css = document.createElement("style");
     css.textContent = `
@@ -371,6 +379,10 @@ export class Film {
   // o: { gain_db, rate }. Find sounds with `python tools/sound.py find "what happens"`.
   sound(id, at, o = {}) { this.sounds.push({ sound: id, at: +(+at).toFixed(3), ...o }); return this; }
 
+  // A hard cut at a moment: the motion blur keeps each frame's samples on its own side of it. Every tl.set and
+  // film.show is one already; call this for a cut drawn by your own code (a tl.fn canvas that switches scenes).
+  cut(at) { this.cuts.add(+(+at).toFixed(6)); return this; }
+
   seek(t) { this.tl.seek(t); }
 
   // Call once everything is on the timeline. Hands the film to the renderer, or starts the preview player.
@@ -386,7 +398,8 @@ export class Film {
     this.seek(0);
     window.__motion = {
       w: this.w, h: this.h, fps: this.fps, duration, lastMove: this.tl.end, grade: this.grade || null,
-      sounds: this.sounds,
+      sounds: this.sounds, shutter: this.shutter ?? null,
+      cuts: [...new Set([...this.cuts, ...this.tl.instants])].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
       seek: async t => {
         this.seek(t);
         while (this.pending.length) { await Promise.all(this.pending.splice(0)); this.seek(t); }

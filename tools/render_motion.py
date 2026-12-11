@@ -3,6 +3,13 @@
     python tools/render_motion.py FILM --check              # contact sheet + warnings (timing, safe area, overlap ...)
     python tools/render_motion.py FILM --stills 0.5,2,4.2   # those moments as PNGs, to look at closely
     python tools/render_motion.py FILM --out film.mp4       # the video (H.264, yuv420p); --scale 0.5 for a quick draft
+    python tools/render_motion.py FILM --stills 4.2 --blur 17   # a moment with its motion blur, to look at
+
+--out has motion blur by default (--blur auto): after a first pass, the frames that move are shot again across a
+180-degree shutter and averaged, and any that still show separate copies get more samples, never across a hard cut
+(tools/motion_blur.py). --blur off for none, --shutter 0.25 for less, --most for the most samples a frame may get.
+It costs extra passes over the moving frames, a few shots each. The film's music (film.music) and sound cues are
+mixed in afterwards (tools/sound.py), the music ducked under the effects.
 
 FILM is a film.html (or the folder holding one). The library is served at / for it, so a film imports
 "/motion/core/motion.js", "/motion/pieces/<id>/piece.js" and "/demo-kit/kit.js"; its own folder is /film/.
@@ -14,8 +21,10 @@ workspace/cache/motion-net/ so the browsers don't each download them.
 import argparse
 import asyncio
 import base64
+import concurrent.futures
 import functools
 import http.server
+import io
 import json
 import math
 import os
@@ -209,7 +218,7 @@ def nvenc_ok(gpu):
         return False
 
 
-async def _shoot_frames(pw, film, scale, frames, fps, buf, ready):
+async def _shoot_frames(pw, film, scale, frames, fps, buf, ready, quality=94):
     """One browser renders its share of the frames (JPEG 94: quick to capture and for ffmpeg to read) into buf."""
     b, pg, m, errors = await open_film(pw, film, scale)
     cdp = await pg.context.new_cdp_session(pg)
@@ -217,74 +226,197 @@ async def _shoot_frames(pw, film, scale, frames, fps, buf, ready):
     clip = {**box, "scale": 1}
     for i in frames:
         await seek(pg, i / fps)
-        r = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 94, "optimizeForSpeed": True, "clip": clip,
+        r = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": quality, "optimizeForSpeed": True, "clip": clip,
                                                        "captureBeyondViewport": False})
         buf[i] = r["data"]
         ready.set()
-    gpu = await pg.evaluate("""() => { const c = document.createElement('canvas').getContext('webgl');
-        const e = c && c.getExtension('WEBGL_debug_renderer_info'); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; }""")
+    gpu = await _gpu_name(pg)
     await b.close()
     return errors, gpu
 
 
-async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True):
+async def _gpu_name(pg):
+    return await pg.evaluate("""() => { const c = document.createElement('canvas').getContext('webgl');
+        const e = c && c.getExtension('WEBGL_debug_renderer_info'); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; }""")
+
+
+async def _shoot_samples(pw, film, scale, jobs, first, samples, ready):
+    """One browser's share of a blur pass: each frame's new moments across the shutter, shot in time order, frame by
+    frame (a 3D stage steps forward from its start, and going back would make it build again), into samples[i] as
+    {moment: JPEG}. A moment that is the frame's own reuses its shot from the first pass."""
+    b, pg, m, errors = await open_film(pw, film, scale)
+    cdp = await pg.context.new_cdp_session(pg)
+    box = await (await pg.query_selector(".film-stage")).bounding_box()
+    clip = {**box, "scale": 1}
+    for i, t, times in jobs:
+        got = samples.setdefault(i, {})
+        for s in times:
+            if abs(s - t) < 1e-9:
+                got[s] = base64.b64decode(first[i])
+                continue
+            await pg.evaluate(f"__motion.seek({s:.6f})")
+            r = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 95, "optimizeForSpeed": True, "clip": clip,
+                                                           "captureBeyondViewport": False})
+            got[s] = base64.b64decode(r["data"])
+        ready.set()
+    gpu = await _gpu_name(pg)
+    await b.close()
+    return errors, gpu
+
+
+def _settle(mb, shots, check):
+    """A frame's samples (moment -> JPEG) averaged, as a JPEG, and whether it is smooth (always, without the check)."""
+    from PIL import Image
+    imgs = [mb.decode(shots[s]) for s in sorted(shots)]
+    avg, ok = mb.settled(imgs) if check else (mb.average(imgs, mb.weights(len(imgs))), True)
+    out = io.BytesIO()
+    Image.fromarray(avg).save(out, "JPEG", quality=97)
+    return out.getvalue(), ok
+
+
+async def _in_order(n, buf, jobs, ready, write, label):
+    """Hand frames 0..n-1 to write() in order as the workers fill buf, failing fast if a worker fails."""
+    for i in range(n):
+        while i not in buf:
+            if any(j.done() and j.exception() for j in jobs):
+                raise next(j.exception() for j in jobs if j.done() and j.exception())
+            ready.clear()
+            try:
+                await asyncio.wait_for(ready.wait(), 5)
+            except asyncio.TimeoutError:
+                pass
+        await write(i, buf.pop(i))
+        if i % 60 == 0:
+            print(f"\r  {label} {i}/{n}", end="", flush=True)
+
+
+async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True,
+                 blur="auto", shutter=None, most=17):
     """Several browsers render frames side by side (each takes every Nth frame), and the frames go into ffmpeg in
     order while the rest are still rendering; ffmpeg encodes with NVENC on the 4080 when it can. grade: a .cube
-    look (or the film's own, Film.create({ grade })) applied to every frame by ffmpeg as it encodes."""
+    look (or the film's own, Film.create({ grade })) applied to every frame by ffmpeg as it encodes.
+
+    Motion blur (blur "auto", the default): a second pass shoots the frames that move again at moments across the
+    shutter and averages them (tools/motion_blur.py). shutter: the fraction of a frame it is open (default the
+    film's own, else 0.5); blur "off" or shutter 0 for none; a number for that many samples on every moving frame
+    instead of choosing per frame; most: the most samples a frame gets in "auto"."""
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is not on PATH")
     from playwright.async_api import async_playwright
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import motion_blur as mb
     workers = workers or max(1, min(8, (os.cpu_count() or 4) // 3))
     use_nvenc = encoder == "nvenc" or (encoder == "auto" and nvenc_ok(gpu))
     t0 = time.time()
     async with async_playwright() as pw:
-        b, pg, m, _ = await open_film(pw, film, scale)          # for the length and size
+        b, pg, m, _ = await open_film(pw, film, scale)          # for the length, the size, the cuts
         film_grade = await pg.evaluate("window.__motion.grade || null")
         cues = await pg.evaluate("window.__motion.sounds || []") if sound else []
+        music = await pg.evaluate("window.__motion.music || null") if sound else None
+        film_shutter = await pg.evaluate("window.__motion.shutter ?? null")
+        cuts = await pg.evaluate("window.__motion.cuts || []")
         await b.close()
         cube = find_grade(grade or film_grade, film["path"])
         fps = fps_over or m["fps"]
         n = int(round(m["duration"] * fps))
         w, h = round(m["w"] * scale) // 2 * 2, round(m["h"] * scale) // 2 * 2
+        if shutter is None:
+            shutter = 0.5 if film_shutter is None else float(film_shutter or 0)
+        blurring = blur != "off" and shutter > 0
         enc = (["-c:v", "h264_nvenc", "-gpu", str(gpu), "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0"]
                if use_nvenc else ["-c:v", "libx264", "-preset", "medium", "-crf", "18"])
         vf = f"scale={w}:{h}" + (f",lut3d=file='{cube.name}':interp=tetrahedral" if cube else "")
-        ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps),
-                               "-i", "-", "-vf", vf, *enc, "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-                               str(Path(out).resolve())], stdin=subprocess.PIPE, cwd=str(cube.parent) if cube else None)
+        def ffmpeg(inp):
+            return subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", *inp, "-vf", vf, *enc, "-pix_fmt", "yuv420p",
+                                     "-movflags", "+faststart", str(Path(out).resolve())], stdin=subprocess.PIPE,
+                                    cwd=str(cube.parent) if cube else None)
         buf, ready = {}, asyncio.Event()
-        async def staggered(k):           # browsers start 0.25 s apart, so their page loads don't all land at once
+        async def staggered(k, frames, quality):  # browsers start 0.25 s apart, so their page loads don't all land at once
             await asyncio.sleep(k * 0.25)
-            return await _shoot_frames(pw, film, scale, range(k, n, workers), fps, buf, ready)
-        jobs = [asyncio.create_task(staggered(k)) for k in range(workers)]
-        try:
-            for i in range(n):                                    # feed ffmpeg in order as frames arrive
-                while i not in buf:
-                    if any(j.done() and j.exception() for j in jobs):
-                        raise next(j.exception() for j in jobs if j.done() and j.exception())
-                    ready.clear()
-                    try:
-                        await asyncio.wait_for(ready.wait(), 5)
-                    except asyncio.TimeoutError:
-                        pass
-                await asyncio.to_thread(ff.stdin.write, base64.b64decode(buf.pop(i)))
-                if i % (fps * 2) == 0:
-                    print(f"\r  frame {i}/{n} ({workers} browsers)", end="", flush=True)
+            return await _shoot_frames(pw, film, scale, frames, fps, buf, ready, quality)
+        blur_note = ""
+        if not blurring:
+            ff = ffmpeg(["-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-"])
+            jobs = [asyncio.create_task(staggered(k, range(k, n, workers), 94)) for k in range(workers)]
+            async def write(i, data):
+                await asyncio.to_thread(ff.stdin.write, base64.b64decode(data))
+            try:
+                await _in_order(n, buf, jobs, ready, write, f"frame ({workers} browsers)")
+                results = [await j for j in jobs]
+            finally:
+                ff.stdin.close()
+                code = await asyncio.to_thread(ff.wait)
+                for j in jobs:
+                    j.cancel()
+        else:
+            # pass 1: every frame at its own moment, kept (JPEG) to measure motion and to reuse
+            jobs = [asyncio.create_task(staggered(k, range(k, n, workers), 95)) for k in range(workers)]
+            first = {}
+            async def keep(i, data):
+                first[i] = data
+            await _in_order(n, buf, jobs, ready, keep, f"pass 1 ({workers} browsers)")
             results = [await j for j in jobs]
-        finally:
-            ff.stdin.close()
-            code = await asyncio.to_thread(ff.wait)
-            for j in jobs:
-                j.cancel()
+            smalls = await asyncio.to_thread(lambda: [mb.grey_small(base64.b64decode(first[i])) for i in range(n)])
+            cut_at = mb.cut_frames(cuts, fps, n)
+            counts = mb.plan(smalls, shutter, most if blur == "auto" else 10 ** 6, cut_at)
+            if blur != "auto":
+                counts = [int(blur) if c > 1 else 1 for c in counts]
+            pending = {i: mb.sample_times(i / fps, fps, m["duration"], cuts, shutter, c) for i, c in enumerate(counts) if c > 1}
+            pending = {i: ts for i, ts in pending.items() if len(ts) > 1}
+            blurred_frames, shots_taken, refined, unsettled = len(pending), 0, set(), 0
+            # pass 2 on: the moving frames shot across the shutter and averaged; each pass checks every frame it shot
+            # and gives the ones that are not smooth yet a moment between every two, until they are or reach `most`
+            samples, final, k = {}, {}, 2
+            pool = concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4)
+            loop = asyncio.get_running_loop()
+            while pending:
+                order = [(i, i / fps, pending[i]) for i in sorted(pending)]
+                shots_taken += sum(len(ts) for _, _, ts in order)
+                share = [order[j::workers] for j in range(workers)]
+                ready2 = asyncio.Event()
+                async def staggered2(j, part):
+                    await asyncio.sleep(j * 0.25)
+                    return await _shoot_samples(pw, film, scale, part, first, samples, ready2)
+                print(f"\r  pass {k}, motion blur: {len(order)} frames, {sum(len(ts) for _, _, ts in order)} shots"
+                      f" ({workers} browsers)", end="", flush=True)
+                jobs2 = [asyncio.create_task(staggered2(j, part)) for j, part in enumerate(share) if part]
+                results += await asyncio.gather(*jobs2)
+                check = blur == "auto"
+                done = await asyncio.gather(*[loop.run_in_executor(pool, _settle, mb, samples[i], check) for i in sorted(pending)])
+                nxt = {}
+                for i, (jpg, ok) in zip(sorted(pending), done):
+                    more = None if ok else mb.next_count(len(samples[i]), most)
+                    if more:
+                        nxt[i] = mb.refine(sorted(samples[i]))
+                        refined.add(i)
+                    else:
+                        final[i] = jpg
+                        unsettled += not ok
+                        del samples[i]
+                pending, k = nxt, k + 1
+            pool.shutdown()
+            # the picture: every frame in order, blurred where it moves, pass 1's shot where it is still
+            ff = ffmpeg(["-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-"])
+            try:
+                for i in range(n):
+                    data = final.pop(i) if i in final else base64.b64decode(first.pop(i))
+                    await asyncio.to_thread(ff.stdin.write, data)
+            finally:
+                ff.stdin.close()
+                code = await asyncio.to_thread(ff.wait)
+            blur_note = (f", motion blur at a {shutter:g} shutter on {blurred_frames} of {n} frames"
+                         f" ({shots_taken / max(1, blurred_frames):.1f} shots each on average, {len(refined)} refined,"
+                         f" {len(cut_at)} cuts kept clean"
+                         + (f", {unsettled} still not smooth at {most} samples: raise --most" if unsettled else "") + ")")
         if code:
             raise SystemExit(f"ffmpeg failed ({code})")
-    if cues:                                      # sound effects: the picture is copied, the cues mixed on (tools/sound.py)
+    if cues or music:                              # sound effects and music: the picture is copied, the sound mixed on
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import sound as snd
         silent = Path(out).with_name(Path(out).stem + ".silent.mp4")
         Path(out).replace(silent)
         try:
-            snd.mix(silent, cues, out)
+            snd.mix(silent, cues, out, music=music, film_dir=Path(film["path"]).parent)
         except BaseException:
             silent.replace(out)
             raise
@@ -292,7 +424,8 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
     errors = sorted({e for res in results for e in res[0]})
     print(f"\r{out}: {n} frames, {m['duration']} s at {fps} fps, {w}x{h}, rendered in {time.time() - t0:.0f} s on {workers} "
           f"browsers ({results[0][1] or 'unknown GPU'}), encoded with {'NVENC on GPU ' + str(gpu) if use_nvenc else 'libx264 on the CPU'}"
-          + (f", graded with {cube.stem}" if cube else "") + (f", {len(cues)} sound cues mixed in" if cues else ""))
+          + (f", graded with {cube.stem}" if cube else "") + blur_note + (f", {len(cues)} sound cues mixed in" if cues else "")
+          + (f", music {music['track']}" if music else ""))
     for e in errors[:8]:
         print("  " + e)
 
@@ -308,15 +441,32 @@ def find_grade(name, film_path):
     raise SystemExit(f'no grade "{name}": give a .cube path or one of library/grades/: {", ".join(looks)}')
 
 
-async def stills(film, times, out_dir):
+async def stills(film, times, out_dir, blur=0, shutter=None):
+    """Those moments as PNGs. blur: that many samples across the shutter, averaged (to look at the motion blur)."""
+    import numpy as np
+    from PIL import Image
     from playwright.async_api import async_playwright
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import motion_blur as mb
     async with async_playwright() as pw:
         b, pg, m, errors = await open_film(pw, film)
+        cuts = await pg.evaluate("window.__motion.cuts || []")
+        if shutter is None:
+            fs = await pg.evaluate("window.__motion.shutter ?? null")
+            shutter = 0.5 if fs is None else float(fs or 0)
         paths = []
         for t in times:
-            await seek(pg, min(t, m["duration"]))
-            p = out_dir / f"still_{stamp(t)}.png"
-            await shoot(pg, p)
+            t = min(t, m["duration"])
+            p = out_dir / f"still_{stamp(t)}{'_blur' if blur > 1 else ''}.png"
+            if blur > 1 and shutter > 0:
+                shots = []
+                for s in mb.sample_times(t, m["fps"], m["duration"], cuts, shutter, blur):
+                    await pg.evaluate(f"__motion.seek({s:.6f})")
+                    shots.append(np.asarray(Image.open(io.BytesIO(await shoot(pg))).convert("RGB")))
+                Image.fromarray(mb.average(shots, mb.weights(len(shots)))).save(p)
+            else:
+                await seek(pg, t)
+                await shoot(pg, p)
             paths.append(str(p))
         await b.close()
         print("stills: " + " ".join(paths))
@@ -478,7 +628,12 @@ def main(argv=None):
     ap.add_argument("--gpu", type=int, default=GPU, help="NVIDIA GPU index for the encoder (default 0, the 4080)")
     ap.add_argument("--encoder", choices=["auto", "nvenc", "x264"], default="auto")
     ap.add_argument("--grade", help="a colour grade for --out: a .cube file or a look in library/grades/ (overrides the film's own)")
-    ap.add_argument("--no-sound", action="store_true", help="leave out the film's sound cues (a silent video)")
+    ap.add_argument("--no-sound", action="store_true", help="leave out the film's sound cues and music (a silent video)")
+    ap.add_argument("--blur", default="auto", help="motion blur for --out: auto (samples chosen per frame from how fast "
+                    "things move), off, or a number of samples for every moving frame; for --stills a number")
+    ap.add_argument("--shutter", type=float, help="how long the shutter is open, as a fraction of a frame (default the "
+                    "film's own, else 0.5: a film camera's 180 degrees); 0 for no blur")
+    ap.add_argument("--most", type=int, default=17, help="the most samples a frame gets with --blur auto (default 17)")
     ap.add_argument("--every", type=float, help="contact sheet spacing in seconds")
     ap.add_argument("--dir", help="where stills and check frames go (default: out/ beside the film)")
     a = ap.parse_args(argv)
@@ -500,14 +655,17 @@ def main(argv=None):
         if not (a.check or a.stills or a.out):
             a.check = True
         if a.stills:
-            asyncio.run(stills(film, [float(x) for x in re.split(r"[,\s]+", a.stills.strip()) if x], out_dir))
+            sb = int(a.blur) if a.blur.isdigit() else 0
+            asyncio.run(stills(film, [float(x) for x in re.split(r"[,\s]+", a.stills.strip()) if x], out_dir, sb, a.shutter))
         if a.check:
             for old in out_dir.glob("frame_*.png"):
                 old.unlink()
             asyncio.run(check(film, out_dir, every=a.every))
         if a.out:
+            if a.blur not in ("auto", "off") and not a.blur.isdigit():
+                raise SystemExit("--blur is auto, off or a number of samples")
             asyncio.run(render(film, Path(a.out).resolve(), a.scale, a.fps, a.workers, a.gpu, a.encoder, a.grade,
-                               sound=not a.no_sound))
+                               sound=not a.no_sound, blur=a.blur, shutter=a.shutter, most=a.most))
     finally:
         srv.shutdown()
 
