@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch hello</title>
+<body>
+<script type="module">
+// A product release film in the "hello" style (studied from Apple's MacBook Neo film, watched in part, and its
+// page): a bright white studio, a heavy "Hello, ..." landing letter by letter, the laptop opening with a colourful
+// wallpaper and a paper rocket crossing its screen, the four finishes turning in an arch, a battery figure with paper
+// confetti, a line, the name as wide as the frame, then the end card. Every shape is drawn here, no photos.
+// All names, colours and words are placeholders (Nimbus Air), not Apple's. Breakdown:
+// docs/product-release-films.md#5-launch-hello.
+// Shot list:
+//   0.4-3.6  "Hello, Nimbus." drops in letter by letter, holds, lifts away
+//   4-10.6   the laptop rises, its lid opens, the wallpaper bars grow, a paper rocket loops across; one line under it
+//   11-16.6  four finishes in an arch, each turning on its own, names under them
+//   17-      the battery figure counts up; paper confetti bursts as it lands
+//   then     a line, the name full width, the end card
+import { Film, EASE, rand } from "/motion/core/motion.js";
+import * as statCounter from "/motion/pieces/stat-counter/piece.js";
+import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
+import * as wordmark from "/motion/pieces/wordmark-band/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words and the finishes ----
+const HELLO = "Hello, Nimbus.", NAME = "Nimbus Air";
+const LINE = "Thin, light and quiet all day.";
+const FINISHES = [["Frost", "#d9dce1", "#b9bdc4"], ["Rose", "#f2c9cf", "#d9a3ad"], ["Lime", "#e3ef9a", "#c4d26a"], ["Ink", "#5b6aa8", "#3f4c86"]];
+const ARCH = "Four finishes. Pick yours.";
+const BATTERY = { value: 18, suffix: " hrs", label: "of battery on one charge" };
+const TAG = "Made for everything you do.";
+const CTA = "Order today", URL = "nimbus.example";
+
+const film = await Film.create({ scheme: "zinc" });
+const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+
+// ---- the studio: a white seamless sweep, a soft floor shadow ----
+const studio = film.add(`<div style="position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 38%,#ffffff 0,#f4f4f5 55%,#e4e4e7 100%)"></div>`);
+tl.to(studio, { scale: [1, 1.03] }, { at: 0, dur: 30, ease: "linear", grow: false });
+
+// ---- "Hello, Nimbus." letter by letter ----
+const hello = film.add(`<div style="position:absolute;left:0;right:0;top:50%;margin-top:calc(-110*var(--u));text-align:center;
+  font:800 calc(200*var(--u))/1.1 var(--font-display);letter-spacing:-.04em;color:var(--ink)"></div>`);
+hello.textContent = HELLO;
+const hc = film.split(hello, "chars");
+tl.to(hc, { y: [-90 * u, 0], opacity: [0, 1], scale: [1.25, 1], blur: [10, 0] }, { at: 0.4, dur: 0.9, ease: "spring", stagger: 0.065 });
+tl.to(hello, { scale: [1, 1.03] }, { at: 1.2, dur: 2.4, ease: "linear" });
+tl.to(hc, { y: -120 * u, opacity: 0, blur: 8 }, { at: 3.5, dur: 0.5, ease: "inCubic", stagger: 0.015 });
+
+// ---- the laptop: a lid that opens on a hinge (a CSS var), a silver base, a wallpaper of colour bars ----
+const lap = film.add(`<div style="position:absolute;left:50%;top:${H * 0.13}px;width:calc(1160*var(--u));margin-left:calc(-580*var(--u))">
+  <div class="lp-hinge" style="--open:0;width:calc(1000*var(--u));height:calc(640*var(--u));margin:0 auto;transform-origin:50% 100%;
+    transform:perspective(calc(2400*var(--u))) rotateX(calc((1 - var(--open)) * -86deg));
+    border-radius:calc(30*var(--u)) calc(30*var(--u)) calc(6*var(--u)) calc(6*var(--u));background:#1d1d20;padding:calc(18*var(--u));
+    box-shadow:inset 0 0 0 calc(3*var(--u)) #c9cacd">
+    <div class="lp-screen" style="position:relative;width:100%;height:100%;border-radius:calc(14*var(--u));overflow:hidden;background:#0e0e12"></div></div>
+  <div style="position:relative;height:calc(34*var(--u));border-radius:0 0 calc(40*var(--u)) calc(40*var(--u));
+    background:linear-gradient(#e9eaec,#b7b9bd);box-shadow:0 calc(40*var(--u)) calc(60*var(--u)) rgba(0,0,0,.16)">
+    <div style="position:absolute;left:50%;top:0;width:calc(180*var(--u));margin-left:calc(-90*var(--u));height:calc(10*var(--u));
+      border-radius:0 0 calc(10*var(--u)) calc(10*var(--u));background:#a9abb0"></div></div></div>`);
+const hinge = lap.querySelector(".lp-hinge"), screen = lap.querySelector(".lp-screen");
+const bars = FINISHES.map(([, c], i) => film.add(`<div style="position:absolute;left:8%;width:${[78, 62, 70, 54][i]}%;top:${14 + i * 19}%;height:13%;
+  border-radius:999px;background:${c};transform-origin:0 50%;opacity:.95"></div>`, screen));
+const rocket = film.add(`<svg viewBox="0 0 100 60" style="position:absolute;left:0;top:0;width:calc(150*var(--u));height:calc(90*var(--u));overflow:visible">
+  <path d="M2 30 L98 4 L40 38 Z" fill="#fff"/><path d="M40 38 L98 4 L54 56 Z" fill="#dcdde3"/><path d="M40 38 L46 52 L54 56 Z" fill="#b6b8c2"/></svg>`, screen);
+const L0 = 4.0;
+tl.to(lap, { y: [260 * u, 0], opacity: [0, 1] }, { at: L0, dur: 1.0, ease: "outExpo" });
+tl.to(hinge, { "--open": [0, 1] }, { at: L0 + 0.6, dur: 1.4, ease: "inOutCubic" });
+tl.to(screen, { opacity: [0, 1] }, { at: L0 + 1.4, dur: 0.6, ease: "linear" });
+tl.to(bars, { scaleX: [0, 1] }, { at: L0 + 2.0, dur: 0.9, ease: "outExpo", stagger: 0.12 });
+const R0 = L0 + 3.0, RD = 2.8;                                       // the rocket's flight: a loop across the screen
+tl.fn((p, t) => {
+  const k = clamp01((t - R0) / RD), sw = screen.offsetWidth, sh = screen.offsetHeight;
+  const pos = q => [(-0.15 + 1.3 * q) * sw + Math.sin(q * Math.PI * 2) * 0.08 * sw, (0.62 - 0.4 * Math.sin(q * Math.PI)) * sh - Math.cos(q * Math.PI * 2) * 0.1 * sh + 0.1 * sh];
+  const [x, y] = pos(EASE.inOutCubic(k)), [x2, y2] = pos(EASE.inOutCubic(Math.min(1, k + 0.01)));
+  rocket.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(Math.atan2(y2 - y, x2 - x) * 180 / Math.PI).toFixed(1)}deg)`;
+  rocket.style.opacity = k > 0 && k < 1 ? "1" : "0";
+}, { at: 0, dur: 11, grow: false });
+const cap = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.82}px;text-align:center;font:600 calc(64*var(--u))/1.1 var(--font-display);
+  letter-spacing:-.02em;color:var(--ink)"></div>`);
+cap.textContent = LINE;
+tl.to(film.split(cap, "words"), { opacity: [0, 1], y: [30 * u, 0] }, { at: R0 + 0.4, dur: 0.7, ease: "outCubic", stagger: 0.07 });
+tl.to(lap, { scale: [1, 1.03] }, { at: L0 + 1, dur: 5.6, ease: "linear" });
+const L1 = R0 + 3.6;                                                 // 10.6
+tl.to([lap, cap], { opacity: 0, scale: 0.9, blur: 8 }, { at: L1, dur: 0.6, ease: "inCubic" });
+
+// ---- four finishes in an arch, each turning on its own ----
+const A0 = L1 + 0.4;
+const head = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.12}px;text-align:center;font:700 calc(84*var(--u))/1 var(--font-display);
+  letter-spacing:-.03em;color:var(--ink)"></div>`);
+head.textContent = ARCH;
+tl.to(head, { opacity: [0, 1], y: [30 * u, 0] }, { at: A0 + 0.2, dur: 0.8, ease: "outExpo" });
+const minis = FINISHES.map(([nm, c, back], i) => {
+  const cx = W / 2 + (i - 1.5) * 420 * u, cy = H * 0.5 + Math.abs(i - 1.5) * 60 * u;  // a shallow arch
+  const m = film.add(`<div style="position:absolute;left:${cx - 170 * u}px;top:${cy - 115 * u}px;width:calc(340*var(--u));text-align:center">
+    <div class="mi-lid" style="height:calc(230*var(--u));border-radius:calc(22*var(--u));background:linear-gradient(135deg,${c},${back});
+      box-shadow:0 calc(30*var(--u)) calc(50*var(--u)) rgba(0,0,0,.14),inset 0 0 0 calc(2*var(--u)) rgba(255,255,255,.5)"></div>
+    <div style="margin-top:calc(40*var(--u));font:500 calc(42*var(--u))/1 var(--font-body);color:var(--muted)"></div></div>`);
+  m.querySelector("div:last-child").textContent = nm;
+  tl.to(m, { y: [180 * u, 0], opacity: [0, 1] }, { at: A0 + 0.5 + i * 0.15, dur: 0.9, ease: "outBack" });
+  film.sound("pop-small-in", A0 + 0.55 + i * 0.15, { gain_db: -10 });
+  return { m, lid: m.querySelector(".mi-lid"), c, back, phase: i * 0.6 };
+});
+const A1 = A0 + 6.0;                                                 // 17.0
+tl.fn((p, t) => {
+  for (const s of minis) {
+    const a = Math.max(0, t - A0 - 1.6 - s.phase) * 1.4;            // each starts turning a little after the last
+    const cs = Math.cos(a);
+    s.lid.style.transform = `scaleX(${Math.max(0.04, Math.abs(cs)).toFixed(3)})`;
+    s.lid.style.filter = cs < 0 ? "brightness(.86)" : "none";
+  }
+}, { at: 0, dur: A1 + 1, grow: false });
+tl.to([head, ...minis.map(s => s.m)], { opacity: 0, y: -60 * u }, { at: A1 - 0.5, dur: 0.5, ease: "inCubic", stagger: 0.04 });
+
+// ---- the battery figure, with paper confetti as it lands ----
+const st = await statCounter.build(film, { ...BATTERY, bar: false, size: 260, dur: 1.5 }, { at: A1 });
+const conf = film.add(`<canvas width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>`);
+const cg = conf.getContext("2d"), cr = rand(21), C0 = A1 + 1.5;
+const BITS = Array.from({ length: 140 }, () => ({ a: -Math.PI / 2 + (cr() - 0.5) * 2.2, v: (900 + cr() * 900) * u, s: (14 + cr() * 18) * u,
+  spin: (cr() - 0.5) * 14, col: FINISHES[Math.floor(cr() * 4)][1], side: cr() < 0.5 ? -1 : 1 }));
+tl.fn((p, t) => {
+  cg.clearRect(0, 0, W, H);
+  const d = t - C0;
+  if (d <= 0 || d > 3.4) return;
+  for (const b of BITS) {
+    const x = W / 2 + b.side * 520 * u + Math.cos(b.a) * b.v * d * 0.8, y = H * 0.62 + Math.sin(b.a) * b.v * d + 0.5 * 1500 * u * d * d;
+    cg.save(); cg.translate(x, y); cg.rotate(b.spin * d); cg.scale(1, Math.cos(b.spin * d * 1.3));
+    cg.globalAlpha = clamp01(3.4 - d); cg.fillStyle = b.col; cg.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66); cg.restore();
+  }
+}, { at: 0, dur: C0 + 4, grow: false });
+
+// ---- the line, the name full width, the end card ----
+const tag = await kineticTitle.build(film, { kicker: "", headline: TAG, size: 120, hold: "auto", exit: "fade" }, { at: Math.max(st.end, C0 + 2.2) });
+const wm = await wordmark.build(film, { word: NAME.toUpperCase(), above: "Introducing | New", below: "Four finishes | 18 hours" }, { at: tag.end + 0.1 });
+const e = await endCard.build(film, { cta: CTA, url: URL }, { at: wm.end });
+
+// ---- sound ----
+film.sound("shimmer-short-soft", 0.4, { gain_db: -6 }).sound("impact-light-soft", 1.4, { gain_db: -4 });
+film.sound("whoosh-fast-soft", 3.5, { gain_db: -8 });
+film.sound("whoosh-medium-soft", L0, { gain_db: -8 }).sound("transform-grow", L0 + 0.7, { gain_db: -10 });
+film.sound("tone-ding-mid", L0 + 2.0, { gain_db: -8 }).sound("swipe-slow-soft", R0, { gain_db: -8 });
+film.sound("swipe-medium-soft", L1, { gain_db: -8 });
+film.sound("riser-1s-soft", C0 - 1.0, { gain_db: -6 }).sound("appear-burst", C0, { gain_db: -6 });
+film.sound("whoosh-slow-soft", wm.shown - 0.6, { gain_db: -8 });
+film.sound("sting-bright-short", e.shown);
+
+await texture.build(film, { grain: 0.03, vignette: 0.12 });
+film.ready();
+</script>
+</body></html>

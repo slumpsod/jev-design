@@ -7,8 +7,10 @@ pieces (`pieces/<id>/piece.js`, cards in `library/motion/PIECES.md`), and four e
 a browser with callouts, chart, quote, captions, marquee), `films/workshop/film.html` (calm and product-led: veil
 intro, contour background, wordmark band, a cut-out object, readout panel, before/after, card deck, rolling digits,
 type ring, grain) and `films/signal/film.html` (loud and textured: TV static, LED sign, scramble, typewriter, wire
-floor, glitch, word cloud, photo wall, card ring, slat wipe, shape reveal, scanlines). Start from the example nearest
-the brief's mood and the cards, not from scratch.
+floor, glitch, word cloud, photo wall, card ring, slat wipe, shape reveal, scanlines). For a product or feature
+launch there are eight more, `films/launch-*/film.html`, each studied from a real launch film: their breakdowns and
+step-by-step recreations are in `docs/product-release-films.md`. Start from the example nearest the brief's mood and
+the cards, not from scratch.
 
 Many pieces are the website library's effects (`library/features/`) put on the film's clock: a card's "From the
 website library" line names the feature, whose demo shows the idea live. The library's pictures work in films too:

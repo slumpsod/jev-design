@@ -10,7 +10,8 @@ copy the library's code.
 
 Read these two first, and only these: `{root}/docs/making-a-film.md` (the rules and the core's API) and
 `{root}/library/motion/PIECES.md` (each piece's card: what it shows, its knobs, what it returns). Start from the
-example film nearest the brief's mood in `{root}/library/motion/films/` (showreel, explainer, workshop, signal):
+example film nearest the brief's mood in `{root}/library/motion/films/` (showreel, explainer, workshop, signal; for
+a product or feature launch, one of the eight `launch-*` films, described in `{root}/docs/product-release-films.md`):
 copy its shape, not its words. Use full paths: your working directory is not the project folder.
 
 ## The one rule

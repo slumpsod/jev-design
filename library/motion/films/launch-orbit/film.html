@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch orbit</title>
+<body>
+<script type="module">
+// A product release film in the "orbit diagram" style (studied from Linear's Loops launch, July 2026): a tilted ring
+// in 3D on black, a comet running round it and lighting each step of a loop as a monospace label, the camera slowly
+// orbiting with the far labels out of focus; then the feature's mark, one line, and the wordmark. All names and
+// words are placeholders (Northwind, Cycles), not Linear's. Breakdown: docs/product-release-films.md#4-launch-orbit.
+// Shot list:
+//   0-2.2    the ring draws itself round from the first node; dotted inner rings and ticks fade up
+//   1.5      node 1 lights: "LOOP TRIGGER / ISSUE ENTERS TRIAGE"
+//   2-20.2   the comet runs node to node (2.6 s a step), each label lights as it passes; the camera orbits,
+//            pushes in at 8 s, pulls out at 16.5 s
+//   20.2     the comet closes the loop: the whole ring flashes once
+//   21-24.5  the ring sinks away; the mark draws in dim, then brightens
+//   24.5-28  one line rises: "Recurring work, handled for you."
+//   28-      wordmark lockup, held to the end
+import { Film, EASE, cssColour } from "/motion/core/motion.js";
+import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
+import * as logoSting from "/motion/pieces/logo-sting/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words: change these for your own launch ----
+const STEPS = [                        // [kicker, label] round the ring, in order
+  ["Loop trigger", "Issue enters triage"],
+  ["Step 02", "Find matching labels"],
+  ["Step 03", "Search past context"],
+  ["Step 04", "Start a coding session"],
+  ["Step 05", "Review the change"],
+  ["Step 06", "Draft the root cause"],
+  ["Step 07", "Issue moved to done"],
+];
+const LINE = "Recurring work, handled for you.";
+const NAME = "Northwind", FEATURE = "Cycles";
+
+const film = await Film.create({ scheme: "mono-stage" });
+const W = film.w, H = film.h, u = H / 1080;
+const STEP = 2.6, START = 2.0, CLOSE = START + STEPS.length * STEP;      // the comet's timing: 20.2 s for 7 steps
+
+// ---- the ring: one canvas, drawn from the time alone ----
+const cv = film.add(`<canvas width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%"></canvas>`);
+const g = cv.getContext("2d");
+const ink = cssColour("var(--ink)");
+const R = 400 * u, CX = W / 2, CY = H * 0.53;
+// camera keys [t, value]: yaw (deg round the vertical), pitch (deg: 90 = from straight above), zoom
+const YAW = [[0, -18], [8, 4], [16.5, 26], [21, 40]];
+const PITCH = [[0, 66], [8, 56], [16.5, 62], [21, 72]];
+const ZOOM = [[0, 0.92], [7.4, 1.0], [9.2, 1.12], [16.0, 1.12], [17.6, 1.0], [21, 0.96], [23, 0.7]];
+const key = (keys, t) => {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+    const [t0, a] = keys[i - 1], [t1, b] = keys[i];
+    return a + (b - a) * EASE.inOutCubic((t - t0) / (t1 - t0));
+  }
+  return keys[keys.length - 1][1];
+};
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const nodeAng = i => -Math.PI / 2 + i * 2 * Math.PI / STEPS.length;     // node 1 at the back of the ring
+// where the comet is (radians): steady, with a small settle into each node
+const cometAng = t => {
+  const s = (Math.max(START, Math.min(CLOSE + 1.2, t)) - START) / STEP, i = Math.floor(s), f = s - i;
+  return nodeAng(0) + (i + f * 0.75 + EASE.inOutCubic(f) * 0.25) * 2 * Math.PI / STEPS.length;
+};
+function project(a, r, t) {             // a point on a flat circle (radius r) -> screen x, y, scale, depth (0 near .. 1 far)
+  const yaw = key(YAW, t) * Math.PI / 180, pit = key(PITCH, t) * Math.PI / 180, z0 = key(ZOOM, t);
+  const x = r * Math.cos(a), z = r * Math.sin(a);
+  const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
+  // the ring's plane tilted toward the camera: its near half is lower on screen and larger
+  const y2 = z1 * Math.sin(pit), z2 = -z1 * Math.cos(pit);
+  const f = 1500 * u, s = f / (f + z2) * z0;
+  return { x: CX + x1 * s, y: CY + y2 * s, s, d: clamp01((z2 / (r * Math.max(0.2, Math.cos(pit))) + 1) / 2) };
+}
+const out = t => 1 - EASE.inCubic(clamp01((t - 20.9) / 1.6));            // the ring's fade at the end
+function draw(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const o = out(t);
+  if (o <= 0) return;
+  const grow = EASE.outCubic(clamp01((t - 0.2) / 2.0));                 // the ring drawing round
+  const rings = EASE.outCubic(clamp01((t - 0.8) / 1.6));
+  const flash = t > CLOSE ? Math.exp(-(t - CLOSE) * 4) : 0;
+  g.lineCap = "round";
+  // dotted inner rings
+  for (const [rr, step] of [[0.78, 3], [0.56, 4]]) for (let deg = 0; deg < 360; deg += step) {
+    const p = project(deg * Math.PI / 180, R * rr, t);
+    g.fillStyle = `rgba(255,255,255,${(0.28 - p.d * 0.16) * rings * o})`;
+    g.beginPath(); g.arc(p.x, p.y, 2.2 * u * p.s, 0, 7); g.fill();
+  }
+  // the outer ring and its ticks, drawn round from node 1
+  const n = 360, a0 = nodeAng(0);
+  for (let i = 0; i < n * grow; i++) {
+    const a = a0 + i / n * 2 * Math.PI, b = a0 + (i + 1) / n * 2 * Math.PI;
+    const p = project(a, R, t), q = project(b, R, t);
+    g.strokeStyle = `rgba(255,255,255,${(0.5 - p.d * 0.3 + flash * 0.5) * o})`;
+    g.lineWidth = 2 * u * p.s;
+    g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    if (i % 3 === 0) {                                                  // a tick every 3 degrees, a long one every 30
+      const long = i % 30 === 0, e = project(a, R * (long ? 1.06 : 1.03), t);
+      g.lineWidth = (long ? 2 : 1.2) * u * p.s;
+      g.strokeStyle = `rgba(255,255,255,${(long ? 0.55 : 0.3) * (1 - p.d * 0.6) * o})`;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(e.x, e.y); g.stroke();
+    }
+  }
+  // the comet: a fading trail behind a bright head
+  if (t > START - 0.3) {
+    const ca = cometAng(t), on = clamp01((t - START + 0.3) / 0.4) * o;
+    const N = 70;
+    for (let k = N; k > 0; k--) {
+      const a = ca - k * 0.018, b = ca - (k - 1) * 0.018, p = project(a, R, t), q = project(b, R, t), w = 1 - k / N;
+      g.strokeStyle = `rgba(255,255,255,${w * w * 0.9 * on})`;
+      g.lineWidth = (1 + 5 * w) * u * p.s;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    }
+    const h = project(ca, R, t), glow = g.createRadialGradient(h.x, h.y, 0, h.x, h.y, 46 * u * h.s);
+    glow.addColorStop(0, `rgba(255,255,255,${0.9 * on})`); glow.addColorStop(0.25, `rgba(255,255,255,${0.35 * on})`); glow.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = glow; g.beginPath(); g.arc(h.x, h.y, 46 * u * h.s, 0, 7); g.fill();
+  }
+  // nodes: a small square on the ring, filled once the comet has passed
+  STEPS.forEach((_, i) => {
+    const p = project(nodeAng(i), R, t), lit = t >= START + i * STEP - 0.05 || t >= CLOSE;
+    const sz = 14 * u * p.s, shown = clamp01((t - (i === 0 ? 1.2 : 0.4 + i * 0.25)) / 0.5) * o;
+    g.save(); g.translate(p.x, p.y); g.rotate(Math.PI / 4);
+    g.fillStyle = lit ? `rgba(255,255,255,${shown})` : "#000";
+    g.strokeStyle = `rgba(255,255,255,${(0.7 - p.d * 0.3) * shown})`; g.lineWidth = 2 * u;
+    g.fillRect(-sz / 2, -sz / 2, sz, sz); g.strokeRect(-sz / 2, -sz / 2, sz, sz);
+    g.restore();
+  });
+}
+
+// ---- the labels: real text, placed on the projected nodes every frame ----
+const lab = film.add(`<div data-check-ignore="timing" style="position:absolute;inset:0"></div>`);
+const labels = STEPS.map(([kick, text], i) => {
+  const el = film.add(`<div style="position:absolute;left:0;top:0;white-space:nowrap;font-family:'JetBrains Mono',monospace;
+    text-transform:uppercase;letter-spacing:.06em;color:${ink}">
+    <div style="font-size:calc(32*var(--u));opacity:.55;margin-bottom:calc(8*var(--u))"></div>
+    <div style="font-size:calc(40*var(--u))"></div></div>`, lab);
+  el.children[0].textContent = kick; el.children[1].textContent = text;
+  return el;
+});
+const widths = labels.map(el => el.offsetWidth);
+const sx = W * 0.05 + 8 * u, sy = H * 0.05 + 8 * u;
+film.tl.fn((p, t) => {
+  draw(t);
+  labels.forEach((el, i) => {
+    const q = project(nodeAng(i), R, t), right = q.x >= CX - 4 * u, w = widths[i];
+    let x = right ? q.x + 34 * u : q.x - 34 * u - w;
+    x = Math.max(sx, Math.min(W - sx - w, x));
+    const y = Math.max(sy, Math.min(H - sy - 90 * u, q.y - 46 * u));
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    el.style.filter = q.d > 0.55 ? `blur(${((q.d - 0.55) * 7).toFixed(2)}px)` : "";   // the far side out of focus
+  });
+}, { at: 0, dur: 30, grow: false });
+labels.forEach((el, i) => {
+  const lit = i === 0 ? 1.5 : START + i * STEP - 0.1;
+  film.tl.to(el, { opacity: [0, 1] }, { at: lit, dur: 0.45, ease: "outCubic" });
+  if (i < STEPS.length - 1) film.tl.to(el, { opacity: 0.4 }, { at: START + (i + 1) * STEP, dur: 0.6, ease: "linear" });
+  film.tl.to(el, { opacity: 0 }, { at: 20.8, dur: 0.6, ease: "inCubic" });
+});
+film.tl.to(cv, { scale: [1, 1.01] }, { at: 0, dur: 23, ease: "linear" });   // keeps the checker's "something moves" honest
+
+// ---- the feature's mark, a line, the wordmark ----
+const mk = film.add(`<div style="position:absolute;inset:0;display:grid;place-items:center">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:calc(34*var(--u))">
+  <img class="mk-img" src="/film/assets/mark.svg" alt="" style="width:calc(220*var(--u));height:calc(220*var(--u))">
+  <div class="mk-name" style="font:600 calc(64*var(--u))/1 var(--font-display);letter-spacing:-.01em"></div></div></div>`);
+const mkImg = mk.querySelector(".mk-img"), mkName = mk.querySelector(".mk-name");
+mkName.textContent = FEATURE;
+film.show(mk, 21.4, 24.6);
+film.tl.to(mkImg, { opacity: [0, 0.3], scale: [0.86, 1], blur: [10, 0] }, { at: 21.4, dur: 1.4, ease: "outCubic" });
+film.tl.to(mkImg, { opacity: 1 }, { at: 22.8, dur: 0.6, ease: "outQuart" });
+film.tl.to(mkName, { opacity: [0, 1], y: [24 * u, 0] }, { at: 22.9, dur: 0.7, ease: "outExpo" });
+film.tl.to(mk, { opacity: 0 }, { at: 24.2, dur: 0.4, ease: "inCubic" });
+const ln = await kineticTitle.build(film, { kicker: "", headline: LINE, size: 92, hold: "auto", exit: "fade" }, { at: 24.6 });
+await logoSting.build(film, { name: NAME, mark: "/film/assets/mark.svg", size: 150, sweep: true, hold: null }, { at: ln.end + 0.1 });
+
+// ---- sound ----
+film.sound("whoosh-slow-soft", 1.2, { gain_db: -6 });
+STEPS.forEach((_, i) => film.sound("digital-blip-subtle", i === 0 ? 1.5 : START + i * STEP));
+film.sound("whoosh-slow-soft", 8.3).sound("whoosh-slow-soft", 16.8);
+film.sound("riser-2s-soft", CLOSE).sound("shimmer-short-soft", CLOSE + 0.05);
+film.sound("sting-minimal-long", 22.8);
+film.sound("whoosh-medium-soft", ln.end + 0.4, { gain_db: -4 });
+
+await texture.build(film, { grain: 0.05, vignette: 0.35 });
+film.ready();
+</script>
+</body></html>

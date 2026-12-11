@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch idea</title>
+<body>
+<script type="module">
+// A product release film in the "idea to finished video" style (studied from Google's Gemini "Idea to Finished
+// Video" launch, from its page, transcript and key art: the frames themselves were not viewable): a soft blue sky,
+// a prompt typed into a glass box, the tool ticking through its steps, the clips snapping onto a timeline, a short
+// archive-style reel of the result, then the product name behind a glass ball and the end card.
+// All names and words are placeholders (Nova 4), not Google's. Breakdown: docs/product-release-films.md#1-launch-idea.
+// Shot list:
+//   0-1      the sky, clouds drifting; the prompt box rises in
+//   1-4.4    the prompt types itself out, caret and keys; the send button is pressed at 4.6
+//   5-10.6   the box lifts; four steps appear under it, each spinning then ticking (finding, writing, cutting, captions)
+//   10.8-15  the box and steps leave; six clips fly onto a timeline track and the playhead runs across
+//   15-23    the reel: three archive-style photos, pushing in, one caption each
+//   23-29    the name behind a glass ball, with the one-line claim
+//   29-      the end card
+import { Film, EASE, rand } from "/motion/core/motion.js";
+import * as photoPush from "/motion/pieces/photo-push/piece.js";
+import * as glassBall from "/motion/pieces/glass-ball/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+import { photos } from "/demo-kit/kit.js";
+
+// ---- the words ----
+const NAME = "Nova 4";
+const PROMPT = "A two-minute film on how the tides work, cut from archive footage.";
+const STEPS = ["Finding archive footage", "Writing the narration", "Cutting to the music", "Adding captions"];
+const CUT = "Rough cut · 2:04";
+const REEL = [
+  { tags: ["ocean", "water"], caption: "The sea rises twice a day." },
+  { tags: ["sunset", "horizon"], caption: "Pulled along by the moon." },
+  { tags: ["stars", "night"], caption: "Now you can watch why." },
+];
+const CLAIM = "From one idea to a finished film.";
+const CTA = `Try ${NAME} today`, URL = "nova.example";
+
+const film = await Film.create({ scheme: "clean-product" });
+const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+
+// ---- the sky: a pale blue gradient with soft clouds drifting right (canvas, drawn from t alone) ----
+const sky = film.add(`<canvas width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%"></canvas>`);
+const g = sky.getContext("2d"), r = rand(7);
+const CLOUDS = Array.from({ length: 9 }, () => ({ x: r(), y: 0.15 + r() * 0.8, s: 0.6 + r() * 0.9, v: 0.004 + r() * 0.006 }));
+tl.fn((p, t) => {
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#9cc4ff"); bg.addColorStop(0.55, "#d8e7ff"); bg.addColorStop(1, "#f5f8ff");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (const c of CLOUDS) {
+    const x = ((c.x + c.v * t) % 1.3 - 0.15) * W, y = c.y * H, rad = 420 * u * c.s;
+    const cg = g.createRadialGradient(x, y, 0, x, y, rad);
+    cg.addColorStop(0, "rgba(255,255,255,.75)"); cg.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, rad * 1.6, rad * 0.7, 0, 0, 7); g.fill();
+  }
+}, { at: 0, dur: 30, grow: false });
+tl.to(sky, { scale: [1, 1.04] }, { at: 0, dur: 15, ease: "linear" });
+
+// ---- the prompt box: frosted white glass, the prompt typing itself out behind a caret ----
+const box = film.add(`<div style="position:absolute;left:50%;top:${H * 0.42}px;width:calc(1240*var(--u));margin-left:calc(-620*var(--u));
+  transform-origin:50% 0;padding:calc(40*var(--u)) calc(150*var(--u)) calc(44*var(--u)) calc(48*var(--u));border-radius:calc(40*var(--u));
+  background:rgba(255,255,255,.82);box-shadow:0 calc(30*var(--u)) calc(90*var(--u)) rgba(40,80,160,.18),inset 0 0 0 calc(2*var(--u)) rgba(255,255,255,.9);
+  backdrop-filter:blur(calc(20*var(--u)))">
+  <div class="pb-label" style="font:500 calc(34*var(--u))/1 var(--font-body);color:var(--muted);margin-bottom:calc(22*var(--u))"></div>
+  <div class="pb-text" style="position:relative;font:500 calc(56*var(--u))/1.2 var(--font-display);color:var(--ink);letter-spacing:-.01em"></div>
+  <div class="pb-send" style="position:absolute;right:calc(36*var(--u));bottom:calc(36*var(--u));width:calc(84*var(--u));height:calc(84*var(--u));
+    border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:600 calc(44*var(--u))/1 var(--font-body)">↑</div>
+</div>`);
+box.querySelector(".pb-label").textContent = `Ask ${NAME}`;
+const text = box.querySelector(".pb-text"), send = box.querySelector(".pb-send");
+text.textContent = PROMPT;
+const chars = film.split(text, "chars");
+const caret = film.add(`<div style="position:absolute;width:calc(4*var(--u));height:calc(60*var(--u));background:var(--accent);border-radius:2px"></div>`, text);
+const T0 = 1.0, CPS = 20, typed = T0 + chars.length / CPS;
+tl.fn((p, t) => {
+  const n = Math.max(0, Math.min(chars.length, Math.floor((t - T0) * CPS)));
+  chars.forEach((c, i) => { c.style.opacity = i < n ? "1" : "0"; });
+  const last = chars[Math.max(0, n - 1)], tr = text.getBoundingClientRect(), lr = last.getBoundingClientRect(), k = text.offsetWidth / (tr.width || 1);
+  caret.style.left = `${((n ? lr.right : lr.left) - tr.left) * k + 4 * u}px`;
+  caret.style.top = `${(lr.top - tr.top) * k + 4 * u}px`;
+  caret.style.opacity = t > 4.6 ? "0" : (t < T0 || t > typed) && Math.floor(t * 2.4) % 2 ? "0" : "1";   // blinks when idle
+}, { at: 0, dur: 11, grow: false });
+tl.to(box, { y: [120 * u, 0], opacity: [0, 1], scale: [0.96, 1] }, { at: 0.2, dur: 0.9, ease: "outExpo" });
+tl.to(send, { scale: [1, 0.86] }, { at: 4.6, dur: 0.12, ease: "outQuad" });
+tl.to(send, { scale: 1 }, { at: 4.72, dur: 0.5, ease: "spring" });
+tl.to(box, { y: -(H * 0.30) }, { at: 5.0, dur: 0.9, ease: "inOutCubic" });
+
+// ---- the steps: each spins, then ticks ----
+const list = film.add(`<div style="position:absolute;left:50%;top:${H * 0.5}px;width:calc(1240*var(--u));margin-left:calc(-620*var(--u));
+  display:flex;flex-direction:column;gap:calc(30*var(--u))"></div>`);
+const rows = STEPS.map((s, i) => {
+  const row = film.add(`<div style="display:flex;align-items:center;gap:calc(30*var(--u));padding-left:calc(48*var(--u))">
+    <svg viewBox="0 0 48 48" style="width:calc(52*var(--u));height:calc(52*var(--u));overflow:visible">
+      <circle cx="24" cy="24" r="21" fill="none" stroke="var(--muted)" stroke-opacity=".3" stroke-width="3"/>
+      <circle class="st-fill" cx="24" cy="24" r="22.5" fill="var(--accent)" opacity="0"/>
+      <path class="st-spin" d="M24 3 A21 21 0 0 1 45 24" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" style="transform-origin:24px 24px"/>
+      <path class="st-tick" d="M14 25 L21 32 L34 17" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div style="font:500 calc(46*var(--u))/1.1 var(--font-body);color:var(--ink)"></div></div>`, list);
+  row.querySelector("div").textContent = s;
+  const at = 5.6 + i * 1.15, done = at + 1.0;
+  tl.to(row, { opacity: [0, 1], x: [-30 * u, 0] }, { at, dur: 0.5, ease: "outCubic" });
+  tl.to(row.querySelector(".st-spin"), { rotate: [0, 540] }, { at, dur: 1.0, ease: "linear" });
+  tl.set(row.querySelector(".st-spin"), { opacity: 0 }, { at: done });
+  tl.set(row.querySelector(".st-tick"), { draw: 0 }, { at: 0 });
+  tl.to(row.querySelector(".st-fill"), { opacity: [0, 1], scale: [0.6, 1] }, { at: done, dur: 0.35, ease: "outBack" });
+  tl.to(row.querySelector(".st-tick"), { draw: [0, 1] }, { at: done + 0.05, dur: 0.35, ease: "outCubic" });
+  film.sound("digital-process-subtle", at, { gain_db: -12 }).sound("tone-step-" + (i + 1), done, { gain_db: -6 });
+  return row;
+});
+const stepsDone = 5.6 + (STEPS.length - 1) * 1.15 + 1.4;                       // 11.65
+tl.to(box, { y: -(H * 0.30) - 80 * u, opacity: 0, blur: 10 }, { at: stepsDone - 0.6, dur: 0.6, ease: "inCubic" });
+tl.to(list, { y: -80 * u, opacity: 0, blur: 10 }, { at: stepsDone - 0.6, dur: 0.6, ease: "inCubic" });
+
+// ---- the timeline: six clips fly onto a track, a playhead runs across ----
+const shots = await photos({ n: 6, tags: ["ocean", "water", "horizon", "clouds", "sunset", "stars"], orientation: "landscape", w: 520, h: 300, seed: 3 });
+const TL0 = stepsDone - 0.1;
+const track = film.add(`<div style="position:absolute;left:50%;top:50%;width:calc(1640*var(--u));margin:calc(-150*var(--u)) 0 0 calc(-820*var(--u))">
+  <div class="tk-label" style="font:500 calc(40*var(--u))/1 var(--font-body);color:var(--ink);margin-bottom:calc(28*var(--u))"></div>
+  <div class="tk-row" style="position:relative;display:flex;gap:calc(16*var(--u));padding:calc(16*var(--u));border-radius:calc(28*var(--u));background:rgba(255,255,255,.7)"></div></div>`);
+track.querySelector(".tk-label").textContent = CUT;
+const tkRow = track.querySelector(".tk-row");
+const clips = shots.map(s => film.add(`<div style="flex:1;aspect-ratio:16/9;border-radius:calc(14*var(--u));overflow:hidden;background:#cfdcf0">
+  <img src="${s.src}" alt="" style="width:100%;height:100%;object-fit:cover;filter:grayscale(.5) sepia(.25)"></div>`, tkRow));
+const head = film.add(`<div style="position:absolute;top:calc(-10*var(--u));bottom:calc(-10*var(--u));left:calc(16*var(--u));width:calc(5*var(--u));background:var(--accent);border-radius:3px"></div>`, tkRow);
+tl.to(track.querySelector(".tk-label"), { opacity: [0, 1], y: [20 * u, 0] }, { at: TL0, dur: 0.6, ease: "outCubic" });
+tl.to(tkRow, { opacity: [0, 1] }, { at: TL0, dur: 0.4, ease: "linear" });
+tl.to(clips, { y: [260 * u, 0], opacity: [0, 1], rotate: [8, 0] }, { at: TL0 + 0.2, dur: 0.7, ease: "outBack", stagger: 0.14 });
+clips.forEach((c, i) => film.sound("pop-small-in", TL0 + 0.3 + i * 0.14, { gain_db: -10 }));
+tl.to(head, { x: [0, 1600 * u], opacity: [0, 1] }, { at: TL0 + 1.4, dur: 2.0, ease: "inOutCubic" });
+const reel0 = TL0 + 3.5;                                                        // ~15.05
+tl.to(track, { scale: 1.6, opacity: 0, blur: 8 }, { at: reel0 - 0.4, dur: 0.5, ease: "inCubic" });
+
+// ---- the reel: three archive-style photos, one caption each ----
+let at = reel0;
+const archive = "grayscale(.55) sepia(.35) contrast(1.1) brightness(.95)";
+for (const [i, s] of REEL.entries()) {
+  const pp = await photoPush.build(film, { tags: s.tags, seed: 11 + i, caption: s.caption, dur: 2.9, push: 0.1, pan: ["left", "right", "up"][i], fadeIn: i ? 0.35 : 0.5, fadeOut: 0.35 }, { at });
+  pp.el.querySelector("img").style.filter = archive;
+  film.sound("whoosh-slow-soft", at, { gain_db: -10 });
+  at = pp.end - 0.35;
+}
+
+// ---- the name behind a glass ball, then the end card ----
+const ball = await glassBall.build(film, { word: NAME, title: CLAIM, dur: 6, background: "#2f6bf0", wordColour: "#ffffff", fadeIn: 0.4 }, { at: at + 0.1 });
+const e = await endCard.build(film, { cta: CTA, url: URL }, { at: ball.end - 0.1 });
+
+// ---- sound ----
+film.sound("whoosh-medium-soft", 0.2, { gain_db: -8 });
+film.sound("keyboard-typing-quick-medium", T0, { gain_db: -6 });
+film.sound("keyboard-return-soft", 4.6).sound("click-button-soft", 4.62, { gain_db: -4 });
+film.sound("swipe-medium-soft", 5.0, { gain_db: -8 });
+film.sound("notification-success-soft", stepsDone - 0.4, { gain_db: -6 });
+film.sound("riser-2s-soft", reel0 - 2.0, { gain_db: -6 });
+film.sound("shimmer-long-soft", ball.shown - 1.2, { gain_db: -4 });
+film.sound("sting-airy-long", e.shown);
+
+await texture.build(film, { grain: 0.07, vignette: 0.2 });
+film.ready();
+</script>
+</body></html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch glass</title>
+<body>
+<script type="module">
+// A product release film in the "glass launcher" style (studied from Raycast's version 2 launch page, raycast.com/new:
+// its motion was watched on the page, its film was not): a near-black room with a warm glow, a headline sharpening
+// out of a blur, a tilted frosted-glass command panel whose selection steps down the list and opens an item, the
+// keyboard shortcut pressed on keycaps, a grid of feature cards with a light sweeping across them, a closing line,
+// a cursor pressing the download button, then the end card.
+// All names, rows and words are placeholders (Comet 2.0), not Raycast's. Breakdown:
+// docs/product-release-films.md#6-launch-glass.
+// Shot list:
+//   0.3-3.4  "Everything, one keystroke away." sharpens out of a blur, then lifts away
+//   3.4-12   the glass panel swings in, tilted, and turns toward camera; the selection steps down four rows, Return opens one
+//   12-16.5  "Same shortcut. New everything." over two keycaps that press
+//   16.9-23  six feature cards rise in a grid; a light sweeps across them
+//   23.2-    the closing line; a cursor presses Download (25.5); the end card
+import { Film, EASE, readTime } from "/motion/core/motion.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const NAME = "Comet 2.0";
+const OPEN = "Everything, one keystroke away.";
+const SEARCH = "Search apps and commands";
+const ROWS = [["Notes", "Command", "#ffb36b,#ff6a3d"], ["Calendar", "Application", "#7cc4ff,#3d7dff"], ["Clipboard History", "Command", "#b18cff,#6a4dff"],
+  ["Window Layout", "Command", "#6be3b0,#1fae7a"], ["Snippets", "Command", "#ffd86b,#f0a020"], ["Quick Math", "Command", "#ff8fb8,#e0457a"]];
+const KEYS = ["⌥", "Space"], SAME = "Same shortcut. New everything.";
+const CARDS = [["Faster search", "Results before you finish typing."], ["A fresh coat", "A glass look, lighter and calmer."],
+  ["Ask anything", "Answers without leaving the keys."], ["Window layouts", "Snap any window with one key."],
+  ["Notes built in", "Jot it down, find it later."], ["Extensions", "Hundreds more, one click away."]];
+const CLOSE = "One keystroke. Everything else.";
+const BUTTON = `Download ${NAME}`, CTA = `${NAME} is out today`, URL = "comet.example";
+
+const film = await Film.create({ scheme: "tool-dark" });
+const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
+
+// ---- the room: near black, a warm glow low in the frame that breathes ----
+const glow = film.add(`<div style="position:absolute;inset:-10%;background:radial-gradient(50% 40% at 50% 78%,rgba(255,120,50,.32),rgba(255,90,40,.08) 55%,transparent 75%)"></div>`);
+tl.to(glow, { scale: [1, 1.12], opacity: [0.5, 1] }, { at: 0, dur: 14, ease: "inOutCubic" });
+tl.to(glow, { scale: 1, opacity: 0.7 }, { at: 14, dur: 16, ease: "inOutCubic", grow: false });
+
+// ---- 1. the opening line, out of a blur ----
+const open = film.add(`<div style="position:absolute;left:0;right:0;top:50%;margin-top:calc(-70*var(--u));text-align:center;
+  font:600 calc(128*var(--u))/1.1 var(--font-display);letter-spacing:-.035em;color:var(--ink)"></div>`);
+open.textContent = OPEN;
+const ow = film.split(open, "words");
+tl.to(ow, { opacity: [0, 1], blur: [28, 0], scale: [1.08, 1] }, { at: 0.3, dur: 1.2, ease: "outCubic", stagger: 0.1 });
+tl.to(open, { scale: [1, 1.03] }, { at: 0.3, dur: 3.1, ease: "linear" });
+tl.to(open, { y: -120 * u, opacity: 0, blur: 12 }, { at: 3.0, dur: 0.6, ease: "inCubic" });
+
+// ---- 2. the glass panel: tilted in 3D through two CSS vars, turning toward camera ----
+const P0 = 3.4;
+const panel = film.add(`<div style="position:absolute;left:50%;top:50%;width:calc(1120*var(--u));margin:calc(-330*var(--u)) 0 0 calc(-560*var(--u));perspective:calc(2600*var(--u))">
+  <div class="gp" style="--rx:28;--ry:-18;transform:rotateX(calc(var(--rx)*1deg)) rotateY(calc(var(--ry)*1deg));transform-style:preserve-3d;
+    border-radius:calc(30*var(--u));background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+    box-shadow:inset 0 0 0 calc(1.5*var(--u)) rgba(255,255,255,.16),0 calc(60*var(--u)) calc(140*var(--u)) rgba(0,0,0,.6),0 0 calc(160*var(--u)) rgba(255,120,50,.12);
+    backdrop-filter:blur(calc(30*var(--u)));overflow:hidden">
+    <div style="display:flex;align-items:center;gap:calc(22*var(--u));padding:calc(30*var(--u)) calc(36*var(--u));border-bottom:calc(1.5*var(--u)) solid rgba(255,255,255,.1)">
+      <div style="width:calc(34*var(--u));height:calc(34*var(--u));border-radius:50%;border:calc(4*var(--u)) solid var(--muted)"></div>
+      <div class="gp-search" style="font:400 calc(40*var(--u))/1 var(--font-body);color:var(--muted)"></div></div>
+    <div class="gp-list" style="position:relative;padding:calc(12*var(--u)) calc(16*var(--u))">
+      <div class="gp-sel" style="position:absolute;left:calc(16*var(--u));right:calc(16*var(--u));top:calc(12*var(--u));height:calc(78*var(--u));
+        border-radius:calc(16*var(--u));background:rgba(255,255,255,.1)"></div></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:calc(20*var(--u)) calc(36*var(--u));
+      border-top:calc(1.5*var(--u)) solid rgba(255,255,255,.1);background:rgba(0,0,0,.2);font:500 calc(32*var(--u))/1 var(--font-body);color:var(--muted)">
+      <div style="display:flex;align-items:center;gap:calc(14*var(--u))"><div style="width:calc(34*var(--u));height:calc(34*var(--u));border-radius:calc(9*var(--u));
+        background:linear-gradient(135deg,#ff9a5c,#ff4d2e);box-shadow:0 0 calc(24*var(--u)) rgba(255,110,60,.7)"></div><span class="gp-brand"></span></div>
+      <div style="display:flex;align-items:center;gap:calc(26*var(--u))"><span class="gp-open">Open <span class="kbd">↵</span></span><span>Actions <span class="kbd">⌘K</span></span></div></div>
+  </div></div>`);
+for (const k of panel.querySelectorAll(".kbd")) k.style.cssText = `display:inline-block;margin-left:calc(8*var(--u));padding:calc(6*var(--u)) calc(12*var(--u));
+  border-radius:calc(8*var(--u));background:rgba(255,255,255,.1);color:var(--ink);font:500 calc(32*var(--u))/1 var(--font-body)`;
+const gp = panel.querySelector(".gp"), sel = panel.querySelector(".gp-sel"), plist = panel.querySelector(".gp-list");
+panel.querySelector(".gp-search").textContent = SEARCH;
+panel.querySelector(".gp-brand").textContent = NAME;
+const rowEls = ROWS.map(([label, kind, grad]) => {
+  const r = film.add(`<div style="position:relative;display:flex;align-items:center;gap:calc(22*var(--u));height:calc(78*var(--u));padding:0 calc(20*var(--u))">
+    <div style="width:calc(44*var(--u));height:calc(44*var(--u));border-radius:calc(11*var(--u));background:linear-gradient(135deg,${grad})"></div>
+    <div class="rw-l" style="flex:1;font:500 calc(38*var(--u))/1 var(--font-body);color:var(--ink)"></div>
+    <div class="rw-k" style="font:400 calc(32*var(--u))/1 var(--font-body);color:var(--muted)"></div></div>`, plist);
+  r.querySelector(".rw-l").textContent = label; r.querySelector(".rw-k").textContent = kind;
+  return r;
+});
+tl.to(panel, { y: [300 * u, 0], opacity: [0, 1], scale: [0.86, 1] }, { at: P0, dur: 1.2, ease: "outExpo" });
+tl.to(gp, { "--rx": [28, 6], "--ry": [-18, -3] }, { at: P0, dur: 5.6, ease: "outCubic" });
+tl.to(rowEls, { opacity: [0, 1], x: [-24 * u, 0] }, { at: P0 + 0.5, dur: 0.5, ease: "outCubic", stagger: 0.06 });
+tl.to(panel, { scale: 1.07 }, { at: P0 + 1.2, dur: 7.4, ease: "linear" });   // a slow push in
+const STEP = [5.6, 6.4, 7.2, 8.0];
+STEP.forEach((at, i) => {
+  if (i) tl.to(sel, { y: i * 78 * u }, { at, dur: 0.28, ease: "outCubic" });
+  film.sound("click-hover-soft", at, { gain_db: -4 });
+});
+const ENTER = 9.0;
+tl.to(sel, { scale: [1, 0.97] }, { at: ENTER, dur: 0.1, ease: "outQuad" });
+tl.to(sel, { scale: 1, background: "rgba(255,138,60,.28)" }, { at: ENTER + 0.1, dur: 0.4, ease: "outCubic" });
+tl.to(panel.querySelector(".gp-open"), { color: "#ffffff" }, { at: ENTER, dur: 0.2, ease: "linear" });
+const P1 = 11.6;
+tl.to(panel, { y: 260 * u, opacity: 0, blur: 10 }, { at: P1, dur: 0.6, ease: "inCubic" });
+
+// ---- 3. "Same shortcut. New everything." over two keycaps that press ----
+const K0 = P1 + 0.5;
+const keys = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.3}px;display:flex;justify-content:center;gap:calc(26*var(--u))"></div>`);
+const caps = KEYS.map(k => {
+  const c = film.add(`<div style="min-width:calc(150*var(--u));height:calc(150*var(--u));padding:0 calc(40*var(--u));border-radius:calc(28*var(--u));
+    display:grid;place-items:center;font:500 calc(64*var(--u))/1 var(--font-body);color:var(--ink);
+    background:linear-gradient(#26262b,#16161a);box-shadow:inset 0 calc(2*var(--u)) 0 rgba(255,255,255,.14),0 calc(12*var(--u)) 0 #0b0b0d,0 calc(20*var(--u)) calc(40*var(--u)) rgba(0,0,0,.6)"></div>`, keys);
+  c.textContent = k; return c;
+});
+const same = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.56}px;text-align:center;font:600 calc(96*var(--u))/1.1 var(--font-display);
+  letter-spacing:-.03em;color:var(--ink)"></div>`);
+same.textContent = SAME;
+tl.to(caps, { y: [60 * u, 0], opacity: [0, 1] }, { at: K0, dur: 0.7, ease: "outBack", stagger: 0.1 });
+caps.forEach((c, i) => {
+  const at = K0 + 0.9 + i * 0.12;
+  tl.to(c, { y: 10 * u }, { at, dur: 0.08, ease: "outQuad" });
+  tl.to(c, { y: 0 }, { at: at + 0.25, dur: 0.3, ease: "spring" });
+  film.sound("click-button-firm", at, { gain_db: -6 });
+});
+tl.to(film.split(same, "words"), { opacity: [0, 1], blur: [16, 0], y: [20 * u, 0] }, { at: K0 + 1.2, dur: 0.8, ease: "outCubic", stagger: 0.08 });
+const K1 = K0 + 1.2 + 0.8 + readTime(4) + 0.6;
+tl.to([keys, same], { opacity: 0, y: -80 * u }, { at: K1, dur: 0.5, ease: "inCubic" });
+
+// ---- 4. six feature cards; a light sweeps across them ----
+const G0 = K1 + 0.4;
+const grid = film.add(`<div style="position:absolute;left:50%;top:50%;width:calc(1620*var(--u));margin:calc(-290*var(--u)) 0 0 calc(-810*var(--u));
+  display:grid;grid-template-columns:repeat(3,1fr);gap:calc(30*var(--u))"></div>`);
+const cards = CARDS.map(([title, line], i) => {
+  const c = film.add(`<div style="position:relative;overflow:hidden;height:calc(260*var(--u));padding:calc(40*var(--u));border-radius:calc(26*var(--u));
+    background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:inset 0 0 0 calc(1.5*var(--u)) rgba(255,255,255,.12)">
+    <div style="width:calc(44*var(--u));height:calc(44*var(--u));border-radius:calc(12*var(--u));background:linear-gradient(135deg,${ROWS[i][2]});margin-bottom:calc(30*var(--u))"></div>
+    <div class="cd-t" style="font:600 calc(42*var(--u))/1.1 var(--font-display);color:var(--ink);margin-bottom:calc(12*var(--u))"></div>
+    <div class="cd-l" style="font:400 calc(32*var(--u))/1.25 var(--font-body);color:var(--muted)"></div>
+    <div class="cd-sweep" style="position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;transform:skewX(-18deg);
+      background:linear-gradient(90deg,transparent,rgba(255,170,110,.16),transparent)"></div></div>`, grid);
+  c.querySelector(".cd-t").textContent = title; c.querySelector(".cd-l").textContent = line;
+  c.querySelector(".cd-sweep").dataset.checkIgnore = "all";
+  return c;
+});
+tl.to(cards, { y: [120 * u, 0], opacity: [0, 1], scale: [0.94, 1] }, { at: G0, dur: 0.8, ease: "outExpo", stagger: 0.09 });
+cards.forEach((c, i) => {
+  film.sound("pop-small-in", G0 + 0.05 + i * 0.09, { gain_db: -12 });
+  tl.to(c.querySelector(".cd-sweep"), { x: [0, 1100 * u] }, { at: G0 + 1.6 + (i % 3) * 0.18 + Math.floor(i / 3) * 0.1, dur: 1.4, ease: "inOutCubic" });
+});
+tl.to(grid, { scale: [1, 1.03] }, { at: G0, dur: 6.4, ease: "linear" });
+const G1 = G0 + 0.8 + 0.45 + readTime(6) + 2.0;                       // every line read, with time to look across the grid
+tl.to(cards, { opacity: 0, y: -60 * u, blur: 8 }, { at: G1, dur: 0.5, ease: "inCubic", stagger: 0.04 });
+
+// ---- 5. the closing line, the download button, the end card ----
+const C0 = G1 + 0.6;
+const close = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.32}px;text-align:center;font:600 calc(112*var(--u))/1.1 var(--font-display);
+  letter-spacing:-.035em;color:var(--ink)"></div>`);
+close.textContent = CLOSE;
+tl.to(film.split(close, "words"), { opacity: [0, 1], blur: [24, 0] }, { at: C0, dur: 1.0, ease: "outCubic", stagger: 0.1 });
+const btn = film.add(`<div style="position:absolute;left:50%;top:${H * 0.58}px;transform-origin:50% 50%;display:flex;align-items:center;gap:calc(18*var(--u));
+  padding:calc(26*var(--u)) calc(44*var(--u));border-radius:999px;background:#f4f4f5;color:#0b0b0d;font:600 calc(40*var(--u))/1 var(--font-body);white-space:nowrap">
+  <div style="width:calc(40*var(--u));height:calc(40*var(--u));border-radius:calc(10*var(--u));background:linear-gradient(135deg,#ff9a5c,#ff4d2e)"></div><span></span></div>`);
+btn.querySelector("span").textContent = BUTTON;
+btn.style.marginLeft = `-${btn.offsetWidth / 2}px`;
+const cursor = film.add(`<svg viewBox="0 0 24 24" style="position:absolute;left:0;top:0;width:calc(56*var(--u));height:calc(56*var(--u))">
+  <path d="M3 2 L3 20 L8 15 L11.5 22 L14.5 20.6 L11 14 L18 14 Z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>`);
+cursor.dataset.checkIgnore = "all";
+tl.to(btn, { opacity: [0, 1], y: [40 * u, 0] }, { at: C0 + 0.8, dur: 0.7, ease: "outExpo" });
+const PRESS = C0 + readTime(4) + 0.6;
+tl.to(cursor, { x: [W * 0.78, W * 0.5 + 40 * u], y: [H * 0.95, H * 0.58 + 50 * u], opacity: [0, 1] }, { at: PRESS - 1.0, dur: 0.9, ease: "inOutCubic" });
+tl.to(btn, { scale: [1, 0.94] }, { at: PRESS, dur: 0.1, ease: "outQuad" });
+tl.to(btn, { scale: 1, background: "#ff8a3c" }, { at: PRESS + 0.1, dur: 0.5, ease: "spring" });
+tl.to([close, btn, cursor], { opacity: 0, blur: 8 }, { at: PRESS + 0.8, dur: 0.4, ease: "inCubic" });
+const e = await endCard.build(film, { cta: CTA, url: URL }, { at: PRESS + 0.9 });
+
+// ---- sound ----
+film.sound("whoosh-medium-soft", 0.3, { gain_db: -8 }).sound("shimmer-short-soft", 0.5, { gain_db: -8 });
+film.sound("digital-power-up", P0, { gain_db: -10 }).sound("whoosh-slow-soft", P0, { gain_db: -6 });
+film.sound("keyboard-return-soft", ENTER).sound("tone-ding-mid", ENTER + 0.1, { gain_db: -8 });
+film.sound("swipe-medium-soft", P1, { gain_db: -8 }).sound("swipe-medium-soft", K1, { gain_db: -8 }).sound("swipe-medium-soft", G1, { gain_db: -8 });
+film.sound("click-button-medium", PRESS, { gain_db: -2 });
+film.sound("sting-tech-short", e.shown);
+
+await texture.build(film, { grain: 0.05, vignette: 0.4 });
+film.ready();
+</script>
+</body></html>
