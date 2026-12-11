@@ -40,5 +40,6 @@ In a film: `film.sound("pop-small-in", t)`, and the renderer mixes them in (`doc
 ## Licences
 
 All CC0 1.0: `sfx-kit/LICENSE`, `kenney/LICENSE.txt` (Kenney's packs, checked on kenney.nl and OpenGameArt, uploaded
-by Kenney), and the SSE swooshes (CC0 on archive.org/details/SSE_Library_SWOOSHES). No music here yet: free music that
-may be kept in a library is rare (Pixabay's may be used in a film but not redistributed; Kevin MacLeod's needs a credit).
+by Kenney), and the SSE swooshes (CC0 on archive.org/details/SSE_Library_SWOOSHES). Music is in `library/music/`
+(MUSIC.md): beds we made ourselves with `tools/music.py`, because free music that may be kept in a library is rare
+(Pixabay's may be used in a film but not redistributed; Kevin MacLeod's needs a credit).

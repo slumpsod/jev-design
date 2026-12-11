@@ -494,11 +494,53 @@ def read_time(words):
     return 0.6 + words * 0.3
 
 
+def music_notes(music, duration, cuts, sounds, fps):
+    """What --check says about a film's music: which cuts and hits are off the beat (more than 1.5 frames from a beat
+    or a half beat), how hard the beat sync had to stretch the film, and a track that ends before the film."""
+    if not music:
+        return [], None
+    spb = 60 / music["bpm"]
+    b0 = music["first_downbeat"]
+
+    def off(t):
+        half = spb / 2
+        return (t - b0) - round((t - b0) / half) * half
+    notes = []
+    tol = 1.5 / fps
+    late = [(t, "cut") for t in cuts if abs(off(t)) > tol]
+    late += [(s["at"], s["sound"]) for s in sounds if not s.get("free") and abs(off(s["at"])) > tol]
+    for t, what in sorted(late)[:12]:
+        notes.append(f"beat: {what} at {t:.2f} s is {off(t) * fps:+.1f} frames off the beat (move it, or make it "
+                     f"free if it shouldn't follow the music)")
+    if len(late) > 12:
+        notes.append(f"beat: {len(late) - 12} more moments off the beat")
+    sync = music.get("sync") or {}
+    if sync.get("unpinned"):
+        notes.append("beat: a moment pinned to the beat (the drop, or a film.beat time) could not be kept there")
+    for k in ("fastest", "slowest"):
+        v = sync.get(k)
+        if v and abs(v - 1) > 0.10:
+            notes.append(f"beat: the sync plays a stretch {abs(v - 1) * 100:.0f}% {'slower' if v > 1 else 'faster'}: "
+                         f"look at it for moves that drag or rush")
+    length = music.get("length")
+    if length:
+        ends = music["at"] + length - music["from"]
+        if ends < duration - 0.5:
+            notes.append(f"music: the track ends at {ends:.1f} s, {duration - ends:.1f} s before the film does")
+    drop = f", drop at {music['drop']:.2f} s" if music.get("drop") is not None else ""
+    moved = len(sync.get("moved", []))
+    summary = (f"music: {music['track']} at {music['bpm']:g} BPM{drop}; "
+               + (f"the sync moved {moved} moments onto the beat ({sync.get('slowest', 1):.2f}x to {sync.get('fastest', 1):.2f}x speed)"
+                  if sync else "no beat sync"))
+    return notes, summary
+
+
 async def check(film, out_dir, step=0.1, every=None):
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
         b, pg, m, errors = await open_film(pw, film)
         dur, W, H = m["duration"], m["w"], m["h"]
+        mus = await pg.evaluate("({music: __motion.music ?? null, cuts: __motion.cuts ?? [], sounds: __motion.sounds ?? []})")
         n = int(dur / step) + 1
         samples = []
         for i in range(n):
@@ -604,16 +646,20 @@ async def check(film, out_dir, step=0.1, every=None):
     for r_ in runs_e:
         if len(r_) * step > 1.0:
             warn.append(f"empty: the frame is blank (no text or pictures) for {len(r_) * step:.1f} s, from {r_[0]:.1f} s")
+    notes, music_line = music_notes(mus["music"], dur, mus["cuts"], mus["sounds"], m["fps"])
+    warn += notes
     hold = dur - m["lastMove"]          # the timeline's last move (background drifts that don't grow the film excepted)
     if hold < 0.8:
         warn.append(f"ending: the last move ends {hold:.1f} s before the end: hold the final frame for about 1 s")
     print(f"{dur} s, {W}x{H} at {m['fps']} fps: {len(errors)} errors, {len(warn)} things to look at; "
           f"contact sheet {out_dir / 'sheet.png'} (a frame every {every} s; frames in {out_dir})")
+    if music_line:
+        print("   " + music_line)
     for e in errors[:8]:
         print("   error: " + e)
     for w_ in warn[:20]:
         print("   " + w_)
-    (out_dir / "check.json").write_text(json.dumps({"duration": dur, "errors": errors, "warnings": warn}, indent=1))
+    (out_dir / "check.json").write_text(json.dumps({"duration": dur, "errors": errors, "warnings": warn, "music": music_line}, indent=1))
 
 
 def main(argv=None):
