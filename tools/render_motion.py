@@ -291,7 +291,7 @@ async def _in_order(n, buf, jobs, ready, write, label):
 
 
 async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True,
-                 blur="auto", shutter=None, most=17):
+                 blur="auto", shutter=None, most=17, music_on=True):
     """Several browsers render frames side by side (each takes every Nth frame), and the frames go into ffmpeg in
     order while the rest are still rendering; ffmpeg encodes with NVENC on the 4080 when it can. grade: a .cube
     look (or the film's own, Film.create({ grade })) applied to every frame by ffmpeg as it encodes.
@@ -312,7 +312,7 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
         b, pg, m, _ = await open_film(pw, film, scale)          # for the length, the size, the cuts
         film_grade = await pg.evaluate("window.__motion.grade || null")
         cues = await pg.evaluate("window.__motion.sounds || []") if sound else []
-        music = await pg.evaluate("window.__motion.music || null") if sound else None
+        music = await pg.evaluate("window.__motion.music || null") if sound and music_on else None
         film_shutter = await pg.evaluate("window.__motion.shutter ?? null")
         cuts = await pg.evaluate("window.__motion.cuts || []")
         await b.close()
@@ -675,6 +675,7 @@ def main(argv=None):
     ap.add_argument("--encoder", choices=["auto", "nvenc", "x264"], default="auto")
     ap.add_argument("--grade", help="a colour grade for --out: a .cube file or a look in library/grades/ (overrides the film's own)")
     ap.add_argument("--no-sound", action="store_true", help="leave out the film's sound cues and music (a silent video)")
+    ap.add_argument("--no-music", action="store_true", help="leave out the film's music, keep the sound effects (the beat sync still applies)")
     ap.add_argument("--blur", default="auto", help="motion blur for --out: auto (samples chosen per frame from how fast "
                     "things move), off, or a number of samples for every moving frame; for --stills a number")
     ap.add_argument("--shutter", type=float, help="how long the shutter is open, as a fraction of a frame (default the "
@@ -711,7 +712,7 @@ def main(argv=None):
             if a.blur not in ("auto", "off") and not a.blur.isdigit():
                 raise SystemExit("--blur is auto, off or a number of samples")
             asyncio.run(render(film, Path(a.out).resolve(), a.scale, a.fps, a.workers, a.gpu, a.encoder, a.grade,
-                               sound=not a.no_sound, blur=a.blur, shutter=a.shutter, most=a.most))
+                               sound=not a.no_sound, music_on=not a.no_music, blur=a.blur, shutter=a.shutter, most=a.most))
     finally:
         srv.shutdown()
 

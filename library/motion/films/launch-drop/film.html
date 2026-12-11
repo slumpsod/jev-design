@@ -144,12 +144,14 @@ const e = await endCard.build(film, { cta: CTA, url: URL, background: "#e9e9e9",
 
 // ---- sound ----
 [0.2, 0.7, 1.05].forEach(at => film.sound("digital-blip-clear", at, { gain_db: -6 }));
-film.sound("digital-process-clear", 1.4, { gain_db: -8 }).sound("impact-light-firm", sign.shown, { gain_db: -4 });
+film.sound("digital-process-clear", 1.4, { gain_db: -8, free: true }).sound("impact-light-firm", sign.shown, { gain_db: -4 });
 film.sound("digital-power-up", D0, { gain_db: -8 });
 film.sound("digital-scramble", L0 + 4.0, { gain_db: -14 }).sound("digital-glitch-subtle", L0 + 6.6, { gain_db: -10 });
-film.sound("digital-process-subtle", T0, { gain_db: -8 }).sound("impact-light-firm", date.shown, { gain_db: -4 });
+film.sound("digital-process-subtle", T0, { gain_db: -8, free: true }).sound("impact-light-firm", date.shown, { gain_db: -4 });
 film.sound("sting-tech-long", e.shown);
 
+// ---- music: the drop lands on the date ----
+await film.music("teaser-96", { drop: date.shown });
 await texture.build(film, { grain: 0.06, vignette: 0.3 });
 film.ready();
 </script>

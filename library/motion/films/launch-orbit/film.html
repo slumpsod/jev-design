@@ -211,6 +211,8 @@ film.sound("riser-2s-soft", CLOSE).sound("shimmer-short-soft", CLOSE + 0.05);
 film.sound("sting-minimal-long", 22.8);
 film.sound("whoosh-medium-soft", ln.end + 0.4, { gain_db: -4 });
 
+// ---- music: the drop lands as the comet closes the loop ----
+await film.music("tech-124", { drop: CLOSE });
 await texture.build(film, { grain: 0.05, vignette: 0.35 });
 film.ready();
 </script>

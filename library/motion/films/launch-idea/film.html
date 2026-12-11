@@ -122,7 +122,7 @@ const rows = STEPS.map((s, i) => {
   tl.set(row.querySelector(".st-tick"), { draw: 0 }, { at: 0 });
   tl.to(row.querySelector(".st-fill"), { opacity: [0, 1], scale: [0.6, 1] }, { at: done, dur: 0.35, ease: "outBack" });
   tl.to(row.querySelector(".st-tick"), { draw: [0, 1] }, { at: done + 0.05, dur: 0.35, ease: "outCubic" });
-  film.sound("digital-process-subtle", at, { gain_db: -12 }).sound("tone-step-" + (i + 1), done, { gain_db: -6 });
+  film.sound("digital-process-subtle", at, { gain_db: -12, free: true }).sound("tone-step-" + (i + 1), done, { gain_db: -6 });
   return row;
 });
 const stepsDone = 5.6 + (STEPS.length - 1) * 1.15 + 1.4;                       // 11.65
@@ -170,7 +170,7 @@ const e = await endCard.build(film, { cta: CTA, url: URL }, { at: ball.end - 0.1
 
 // ---- sound ----
 film.sound("whoosh-medium-soft", 0.2, { gain_db: -8 });
-film.sound("keyboard-typing-quick-medium", T0, { gain_db: -6 });
+film.sound("keyboard-typing-quick-medium", T0, { gain_db: -6, free: true });
 film.sound("keyboard-return-soft", 4.6).sound("click-button-soft", 4.62, { gain_db: -4 });
 film.sound("swipe-medium-soft", 5.0, { gain_db: -8 });
 film.sound("notification-success-soft", stepsDone - 0.4, { gain_db: -6 });
@@ -178,6 +178,8 @@ film.sound("riser-2s-soft", reel0 - 2.0, { gain_db: -6 });
 film.sound("shimmer-long-soft", ball.shown - 1.2, { gain_db: -4 });
 film.sound("sting-airy-long", e.shown);
 
+// ---- music: the drop lands as the first clip opens out into the reel ----
+await film.music("bright-118", { drop: reel0 });
 await texture.build(film, { grain: 0.07, vignette: 0.2 });
 film.ready();
 </script>

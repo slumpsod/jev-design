@@ -25,7 +25,8 @@ Object.assign(globalThis, {
 });
 const { Film } = await import('./motion.js');
 
-const GRID = { bpm: 120, first_downbeat: 0, beats_per_bar: 4, duration: 40, drops: [{ at: 16, bar: 9 }] };
+const GRID = { bpm: 120, first_downbeat: 0, beats_per_bar: 4, duration: 40, drops: [{ at: 16, bar: 9 }],
+  sections: [{ label: 'intro', start: 0, end: 8 }, { label: 'lift', start: 8, end: 16 }] };
 grids['http://127.0.0.1/music/test-120/grid.json'] = GRID;
 grids['http://127.0.0.1/motion/films/x/song.grid.json'] = { ...GRID, bpm: 100, drops: [] };
 // motion.js finds library tracks from its own address: a file: url here
@@ -94,4 +95,15 @@ test('a track beside the film, and no music at all', async () => {
   assert.equal(window.__motion.music, null);
   assert.deepEqual(window.__motion.cuts, [2.1, 6.35]);
   assert.throws(() => plain.beat(1), /music first/);
+});
+
+test('a section on a film time; a section that is not there', async () => {
+  const f = film();
+  await f.music('test-120', { section: 'lift', on: 3 });
+  assert.equal(f.track.from, 5);
+  assert.equal(f.track.pin, 3);
+  await f.ready();
+  assert.ok(Math.abs(f.warp.fwd(3) - 3) < 1e-9);
+  await assert.rejects(film().music('test-120', { section: 'chorus', on: 3 }), /no "chorus" section/);
+  await assert.rejects(film().music('song.mp3', { drop: 3 }), /no drop/);
 });

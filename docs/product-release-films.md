@@ -383,8 +383,8 @@ end card.
 |------|-------|-----------|
 | 0-2.4 | the hairline grid draws out from the centre; the event line types in mono | SVG paths with `draw`, sorted by distance |
 | 2.4-6 | the title rises | `kinetic-title` |
-| 6-22.8 | "Just announced": eight cards cut hard every 2.1 s, each with its own coloured glow; the grid flashes and a line scans down on every cut; a counter and a bar of eight ticks | `film.show` cuts |
-| 23- | "Save the date" and the next event; the end card | `kinetic-title`, `end-card` |
+| 6-21 | "Just announced": eight cards cut hard on every bar of the music (1.875 s at 128 BPM), each with its own coloured glow; the grid flashes and a line scans down on every cut; a counter and a bar of eight ticks | `film.show` cuts |
+| 21.2- | "Save the date" and the next event; the end card | `kinetic-title`, `end-card` |
 
 **Typography.** The tech scheme (lab-black): card names 140 px tight, lines 52 px grey, outlined index numbers 200 px
 in mono, mono tags and headers 32 to 34 px. White on black.

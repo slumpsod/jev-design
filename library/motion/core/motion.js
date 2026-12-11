@@ -396,7 +396,7 @@ export class Film {
   // A music bed under the whole film: a track from library/music/ by id (list them: python tools/music.py list), or
   // a file beside the film ("song.mp3", with song.grid.json beside it from `python tools/beats.py song.mp3`).
   // o: { at: when it starts (s, default 0), from: where in the track (s), drop: the film time its drop should land on
-  // (sets at/from so it does), gain_db, fade_out (s, default 1.5), duck (dip under the sound effects, default true),
+  // (sets at/from so it does; or section: "lift", on: 9 for a section's start), gain_db, fade_out (s, default 1.5), duck (dip under the sound effects, default true),
   // sync (move cuts and hits onto the beat, default true), stretch / shrink (how much slower / faster a stretch of the
   // film may play to get there: 0.12 / 0.08) }. Await it before film.beat / film.bar.
   async music(track, o = {}) {
@@ -410,19 +410,29 @@ export class Film {
     const res = await fetch(gridUrl);
     if (!res.ok) throw new Error(`no beat grid at ${gridUrl.pathname}` + (own ? " (make one: python tools/beats.py <the track>)" : ""));
     const g = await res.json();
-    let at = o.at ?? 0, from = o.from ?? 0;
+    let at = o.at ?? 0, from = o.from ?? 0, pin = null;
     const drop = g.drops?.[0]?.at;
+    // a moment of the track on a film time: its drop ({ drop: 12 }), or where a section starts ({ section: "lift", on: 9 })
+    let mark = null;
     if (o.drop != null) {
-      if (drop == null) throw new Error(`${track} has no drop to line up (its grid lists none): use { at, from }`);
-      // the track's drop on film time o.drop: start the track late, or start partway into it
-      at = o.drop - (drop - from);
+      if (drop == null) throw new Error(`${track} has no drop to line up (its grid lists none): use { section, on } or { at, from }`);
+      mark = [drop, +o.drop];
+    } else if (o.section != null) {
+      const sec = (g.sections || []).find(s => s.label === o.section);
+      if (!sec) throw new Error(`${track} has no "${o.section}" section (it has ${(g.sections || []).map(s => s.label).join(", ")})`);
+      mark = [sec.start, +(o.on ?? 0)];
+    }
+    if (mark) {
+      // start the track late, or start partway into it
+      at = mark[1] - (mark[0] - from);
       if (at < 0) { from += -at; at = 0; }
+      pin = mark[1];
     }
     this.track = {
       track, file, href, at: +at.toFixed(4), from: +from.toFixed(4), gain_db: o.gain_db ?? 0, fade_out: o.fade_out ?? 1.5,
       fade_in: from > 0 ? o.fade_in ?? 0.4 : o.fade_in ?? 0, duck: o.duck ?? true, sync: o.sync ?? true,
       stretch: o.stretch ?? 0.12, shrink: o.shrink ?? 0.08, length: g.duration ?? null,
-      dropAt: o.drop != null ? +(+o.drop).toFixed(4) : drop != null ? +(at - from + drop).toFixed(4) : null,
+      dropAt: drop != null ? +(at - from + drop).toFixed(4) : null, pin,
     };
     this.grid = placeGrid(g, at - from);
     return this.grid;
@@ -445,11 +455,13 @@ export class Film {
     const near = (a, b) => Math.abs(a - b) < 0.005;
     const anchors = [
       ...[...this.cuts, ...this.tl.instants].map(t => ({ t, weight: 1.5 })),
-      ...this.sounds.filter(s => !s.free).map(s => ({ t: s.at, weight: 0.8 })),
+      // a sound counts for less the quieter it is: a -12 dB tick hardly matters, a hit at full level does
+      ...this.sounds.filter(s => !s.free).map(s => ({ t: s.at, weight: 0.8 * 10 ** (Math.min(0, s.gain_db ?? 0) / 20) })),
     ].filter(a => a.t > 0 && a.t < duration);
-    // a moment already on a beat (put there with film.beat) stays exactly where it is, and so does the drop
+    // a moment already on a beat (put there with film.beat) stays exactly where it is, and so does the drop (or the
+    // section start the track was placed by)
     for (const a of anchors) if (near(a.t, this.grid.nearest(a.t, 2))) a.pin = a.t;
-    if (m.dropAt != null && m.dropAt > 0 && m.dropAt < duration) anchors.push({ t: m.dropAt, weight: 2, pin: m.dropAt });
+    if (m.pin != null && m.pin > 0 && m.pin < duration) anchors.push({ t: m.pin, weight: 2, pin: m.pin });
     const { knots, report } = solveSync(anchors, this.grid, { stretch: m.stretch, shrink: m.shrink, end: duration });
     this.warp = makeWarp(knots);
     this.syncReport = report;
