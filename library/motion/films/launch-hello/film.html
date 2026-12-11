@@ -53,14 +53,20 @@ const lap = film.add(`<div style="position:absolute;left:50%;top:${H * 0.13}px;w
     transform:perspective(calc(2400*var(--u))) rotateX(calc((1 - var(--open)) * -86deg));
     border-radius:calc(30*var(--u)) calc(30*var(--u)) calc(6*var(--u)) calc(6*var(--u));background:#1d1d20;padding:calc(18*var(--u));
     box-shadow:inset 0 0 0 calc(3*var(--u)) #c9cacd">
-    <div class="lp-screen" style="position:relative;width:100%;height:100%;border-radius:calc(14*var(--u));overflow:hidden;background:#0e0e12"></div></div>
+    <div class="lp-screen" style="position:relative;width:100%;height:100%;border-radius:calc(14*var(--u));overflow:hidden;
+      background:radial-gradient(90% 80% at 30% 40%,#2a2350 0,#15132a 55%,#0b0b12 100%)"></div></div>
   <div style="position:relative;height:calc(34*var(--u));border-radius:0 0 calc(40*var(--u)) calc(40*var(--u));
     background:linear-gradient(#e9eaec,#b7b9bd);box-shadow:0 calc(40*var(--u)) calc(60*var(--u)) rgba(0,0,0,.16)">
     <div style="position:absolute;left:50%;top:0;width:calc(180*var(--u));margin-left:calc(-90*var(--u));height:calc(10*var(--u));
-      border-radius:0 0 calc(10*var(--u)) calc(10*var(--u));background:#a9abb0"></div></div></div>`);
+      border-radius:0 0 calc(10*var(--u)) calc(10*var(--u));background:#a9abb0"></div></div>
+  <div style="height:calc(50*var(--u));margin:calc(-6*var(--u)) calc(60*var(--u)) 0;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(0,0,0,.2),rgba(0,0,0,0))"></div></div>`);
 const hinge = lap.querySelector(".lp-hinge"), screen = lap.querySelector(".lp-screen");
 const bars = FINISHES.map(([, c], i) => film.add(`<div style="position:absolute;left:8%;width:${[78, 62, 70, 54][i]}%;top:${14 + i * 19}%;height:13%;
   border-radius:999px;background:${c};transform-origin:0 50%;opacity:.95"></div>`, screen));
+// a band of light that crosses the glass once as the screen wakes
+const sheen = film.add(`<div style="position:absolute;top:-20%;bottom:-20%;left:0;width:calc(220*var(--u));
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.16),rgba(255,255,255,0))"></div>`, screen);
 const rocket = film.add(`<svg viewBox="0 0 100 60" style="position:absolute;left:0;top:0;width:calc(150*var(--u));height:calc(90*var(--u));overflow:visible">
   <path d="M2 30 L98 4 L40 38 Z" fill="#fff"/><path d="M40 38 L98 4 L54 56 Z" fill="#dcdde3"/><path d="M40 38 L46 52 L54 56 Z" fill="#b6b8c2"/></svg>`, screen);
 const L0 = 4.0;
@@ -68,6 +74,7 @@ tl.to(lap, { y: [260 * u, 0], opacity: [0, 1] }, { at: L0, dur: 1.0, ease: "outE
 tl.to(hinge, { "--open": [0, 1] }, { at: L0 + 0.6, dur: 1.4, ease: "inOutCubic" });
 tl.to(screen, { opacity: [0, 1] }, { at: L0 + 1.4, dur: 0.6, ease: "linear" });
 tl.to(bars, { scaleX: [0, 1] }, { at: L0 + 2.0, dur: 0.9, ease: "outExpo", stagger: 0.12 });
+tl.to(sheen, { x: [-300 * u, 1200 * u], skewX: [-20, -20] }, { at: L0 + 1.5, dur: 1.4, ease: "inOutCubic" });
 const R0 = L0 + 3.0, RD = 2.8;                                       // the rocket's flight: a loop across the screen
 tl.fn((p, t) => {
   const k = clamp01((t - R0) / RD), sw = screen.offsetWidth, sh = screen.offsetHeight;
@@ -94,9 +101,13 @@ const minis = FINISHES.map(([nm, c, back], i) => {
   const cx = W / 2 + (i - 1.5) * 420 * u, cy = H * 0.5 + Math.abs(i - 1.5) * 60 * u;  // a shallow arch
   const m = film.add(`<div style="position:absolute;left:${cx - 170 * u}px;top:${cy - 115 * u}px;width:calc(340*var(--u));text-align:center">
     <div class="mi-lid" style="height:calc(230*var(--u));border-radius:calc(22*var(--u));background:linear-gradient(135deg,${c},${back});
-      box-shadow:0 calc(30*var(--u)) calc(50*var(--u)) rgba(0,0,0,.14),inset 0 0 0 calc(2*var(--u)) rgba(255,255,255,.5)"></div>
-    <div style="margin-top:calc(40*var(--u));font:500 calc(42*var(--u))/1 var(--font-body);color:var(--muted)"></div></div>`);
-  m.querySelector("div:last-child").textContent = nm;
+      box-shadow:0 calc(30*var(--u)) calc(50*var(--u)) rgba(0,0,0,.14),inset 0 0 0 calc(2*var(--u)) rgba(255,255,255,.5);
+      display:grid;place-items:center"><div style="width:calc(54*var(--u));height:calc(54*var(--u));border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),rgba(255,255,255,.12))"></div></div>
+    <div style="margin-top:calc(40*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(14*var(--u))">
+      <span style="width:calc(22*var(--u));height:calc(22*var(--u));border-radius:50%;background:${c};box-shadow:inset 0 0 0 calc(2*var(--u)) rgba(0,0,0,.12)"></span>
+      <span class="mi-name" style="font:500 calc(42*var(--u))/1 var(--font-body);color:var(--muted)"></span></div></div>`);
+  m.querySelector(".mi-name").textContent = nm;
   tl.to(m, { y: [180 * u, 0], opacity: [0, 1] }, { at: A0 + 0.5 + i * 0.15, dur: 0.9, ease: "outBack" });
   film.sound("pop-small-in", A0 + 0.55 + i * 0.15, { gain_db: -10 });
   return { m, lid: m.querySelector(".mi-lid"), c, back, phase: i * 0.6 };
@@ -117,7 +128,7 @@ const st = await statCounter.build(film, { ...BATTERY, bar: false, size: 260, du
 const conf = film.add(`<canvas width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>`);
 const cg = conf.getContext("2d"), cr = rand(21), C0 = A1 + 1.5;
 const BITS = Array.from({ length: 140 }, () => ({ a: -Math.PI / 2 + (cr() - 0.5) * 2.2, v: (900 + cr() * 900) * u, s: (14 + cr() * 18) * u,
-  spin: (cr() - 0.5) * 14, col: FINISHES[Math.floor(cr() * 4)][1], side: cr() < 0.5 ? -1 : 1 }));
+  spin: (cr() - 0.5) * 14, col: FINISHES[Math.floor(cr() * 4)][1], side: cr() < 0.5 ? -1 : 1, strip: cr() < 0.35 }));
 tl.fn((p, t) => {
   cg.clearRect(0, 0, W, H);
   const d = t - C0;
@@ -125,7 +136,9 @@ tl.fn((p, t) => {
   for (const b of BITS) {
     const x = W / 2 + b.side * 520 * u + Math.cos(b.a) * b.v * d * 0.8, y = H * 0.62 + Math.sin(b.a) * b.v * d + 0.5 * 1500 * u * d * d;
     cg.save(); cg.translate(x, y); cg.rotate(b.spin * d); cg.scale(1, Math.cos(b.spin * d * 1.3));
-    cg.globalAlpha = clamp01(3.4 - d); cg.fillStyle = b.col; cg.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66); cg.restore();
+    cg.globalAlpha = clamp01(3.4 - d); cg.fillStyle = b.col; if (b.strip) cg.fillRect(-b.s * 0.15, -b.s * 0.8, b.s * 0.3, b.s * 1.6);   // paper strips and squares
+    else cg.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66);
+    cg.restore();
   }
 }, { at: 0, dur: C0 + 4, grow: false });
 

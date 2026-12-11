@@ -30,7 +30,8 @@ const LAUNCHES = [
 ];
 const LIST = "Just announced", SAVE = "Save the date", NEXT = "Relay Conf · March 12";
 const CTA = "Watch the keynote", URL = "relay.example";
-const BEAT = 2.1;                                                    // s per card: one line of four words, read twice
+const BEAT = 2.1;
+const HUES = [212, 268, 322, 18, 42, 150, 186, 244];                     // a different glow behind each launch                                                    // s per card: one line of four words, read twice
 
 const film = await Film.create({ scheme: "lab-black" });
 const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
@@ -77,9 +78,13 @@ const bar = film.add(`<div style="position:absolute;left:calc(var(--safe-x)*1.6)
 const ticks = LAUNCHES.map(() => film.add(`<div style="flex:1;height:calc(6*var(--u));background:rgba(255,255,255,.14);overflow:hidden">
   <div style="height:100%;background:var(--ink);transform-origin:0 50%"></div></div>`, bar).firstElementChild);
 film.show(bar, C0, C1 + 0.1);
+const scan = film.add(`<div style="position:absolute;left:0;right:0;top:0;height:calc(2*var(--u));background:#fff;opacity:0"></div>`);
+tl.set(scan, { opacity: 0 }, { at: 0 });
 LAUNCHES.forEach(([name, line, tag], i) => {
   const at = C0 + i * BEAT;
   const card = film.add(`<div style="position:absolute;inset:0">
+    <div class="cd-glow" style="position:absolute;left:calc(var(--safe-x)*1.6 - 200*var(--u));top:${H * 0.3}px;width:calc(1400*var(--u));height:calc(620*var(--u));
+      background:radial-gradient(closest-side,hsla(${HUES[i]},90%,60%,.26),hsla(${HUES[i]},90%,60%,0))"></div>
     <div class="cd-n" style="position:absolute;left:calc(var(--safe-x)*1.6);top:${H * 0.2}px;${mono};font-size:calc(200*var(--u));line-height:1;
       color:transparent;-webkit-text-stroke:calc(2*var(--u)) rgba(255,255,255,.4)"></div>
     <div class="cd-tag" style="position:absolute;right:calc(var(--safe-x)*1.6);top:${H * 0.2}px;${mono};font-size:calc(32*var(--u));line-height:1;
@@ -97,6 +102,9 @@ LAUNCHES.forEach(([name, line, tag], i) => {
   tl.to(card.querySelector(".cd-l"), { opacity: [0, 1], x: [30 * u, 0] }, { at: at + 0.12, dur: 0.45, ease: "outExpo" });
   tl.to(card.querySelector(".cd-t"), { scale: [1, 1.02] }, { at: at + 0.45, dur: BEAT - 0.45, ease: "linear" });
   tl.to(ticks[i], { scaleX: [0, 1] }, { at, dur: BEAT, ease: "linear" });
+  tl.to(card.querySelector(".cd-glow"), { scale: [0.85, 1.05], opacity: [0.4, 1] }, { at, dur: BEAT, ease: "outCubic" });
+  tl.to(grid, { opacity: [1, 0.55] }, { at, dur: 0.5, ease: "outCubic" });           // the grid flashes on every cut
+  tl.to(scan, { y: [0, H], opacity: [0.6, 0] }, { at, dur: 0.3, ease: "inQuad" });      // and a line scans down it
   film.sound("click-snap-firm", at, { gain_db: -3 }).sound("whoosh-fast-soft", at, { gain_db: -12 });
 });
 

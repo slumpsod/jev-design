@@ -66,12 +66,12 @@ one-line brief into a finished film.
 
 | Time | Scene | Piece or technique |
 |------|-------|--------------------|
-| 0-1 | pale blue sky, clouds drifting; the prompt box rises | canvas sky (`tl.fn`), frosted white box |
+| 0-1 | pale blue sky, clouds drifting; the prompt box rises; a four-point star spins in by its label | canvas sky (`tl.fn`), frosted white box |
 | 1-4.4 | the prompt types itself out behind a caret | `film.split(chars)` shown one by one in `tl.fn`, 20 letters a second |
 | 4.6 | the send button is pressed | scale 1 → 0.86 → 1 (spring) |
-| 5-11.7 | the box lifts; four steps appear, each spins then ticks | SVG ring, spinning arc, tick drawn with `draw` |
+| 5-11.7 | the box lifts; a blurred ring of blue, violet and pink turns behind it; four steps appear, each spins then ticks | conic gradient turned with a `--a` var; SVG ring, gradient arc, tick drawn with `draw` |
 | 11.6-15 | six clips fly onto a timeline, a playhead runs across | `photos()` thumbnails, `outBack` with stagger |
-| 15-22.7 | three archive-style photos with one caption each | `photo-push`, grey-sepia filter |
+| 14.6-22.7 | the first clip opens out to fill the frame; three archive-style photos with one caption each | `inset` clip from the clip's box to the full frame; `photo-push`, grey-sepia filter |
 | 22.8-28.8 | the name behind a glass ball, the one-line claim | `glass-ball` |
 | 28.7- | end card | `end-card` |
 
@@ -81,7 +81,8 @@ label 40 px, captions 76 px semibold white on a dark gradient.
 **Camera.** No camera: the sky pushes in 4% over 15 s; each photo pushes 10% and pans (left, right, up).
 
 **Transitions.** The prompt box lifts to make room (0.9 s `inOutCubic`); box and steps leave up with a blur; the
-timeline zooms past camera (scale 1.6 and blur) into the first photo; photos cross-fade over 0.35 s.
+first clip on the timeline opens out to the full frame (0.8 s `inOutCubic`) and becomes the reel's first shot;
+photos cross-fade over 0.35 s.
 
 **Easing.** Arrivals `outExpo`; the button `outQuad` down, `spring` back; clips `outBack`; ticks `outBack` fill and
 `outCubic` draw; the playhead `inOutCubic`.
@@ -99,8 +100,10 @@ are done; `pop-small-in` per clip; `riser-2s-soft` into the reel; `whoosh-slow-s
 3. Split the prompt into letters and show them one by one from 1 s, with a caret that follows the last letter and
    blinks when idle. Press the send button.
 4. Lift the card and list the tool's steps under it, each with a spinner that turns into a tick about 1 s later.
+   While it works, turn a blurred ring of the brand's colours behind the card.
 5. Clear the screen and drop 5 to 7 thumbnails onto a track with a staggered `outBack`; run a playhead across.
-6. Zoom through the track into a reel of three or four photos with one short caption each.
+6. Open the first thumbnail out to the full frame (tween `inset` from its box to 0) and run a reel of three or four
+   photos with one short caption each.
 7. Finish on the name (glass ball, or a logo sting) and the end card.
 
 ---
@@ -114,12 +117,12 @@ built from its launch page and key art (a grainy planet horizon at sunrise, a se
 
 | Time | Scene | Technique |
 |------|-------|-----------|
-| 0-6.5 | black; a planet's horizon rises into frame and the sky warms, blue to orange | canvas sky, a huge circle for the planet |
-| 2.6 | "Introducing" rises from behind the horizon | text in a band clipped at the horizon line |
-| 5.4-5.6 | it shrinks up into a kicker; the name rises under it | riser lands on the name |
+| 0-6.5 | a starry black sky; a planet's horizon rises into frame and the sky warms, blue to orange, as the stars fade | canvas sky and stars, a huge circle for the planet with a warm rim and a blue haze |
+| 2.6 | "Introducing" rises from behind the horizon, letters sharpening one by one | text in a band clipped at the horizon line |
+| 5.4-5.6 | it shrinks up into a kicker; the name rises under it; a flare runs along the horizon | riser lands on the name |
 | 8.6 | both drift up and blur away | |
 | 9.1-15.8 | three short claims, word by word out of a blur | `film.split(words)`, 0.09 s stagger |
-| 16- | cream end card opening from the centre | `end-card` |
+| 16- | cream end card opening from the centre; a warm line draws across it, the horizon again | `end-card` |
 
 **Typography.** One serif (the editorial scheme's display face) at weight 400 only: "Introducing" 124 px, the name
 176 px, claims 104 px, centred. Don't let the end card fake a bold: the film sets its call to action to 400.
@@ -144,7 +147,7 @@ name; `whoosh-slow-soft` per claim; `sting-airy-short` on the end card. Heavy gr
 4. Put the kicker and the name inside the band so they rise from behind the horizon; shrink the kicker as the name
    arrives.
 5. Show two to four short claims one at a time, word by word out of a blur, each held for its reading time.
-6. End on a pale end card with the name, "Available today" and the address.
+6. End on a pale end card with the name, "Available today" and the address, and draw one warm line across it.
 
 ---
 
@@ -158,12 +161,12 @@ round character). The character in the film is our own.
 
 | Time | Scene | Technique |
 |------|-------|-----------|
-| 0-3 | a round lime character springs in, looks around, blinks | SVG body and eyes, squash and stretch |
+| 0-3 | a round lime character springs in, looks around, blinks; it breathes the whole film and casts a soft shadow | SVG body and eyes, squash and stretch |
 | 3-8.5 | it hops aside; the headline rises line by line; it lands on the last word | `kinetic-title` (rise), hop on an arc |
-| 8.5-15 | a globe of 1100 dots turns and lights up west to east; "Every region, lit up." | canvas globe |
+| 8.5-15 | a globe of 1100 dots turns and lights up west to east, rings pinging out from a few places; "Every region, lit up." | canvas globe |
 | 15-21 | "Now in ..." rolls through five places | `word-swap` |
 | 21-26 | four plan pills pop in; the character hops along them, each pill turning lime | `outBack` pops, `tone-step-1..4` |
-| 26- | end card in the accent colour | `end-card` |
+| 26- | end card in the accent colour; the character pops up beside it and blinks | `end-card` |
 
 **Typography.** The grotesk scheme (zero-g): headline 112 px left-aligned, the place names 140 px, plan pills 54 px. Lime accent on near-white.
 
@@ -182,7 +185,8 @@ hop and `move-bounce` on the landing; `digital-scan-subtle` and `shimmer-medium-
 **Recreate it**
 
 1. Draw a simple character (a circle and two capsule eyes) and write helpers to place it, hop it along an arc
-   with squash and stretch, blink and glance.
+   with squash and stretch, blink and glance. Give it a shadow that shrinks as it leaves the ground, and a slow
+   breath (scale on an inner box) so it is never still.
 2. Bring the headline in line by line, then hop the character onto the right end of its last line.
 3. Turn a globe of Fibonacci-spread points on a canvas and light them in a wave by longitude.
 4. Roll the place names with a word swap, the last one being the most general ("your city").
@@ -200,10 +204,10 @@ hop and `move-bounce` on the landing; `digital-scan-subtle` and `shimmer-medium-
 | Time | Scene | Technique |
 |------|-------|-----------|
 | 0-2.2 | a tilted ring draws itself round from the first node; dotted inner rings and ticks fade up | one canvas in `tl.fn` |
-| 2-20.2 | a comet runs node to node, 2.6 s a step, lighting seven monospace labels | 3D projection of a circle |
+| 2-20.2 | a comet runs node to node, 2.6 s a step, leaving the ring lit behind it; a ripple spreads from each node and a hairline joins it to its monospace label | 3D projection of a circle; dust floating in the same 3D space |
 | 8, 16.5 | the camera pushes in, then pulls out | keyframed yaw, pitch and zoom |
 | 20.2 | the loop closes: the ring flashes once | |
-| 21-24.5 | the ring sinks away; the feature's mark draws in | `mark.svg` |
+| 21-24.5 | the ring sinks away; the feature's mark draws itself, stroke by stroke | SVG ellipses with `draw` |
 | 24.5-28 | one line rises | `kinetic-title` |
 | 28- | the wordmark lockup, held | `logo-sting` |
 
@@ -223,8 +227,9 @@ push; `riser-2s-soft` with `shimmer-short-soft` as the loop closes; `sting-minim
 **Recreate it**
 
 1. Write `project(x, y, z)` for a ring with a yaw, a pitch and a zoom, and keyframe those three over the film.
-2. Draw on one canvas: the ring with ticks every 3° (long ones every 30°), dotted inner rings, a comet with a
-   fading trail, diamond nodes that fill once passed.
+2. Draw on one canvas: floating dust, the ring with ticks every 3° (long ones every 30°), dotted inner rings, the
+   part of the ring already run lit brighter, a comet with a fading trail, diamond nodes that fill once passed and
+   send a ripple out in the ring's plane.
 3. Place a label at each node every frame (DOM text, so it stays sharp), blurred by depth and clamped to the safe
    area; light it as the comet arrives and dim it at the next step.
 4. Close the loop with a single flash, sink the ring, then show the mark, one line and the wordmark.
@@ -241,8 +246,8 @@ push; `riser-2s-soft` with `shimmer-short-soft` as the loop closes; `sting-minim
 | Time | Scene | Technique |
 |------|-------|-----------|
 | 0.4-3.6 | "Hello, Nimbus." drops in letter by letter, holds, lifts away | `film.split(chars)`, spring with blur |
-| 4-10.6 | the laptop rises, its lid opens, wallpaper bars grow, a paper rocket loops across; one line under it | CSS lid on a hinge var, SVG rocket |
-| 11-16.6 | four finishes in an arch, each turning on its own | `scaleX` by the cosine of an angle |
+| 4-10.6 | the laptop rises, its lid opens, a light sweeps the glass, wallpaper bars grow, a paper rocket loops across; one line under it | CSS lid on a hinge var, SVG rocket |
+| 11-16.6 | four finishes in an arch, each turning on its own, its name beside a swatch | `scaleX` by the cosine of an angle |
 | 17-21 | the battery figure counts up; paper confetti bursts as it lands | `stat-counter`, seeded canvas confetti |
 | about 21 | one line | `kinetic-title` |
 | about 25 | the name as wide as the frame | `wordmark-band` |
@@ -286,7 +291,7 @@ cards. Its film was not watched.
 | Time | Scene | Technique |
 |------|-------|-----------|
 | 0.3-3.4 | the opening line sharpens out of a blur, then lifts away | words, blur 28 → 0 |
-| 3.4-12 | the glass panel swings in tilted and turns toward camera; the selection steps down four rows; Return opens one | CSS `rotateX`/`rotateY` from two tweened vars |
+| 3.4-12 | the glass panel swings in tilted and turns toward camera, a glint crossing it; the selection steps down four rows, each icon glowing as it's chosen; Return opens one and a confirmation slides down | CSS `rotateX`/`rotateY` from two tweened vars |
 | 12-16.5 | "Same shortcut. New everything." over two keycaps that press | keycaps with a hard bottom shadow |
 | 16.9-23 | six feature cards rise in a grid; a light sweeps across them | skewed gradient sweep per card |
 | 23.2-25.5 | the closing line; a cursor moves to the Download button and presses it | SVG cursor |
@@ -315,7 +320,8 @@ keycap; `pop-small-in` per card; `swipe-medium-soft` between scenes; `click-butt
 2. A headline whose words sharpen out of a heavy blur, one after another.
 3. A frosted panel (a translucent gradient, a hairline border, a backdrop blur) with a search row, six rows and an
    action bar. Tilt it with two CSS variables and tween them toward zero as it arrives.
-4. Step a selection bar down the rows with a click per step; press Return and tint the selected row.
+4. Step a selection bar down the rows with a click per step, glowing each chosen icon; press Return, tint the
+   selected row and slide down a one-line confirmation of what it did.
 5. Show the shortcut on keycaps that press, under the line about it.
 6. A grid of feature cards, one title and one line each, with a light sweeping across them.
 7. The closing line, a cursor pressing Download, the end card.
@@ -332,11 +338,11 @@ film would not play; the motion is built from the page and the brand's stills.
 
 | Time | Scene | Technique |
 |------|-------|-----------|
-| 0-1.4 | black; one red dot blinks three times | `tl.set` on opacity |
+| 0-1.4 | black; one red dot blinks three times; a faint dot grid fades up behind everything | `tl.set` on opacity |
 | 1.4-4.6 | the name lights up on a diode panel, column by column | `led-sign` (static) |
-| 4.8-13.6 | the device draws itself in hairlines; its ring of 36 lights fills, breathes, chases, flickers | SVG drawn with `draw`, opacity per segment in `tl.fn` |
+| 4.8-13.6 | a two-frame white flash cuts to the device, which draws itself in hairlines; its ring of 36 glowing lights fills, breathes, chases, flickers | SVG drawn with `draw`, opacity per segment in `tl.fn` |
 | 6.8-13 | three spec labels decode on leader lines | own scramble in `tl.fn` with `hash` |
-| 13.6-20 | the date on the diode panel; a countdown ticks under it | `led-sign`, a mono clock in `tl.fn` |
+| 13.6-20 | the date on the diode panel; a countdown ticks under it; a small red light blinks in the corner throughout | `led-sign`, a mono clock in `tl.fn` |
 | 20.1- | end card, flipped to light | `end-card` |
 
 **Typography.** Diode dots for the name and date; monospace capitals (JetBrains Mono) for specs (34 px), the clock
@@ -377,7 +383,7 @@ end card.
 |------|-------|-----------|
 | 0-2.4 | the hairline grid draws out from the centre; the event line types in mono | SVG paths with `draw`, sorted by distance |
 | 2.4-6 | the title rises | `kinetic-title` |
-| 6-22.8 | "Just announced": eight cards cut hard every 2.1 s; a counter and a bar of eight ticks | `film.show` cuts |
+| 6-22.8 | "Just announced": eight cards cut hard every 2.1 s, each with its own coloured glow; the grid flashes and a line scans down on every cut; a counter and a bar of eight ticks | `film.show` cuts |
 | 23- | "Save the date" and the next event; the end card | `kinetic-title`, `end-card` |
 
 **Typography.** The tech scheme (lab-black): card names 140 px tight, lines 52 px grey, outlined index numbers 200 px

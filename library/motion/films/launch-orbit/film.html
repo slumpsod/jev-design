@@ -15,7 +15,7 @@
 //   21-24.5  the ring sinks away; the mark draws in dim, then brightens
 //   24.5-28  one line rises: "Recurring work, handled for you."
 //   28-      wordmark lockup, held to the end
-import { Film, EASE, cssColour } from "/motion/core/motion.js";
+import { Film, EASE, cssColour, rand } from "/motion/core/motion.js";
 import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
 import * as logoSting from "/motion/pieces/logo-sting/piece.js";
 import * as texture from "/motion/pieces/film-texture/piece.js";
@@ -61,15 +61,18 @@ const cometAng = t => {
   const s = (Math.max(START, Math.min(CLOSE + 1.2, t)) - START) / STEP, i = Math.floor(s), f = s - i;
   return nodeAng(0) + (i + f * 0.75 + EASE.inOutCubic(f) * 0.25) * 2 * Math.PI / STEPS.length;
 };
-function project(a, r, t) {             // a point on a flat circle (radius r) -> screen x, y, scale, depth (0 near .. 1 far)
+// a point in the ring's space (x, z in its plane, h above it) -> screen x, y, scale, depth (0 near .. 1 far)
+function proj3(x, h, z, t, r = R) {
   const yaw = key(YAW, t) * Math.PI / 180, pit = key(PITCH, t) * Math.PI / 180, z0 = key(ZOOM, t);
-  const x = r * Math.cos(a), z = r * Math.sin(a);
   const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
   // the ring's plane tilted toward the camera: its near half is lower on screen and larger
-  const y2 = z1 * Math.sin(pit), z2 = -z1 * Math.cos(pit);
+  const y2 = z1 * Math.sin(pit) - h * Math.cos(pit), z2 = -z1 * Math.cos(pit) - h * Math.sin(pit);
   const f = 1500 * u, s = f / (f + z2) * z0;
   return { x: CX + x1 * s, y: CY + y2 * s, s, d: clamp01((z2 / (r * Math.max(0.2, Math.cos(pit))) + 1) / 2) };
 }
+const project = (a, r, t) => proj3(r * Math.cos(a), 0, r * Math.sin(a), t, r);   // a point on a flat circle of radius r
+// dust floating round the ring: depth you can see as the camera moves
+const dr = rand(4), DUST = Array.from({ length: 170 }, () => [(dr() - 0.5) * 3.2 * R, (dr() - 0.5) * 1.4 * R, (dr() - 0.5) * 3.2 * R, 0.6 + dr() * 1.6]);
 const out = t => 1 - EASE.inCubic(clamp01((t - 20.9) / 1.6));            // the ring's fade at the end
 function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -80,6 +83,11 @@ function draw(t) {
   const rings = EASE.outCubic(clamp01((t - 0.8) / 1.6));
   const flash = t > CLOSE ? Math.exp(-(t - CLOSE) * 4) : 0;
   g.lineCap = "round";
+  for (const [x, h, z, sz] of DUST) {
+    const p = proj3(x, h + Math.sin(t * 0.4 + x) * 12 * u, z, t);
+    g.fillStyle = `rgba(255,255,255,${((0.32 - p.d * 0.22) * rings * o).toFixed(3)})`;
+    g.beginPath(); g.arc(p.x, p.y, sz * u * p.s, 0, 7); g.fill();
+  }
   // dotted inner rings
   for (const [rr, step] of [[0.78, 3], [0.56, 4]]) for (let deg = 0; deg < 360; deg += step) {
     const p = project(deg * Math.PI / 180, R * rr, t);
@@ -101,9 +109,15 @@ function draw(t) {
       g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(e.x, e.y); g.stroke();
     }
   }
-  // the comet: a fading trail behind a bright head
+  // the comet: the part of the ring it has run round stays lit, then a fading trail behind a bright head
   if (t > START - 0.3) {
     const ca = cometAng(t), on = clamp01((t - START + 0.3) / 0.4) * o;
+    for (let a = a0; a < ca - 0.02; a += 0.02) {
+      const p = project(a, R, t), q = project(Math.min(ca, a + 0.02), R, t);
+      g.strokeStyle = `rgba(255,255,255,${((0.42 - p.d * 0.22) * on * (1 - flash * 0.5)).toFixed(3)})`;
+      g.lineWidth = 3 * u * p.s;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    }
     const N = 70;
     for (let k = N; k > 0; k--) {
       const a = ca - k * 0.018, b = ca - (k - 1) * 0.018, p = project(a, R, t), q = project(b, R, t), w = 1 - k / N;
@@ -119,6 +133,14 @@ function draw(t) {
   STEPS.forEach((_, i) => {
     const p = project(nodeAng(i), R, t), lit = t >= START + i * STEP - 0.05 || t >= CLOSE;
     const sz = 14 * u * p.s, shown = clamp01((t - (i === 0 ? 1.2 : 0.4 + i * 0.25)) / 0.5) * o;
+    const ta = i === 0 ? 1.5 : START + i * STEP, d = (t - ta) / 1.1;            // a ripple spreads in the ring's plane as the comet arrives
+    if (d > 0 && d < 1) {
+      const rr = (10 + 70 * EASE.outCubic(d)) * u, cx0 = R * Math.cos(nodeAng(i)), cz0 = R * Math.sin(nodeAng(i));
+      g.strokeStyle = `rgba(255,255,255,${((1 - d) * 0.7 * o).toFixed(3)})`; g.lineWidth = 1.5 * u;
+      g.beginPath();
+      for (let k = 0; k <= 48; k++) { const b = k / 48 * 2 * Math.PI, q = proj3(cx0 + rr * Math.cos(b), 0, cz0 + rr * Math.sin(b), t); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
+      g.stroke();
+    }
     g.save(); g.translate(p.x, p.y); g.rotate(Math.PI / 4);
     g.fillStyle = lit ? `rgba(255,255,255,${shown})` : "#000";
     g.strokeStyle = `rgba(255,255,255,${(0.7 - p.d * 0.3) * shown})`; g.lineWidth = 2 * u;
@@ -147,6 +169,11 @@ film.tl.fn((p, t) => {
     x = Math.max(sx, Math.min(W - sx - w, x));
     const y = Math.max(sy, Math.min(H - sy - 90 * u, q.y - 46 * u));
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    const op = +(el.style.opacity || 0);                                   // a hairline from the node to its label
+    if (op > 0.01) {
+      g.strokeStyle = `rgba(255,255,255,${(op * 0.35).toFixed(3)})`; g.lineWidth = 1.2 * u;
+      g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(right ? x - 10 * u : x + w + 10 * u, y + 46 * u); g.stroke();
+    }
     el.style.filter = q.d > 0.55 ? `blur(${((q.d - 0.55) * 7).toFixed(2)}px)` : "";   // the far side out of focus
   });
 }, { at: 0, dur: 30, grow: false });
@@ -161,12 +188,15 @@ film.tl.to(cv, { scale: [1, 1.01] }, { at: 0, dur: 23, ease: "linear" });   // k
 // ---- the feature's mark, a line, the wordmark ----
 const mk = film.add(`<div style="position:absolute;inset:0;display:grid;place-items:center">
   <div style="display:flex;flex-direction:column;align-items:center;gap:calc(34*var(--u))">
-  <img class="mk-img" src="/film/assets/mark.svg" alt="" style="width:calc(220*var(--u));height:calc(220*var(--u))">
+  <svg class="mk-img" viewBox="0 0 200 200" style="width:calc(220*var(--u));height:calc(220*var(--u));overflow:visible">
+    <g fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"><ellipse class="mk-e" cx="100" cy="100" rx="78" ry="38" transform="rotate(35 100 100)"/>
+    <ellipse class="mk-e" cx="100" cy="100" rx="78" ry="38" transform="rotate(-35 100 100)"/></g></svg>
   <div class="mk-name" style="font:600 calc(64*var(--u))/1 var(--font-display);letter-spacing:-.01em"></div></div></div>`);
 const mkImg = mk.querySelector(".mk-img"), mkName = mk.querySelector(".mk-name");
 mkName.textContent = FEATURE;
 film.show(mk, 21.4, 24.6);
-film.tl.to(mkImg, { opacity: [0, 0.3], scale: [0.86, 1], blur: [10, 0] }, { at: 21.4, dur: 1.4, ease: "outCubic" });
+film.tl.to(mkImg, { opacity: [0, 0.35], scale: [0.86, 1] }, { at: 21.4, dur: 1.4, ease: "outCubic" });
+film.tl.to(mk.querySelectorAll(".mk-e"), { draw: [0, 1] }, { at: 21.4, dur: 1.4, ease: "inOutCubic", stagger: 0.2 });   // the mark draws itself
 film.tl.to(mkImg, { opacity: 1 }, { at: 22.8, dur: 0.6, ease: "outQuart" });
 film.tl.to(mkName, { opacity: [0, 1], y: [24 * u, 0] }, { at: 22.9, dur: 0.7, ease: "outExpo" });
 film.tl.to(mk, { opacity: 0 }, { at: 24.2, dur: 0.4, ease: "inCubic" });

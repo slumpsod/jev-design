@@ -33,6 +33,12 @@ const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
 const clamp01 = x => Math.max(0, Math.min(1, x));
 const mono = "font-family:'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em";
 
+// ---- a faint dot-matrix ground, the brand's grid ----
+const ground = film.add(`<div style="position:absolute;inset:-4%;background-image:radial-gradient(circle,rgba(255,255,255,.07) calc(1.6*var(--u)),transparent calc(2*var(--u)));
+  background-size:calc(26*var(--u)) calc(26*var(--u))"></div>`);
+tl.to(ground, { opacity: [0, 1] }, { at: 1.2, dur: 1.2, ease: "linear" });
+tl.to(ground, { scale: [1, 1.04] }, { at: 0, dur: 30, ease: "linear", grow: false });
+
 // ---- the red dot ----
 const dot = film.add(`<div style="position:absolute;left:50%;top:50%;width:calc(36*var(--u));height:calc(36*var(--u));margin:calc(-18*var(--u));
   border-radius:50%;background:var(--accent);box-shadow:0 0 calc(30*var(--u)) rgba(214,34,34,.8)"></div>`);
@@ -60,10 +66,15 @@ const lines = [
 const segs = Array.from({ length: N }, (_, i) => {
   const a0 = (i / N) * Math.PI * 2 - Math.PI / 2 + 0.03, a1 = ((i + 1) / N) * Math.PI * 2 - Math.PI / 2 - 0.03, rr = R * 0.86;
   return mk("path", { d: `M${CX + Math.cos(a0) * rr} ${CY + Math.sin(a0) * rr} A${rr} ${rr} 0 0 1 ${CX + Math.cos(a1) * rr} ${CY + Math.sin(a1) * rr}`,
-    fill: "none", stroke: "#ffffff", "stroke-width": 16 * u, "stroke-linecap": "round", opacity: 0 });
+    fill: "none", stroke: "#ffffff", "stroke-width": 16 * u, "stroke-linecap": "round", opacity: 0,
+    style: `filter:drop-shadow(0 0 ${(10 * u).toFixed(1)}px rgba(255,255,255,.7))` });
 });
 const rdot = mk("circle", { cx: CX + R * 0.86 * Math.cos(-Math.PI / 4), cy: CY + R * 0.86 * Math.sin(-Math.PI / 4) - 46 * u, r: 9 * u, fill: "#d62222", opacity: 0 });
 tl.to(dev, { opacity: [0, 1], scale: [0.92, 1] }, { at: D0, dur: 1.0, ease: "outExpo" });
+// a hard white flash on the cut from the name to the device, two frames long
+const flash = film.add(`<div style="position:absolute;inset:0;background:#f2f2f2"></div>`);
+tl.set(flash, { opacity: 0 }, { at: 0 }); tl.set(flash, { opacity: 0.85 }, { at: D0 - 0.08 }); tl.set(flash, { opacity: 0 }, { at: D0 });
+film.sound("impact-light-hard", D0 - 0.08, { gain_db: -8 });
 tl.to([shell, ...lines], { draw: [0, 1] }, { at: D0, dur: 1.2, ease: "inOutCubic", stagger: 0.12 });
 const L0 = D0 + 1.4, L1 = D0 + 8.2;                                  // the ring's light show
 tl.fn((p, t) => {
@@ -122,6 +133,11 @@ film.show(count, T0 + 1.0, date.end); film.show(units, T0 + 1.0, date.end);
 tl.to([count, units], { opacity: [0, 1], y: [20 * u, 0] }, { at: T0 + 1.0, dur: 0.6, ease: "outCubic" });
 tl.to([count, units], { opacity: 0 }, { at: date.end - 0.4, dur: 0.4, ease: "linear" });
 for (let s = 0; s < 5; s++) film.sound("click-tap-soft", T0 + 2.2 + s, { gain_db: -12 });
+
+// ---- a small red dot that keeps blinking in the corner, like a recording light ----
+const rec = film.add(`<div style="position:absolute;right:calc(var(--safe-x)*1.6);top:calc(var(--safe-y)*1.6);width:calc(18*var(--u));height:calc(18*var(--u));
+  border-radius:50%;background:var(--accent);box-shadow:0 0 calc(14*var(--u)) rgba(214,34,34,.8)"></div>`);
+tl.fn((p, t) => { rec.style.opacity = t > 1.5 && t < date.end && Math.floor(t * 1.25) % 2 === 0 ? "1" : "0"; }, { at: 0, dur: date.end + 1, grow: false });
 
 // ---- the end card, flipped to light ----
 const e = await endCard.build(film, { cta: CTA, url: URL, background: "#e9e9e9", ink: "#050505" }, { at: date.end + 0.1 });
