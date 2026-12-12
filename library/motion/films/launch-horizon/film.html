@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch horizon</title>
+<body>
+<script type="module">
+// A product release film in the "orbital sunrise" style (studied from Anthropic's "Introducing Claude Opus 5.5",
+// 20 s, and its launch page's key art): a grainy planet horizon at dawn, a serif "Introducing" and the product's
+// name rising from behind the horizon line, three calm one-line claims, then a cream end card opening like daylight.
+// All names and words are placeholders (Atlas 5), not Anthropic's. Breakdown:
+// docs/product-release-films.md#2-launch-horizon.
+// Shot list:
+//   0-6      black; the horizon rises into frame and the sky warms from blue to orange (the sunrise)
+//   2.6      "Introducing" rises from behind the horizon
+//   5.6      it lifts into a kicker; the name rises under it (the riser lands here)
+//   8.6      both drift up and blur away
+//   9-15.8   three claims, one at a time, word by word out of a blur
+//   16-      the end card opens from the centre in cream: the name, "Available today", the address
+import { Film, EASE, rand } from "/motion/core/motion.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const KICKER = "Introducing", NAME = "Atlas 5";
+const CLAIMS = ["Clearer writing, every time.", "The point comes first.", "Quicker on every task."];
+const CTA = "Available today", URL = "atlas.example";
+
+const film = await Film.create({ scheme: "blade-ember" });
+const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+
+// ---- the sky (canvas), the text band above the horizon (clipped at it), the planet (in front) ----
+const sky = film.add(`<canvas width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%"></canvas>`);
+const band = film.add(`<div style="position:absolute;left:0;right:0;top:0;overflow:hidden"></div>`);
+const PR = W * 1.6;                                    // the planet's radius: a gentle curve across the frame
+const planet = film.add(`<div style="position:absolute;left:${W / 2 - PR}px;top:0;width:${PR * 2}px;height:${PR * 2}px;border-radius:50%;
+  background:radial-gradient(circle at 50% 0%,#1d1611 0,#0a0908 3%,#050505 9%);
+  box-shadow:0 calc(-3*var(--u)) calc(26*var(--u)) rgba(255,176,110,.55),0 calc(-14*var(--u)) calc(80*var(--u)) rgba(120,160,255,.22),inset 0 calc(2*var(--u)) calc(3*var(--u)) rgba(255,214,170,.55)"></div>`);
+// where the horizon line is (px from the top): rises in over the first 6.5 s, then drifts up slowly
+const HY = t => t < 6.5 ? H * (0.98 - 0.32 * EASE.inOutCubic(clamp01((t - 0.2) / 6.3))) : H * (0.66 - 0.02 * clamp01((t - 6.5) / 10));
+const light = t => EASE.outCubic(clamp01((t - 0.6) / 5.6));                 // how far the sunrise has come
+const g = sky.getContext("2d");
+const sr = rand(9), STARS = Array.from({ length: 220 }, () => [sr(), sr(), 0.4 + sr() * 1.4, sr() * 6.28]);   // x, y (0..1 of the sky), size, twinkle phase
+const flare = t => Math.exp(-(((t - 5.9) / 0.7) ** 2));                     // a flare along the horizon as the name lands
+tl.fn((p, t) => {
+  const hy = HY(t), k = light(t);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  for (const [x, y, sz, ph] of STARS) {                                    // stars, gone as the sky brightens
+    const a = (1 - k * 1.3) * (0.55 + 0.45 * Math.sin(t * 2.2 + ph));
+    if (a <= 0 || y * hy > hy - 30 * u) continue;
+    g.fillStyle = `rgba(255,255,255,${(a * 0.8).toFixed(3)})`; g.fillRect(x * W, y * hy, sz * u, sz * u);
+  }
+  const sg = g.createLinearGradient(0, hy, 0, 0);
+  sg.addColorStop(0, `rgba(255,138,64,${0.95 * k})`);
+  sg.addColorStop(0.08, `rgba(240,112,70,${0.75 * k})`);
+  sg.addColorStop(0.28, `rgba(92,118,206,${0.55 * k})`);
+  sg.addColorStop(0.62, `rgba(24,34,78,${0.3 * k})`);
+  sg.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = sg; g.fillRect(0, 0, W, hy + 2);
+  const sx = W * 0.5 + 140 * u * (1 - k);                                  // the sun drifts toward the centre as it comes up
+  const sun = g.createRadialGradient(sx, hy, 0, sx, hy, 760 * u);
+  sun.addColorStop(0, `rgba(255,236,206,${0.95 * k})`); sun.addColorStop(0.12, `rgba(255,170,96,${0.55 * k})`);
+  sun.addColorStop(1, "rgba(255,120,60,0)");
+  g.fillStyle = sun; g.fillRect(0, 0, W, hy + 2);
+  g.fillStyle = `rgba(255,240,220,${0.5 * k + 0.4 * flare(t)})`;            // a thin streak along the horizon
+  g.beginPath(); g.ellipse(sx, hy, (900 + 700 * flare(t)) * u, (3 + 3 * flare(t)) * u, 0, 0, 7); g.fill();
+  band.style.height = `${hy.toFixed(1)}px`;
+  planet.style.transform = `translateY(${(hy - 1).toFixed(1)}px)`;
+}, { at: 0, dur: 30, grow: false });
+tl.to(sky, { scale: [1, 1.03] }, { at: 0, dur: 17, ease: "linear" });   // a slow push: the hold is never frozen
+
+// ---- "Introducing" and the name, rising from behind the horizon ----
+const serif = "font-family:var(--font-display);font-weight:400;letter-spacing:-.01em;white-space:nowrap;color:var(--ink)";
+const kick = film.add(`<div style="position:absolute;left:0;right:0;bottom:calc(46*var(--u));text-align:center;${serif};font-size:calc(124*var(--u));line-height:1"></div>`, band);
+const name = film.add(`<div style="position:absolute;left:0;right:0;bottom:calc(46*var(--u));text-align:center;${serif};font-size:calc(176*var(--u));line-height:1"></div>`, band);
+kick.textContent = KICKER; name.textContent = NAME;
+tl.to(kick, { y: [190 * u, 0] }, { at: 2.6, dur: 1.6, ease: "outQuart" });
+tl.to(film.split(kick, "chars"), { opacity: [0, 1], blur: [10, 0] }, { at: 2.6, dur: 1.1, ease: "outCubic", stagger: 0.05 });
+tl.to(kick, { y: -210 * u, scale: 0.5, opacity: 0.8 }, { at: 5.4, dur: 1.0, ease: "inOutCubic" });
+tl.to(name, { y: [240 * u, 0] }, { at: 5.6, dur: 1.5, ease: "outQuart" });
+tl.to(film.split(name, "chars"), { opacity: [0, 1], blur: [12, 0] }, { at: 5.6, dur: 1.0, ease: "outCubic", stagger: 0.05 });
+for (const el of [kick, name]) tl.to(el, { opacity: 0, blur: 14 }, { at: 8.6, dur: 0.7, ease: "inCubic" });
+tl.to(name, { y: -40 * u }, { at: 8.6, dur: 0.7, ease: "inCubic" });
+
+// ---- three claims, word by word out of a blur ----
+let t = 9.1;
+for (const line of CLAIMS) {
+  const el = film.add(`<div style="position:absolute;left:0;right:0;bottom:calc(150*var(--u));text-align:center;${serif};font-size:calc(104*var(--u));line-height:1.05"></div>`, band);
+  el.textContent = line;
+  const words = film.split(el, "words");
+  tl.to(words, { opacity: [0, 1], blur: [16, 0], y: [26 * u, 0] }, { at: t, dur: 0.9, ease: "outCubic", stagger: 0.09 });
+  const off = t + 0.9 + 0.09 * (words.length - 1) + Math.max(1.2, 0.6 + words.length * 0.3);
+  tl.to(words, { opacity: 0, blur: 12 }, { at: off, dur: 0.5, ease: "inCubic", stagger: 0.03 });
+  film.sound("whoosh-slow-soft", t + 0.3, { gain_db: -9 });
+  t = off + 0.4;
+}
+
+// ---- the end card: cream, opening from the centre like daylight ----
+const e = await endCard.build(film, { cta: `${NAME}. ${CTA}`, url: URL, background: "#efe8dc", ink: "#1b1712" }, { at: Math.max(16, t - 0.1) });
+e.el.querySelector(".ec-cta").style.fontWeight = "400";       // the serif has one weight: no faux bold
+// the horizon again, as one warm line drawn across the card
+const rule = film.add(`<div style="position:absolute;left:20%;right:20%;top:${H * 0.8}px;height:calc(3*var(--u));background:#e8763a;transform-origin:50% 50%"></div>`);
+tl.to(rule, { scaleX: [0, 1], opacity: [0, 1] }, { at: e.shown - 0.3, dur: 1.2, ease: "inOutCubic" });
+
+// ---- sound ----
+film.sound("riser-4s-soft", 5.6).sound("shimmer-medium-soft", 5.65, { gain_db: -3 });
+film.sound("whoosh-medium-soft", 2.9, { gain_db: -8 });
+film.sound("sting-airy-short", e.shown);
+
+await texture.build(film, { grain: 0.12, vignette: 0.45 });
+film.ready();
+</script>
+</body></html>
