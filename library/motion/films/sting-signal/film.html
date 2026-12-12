@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: sting signal</title>
+<body>
+<script type="module">
+// A 6.4 s logo sting, wide (16:9), for a tech, data, audio or security brand: a different opening move from the
+// round-reveal sting (sting-wordmark) and the cloud-of-light sting (sting-particles).
+// A dark panel with one letterspaced line closes to a dot and opens the film; the name decodes out of random glyphs;
+// a hairline draws under it and the line under that types itself in; the lockup holds for the last 1.5 s.
+// The name and lines are placeholders (Vantor, data you can trust).
+// Shot list:
+//   0-1.8    the veil: "Signal incoming" on a solid panel with a 0-100 counter, closing to a dot
+//   1.7-3.0  the name decodes, letter by letter, from the left
+//   2.9-3.8  a hairline draws out under it; the line under it rises
+//   4.2-6.4  the lockup holds (the end hold)
+import { Film } from "/motion/core/motion.js";
+import * as backgroundField from "/motion/pieces/background-field/piece.js";
+import * as veilIntro from "/motion/pieces/veil-intro/piece.js";
+import * as scrambleText from "/motion/pieces/scramble-text/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const NAME = "Vantor", OPENER = "Signal incoming", LINE = "Data you can trust.";
+
+const film = await Film.create({ scheme: "midnight-pro" });
+await backgroundField.build(film, { style: "dots", strength: 0.25 });
+const v = await veilIntro.build(film, { text: OPENER, collapse: "circle", counter: true });
+
+const s = await scrambleText.build(film, { text: NAME, size: 190, order: "left", dur: 1.1, hold: null, exit: "none" },
+  { at: v.open + 0.05 });
+
+// a hairline drawn out from the left under the name, then the line rises under it
+const rule = film.add(`<div style="position:absolute;left:50%;top:61%;width:calc(520*var(--u));height:2px;margin-left:calc(-260*var(--u));
+  background:var(--accent);transform-origin:left center"></div>`);
+film.tl.to(rule, { scaleX: [0, 1] }, { at: s.shown - 0.1, dur: 0.8, ease: "outExpo" });
+const line = film.add(`<div style="position:absolute;left:0;right:0;top:64.5%;text-align:center;font:500 calc(40*var(--u))/1 var(--font-body);
+  letter-spacing:.04em;color:var(--muted)">${LINE}</div>`);
+film.tl.to(line, { opacity: [0, 1], y: [24, 0] }, { at: s.shown + 0.15, dur: 0.6, ease: "outCubic" });
+
+await texture.build(film, { grain: 0.05, scanlines: 0.08, vignette: 0.3 });
+film.sound("whoosh-medium-soft", v.open - 0.25).sound("sting-minimal-short", s.shown - 0.05);
+film.duration = 6.4;
+film.ready();
+</script>
+</body></html>

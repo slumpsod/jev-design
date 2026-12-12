@@ -729,6 +729,8 @@ await particleMorph.build(film, { shapes: [{ src: "assets/logo.png" }, { text: "
   swing: 12,                    // deg the camera swings across the piece
   kicker: "", title: "", line: "", place: "bottom-left",
   fadeIn: 0.3, fadeOut: 0.4,
+  dur: null,                    // s on screen in all; longer than its moves need = the last shape holds (a sting's end
+                                // lockup); null = just long enough for its moves and holds
   seed: 1,
 }
 ```

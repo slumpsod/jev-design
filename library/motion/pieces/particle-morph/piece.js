@@ -20,6 +20,8 @@ export const defaults = {
   swing: 12,                    // deg the camera swings across the piece
   kicker: "", title: "", line: "", place: "bottom-left",
   fadeIn: 0.3, fadeOut: 0.4,
+  dur: null,                    // s on screen in all; longer than its moves need = the last shape holds (a sting's end
+                                // lockup); null = just long enough for its moves and holds
   seed: 1,
 };
 
@@ -68,7 +70,7 @@ async function sample(shape, n, k, rnd, ink, aspect) {
 
 export async function build(film, knobs = {}, { at = film.tl.end, parent = film.stage } = {}) {
   const k = { ...defaults, ...knobs }, n = Math.max(1000, Math.min(150000, k.points | 0)), shapes = k.shapes.length ? k.shapes : defaults.shapes;
-  const step = k.morph + k.hold, dur = shapes.length * step + (k.scatter ? k.morph : 0) + 0.2;
+  const step = k.morph + k.hold, moves = shapes.length * step + (k.scatter ? k.morph : 0) + 0.2, dur = Math.max(moves, k.dur || 0);
   const rnd = rng(k.seed), aspect = film.w / film.h;
   const hex = cssColour(k.colour), ink = [1, 3, 5].map(i => parseInt((hex.startsWith("#") ? hex : "#ffffff").padEnd(7, "f").slice(i, i + 2), 16) / 255);
   const sets = [];
@@ -85,8 +87,9 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   const dist = 10.5;
   const sw = k.swing / 2 * Math.PI / 180;
   const s = await stage3d(film, {
-    at, dur, parent, background: k.background, environment: "none", shadows: false, fadeIn: k.fadeIn, fadeOut: k.fadeOut,
-    camera: [{ t: 0, pos: [Math.sin(-sw) * dist, 0.4, Math.cos(-sw) * dist], fov: 40 }, { t: dur, pos: [Math.sin(sw) * dist, -0.2, Math.cos(sw) * dist], fov: 40 }],
+    at, dur, still: dur - moves, parent, background: k.background, environment: "none", shadows: false, fadeIn: k.fadeIn, fadeOut: k.fadeOut,
+    camera: [{ t: 0, pos: [Math.sin(-sw) * dist, 0.4, Math.cos(-sw) * dist], fov: 40 }, { t: moves, pos: [Math.sin(sw) * dist, -0.2, Math.cos(sw) * dist], fov: 40 },
+             ...(dur > moves ? [{ t: dur, pos: [Math.sin(sw) * dist, -0.2, Math.cos(sw) * dist], fov: 40 }] : [])],
     build: async rig => {
       const T = rig.T, geo = new T.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
       geo.setAttribute("position", new T.BufferAttribute(pos, 3));

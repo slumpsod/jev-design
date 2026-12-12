@@ -299,11 +299,19 @@ def film_picks_text(p):
     base = next((f for f in cat["films"] if f["id"] == p.get("base")), None)
     if not base:                        # none picked: the nearest by shape, so a sting or a reel isn't invented from nothing
         fmt, length = p.get("format") or "16:9", float(p.get("length") or 20)
-        near = ("sting-wordmark" if length <= 8 else "social-vertical" if fmt == "9:16" else
+        brief = p.get("brief") or ""
+        sting = ("sting-signal" if re.search(r"\b(tech|data|software|ai|app|cloud|security|audio|radio|code|dev|digital|network)", brief, re.I)
+                 else "sting-particles" if re.search(r"\b(launch|bold|energy|sport|event|festival|music|game|product)", brief, re.I)
+                 else "sting-wordmark")
+        near = (sting if length <= 8 else "social-vertical" if fmt == "9:16" else
                 "app-explainer" if re.search(r"\b(app|how (it|to)|explain|steps?|order|book|sign up)\b", p.get("brief") or "", re.I) else None)
         base = next((f for f in cat["films"] if f["id"] == near), None)
     lines.append(f"- Start from the example film `{{root}}/library/motion/{base['page'][len('motion/'):]}` ({base['about']}): copy its "
-                 "shape and pacing, not its words" if base else
+                 "shape and pacing, not its words" + (
+                     "; the library has three stings (sting-wordmark: a mark springs in; sting-signal: a veil opens and "
+                     "the name decodes; sting-particles: light gathers into the name): pick the opening move that suits "
+                     "this brand, and change the scheme, mark and layout so it isn't the example with a new name"
+                     if base["id"].startswith("sting-") else "") if base else
                  "- No example picked: start from the one nearest the brief's mood in `{root}/library/motion/films/`")
     lines.append(f"- Colours: `Film.create({{ scheme: \"{p['scheme']}\" }})`" if p.get("scheme") else "- Colours: choose a scheme that fits")
     look = next((g for g in cat["looks"] if g["id"] == p.get("grade")), None)

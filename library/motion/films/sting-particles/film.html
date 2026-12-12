@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: sting particles</title>
+<body>
+<script type="module">
+// A 6 s logo sting, wide (16:9), for a launch, a product or a bold brand: a cloud of light gathers into the mark's
+// letter, streams into the full name, and a short line lands under it. A different move from the round-reveal sting
+// (sting-wordmark) and the decoding sting (sting-signal). With a logo file, make the first shape { src: "assets/logo.png" }.
+// The name and line are placeholders (Orrin, Built for the long haul).
+// Shot list:
+//   0-1.3    a drifting cloud gathers into "O"
+//   1.3-3.1  it holds, then streams along bowed paths into "Orrin"
+//   3.3-4    the line rises under the name
+//   4.5-6    the lockup holds (the end hold)
+import { Film } from "/motion/core/motion.js";
+import * as particleMorph from "/motion/pieces/particle-morph/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const MARK = "O", NAME = "Orrin", LINE = "Built for the long haul.";
+
+const film = await Film.create({ scheme: "cobalt-room" });
+const p = await particleMorph.build(film, { shapes: [{ text: MARK }, { text: NAME }], hold: 0.5, morph: 1.3,
+  scatter: false, swing: 10, colour: "var(--ink)", fadeIn: 0.2, fadeOut: 0, dur: 6 }, { at: 0 });
+
+const line = film.add(`<div style="position:absolute;left:0;right:0;top:63%;text-align:center;font:500 calc(42*var(--u))/1 var(--font-body);
+  letter-spacing:.03em;color:var(--ink);opacity:0">${LINE}</div>`);
+film.tl.to(line, { opacity: [0, 1], y: [26, 0] }, { at: p.formed[1] + 0.2, dur: 0.7, ease: "outCubic" });
+
+await texture.build(film, { grain: 0.05, vignette: 0.35 });
+film.sound("whoosh-medium-soft", 0.1).sound("whoosh-medium-soft", p.formed[0] + 0.4).sound("sting-minimal-short", p.formed[1] - 0.05);
+film.duration = 6;
+film.ready();
+</script>
+</body></html>

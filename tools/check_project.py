@@ -155,28 +155,41 @@ HIDE_FIXED = """() => { const hid = [];
   window.__jevHid = hid; }"""
 
 
-async def full_shot(pg, vp, path, most=40000):
+async def full_shot(pg, vp, path, first=None, most=30000):
     """The whole page as a visitor sees it: a viewport shot at each scroll position, taken once that part has been on
     screen long enough for its scroll reveals and counters to run, stacked into one picture. (A single full-page shot
     at the end shows headlines that hide again once scrolled past as blank, and counters at 0.) The header and other
-    fixed or sticky parts show in the first slice only."""
+    fixed or sticky parts show in the first slice only.
+
+    It only ever scrolls down, half a screen at a time, starting from `first` (the shot of the top taken on load):
+    scrolling back up would re-run reveals that hide a heading once it leaves (the first screen came out blank). Each
+    slice is pasted over the one before, so what shows from each is its top half, which was already on screen one step
+    earlier and has finished revealing; a heading across a join is never caught half-revealed."""
     from PIL import Image
-    h = vp["height"]
-    await pg.evaluate("() => window.scrollTo(0, 0)")
-    parts, y, total = [], 0, 0
+    h, step = vp["height"], vp["height"] // 2
+    parts, total = [], 0
+    if first is not None:
+        parts.append((round(await pg.evaluate("() => window.scrollY")), first))
+    else:
+        await pg.evaluate("() => window.scrollTo(0, 0)")
+    y = parts[0][0] + step if parts else 0
     try:
         while True:
-            total = min(await pg.evaluate("() => document.documentElement.scrollHeight"), most)
-            y = min(y, max(0, total - h))
-            await pg.evaluate(f"() => window.scrollTo(0, {y})")
-            await pg.wait_for_timeout(900)
-            got = await pg.evaluate("() => window.scrollY")
-            parts.append((round(got), Image.open(io.BytesIO(await pg.screenshot()))))
             if len(parts) == 1:
                 await pg.evaluate(HIDE_FIXED)
-            if got + h >= total - 1 or len(parts) > most // h:
+            total = min(await pg.evaluate("() => document.documentElement.scrollHeight"), most)
+            if parts and parts[-1][0] + h >= total - 1:
                 break
-            y = got + h
+            y = min(y, max(0, total - h))
+            await pg.evaluate(f"() => window.scrollTo(0, {y})")
+            await pg.wait_for_timeout(900 if parts else 1500)
+            got = round(await pg.evaluate("() => window.scrollY"))
+            if parts and got <= parts[-1][0]:                # the page did not move (it stopped growing at the end)
+                break
+            parts.append((got, Image.open(io.BytesIO(await pg.screenshot()))))
+            if got + h >= total - 1 or len(parts) > most // step:
+                break
+            y = got + step
     finally:
         await pg.evaluate("() => { (window.__jevHid || []).forEach(el => el.style.visibility = ''); window.scrollTo(0, 0); }")
     k = parts[0][1].width / vp["width"]                     # device pixels per CSS pixel
@@ -284,8 +297,8 @@ async def main(pid, page_path, out=None):
             except Exception as e:  # noqa: BLE001
                 errs.append(f"load: {e}")
             await pg.wait_for_timeout(2500)
-            shots = [out / f"{tag}_1_top.png"]
-            await pg.screenshot(path=str(shots[0]))
+            shots = [out / f"{tag}_1_top.png", out / f"{tag}_2_scrolled.png", out / f"{tag}_3_full.png"]
+            top = await pg.screenshot(path=str(shots[0]))
             layout = []
             try:
                 layout = await pg.evaluate(LAYOUT)
@@ -293,12 +306,12 @@ async def main(pid, page_path, out=None):
                     layout += picture_notes(plan, await pg.evaluate(PICS))
             except Exception as e:  # noqa: BLE001 - a check that fails must not hide the screenshots
                 layout = [f"(layout check failed: {str(e)[:120]})"]
+            from PIL import Image
+            await full_shot(pg, vp, shots[2], first=Image.open(io.BytesIO(top)))   # before anything scrolls back up
+            await pg.wait_for_timeout(1500)
             await pg.mouse.wheel(0, 900)
             await pg.wait_for_timeout(1200)
-            shots.append(out / f"{tag}_2_scrolled.png")
             await pg.screenshot(path=str(shots[1]))
-            shots.append(out / f"{tag}_3_full.png")
-            await full_shot(pg, vp, shots[2])
             if tag == "desktop":
                 try:
                     drift, shot = await pointer_drift(pg, out)
@@ -325,4 +338,15 @@ if __name__ == "__main__":
     ap.add_argument("--path", default="index.html")
     ap.add_argument("--out", help="screenshot folder (default: the project's logs/check)")
     a = ap.parse_args()
-    asyncio.run(main(a.pid, a.path, a.out))
+    limit = float(os.environ.get("JEVD_CHECK_LIMIT", "300"))
+
+    async def run():
+        try:
+            await asyncio.wait_for(main(a.pid, a.path, a.out), limit)
+        except asyncio.TimeoutError:
+            print(f"check stopped: it ran past its {limit:.0f} s limit (the machine is probably busy, or the page never "
+                  "settles). Nothing above this line is wrong because of it; run the check again once, and if it stops "
+                  "again, say so rather than waiting on it")
+            raise SystemExit(3)
+
+    asyncio.run(run())

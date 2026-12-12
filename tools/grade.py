@@ -224,6 +224,9 @@ def fit_local(pairs, smooth=SMOOTH, rounds=3):
     return lut, coef
 
 
+LAST_NOTE = ""       # what fit_grade left out and why ("" when nothing was)
+
+
 def fit_grade(pairs, smooth=SMOOTH, local=True):
     """What `fit` does: a LUT; and when it leaves a local-sized rest, a LUT plus brightness map, kept only if the map
     cuts the rest by a quarter or more. Returns (lut, map coefficients or None, change per pair, rest per pair)."""
@@ -231,8 +234,19 @@ def fit_grade(pairs, smooth=SMOOTH, local=True):
     lut = fit(pairs, smooth=smooth)
     total = [delta_e(b, a) for b, a in pairs]
     rest = [delta_e(apply(lut, b), a) for b, a in pairs]
+    global LAST_NOTE
+    LAST_NOTE = ""
     if local and any(local_edit(r, t) for r, t in zip(rest, total)):
-        llut, coef = fit_local(pairs, smooth=smooth)
+        try:
+            llut, coef = fit_local(pairs, smooth=smooth)
+        except MemoryError:
+            import gc
+            gc.collect()
+            LAST_NOTE = ("the brightness map (vignette) part could not be fitted: the computer ran short of memory. This "
+                         "look is the colour LUT only; fit again when less is running (or with a smaller --max-side) to "
+                         "get the brightness map too")
+            print(LAST_NOTE)
+            return lut, None, total, rest
         lrest = [delta_e(apply_mask(apply(llut, b), mask_from(coef, *b.shape[:2])), a) for b, a in pairs]
         if np.mean(lrest) < 0.75 * np.mean(rest):
             return llut, coef, total, lrest

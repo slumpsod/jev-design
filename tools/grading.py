@@ -505,7 +505,8 @@ def learn(user: str, before: str, after: str, name: str = "") -> dict:
     look = _new_look(user, lut, name or f"From {Path(ma['name']).stem}", "learned from a before/after pair", mask)
     look["fit"] = (f"The edit changed the picture by {total[0]:.1f} (colour difference); the look reproduces it to "
                    f"{rest[0]:.1f}." + (" Part of the edit looks local (a mask or a brush): a look can't carry that part."
-                                        if g.local_edit(rest[0], total[0]) else ""))
+                                        if g.local_edit(rest[0], total[0]) else "")
+                   + (f" Note: {g.LAST_NOTE}." if g.LAST_NOTE else ""))
     return look
 
 

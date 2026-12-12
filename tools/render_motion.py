@@ -382,6 +382,46 @@ async def render(film, out, scale, *args, stall=STALL, lock=True, **kw):
     out = Path(out)
     part = out.with_name(out.stem + ".partial" + out.suffix)
     fh = await _one_at_a_time() if lock else None
+    args = list(args)
+    try:
+        for tries in range(3):
+            try:
+                await _render_once(film, out, part, scale, args, kw, stall)
+                return
+            except Exception as e:  # noqa: BLE001 - only running out of memory is retried
+                workers = (args[1] if len(args) > 1 else kw.get("workers")) or max(1, min(8, (os.cpu_count() or 4) // 3))
+                if not _out_of_memory(e) or workers <= 1 or tries == 2:
+                    raise
+                fewer = max(1, workers // 2)
+                _say(f"  ran out of memory with {workers} browsers ({type(e).__name__}): trying again with {fewer}", done=True)
+                if len(args) > 1:
+                    args[1] = fewer
+                else:
+                    kw["workers"] = fewer
+                import gc
+                gc.collect()
+    finally:
+        for p in (part, part.with_name(part.stem + ".silent" + part.suffix)):
+            try:
+                p.unlink()
+            except OSError:
+                pass
+        if fh:
+            fh.close()
+
+
+def _out_of_memory(e):
+    """True for a render that failed for want of memory: Python's MemoryError, or a browser that crashed (Chromium
+    crashes its tab when the machine runs short), anywhere in the chain of causes."""
+    while e is not None:
+        if isinstance(e, MemoryError) or re.search(r"out of memory|target crashed|page crashed|ENOMEM|cannot allocate",
+                                                    str(e), re.I):
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
+async def _render_once(film, out, part, scale, args, kw, stall):
     prog = _Progress()
     me = asyncio.ensure_future(_render(film, part, scale, *args, prog=prog, shown=out, **kw))
     stuck = None
@@ -410,14 +450,6 @@ async def render(film, out, scale, *args, stall=STALL, lock=True, **kw):
         if not me.done():
             me.cancel()
         raise
-    finally:
-        for p in (part, part.with_name(part.stem + ".silent" + part.suffix)):
-            try:
-                p.unlink()
-            except OSError:
-                pass
-        if fh:
-            fh.close()
 
 
 async def _render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True,

@@ -10,6 +10,7 @@
 //     build: async rig => { await glassBall.mount(null, { rig }); },     // any rig-based feature, or your own objects
 //   });
 //   // s.end: when it ends; s.rig: the rig (s.rig.scene, s.rig.camera, s.rig.T ...)
+//   // still: s at the end where nothing moves (a held last frame: the film check counts it as the end hold)
 //
 // build(rig) runs once now, and again (from scratch) if the film is asked for an earlier moment than the stage has
 // reached, so put everything that moves inside it. The pointer stays off the stage unless you script it:
@@ -139,7 +140,9 @@ export async function stage3d(film, o = {}) {
   });
   await build();
 
-  film.tl.fn(() => {}, { at, dur });                 // the stage's length counts towards the film's
+  const still = Math.min(o.still ?? 0, dur);         // s at the end where nothing moves (a held last frame)
+  film.tl.fn(() => {}, { at, dur: dur - still });   // the stage's length counts towards the film's
+  if (still) film.tl.fn(() => {}, { at: at + dur - still, dur: still, grow: false });
   film.tl.fn((_, ft) => {
     const lt = ft - at, on = lt >= 0 && lt <= dur;
     box.style.visibility = on ? "visible" : "hidden";
