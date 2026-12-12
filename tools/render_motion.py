@@ -452,6 +452,26 @@ async def _render_once(film, out, part, scale, args, kw, stall):
         raise
 
 
+def poster_time(m):
+    """The film's thumbnail moment: film.poster if the film set one, else the middle of the end hold (the settled
+    lockup or end card), else just before the end."""
+    dur, last = m["duration"], m.get("lastMove") or 0
+    if m.get("poster") is not None:
+        return max(0.0, min(dur - 0.05, float(m["poster"])))
+    return last + (dur - last) / 2 if dur - last >= 0.5 else max(0.0, dur - 0.1)
+
+
+def write_poster(video, path, m):
+    """A still of the settled frame beside the video (film.jpg): the thumbnail where the film is shown or shared."""
+    t = poster_time(m)
+    try:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1",
+                        "-q:v", "3", str(path)], check=True, timeout=60)
+        return f"{Path(path).name} at {t:.1f} s"
+    except Exception:  # noqa: BLE001 - a missing poster must never fail a render
+        return ""
+
+
 async def _render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True,
                   blur="auto", shutter=None, most=17, music_on=True, prog=None, shown=None):
     """Several browsers render frames side by side (each takes every Nth frame), and the frames go into ffmpeg in
@@ -595,11 +615,12 @@ async def _render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encode
             silent.replace(out)
             raise
         silent.unlink()
+    poster = write_poster(out, Path(shown or out).with_suffix(".jpg"), m)
     errors = sorted({e for res in results for e in res[0]})
     _say(f"{shown or out}: {n} frames, {m['duration']} s at {fps} fps, {w}x{h}, rendered in {time.time() - t0:.0f} s on {workers} "
           f"browsers ({results[0][1] or 'unknown GPU'}), encoded with {'NVENC on GPU ' + str(gpu) if use_nvenc else 'libx264 on the CPU'}"
           + (f", graded with {cube.stem}" if cube else "") + blur_note + (f", {len(cues)} sound cues mixed in" if cues else "")
-          + (f", music {music['track']}" if music else ""), done=True)
+          + (f", music {music['track']}" if music else "") + (f"; poster {poster}" if poster else ""), done=True)
     for e in errors[:8]:
         print("  " + e)
 
@@ -725,6 +746,61 @@ def look(jpeg):
     h, w = (e.shape[0] // CELL) * CELL, (e.shape[1] // CELL) * CELL
     grid = lambda a: a[:h, :w].reshape(h // CELL, CELL, w // CELL, CELL).mean(axis=(1, 3))
     return grid(e), grid(f[:-1, :-1])
+
+
+HOOK_MOVE, HOOK_READ = 0.6, 2.5
+
+
+def first_change(looks):
+    """When the picture first changes visibly from frame 0 (None if it never does)."""
+    if not looks:
+        return None
+    e0, l0 = looks[0][1]
+    for t, (e, lum), _ in looks[1:]:
+        if float(((abs(e - e0) > 0.06) | (abs(lum - l0) > 0.08)).mean()) > 0.02:
+            return t
+    return None
+
+
+def hook_notes(looks, samples, dur):
+    """The first seconds decide whether anyone keeps watching: something should move almost at once, and in a film
+    longer than a sting there should be something to read within about 2.5 s."""
+    out = []
+    moved = first_change(looks)
+    words0 = any(x["words"] and x["shown"] for t, s in samples if t <= HOOK_MOVE for x in s["texts"])
+    if not words0 and (moved is None or moved > HOOK_MOVE):
+        out.append(f"hook: nothing moves or reads for the first {moved if moved is not None else dur:.1f} s. The first "
+                   "2 seconds decide whether anyone keeps watching: open on motion (the first line already arriving, "
+                   "the picture already pushing in), not an empty or still frame")
+    if dur > 8:
+        first = next((t for t, s in samples if any(x["words"] and x["shown"] for x in s["texts"])), None)
+        if first is None or first > HOOK_READ:
+            out.append(f"hook: nothing to read until {first if first is not None else dur:.1f} s. Put the hook line "
+                       f"(the question, the claim, the name) on screen within {HOOK_READ} s, unless the opening "
+                       "picture says it on its own")
+    return out
+
+
+def platform_notes(samples, W, H, step):
+    """A vertical film is watched in Reels, TikTok or Shorts, which draw the name, caption and buttons over it: words
+    meant to be read belong between about 13% and 80% of the height, and clear of the right edge's buttons in the
+    lower half."""
+    top, bottom, right = H * 0.13, H * 0.80, W - 140 * W / 1080
+    out, seen, held = [], set(), {}
+    for t, s in samples:
+        for x in s["texts"]:
+            bx = x["box"]
+            if not (x["shown"] and x["words"]) or x["id"] in seen:
+                continue
+            where = ("above 13% of the height" if bx[1] < top - 1 else "below 80% of the height" if bx[3] > bottom + 1
+                     else "under the right-hand buttons" if bx[3] > H / 2 and bx[2] > right + 1 else "")
+            held[x["id"]] = held.get(x["id"], 0) + step if where else 0
+            if where and held[x["id"]] >= 0.5:         # there long enough to be read, not passing through
+                seen.add(x["id"])
+                out.append(f'platform: "{x["text"]}" at {t - 0.5:.1f} s sits {where}, where Reels, TikTok and Shorts draw '
+                           f"their own name, caption and buttons (keep words between y {top:.0f} and {bottom:.0f}, and "
+                           f"left of x {right:.0f} in the lower half). A logo or texture that needn't be read is fine there")
+    return out
 
 
 def still_stretches(looks, dur):
@@ -865,6 +941,9 @@ async def check(film, out_dir, step=0.1, every=None):
                         "picture or video: to a viewer the film looks stopped or broken there. A still drawing (a phone, a "
                         "box, a shape) that doesn't change counts as empty. Fill it (words, a picture, a change) or cut it "
                         "short; look at a still there (--stills) before deciding it's fine")
+    warn += hook_notes(looks, samples, dur)
+    if H > W:
+        warn += platform_notes(samples, W, H, step)
     notes, music_line = music_notes(mus["music"], dur, mus["cuts"], mus["sounds"], m["fps"])
     warn += notes
     hold = dur - m["lastMove"]          # the timeline's last move (background drifts that don't grow the film excepted)

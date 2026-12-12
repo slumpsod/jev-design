@@ -158,7 +158,7 @@ class SafeRender(Harness):
         rm.LOCK_FILE = self.dir / "render.lock"
 
     def leftovers(self):
-        return sorted(p.name for p in self.dir.iterdir() if p.name not in ("film.mp4", "render.lock"))
+        return sorted(p.name for p in self.dir.iterdir() if p.name not in ("film.mp4", "film.jpg", "render.lock"))
 
     def test_a_failed_render_keeps_the_last_good_film(self):
         async def broken(pw, film, scale, frames, fps, buf, ready, quality=94):

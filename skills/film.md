@@ -19,10 +19,48 @@ copy its shape, not its words. Use full paths: your working directory is not the
 Everything that moves goes on the film's timeline (`film.tl.to`, `film.tl.fn`). Never CSS transitions or
 animations, setTimeout/setInterval/requestAnimationFrame, Math.random() while drawing, or a playing `<video>`.
 
+## Plan it before you build it
+
+Answer these in the comment at the top of film.html, in a line each, before the shot list:
+- **The angle:** what this film says about this business that no other business's film would. Use its own words and
+  claims; generic lines ("streamline your workflow", "the future of X") are out.
+- **The hook (first 2 seconds):** the line, picture or motion that earns the rest. Plan it first. Open on motion
+  (the first line already arriving), never on an empty or still frame.
+- **The shape:** hook (2-3 s), reveal (2-4 s), two or three sharp moments, then the name and the ask (2-4 s). A
+  starting shape, not a template.
+- **The tone,** and what it means for pace:
+
+  | Tone | Scenes (20 s) | Moves between scenes |
+  |---|---|---|
+  | playful | 4-5, 3-5 s each | soft wipes, slides |
+  | polished / premium | 3-4, long holds | slow fades (0.6-0.8 s) |
+  | bold / launch | 4-5, big type | dramatic wipes |
+  | fast / social | 6-8, some under 2 s | hard cuts, flash, zoom |
+  | calm / deadpan | 3-4, big empty space | slow fades |
+  | app / product | 4-6 feature moments | slides |
+
+- **Show the thing in use.** When there is an app, a site or a product, the middle scenes show it working: the tap,
+  the screen that follows, the result (device-mockup `screens`, `cursor` clicks and drags). A stat card or a headline
+  block can frame that once; it can't stand in for it. With no product to show, animate the idea itself, or let
+  big type carry it.
+- **Make it alive:** things that arrive one by one, a pointer that clicks, typing, a swipe, beat a still slide.
+  Say in the shot list what appears in what order, and what is pressed.
+
+Pace comes from motion and cuts, never from pulling words away early: a line can slam in fast, then it holds long
+enough to read (about 0.3 s a word, at least 0.8 s for a short label). If a scene has more to read than its time
+allows, cut words or split the scene; don't speed it up. Lines that arrive one after another land about a second
+apart, not on every fast beat; quick accents (a glow, a dot, a tick) may hit every beat.
+
+Every name, number, feature and quote on screen comes from the brief or the person's material. Jokes, hooks and
+connecting lines are yours to write; claims about the business are not.
+
+In a vertical (9:16) film, keep words meant to be read between 13% and 80% of the height and out of the right 140
+px of the lower half: Reels, TikTok and Shorts draw their own name, caption and buttons there.
+
 ## Work in this order
 
-1. **Shot list** in a comment at the top of film.html: each scene, its words (the brief's own words; never invent
-   numbers, names or quotes), the piece that shows it, about how long. Check the total fits the length asked.
+1. **Shot list** in a comment at the top of film.html, under the plan: each scene, its words (the brief's own words;
+   never invent numbers, names or quotes), the piece that shows it, about how long. Check the total fits the length asked.
 2. **Write the whole film in one go**, within your first few steps: `await Film.create({ scheme })`, then the pieces
    chained by their returned times (`a.end`, `b.shown`), never by numbers you added up; `film.ready()` last.
 3. **Check:** `{python} {root}/tools/render_motion.py <film folder> --check`. Fix every error it prints, then
@@ -32,12 +70,19 @@ animations, setTimeout/setInterval/requestAnimationFrame, Math.random() while dr
    `still:` means nothing new appeared for longer than its words take to read (shortest in stings and vertical clips).
    Fix it with something new: the next step on the phone, a picture, the next line, or a cut. A slow drift, zoom or
    wobble added to quiet it doesn't count and won't.
+   `hook:` means the opening is slow (nothing moving at once, or nothing to read by 2.5 s); `platform:` means words
+   sit where a phone app draws its own buttons. Also look at a still in the middle of each change between scenes
+   (`--stills` at the moment one leaves and the next arrives): two busy layouts crossfading make a muddy double
+   picture; let the old one leave before the new one arrives, or pass through the background.
 4. **Render:** `{python} {root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4`. It renders
    with motion blur; `Film.create({ shutter: 0 })` for a film of small UI text that must stay crisp. A render takes
    a few minutes (roughly 4 to 10 s per second of film); let it finish, don't wrap it in `timeout`. Only one runs at a
    time on a computer (another waits), the old film.mp4 stays until the new one is complete, and a stuck render
    stops itself with a message.
-5. **Reply** with the film's length, its scenes, and anything you guessed. Hand over `out/film.mp4`.
+5. **Reply** with the film's length, its scenes, and anything you guessed, plus a one or two sentence caption they
+   could post with it (specific, in the film's tone, no "excited to share"). Hand over `out/film.mp4`. The render
+   also writes `out/film.jpg`, the thumbnail: the middle of the end hold, or `film.poster = <seconds>` for a
+   stronger settled frame (words fully in, not mid-change).
 
 Look at a film only through the renderer (`--check`'s sheet, `--stills 1.2,4.5`), never by opening film.html from
 disk (a `file://` page can't load the modules: expected, not a bug). If the renderer fails, say how; never kill

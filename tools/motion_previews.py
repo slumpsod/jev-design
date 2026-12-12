@@ -28,6 +28,13 @@ FILMS = LIB / "motion/films"
 OVER_PHOTO = {"callout", "lower-third", "glitch", "film-texture", "captions", "wipe-transition", "tv-static", "veil-intro",
               "noise-dissolve", "line-draw"}
 SCHEME = "ember-stage"
+# pieces that act on something: what to build before them, and the knobs to show them with
+CUSTOM = {"cursor": ("""const card = film.add(`<div style="position:absolute;left:30%;top:30%;width:22%;height:36%;border-radius:calc(24*var(--u));
+  background:var(--surface,#222);border:2px solid var(--line,#444);display:grid;place-items:center;font:600 calc(44*var(--u)) var(--font-body);color:var(--ink)">Drag me</div>`);
+const btn = film.add(`<div style="position:absolute;left:62%;top:44%;padding:calc(22*var(--u)) calc(44*var(--u));border-radius:99px;
+  background:var(--accent);color:var(--on-accent,#000);font:600 calc(40*var(--u)) var(--font-body)">Save</div>`);
+film.show(card, 0); film.show(btn, 0);
+""", "{ steps: [{ to: btn, do: \"click\", wait: 0.3 }, { to: card, do: \"drag\", drop: [50, 62] }] }")}
 
 
 def alias(pid):
@@ -41,6 +48,9 @@ def page(pid):
     if pid in OVER_PHOTO:
         behind = ('import * as photoPush from "/motion/pieces/photo-push/piece.js";\n'
                   'await photoPush.build(film, { tags: ["architecture"], dur: 6, fadeIn: 0, fadeOut: 0, seed: 2 }, { at: 0 });\n')
+    knobs = "{}"
+    if pid in CUSTOM:
+        behind, knobs = CUSTOM[pid]
     at = 0 if pid == "veil-intro" else 0.8 if pid in OVER_PHOTO else 0.3
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Motion piece: {pid}</title>
@@ -50,7 +60,7 @@ def page(pid):
 import {{ Film }} from "/motion/core/motion.js";
 import * as {a} from "/motion/pieces/{pid}/piece.js";
 const film = await Film.create({{ scheme: "{SCHEME}" }});
-{behind}await {a}.build(film, {{}}, {{ at: {at} }});
+{behind}await {a}.build(film, {knobs}, {{ at: {at} }});
 if (film.tl.end < 4) film.duration = 5;            // a background or an overlay alone runs on; show it a while
 film.ready();
 </script>

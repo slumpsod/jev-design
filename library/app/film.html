@@ -115,7 +115,7 @@ function drawStage() {
     ${built() ? "<br><br>The last turn ended without a video: ask Jev to render it." : ""}`;
   $("#ver").textContent = hasVideo ? "rendered " + new Date(shown * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : built() ? "no video yet" : "not made yet";
 }
-function loadVideo() { if (shown > 0) { $("#vid").src = mp4(shown); } }
+function loadVideo() { if (shown > 0) { $("#vid").poster = mp4(shown).replace("film.mp4", "film.jpg"); $("#vid").src = mp4(shown); } }
 function loadLive() { $("#live").src = `/p/${pid}/film/film.html?v=${Date.now()}`; lastLive = Date.now(); }
 document.querySelectorAll("#view button").forEach(b => b.onclick = () => {
   view = b.dataset.v;

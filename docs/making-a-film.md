@@ -196,7 +196,7 @@ so check them against the video: a fast slide can read as a wipe, and a scrollin
 2. **Write the whole film**, from the cards in `library/motion/PIECES.md` (don't read the pieces' code unless a card
    leaves you stuck). Your own elements: `film.add` + `film.tl.to`.
 3. **Check it:** `python tools/render_motion.py <film folder> --check`. It prints errors and the things to look at
-   (timing, safe area, size, overlap, text peeking past a mask, nothing new on screen for longer than its words take to read, empty frames, the ending, the beat), and writes a contact sheet (`out/sheet.png`,
+   (timing, safe area, size, overlap, text peeking past a mask, nothing new on screen for longer than its words take to read, empty frames, a slow opening (`hook:`), words under a phone app's buttons in a vertical film (`platform:`), the ending, the beat), and writes a contact sheet (`out/sheet.png`,
    a frame every second or so). Look at the sheet with `look_at`. Fix what it says, then check again.
 4. **Look closely** at the moments that matter: `--stills 1.2,4.5,9` writes those frames as PNGs.
 5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`. It is quick
@@ -205,7 +205,9 @@ so check them against the video: a fast slide can read as a wipe, and a scrollin
    One render runs at a time on a computer (a second waits for the first: two at once can run it out of memory),
    it writes to `film.partial.mp4` and replaces `film.mp4` only when it has finished, so a failed render keeps the
    last good video, and a render that shoots no new frame for 5 minutes stops itself with a message. With little
-   memory free it uses fewer browsers. Its progress goes to the log on its own lines when it runs in the background.
+   memory free it uses fewer browsers, and if it still runs out it tries again with half as many. It also writes the
+   thumbnail beside the video (`film.jpg`): the middle of the end hold, or set `film.poster = <seconds>` before
+   `film.ready()` for a stronger settled frame. Its progress goes to the log on its own lines when it runs in the background.
 6. Say what you made: its length, its scenes, and anything you left out or guessed. Hand over the video
    (`out/film.mp4`), not film.html: the harness opens handed-over pages straight from disk, where a film can't load
    its modules, and would report it as broken.

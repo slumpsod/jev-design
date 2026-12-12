@@ -14,7 +14,13 @@ pip install). Use full paths: the job's `workspace/...` paths are inside `{root}
 Sound the moments that matter, not every move: a title or logo landing, a reveal, a cut between shots, something
 arriving, the end. Get their times from what you have: a film's piece times; a video's cuts with
 `ffmpeg -i IN.mp4 -vf "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | findstr pts_time`; or frames you look at.
-A cue's time is **when the moment happens on screen**.
+A cue's time is **when the moment happens on screen**: the start of the move (an entrance, a cut, a press), or the
+moment a number or result is fully shown for a success sound.
+
+Fewer, better-timed sounds beat many. For things arriving one after another, sound the first, the last or the
+strongest, not every one, unless that rhythm is the point. Keep one family of sounds through a piece (soft clicks and
+pops, or cards, or deep hits), soft and warm ones for anything repeated, and save bright or odd sounds for one
+accent or a loud, fast tone. A pointer's click or a drag's drop sounds on its own (the `cursor` piece adds them).
 
 ## 2. The sounds
 

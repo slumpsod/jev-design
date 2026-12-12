@@ -262,6 +262,31 @@ await chromeVoxels.build(film, { word: "OPEN", material: "chrome", title: "Now o
 }
 ```
 
+## cursor
+
+A pointer that uses the screen: it glides in on an eased arc, hovers, clicks (a dip and a ripple, with a soft click) and drags things (they lift with a shadow, follow and settle). Returns when each action happens.
+
+**Use for:** Over a device-mockup browser, a recreated UI or cards: so the viewer sees the press before the change. Time the change (a panel opening, a row ticking) to r.acts[i]. Use style "dot" for a touch on a phone.  
+**Avoid:** Clicking on nothing (aim at the element: pass it as to); a pointer wandering with no action; more than about 4 steps in one shot; placing the target after building the cursor (it is measured when built).  
+**Returns:** { end, shown, acts, el }: acts = the time of each step's action (the click, the drop, the hover), in order.
+
+```js
+import * as cursor from "/motion/pieces/cursor/piece.js";
+const c = await cursor.build(film, { steps: [{ to: btn, do: "click" }, { to: [70, 40], do: "hover" }] }, { at: 2 });
+// knobs (defaults):
+{
+  steps: [{ to: [50, 50], do: "click" }],   // in order. to: [x%, y%] of the frame, or an element (its middle) on screen
+                                            // do: click | hover | drag (drag also needs drop: [x%, y%] or an element,
+                                            // and moves `to`'s element, or `grab`, with it) ; wait: s to pause after
+  from: [108, 104],             // where it comes in from, in % (off the frame: bottom right)
+  style: "arrow",               // arrow | hand | dot (a touch: a soft dot, for a phone)
+  size: 1,                      // 1 = a desktop pointer at 1080p
+  speed: 1,                     // >1 moves faster
+  sound: true,                  // a soft click on each click, a pop when a drag is dropped
+  leave: true,                  // it glides back off the frame after the last step
+}
+```
+
 ## device-mockup
 
 A phone or browser window rises into frame and its screen scrolls through a tall screenshot of a page, or steps through app screens drawn from a list (rows, a tap, a button, a confirmation).

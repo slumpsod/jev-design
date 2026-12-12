@@ -483,7 +483,7 @@ export class Film {
     this.seek(0);
     const m = this.track, g = this.grid;
     window.__motion = {
-      w: this.w, h: this.h, fps: this.fps, duration, lastMove: fwd(this.tl.end), grade: this.grade || null,
+      w: this.w, h: this.h, fps: this.fps, duration, lastMove: fwd(this.tl.end), poster: this.poster == null ? null : fwd(this.poster), grade: this.grade || null,
       sounds: this.sounds.map(s => ({ ...s, at: fwd(s.at) })), shutter: this.shutter ?? null,
       cuts: [...new Set([...this.cuts, ...this.tl.instants].map(fwd))].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
       music: m && {
