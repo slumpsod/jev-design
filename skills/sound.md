@@ -21,6 +21,9 @@ Fewer, better-timed sounds beat many. For things arriving one after another, sou
 strongest, not every one, unless that rhythm is the point. Keep one family of sounds through a piece (soft clicks and
 pops, or cards, or deep hits), soft and warm ones for anything repeated, and save bright or odd sounds for one
 accent or a loud, fast tone. A pointer's click or a drag's drop sounds on its own (the `cursor` piece adds them).
+Whooshes are for movement (a camera move, a slide, something flying in); a cut or a shape turning into the next
+scene gets a pop, a tick or a soft hit instead. No dings or bells on every step. A sound used more than once is
+varied in pitch and level by the mixer on its own.
 
 ## 2. The sounds
 

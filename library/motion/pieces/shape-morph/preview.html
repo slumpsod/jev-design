@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Motion piece: shape-morph</title>
+<body>
+<script type="module">
+// shape-morph with its default knobs: the app's preview of the piece (written by tools/motion_previews.py).
+import { Film } from "/motion/core/motion.js";
+import * as shapeMorph from "/motion/pieces/shape-morph/piece.js";
+const film = await Film.create({ scheme: "ember-stage" });
+const disc = film.add(`<div style="position:absolute;left:50%;top:50%;width:calc(220*var(--u));height:calc(220*var(--u));
+  margin:calc(-110*var(--u)) 0 0 calc(-110*var(--u));border-radius:50%;background:var(--accent)"></div>`);
+const next = film.add(`<div style="position:absolute;inset:0;display:grid;place-items:center;font:600 calc(120*var(--u)) var(--font-display);color:var(--bg)">Next scene.</div>`);
+film.show(disc, 0, 1.6); film.show(next, 1.4);
+await shapeMorph.build(film, { from: disc, colour: "var(--ink)", next }, { at: 0.3 });
+if (film.tl.end < 4) film.duration = 5;            // a background or an overlay alone runs on; show it a while
+film.ready();
+</script>
+</body></html>

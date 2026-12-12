@@ -174,20 +174,29 @@ def find(query: str, n=10, source=None) -> list[tuple[float, dict]]:
 def plan(cues, sounds=None) -> list[dict]:
     """Each cue with its sound, its start (moment - sync point / rate) and its gain."""
     sounds = sounds or library()
-    out = []
+    out, seen = [], {}
     for c in cues:
         s = sounds.get(c["sound"])
         if not s:
             close = [x[1]["id"] for x in find(c["sound"].replace("-", " "), 3)]
             raise SystemExit(f'no sound "{c["sound"]}"' + (f" (did you mean: {', '.join(close)}?)" if close else ""))
-        rate = float(c.get("rate", 1.0))
+        n = seen[s["id"]] = seen.get(s["id"], -1) + 1
+        # one sound repeated note for note sounds mechanical: each repeat is nudged in pitch and level (unless the cue
+        # sets its own rate), so a run of the same pop or click reads as played, not pasted
+        rate = float(c["rate"]) if "rate" in c else REPEAT_RATE[n % len(REPEAT_RATE)]
+        vary = 0.0 if "rate" in c else REPEAT_DB[n % len(REPEAT_DB)]
         lo, hi = s.get("adapt", {}).get("rate", [0.85, 1.2])
+        rate = rate if "rate" in c else min(hi, max(lo, rate))
         if not lo - 1e-6 <= rate <= hi + 1e-6:
             print(f'  {s["id"]}: rate {rate} is outside what it allows ({lo}..{hi}); use a longer or shorter sibling', file=sys.stderr)
         start = float(c["at"]) - s["sync"]["at"] / rate
         out.append({"sound": s["id"], "path": s["path"], "channels": s.get("channels", 2), "at": float(c["at"]), "start": round(start, 4), "rate": rate,
-                    "gain_db": round(base_gain(s) + float(c.get("gain_db", 0)), 2), "duration": s["duration"] / rate})
+                    "gain_db": round(base_gain(s) + float(c.get("gain_db", 0)) + vary, 2), "duration": s["duration"] / rate})
     return out
+
+
+REPEAT_RATE = [1.0, 1.04, 0.97, 1.06, 0.95, 1.02]    # the 1st, 2nd, 3rd ... use of one sound in a piece
+REPEAT_DB = [0.0, -1.0, -0.5, -1.5, -0.8, -0.3]
 
 
 def _has_audio(video) -> bool:

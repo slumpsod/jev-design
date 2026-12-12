@@ -51,6 +51,24 @@ enough to read (about 0.3 s a word, at least 0.8 s for a short label). If a scen
 allows, cut words or split the scene; don't speed it up. Lines that arrive one after another land about a second
 apart, not on every fast beat; quick accents (a glow, a dot, a tick) may hit every beat.
 
+## How it should look
+
+- **Scenes turn into each other.** The outgoing scene's key object (a logo disc, a card, a button, a badge) grows to
+  fill the frame and becomes the next scene: `shape-morph`. No plain crossfade between two busy scenes; a wipe or a
+  cut is the fallback.
+- **What matters sits dead centre,** so the eye never hunts for it. The end card is centred and still: no drift on
+  the last shot.
+- **Something always moves,** even in a hold (a slow push or drift), and a move never turns back on itself: no zoom
+  in then out, no grow then shrink. A hold that drifts still needs something new within its reading time.
+- **Fast first, then slow for longer.** Snappy entrances, generous holds. First drafts are nearly always too quick.
+- **Words:** short lines, sentence case, a full stop on a statement. For a calm or premium tone, `kinetic-title`
+  `style: "blur"` (each word fades up from blurred to sharp). No bounces or scale pops on words.
+- **One small payoff** where it lands: a light sweep across the name, a tick stamping on, a glow as the logo settles.
+  One, not one per scene. No lens flares, light leaks, heavy drop shadows or glows on everything.
+- **A picture or a moving object in most beats,** not only words, above all in a reel: the product, the place, a
+  pot sliding in under "20% off all pots". Use the person's uploads, or `photo-push` / `shape-reveal` with tags
+  from the catalogue. A film that is words on a plain ground gives a thumb nothing to stop for.
+
 Every name, number, feature and quote on screen comes from the brief or the person's material. Jokes, hooks and
 connecting lines are yours to write; claims about the business are not.
 

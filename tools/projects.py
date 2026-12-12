@@ -308,9 +308,13 @@ def film_picks_text(p):
         base = next((f for f in cat["films"] if f["id"] == near), None)
     lines.append(f"- Start from the example film `{{root}}/library/motion/{base['page'][len('motion/'):]}` ({base['about']}): copy its "
                  "shape and pacing, not its words" + (
-                     "; the library has three stings (sting-wordmark: a mark springs in; sting-signal: a veil opens and "
-                     "the name decodes; sting-particles: light gathers into the name): pick the opening move that suits "
-                     "this brand, and change the scheme, mark and layout so it isn't the example with a new name"
+                     ". Open and read all three sting examples before you write a line: "
+                     "`{root}/library/motion/films/sting-wordmark/film.html` (a mark springs in through a round "
+                     "reveal), `{root}/library/motion/films/sting-signal/film.html` (a panel closes to a dot, the name "
+                     "decodes out of random letters) and `{root}/library/motion/films/sting-particles/film.html` "
+                     "(a cloud of light gathers into the letter, then the name). Take the opening move that suits this "
+                     "brand, or combine two, and give it this brand's own mark, scheme, type and layout: a sting that "
+                     "is one example with a new name is not finished"
                      if base["id"].startswith("sting-") else "") if base else
                  "- No example picked: start from the one nearest the brief's mood in `{root}/library/motion/films/`")
     lines.append(f"- Colours: `Film.create({{ scheme: \"{p['scheme']}\" }})`" if p.get("scheme") else "- Colours: choose a scheme that fits")

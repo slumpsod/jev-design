@@ -34,7 +34,12 @@ CUSTOM = {"cursor": ("""const card = film.add(`<div style="position:absolute;lef
 const btn = film.add(`<div style="position:absolute;left:62%;top:44%;padding:calc(22*var(--u)) calc(44*var(--u));border-radius:99px;
   background:var(--accent);color:var(--on-accent,#000);font:600 calc(40*var(--u)) var(--font-body)">Save</div>`);
 film.show(card, 0); film.show(btn, 0);
-""", "{ steps: [{ to: btn, do: \"click\", wait: 0.3 }, { to: card, do: \"drag\", drop: [50, 62] }] }")}
+""", "{ steps: [{ to: btn, do: \"click\", wait: 0.3 }, { to: card, do: \"drag\", drop: [50, 62] }] }"),
+          "shape-morph": ("""const disc = film.add(`<div style="position:absolute;left:50%;top:50%;width:calc(220*var(--u));height:calc(220*var(--u));
+  margin:calc(-110*var(--u)) 0 0 calc(-110*var(--u));border-radius:50%;background:var(--accent)"></div>`);
+const next = film.add(`<div style="position:absolute;inset:0;display:grid;place-items:center;font:600 calc(120*var(--u)) var(--font-display);color:var(--bg)">Next scene.</div>`);
+film.show(disc, 0, 1.6); film.show(next, 1.4);
+""", "{ from: disc, colour: \"var(--ink)\", next }")}
 
 
 def alias(pid):

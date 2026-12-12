@@ -476,7 +476,8 @@ const t = await kineticTitle.build(film, { headline: "Make it move", kicker: "St
   headline: "Make it move",
   sub: "",                      // smaller line below ("" for none)
   place: "center",              // center | left | bottom-left | top-left | ...
-  style: "rise",                // rise: lines rise from behind a mask | chars: letters drop in with a blur | slide: words slide in from the left
+  style: "rise",                // rise: lines rise from behind a mask | blur: each word fades up from blurred to sharp with a
+                                // small rise (the calm, premium one) | chars: letters drop in with a blur | slide: words slide in from the left
   size: 150,                    // headline size in px at 1080p
   stagger: 0.035,               // s between letters/words/lines
   dur: 0.8,                     // s each piece of the reveal takes
@@ -890,6 +891,30 @@ const s = await scrambleText.build(film, { text: "Signal over noise", kicker: "H
   hold: "auto",                 // s fully readable ("auto" = time to read; null keeps it)
   exit: "scramble",             // scramble: it decodes backwards and vanishes | fade | none
   seed: 4,
+}
+```
+
+## shape-morph
+
+A scene change with no dissolve: the outgoing scene's key object squashes slightly, then a shape grows out of it to fill the frame in the next scene's colour, and the next scene eases in from 93% on top.
+
+**Use for:** Between scenes, from the thing the eye is on (a logo disc, a card, a button, a badge): pass it as from. Show the next scene at r.cover, or pass it as next. Circle from round things, rounded from cards.  
+**Avoid:** Growing from an empty spot (it reads as a random blob); a colour the next scene doesn't use; using it for every change in a long film (mix with cuts).  
+**Returns:** { cover, end, el }: cover = the frame is filled; switch scenes there.
+
+```js
+import * as shapeMorph from "/motion/pieces/shape-morph/piece.js";
+const m = await shapeMorph.build(film, { from: badge, colour: "var(--accent)", next: sceneB }, { at: 5.2 });
+// knobs (defaults):
+{
+  from: [50, 50],               // where it grows from: an element (its middle and size), or [x%, y%] of the frame
+  shape: "circle",              // circle | rounded (a rounded square, corners easing square as it grows) | square
+  size: 160,                    // px at 1080p it starts at, when from is a point (an element gives its own size)
+  colour: "var(--bg)",          // the next scene's background: the frame fills with it
+  next: null,                   // the next scene's element: it eases in from 93% at the cover (and is kept above the fill)
+  squash: 0.08,                 // the anticipation before it grows (0 = none)
+  dur: 0.8,                     // s from the start of the growth to the frame being covered
+  plate: true,                  // the fill stays as the next scene's background (false: it goes at the cover)
 }
 ```
 

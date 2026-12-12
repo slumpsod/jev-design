@@ -8,7 +8,8 @@ export const defaults = {
   headline: "Make it move",
   sub: "",                      // smaller line below ("" for none)
   place: "center",              // center | left | bottom-left | top-left | ...
-  style: "rise",                // rise: lines rise from behind a mask | chars: letters drop in with a blur | slide: words slide in from the left
+  style: "rise",                // rise: lines rise from behind a mask | blur: each word fades up from blurred to sharp with a
+                                // small rise (the calm, premium one) | chars: letters drop in with a blur | slide: words slide in from the left
   size: 150,                    // headline size in px at 1080p
   stagger: 0.035,               // s between letters/words/lines
   dur: 0.8,                     // s each piece of the reveal takes
@@ -44,6 +45,9 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   if (k.style === "chars") {
     parts = film.split(head, "chars");
     t = tl.to(parts, { y: [-60, 0], opacity: [0, 1], blur: [12, 0] }, { at: t, dur: k.dur, stagger: k.stagger, ease: "outQuart" });
+  } else if (k.style === "blur") {
+    parts = film.split(head, "words");
+    t = tl.to(parts, { y: [0.28 * k.size * u, 0], opacity: [0, 1], blur: [14, 0] }, { at: t, dur: k.dur, stagger: Math.max(0.06, k.stagger * 2), ease: "outCubic" });
   } else if (k.style === "slide") {
     parts = film.split(head, "words", { mask: true });
     t = tl.to(parts, { x: [-120, 0], opacity: [0, 1] }, { at: t, dur: k.dur, stagger: k.stagger * 3, ease: "outExpo" });
@@ -64,8 +68,10 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
   let end = out;
   if (k.exit === "fade") end = tl.to(box, { opacity: 0 }, { at: out, dur: 0.4, ease: "inCubic" });
   else {
-    end = tl.to(parts, { y: k.style === "rise" ? -k.size * 1.3 * u : -40 * u, opacity: k.style === "rise" ? 1 : 0 },
-      { at: out, dur: 0.5, stagger: k.stagger, ease: "inCubic" });
+    end = k.style === "blur"
+      ? tl.to(parts, { y: -0.2 * k.size * u, opacity: 0, blur: 14 }, { at: out, dur: 0.5, stagger: Math.max(0.04, k.stagger), ease: "inCubic" })
+      : tl.to(parts, { y: k.style === "rise" ? -k.size * 1.3 * u : -40 * u, opacity: k.style === "rise" ? 1 : 0 },
+        { at: out, dur: 0.5, stagger: k.stagger, ease: "inCubic" });
     for (const e of [kick, sub].filter(Boolean)) end = Math.max(end, tl.to(e, { opacity: 0, y: -20 }, { at: out, dur: 0.35, ease: "inCubic" }));
   }
   return { end, shown, el: box, layer };
