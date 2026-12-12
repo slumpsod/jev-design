@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch agent</title>
+<body>
+<script type="module">
+// A product release film in the "availability announcement" style (studied from OpenAI's "Dots are now available to
+// Plus users worldwide", 35 s): a friendly round character pops in, the headline says who can use it now, a globe of
+// dots lights up region by region, a line rolls through the places it reached, the plans pop in as pills with the
+// character hopping across them, and a bright end card. All names and words are placeholders (Orbs, Nimbus), not
+// OpenAI's; the character is our own. Breakdown: docs/product-release-films.md#3-launch-agent.
+// Shot list:
+//   0-3      the character springs in at the centre, looks around, blinks
+//   3-8.5    it hops aside; the headline rises line by line; it lands on the last word
+//   8.5-15   a globe of dots turns and lights up in waves; "Every region" under it
+//   15-21    "Now in ..." rolls through five places
+//   21-26    four plan pills pop in; the character hops along them, a rising note on each
+//   26-      end card in the accent colour
+import { Film, EASE, cssColour, hash } from "/motion/core/motion.js";
+import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
+import * as wordSwap from "/motion/pieces/word-swap/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const HEADLINE = "Orbs are now available to Plus users worldwide.";
+const REGIONS = ["Europe", "the UK", "Japan", "Brazil", "your city"];
+const PLANS = ["Plus", "Pro", "Business", "Enterprise"];
+const CTA = "Say hi to your Orb", URL = "nimbus.example";
+
+const film = await Film.create({ scheme: "zero-g" });
+const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+
+// ---- the character: a round body with two eyes, squash-and-stretch on an inner box ----
+const bot = film.add(`<div style="position:absolute;left:0;top:0;width:calc(200*var(--u));height:calc(200*var(--u));z-index:3">
+  <div class="bot-body" style="width:100%;height:100%;transform-origin:50% 100%">
+  <div class="bot-breathe" style="width:100%;height:100%;transform-origin:50% 100%">
+  <svg viewBox="0 0 200 200" style="width:100%;height:100%;overflow:visible">
+    <circle cx="100" cy="100" r="92" fill="var(--accent)" stroke="var(--ink)" stroke-width="7"/>
+    <g class="bot-eyes" style="transform-box:fill-box;transform-origin:center">
+      <rect x="64" y="70" width="20" height="46" rx="10" fill="var(--ink)"/>
+      <rect x="116" y="70" width="20" height="46" rx="10" fill="var(--ink)"/></g>
+    <ellipse cx="62" cy="58" rx="22" ry="13" fill="#fff" opacity=".55" transform="rotate(-30 62 58)"/>
+  </svg></div></div></div>`);
+// a soft shadow on the ground under it: it follows the character and shrinks as it leaves the ground
+const shadow = film.add(`<div style="position:absolute;left:0;top:0;width:calc(170*var(--u));height:calc(26*var(--u));margin:calc(-13*var(--u)) 0 0 calc(-85*var(--u));
+  border-radius:50%;z-index:2;background:radial-gradient(closest-side,rgba(0,0,0,.22),rgba(0,0,0,0))"></div>`);
+film.stage.insertBefore(shadow, bot);
+const body = bot.querySelector(".bot-body"), eyes = bot.querySelector(".bot-eyes"), breathe = bot.querySelector(".bot-breathe");
+tl.fn((p, t) => { breathe.style.transform = `scale(${(1 - 0.012 * Math.sin(t * 3.1)).toFixed(4)}, ${(1 + 0.022 * Math.sin(t * 3.1)).toFixed(4)})`; }, { at: 0, dur: 60, grow: false });
+const S = 200 * u;                                         // its size
+const at = (x, y) => [x - S / 2, y - S];                   // place by the middle of its feet
+const pos = { x: 0, y: 0 };
+function place(x, y, t) {
+  const [a, b] = at(x, y); tl.set(bot, { x: a, y: b }, { at: t }); tl.set(shadow, { x, y, scale: 1 }, { at: t }); pos.x = x; pos.y = y;
+}
+// a hop from where it is to (x, y): the arc is two half moves, then a squash on landing
+function hop(x, y, t, dur = 0.6, height = 160 * u) {
+  const [a0, b0] = at(pos.x, pos.y), [a1, b1] = at(x, y), top = Math.min(b0, b1) - height;
+  tl.to(body, { scaleX: [1, 0.88], scaleY: [1, 1.12] }, { at: t - 0.08, dur: 0.12, ease: "outQuad" });
+  tl.to(bot, { x: [a0, a1] }, { at: t, dur, ease: "linear" });
+  tl.to(bot, { y: [b0, top] }, { at: t, dur: dur / 2, ease: "outQuad" });
+  tl.to(bot, { y: [top, b1] }, { at: t + dur / 2, dur: dur / 2, ease: "inQuad" });
+  tl.to(shadow, { x: [pos.x, x], y: [pos.y, y] }, { at: t, dur, ease: "linear" });
+  tl.to(shadow, { scale: [1, 0.45], opacity: [1, 0.4] }, { at: t, dur: dur / 2, ease: "outQuad" });
+  tl.to(shadow, { scale: [0.45, 1], opacity: [0.4, 1] }, { at: t + dur / 2, dur: dur / 2, ease: "inQuad" });
+  tl.to(body, { scaleX: [0.88, 1.18], scaleY: [1.12, 0.8] }, { at: t + dur - 0.04, dur: 0.08, ease: "linear" });
+  tl.to(body, { scaleX: [1.18, 1], scaleY: [0.8, 1] }, { at: t + dur + 0.04, dur: 0.55, ease: "spring" });
+  pos.x = x; pos.y = y;
+  return t + dur;
+}
+const blink = t => { tl.to(eyes, { scaleY: [1, 0.12] }, { at: t, dur: 0.07, ease: "inQuad" }); tl.to(eyes, { scaleY: [0.12, 1] }, { at: t + 0.09, dur: 0.12, ease: "outQuad" }); };
+const look = (t, dx) => tl.to(eyes, { x: dx * u }, { at: t, dur: 0.25, ease: "outCubic" });
+
+// 0-3: it springs in and looks around
+place(W / 2, H * 0.62, 0);
+tl.set(shadow, { opacity: 0 }, { at: 0 });
+tl.to(shadow, { opacity: [0, 1] }, { at: 0.3, dur: 0.5, ease: "outCubic" });
+tl.to(body, { scale: [0, 1] }, { at: 0.3, dur: 0.9, ease: "spring" });
+look(1.2, -9); look(1.7, 9); blink(2.1); look(2.5, 0);
+film.sound("pop-large-in", 0.45).sound("pop-small-bubble", 2.1, { gain_db: -6 });
+
+// 3-8.5: the headline; the character hops up onto its last word
+const head = await kineticTitle.build(film, { kicker: "", headline: HEADLINE, size: 112, place: "left", hold: "auto", exit: "fade", drift: 0.02 }, { at: 3.4 });
+hop(W * 0.83, H * 0.86, 3.0, 0.55);
+// the headline's last line: where it ends, read off the layout (fonts are loaded, so this is the real place)
+const lines = [...head.el.querySelectorAll(".film-line, .film-word")];
+const last = lines[lines.length - 1], lb = last.getBoundingClientRect(), sb = film.stage.getBoundingClientRect();
+const kz = W / sb.width;                                   // screen px -> film px, in case the page is scaled to fit a window
+hop((lb.right - sb.left) * kz - 90 * u, (lb.top - sb.top) * kz + 6 * u, head.shown - 0.1, 0.7, 220 * u);
+blink(head.shown + 1.0);
+film.sound("whoosh-fast-soft", 3.25, { gain_db: -6 }).sound("move-bounce", head.shown + 0.6);
+tl.to([bot, shadow], { opacity: 0 }, { at: head.end - 0.4, dur: 0.3, ease: "inCubic" });
+
+// 8.5-15: a globe of dots lighting up in waves
+const gl = film.add(`<canvas width="${W}" height="${H}" style="position:absolute;inset:0;width:100%;height:100%"></canvas>`);
+const gg = gl.getContext("2d"), lime = cssColour("var(--accent)"), inkC = cssColour("var(--ink)");
+const N = 1100, pts = Array.from({ length: N }, (_, i) => {           // even points on a sphere (a Fibonacci spiral)
+  const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5));
+  return [r * Math.cos(a), y, r * Math.sin(a), hash(i, 7, 3)];
+});
+const G0 = head.end - 0.2, G1 = G0 + 6.6;
+const CITIES = pts.map((p, i) => i).filter(i => i % 97 === 13 && Math.abs(pts[i][1]) < 0.7);
+tl.fn((p, t) => {
+  gg.setTransform(1, 0, 0, 1, 0, 0); gg.clearRect(0, 0, W, H);
+  const on = clamp01((t - G0) / 0.5) * (1 - clamp01((t - G1 + 0.5) / 0.5));
+  if (on <= 0) return;
+  const R = 360 * u * (0.85 + 0.15 * EASE.outCubic(clamp01((t - G0) / 1.2))), cx = W / 2, cy = H * 0.46;
+  const rot = (t - G0) * 0.45, tilt = 0.32, wave = (t - G0 - 0.8) / 3.6;   // the wave of light runs west to east in 3.6 s
+  gg.globalAlpha = 0.35 * on; gg.strokeStyle = inkC; gg.lineWidth = 1.5 * u;          // the globe's outline
+  gg.beginPath(); gg.arc(cx, cy, R * 1.015, 0, 7); gg.stroke();
+  for (const [x, y, z, h] of pts) {
+    const x1 = x * Math.cos(rot) + z * Math.sin(rot), z1 = -x * Math.sin(rot) + z * Math.cos(rot);
+    const y2 = y * Math.cos(tilt) - z1 * Math.sin(tilt), z2 = y * Math.sin(tilt) + z1 * Math.cos(tilt);
+    const lon = (Math.atan2(z, x) / Math.PI + 1) / 2;                     // 0..1 round the globe
+    const lit = clamp01((wave - lon * 0.85 - h * 0.15) * 6);
+    const front = z2 > 0, a = (front ? 1 : 0.18) * on, rr = (front ? 4.2 : 2.6) * u * (1 + 0.5 * lit);
+    gg.globalAlpha = a;
+    gg.fillStyle = lit > 0.02 ? lime : "#c4c4c4";
+    gg.beginPath(); gg.arc(cx + x1 * R, cy + y2 * R, rr, 0, 7); gg.fill();
+    if (lit > 0.02 && front) { gg.lineWidth = 1.4 * u; gg.strokeStyle = inkC; gg.stroke(); }
+  }
+  for (const i of CITIES) {                                // a ring pings out from a few places as the light reaches them
+    const [x, y, z, h] = pts[i], d = (wave - (Math.atan2(z, x) / Math.PI + 1) / 2 * 0.85 - h * 0.15) * 3.6;
+    const x1 = x * Math.cos(rot) + z * Math.sin(rot), z1 = -x * Math.sin(rot) + z * Math.cos(rot);
+    const y2 = y * Math.cos(tilt) - z1 * Math.sin(tilt), z2 = y * Math.sin(tilt) + z1 * Math.cos(tilt);
+    if (d <= 0 || d > 1.2 || z2 <= 0) continue;
+    gg.globalAlpha = (1 - d / 1.2) * on; gg.strokeStyle = inkC; gg.lineWidth = 2.5 * u;
+    gg.beginPath(); gg.arc(cx + x1 * R, cy + y2 * R, (6 + 46 * EASE.outCubic(d / 1.2)) * u, 0, 7); gg.stroke();
+  }
+  gg.globalAlpha = 1;
+}, { at: 0, dur: 40, grow: false });
+tl.to(gl, { scale: [1, 1.02] }, { at: G0, dur: G1 - G0, ease: "linear" });
+const cap = film.add(`<div style="position:absolute;left:0;right:0;top:calc(${H * 0.46 / u + 400}*var(--u));text-align:center;font:600 calc(64*var(--u))/1 var(--font-display);letter-spacing:-.01em">Every region, lit up.</div>`);
+tl.set(cap, { opacity: 0 }, { at: 0 });
+tl.to(cap, { opacity: 1, y: [24 * u, 0] }, { at: G0 + 1.0, dur: 0.6, ease: "outExpo" });
+tl.to(cap, { opacity: 0 }, { at: G1 - 0.5, dur: 0.4, ease: "inCubic" });
+film.sound("digital-scan-subtle", G0 + 0.9).sound("shimmer-medium-soft", G0 + 4.4, { gain_db: -4 });
+
+// 15-21: where it reached, rolled through
+const sw = await wordSwap.build(film, { before: "Now in", words: REGIONS, size: 140, each: 1.0, hold: 1.2 }, { at: G1 + 0.1 });
+
+// 21-26: the plans, as pills the character hops along
+const row = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.58}px;display:flex;justify-content:center;gap:calc(34*var(--u))"></div>`);
+const pills = PLANS.map(name => {
+  const p = film.add(`<div style="padding:calc(26*var(--u)) calc(46*var(--u));border:calc(4*var(--u)) solid var(--ink);border-radius:999px;
+    font:600 calc(54*var(--u))/1 var(--font-display);background:var(--bg)"></div>`, row);
+  p.textContent = name; return p;
+});
+const lead = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.3}px;text-align:center;font:600 calc(84*var(--u))/1 var(--font-display);letter-spacing:-.02em">Included with every paid plan.</div>`);
+const P0 = sw.end + 0.1;
+tl.set([lead, ...pills], { opacity: 0 }, { at: 0 });
+tl.to(lead, { opacity: 1, y: [30 * u, 0] }, { at: P0, dur: 0.6, ease: "outExpo" });
+tl.to(pills, { opacity: [0, 1], scale: [0.4, 1] }, { at: P0 + 0.4, dur: 0.6, ease: "outBack", stagger: 0.14 });
+pills.forEach((_, i) => film.sound("pop-small-in", P0 + 0.55 + i * 0.14, { gain_db: -4 }));
+const boxes = pills.map(p => { const b = p.getBoundingClientRect(); return [((b.left + b.right) / 2 - sb.left) * kz, (b.top - sb.top) * kz]; });
+tl.to([bot, shadow], { opacity: 1 }, { at: P0 + 1.0, dur: 0.01 });
+place(boxes[0][0] - 260 * u, H * 0.58 + 120 * u, P0 + 1.0);
+tl.to(body, { scale: [0.6, 1] }, { at: P0 + 1.0, dur: 0.5, ease: "spring" });
+let tt = P0 + 1.5;
+boxes.forEach(([x, y], i) => {
+  tt = hop(x, y + 4 * u, tt, 0.5, 140 * u) + 0.12;
+  tl.to(pills[i], { background: ["#f7f7f7", lime] }, { at: tt - 0.14, dur: 0.2, ease: "outCubic" });
+  film.sound(`tone-step-${i + 1}`, tt - 0.12);
+});
+blink(tt + 0.3);
+const P1 = tt + 1.6;
+tl.to([lead, row, bot, shadow], { opacity: 0 }, { at: P1, dur: 0.35, ease: "inCubic" });
+
+// end
+const e = await endCard.build(film, { cta: CTA, url: URL }, { at: P1 + 0.2 });
+film.sound("sting-playful-short", e.shown - 0.2);
+// the character pops up beside the end card and blinks
+const E0 = e.shown - 0.3;
+place(W * 0.84, H * 0.88, E0);
+tl.to(body, { scale: [0, 1] }, { at: E0, dur: 0.7, ease: "spring" });
+tl.to([bot, shadow], { opacity: 1 }, { at: E0, dur: 0.01 });
+look(E0 + 0.6, -10); blink(E0 + 1.0);
+film.sound("pop-medium-in", E0 + 0.05, { gain_db: -6 });
+// ---- music: the bed lifts (hats and claps) as "Now in" starts rolling ----
+await film.music("playful-108", { section: "lift", on: G1 + 0.1 });
+await texture.build(film, { grain: 0.03, vignette: 0.12 });
+film.ready();
+</script>
+</body></html>

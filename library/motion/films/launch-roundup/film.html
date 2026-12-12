@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch roundup</title>
+<body>
+<script type="module">
+// A launch-week roundup in the "ship" style (studied from Vercel's Ship 26 page: black, a hairline grid, monospace
+// capitals, a "just announced" list of eight launches and a "save the date"; its film is on YouTube and could not be
+// watched). Many launches in one film: the grid draws in, a title, then one card per launch cut hard on the beat,
+// each with its number, its name and one short line, a progress bar of eight ticks along the bottom, then the date of
+// the next event and the end card.
+// All names, launches and dates are placeholders (Relay Launch Week), not Vercel's. Breakdown:
+// docs/product-release-films.md#8-launch-roundup.
+// Shot list:
+//   0-2.4    the hairline grid draws in from the centre; the event line types in mono
+//   2.4-6    the title rises: "Eight things we shipped."
+//   6-21     "Just announced": eight cards, hard cuts on every bar of the music (1.875 s; number, name, one line)
+//   21.2-    "Save the date" and the next event; the end card
+import { Film, EASE } from "/motion/core/motion.js";
+import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const EVENT = "Relay Launch Week · 04";
+const TITLE = "Eight things we shipped.";
+const LAUNCHES = [
+  ["Agents", "Background jobs that think.", "New"], ["Storage", "Files beside your code.", "New"],
+  ["Single sign-on", "One login, every team.", "GA"], ["Your own cloud", "Deploy into your account.", "Beta"],
+  ["Token budgets", "Spend limits per key.", "New"], ["Python", "First class, finally here.", "GA"],
+  ["Containers", "Any runtime, same workflow.", "Beta"], ["Live events", "Stream every tool call.", "New"],
+];
+const LIST = "Just announced", SAVE = "Save the date", NEXT = "Relay Conf · March 12";
+const CTA = "Watch the keynote", URL = "relay.example";
+const HUES = [212, 268, 322, 18, 42, 150, 186, 244];                     // a different glow behind each launch
+
+const film = await Film.create({ scheme: "lab-black" });
+const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
+const mono = "font-family:'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em";
+
+// ---- the grid: hairlines every 120 px drawing out from the centre ----
+const grid = film.add(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0"></svg>`);
+const STEP = 120 * u, gl = [];
+for (let x = W / 2 % STEP; x < W; x += STEP) gl.push([`M${x} ${H / 2} V0 M${x} ${H / 2} V${H}`, Math.abs(x - W / 2)]);
+for (let y = H / 2 % STEP; y < H; y += STEP) gl.push([`M${W / 2} ${y} H0 M${W / 2} ${y} H${W}`, Math.abs(y - H / 2)]);
+const glines = gl.sort((a, b) => a[1] - b[1]).map(([d]) => {
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", "rgba(255,255,255,.09)"); p.setAttribute("stroke-width", String(1.2 * u));
+  grid.appendChild(p); return p;
+});
+tl.to(glines, { draw: [0, 1] }, { at: 0.1, dur: 1.4, ease: "outCubic", stagger: 0.025 });
+tl.to(grid, { scale: [1, 1.06] }, { at: 0, dur: 30, ease: "linear", grow: false });
+// a corner mark: a hollow square (a placeholder logo)
+const mark = film.add(`<div style="position:absolute;left:calc(var(--safe-x)*1.6);top:calc(var(--safe-y)*1.6);width:calc(40*var(--u));height:calc(40*var(--u));
+  border:calc(5*var(--u)) solid var(--ink)"></div>`);
+tl.to(mark, { scale: [0, 1], rotate: [-90, 0] }, { at: 0.4, dur: 0.7, ease: "outBack" });
+
+// ---- the event line, typed in mono ----
+const ev = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.36}px;text-align:center;${mono};font-size:calc(40*var(--u));line-height:1;color:var(--muted)"></div>`);
+ev.textContent = EVENT;
+const evc = film.split(ev, "chars");
+tl.to(evc, { opacity: [0, 1] }, { at: 0.8, dur: 0.01, stagger: 0.04 });
+const title = await kineticTitle.build(film, { kicker: "", headline: TITLE, size: 140, hold: "auto", exit: "rise", drift: 0.03 }, { at: 2.4 });
+tl.to(ev, { opacity: 0 }, { at: title.end - 0.6, dur: 0.4, ease: "linear" });
+
+// ---- eight cards, cut hard on the beat: one a bar of the music, the first on its drop ----
+const C0 = title.end + 0.2;
+await film.music("drive-128", { drop: C0 });
+const BEAT = film.bar(2) - film.bar(1);                                 // 1.875 s at 128 BPM: four words, read twice
+const head = film.add(`<div style="position:absolute;left:calc(var(--safe-x)*1.6 + 70*var(--u));top:calc(var(--safe-y)*1.6 + 4*var(--u));${mono};
+  font-size:calc(34*var(--u));line-height:1;color:var(--ink)"></div>`);
+head.textContent = LIST;
+const idx = film.add(`<div style="position:absolute;right:calc(var(--safe-x)*1.6);top:calc(var(--safe-y)*1.6 + 4*var(--u));${mono};
+  font-size:calc(34*var(--u));line-height:1;color:var(--muted);font-variant-numeric:tabular-nums"></div>`);
+idx.dataset.checkIgnore = "timing";
+const pad = n => String(n).padStart(2, "0");
+const C1 = C0 + LAUNCHES.length * BEAT;
+film.show(head, C0, C1 + 0.1); film.show(idx, C0, C1 + 0.1);
+tl.fn((p, t) => { idx.textContent = `${pad(Math.min(LAUNCHES.length, Math.max(1, Math.floor((t - C0) / BEAT) + 1)))} / ${pad(LAUNCHES.length)}`; }, { at: 0, dur: C1 + 1, grow: false });
+const bar = film.add(`<div style="position:absolute;left:calc(var(--safe-x)*1.6);right:calc(var(--safe-x)*1.6);bottom:calc(var(--safe-y)*1.6);display:flex;gap:calc(10*var(--u))"></div>`);
+const ticks = LAUNCHES.map(() => film.add(`<div style="flex:1;height:calc(6*var(--u));background:rgba(255,255,255,.14);overflow:hidden">
+  <div style="height:100%;background:var(--ink);transform-origin:0 50%"></div></div>`, bar).firstElementChild);
+film.show(bar, C0, C1 + 0.1);
+const scan = film.add(`<div style="position:absolute;left:0;right:0;top:0;height:calc(2*var(--u));background:#fff;opacity:0"></div>`);
+tl.set(scan, { opacity: 0 }, { at: 0 });
+LAUNCHES.forEach(([name, line, tag], i) => {
+  const at = C0 + i * BEAT;
+  const card = film.add(`<div style="position:absolute;inset:0">
+    <div class="cd-glow" style="position:absolute;left:calc(var(--safe-x)*1.6 - 200*var(--u));top:${H * 0.3}px;width:calc(1400*var(--u));height:calc(620*var(--u));
+      background:radial-gradient(closest-side,hsla(${HUES[i]},90%,60%,.26),hsla(${HUES[i]},90%,60%,0))"></div>
+    <div class="cd-n" style="position:absolute;left:calc(var(--safe-x)*1.6);top:${H * 0.2}px;${mono};font-size:calc(200*var(--u));line-height:1;
+      color:transparent;-webkit-text-stroke:calc(2*var(--u)) rgba(255,255,255,.4)"></div>
+    <div class="cd-tag" style="position:absolute;right:calc(var(--safe-x)*1.6);top:${H * 0.2}px;${mono};font-size:calc(32*var(--u));line-height:1;
+      padding:calc(10*var(--u)) calc(16*var(--u));border:calc(2*var(--u)) solid var(--ink);color:var(--ink)"></div>
+    <div class="cd-t" style="position:absolute;left:calc(var(--safe-x)*1.6);top:${H * 0.48}px;font:600 calc(140*var(--u))/1 var(--font-display);
+      letter-spacing:-.04em;color:var(--ink);white-space:nowrap"></div>
+    <div class="cd-l" style="position:absolute;left:calc(var(--safe-x)*1.6 + 6*var(--u));top:${H * 0.68}px;font:400 calc(52*var(--u))/1.1 var(--font-body);color:var(--muted)"></div></div>`);
+  card.querySelector(".cd-n").textContent = pad(i + 1);
+  card.querySelector(".cd-tag").textContent = tag;
+  card.querySelector(".cd-t").textContent = name;
+  card.querySelector(".cd-l").textContent = line;
+  film.show(card, at, at + BEAT);                                      // hard cuts: no fades between cards
+  tl.to(card.querySelector(".cd-t"), { x: [70 * u, 0] }, { at, dur: 0.45, ease: "outExpo" });
+  tl.to(card.querySelector(".cd-n"), { x: [-40 * u, 0] }, { at, dur: 0.6, ease: "outExpo" });
+  tl.to(card.querySelector(".cd-l"), { opacity: [0, 1], x: [30 * u, 0] }, { at: at + 0.12, dur: 0.45, ease: "outExpo" });
+  tl.to(card.querySelector(".cd-t"), { scale: [1, 1.02] }, { at: at + 0.45, dur: BEAT - 0.45, ease: "linear" });
+  tl.to(ticks[i], { scaleX: [0, 1] }, { at, dur: BEAT, ease: "linear" });
+  tl.to(card.querySelector(".cd-glow"), { scale: [0.85, 1.05], opacity: [0.4, 1] }, { at, dur: BEAT, ease: "outCubic" });
+  tl.to(grid, { opacity: [1, 0.55] }, { at, dur: 0.5, ease: "outCubic" });           // the grid flashes on every cut
+  tl.to(scan, { y: [0, H], opacity: [0.6, 0] }, { at, dur: 0.3, ease: "inQuad" });      // and a line scans down it
+  film.sound("click-snap-firm", at, { gain_db: -3 }).sound("whoosh-fast-soft", at, { gain_db: -12 });
+});
+
+// ---- save the date, then the end card ----
+const save = await kineticTitle.build(film, { kicker: SAVE, headline: NEXT, size: 120, hold: "auto", exit: "fade", accent: "none" }, { at: C1 + 0.2 });
+save.el.querySelector(".kt-kicker").style.fontFamily = "'JetBrains Mono',ui-monospace,monospace";   // the kicker in the film's mono
+const e = await endCard.build(film, { cta: CTA, url: URL, background: "#ffffff", ink: "#0a0a0a" }, { at: save.end });
+
+// ---- sound ----
+film.sound("digital-scan-subtle", 0.1, { gain_db: -8 }).sound("keyboard-typing-quick-short", 0.8, { gain_db: -10, free: true });
+film.sound("whoosh-medium-soft", 2.4, { gain_db: -8 }).sound("riser-1s-strong", C0 - 1.0, { gain_db: -8 });
+film.sound("boom-hit-soft", C1 + 0.2, { gain_db: -6 });
+film.sound("sting-bold-short", e.shown);
+
+await texture.build(film, { grain: 0.05, vignette: 0.35 });
+film.ready();
+</script>
+</body></html>

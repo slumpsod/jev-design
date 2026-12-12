@@ -10,7 +10,8 @@ copy the library's code.
 
 Read these two first, and only these: `{root}/docs/making-a-film.md` (the rules and the core's API) and
 `{root}/library/motion/PIECES.md` (each piece's card: what it shows, its knobs, what it returns). Start from the
-example film nearest the brief's mood in `{root}/library/motion/films/` (showreel, explainer, workshop, signal):
+example film nearest the brief's mood in `{root}/library/motion/films/` (showreel, explainer, workshop, signal; for
+a product or feature launch, one of the eight `launch-*` films, described in `{root}/docs/product-release-films.md`):
 copy its shape, not its words. Use full paths: your working directory is not the project folder.
 
 ## The one rule
@@ -26,7 +27,8 @@ animations, setTimeout/setInterval/requestAnimationFrame, Math.random() while dr
    chained by their returned times (`a.end`, `b.shown`), never by numbers you added up; `film.ready()` last.
 3. **Check:** `{python} {root}/tools/render_motion.py <film folder> --check`. Fix every error it prints, then
    look_at `<film folder>/out/sheet.png` and fix what looks wrong (overlaps, text off the frame, empty frames). Check again.
-4. **Render:** `{python} {root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4` (about 10 s).
+4. **Render:** `{python} {root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4`. It renders
+   with motion blur; `Film.create({ shutter: 0 })` for a film of small UI text that must stay crisp.
 5. **Reply** with the film's length, its scenes, and anything you guessed. Hand over `out/film.mp4`.
 
 Look at a film only through the renderer (`--check`'s sheet, `--stills 1.2,4.5`), never by opening film.html from
@@ -39,3 +41,9 @@ each held 5 to 8 s, cut to or joined by `noise-dissolve`. Never write your own t
 
 Sound effects: `film.sound("id", at)` (see the sound skill or `{root}/library/sounds/SOUNDS.md`). A colour look:
 `Film.create({ ..., grade: "<id>" })` from `{root}/library/grades/GRADES.md`.
+
+Music: `await film.music("<id>", { drop: <the big moment> })` with a bed from `{root}/library/music/MUSIC.md` chosen by
+mood, or a section's start (`{ section, on }`) for a bed with no drop. The film's cuts and hits then move onto the
+beat by themselves; use `film.bar(n)` / `film.beat(n)` for anything that should land exactly on one, and
+`{ free: true }` on a sound that shouldn't follow the music. Fix the `beat:` notes `--check` prints.
+To learn from a reference video: `{python} {root}/tools/analyse_ref.py <video>` and read its Motion.md.

@@ -8,12 +8,15 @@ a medium effect's loudest 150 ms is about -20.5 LUFS, so a cue's gain_db is a ch
   python tools/sound.py find "logo reveal"                # the sounds that fit a moment, best first
   python tools/sound.py show whoosh-fast-soft             # everything about one sound
   python tools/sound.py mix in.mp4 cues.json --out out.mp4  # put sounds on a video (keeps its own sound)
+  python tools/sound.py mix in.mp4 cues.json --out out.mp4 --music calm-84   # ... with a music bed (library/music/)
   python tools/sound.py play whoosh-fast-soft --out x.wav  # one sound, levelled, to listen to
   python tools/sound.py index                             # re-measure the sounds that came without data
 
 cues.json: [{"sound": "whoosh-fast-soft", "at": 1.2}, {"sound": "impact-light-firm", "at": 1.5, "gain_db": -3}]
 (optional per cue: gain_db, rate 0.85..1.2 to fit a move's length; the sync point moves with the rate).
 Films: Film.create({ sounds: [...] }) or film.sound("id", at) and the renderer mixes them (docs/making-a-film.md).
+Music: a bed from library/music/ (tools/music.py made them; MUSIC.md lists them) or a track of the client's, levelled to
+MUSIC_LUFS and dipped under the effects while they sound. Films: await film.music("calm-84", { drop: 12 }).
 """
 from __future__ import annotations
 
@@ -199,9 +202,46 @@ def _duration(video) -> float:
     return float(r.stdout.strip())
 
 
-def mix(video, cues, out, keep_audio=True):
-    """Put the cues' sounds on a video: the picture is copied as it is, the sound is the video's own (if any) plus the
-    cues, with a limiter so stacked sounds can't clip. Returns the plan."""
+MUSIC_LUFS = -22.0      # a music bed's level under the effects (integrated); a film's music gain_db changes it
+DUCK = dict(threshold=0.02, ratio=4, attack=8, release=320)   # how the music dips under the effects
+
+
+def music_file(music: dict, film_dir=None) -> Path:
+    """Where a film's music is: "/music/<id>/track.ogg" in the library, "/film/<file>" next to the film, or a path."""
+    f = music["file"]
+    if f.startswith("/film/"):
+        if film_dir is None:
+            raise SystemExit(f"music {f} is in the film's folder, and the mix wasn't told where that is")
+        return Path(film_dir) / f[len("/film/"):]
+    if f.startswith("/") and (ROOT / "library" / f[1:]).exists() or not Path(f).exists() and f.startswith("/music/"):
+        return ROOT / "library" / f[1:]
+    return Path(f)
+
+
+_LOUD = {}
+
+
+def integrated_lufs(path) -> float:
+    """A file's integrated loudness by ffmpeg's ebur128 (remembered per file for the run)."""
+    key = str(Path(path).resolve())
+    if key not in _LOUD:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                           capture_output=True, text=True)
+        m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+        if not m:
+            raise SystemExit(f"could not measure the loudness of {path}")
+        _LOUD[key] = float(m[-1])
+    return _LOUD[key]
+
+
+def mix(video, cues, out, keep_audio=True, music=None, film_dir=None):
+    """Put the cues' sounds (and a music bed) on a video: the picture is copied as it is, the sound is the video's own
+    (if any) plus the cues plus the music, with a limiter so stacked sounds can't clip. Returns the plan.
+
+    music: a film's music ({file, at, from, gain_db, fade_in, fade_out, duck}, from film.music): the track starts at
+    `at` seconds into the video, `from` seconds into itself (fading in over fade_in seconds when that is partway),
+    levelled to MUSIC_LUFS + gain_db, faded out over the last fade_out seconds, and ducked under the effects (duck
+    false for none)."""
     p = plan(cues)
     dur = _duration(video)
     args, parts = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(video)], []
@@ -215,12 +255,39 @@ def mix(video, cues, out, keep_audio=True):
             f += f",atrim=start={-c['start']:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.02"
         f += f",volume={c['gain_db']}dB,adelay={max(c['start'], 0) * 1000:.0f}:all=1[s{i}]"
         parts.append(f)
-    ins = "".join(f"[s{i}]" for i in range(1, len(p) + 1))
-    n = len(p)
+    fx = [f"[s{i}]" for i in range(1, len(p) + 1)]
     if keep_audio and _has_audio(video):
         parts.append("[0:a]aformat=sample_rates=48000:channel_layouts=stereo[s0]")
-        ins = "[s0]" + ins
-        n += 1
+        fx.insert(0, "[s0]")
+    ins = "".join(fx)
+    n = len(fx)
+    if music:
+        path = music_file(music, film_dir)
+        if not path.exists():
+            raise SystemExit(f"the film's music is missing: {path}")
+        k = len(p) + 1
+        args += ["-i", str(path)]
+        gain = MUSIC_LUFS + float(music.get("gain_db", 0)) - integrated_lufs(path)
+        at, frm = max(0.0, float(music.get("at", 0))), max(0.0, float(music.get("from", 0)))
+        fade = float(music.get("fade_out", 1.5))
+        m = f"[{k}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
+        if frm > 0:
+            m += f",atrim=start={frm:.4f},asetpts=PTS-STARTPTS,afade=t=in:d={max(0.03, float(music.get('fade_in') or 0)):.3f}"
+        m += f",volume={gain:.2f}dB,adelay={at * 1000:.0f}:all=1,apad,atrim=end={dur:.3f}"
+        if fade > 0:
+            m += f",afade=t=out:st={max(0.0, dur - fade):.3f}:d={fade:.3f}"
+        if music.get("duck", True) and n:
+            # the effects, mixed, drive a compressor on the music: it dips while they sound and comes back after
+            parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,apad=whole_dur={dur:.3f},asplit=2[fx][key]")
+            d = DUCK
+            parts.append(m + f"[mus];[mus][key]sidechaincompress=threshold={d['threshold']}:ratio={d['ratio']}:"
+                             f"attack={d['attack']}:release={d['release']}[duck]")
+            ins, n = "[fx][duck]", 2
+        else:
+            parts.append(m + "[mus]")
+            ins, n = ins + "[mus]", n + 1
+    if not n:
+        raise SystemExit("nothing to mix: no cues, no sound in the video and no music")
     parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,alimiter=limit=0.89:level=false,"
                  f"apad,atrim=end={dur:.3f}[a]")
     args += ["-filter_complex", ";".join(parts), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
@@ -252,6 +319,10 @@ def main(argv=None):
     p = sub.add_parser("show"); p.add_argument("id")
     p = sub.add_parser("mix"); p.add_argument("video"); p.add_argument("cues"); p.add_argument("--out", required=True)
     p.add_argument("--drop-audio", action="store_true", help="replace the video's own sound instead of adding to it")
+    p.add_argument("--music", help="a music bed under it all: a library/music id or an audio file")
+    p.add_argument("--music-at", type=float, default=0, help="when the music starts in the video (s)")
+    p.add_argument("--music-from", type=float, default=0, help="where in the track to start (s)")
+    p.add_argument("--music-gain", type=float, default=0, help="dB from the usual music level")
     p = sub.add_parser("play"); p.add_argument("id"); p.add_argument("--out", required=True)
     sub.add_parser("index")
     a = ap.parse_args(argv)
@@ -269,8 +340,13 @@ def main(argv=None):
         print("file:", s["path"])
     elif a.cmd == "mix":
         cues = json.loads(Path(a.cues).read_text(encoding="utf-8"))
+        music = cues.get("music") if isinstance(cues, dict) else None
         cues = cues.get("sounds", cues) if isinstance(cues, dict) else cues
-        for c in mix(a.video, cues, a.out, keep_audio=not a.drop_audio):
+        if a.music:
+            f = a.music if Path(a.music).suffix else f"/music/{a.music}/track.ogg"
+            music = {"file": str(Path(f).resolve()) if Path(f).suffix and Path(f).exists() else f, "at": a.music_at,
+                     "from": a.music_from, "gain_db": a.music_gain}
+        for c in mix(a.video, cues, a.out, keep_audio=not a.drop_audio, music=music, film_dir=Path(a.cues).parent):
             print(f"  {c['sound']:34} meets {c['at']:6.2f} s  starts {c['start']:6.2f} s  {c['gain_db']:+.1f} dB")
         print(a.out)
     elif a.cmd == "play":

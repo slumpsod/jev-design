@@ -7,8 +7,10 @@ pieces (`pieces/<id>/piece.js`, cards in `library/motion/PIECES.md`), and four e
 a browser with callouts, chart, quote, captions, marquee), `films/workshop/film.html` (calm and product-led: veil
 intro, contour background, wordmark band, a cut-out object, readout panel, before/after, card deck, rolling digits,
 type ring, grain) and `films/signal/film.html` (loud and textured: TV static, LED sign, scramble, typewriter, wire
-floor, glitch, word cloud, photo wall, card ring, slat wipe, shape reveal, scanlines). Start from the example nearest
-the brief's mood and the cards, not from scratch.
+floor, glitch, word cloud, photo wall, card ring, slat wipe, shape reveal, scanlines). For a product or feature
+launch there are eight more, `films/launch-*/film.html`, each studied from a real launch film: their breakdowns and
+step-by-step recreations are in `docs/product-release-films.md`. Start from the example nearest the brief's mood and
+the cards, not from scratch.
 
 Many pieces are the website library's effects (`library/features/`) put on the film's clock: a card's "From the
 website library" line names the feature, whose demo shows the idea live. The library's pictures work in films too:
@@ -57,11 +59,14 @@ then changing one piece moves everything after it.
   encodes (`docs/colour-grading.md`). Pick one when the film is mostly photos and the brief has a mood; skip it for
   flat, all-type films.
 - `film.sound(id, at, { gain_db, rate })`: a sound effect from `library/sounds/` (`SOUNDS.md`) on a moment; the
-  renderer mixes it in (`--no-sound` leaves them out; the browser preview is silent). `at` is **when the moment
+  renderer mixes it in (`--no-sound` leaves them out; the browser preview plays only the music). `at` is **when the moment
   happens** (a card lands, a word appears, the logo hits), not when the sound starts: the sound's sync point is put
   on it. Use a piece's returned times (`shown` is when its entrance has finished, so a hit on an arrival goes a little
   before it, where the move settles). Find sounds by what happens on screen: `python tools/sound.py find "card slides in"`.
   A few well-placed sounds beat one on every move; keep one intensity (soft, medium or hard) for the whole film.
+  `{ free: true }` keeps a sound out of the beat sync (an ambience, typing, a whoosh under a long move).
+- `await film.music(id, { drop })`: a music bed under the whole film, and the beat its cuts land on. See "Music and
+  the beat" below.
 - `film.add(html, parent?)` adds elements (returns the first). `film.layer(place)` is a full-frame box inside the
   safe margins with its content placed: `center left right top bottom top-left bottom-left top-right bottom-right`.
 - Sizes: write them in 1080p pixels times `var(--u)` (`font-size: calc(96*var(--u))`), so a vertical or 4K film
@@ -101,6 +106,66 @@ mounts `scene-timeline-scroll-rig`) builds straight into it: `build: rig => feat
 A 3D piece takes a few seconds to assemble and reads best held 5 to 8 s: one or two in a 30 s film, not one after
 another.
 
+## Music and the beat
+
+`library/music/` holds six beds made for films (`MUSIC.md`: tempo, length, mood, where the drop is). Pick the one
+whose mood fits and line its big moment up with the film's:
+
+```js
+await film.music("tech-124", { drop: logo.shown });            // the drop lands as the logo arrives
+await film.music("calm-84", { section: "body", on: 5.6 });     // a bed with no drop: a section's start on a time
+const BEAT = film.bar(2) - film.bar(1);                         // one bar, for scenes that change on every bar
+film.tl.to(card, { y: [80, 0] }, { at: film.bar(5), dur: 0.5 }); // on the downbeat of bar 5
+film.sound("impact-heavy-hard", film.beat(32));
+```
+
+Call it once, after the moment it lines up with exists and before anything that uses `film.beat` / `film.bar`. A
+client's own track works too: `python tools/beats.py song.mp3` writes `song.grid.json` (check the tempo it prints:
+`--tempo 90` if it heard half or double), then `await film.music("song.mp3", { drop: 12 })` with both files in the
+film's folder.
+
+**The beat sync.** With music on, `film.ready()` moves the film's cuts and sound hits onto the music's beats and
+half beats by playing short stretches of the film a little slower (up to 12%) or faster (up to 8%), so you can write
+the film in round numbers and still have it land on the beat. The moment the drop is lined up with never moves, and
+anything already on a beat (times from `film.bar` / `film.beat`) stays where it is. A hit it can't reach without
+going past those limits is left where you put it. `{ sync: false }` turns it off, `{ stretch, shrink }` changes the
+limits, and `film.syncReport` lists what moved and what didn't.
+
+**In the render.** The bed is mixed under the sound effects at -22 LUFS (`gain_db` to change it), dipped while an
+effect plays, faded in if it starts partway through and faded out over the film's last 1.5 s. `--check` prints a
+music line (the bed, its tempo, where the drop is, and how many moments the sync moved and how far it changed the speed) and a note for each cut or hit that is still
+more than 1.5 frames off the beat, each stretch played more than 10% slower or faster, and a bed that ends before the
+film does. `--no-music` renders without the bed (the timing stays synced) to hear the effects alone.
+
+Choose by mood, and listen: a bed with a riser before its drop doubles a riser sound effect, and a pitched sound
+(a chime, a tone step) can clash with the bed's key. Leave one of the two out.
+
+## Motion blur
+
+`--out` renders with motion blur, like a camera with its shutter open for half a frame: a frame where something moves
+is photographed again at moments across that half frame and the photographs are averaged (in linear light, so bright
+edges stay bright). How many depends on how far things move in that frame: none for a still frame, up to 17
+(`--most`) for a fast one, refined until no separate copies show. It never blurs across a cut (`film.show`, every
+`tl.set`, or `film.cut(t)` for one of your own). The film's moves stay exactly as written; only how each frame is
+exposed changes.
+
+- `Film.create({ shutter: 0 })` for a film of UI or small text that must stay crisp, or 0.25 for a lighter blur;
+  `--shutter` on the command line wins over the film's own.
+- `--blur off` for a quick draft render, `--blur 9` for the same number of samples on every moving frame.
+- `--stills 4.2 --blur 17` shows one frame blurred, to judge it before a full render.
+- A blurred render takes longer: a still frame costs one photograph, a moving one up to 17.
+
+## Learning from a reference video
+
+`python tools/analyse_ref.py reference.mp4` takes a video apart and writes `reference.analysis/` beside it:
+`Motion.md` (a table of the shots: when each starts, how it comes in, the camera's move, when and where text arrives,
+its colours; then tips for rebuilding it as a film), `analysis.json` (the same in numbers) and `sheet.jpg` (a frame
+from each shot). It finds hard cuts, fades, flashes, dissolves, slides and wipes; pans, tilts, pushes and shake;
+lines of text (the words themselves only if `rapidocr_onnxruntime` is installed); and with sound, the tempo, the
+beat grid and how many cuts land on it. Read Motion.md, write the shot list from it, and build with the library's
+pieces: it shows the reference's rhythm and moves, never its content to copy. The numbers are measured from pixels,
+so check them against the video: a fast slide can read as a wipe, and a scrolling screen as a long tilt.
+
 ## Craft: what makes it look professional
 
 - **One idea per scene, one main move at a time.** If two things move, one leads and the other follows 0.1–0.3 s later.
@@ -131,11 +196,11 @@ another.
 2. **Write the whole film**, from the cards in `library/motion/PIECES.md` (don't read the pieces' code unless a card
    leaves you stuck). Your own elements: `film.add` + `film.tl.to`.
 3. **Check it:** `python tools/render_motion.py <film folder> --check`. It prints errors and the things to look at
-   (timing, safe area, size, overlap, text peeking past a mask, pacing, empty frames, the ending), and writes a contact sheet (`out/sheet.png`,
+   (timing, safe area, size, overlap, text peeking past a mask, pacing, empty frames, the ending, the beat), and writes a contact sheet (`out/sheet.png`,
    a frame every second or so). Look at the sheet with `look_at`. Fix what it says, then check again.
 4. **Look closely** at the moments that matter: `--stills 1.2,4.5,9` writes those frames as PNGs.
 5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`. It is quick
-   (8 browsers capture frames side by side and the RTX 4080 encodes them: a 40 s film takes about 10 s), so render
+   (8 browsers capture frames side by side and the RTX 4080 encodes them: a 40 s film took about 10 s before motion blur, which adds a photograph for each sample of a moving frame), so render
    again after every fix rather than reasoning about whether a change worked.
 6. Say what you made: its length, its scenes, and anything you left out or guessed. Hand over the video
    (`out/film.mp4`), not film.html: the harness opens handed-over pages straight from disk, where a film can't load

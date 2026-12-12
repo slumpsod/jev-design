@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: launch drop</title>
+<body>
+<script type="module">
+// A product teaser in the "drop" style (studied from Nothing's site and its teaser for a December drop: a dot-matrix
+// name, a monochrome see-through product, light patterns on its back, a date, "join the waitlist"; its hero film
+// would not play, so the motion is built from the page and the brand's stills). Black, white and one red dot:
+// the name lights up on a diode panel, a round see-through device draws itself, the ring of lights on its back runs
+// through its patterns while spec labels decode beside it, then the drop date and a countdown, and a light end card.
+// All names, specs and dates are placeholders (Pulse (One)), not Nothing's. Breakdown:
+// docs/product-release-films.md#7-launch-drop.
+// Shot list:
+//   0-1.4    black; one red dot blinks
+//   1.4-4.6  the name lights up on a diode panel, column by column, holds, goes dark
+//   4.8-13.6 the device draws itself; its light ring fills segment by segment, then breathes, chases and flickers;
+//            three spec labels decode beside it on drawn leader lines
+//   13.6-20  the date on the diode panel; a countdown ticks under it
+//   20.1-    the end card, flipped to light
+import { Film, EASE, hash } from "/motion/core/motion.js";
+import * as ledSign from "/motion/pieces/led-sign/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const NAME = "PULSE (ONE)";
+const SPECS = ["Light ring · 36 zones", "40 hours of play", "See-through build"];
+const DATE = "DROPS 12.15";
+const COUNT_FROM = 3 * 86400 + 14 * 3600 + 22 * 60 + 8;            // the countdown's first reading, in seconds
+const CTA = "Join the waitlist", URL = "pulse.example";
+
+const film = await Film.create({ scheme: "ticker-noir" });
+const W = film.w, H = film.h, u = H / 1080, tl = film.tl;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const mono = "font-family:'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em";
+
+// ---- a faint dot-matrix ground, the brand's grid ----
+const ground = film.add(`<div style="position:absolute;inset:-4%;background-image:radial-gradient(circle,rgba(255,255,255,.07) calc(1.6*var(--u)),transparent calc(2*var(--u)));
+  background-size:calc(26*var(--u)) calc(26*var(--u))"></div>`);
+tl.to(ground, { opacity: [0, 1] }, { at: 1.2, dur: 1.2, ease: "linear" });
+tl.to(ground, { scale: [1, 1.04] }, { at: 0, dur: 30, ease: "linear", grow: false });
+
+// ---- the red dot ----
+const dot = film.add(`<div style="position:absolute;left:50%;top:50%;width:calc(36*var(--u));height:calc(36*var(--u));margin:calc(-18*var(--u));
+  border-radius:50%;background:var(--accent);box-shadow:0 0 calc(30*var(--u)) rgba(214,34,34,.8)"></div>`);
+[0.2, 0.7, 1.05].forEach((at, i) => { tl.set(dot, { opacity: 1 }, { at }); tl.set(dot, { opacity: 0 }, { at: at + (i < 2 ? 0.25 : 0.35) }); });
+tl.set(dot, { opacity: 0 }, { at: 0 });
+tl.to(dot, { scale: [1, 1.15] }, { at: 0, dur: 1.4, ease: "linear" });
+
+// ---- the name on a diode panel ----
+const sign = await ledSign.build(film, { text: NAME, mode: "static", ink: "#f2f2f2", ground: "", unlit: 0.07, pitch: 20 }, { at: 1.4 });
+
+// ---- the device: a see-through disc drawn in hairlines, a ring of 36 light segments ----
+const D0 = sign.end + 0.2, R = 260 * u, CX = W / 2, CY = H / 2, N = 36;
+const dev = film.add(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0"></svg>`);
+const ns = "http://www.w3.org/2000/svg";
+const ann = film.add(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0"></svg>`);   // leader lines: they stay still
+const mk = (tag, attrs, into = dev) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); into.appendChild(e); return e; };
+const shell = mk("circle", { cx: CX, cy: CY, r: R * 1.22, fill: "rgba(255,255,255,.035)", stroke: "rgba(255,255,255,.55)", "stroke-width": 2 * u });
+const lines = [
+  mk("circle", { cx: CX, cy: CY, r: R * 1.08, fill: "none", stroke: "rgba(255,255,255,.18)", "stroke-width": 1.5 * u }),
+  mk("circle", { cx: CX, cy: CY, r: R * 0.62, fill: "none", stroke: "rgba(255,255,255,.22)", "stroke-width": 1.5 * u }),
+  mk("circle", { cx: CX, cy: CY, r: R * 0.34, fill: "rgba(255,255,255,.04)", stroke: "rgba(255,255,255,.3)", "stroke-width": 1.5 * u }),
+  mk("path", { d: `M${CX - R * 0.5} ${CY + R * 0.18} h${R * 0.36} v${R * 0.22} h${-R * 0.36} Z`, fill: "none", stroke: "rgba(255,255,255,.25)", "stroke-width": 1.5 * u }),
+  mk("path", { d: `M${CX + R * 0.16} ${CY - R * 0.5} l${R * 0.3} ${R * 0.3} M${CX + R * 0.22} ${CY - R * 0.56} l${R * 0.3} ${R * 0.3}`, fill: "none", stroke: "rgba(255,255,255,.2)", "stroke-width": 1.5 * u }),
+];
+const segs = Array.from({ length: N }, (_, i) => {
+  const a0 = (i / N) * Math.PI * 2 - Math.PI / 2 + 0.03, a1 = ((i + 1) / N) * Math.PI * 2 - Math.PI / 2 - 0.03, rr = R * 0.86;
+  return mk("path", { d: `M${CX + Math.cos(a0) * rr} ${CY + Math.sin(a0) * rr} A${rr} ${rr} 0 0 1 ${CX + Math.cos(a1) * rr} ${CY + Math.sin(a1) * rr}`,
+    fill: "none", stroke: "#ffffff", "stroke-width": 16 * u, "stroke-linecap": "round", opacity: 0,
+    style: `filter:drop-shadow(0 0 ${(10 * u).toFixed(1)}px rgba(255,255,255,.7))` });
+});
+const rdot = mk("circle", { cx: CX + R * 0.86 * Math.cos(-Math.PI / 4), cy: CY + R * 0.86 * Math.sin(-Math.PI / 4) - 46 * u, r: 9 * u, fill: "#d62222", opacity: 0 });
+tl.to(dev, { opacity: [0, 1], scale: [0.92, 1] }, { at: D0, dur: 1.0, ease: "outExpo" });
+// a hard white flash on the cut from the name to the device, two frames long
+const flash = film.add(`<div style="position:absolute;inset:0;background:#f2f2f2"></div>`);
+tl.set(flash, { opacity: 0 }, { at: 0 }); tl.set(flash, { opacity: 0.85 }, { at: D0 - 0.08 }); tl.set(flash, { opacity: 0 }, { at: D0 });
+film.sound("impact-light-hard", D0 - 0.08, { gain_db: -8 });
+tl.to([shell, ...lines], { draw: [0, 1] }, { at: D0, dur: 1.2, ease: "inOutCubic", stagger: 0.12 });
+const L0 = D0 + 1.4, L1 = D0 + 8.2;                                  // the ring's light show
+tl.fn((p, t) => {
+  const s = t - L0;
+  segs.forEach((g, i) => {
+    let o = 0;
+    if (s < 0 || t > L1 + 0.4) o = 0;
+    else if (s < 1.2) o = s * N / 1.2 > i ? 1 : 0;                                      // fill, segment by segment
+    else if (s < 4.0) o = 0.15 + 0.85 * Math.max(0, Math.sin((s - 1.2) * 3.2 - 0.3)) ** 2;  // breathe as one
+    else if (s < 6.6) o = 0.12 + 0.88 * Math.max(0, Math.cos(((i / N) - (s - 4.0) * 0.7) * Math.PI * 2)) ** 6; // a chase round the ring
+    else o = (i + Math.floor((s - 6.6) * 14)) % 3 === 0 ? 1 : 0.12;                      // a fast flicker
+    if (t > L1) o *= clamp01(1 - (t - L1) / 0.4);
+    g.setAttribute("opacity", o.toFixed(3));
+  });
+  rdot.setAttribute("opacity", s > 0.2 && t < L1 && Math.floor(t * 2) % 2 ? "1" : s > 0.2 && t < L1 ? "0.25" : "0");
+}, { at: 0, dur: L1 + 1, grow: false });
+tl.to(dev, { rotate: [0, 6] }, { at: D0, dur: 8.4, ease: "linear" });
+
+// ---- three spec labels decoding on leader lines ----
+const GL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=/<>";
+const SPOTS = [[-1, -0.45], [1, 0], [-1, 0.45]];
+SPECS.forEach((text, i) => {
+  const [side, dy] = SPOTS[i], at = L0 + 0.6 + i * 1.3;
+  const y = CY + dy * R * 1.6, xe = CX + side * R * 1.3, xf = xe + side * 440 * u;   // the elbow, and the line's far end under the label
+  const ld = mk("path", { d: `M${CX + side * R * 0.95} ${CY + dy * R * 0.7} L${xe} ${y} L${xf} ${y}`, fill: "none", stroke: "rgba(255,255,255,.5)", "stroke-width": 1.5 * u }, ann);
+  tl.set(ld, { draw: 0 }, { at: 0 });
+  tl.to(ld, { draw: [0, 1] }, { at, dur: 0.6, ease: "outCubic" });
+  tl.to(ld, { opacity: 0 }, { at: L1 - 0.2, dur: 0.4, ease: "linear" });
+  const lab = film.add(`<div style="position:absolute;top:${y - 52 * u}px;${side < 0 ? `right:${W - xe}px;text-align:right` : `left:${xe}px`};${mono};
+    font-size:calc(34*var(--u));line-height:1;color:var(--ink);white-space:nowrap"></div>`);
+  const DEC = 0.9;
+  tl.fn((p, t) => {
+    const s = t - at - 0.3, n = Math.floor(clamp01(s / DEC) * text.length);
+    lab.textContent = s < 0 ? "" : text.split("").map((c, j) => j < n || c === " " ? c : GL[Math.floor(hash(i, j, Math.floor(t / 0.06)) * GL.length)]).join("");
+  }, { at: 0, dur: L1 + 1, grow: false });
+  film.show(lab, at + 0.3, L1 + 0.2);
+  tl.to(lab, { opacity: [1, 0] }, { at: L1 - 0.2, dur: 0.4, ease: "linear" });
+  film.sound("digital-scan-subtle", at + 0.3, { gain_db: -8 });
+});
+tl.to(dev, { opacity: 0, scale: 0.94 }, { at: L1, dur: 0.6, ease: "inCubic" });
+
+// ---- the date and a countdown ----
+const T0 = L1 + 0.6;
+const date = await ledSign.build(film, { text: DATE, mode: "static", ink: "#f2f2f2", ground: "", unlit: 0.07, pitch: 18, y: 40, dur: 6.4 }, { at: T0 });
+const count = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.62}px;text-align:center;${mono};font-size:calc(72*var(--u));line-height:1;
+  color:var(--ink);font-variant-numeric:tabular-nums"></div>`);
+const units = film.add(`<div style="position:absolute;left:0;right:0;top:${H * 0.62 + 96 * u}px;text-align:center;${mono};font-size:calc(32*var(--u));
+  line-height:1;color:var(--muted);word-spacing:calc(70*var(--u))"></div>`);
+units.textContent = "Days Hrs Min Sec";
+const pad = n => String(n).padStart(2, "0");
+tl.fn((p, t) => {
+  const left = Math.max(0, COUNT_FROM - Math.floor(Math.max(0, t - T0 - 1.2)));
+  count.textContent = `${pad(Math.floor(left / 86400))} : ${pad(Math.floor(left / 3600) % 24)} : ${pad(Math.floor(left / 60) % 60)} : ${pad(left % 60)}`;
+}, { at: 0, dur: T0 + 8, grow: false });
+film.show(count, T0 + 1.0, date.end); film.show(units, T0 + 1.0, date.end);
+tl.to([count, units], { opacity: [0, 1], y: [20 * u, 0] }, { at: T0 + 1.0, dur: 0.6, ease: "outCubic" });
+tl.to([count, units], { opacity: 0 }, { at: date.end - 0.4, dur: 0.4, ease: "linear" });
+for (let s = 0; s < 5; s++) film.sound("click-tap-soft", T0 + 2.2 + s, { gain_db: -12 });
+
+// ---- a small red dot that keeps blinking in the corner, like a recording light ----
+const rec = film.add(`<div style="position:absolute;right:calc(var(--safe-x)*1.6);top:calc(var(--safe-y)*1.6);width:calc(18*var(--u));height:calc(18*var(--u));
+  border-radius:50%;background:var(--accent);box-shadow:0 0 calc(14*var(--u)) rgba(214,34,34,.8)"></div>`);
+tl.fn((p, t) => { rec.style.opacity = t > 1.5 && t < date.end && Math.floor(t * 1.25) % 2 === 0 ? "1" : "0"; }, { at: 0, dur: date.end + 1, grow: false });
+
+// ---- the end card, flipped to light ----
+const e = await endCard.build(film, { cta: CTA, url: URL, background: "#e9e9e9", ink: "#050505" }, { at: date.end + 0.1 });
+
+// ---- sound ----
+[0.2, 0.7, 1.05].forEach(at => film.sound("digital-blip-clear", at, { gain_db: -6 }));
+film.sound("digital-process-clear", 1.4, { gain_db: -8, free: true }).sound("impact-light-firm", sign.shown, { gain_db: -4 });
+film.sound("digital-power-up", D0, { gain_db: -8 });
+film.sound("digital-scramble", L0 + 4.0, { gain_db: -14 }).sound("digital-glitch-subtle", L0 + 6.6, { gain_db: -10 });
+film.sound("digital-process-subtle", T0, { gain_db: -8, free: true }).sound("impact-light-firm", date.shown, { gain_db: -4 });
+film.sound("sting-tech-long", e.shown);
+
+// ---- music: the drop lands on the date ----
+await film.music("teaser-96", { drop: date.shown });
+await texture.build(film, { grain: 0.06, vignette: 0.3 });
+film.ready();
+</script>
+</body></html>
