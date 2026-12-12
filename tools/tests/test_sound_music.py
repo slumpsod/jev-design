@@ -78,3 +78,22 @@ class MusicMix(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+class EffectsOnly(unittest.TestCase):
+    """Effects that all end well before the film: the mix used to hang (or stop the sound early) about three times in
+    four on ffmpeg 8, from a bare apad cut by atrim. It must end, at the film's length, every time."""
+
+    def test_ends_at_the_films_length_every_time(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            video = d / "v.mp4"
+            silent_video(video, 5)
+            cues = [{"sound": "sting-minimal-short", "at": 0.45}, {"sound": "whoosh-medium-soft", "at": 1.4}]
+            for i in range(6):
+                out = d / f"o{i}.mp4"
+                snd.mix(video, cues, out)
+                self.assertAlmostEqual(len(audio(out)) / 48000, 5.0, delta=0.03)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)

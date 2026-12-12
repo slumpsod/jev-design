@@ -234,6 +234,9 @@ def integrated_lufs(path) -> float:
     return _LOUD[key]
 
 
+MIX_LIMIT = 120     # seconds a mix may take beyond 4 s per second of film
+
+
 def mix(video, cues, out, keep_audio=True, music=None, film_dir=None):
     """Put the cues' sounds (and a music bed) on a video: the picture is copied as it is, the sound is the video's own
     (if any) plus the cues plus the music, with a limiter so stacked sounds can't clip. Returns the plan.
@@ -259,6 +262,11 @@ def mix(video, cues, out, keep_audio=True, music=None, film_dir=None):
     if keep_audio and _has_audio(video):
         parts.append("[0:a]aformat=sample_rates=48000:channel_layouts=stereo[s0]")
         fx.insert(0, "[s0]")
+    real = len(fx)
+    # A silent track exactly the film's length sets the mix's length. Padding the sounds with apad instead is a race in
+    # ffmpeg 8: the same command sometimes stops the sound where the last cue ends and sometimes never finishes.
+    parts.append(f"anullsrc=r=48000:cl=stereo,atrim=end={dur:.3f}[sil]")
+    fx.append("[sil]")
     ins = "".join(fx)
     n = len(fx)
     if music:
@@ -273,12 +281,13 @@ def mix(video, cues, out, keep_audio=True, music=None, film_dir=None):
         m = f"[{k}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
         if frm > 0:
             m += f",atrim=start={frm:.4f},asetpts=PTS-STARTPTS,afade=t=in:d={max(0.03, float(music.get('fade_in') or 0)):.3f}"
-        m += f",volume={gain:.2f}dB,adelay={at * 1000:.0f}:all=1,apad,atrim=end={dur:.3f}"
+        m += f",volume={gain:.2f}dB,adelay={at * 1000:.0f}:all=1,atrim=end={dur:.3f}"
         if fade > 0:
             m += f",afade=t=out:st={max(0.0, dur - fade):.3f}:d={fade:.3f}"
-        if music.get("duck", True) and n:
+        real += 1
+        if music.get("duck", True) and real > 1:
             # the effects, mixed, drive a compressor on the music: it dips while they sound and comes back after
-            parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,apad=whole_dur={dur:.3f},asplit=2[fx][key]")
+            parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,asplit=2[fx][key]")
             d = DUCK
             parts.append(m + f"[mus];[mus][key]sidechaincompress=threshold={d['threshold']}:ratio={d['ratio']}:"
                              f"attack={d['attack']}:release={d['release']}[duck]")
@@ -286,13 +295,18 @@ def mix(video, cues, out, keep_audio=True, music=None, film_dir=None):
         else:
             parts.append(m + "[mus]")
             ins, n = ins + "[mus]", n + 1
-    if not n:
+    if not real:
         raise SystemExit("nothing to mix: no cues, no sound in the video and no music")
     parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,alimiter=limit=0.89:level=false,"
-                 f"apad,atrim=end={dur:.3f}[a]")
+                 f"atrim=end={dur:.3f}[a]")
     args += ["-filter_complex", ";".join(parts), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-             "-movflags", "+faststart", str(out)]
-    subprocess.run(args, check=True)
+             "-movflags", "+faststart", "-t", f"{dur:.3f}", str(out)]
+    # cap the output at the film's length, and stop a mix that still runs past MIX_LIMIT
+    try:
+        subprocess.run(args, check=True, timeout=MIX_LIMIT + dur * 4)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"the sound mix did not finish in {MIX_LIMIT + dur * 4:.0f} s; the silent film is untouched "
+                         f"(render with --no-sound to get the picture)")
     late = [c for c in p if c["start"] > dur]
     for c in late:
         print(f"  {c['sound']} at {c['at']} s is after the video ends ({dur:.2f} s): not heard", file=sys.stderr)
