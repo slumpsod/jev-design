@@ -9,6 +9,7 @@ error, console error and failed request, and the layout problems a screenshot is
 - a heading or paragraph sitting in a grid cell beside the cards of that grid, so the cards wrap unevenly;
 - text that collides with other text, or half-covers a picture, canvas or video;
 - anything wider than the page (sideways scrolling);
+- the hero's main button (the first button-like link next to the h1) starting below the first screen;
 - (desktop) things the pointer changes and leaves changed after it moves away: letters that stay stretched, panels
   that stay tilted. It moves the pointer over the first screens, takes it off the page, and compares every element
   with how it was before (ignoring things that animate on their own); a screenshot of the first one is written as
@@ -97,6 +98,22 @@ LAYOUT = "() => {" + HELPERS + r"""
       && !(e.parentElement && e.parentElement.getBoundingClientRect().right > innerWidth + 1)).slice(0, 3);
     out.push(`the page scrolls sideways (${document.documentElement.scrollWidth}px wide in ${innerWidth}px): ${wide.map(pth).join("; ") || "find what overflows"}`);
   }
+  // 4. the hero's main action below the first screen (checked at the top of the page, before any scrolling)
+  const h1 = document.querySelector("h1");
+  const hero = h1 && (h1.closest("section,header,main > *,body > *") || h1.parentElement);
+  if (hero) {
+    const shown = (e) => { const s = getComputedStyle(e); return s.display !== "none" && s.visibility !== "hidden" && e.getBoundingClientRect().width > 4; };
+    const looksLikeButton = (e) => { const s = getComputedStyle(e), bg = s.backgroundColor.match(/[\d.]+/g) || [];
+      const filled = bg.length >= 3 && (bg.length < 4 || +bg[3] > 0.3), edged = parseFloat(s.borderTopWidth) > 0 && parseFloat(s.paddingLeft) >= 8;
+      return e.tagName === "BUTTON" || e.getAttribute("role") === "button" || filled || edged; };
+    const actions = [...hero.querySelectorAll("a,button,[role=button]")].filter((e) => shown(e) && !e.closest("nav")
+      && e.textContent.trim().length > 0 && e.textContent.trim().length < 40 && looksLikeButton(e));
+    const fold = innerHeight;
+    if (actions.length && actions.every((e) => e.getBoundingClientRect().top + scrollY >= fold)) {
+      const a = actions[0], y = Math.round(a.getBoundingClientRect().top + scrollY);
+      out.push(`main action below the fold: the first screen (${innerWidth}x${fold}) shows no button; "${a.textContent.trim().slice(0, 30)}" (${pth(a)}) starts at y=${y}. Make the headline smaller or the hero shorter so it shows without scrolling`);
+    }
+  }
   return out;
 }"""
 
@@ -127,7 +144,7 @@ DRIFT = "() => {" + HELPERS + r"""
     const g = groups.get(home) || { n: 0, ex: `${Math.round(x.b.w)}x${Math.round(x.b.h)} -> ${Math.round(x.c.w)}x${Math.round(x.c.h)}`, y: x.c.y };
     g.n++; groups.set(home, g);
   }
-  return [...groups].slice(0, 5).map(([el, g]) => ({ y: g.y, text: `${pth(el)}: the pointer changes it and it stays changed after the pointer leaves (${g.n} part(s), e.g. ${g.ex}); look at desktop_4_after_pointer.png: if it looks broken at rest, make it settle back (a relax/leave knob, or a rest state)` }));
+  return [...groups].slice(0, 5).map(([el, g]) => ({ y: g.y, text: `${pth(el)}: the pointer changes it and it stays changed after the pointer leaves (${g.n} part(s), e.g. ${g.ex}); look at desktop_4_after_pointer.png: if it looks broken at rest, make it settle back (a relax/leave knob, or a rest state). If it is a number counting up, a ticker or a marquee still moving on its own, it is fine: say so and move on` }));
 }"""
 
 
@@ -199,6 +216,15 @@ async def main(pid, page_path, out=None):
             shots.append(out / f"{tag}_2_scrolled.png")
             await pg.screenshot(path=str(shots[1]))
             shots.append(out / f"{tag}_3_full.png")
+            # scroll down the whole page first, so scroll-triggered reveals and counters have run before the full shot
+            # (otherwise it shows unrevealed headlines and "0.0" ratings that look fine in a real visit)
+            height = await pg.evaluate("() => document.documentElement.scrollHeight")
+            for y in range(0, min(height, 40000), vp["height"] // 2):
+                await pg.evaluate(f"() => window.scrollTo(0, {y})")
+                await pg.wait_for_timeout(150)
+            await pg.wait_for_timeout(1500)
+            await pg.evaluate("() => window.scrollTo(0, 0)")
+            await pg.wait_for_timeout(800)
             await pg.screenshot(path=str(shots[2]), full_page=True)
             if tag == "desktop":
                 try:

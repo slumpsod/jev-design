@@ -18,7 +18,9 @@ job doesn't already tell you. Use full paths: your working directory is not the 
   object at the top of the site's script.
 - Write the site's own copy (a brand name, real sentences): never a demo's placeholder words, never Lorem ipsum.
 - One smooth-scroll and one animation system for the whole page.
-- Photos from `photos()` are placeholders; the person's uploads win.
+- Photos from `photos()` are placeholders; the person's uploads win. They are generic stock with no known place:
+  ask by what is in the picture (`tags`, `strict: true`), check each one's `subject`, and leave a photo out rather
+  than show the wrong town or thing (a Lisbon harbour must not get a brick street).
 
 ## Work in this order
 

@@ -94,8 +94,22 @@ COLLECT = r"""() => {
   }
   for (const a of document.querySelectorAll("a[href]")) out.links.push({ href: abs(a.getAttribute("href")), text: a.textContent.trim().replace(/\s+/g, " ").slice(0, 80) });
   const seen = new Set();
+  // shops cut long names short on the page ("A Light in the ...") and keep the whole name in a title or alt: use it
+  const cut = /(\.\.\.|\u2026)$/;
+  const whole = (el) => {
+    let t = el.innerText?.trim().replace(/\s+/g, " ");
+    if (!t || !cut.test(t) && ![...el.querySelectorAll("a, span, abbr")].some((a) => cut.test(a.innerText?.trim() || ""))) return t;
+    for (const a of [el, ...el.querySelectorAll("a, span, abbr")]) {
+      const shown = a.innerText?.trim().replace(/\s+/g, " ") || "", stem = shown.replace(cut, "").trim();
+      const full = (a.getAttribute("title") || a.querySelector?.("img[alt]")?.getAttribute("alt")
+        || a.closest("article, li, .product, [class*=product]")?.querySelector("img[alt]")?.getAttribute("alt") || "").trim();
+      if (stem.length >= 3 && cut.test(shown) && full.length > stem.length && full.toLowerCase().startsWith(stem.toLowerCase()))
+        t = t.replace(shown, full);
+    }
+    return t;
+  };
   for (const el of document.querySelectorAll("h1, h2, h3, h4, p, li, blockquote, figcaption, button, a[class*=btn], address, td")) {
-    const t = el.innerText?.trim().replace(/\s+/g, " ");
+    const t = whole(el);
     if (!t || t.length < 2 || seen.has(t) || el.closest("script, style, noscript")) continue;
     if (el.matches("li, td") && el.querySelector("p, h1, h2, h3, li")) continue;
     seen.add(t);

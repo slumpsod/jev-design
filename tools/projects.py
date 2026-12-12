@@ -480,13 +480,16 @@ def imported(pid):
         return None
 
 
-def start_import(pid, url, pages=6):
+def start_import(pid, url, pages=6, again=False):
     """Fetch an existing site's pictures and words into the project, in the background. -> the import's state."""
     url = str(url or "").strip()
     if not _SITE_ADDR.match(url):
         raise ValueError("give the site's address, like halden.coffee or https://halden.coffee/")
-    if IMPORTS.get(pid, {}).get("state") == "working":
-        return IMPORTS[pid]
+    last = IMPORTS.get(pid, {})
+    if last.get("state") == "working":
+        return last
+    if not again and last.get("state") == "done" and last.get("url") == url and time.time() - last.get("ended", 0) < 120:
+        return last                       # asked again straight after it finished (a page polling with POST): not a new import
     st = IMPORTS[pid] = {"state": "working", "url": url, "log": [], "counts": {}, "error": ""}
 
     def go():
@@ -496,7 +499,7 @@ def start_import(pid, url, pages=6):
             try:
                 r = asyncio.run(site_import.run(url, work_dir(pid), max(1, min(12, int(pages or 6))),
                                                 log=lambda m: st["log"].append(str(m)[:200])))
-                st.update(state="done", counts=r["counts"], pictures=len(r["pictures"]), pages=len(r["pages"]))
+                st.update(state="done", counts=r["counts"], pictures=len(r["pictures"]), pages=len(r["pages"]), ended=time.time())
             except Exception as e:  # noqa: BLE001 - shown on the canvas
                 st.update(state="failed", error=str(e).splitlines()[0][:300] if str(e) else type(e).__name__)
     threading.Thread(target=go, daemon=True, name=f"import-{pid}").start()
@@ -542,8 +545,10 @@ def build_notes(p):
                          + f.read_text(encoding="utf-8", errors="replace").strip())
     parts.append('The kit (`import { fonts, photos, marks, CDN, asset, MODELS, HDRI } from "/demo-kit/kit.js"`): '
                  f'`fonts("{p.get("fonts") or "studio"}")` loads the font pair and sets --font-display and --font-body; '
-                 "`await photos({ n, tags, orientation, w, h })` gives placeholder photos as `[{src, ...}]` (use "
-                 "their uploads instead where they fit);`CDN.gsap`, `CDN.three`, `CDN.lenis` are pinned library URLs for `import()`; three.js addons "
+                 "`await photos({ n, tags, orientation, w, h, strict: true })` gives placeholder photos as `[{src, subject, match, ...}]` "
+                 "(use their uploads instead where they fit). They are ~1000 generic stock photos with no known place: "
+                 "ask by what is in the picture (tags like sea, boat, pastry, desk), check `subject`, and use no photo "
+                 "rather than one of the wrong place or thing (match 0 = off-subject);`CDN.gsap`, `CDN.three`, `CDN.lenis` are pinned library URLs for `import()`; three.js addons "
                  "need the importmap shown in kit.js.")
     parts += [usage_card(f) for f in p.get("features") or []]
     note = imported_note(p["id"]) if p.get("id") else ""

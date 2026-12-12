@@ -27,7 +27,7 @@ Values are absolute and add to what is already set. "A bit / slightly" is about 
 | darker darks, deeper / richer blacks, more punch in the shadows | `blacks` down 0.3, `shadows` down 0.25 |
 | crushed blacks | `blacks` down 0.6 |
 | lift the shadows, see into the darks, less harsh | `shadows` up 0.3 (and `blacks` up 0.1) |
-| faded, matte, washed, film look | `blacks` up 0.4, `contrast` down 0.15, `saturation` down 0.1 |
+| faded, matte, washed, film look | `blacks` up 0.5, `contrast` down 0.2, `saturation` down 0.15 |
 | more contrast, punchier, more pop | `contrast` up 0.3 (add `vibrance` up 0.15 for "pop") |
 | flatter, softer, less contrast | `contrast` down 0.3 |
 | brighter / darker overall | `exposure` up / down 0.3 |
@@ -61,8 +61,13 @@ Hues: 0 red, 30 orange, 50 yellow, 120 green, 180 cyan, 200 teal, 220 blue, 280 
    `shadows` and `black_point` go down; more vibrant: `saturation` goes up; warmer: `warmth` goes up). Watch the side
    effects: `crushed_pct` over 15 or `clipped_pct` over 3 is detail lost (back off, unless they asked for crushed or
    blown); saturation over 0.35 usually looks garish on people.
+   **How much it shows** is the `visible` line: "a bit" wants about 2, a plain request 3 to 5, "a lot" 6 or more. A
+   plain request under 3 (or "a lot" under 6) is too little, whatever it looks like to you: raise the sliders you
+   changed by half again and render once more. Over 6 for "a bit" is too much: halve them.
 5. **Check, by eye**: look at `after.jpg` (and `before.jpg` if you need to compare) and ask yourself whether it is what
-   they described. Too little to see? Go further. Overdone? Back off.
+   they described. Too little to see? Go further. Overdone? Back off. Trust `visible` over your eye for "too little".
+   A picture with few darks (`black_point` over 0.1) hardly shows a lift of the blacks: for "faded" there, lean on
+   `contrast` and `saturation` instead.
 6. **At most three tries.** Then write the result file the job names (UTF-8 JSON, nothing else in it):
 
    ```json

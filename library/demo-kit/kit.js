@@ -72,7 +72,10 @@ export function placeholders(n = 8, { w = 640, h = 800, palette = ["#1129e2", "#
 // Real photos (Unsplash, served by picsum.photos; never stored in the repo). Picks from the tagged catalog
 // (library/assets/photos/catalog.json) by category / tags / tone / orientation; deterministic for a given `seed`.
 //   const imgs = await photos({ n: 8, category: "architecture", tone: "dark", w: 1200, h: 1500 });
-//   imgs[0] -> { src, id, author, unsplash, subject, colours }
+//   imgs[0] -> { src, id, author, unsplash, subject, colours, match }
+// The catalogue is ~1000 generic Unsplash photos with no known place: ask by what is IN the picture (tags: "sea",
+// "boat", "coast", "pastry"), not by the client's town. `match` is how many asked-for tags a photo carries; 0 means it
+// was padded in off-subject because too few matched. strict: true repeats on-subject ones instead of padding.
 let _catalog;
 export async function photos({ n = 6, category, tags = [], tone, orientation, w = 1200, h = 800, seed = 1,
   ids = null, strict = false } = {}) {
@@ -100,11 +103,14 @@ export async function photos({ n = 6, category, tags = [], tone, orientation, w 
   const ok = (p) => (!category || p.category === category) && (!tone || p.tone === tone) &&
     (!orientation || p.orientation === orientation);
   let pool = _catalog.filter(ok).map(p => [score(p), rnd(), p]).filter(x => x[0] > 0)
-    .sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]);
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => ({ ...x[2], match: tagset.size ? x[0] : null }));
   if (pool.length < n) {
     if (strict && pool.length) pool = Array.from({ length: n }, (_, i) => pool[i % pool.length]);   // repeat, never off-subject
-    else pool = pool.concat(_catalog.filter(p => !pool.includes(p)).map(p => [rnd(), p])
-      .sort((a, b) => a[0] - b[0]).map(x => x[1]));                                   // widen rather than fail
+    else {
+      const taken = new Set(pool.map(p => p.id));
+      pool = pool.concat(_catalog.filter(p => !taken.has(p.id)).map(p => [rnd(), p])
+        .sort((a, b) => a[0] - b[0]).map(x => ({ ...x[1], match: tagset.size ? 0 : null })));   // widen rather than fail
+    }
   }
   const pick = pool.length ? pool.slice(0, n) : Array.from({ length: n }, (_, i) => ({ id: String(10 + i * 7) }));
   return pick.map(src);

@@ -30,6 +30,9 @@ from pathlib import Path
 import numpy as np
 
 N = 33          # LUT size (33^3 nodes, the common grading size)
+SMOOTH = 0.3    # how straight unseen colours run between seen ones. 0.02 until 2026-12, when a look fitted on two real
+                # edits split a foggy clip into cream and blue blotches (blotch 3.0); 0.3 cuts that to 1.9 with the
+                # same error on the bench's DEV grades (0.68 vs 0.69, one pair each, 10 held-out photos)
 
 
 # ---------------------------------------------------------------- pictures
@@ -144,7 +147,7 @@ def local_edit(rest: float, total: float) -> bool:
     return rest > 2.0 and rest > 0.15 * total
 
 
-def fit(pairs, n=N, smooth=0.02, k=250_000) -> np.ndarray:
+def fit(pairs, n=N, smooth=SMOOTH, k=250_000) -> np.ndarray:
     """A LUT that takes every before to its after, as closely as one colour-to-colour function can."""
     from scipy.sparse import identity as speye
     from scipy.sparse.linalg import splu
@@ -205,7 +208,7 @@ def _same(b, a):
     return a if a.shape == b.shape else resize(a, (b.shape[1], b.shape[0]))
 
 
-def fit_local(pairs, smooth=0.02, rounds=3):
+def fit_local(pairs, smooth=SMOOTH, rounds=3):
     """A LUT and a brightness map over the frame, fitted together: after ~= mask(x, y) * LUT(before).
     The map is shared by every pair (a vignette or a graduated filter is part of the look, not of one photo)."""
     pairs = [(b, _same(b, a)) for b, a in pairs]
@@ -221,7 +224,7 @@ def fit_local(pairs, smooth=0.02, rounds=3):
     return lut, coef
 
 
-def fit_grade(pairs, smooth=0.02, local=True):
+def fit_grade(pairs, smooth=SMOOTH, local=True):
     """What `fit` does: a LUT; and when it leaves a local-sized rest, a LUT plus brightness map, kept only if the map
     cuts the rest by a quarter or more. Returns (lut, map coefficients or None, change per pair, rest per pair)."""
     pairs = [(b, _same(b, a)) for b, a in pairs]
@@ -256,6 +259,54 @@ def fit_affine(pairs) -> np.ndarray:
     M, *_ = np.linalg.lstsq(X, dst, rcond=None)
     g = identity().reshape(-1, 3)
     return np.clip(np.c_[g, np.ones(len(g))] @ M, 0, 1).reshape(N, N, N, 3).astype(np.float32)
+
+
+# ---------------------------------------------------------------- does a look hold up on the picture it is for?
+
+BLOTCH = 2.4   # added colour detail in flat areas (CIELAB a/b per pixel, the worst of 3 frames) above which a look
+               # reads as blotchy. From one case, so an untuned guess: the Haiku test's foggy clip measured 3.0 with
+               # the old smoothing (visibly blotchy), 1.9 with the new (clean), 0.4-0.6 for the library's looks
+
+
+def _video_frames(path, n=3) -> list:
+    """n frames spread over a video."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True)
+    dur = float(out.stdout.strip() or 0) or 1.0
+    return [_frame(path, dur * (i + 0.5) / n) for i in range(n)]
+
+
+def blotches(lut, img, mask=None) -> float:
+    """How much colour detail the look adds where the picture is smooth (fog, sky, skin, walls): a LUT fitted on
+    pictures that don't reach those colours can split one soft grey into cream and blue patches. 0 adds none."""
+    out = apply(lut, img)
+    if mask is not None:
+        out = apply_mask(out, mask)
+    def grad(x):
+        x = to_lab(x)[..., 1:]
+        return np.abs(np.diff(x, axis=0))[:, :-1].sum(-1) + np.abs(np.diff(x, axis=1))[:-1].sum(-1)
+    gs, go = grad(img), grad(out)
+    flat = gs < np.percentile(gs, 40)
+    return float(go[flat].mean() - gs[flat].mean())
+
+
+def check_on(lut, target, mask=None) -> str:
+    """The look on the picture or video it is for: a line saying whether it holds up there."""
+    is_video = str(target).lower().endswith((".mp4", ".mov", ".webm", ".mkv"))
+    imgs = _video_frames(target) if is_video else [load(target, 1200)]
+    m = None
+    worst = 0.0
+    for img in imgs:
+        if mask is not None:
+            m = resize(mask[..., None].repeat(3, -1), (img.shape[1], img.shape[0]))[..., 0]
+        worst = max(worst, blotches(lut, img, m))
+    name = Path(target).name
+    if worst > BLOTCH:
+        return (f"WARNING on {name}: the look adds blotches ({worst:.1f}, over {BLOTCH:g}): soft areas (fog, sky, walls) "
+                "split into patches of different colour, because the pairs don't contain colours like these. Look at a "
+                "frame. Fixes: add a before/after pair closer to this footage, fit with a higher --smooth (1.0), or "
+                "use a named look from GRADES.md instead; say so in the report")
+    return f"on {name}: no blotches ({worst:.1f}, under {BLOTCH:g})"
 
 
 # ---------------------------------------------------------------- colour science bits
@@ -520,6 +571,26 @@ def measure(img) -> dict:
     return {k: round(v, 3) for k, v in out.items()}
 
 
+def visible(a, b) -> float:
+    """How much a change shows: CIEDE2000 in the most-changed tenth of the picture (so a change to the darks alone
+    still counts). Measured on the slider table's own values: "a bit" about 2, plain 3 to 5, "a lot" 6 or more."""
+    from skimage.color import deltaE_ciede2000
+    if a.shape != b.shape:
+        b = resize(b, (a.shape[1], a.shape[0]))
+    k = max(1, round(max(a.shape[:2]) / 400))
+    return float(np.percentile(deltaE_ciede2000(to_lab(a[::k, ::k]), to_lab(b[::k, ::k])), 90))
+
+
+def visible_words(v) -> str:
+    if v < 1.0:
+        return "none to see"
+    if v < 3.0:
+        return "slight (right for 'a bit'; too little for a plain request: go further)"
+    if v < 6.0:
+        return "clear (right for a plain request)"
+    return "strong (right for 'a lot'; too much for 'a bit')"
+
+
 MEASURE_NOTES = {"black_point": "darkest 1%", "shadows": "mean of the darks", "midtones": "median", "highlights": "mean of the lights",
                  "white_point": "brightest 1%", "crushed_pct": "% pure black", "clipped_pct": "% pure white",
                  "contrast": "tone spread", "saturation": "colourfulness", "warmth": "+ warm / - cool", "tint": "+ green / - magenta"}
@@ -532,8 +603,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("fit"); p.add_argument("pictures", nargs="+"); p.add_argument("--out", required=True)
-    p.add_argument("--smooth", type=float, default=0.02); p.add_argument("--max-side", type=int, default=1600)
+    p.add_argument("--smooth", type=float, default=SMOOTH); p.add_argument("--max-side", type=int, default=1600)
     p.add_argument("--no-local", action="store_true", help="never add a brightness map, only the LUT")
+    p.add_argument("--for", dest="target", help="the picture or video the look is for: checks it holds up there (blotches)")
+    p = sub.add_parser("check", help="does a look hold up on this picture or video (blotches on colours it never saw)?")
+    p.add_argument("cube"); p.add_argument("target"); p.add_argument("--mask")
     p = sub.add_parser("match"); p.add_argument("reference"); p.add_argument("target"); p.add_argument("--out", required=True)
     p.add_argument("--strength", type=float, default=1.0)
     p = sub.add_parser("apply"); p.add_argument("cube"); p.add_argument("picture"); p.add_argument("--out", required=True)
@@ -576,6 +650,10 @@ def main(argv=None):
                   f"filter; darkest {m.min():.2f} of the brightest). It is part of the look: apply BOTH, with "
                   f"--mask {mask_path} on apply and video. corners: {[round(float(x), 2) for x in m[[0, -1]][:, [0, -1]].ravel()]}, "
                   f"top/bottom middle: {m[0, m.shape[1] // 2]:.2f}/{m[-1, m.shape[1] // 2]:.2f}")
+        if a.target:
+            print(check_on(lut, a.target, load(mask_path)[..., 0] if mask_path else None))
+    elif a.cmd == "check":
+        print(check_on(read_cube(a.cube), a.target, load(a.mask)[..., 0] if a.mask else None))
     elif a.cmd == "match":
         tgt = load(a.target, 1200) if not a.target.lower().endswith((".mp4", ".mov", ".webm", ".mkv")) else _frame(a.target)
         lut = match(load(a.reference, 1200), tgt, strength=a.strength)
@@ -599,10 +677,15 @@ def main(argv=None):
         save(apply_mask(img, load(a.mask)[..., 0]) if a.mask else img, a.out)
         print(a.out, json.dumps(adj))
     elif a.cmd == "measure":
-        m = measure(load(a.picture, 1200))
-        o = measure(load(a.vs, 1200)) if a.vs else None
+        img = load(a.picture, 1200)
+        m = measure(img)
+        other = load(a.vs, 1200) if a.vs else None
+        o = measure(other) if a.vs else None
         for k, v in m.items():
             print(f"{k:13} {v:7.3f}" + (f"   (other: {o[k]:7.3f}, change {v - o[k]:+.3f})" if o else "") + f"   {MEASURE_NOTES[k]}")
+        if other is not None:
+            v = visible(img, other)
+            print(f"{'visible':13} {v:7.1f}   how much the change shows: {visible_words(v)}")
     elif a.cmd == "sliders":
         for k, (lo, hi, name, what) in ADJUST.items():
             print(f"{k:15} {lo:g}..{hi:g}  {name}: {what}")

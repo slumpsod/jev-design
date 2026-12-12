@@ -72,6 +72,12 @@ What that means:
 - On video, the worst frames are scenes whose colours the learned frame didn't contain (a film that changes scene).
   Learn from a frame of each scene, or from stills that cover the clip's colours.
 - Smoothness (0.005 / 0.02 / 0.08) made no difference on one pair (1.21 / 1.17 / 1.17); 0.02 is the default.
+- 2026-12: the default is now 0.3. A look fitted on two real FiveK edits split a foggy video's grey into cream and
+  blue blotches at 0.02 (it found colours the pairs never had). 0.3 cut that (a blotch score of 3.0 to 1.9) with the
+  same DEV error (0.69 to 0.68); on the held-out grades 0.49 became 0.52 (cross-process 0.25 to 0.32), and the local
+  bench was a touch better. `fit --for IN.mp4` and `grade.py check CUBE IN.mp4` now say when a look adds blotches to
+  the picture it is for (`BLOTCH` in grade.py, an untuned guess from that one clip). Pulling unseen colours toward one
+  colour matrix instead was tried and dropped: it doubled the DEV error (1.1).
 
 ## Does the harness's model use it? (Qwen4, measured 2026-12-07)
 

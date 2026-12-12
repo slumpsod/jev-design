@@ -23,7 +23,8 @@ The app (library/app/: the library page and the canvas), owner only:
   POST           /api/projects/<pid>/chat {text}    a message to the harness; queued as a turn on the main model
   POST           /api/projects/<pid>/stop
   POST/PATCH/DELETE /api/projects/<pid>/comments[/<cid>]   pinned comments {text, selector, quote, x, y}
-  GET/POST /api/projects/<pid>/import                  bring an existing site's pictures and words in {url, pages} (site_import.py)
+  GET/POST /api/projects/<pid>/import                  bring an existing site's pictures and words in {url, pages, again} (site_import.py);
+                                                       GET for its progress (a POST soon after one finished returns it, unless again)
   POST           /api/projects {kind: "print", template, fields}   a print piece from a template (printwork.py)
   GET/PATCH      /api/projects/<pid>/print          its CONFIG, render state, check and files / {values}: change CONFIG, re-render
   POST           /api/projects/<pid>/print/render   render again (print.pdf, print-marks.pdf, spot.pdf, PNG proofs)
@@ -268,7 +269,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(200, {"queued": True, "job": RUNNER.status(pid)})
         if sub == "import" and method == "POST":
             d = self.body()
-            return self.reply(200, pj.start_import(pid, d.get("url"), d.get("pages") or 6))
+            return self.reply(200, pj.start_import(pid, d.get("url"), d.get("pages") or 6, bool(d.get("again"))))
         if sub == "print" and pj.is_print(pid):
             f = pj.work_dir(pid) / "design.html"
             if method == "PATCH":                 # the Details form: CONFIG values, then a fresh render

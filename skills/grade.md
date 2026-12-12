@@ -19,7 +19,9 @@ paths like `workspace/...` are inside `{root}`.
    `{python} {root}/tools/grade.py video {root}/library/grades/<id>.cube IN.mp4 --out OUT.mp4`
    (a photo: `grade.py apply <cube> IN.jpg --out OUT.jpg`). Keeps size, length and sound.
 2. **Match an edit from before/after stills** (one pair or several): fit ALL the pairs in ONE command:
-   `{python} {root}/tools/grade.py fit BEFORE1.jpg AFTER1.jpg [BEFORE2.jpg AFTER2.jpg ...] --out FOLDER/look.cube`
+   `{python} {root}/tools/grade.py fit BEFORE1.jpg AFTER1.jpg [BEFORE2.jpg AFTER2.jpg ...] --out FOLDER/look.cube --for IN.mp4`
+   (`--for` the picture or video it is for: fit then says whether the look holds up there. A WARNING about blotches
+   is real: do what it says and report it.)
    If fit says it kept a brightness map, it wrote `look_mask.png` beside the cube: apply BOTH together:
    `{python} {root}/tools/grade.py video FOLDER/look.cube IN.mp4 --mask FOLDER/look_mask.png --out OUT.mp4`
    No map: the same command without `--mask`.
