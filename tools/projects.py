@@ -297,6 +297,11 @@ def film_picks_text(p):
     lines = [f"- Format: {p.get('format') or '16:9'}: {FILM_FORMATS.get(p.get('format') or '16:9')}",
              f"- Length: about {p.get('length') or 20} seconds"]
     base = next((f for f in cat["films"] if f["id"] == p.get("base")), None)
+    if not base:                        # none picked: the nearest by shape, so a sting or a reel isn't invented from nothing
+        fmt, length = p.get("format") or "16:9", float(p.get("length") or 20)
+        near = ("sting-wordmark" if length <= 8 else "social-vertical" if fmt == "9:16" else
+                "app-explainer" if re.search(r"\b(app|how (it|to)|explain|steps?|order|book|sign up)\b", p.get("brief") or "", re.I) else None)
+        base = next((f for f in cat["films"] if f["id"] == near), None)
     lines.append(f"- Start from the example film `{{root}}/library/motion/{base['page'][len('motion/'):]}` ({base['about']}): copy its "
                  "shape and pacing, not its words" if base else
                  "- No example picked: start from the one nearest the brief's mood in `{root}/library/motion/films/`")
@@ -546,9 +551,11 @@ def build_notes(p):
     parts.append('The kit (`import { fonts, photos, marks, CDN, asset, MODELS, HDRI } from "/demo-kit/kit.js"`): '
                  f'`fonts("{p.get("fonts") or "studio"}")` loads the font pair and sets --font-display and --font-body; '
                  "`await photos({ n, tags, orientation, w, h, strict: true })` gives placeholder photos as `[{src, subject, match, ...}]` "
-                 "(use their uploads instead where they fit). They are ~1000 generic stock photos with no known place: "
-                 "ask by what is in the picture (tags like sea, boat, pastry, desk), check `subject`, and use no photo "
-                 "rather than one of the wrong place or thing (match 0 = off-subject);`CDN.gsap`, `CDN.three`, `CDN.lenis` are pinned library URLs for `import()`; three.js addons "
+                 "(use their uploads instead where they fit). They are ~1000 stock photos: ask by what is in the picture (tags "
+                 "like sea, boat, pastry, coffee, desk) and check `subject` (match 0 = off-subject). Generic subjects are "
+                 "fine; strict leaves out photos of a particular place (skylines, streets, signs) unless their subject is "
+                 "what you asked for. Use no photo only instead of a wrong place or thing; a hero or gallery the plan gives a "
+                 "picture still gets the nearest generic one;`CDN.gsap`, `CDN.three`, `CDN.lenis` are pinned library URLs for `import()`; three.js addons "
                  "need the importmap shown in kit.js.")
     parts += [usage_card(f) for f in p.get("features") or []]
     note = imported_note(p["id"]) if p.get("id") else ""

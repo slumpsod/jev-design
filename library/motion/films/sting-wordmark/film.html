@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: sting wordmark</title>
+<body>
+<script type="module">
+// A 5 s logo sting, square (1:1): something new lands about every second, then the lockup holds for the last 1.5 s.
+// The mark springs in through a round reveal, the wordmark slides out from behind it, a light sweeps across, the
+// tagline rises under it, a hairline draws beneath the lockup. Change the scheme and the mark tag for another brand.
+// The name and tagline are placeholders (Fernhall, Made slowly).
+// Shot list:
+//   0-0.6    the ground (soft field, faint grain)
+//   0.6-1.4  the mark springs in
+//   1.3-2.0  the wordmark slides out; a light sweeps across it
+//   1.9-3.0  the tagline rises under it; a hairline draws beneath
+//   3.4-5    the lockup holds (the end hold)
+import { Film } from "/motion/core/motion.js";
+import * as backgroundField from "/motion/pieces/background-field/piece.js";
+import * as logoSting from "/motion/pieces/logo-sting/piece.js";
+import * as texture from "/motion/pieces/film-texture/piece.js";
+
+// ---- the words ----
+const NAME = "Fernhall", TAGLINE = "Made slowly.", MARK = "organic";
+
+const film = await Film.create({ w: 1080, h: 1080, scheme: "sand-studio" });
+await backgroundField.build(film, { style: "blobs", strength: 0.2 });
+
+const s = await logoSting.build(film, { name: NAME, tagline: TAGLINE, mark: MARK, size: 170, place: "center",
+  sweep: true, hold: null, exit: "none" }, { at: 0.6 });
+
+// a hairline under the lockup, drawn from the middle out as the tagline lands
+const rule = film.add(`<div style="position:absolute;left:50%;top:58.5%;width:calc(360*var(--u));height:2px;margin-left:calc(-180*var(--u));
+  background:var(--accent)"></div>`);
+film.tl.to(rule, { scaleX: [0, 1], opacity: [0, 1] }, { at: s.shown + 0.35, dur: 0.9, ease: "outExpo" });
+
+await texture.build(film, { grain: 0.05, vignette: 0.12 });
+film.sound("sting-minimal-short", 0.7).sound("whoosh-medium-soft", 1.35);
+film.duration = 5;
+film.ready();
+</script>
+</body></html>

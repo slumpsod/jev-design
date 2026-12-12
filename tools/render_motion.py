@@ -677,6 +677,46 @@ def music_notes(music, duration, cuts, sounds, fps):
     return notes, summary
 
 
+LOOK_EVERY = 3          # samples (of 0.1 s) between the small pictures the still check compares
+STILL_HOLD = 1.5        # the last seconds are the end hold: a still lockup there is fine
+LOOK_W, CELL = 256, 32  # pictures 256 px wide, compared in 32 px cells, so a slow zoom or pan isn't "new"
+
+
+def look(jpeg):
+    """A film frame as the still check sees it: edge density and brightness in coarse cells."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(io.BytesIO(jpeg)).convert("L")
+    im = im.resize((LOOK_W, max(CELL, round(im.height * LOOK_W / im.width))))
+    f = np.asarray(im, np.float32) / 255
+    e = (np.maximum(np.abs(np.diff(f, axis=1))[:-1, :], np.abs(np.diff(f, axis=0))[:, :-1]) > 0.08).astype(np.float32)
+    h, w = (e.shape[0] // CELL) * CELL, (e.shape[1] // CELL) * CELL
+    grid = lambda a: a[:h, :w].reshape(h // CELL, CELL, w // CELL, CELL).mean(axis=(1, 3))
+    return grid(e), grid(f[:-1, :-1])
+
+
+def still_stretches(looks, dur):
+    """(from, to) for each stretch where nothing new appears. New is other words on screen (a word swapped, a line
+    typed), or more than a tenth of the picture's cells changing (in edges or brightness) against the stretch's first
+    frame: a new picture, a screen, a scene."""
+    out, since = [], 0.0
+    anchor, said = (looks[0][1], looks[0][2]) if looks else (None, None)
+    for t, l, w in [x for x in looks[1:]] + [(dur, None, None)]:
+        new = l is None or w != said or float(((abs(l[0] - anchor[0]) > 0.06) | (abs(l[1] - anchor[1]) > 0.08)).mean()) > 0.1
+        if new:
+            stop = min(t, dur - STILL_HOLD)
+            if stop > since:
+                out.append((since, stop))
+            since, anchor, said = t, l, w
+    return out
+
+
+def still_allowance(dur, w, h, words):
+    """Seconds a screen may stay unchanged: a moment to take it in plus the time to read its words; shorter for a
+    sting or a vertical social clip, where attention is shortest."""
+    return (0.8 if dur <= 8 else 1.5 if h > w else 3.0) + read_time(words or 0)
+
+
 async def check(film, out_dir, step=0.1, every=None):
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
@@ -684,11 +724,14 @@ async def check(film, out_dir, step=0.1, every=None):
         dur, W, H = m["duration"], m["w"], m["h"]
         mus = await pg.evaluate("({music: __motion.music ?? null, cuts: __motion.cuts ?? [], sounds: __motion.sounds ?? []})")
         n = int(dur / step) + 1
-        samples = []
+        samples, looks = [], []
         for i in range(n):
             t = round(i * step, 3)
             await seek(pg, t)
             samples.append((t, await pg.evaluate(PROBE)))
+            if i % LOOK_EVERY == 0:                     # a small picture for the "nothing new on screen" check
+                said = "|".join(x["text"] for x in samples[-1][1]["texts"] if x["shown"])
+                looks.append((t, look(await shoot(pg, quality=70)), said))
         every = every or max(0.5, round(dur / 16 * 2) / 2)
         frames = []
         t = 0.0
@@ -747,17 +790,16 @@ async def check(film, out_dir, step=0.1, every=None):
                 if ix / small > 0.2 and key not in flagged:
                     flagged.add(key)
                     warn.append(f'overlap: "{settled[a]["text"]}" and "{settled[c]["text"]}" sit on each other at {t:.1f} s')
-    # 5. nothing moving for a long stretch (the end hold excepted), 6. empty screen
-    still_from = 0.0
-    for i in range(1, len(samples)):
-        t = samples[i][0]
-        if samples[i][1]["sig"] != samples[i - 1][1]["sig"] or i == len(samples) - 1:
-            stop = samples[i - 1][0] if i < len(samples) - 1 else dur - 1.5      # the last 1.5 s are the end hold
-            gap = stop - still_from
-            if gap > 3.0:
-                warn.append(f"pacing: nothing moves from {still_from:.1f} s to {stop:.1f} s ({gap:.1f} s): "
-                            "a long freeze reads as stuck; give the hold a slow drift or cut sooner")
-            still_from = t
+    # 5. nothing new on screen for longer than it takes to read what's there (the end hold excepted), 6. empty screen
+    words = {t: sum(x["words"] for x in s["texts"] if x["shown"]) for t, s in samples}
+    for a_, b_ in still_stretches(looks, dur):
+        w_ = max([n_ for t, n_ in words.items() if a_ <= t <= b_] or [0])
+        allow = still_allowance(dur, W, H, w_)
+        if b_ - a_ > allow:
+            warn.append(f"still: nothing new on screen from {a_:.1f} s to {b_:.1f} s ({b_ - a_:.1f} s; the {w_} words there "
+                        f"need about {allow:.1f} s). To a viewer a screen that has stopped changing, like a phone that "
+                        "shows nothing new or a line already read, looks stuck. Show the next step, bring in a picture "
+                        "or the next line, or cut sooner. A slow drift, zoom or wobble doesn't count as new")
     # 7. text peeking past its mask: a sliver of it shows, unchanged, for a second or more (a reveal that starts too
     # close to its mask, or an exit that doesn't go far enough)
     for bid in {x["id"] for _, s in samples for x in s["texts"]}:

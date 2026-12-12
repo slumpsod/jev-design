@@ -264,11 +264,11 @@ await chromeVoxels.build(film, { word: "OPEN", material: "chrome", title: "Now o
 
 ## device-mockup
 
-A phone or browser window rises into frame and its screen scrolls through a tall screenshot of a page.
+A phone or browser window rises into frame and its screen scrolls through a tall screenshot of a page, or steps through app screens drawn from a list (rows, a tap, a button, a confirmation).
 
-**Use for:** Showing a website or app in a film: give src a full-page screenshot (a built site's shown/ page, captured tall).  
-**Avoid:** A short screenshot (it can't scroll); text in the screenshot you need people to read (it is small: say it with a title instead).  
-**Returns:** { end, shown, still, el, device }: still = when the page stops scrolling (with hold > 0): start callouts after it.
+**Use for:** Showing a website (src: a full-page screenshot of a built site) or acting out an app's steps in an explainer (screens: one entry per step; time the lines beside it to r.screens[i].shown).  
+**Avoid:** A short screenshot (it can't scroll); text in a screenshot you need people to read (it is small: say it with a title instead); a phone with nothing new on it for long (step the screens instead).  
+**Returns:** { end, shown, still, el, device, screens }: still = when the page stops scrolling (with hold > 0): start callouts after it; screens = [{ shown, tap }] per screen.
 
 ```js
 import * as deviceMockup from "/motion/pieces/device-mockup/piece.js";
@@ -282,7 +282,11 @@ await deviceMockup.build(film, { device: "browser", src: "/film/assets/site-full
   scroll: 0.7,                  // how far it scrolls: 0 = stays at the top, 1 = all the way to the bottom
   place: "center",              // center | left | right: where the device stands
   tilt: 0,                      // deg of rotation for a dynamic angle (e.g. -6)
+  size: 1,                      // scale of the device (0.7 suits a vertical 9:16 film, where 1 nearly fills the height)
   hold: 0,                      // s at the end where the page stops scrolling (point callouts at it then: r.still)
+  screens: [],                  // app screens to step through instead of src: { title, rows: ["Latte"] or [["Latte",
+                                // "£3.40"]], pick: row index that gets tapped, button: "Pay £3.40" } or { done: "Ready at 7:45" }
+                                // (a confirmation); they are illustrative screens, not the client's real app
   fadeOut: 0.5,
 }
 ```

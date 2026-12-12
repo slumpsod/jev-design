@@ -29,6 +29,9 @@ animations, setTimeout/setInterval/requestAnimationFrame, Math.random() while dr
    look_at `<film folder>/out/sheet.png` and fix what looks wrong (overlaps, text off the frame, empty frames). Check again.
    A warning is a fault until a still at that moment (`--stills T`) shows it isn't: look before you explain one away.
    `empty:` means nothing to read or see change; a still mock-up (a phone, a box) that doesn't change counts as empty.
+   `still:` means nothing new appeared for longer than its words take to read (shortest in stings and vertical clips).
+   Fix it with something new: the next step on the phone, a picture, the next line, or a cut. A slow drift, zoom or
+   wobble added to quiet it doesn't count and won't.
 4. **Render:** `{python} {root}/tools/render_motion.py <film folder> --out <film folder>/out/film.mp4`. It renders
    with motion blur; `Film.create({ shutter: 0 })` for a film of small UI text that must stay crisp. A render takes
    a few minutes (roughly 4 to 10 s per second of film); let it finish, don't wrap it in `timeout`. Only one runs at a

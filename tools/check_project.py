@@ -19,6 +19,7 @@ Each is a hint, not a verdict: look at the element and fix it if it looks wrong.
 """
 import argparse
 import asyncio
+import io
 import os
 from pathlib import Path
 
@@ -148,6 +149,44 @@ DRIFT = "() => {" + HELPERS + r"""
 }"""
 
 
+HIDE_FIXED = """() => { const hid = [];
+  for (const el of document.querySelectorAll('body *')) { const p = getComputedStyle(el).position;
+    if ((p === 'fixed' || p === 'sticky') && el.style.visibility !== 'hidden') { hid.push(el); el.style.visibility = 'hidden'; } }
+  window.__jevHid = hid; }"""
+
+
+async def full_shot(pg, vp, path, most=40000):
+    """The whole page as a visitor sees it: a viewport shot at each scroll position, taken once that part has been on
+    screen long enough for its scroll reveals and counters to run, stacked into one picture. (A single full-page shot
+    at the end shows headlines that hide again once scrolled past as blank, and counters at 0.) The header and other
+    fixed or sticky parts show in the first slice only."""
+    from PIL import Image
+    h = vp["height"]
+    await pg.evaluate("() => window.scrollTo(0, 0)")
+    parts, y, total = [], 0, 0
+    try:
+        while True:
+            total = min(await pg.evaluate("() => document.documentElement.scrollHeight"), most)
+            y = min(y, max(0, total - h))
+            await pg.evaluate(f"() => window.scrollTo(0, {y})")
+            await pg.wait_for_timeout(900)
+            got = await pg.evaluate("() => window.scrollY")
+            parts.append((round(got), Image.open(io.BytesIO(await pg.screenshot()))))
+            if len(parts) == 1:
+                await pg.evaluate(HIDE_FIXED)
+            if got + h >= total - 1 or len(parts) > most // h:
+                break
+            y = got + h
+    finally:
+        await pg.evaluate("() => { (window.__jevHid || []).forEach(el => el.style.visibility = ''); window.scrollTo(0, 0); }")
+    k = parts[0][1].width / vp["width"]                     # device pixels per CSS pixel
+    end = parts[-1][0] + h
+    img = Image.new("RGB", (parts[0][1].width, round(end * k)), "white")
+    for top, im in parts:
+        img.paste(im.convert("RGB"), (0, round(top * k)))  # later slices cover any overlap with the one before
+    img.save(path)
+
+
 async def pointer_drift(pg, out):
     """Sweep the pointer over the first screens, take it off the page, list what stayed changed."""
     await pg.evaluate("() => window.scrollTo(0, 0)")
@@ -178,6 +217,46 @@ async def pointer_drift(pg, out):
     return [f["text"] for f in found], shot
 
 
+PICS = r"""() => {
+  const big = (e) => { const r = e.getBoundingClientRect(); return r.width >= 120 && r.height >= 80 && getComputedStyle(e).visibility !== "hidden"; };
+  const isPic = (e) => (/^(IMG|PICTURE|VIDEO|CANVAS)$/.test(e.tagName) || /url\(/.test(getComputedStyle(e).backgroundImage)) && big(e);
+  const all = [...document.querySelectorAll("body *")].filter(isPic);
+  const h1 = document.querySelector("h1");
+  const hero = h1 && (h1.closest("section,header,main > *,body > *") || h1.parentElement);
+  return { total: all.length, hero: hero ? all.filter((e) => hero.contains(e) || e.contains(hero)).length : -1 };
+}"""
+
+
+def picture_plan(pid):
+    """Which of the starter's sections plan a picture: (the hero does, how many sections do). (False, 0) when the
+    project has no starter, or its plan has no photos (a typographic page that is meant to be pictureless)."""
+    import json
+    try:
+        import yaml
+        proj = json.loads((ROOT / "workspace/projects" / pid / "project.json").read_text(encoding="utf-8"))
+        plan = yaml.safe_load((ROOT / "library/starters" / proj["starter"] / "starter.yaml").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 - no project file, no starter: nothing planned
+        return False, 0
+    wants = [any(w in f"{x.get('layout', '')} {x.get('slots', '')}".lower() for w in ("photo", "picture", "image"))
+             for x in plan.get("sections") or [] if x.get("id") not in ("nav", "footer")]
+    return bool(wants and wants[0]), sum(wants)
+
+
+def picture_notes(plan, pics):
+    hero_wants, n = plan
+    if not n:
+        return []
+    if pics["total"] == 0:
+        return [f"no pictures: the starter plans a picture in {n} section{'s' if n > 1 else ''} (the hero among them) "
+                "and the page has none. Use the person's uploads, or photos() with generic on-subject tags (a cup, a "
+                "pastry, the sea, hands at work); leave one out only when it would show the wrong place"
+                .replace(" (the hero among them)", " (the hero among them)" if hero_wants else "")]
+    if hero_wants and pics["hero"] == 0:
+        return ["no hero picture: the starter's hero is a photo and this hero has none. Give it the person's upload or "
+                "the nearest generic on-subject photo"]
+    return []
+
+
 async def main(pid, page_path, out=None):
     out = Path(out) if out else ROOT / "workspace/projects" / pid / "logs/check"
     out.mkdir(parents=True, exist_ok=True)
@@ -190,6 +269,7 @@ async def main(pid, page_path, out=None):
         url = f"http://127.0.0.1:{PORT}/p/{pid}/{page_path}"
     except OSError:
         pass
+    plan = picture_plan(pid)
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         for tag, vp in (("desktop", {"width": 1440, "height": 900}), ("phone", {"width": 390, "height": 844})):
@@ -209,6 +289,8 @@ async def main(pid, page_path, out=None):
             layout = []
             try:
                 layout = await pg.evaluate(LAYOUT)
+                if tag == "desktop":
+                    layout += picture_notes(plan, await pg.evaluate(PICS))
             except Exception as e:  # noqa: BLE001 - a check that fails must not hide the screenshots
                 layout = [f"(layout check failed: {str(e)[:120]})"]
             await pg.mouse.wheel(0, 900)
@@ -216,16 +298,7 @@ async def main(pid, page_path, out=None):
             shots.append(out / f"{tag}_2_scrolled.png")
             await pg.screenshot(path=str(shots[1]))
             shots.append(out / f"{tag}_3_full.png")
-            # scroll down the whole page first, so scroll-triggered reveals and counters have run before the full shot
-            # (otherwise it shows unrevealed headlines and "0.0" ratings that look fine in a real visit)
-            height = await pg.evaluate("() => document.documentElement.scrollHeight")
-            for y in range(0, min(height, 40000), vp["height"] // 2):
-                await pg.evaluate(f"() => window.scrollTo(0, {y})")
-                await pg.wait_for_timeout(150)
-            await pg.wait_for_timeout(1500)
-            await pg.evaluate("() => window.scrollTo(0, 0)")
-            await pg.wait_for_timeout(800)
-            await pg.screenshot(path=str(shots[2]), full_page=True)
+            await full_shot(pg, vp, shots[2])
             if tag == "desktop":
                 try:
                     drift, shot = await pointer_drift(pg, out)

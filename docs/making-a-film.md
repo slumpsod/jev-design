@@ -196,7 +196,7 @@ so check them against the video: a fast slide can read as a wipe, and a scrollin
 2. **Write the whole film**, from the cards in `library/motion/PIECES.md` (don't read the pieces' code unless a card
    leaves you stuck). Your own elements: `film.add` + `film.tl.to`.
 3. **Check it:** `python tools/render_motion.py <film folder> --check`. It prints errors and the things to look at
-   (timing, safe area, size, overlap, text peeking past a mask, pacing, empty frames, the ending, the beat), and writes a contact sheet (`out/sheet.png`,
+   (timing, safe area, size, overlap, text peeking past a mask, nothing new on screen for longer than its words take to read, empty frames, the ending, the beat), and writes a contact sheet (`out/sheet.png`,
    a frame every second or so). Look at the sheet with `look_at`. Fix what it says, then check again.
 4. **Look closely** at the moments that matter: `--stills 1.2,4.5,9` writes those frames as PNGs.
 5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`. It is quick

@@ -18,9 +18,12 @@ job doesn't already tell you. Use full paths: your working directory is not the 
   object at the top of the site's script.
 - Write the site's own copy (a brand name, real sentences): never a demo's placeholder words, never Lorem ipsum.
 - One smooth-scroll and one animation system for the whole page.
-- Photos from `photos()` are placeholders; the person's uploads win. They are generic stock with no known place:
-  ask by what is in the picture (`tags`, `strict: true`), check each one's `subject`, and leave a photo out rather
-  than show the wrong town or thing (a Lisbon harbour must not get a brick street).
+- Photos from `photos()` are placeholders; the person's uploads win. Ask by what is in the picture (`tags`,
+  `strict: true`) and check each one's `subject`. Generic subjects are fine and expected: a cup, a pastry, hands at
+  work, a desk, a boat, the sea, a plant. `strict` already leaves out photos of a particular place (skylines,
+  streets, landmarks, signs) unless their subject is what you asked for. Leave a photo out only when the one you got
+  shows the wrong place or thing (a Lisbon harbour must not get a brick street). A hero, gallery or card that the
+  starter plans with a picture still gets one: pick the nearest generic subject rather than leave it bare.
 
 ## Work in this order
 

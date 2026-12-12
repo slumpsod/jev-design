@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: app explainer</title>
+<body>
+<script type="module">
+// An app explainer that acts each step out on the phone: the problem in one line, then the phone steps through the
+// app (pick, confirm, done) while a short line beside it names each step as it happens, one number, and the end card.
+// Something new reaches the screen every 2 to 3 seconds: a new screen, a tap, the next line. The brand (Quayside, a
+// coffee bar's order-ahead) and every word are placeholders; the screens are drawn by device-mockup from a list.
+// Shot list:
+//   0-3.6    the problem: "The queue is the worst part of the morning." (rise), off by 3.6
+//   3.6-16   the phone rises on the right and steps through: the menu (Flat white tapped), the order (Pay tapped),
+//            ready at 7:45; beside it, 1 Pick your usual / 2 Pay in a tap / 3 Walk in, pick it up, each timed to its
+//            screen
+//   16-19.2  one number: "4 min" saved on an average morning
+//   19.2-    end card
+import { Film } from "/motion/core/motion.js";
+import * as backgroundField from "/motion/pieces/background-field/piece.js";
+import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
+import * as deviceMockup from "/motion/pieces/device-mockup/piece.js";
+import * as statCounter from "/motion/pieces/stat-counter/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+
+// ---- the words ----
+const PROBLEM = "The queue is the worst part of the morning.";
+const SCREENS = [
+  { title: "Quayside", rows: [["Flat white", "£3.20"], ["Oat latte", "£3.60"], ["Croissant", "£2.80"]], pick: 0 },
+  { title: "Your order", rows: [["Flat white", "£3.20"], ["Pick up", "7:45"]], button: "Pay £3.20" },
+  { done: "Ready at 7:45" },
+];
+const STEPS = ["Pick your usual", "Pay in a tap", "Walk in, pick it up"];
+const CTA = "Order ahead", URL = "quayside.example";
+
+const film = await Film.create({ scheme: "warm-kitchen" });
+await backgroundField.build(film, { style: "blobs", strength: 0.25 });
+
+// 1. the problem
+const a = await kineticTitle.build(film, { kicker: "", headline: PROBLEM, size: 104, place: "center", style: "rise",
+  hold: "auto", exit: "rise", accent: "none" }, { at: 0.3 });
+
+// 2. the phone acts the steps out; each line beside it arrives with its screen and leaves before the next
+const d = await deviceMockup.build(film, { device: "phone", screens: SCREENS, place: "right", dur: 12.4, fadeOut: 0.5 },
+  { at: a.end });
+for (let i = 0; i < STEPS.length; i++) {
+  const s = d.screens[i], next = d.screens[i + 1];
+  const t = await kineticTitle.build(film, { kicker: `Step ${i + 1}`, headline: STEPS[i], size: 96, place: "left",
+    style: "rise", hold: null, exit: "none", accent: "kicker", drift: 0 }, { at: s.shown - 0.2 });
+  film.tl.to(t.el, { opacity: [1, 0], y: [0, -30] }, { at: (next ? next.shown : d.end) - 0.7, dur: 0.4, ease: "inCubic" });
+}
+
+// 3. the one number
+const n = await statCounter.build(film, { value: 4, suffix: " min", label: "saved on an average morning", bar: false,
+  size: 240, dur: 1.2, hold: "auto" }, { at: d.end + 0.1 });
+
+// 4. the ask
+await endCard.build(film, { cta: CTA, url: URL }, { at: n.end + 0.1 });
+
+film.sound("click-tap-soft", d.screens[0].tap).sound("money-card-tap", d.screens[1].tap).sound("notification-success-soft", d.screens[2].shown);
+film.ready();
+</script>
+</body></html>

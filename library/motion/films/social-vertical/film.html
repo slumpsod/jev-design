@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pantheon motion: social vertical</title>
+<body>
+<script type="module">
+// A 15 to 18 s vertical clip (9:16) for Reels, TikTok and Shorts, made to be watched without sound: a hook in the first
+// second, something new every 2 to 3 seconds (a picture, the product doing its job on a phone, a number), big
+// words kept inside the middle of the frame, and the ask at the end. The brand (Billow, invoicing for freelancers)
+// and every word are placeholders; the phone's screens are drawn by device-mockup from a list.
+// Shot list:
+//   0-2.3    the hook, letters dropping in: "Still chasing invoices?"
+//   2.3-5.0  a picture of someone at work, pushing in; caption "You did the work."
+//   5.0-11.2 the phone: a new invoice (Send tapped), then "Paid" with the amount; a line above names each step
+//   11.2-13.6 the number: "2x faster" paid
+//   13.6-    end card
+import { Film } from "/motion/core/motion.js";
+import * as backgroundField from "/motion/pieces/background-field/piece.js";
+import * as kineticTitle from "/motion/pieces/kinetic-title/piece.js";
+import * as photoPush from "/motion/pieces/photo-push/piece.js";
+import * as deviceMockup from "/motion/pieces/device-mockup/piece.js";
+import * as statCounter from "/motion/pieces/stat-counter/piece.js";
+import * as endCard from "/motion/pieces/end-card/piece.js";
+
+// ---- the words ----
+const HOOK = "Still chasing invoices?";
+const WORK = "You did the work.";
+const SCREENS = [
+  { title: "New invoice", rows: [["Logo design", "£900"], ["Revisions", "£120"], ["Due", "in 14 days"]], button: "Send" },
+  { done: "Paid · £1,020" },
+];
+const LINES = ["Send it in a minute", "Get paid by card"];
+const CTA = "Try Billow free", URL = "billow.example";
+
+const film = await Film.create({ w: 1080, h: 1920, scheme: "clean-product" });
+await backgroundField.build(film, { style: "blobs", strength: 0.25 });
+
+// 1. the hook: on screen at once, no slow build
+const a = await kineticTitle.build(film, { kicker: "", headline: HOOK, size: 118, place: "center", style: "chars",
+  stagger: 0.03, dur: 0.5, hold: 1.0, exit: "fade", accent: "headline" }, { at: 0.1 });
+
+// 2. the person behind it
+const p = await photoPush.build(film, { tags: ["laptop", "desk", "workspace"], push: 0.1, pan: "up", dur: 2.9,
+  caption: WORK, shade: 0.45, fadeIn: 0.3, fadeOut: 0.3 }, { at: a.end - 0.2 });
+
+// 3. the product doing its job, a line above naming each step as it happens
+const d = await deviceMockup.build(film, { device: "phone", screens: SCREENS, place: "center", size: 0.7, dur: 6.4, fadeOut: 0.4 },
+  { at: p.end - 0.2 });
+for (let i = 0; i < LINES.length; i++) {
+  const s = d.screens[i], next = d.screens[i + 1];
+  const t = await kineticTitle.build(film, { kicker: "", headline: LINES[i], size: 56, place: "top", style: "rise",
+    hold: null, exit: "none", accent: "none", drift: 0 }, { at: s.shown - 0.1 });
+  film.tl.to(t.el, { opacity: [1, 0] }, { at: (next ? next.shown - 0.25 : d.end - 0.5), dur: 0.25, ease: "inCubic" });
+}
+
+// 4. the number
+const n = await statCounter.build(film, { value: 2, suffix: "x", label: "faster to get paid", bar: false, size: 300,
+  dur: 0.8, hold: "auto" }, { at: d.end - 0.1 });
+
+// 5. the ask
+await endCard.build(film, { cta: CTA, url: URL }, { at: n.end });
+
+film.sound("pop-medium-in", a.shown - 0.3).sound("whoosh-medium-soft", p.end - 0.4)
+  .sound("click-tap-soft", d.screens[0].tap).sound("notification-success-soft", d.screens[1].shown);
+film.ready();
+</script>
+</body></html>

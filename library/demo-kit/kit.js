@@ -100,8 +100,12 @@ export async function photos({ n = 6, category, tags = [], tone, orientation, w 
   };
   let s = seed * 9301 + 49297;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  // strict: a photo of a particular place (a skyline, a street, a landmark, a sign; "place" in the catalogue) only
+  // when its subject names what was asked for (a tram for "tram"), so a site never shows another town by chance
+  const named = (p) => { const sub = new Set(String(p.subject || "").toLowerCase().split(/\W+/));
+    for (const t of tagset) if (sub.has(t)) return true; return false; };
   const ok = (p) => (!category || p.category === category) && (!tone || p.tone === tone) &&
-    (!orientation || p.orientation === orientation);
+    (!orientation || p.orientation === orientation) && !(strict && p.place && !named(p));
   let pool = _catalog.filter(ok).map(p => [score(p), rnd(), p]).filter(x => x[0] > 0)
     .sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => ({ ...x[2], match: tagset.size ? x[0] : null }));
   if (pool.length < n) {
