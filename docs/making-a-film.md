@@ -202,6 +202,10 @@ so check them against the video: a fast slide can read as a wipe, and a scrollin
 5. **Render** once the check is clean and the sheet looks right: `--out <film folder>/out/film.mp4`. It is quick
    (8 browsers capture frames side by side and the RTX 4080 encodes them: a 40 s film took about 10 s before motion blur, which adds a photograph for each sample of a moving frame), so render
    again after every fix rather than reasoning about whether a change worked.
+   One render runs at a time on a computer (a second waits for the first: two at once can run it out of memory),
+   it writes to `film.partial.mp4` and replaces `film.mp4` only when it has finished, so a failed render keeps the
+   last good video, and a render that shoots no new frame for 5 minutes stops itself with a message. With little
+   memory free it uses fewer browsers. Its progress goes to the log on its own lines when it runs in the background.
 6. Say what you made: its length, its scenes, and anything you left out or guessed. Hand over the video
    (`out/film.mp4`), not film.html: the harness opens handed-over pages straight from disk, where a film can't load
    its modules, and would report it as broken.

@@ -32,6 +32,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -274,7 +275,26 @@ def _settle(mb, shots, check):
     return out.getvalue(), ok
 
 
-async def _in_order(n, buf, jobs, ready, write, label):
+def _say(msg, done=False):
+    """Progress: rewritten in place on a terminal; on its own line when the output goes to a log or a pipe (a render
+    run in the background, or by the app's worker), so the log shows it is moving."""
+    if sys.stdout.isatty():
+        print("\r" + msg, end="\n" if done else "", flush=True)
+    else:
+        print(msg.strip(), flush=True)
+
+
+class _Progress:
+    """What the stall watchdog watches: frames handed on, plus whatever count() adds (frames and blur samples shot)."""
+    def __init__(self):
+        self.n = 0
+        self.extra = lambda: 0
+
+    def value(self):
+        return self.n + self.extra()
+
+
+async def _in_order(n, buf, jobs, ready, write, label, prog=None):
     """Hand frames 0..n-1 to write() in order as the workers fill buf, failing fast if a worker fails."""
     for i in range(n):
         while i not in buf:
@@ -286,12 +306,122 @@ async def _in_order(n, buf, jobs, ready, write, label):
             except asyncio.TimeoutError:
                 pass
         await write(i, buf.pop(i))
+        if prog:
+            prog.n += 1
         if i % 60 == 0:
-            print(f"\r  {label} {i}/{n}", end="", flush=True)
+            _say(f"  {label} {i}/{n}")
 
 
-async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True,
-                 blur="auto", shutter=None, most=17, music_on=True):
+STALL = 300          # s with no new frame or blur sample before a render counts as stuck and is stopped
+LOCK_WAIT = 3600     # s to wait for another render on this computer to finish before giving up
+LOCK_FILE = Path(tempfile.gettempdir()) / "pantheon-render.lock"
+
+
+def _free_mib():
+    """Memory free for new programs, in MiB (None if unknown). On Windows the commit charge left, which is what runs
+    out when several renders' browsers start at once; elsewhere MemAvailable."""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            class MS(ctypes.Structure):
+                _fields_ = [("len", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total", ctypes.c_ulonglong),
+                            ("avail", ctypes.c_ulonglong), ("page_total", ctypes.c_ulonglong),
+                            ("page_avail", ctypes.c_ulonglong), ("virt_total", ctypes.c_ulonglong),
+                            ("virt_avail", ctypes.c_ulonglong), ("ext", ctypes.c_ulonglong)]
+            s = MS()
+            s.len = ctypes.sizeof(MS)
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)):
+                return None
+            return min(s.avail, s.page_avail) // 2 ** 20
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) // 1024
+    except Exception:
+        return None
+    return None
+
+
+def _try_lock(fh):
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+async def _one_at_a_time(wait=LOCK_WAIT):
+    """One render on this computer at a time: two at once (8 browsers each, plus the blur passes) can run a machine
+    out of memory, and then both hang or fail. A second render waits here for the first. The OS holds the lock, so a
+    render that crashes or is killed lets go of it. Returns the open lock file; close it to let go."""
+    fh = open(LOCK_FILE, "a+")
+    t0, said = time.time(), None
+    while not _try_lock(fh):
+        if time.time() - t0 > wait:
+            fh.close()
+            raise SystemExit(f"another film is still rendering on this computer after {wait // 60:.0f} min of waiting; "
+                             "try again when it has finished")
+        if said is None or time.time() - said >= 60:
+            _say(f"  waiting for another render on this computer to finish ({time.time() - t0:.0f} s so far)", done=True)
+            said = time.time()
+        await asyncio.sleep(2)
+    return fh
+
+
+async def render(film, out, scale, *args, stall=STALL, lock=True, **kw):
+    """Render the film to `out` safely: one render at a time on this computer, into `<name>.partial.mp4` that
+    replaces `out` only when the whole render (picture and sound) has succeeded, so a failed or stopped render never
+    destroys the last good video. A render that shoots no new frame for `stall` seconds is stopped with a message
+    instead of hanging. The rest as _render."""
+    out = Path(out)
+    part = out.with_name(out.stem + ".partial" + out.suffix)
+    fh = await _one_at_a_time() if lock else None
+    prog = _Progress()
+    me = asyncio.ensure_future(_render(film, part, scale, *args, prog=prog, shown=out, **kw))
+    stuck = None
+    try:
+        seen, since = prog.value(), time.time()
+        while not me.done():
+            await asyncio.wait({me}, timeout=min(5.0, stall / 4))
+            now = prog.value()
+            if now != seen:
+                seen, since = now, time.time()
+            elif not me.done() and time.time() - since > stall:
+                stuck = now
+                me.cancel()
+                try:
+                    await me
+                except BaseException:
+                    pass
+                break
+        if stuck is not None:
+            raise SystemExit(f"render stopped: no new frame for {stall:.0f} s (stuck after {stuck} frames and samples); "
+                             f"{'the last good ' + out.name + ' is untouched' if out.exists() else 'nothing was written'}. "
+                             "Usually the computer is short of memory: try again with --workers 2, or --blur off")
+        me.result()
+        part.replace(out)
+    except BaseException:
+        if not me.done():
+            me.cancel()
+        raise
+    finally:
+        for p in (part, part.with_name(part.stem + ".silent" + part.suffix)):
+            try:
+                p.unlink()
+            except OSError:
+                pass
+        if fh:
+            fh.close()
+
+
+async def _render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder="auto", grade=None, sound=True,
+                  blur="auto", shutter=None, most=17, music_on=True, prog=None, shown=None):
     """Several browsers render frames side by side (each takes every Nth frame), and the frames go into ffmpeg in
     order while the rest are still rendering; ffmpeg encodes with NVENC on the 4080 when it can. grade: a .cube
     look (or the film's own, Film.create({ grade })) applied to every frame by ffmpeg as it encodes.
@@ -305,7 +435,14 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
     from playwright.async_api import async_playwright
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import motion_blur as mb
-    workers = workers or max(1, min(8, (os.cpu_count() or 4) // 3))
+    if not workers:
+        workers = max(1, min(8, (os.cpu_count() or 4) // 3))
+        free = _free_mib()
+        if free is not None and free < 1500 + workers * 700:      # each browser takes about 700 MB
+            fit = max(1, (free - 1500) // 700)
+            if fit < workers:
+                _say(f"  {free} MB free: rendering with {fit} browsers instead of {workers}", done=True)
+                workers = fit
     use_nvenc = encoder == "nvenc" or (encoder == "auto" and nvenc_ok(gpu))
     t0 = time.time()
     async with async_playwright() as pw:
@@ -331,6 +468,9 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
                                      "-movflags", "+faststart", str(Path(out).resolve())], stdin=subprocess.PIPE,
                                     cwd=str(cube.parent) if cube else None)
         buf, ready = {}, asyncio.Event()
+        samples, final = {}, {}
+        if prog:
+            prog.extra = lambda: len(buf) + len(final) + sum(len(v) for v in samples.values())
         async def staggered(k, frames, quality):  # browsers start 0.25 s apart, so their page loads don't all land at once
             await asyncio.sleep(k * 0.25)
             return await _shoot_frames(pw, film, scale, frames, fps, buf, ready, quality)
@@ -341,7 +481,7 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
             async def write(i, data):
                 await asyncio.to_thread(ff.stdin.write, base64.b64decode(data))
             try:
-                await _in_order(n, buf, jobs, ready, write, f"frame ({workers} browsers)")
+                await _in_order(n, buf, jobs, ready, write, f"frame ({workers} browsers)", prog)
                 results = [await j for j in jobs]
             finally:
                 ff.stdin.close()
@@ -354,7 +494,7 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
             first = {}
             async def keep(i, data):
                 first[i] = data
-            await _in_order(n, buf, jobs, ready, keep, f"pass 1 ({workers} browsers)")
+            await _in_order(n, buf, jobs, ready, keep, f"pass 1 ({workers} browsers)", prog)
             results = [await j for j in jobs]
             smalls = await asyncio.to_thread(lambda: [mb.grey_small(base64.b64decode(first[i])) for i in range(n)])
             cut_at = mb.cut_frames(cuts, fps, n)
@@ -366,7 +506,7 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
             blurred_frames, shots_taken, refined, unsettled = len(pending), 0, set(), 0
             # pass 2 on: the moving frames shot across the shutter and averaged; each pass checks every frame it shot
             # and gives the ones that are not smooth yet a moment between every two, until they are or reach `most`
-            samples, final, k = {}, {}, 2
+            k = 2
             pool = concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4)
             loop = asyncio.get_running_loop()
             while pending:
@@ -377,8 +517,8 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
                 async def staggered2(j, part):
                     await asyncio.sleep(j * 0.25)
                     return await _shoot_samples(pw, film, scale, part, first, samples, ready2)
-                print(f"\r  pass {k}, motion blur: {len(order)} frames, {sum(len(ts) for _, _, ts in order)} shots"
-                      f" ({workers} browsers)", end="", flush=True)
+                _say(f"  pass {k}, motion blur: {len(order)} frames, {sum(len(ts) for _, _, ts in order)} shots"
+                     f" ({workers} browsers)")
                 jobs2 = [asyncio.create_task(staggered2(j, part)) for j, part in enumerate(share) if part]
                 results += await asyncio.gather(*jobs2)
                 check = blur == "auto"
@@ -401,6 +541,8 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
                 for i in range(n):
                     data = final.pop(i) if i in final else base64.b64decode(first.pop(i))
                     await asyncio.to_thread(ff.stdin.write, data)
+                    if prog:
+                        prog.n += 1
             finally:
                 ff.stdin.close()
                 code = await asyncio.to_thread(ff.wait)
@@ -422,10 +564,10 @@ async def render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encoder
             raise
         silent.unlink()
     errors = sorted({e for res in results for e in res[0]})
-    print(f"\r{out}: {n} frames, {m['duration']} s at {fps} fps, {w}x{h}, rendered in {time.time() - t0:.0f} s on {workers} "
+    _say(f"{shown or out}: {n} frames, {m['duration']} s at {fps} fps, {w}x{h}, rendered in {time.time() - t0:.0f} s on {workers} "
           f"browsers ({results[0][1] or 'unknown GPU'}), encoded with {'NVENC on GPU ' + str(gpu) if use_nvenc else 'libx264 on the CPU'}"
           + (f", graded with {cube.stem}" if cube else "") + blur_note + (f", {len(cues)} sound cues mixed in" if cues else "")
-          + (f", music {music['track']}" if music else ""))
+          + (f", music {music['track']}" if music else ""), done=True)
     for e in errors[:8]:
         print("  " + e)
 
@@ -645,7 +787,10 @@ async def check(film, out_dir, step=0.1, every=None):
         runs_e.append(cur)
     for r_ in runs_e:
         if len(r_) * step > 1.0:
-            warn.append(f"empty: the frame is blank (no text or pictures) for {len(r_) * step:.1f} s, from {r_[0]:.1f} s")
+            warn.append(f"empty: from {r_[0]:.1f} s to {r_[-1]:.1f} s ({len(r_) * step:.1f} s) there is no text to read and no "
+                        "picture or video: to a viewer the film looks stopped or broken there. A still drawing (a phone, a "
+                        "box, a shape) that doesn't change counts as empty. Fill it (words, a picture, a change) or cut it "
+                        "short; look at a still there (--stills) before deciding it's fine")
     notes, music_line = music_notes(mus["music"], dur, mus["cuts"], mus["sounds"], m["fps"])
     warn += notes
     hold = dur - m["lastMove"]          # the timeline's last move (background drifts that don't grow the film excepted)
@@ -659,6 +804,8 @@ async def check(film, out_dir, step=0.1, every=None):
         print("   error: " + e)
     for w_ in warn[:20]:
         print("   " + w_)
+    if warn:
+        print("   Each warning above is a fault until a still at that moment (--stills T) shows it isn't.")
     (out_dir / "check.json").write_text(json.dumps({"duration": dur, "errors": errors, "warnings": warn, "music": music_line}, indent=1))
 
 

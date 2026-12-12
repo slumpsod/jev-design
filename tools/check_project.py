@@ -214,6 +214,8 @@ async def main(pid, page_path, out=None):
                 print("  ", e)
             for line in layout:
                 print("   layout:", line)
+            if layout:
+                print("   Each layout warning is a fault until the screenshot shows it isn't (look at that spot).")
             await pg.close()
         await b.close()
 

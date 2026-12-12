@@ -27,7 +27,8 @@ job doesn't already tell you. Use full paths: your working directory is not the 
    polish after.
 2. **Check it** with the checker the job names ({check}). It prints errors, failed requests, `layout:` warnings and the
    paths of desktop and phone screenshots. look_at the screenshots.
-3. **Fix** every error and each warning that looks wrong; check again. Decide and write rather than deliberating:
+3. **Fix** every error and every warning; a warning is a fault until the screenshot shows it isn't (look at that
+   spot before you explain one away). Check again. Decide and write rather than deliberating:
    the check shows you what is wrong.
 4. **Stop** when the job is done and the check is clean, and reply in two or three plain sentences: what you built
    and anything you need from the person. Don't start the server or another one, and don't call /api/.

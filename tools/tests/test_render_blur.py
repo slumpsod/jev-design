@@ -148,5 +148,72 @@ class Harness(unittest.TestCase):
         self.assertLessEqual(len(np.where((row > 60) & (row < 200))[0]), 3)
 
 
+class SafeRender(Harness):
+    """A render that fails or hangs keeps the last good video, and two renders don't run at once."""
+    def setUp(self):
+        super().setUp()
+        self.out = self.dir / "film.mp4"
+        self.out.write_bytes(b"the last good film")
+        self.saved["LOCK_FILE"] = rm.LOCK_FILE
+        rm.LOCK_FILE = self.dir / "render.lock"
+
+    def leftovers(self):
+        return sorted(p.name for p in self.dir.iterdir() if p.name not in ("film.mp4", "render.lock"))
+
+    def test_a_failed_render_keeps_the_last_good_film(self):
+        async def broken(pw, film, scale, frames, fps, buf, ready, quality=94):
+            for i in frames:
+                if i > 6:
+                    raise RuntimeError("the browser crashed")
+                buf[i] = jpeg_b64(draw(i / fps))
+                ready.set()
+                await asyncio.sleep(0)
+            return [], "fake GPU"
+        rm._shoot_frames = broken
+        with self.assertRaises(RuntimeError):
+            asyncio.run(rm.render({"url": "x", "path": str(self.dir / "film.html")}, self.out, 1.0, workers=3,
+                                  sound=False, blur="off"))
+        self.assertEqual(self.out.read_bytes(), b"the last good film")
+        self.assertEqual(self.leftovers(), [])
+
+    def test_a_stuck_render_is_stopped_and_keeps_the_last_good_film(self):
+        async def stuck(pw, film, scale, frames, fps, buf, ready, quality=94):
+            for i in frames:
+                if i > 6:
+                    await asyncio.sleep(3600)
+                buf[i] = jpeg_b64(draw(i / fps))
+                ready.set()
+                await asyncio.sleep(0)
+            return [], "fake GPU"
+        rm._shoot_frames = stuck
+        with self.assertRaises(SystemExit) as e:
+            asyncio.run(rm.render({"url": "x", "path": str(self.dir / "film.html")}, self.out, 1.0, workers=3,
+                                  sound=False, blur="off", stall=1.0))
+        self.assertIn("no new frame", str(e.exception))
+        self.assertIn("untouched", str(e.exception))
+        self.assertEqual(self.out.read_bytes(), b"the last good film")
+        self.assertEqual(self.leftovers(), [])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_a_good_render_replaces_the_film(self):
+        asyncio.run(rm.render({"url": "x", "path": str(self.dir / "film.html")}, self.out, 1.0, workers=3, sound=False,
+                              blur="off"))
+        self.assertEqual(len(self.frames(self.out)), int(DUR * FPS))
+        self.assertEqual(self.leftovers(), [])
+
+    def test_a_second_render_waits_for_the_first(self):
+        async def two():
+            first = await rm._one_at_a_time()
+            try:
+                with self.assertRaises(SystemExit) as e:
+                    await rm._one_at_a_time(wait=1)
+                self.assertIn("still rendering", str(e.exception))
+            finally:
+                first.close()
+            again = await rm._one_at_a_time(wait=1)          # free once the first lets go
+            again.close()
+        asyncio.run(two())
+
+
 if __name__ == "__main__":
     unittest.main()
