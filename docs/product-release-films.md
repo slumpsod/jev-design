@@ -37,6 +37,10 @@ python tools/render_motion.py library/motion/films/launch-idea/film.html --check
 python tools/render_motion.py library/motion/films/launch-idea/film.html --out out/launch-idea.mp4
 ```
 
+Each film now has a music bed (`library/music/`) and its cuts and hits are moved onto the beat (docs/making-a-film.md,
+"Music and the beat"). `--check` prints a music line and a note for anything still off the beat; `--no-music`
+renders the film without the bed to compare. Listen to each one: the beds were made, not heard, when they were added.
+
 `python tools/motion_previews.py` then makes the short preview clips the Motion tab plays. The checker's warnings
 (text on screen too briefly, too near the edge, overlapping, nothing moving for 3 s) are the first thing to fix.
 
@@ -92,6 +96,8 @@ photos cross-fade over 0.35 s.
 are done; `pop-small-in` per clip; `riser-2s-soft` into the reel; `whoosh-slow-soft` per photo;
 `shimmer-long-soft` under the glass ball; `sting-airy-long` on the end card.
 
+**Music.** `bright-118` (bright, optimistic), its drop on the first photo of the reel (about 15 s); the typing and the steps' process sounds are `free`, so the sync leaves them alone.
+
 **Recreate it**
 
 1. Make a pale sky: a vertical gradient on a canvas, with 6 to 10 soft white ellipses drifting at different speeds,
@@ -138,6 +144,8 @@ overflow hidden). Exits are blur plus fade (0.5 to 0.7 s `inCubic`). The end car
 **Sound.** `whoosh-medium-soft` under "Introducing"; `riser-4s-soft` with `shimmer-medium-soft` landing on the
 name; `whoosh-slow-soft` per claim; `sting-airy-short` on the end card. Heavy grain (0.12) and vignette (0.45).
 
+**Music.** `calm-84` (calm, spacious), its body starting at 5.6 s, as the name rises and the riser lands. It has no drop.
+
 **Recreate it**
 
 1. Draw the sky on a canvas: a gradient from the horizon line up (orange, coral, blue, black) and a sun glow sitting
@@ -182,6 +190,8 @@ hops.
 hop and `move-bounce` on the landing; `digital-scan-subtle` and `shimmer-medium-soft` under the globe;
 `pop-small-in` per pill and a rising `tone-step` per hop; `sting-playful-short` on the end card.
 
+**Music.** `playful-108` (friendly, light), its lift starting as "Now in ..." begins rolling through the places (about 15 s).
+
 **Recreate it**
 
 1. Draw a simple character (a circle and two capsule eyes) and write helpers to place it, hop it along an arc
@@ -223,6 +233,8 @@ wordmark in the brutal scheme's grotesk. White on black only.
 
 **Sound.** `whoosh-slow-soft` as the ring draws; `digital-blip-subtle` on every node; `whoosh-slow-soft` on each camera
 push; `riser-2s-soft` with `shimmer-short-soft` as the loop closes; `sting-minimal-long` under the mark.
+
+**Music.** `tech-124` (technical, cool), its drop as the comet closes the loop and the ring flashes (20.2 s).
 
 **Recreate it**
 
@@ -267,6 +279,8 @@ and leave upward. The objects carry the film, so text never competes with them o
 **Sound.** `shimmer-short-soft` and `impact-light-soft` under "Hello"; `whoosh-medium-soft` and `transform-grow` as the
 laptop opens; `tone-ding-mid` on the wallpaper; `swipe-slow-soft` with the rocket; `pop-small-in` per finish;
 `riser-1s-soft` into `appear-burst` for the confetti; `sting-bright-short` on the end card.
+
+**Music.** `bright-118`, its drop as the battery figure lands and the confetti bursts (about 18.5 s).
 
 **Recreate it**
 
@@ -313,6 +327,8 @@ button release, `inOutCubic` for the cursor and the sweep.
 `click-hover-soft` per selection step; `keyboard-return-soft` and `tone-ding-mid` on Return; `click-button-firm` per
 keycap; `pop-small-in` per card; `swipe-medium-soft` between scenes; `click-button-medium` on Download;
 `sting-tech-short` on the end card.
+
+**Music.** `tech-124`, its drop as the feature cards rise (about 17 s).
 
 **Recreate it**
 
@@ -361,6 +377,8 @@ when it's full; `digital-power-up` on the device; `digital-scan-subtle` per spec
 `digital-glitch-subtle` under the chase and flicker; `click-tap-soft` per countdown second; `sting-tech-long` on the
 end card.
 
+**Music.** `teaser-96` (dark, tense), its drop as the date lights up on the sign; the process sounds are `free`.
+
 **Recreate it**
 
 1. Open on black with one blinking red dot.
@@ -383,8 +401,8 @@ end card.
 |------|-------|-----------|
 | 0-2.4 | the hairline grid draws out from the centre; the event line types in mono | SVG paths with `draw`, sorted by distance |
 | 2.4-6 | the title rises | `kinetic-title` |
-| 6-22.8 | "Just announced": eight cards cut hard every 2.1 s, each with its own coloured glow; the grid flashes and a line scans down on every cut; a counter and a bar of eight ticks | `film.show` cuts |
-| 23- | "Save the date" and the next event; the end card | `kinetic-title`, `end-card` |
+| 6-21 | "Just announced": eight cards cut hard on every bar of the music (1.875 s at 128 BPM), each with its own coloured glow; the grid flashes and a line scans down on every cut; a counter and a bar of eight ticks | `film.show` cuts |
+| 21.2- | "Save the date" and the next event; the end card | `kinetic-title`, `end-card` |
 
 **Typography.** The tech scheme (lab-black): card names 140 px tight, lines 52 px grey, outlined index numbers 200 px
 in mono, mono tags and headers 32 to 34 px. White on black.
@@ -399,6 +417,8 @@ in mono, mono tags and headers 32 to 34 px. White on black.
 **Sound.** `digital-scan-subtle` with the grid; `keyboard-typing-quick-short` under the event line;
 `riser-1s-strong` into the first card; `click-snap-firm` with a quiet `whoosh-fast-soft` on every cut;
 `boom-hit-soft` on "Save the date"; `sting-bold-short` on the end card.
+
+**Music.** `drive-128` (energetic), its drop as the first card cuts in; each card is one bar of it (1.875 s), and the typing is `free`.
 
 **Recreate it**
 

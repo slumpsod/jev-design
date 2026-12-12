@@ -15,6 +15,13 @@
 //   count (a number written as the element's text; format: { decimals, prefix, suffix, sep }),
 //   colours (color, background, fill, stroke, borderColor: "#hex" or "rgb()"), and any other CSS property or
 //   --custom-property ("12px", "40%" or plain numbers are interpolated, keeping the unit).
+//
+// Music: `await film.music("bright-118", { drop: 12 })` lays a track from library/music/ under the film with its drop
+// on 12 s, and film.beat(n) / film.bar(n, beat) give the times of its beats. With sync on (the default) ready()
+// nudges the film's cuts and sound hits onto the beat by playing the stretches between them up to 12% slower or 8%
+// faster (library/motion/core/beat.js); film.syncReport says what moved and what couldn't.
+
+import { placeGrid, makeWarp, solveSync } from "./beat.js";
 
 export const EASE = {
   linear: p => p,
@@ -96,7 +103,9 @@ function apply(el, vals, opts) {
 }
 
 export class Timeline {
-  constructor(root) { this.root = root; this.tracks = new Map(); this.fns = []; this.end = 0; }
+  // instants: the times something jumps instead of moving (a tl.set, a show); the renderer's motion blur never
+  // spans one, so a cut stays a clean cut
+  constructor(root) { this.root = root; this.tracks = new Map(); this.fns = []; this.end = 0; this.instants = new Set(); }
 
   _targets(t) {
     if (typeof t === "string") return [...this.root.querySelectorAll(t)];
@@ -124,6 +133,7 @@ export class Timeline {
         else { to = v; from = list.length ? list[list.length - 1].to : DEFAULTS[k]; }
         if (from === undefined) throw new Error(`tl.to: give "${k}" as [from, to] the first time (no default for it)`);
         list.push({ from, to, at: start, dur: Math.max(dur, 1e-6), ease: easeOf(ease) });
+        if (dur <= 1e-3 && start > 0) this.instants.add(+start.toFixed(6));
         list.sort((a, b) => a.at - b.at);
         if (k === "count" && opts.format) tr.opts.count = { format: opts.format };
         if (k === "circle" && opts.origin) tr.opts.circle = { origin: opts.origin };
@@ -161,7 +171,8 @@ export class Timeline {
       for (const [k, list] of Object.entries(tr.props)) {
         let cur = null;
         for (const tw of list) if (tw.at <= t) cur = tw;
-        vals[k] = cur ? mix(k, cur.from, cur.to, cur.ease(Math.min(1, (t - cur.at) / cur.dur))) : list[0].from;
+        // a jump (a set, dur 1e-6) is already done at its own moment: a cut at 2.1 s shows on the frame at 2.1 s
+        vals[k] = cur ? mix(k, cur.from, cur.to, cur.dur <= 1e-6 ? 1 : cur.ease(Math.min(1, (t - cur.at) / cur.dur))) : list[0].from;
       }
       apply(el, vals, tr.opts);
     }
@@ -315,9 +326,15 @@ export class Film {
     return f;
   }
 
-  constructor({ w = 1920, h = 1080, fps = 30, duration, grade, sounds = [] } = {}) {
+  constructor({ w = 1920, h = 1080, fps = 30, duration, grade, sounds = [], shutter } = {}) {
     Object.assign(this, { w, h, fps, duration, grade });   // grade: a look the renderer puts on the video (library/grades/)
     this.sounds = [...sounds];                              // sound cues the renderer mixes in (library/sounds/, tools/sound.py)
+    // shutter: motion blur, as a fraction of a frame the shutter is open (0.5, a film camera's 180 degrees, is the
+    // renderer's default); false or 0 for none (a film of UI that must stay crisp). The renderer's --shutter wins.
+    this.shutter = shutter;
+    this.cuts = new Set();                                  // hard cuts the motion blur must not cross (film.cut)
+    this.track = null;                                      // the music (film.music)
+    this.warp = makeWarp();                                 // author time -> film time (the beat sync)
     this.render = new URLSearchParams(location.search).has("render");
     const css = document.createElement("style");
     css.textContent = `
@@ -368,10 +385,87 @@ export class Film {
 
   // A sound effect from library/sounds/ on a moment: `at` is when the moment happens (the move's fastest point, the
   // landing, the reveal), not when the sound starts; the renderer lines up the sound's sync point with it.
-  // o: { gain_db, rate }. Find sounds with `python tools/sound.py find "what happens"`.
+  // o: { gain_db, rate, free }. Find sounds with `python tools/sound.py find "what happens"`. With music, the beat
+  // sync moves the moment onto a beat; free: true leaves it out of that (an ambience, a sound under a long move).
   sound(id, at, o = {}) { this.sounds.push({ sound: id, at: +(+at).toFixed(3), ...o }); return this; }
 
-  seek(t) { this.tl.seek(t); }
+  // A hard cut at a moment: the motion blur keeps each frame's samples on its own side of it. Every tl.set and
+  // film.show is one already; call this for a cut drawn by your own code (a tl.fn canvas that switches scenes).
+  cut(at) { this.cuts.add(+(+at).toFixed(6)); return this; }
+
+  // A music bed under the whole film: a track from library/music/ by id (list them: python tools/music.py list), or
+  // a file beside the film ("song.mp3", with song.grid.json beside it from `python tools/beats.py song.mp3`).
+  // o: { at: when it starts (s, default 0), from: where in the track (s), drop: the film time its drop should land on
+  // (sets at/from so it does; or section: "lift", on: 9 for a section's start), gain_db, fade_out (s, default 1.5), duck (dip under the sound effects, default true),
+  // sync (move cuts and hits onto the beat, default true), stretch / shrink (how much slower / faster a stretch of the
+  // film may play to get there: 0.12 / 0.08) }. Await it before film.beat / film.bar.
+  async music(track, o = {}) {
+    // a library track by id; or a file: "song.mp3" beside the film (the renderer serves the film's folder as /film/),
+    // or a path from the library root ("/music/calm-84/track.ogg")
+    const own = track.includes(".");
+    const file = !own ? `/music/${track}/track.ogg` : track.startsWith("/") ? track : `/film/${track}`;
+    const href = !own ? new URL(`../../music/${track}/track.ogg`, import.meta.url).href : new URL(track, location.href).href;
+    const gridUrl = !own ? new URL(`../../music/${track}/grid.json`, import.meta.url)
+      : new URL(track.replace(/\.[^./]+$/, "") + ".grid.json", location.href);
+    const res = await fetch(gridUrl);
+    if (!res.ok) throw new Error(`no beat grid at ${gridUrl.pathname}` + (own ? " (make one: python tools/beats.py <the track>)" : ""));
+    const g = await res.json();
+    let at = o.at ?? 0, from = o.from ?? 0, pin = null;
+    const drop = g.drops?.[0]?.at;
+    // a moment of the track on a film time: its drop ({ drop: 12 }), or where a section starts ({ section: "lift", on: 9 })
+    let mark = null;
+    if (o.drop != null) {
+      if (drop == null) throw new Error(`${track} has no drop to line up (its grid lists none): use { section, on } or { at, from }`);
+      mark = [drop, +o.drop];
+    } else if (o.section != null) {
+      const sec = (g.sections || []).find(s => s.label === o.section);
+      if (!sec) throw new Error(`${track} has no "${o.section}" section (it has ${(g.sections || []).map(s => s.label).join(", ")})`);
+      mark = [sec.start, +(o.on ?? 0)];
+    }
+    if (mark) {
+      // start the track late, or start partway into it
+      at = mark[1] - (mark[0] - from);
+      if (at < 0) { from += -at; at = 0; }
+      pin = mark[1];
+    }
+    this.track = {
+      track, file, href, at: +at.toFixed(4), from: +from.toFixed(4), gain_db: o.gain_db ?? 0, fade_out: o.fade_out ?? 1.5,
+      fade_in: from > 0 ? o.fade_in ?? 0.4 : o.fade_in ?? 0, duck: o.duck ?? true, sync: o.sync ?? true,
+      stretch: o.stretch ?? 0.12, shrink: o.shrink ?? 0.08, length: g.duration ?? null,
+      dropAt: drop != null ? +(at - from + drop).toFixed(4) : null, pin,
+    };
+    this.grid = placeGrid(g, at - from);
+    return this.grid;
+  }
+
+  // The time of beat n of the music (0 is the first downbeat; fractions for off-beats), and of bar n (1-based, as
+  // a musician counts) at a beat within it: film.bar(9) is the downbeat of bar 9, film.bar(9, 2) its third beat.
+  beat(n) { return this._grid().beat(n); }
+  bar(n, beat = 0) { return this._grid().bar(n, beat); }
+  // The beat (or half / quarter beat, division 2 / 4) nearest a time.
+  onBeat(t, division = 1) { return this._grid().nearest(t, division); }
+  _grid() { if (!this.grid) throw new Error("film.beat / film.bar need the music first: await film.music(...)"); return this.grid; }
+
+  seek(t) { this.tl.seek(this.warp.inv(t)); }
+
+  // The beat sync: the warp that puts this film's cuts and sound hits on the music's beats (see beat.js).
+  _sync(duration) {
+    const m = this.track;
+    if (!m?.sync) return;
+    const near = (a, b) => Math.abs(a - b) < 0.005;
+    const anchors = [
+      ...[...this.cuts, ...this.tl.instants].map(t => ({ t, weight: 1.5 })),
+      // a sound counts for less the quieter it is: a -12 dB tick hardly matters, a hit at full level does
+      ...this.sounds.filter(s => !s.free).map(s => ({ t: s.at, weight: 0.8 * 10 ** (Math.min(0, s.gain_db ?? 0) / 20) })),
+    ].filter(a => a.t > 0 && a.t < duration);
+    // a moment already on a beat (put there with film.beat) stays exactly where it is, and so does the drop (or the
+    // section start the track was placed by)
+    for (const a of anchors) if (near(a.t, this.grid.nearest(a.t, 2))) a.pin = a.t;
+    if (m.pin != null && m.pin > 0 && m.pin < duration) anchors.push({ t: m.pin, weight: 2, pin: m.pin });
+    const { knots, report } = solveSync(anchors, this.grid, { stretch: m.stretch, shrink: m.shrink, end: duration });
+    this.warp = makeWarp(knots);
+    this.syncReport = report;
+  }
 
   // Call once everything is on the timeline. Hands the film to the renderer, or starts the preview player.
   async ready() {
@@ -381,12 +475,22 @@ export class Film {
     await loadAllFonts();     // again: a film may have added fonts of its own
     const failed = [...document.fonts].filter(f => f.status !== "loaded").map(f => `${f.family} ${f.weight}`);
     if (failed.length) console.error(`fonts that did not load (the video would use a fallback): ${failed.join(", ")}`);
-    const duration = this.duration ?? +(this.tl.end + 1.5).toFixed(3);
+    const authored = this.duration ?? +(this.tl.end + 1.5).toFixed(3);
+    this._sync(authored);
+    const w = this.warp, fwd = t => +w.fwd(t).toFixed(4);
+    const duration = fwd(authored);
     this.duration = duration;
     this.seek(0);
+    const m = this.track, g = this.grid;
     window.__motion = {
-      w: this.w, h: this.h, fps: this.fps, duration, lastMove: this.tl.end, grade: this.grade || null,
-      sounds: this.sounds,
+      w: this.w, h: this.h, fps: this.fps, duration, lastMove: fwd(this.tl.end), grade: this.grade || null,
+      sounds: this.sounds.map(s => ({ ...s, at: fwd(s.at) })), shutter: this.shutter ?? null,
+      cuts: [...new Set([...this.cuts, ...this.tl.instants].map(fwd))].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
+      music: m && {
+        track: m.track, file: m.file, at: m.at, from: m.from, gain_db: m.gain_db, fade_out: m.fade_out,
+        fade_in: m.fade_in, duck: m.duck, bpm: g.bpm, beats_per_bar: g.bpb, first_downbeat: +g.b0.toFixed(4),
+        drop: m.dropAt, length: m.length, warp: w.knots.slice(1), sync: this.syncReport || null,
+      },
       seek: async t => {
         this.seek(t);
         while (this.pending.length) { await Promise.all(this.pending.splice(0)); this.seek(t); }
@@ -412,6 +516,20 @@ export class Film {
     let playing = true, t = 0, last = performance.now();
     const show = () => { this.seek(t); if (this.pending.length) Promise.all(this.pending.splice(0)).then(() => this.seek(t)); range.value = t; label.textContent = `${t.toFixed(2)} / ${this.duration} s`; };
     const toggle = () => { playing = !playing; btn.textContent = playing ? "❚❚" : "▶"; last = performance.now(); };
+    // the music plays along (the sound effects are only in the render); a browser lets it start after a click or a key
+    const m = this.track, audio = m && new Audio(m.href);
+    let asking = false, blocked = false;
+    for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { blocked = false; }, true);
+    const follow = () => {
+      if (!audio) return;
+      const want = t - m.at + m.from;
+      if (!playing || want < 0 || (m.length && want > m.length)) { if (!audio.paused) audio.pause(); return; }
+      if (Math.abs(audio.currentTime - want) > 0.12) audio.currentTime = want;
+      if (audio.paused && !asking && !blocked) {
+        asking = true;
+        audio.play().catch(() => { blocked = true; }).finally(() => { asking = false; });
+      }
+    };
     btn.onclick = toggle;
     range.oninput = () => { t = +range.value; if (playing) toggle(); show(); };
     addEventListener("keydown", e => {
@@ -426,6 +544,7 @@ export class Film {
     if (q.has("t")) { t = +q.get("t"); toggle(); show(); }
     const loop = now => {
       if (playing) { t += (now - last) / 1000; if (t > this.duration) t = 0; show(); }
+      follow();
       last = now;
       requestAnimationFrame(loop);
     };

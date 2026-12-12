@@ -176,6 +176,8 @@ tl.to(body, { scale: [0, 1] }, { at: E0, dur: 0.7, ease: "spring" });
 tl.to([bot, shadow], { opacity: 1 }, { at: E0, dur: 0.01 });
 look(E0 + 0.6, -10); blink(E0 + 1.0);
 film.sound("pop-medium-in", E0 + 0.05, { gain_db: -6 });
+// ---- music: the bed lifts (hats and claps) as "Now in" starts rolling ----
+await film.music("playful-108", { section: "lift", on: G1 + 0.1 });
 await texture.build(film, { grain: 0.03, vignette: 0.12 });
 film.ready();
 </script>
