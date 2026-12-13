@@ -290,18 +290,24 @@ async def picture_contrast(pg, cands):
     for c in cands:
         sel = f'[data-jev-cc="{c["i"]}"]'
         try:
-            box = await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); if (!e) return null;
-              e.scrollIntoView({{block: "center"}}); const r = e.getBoundingClientRect();
+            ok = await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); if (!e) return false;
+              // instant, not smooth: a page with scroll-behavior: smooth would still be moving when the shot is taken
+              e.scrollIntoView({{block: "center", behavior: "instant"}});
               if (!document.getElementById("jev-cc")) {{ const st = document.createElement("style"); st.id = "jev-cc";
                 st.textContent = "[data-jev-hide],[data-jev-hide] *{{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}}";
                 document.head.appendChild(st); }}
               e.setAttribute("data-jev-hide", "");     // the words and everything inside them, whatever colours them
-              const x = Math.max(0, r.left), y = Math.max(0, r.top);
-              // page coordinates: Playwright's clip is measured from the top of the page, not the window
-              return {{x: x + scrollX, y: y + scrollY, width: Math.min(r.width, innerWidth - x), height: Math.min(r.height, innerHeight - y)}}; }}""")
-            if not box or box["width"] < 4 or box["height"] < 4:
+              return true; }}""")
+            if not ok:
                 continue
             await pg.wait_for_timeout(700)          # let a scroll reveal or a fade finish first
+            # measured after the wait, in window coordinates (what a screenshot without full_page clips by)
+            box = await pg.evaluate(f"""() => {{ const r = document.querySelector('{sel}').getBoundingClientRect();
+              const x = Math.max(0, r.left), y = Math.max(0, r.top);
+              return {{x, y, width: Math.min(r.right, innerWidth) - x, height: Math.min(r.bottom, innerHeight) - y}}; }}""")
+            if box["width"] < 4 or box["height"] < 4:
+                await pg.evaluate(f"""() => document.querySelector('{sel}').removeAttribute("data-jev-hide")""")
+                continue
             shot = await pg.screenshot(clip=box)
             await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); e.removeAttribute("data-jev-hide"); }}""")
         except Exception:  # noqa: BLE001 - a part that won't measure is skipped, not a failed check
