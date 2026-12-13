@@ -128,7 +128,9 @@ PROBE = r"""(() => {
       box: [(b.left - S.left) / k, (b.top - S.top) / k, (b.right - S.left) / k, (b.bottom - S.top) / k] }; });
   if (out.solids.length) {
     const byId = new Map(); for (const e of st.querySelectorAll('*')) if (e.__fid != null) byId.set(e.__fid, e);
-    for (const x of out.texts) { const el = byId.get(x.id); x.inSolid = !!(el && out.solids.some(o => o.el.contains(el))); }
+    // inside the device, or a label meant to sit on it (a callout marks itself data-check-on-solid)
+    for (const x of out.texts) { const el = byId.get(x.id);
+      x.inSolid = !!(el && (el.closest('[data-check-on-solid]') || out.solids.some(o => o.el.contains(el)))); }
   }
   out.solids = out.solids.map(({ name, box }) => ({ name, box }));
   // words a piece draws itself (on a canvas, in dots): it names them in data-reads, for the opening check
@@ -931,7 +933,8 @@ async def check(film, out_dir, step=0.1, every=None):
                 key = ("solid", x["id"], o["name"])
                 # judged against one line of the block, so a two-line caption whose second line is half under the
                 # phone counts (the block as a whole hides it: 16 of 91 px)
-                line = min(A[3] - A[1], x.get("fsize", 40) * 1.25 * H / 1080)
+                # the box is the glyph core (the middle 56% of a 1.25 em line), and fsize is already in film pixels
+                line = min(A[3] - A[1], x.get("fsize", 40) * 0.7)
                 wide = min(A[2], B[2]) - max(A[0], B[0])          # how much of the words' width is over it
                 tall = min(A[3], B[3]) - max(A[1], B[1])
                 if wide > 40 and tall / (line or 1) > 0.25 and key not in flagged:

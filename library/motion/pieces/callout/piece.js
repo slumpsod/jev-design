@@ -27,7 +27,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const X = film.w * k.x / 100, Y = film.h * k.y / 100, L = k.length * u, th = 3 * u;
   const horiz = k.side === "right" || k.side === "left", sgn = k.side === "right" || k.side === "down" ? 1 : -1;
-  const box = film.add(`<div class="co"><div class="co-ring"></div><div class="co-line"></div><div class="co-dot"></div>
+  const box = film.add(`<div class="co" data-check-on-solid><div class="co-ring"></div><div class="co-line"></div><div class="co-dot"></div>
     <div class="co-label ${k.plate ? "plate" : ""}"><span></span></div></div>`, parent);
   film.show(box, at);
   const [ring, line, dot, label] = box.children;

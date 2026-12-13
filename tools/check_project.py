@@ -242,7 +242,10 @@ PICS = r"""() => {
 
 
 CONTRAST = r"""() => {
-  const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
+  // rgb()/rgba(), and color(srgb r g b / a) with 0-1 values (what color-mix() and relative colours compute to)
+  const rgba = (c) => { const s = c.match(/color\(srgb ([^)]+)\)/);
+    if (s) { const v = s[1].split(/[ \/]+/).filter(Boolean).map(Number); return [v[0] * 255, v[1] * 255, v[2] * 255, v.length > 3 ? v[3] : 1]; }
+    const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
     return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
   const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
