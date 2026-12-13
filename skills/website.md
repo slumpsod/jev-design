@@ -31,7 +31,10 @@ job doesn't already tell you. Use full paths: your working directory is not the 
    every chosen feature mounted (from the starter's greybox page if there is one). A working whole page first,
    polish after.
 2. **Check it** with the checker the job names ({check}). It prints errors, failed requests, `layout:` warnings and the
-   paths of desktop and phone screenshots. look_at the screenshots.
+   paths of desktop and phone screenshots. look_at the screenshots. `contrast:` names words too faint to read on
+   what is behind them (white on a frosted card, grey on grey): always a fault. The `pictures from the catalogue`
+   line says what each stock photo shows: one that isn't this business's world (a laptop on a café's hero, a
+   waterfall for a jazz night) is a fault too; swap it or leave it out.
 3. **Fix** every error and every warning; a warning is a fault until the screenshot shows it isn't (look at that
    spot before you explain one away). Check again. Decide and write rather than deliberating:
    the check shows you what is wrong.

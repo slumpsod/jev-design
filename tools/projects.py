@@ -292,6 +292,20 @@ def piece_cards(ids):
     return "\n\n".join(cards[i] for i in ids if i in cards)
 
 
+def sting_suggestion(p):
+    """A starting look for a sting that isn't the examples' mark-beside-name lockup: logo-sting's reveal picked by the
+    brief's mood, its layout varied by project (every Haiku sting in rounds 3-6 had the same lockup)."""
+    import zlib
+    brief = (p.get("brief") or "").lower()
+    reveal = ("decode" if re.search(r"\b(tech|data|software|ai|cloud|security|audio|code|digital|network|signal)", brief)
+              else "letters" if re.search(r"\b(calm|quiet|premium|elegant|luxury|craft|studio|architect|precise|minimal)", brief)
+              else "split" if re.search(r"\b(bold|launch|sport|energy|loud|festival|event|music|game)", brief)
+              else ["letters", "split", "decode"][zlib.crc32((p.get("name") or brief).encode()) % 3])
+    layout = ["stacked", "name"][zlib.crc32((p.get("name") or "") .encode() + b"L") % 2]
+    return (f"Start this one from `logo-sting` with `layout: \"{layout}\"` and `reveal: \"{reveal}\"` (its card in "
+            "PIECES.md lists the others), not the mark-beside-the-name lockup every example and earlier sting used")
+
+
 def film_picks_text(p):
     cat = motion_catalog()
     lines = [f"- Format: {p.get('format') or '16:9'}: {FILM_FORMATS.get(p.get('format') or '16:9')}",
@@ -314,7 +328,7 @@ def film_picks_text(p):
                      "decodes out of random letters) and `{root}/library/motion/films/sting-particles/film.html` "
                      "(a cloud of light gathers into the letter, then the name). Take the opening move that suits this "
                      "brand, or combine two, and give it this brand's own mark, scheme, type and layout: a sting that "
-                     "is one example with a new name is not finished"
+                     "is one example with a new name is not finished. " + sting_suggestion(p)
                      if base["id"].startswith("sting-") else "") if base else
                  "- No example picked: start from the one nearest the brief's mood in `{root}/library/motion/films/`")
     lines.append(f"- Colours: `Film.create({{ scheme: \"{p['scheme']}\" }})`" if p.get("scheme") else "- Colours: choose a scheme that fits")

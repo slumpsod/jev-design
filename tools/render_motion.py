@@ -122,6 +122,9 @@ PROBE = r"""(() => {
       fsize: fs / k * (1080 / __motion.h) });
   });
   for (const e of st.querySelectorAll('img,video,canvas,svg,[data-check-ignore="all"]')) if (eff(e) > 0.3 && e.getBoundingClientRect().width > 4) out.media++;
+  // words a piece draws itself (on a canvas, in dots): it names them in data-reads, for the opening check
+  out.reads = [...st.querySelectorAll('[data-reads]')].filter(e => eff(e) > 0.5 && e.getBoundingClientRect().width > 4)
+    .map(e => e.getAttribute('data-reads')).join(' ').trim();
   out.sig = [...st.querySelectorAll('[style]')].map(e => e.getAttribute('style')).join('|').length + ':' +
     [...st.querySelectorAll('[style]')].map(e => e.getAttribute('style')).join('|').split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0)
     + ':' + [...st.querySelectorAll('[aria-label],.film-count')].map(e => e.textContent).join('|');
@@ -751,15 +754,25 @@ def look(jpeg):
 HOOK_MOVE, HOOK_READ = 0.6, 2.5
 
 
+HOOK_AREA = 0.004        # a change over this share of the picture counts as movement (a mark springing in is small)
+HOOK_SIZE = 32           # px at 1080p: words smaller than this (a tiny kicker on an empty frame) aren't a hook
+
+
 def first_change(looks):
-    """When the picture first changes visibly from frame 0 (None if it never does)."""
+    """When the picture first changes visibly from frame 0 (None if it never does). Measured on the fine edge and
+    brightness grids, so a small move (a mark springing in, a rule drawing) counts."""
     if not looks:
         return None
     e0, l0 = looks[0][1]
     for t, (e, lum), _ in looks[1:]:
-        if float(((abs(e - e0) > 0.06) | (abs(lum - l0) > 0.08)).mean()) > 0.02:
+        if float(((abs(e - e0) > 0.06) | (abs(lum - l0) > 0.08)).mean()) > HOOK_AREA:
             return t
     return None
+
+
+def readable(s):
+    """Something in this sample a viewer can read as a hook: words at a readable size, or words a piece draws."""
+    return bool(s.get("reads")) or any(x["words"] and x["shown"] and x.get("fsize", HOOK_SIZE) >= HOOK_SIZE for x in s["texts"])
 
 
 def hook_notes(looks, samples, dur):
@@ -767,13 +780,13 @@ def hook_notes(looks, samples, dur):
     longer than a sting there should be something to read within about 2.5 s."""
     out = []
     moved = first_change(looks)
-    words0 = any(x["words"] and x["shown"] for t, s in samples if t <= HOOK_MOVE for x in s["texts"])
+    words0 = any(readable(s) for t, s in samples if t <= HOOK_MOVE)
     if not words0 and (moved is None or moved > HOOK_MOVE):
         out.append(f"hook: nothing moves or reads for the first {moved if moved is not None else dur:.1f} s. The first "
                    "2 seconds decide whether anyone keeps watching: open on motion (the first line already arriving, "
                    "the picture already pushing in), not an empty or still frame")
     if dur > 8:
-        first = next((t for t, s in samples if any(x["words"] and x["shown"] for x in s["texts"])), None)
+        first = next((t for t, s in samples if readable(s)), None)
         if first is None or first > HOOK_READ:
             out.append(f"hook: nothing to read until {first if first is not None else dur:.1f} s. Put the hook line "
                        f"(the question, the claim, the name) on screen within {HOOK_READ} s, unless the opening "
@@ -793,13 +806,14 @@ def platform_notes(samples, W, H, step):
             if not (x["shown"] and x["words"]) or x["id"] in seen:
                 continue
             where = ("above 13% of the height" if bx[1] < top - 1 else "below 80% of the height" if bx[3] > bottom + 1
-                     else "under the right-hand buttons" if bx[3] > H / 2 and bx[2] > right + 1 else "")
+                     else "under the right-hand buttons" if bx[2] > right + 1 and bx[3] > H * 0.55 and bx[1] < H * 0.85
+                     else "")
             held[x["id"]] = held.get(x["id"], 0) + step if where else 0
             if where and held[x["id"]] >= 0.5:         # there long enough to be read, not passing through
                 seen.add(x["id"])
                 out.append(f'platform: "{x["text"]}" at {t - 0.5:.1f} s sits {where}, where Reels, TikTok and Shorts draw '
                            f"their own name, caption and buttons (keep words between y {top:.0f} and {bottom:.0f}, and "
-                           f"left of x {right:.0f} in the lower half). A logo or texture that needn't be read is fine there")
+                           f"left of x {right:.0f} between 55% and 85% of the height). A logo or texture that needn't be read is fine there")
     return out
 
 

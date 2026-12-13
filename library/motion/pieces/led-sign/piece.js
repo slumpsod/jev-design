@@ -62,6 +62,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
     style="border-radius:${k.radius * u}px" role="img"></canvas></div>`, parent);
   const cv = box.querySelector("canvas"), cx = cv.getContext("2d");
   cv.setAttribute("aria-label", k.text.trim());
+  cv.setAttribute("data-reads", k.text.trim());       // drawn in dots: the film check counts it as words on screen
   const ink = cssColour(k.ink), ground = k.ground ? cssColour(k.ground) : "", rad = p * 0.36, top = (H - R * p) / 2;
   const words = k.text.trim().split(/\s+/).length;
   const start = Math.floor(C * 0.75);                       // scroll: the first letter starts three quarters across, so it reads at once

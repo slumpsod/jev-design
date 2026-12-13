@@ -45,6 +45,24 @@ class Hook(unittest.TestCase):
         self.assertEqual(run(6, change_at=0.3, read_at=3.0), [])
 
 
+class HookRound7(unittest.TestCase):
+    def test_a_tiny_kicker_is_not_a_hook(self):
+        looks = [(round(i * 0.3, 2), BLANK, "") for i in range(70)]
+        small = [(round(i * 0.1, 2), {"texts": [dict(text(), fsize=18)]}) for i in range(200)]
+        self.assertTrue(any("nothing moves or reads" in n for n in rm.hook_notes(looks, small, 20)))
+
+    def test_words_a_piece_draws_count(self):
+        looks = [(round(i * 0.3, 2), BLANK, "") for i in range(70)]
+        drawn = [(round(i * 0.1, 2), {"texts": [], "reads": "KESTREL ONE"}) for i in range(200)]
+        self.assertEqual(rm.hook_notes(looks, drawn, 20), [])
+
+    def test_a_small_move_counts(self):
+        e = np.zeros((4, 8), np.float32); e[0, 0] = 0.5          # one cell of 32 changes: about 3% of the picture
+        looks = [(0.0, BLANK, ""), (0.3, (e, BLANK[1]), "")] + [(round(i * 0.3, 2), (e, BLANK[1]), "") for i in range(2, 70)]
+        samples = [(round(i * 0.1, 2), {"texts": [text()] if i >= 10 else []}) for i in range(200)]
+        self.assertEqual(rm.hook_notes(looks, samples, 20), [])
+
+
 class Platform(unittest.TestCase):
     W, H = 1080, 1920
 
@@ -59,6 +77,9 @@ class Platform(unittest.TestCase):
         self.assertIn("above 13%", self.notes((100, 100, 900, 200))[0])
         self.assertIn("below 80%", self.notes((100, 1600, 900, 1700))[0])
         self.assertIn("right-hand buttons", self.notes((300, 1200, 1000, 1300))[0])
+
+    def test_right_edge_above_the_buttons_is_fine(self):
+        self.assertEqual(self.notes((300, 700, 1000, 900)), [])
 
     def test_passing_through_is_not_flagged(self):
         self.assertEqual(self.notes((100, 1600, 900, 1700), secs=0.3), [])

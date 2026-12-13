@@ -240,6 +240,72 @@ PICS = r"""() => {
 }"""
 
 
+CONTRAST = r"""() => {
+  const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
+    return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
+  const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+  // the colour behind an element: its own and its ancestors' backgrounds blended down to the page; null under a picture
+  const behind = (el) => { const stack = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e);
+      if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
+      const c = rgba(cs.backgroundColor); if (c && c[3] > 0) { stack.push(c); if (c[3] >= 1) break; } }
+    let col = [255, 255, 255, 1]; for (const c of stack.reverse()) col = over(c, col); return col; };
+  const seen = new Set(), out = [];
+  for (const el of document.querySelectorAll("body *")) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    if (cs.visibility === "hidden" || +cs.opacity === 0 || r.width < 4 || r.height < 4) continue;
+    const behindPic = [...document.querySelectorAll("img,video,canvas,picture")].some((m) => { const q = m.getBoundingClientRect();
+      return q.width > 40 && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top && m !== el && !el.contains(m); });
+    const bg = behind(el), fg = rgba(cs.color);
+    if (!bg || !fg || behindPic) continue;
+    const f = over(fg, bg), a = lum(f), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 600);
+    if (ratio < (big ? 3 : 4.5) - 0.01) {
+      const text = el.textContent.trim().replace(/\s+/g, " ").slice(0, 50);
+      if (seen.has(text)) continue; seen.add(text);
+      out.push({ ratio, text, y: Math.round(r.top + scrollY), big, fg: cs.color, bg: `rgb(${bg.slice(0, 3).map(Math.round).join(", ")})` });
+    }
+  }
+  return out.sort((a, b) => a.ratio - b.ratio).slice(0, 6);
+}"""
+
+
+PICS_USED = r"""() => { const ids = [];
+  const take = (u, el) => { const m = /picsum\.photos\/id\/(\d+)/.exec(u || ""); if (!m) return;
+    const sec = el.closest("section,header,footer,main > *,body > *"), h = sec && sec.querySelector("h1,h2,h3");
+    ids.push({ id: m[1], where: (h ? h.textContent.trim().replace(/\s+/g, " ").slice(0, 40) : sec ? (sec.id || sec.tagName.toLowerCase()) : "page") }); };
+  for (const i of document.querySelectorAll("img")) take(i.currentSrc || i.src, i);
+  for (const e of document.querySelectorAll("body *")) { const b = getComputedStyle(e).backgroundImage; if (b && b.includes("picsum")) take(b, e); }
+  return ids; }"""
+
+
+def contrast_notes(found):
+    return [f'contrast: "{x["text"]}" (y {x["y"]}) is {x["fg"]} on {x["bg"]}, a contrast of {x["ratio"]:.1f}:1; it needs '
+            f'{3 if x["big"] else 4.5}:1 to be read{" (large text)" if x["big"] else ""}. Darken the text or the panel behind '
+            "it (a frosted or tinted card over a light page is the usual cause)" for x in found]
+
+
+def picture_subjects(used):
+    """What each catalogue photo on the page shows (its catalogue subject), so a laptop on a café's hero is seen."""
+    import json
+    try:
+        cat = {p["id"]: p["subject"] for p in json.loads((ROOT / "library/assets/photos/catalog.json").read_text(encoding="utf-8"))}
+    except Exception:  # noqa: BLE001
+        return ""
+    seen, parts = set(), []
+    for u in used:
+        if u["id"] in seen or u["id"] not in cat:
+            continue
+        seen.add(u["id"])
+        parts.append(f'{cat[u["id"]]} ({u["where"]})')
+    if not parts:
+        return ""
+    return ("pictures from the catalogue, by what they show: " + "; ".join(parts[:10]) + ". Say for each whether it shows "
+            "this business's own world; swap any that doesn't (photos() with the business's own tags, strict) or leave it out")
+
+
 def picture_plan(pid):
     """Which of the starter's sections plan a picture: (the hero does, how many sections do). (False, 0) when the
     project has no starter, or its plan has no photos (a typographic page that is meant to be pictureless)."""
@@ -299,11 +365,13 @@ async def main(pid, page_path, out=None):
             await pg.wait_for_timeout(2500)
             shots = [out / f"{tag}_1_top.png", out / f"{tag}_2_scrolled.png", out / f"{tag}_3_full.png"]
             top = await pg.screenshot(path=str(shots[0]))
-            layout = []
+            layout, subjects = [], ""
             try:
                 layout = await pg.evaluate(LAYOUT)
                 if tag == "desktop":
                     layout += picture_notes(plan, await pg.evaluate(PICS))
+                    subjects = picture_subjects(await pg.evaluate(PICS_USED))
+                layout += contrast_notes(await pg.evaluate(CONTRAST))
             except Exception as e:  # noqa: BLE001 - a check that fails must not hide the screenshots
                 layout = [f"(layout check failed: {str(e)[:120]})"]
             from PIL import Image
@@ -322,6 +390,8 @@ async def main(pid, page_path, out=None):
                     layout.append(f"(pointer check failed: {str(e)[:120]})")
             print(f"{tag}: {len(errs)} errors, {len(layout)} layout things to look at; screenshots:",
                   *[str(s.relative_to(ROOT)) if s.is_relative_to(ROOT) else str(s) for s in shots])
+            if tag == "desktop" and subjects:
+                print("   " + subjects)
             for e in errs:
                 print("  ", e)
             for line in layout:

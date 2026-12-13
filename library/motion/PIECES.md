@@ -548,9 +548,9 @@ await lineDraw.build(film, { lines: [{ from: [30, 60], to: [62, 30], label: "Han
 
 ## logo-sting
 
-A mark springs in through a round reveal, the wordmark slides out from behind it, a light sweeps across; then it shrinks away or stays.
+A mark springs in through a round reveal and the name arrives: sliding out from behind it (spring), decoding out of random letters (decode), dropping in letter by letter from a blur (letters) or opening from a hairline (split); the mark beside the name, above it (stacked), or the name alone and big (name). A light sweeps across; then it shrinks away or stays.
 
-**Use for:** The first 3 seconds of a film, a brand moment, the end of an intro.  
+**Use for:** The first 3 seconds of a film, a brand moment, the end of an intro, a sting. Pick reveal by the brand's mood (decode: tech; letters: calm, premium; split: bold) and vary layout: the mark-beside-the-name default is what every sting looks like.  
 **Avoid:** A long tagline (keep it under 5 words); a mark that is a real company's logo unless it is the client's own file.  
 **Returns:** { end, shown, el, layer }
 
@@ -565,6 +565,11 @@ const s = await logoSting.build(film, { name: "Halden", mark: "monogram" }, { at
                                 // a path to an .svg/.png (e.g. "/film/assets/logo.svg"), or "" for no mark
   size: 180,                    // mark size in px at 1080p
   place: "center",
+  layout: "beside",             // beside: the mark left of the name | stacked: the mark above the name, all centred |
+                                // name: the name alone, big (the mark, if any, small above it)
+  reveal: "spring",             // how the name arrives: spring: it slides out from behind the mark | decode: it decodes
+                                // out of random letters (tech, data, audio) | letters: letters drop in from a blur, one by
+                                // one (calm, premium) | split: it opens from a hairline, top and bottom halves parting (bold)
   sweep: true,                  // a band of light crosses the wordmark once it is out
   hold: "auto",                 // s shown before it leaves ("auto" = time to read; null keeps it)
   exit: "shrink",               // shrink | fade | none
@@ -899,8 +904,8 @@ const s = await scrambleText.build(film, { text: "Signal over noise", kicker: "H
 A scene change with no dissolve: the outgoing scene's key object squashes slightly, then a shape grows out of it to fill the frame in the next scene's colour, and the next scene eases in from 93% on top.
 
 **Use for:** Between scenes, from the thing the eye is on (a logo disc, a card, a button, a badge): pass it as from. Show the next scene at r.cover, or pass it as next. Circle from round things, rounded from cards.  
-**Avoid:** Growing from an empty spot (it reads as a random blob); a colour the next scene doesn't use; using it for every change in a long film (mix with cuts).  
-**Returns:** { cover, end, el }: cover = the frame is filled; switch scenes there.
+**Avoid:** Growing from an empty spot (it reads as a random blob); the colour the frame already is (a flat empty frame); a next scene that starts after cover (a beat of nothing); a colour the next scene doesn't use; using it for every change in a long film (mix with cuts).  
+**Returns:** { cover, full, end, el }: cover = start the next scene here (the shape is three quarters grown, and the next scene rides in on it); full = the frame is filled.
 
 ```js
 import * as shapeMorph from "/motion/pieces/shape-morph/piece.js";

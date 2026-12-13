@@ -3,6 +3,8 @@
 // scene eases in from 93% to full size on top of that colour. The eye never leaves the spot it was looking at.
 //   const m = await build(film, { from: badge, colour: "var(--accent)", next: sceneB }, { at: 5.2 });
 //   film.show(sceneA, 0, m.cover); film.show(sceneB, m.cover);      // or build scene B after this, starting at m.cover
+// Start the next scene's first thing AT m.cover (it arrives on the growing shape): a scene that only starts rising
+// after the fill leaves a flat empty frame. Grow it from a real object, in a colour that differs from the frame's.
 import { css } from "../../core/motion.js";
 
 export const defaults = {
@@ -39,8 +41,10 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   // big enough to cover the frame from that point: twice the distance to the farthest corner
   const far = Math.max(...[[0, 0], [film.w, 0], [0, film.h], [film.w, film.h]].map(([x, y]) => Math.hypot(x - m.x, y - m.y)));
   const big = (2 * far * (k.shape === "circle" ? 1.02 : 1.45)) / d;
-  const pre = k.squash ? 0.16 : 0, grow = at + pre, cover = grow + k.dur;
-  if (k.plate) film.show(box, at); else film.show(box, at, cover + 0.05);
+  // cover: the moment to start the next scene. It comes while the shape is still growing (three quarters through), so
+  // the next scene rides in on the fill instead of after a beat of flat colour; the fill drops behind it then.
+  const pre = k.squash ? 0.16 : 0, grow = at + pre, full = grow + k.dur, cover = grow + k.dur * 0.7;
+  if (k.plate) film.show(box, at); else film.show(box, at, full + 0.05);
   tl.set(s, { scaleX: 0.6, scaleY: 0.6 }, { at: 0 });
   if (k.squash) {             // one pose of squash on the spot, then it springs out
     tl.to(s, { scaleX: [0.6, 1 + k.squash * 0.5], scaleY: [0.6, 1 - k.squash] }, { at, dur: pre, ease: "outCubic" });
@@ -52,7 +56,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   tl.fn((_, t) => { box.style.zIndex = t < cover ? 60 : 0; }, { at: 0, dur: Infinity, grow: false });
   if (k.next) {
     tl.fn((_, t) => { k.next.style.zIndex = t >= cover ? 61 : ""; }, { at: 0, dur: Infinity, grow: false });
-    tl.to(k.next, { scale: [0.93, 1], opacity: [0, 1] }, { at: cover, dur: 0.7, ease: "outCubic" });
+    tl.to(k.next, { scale: [0.93, 1], opacity: [0, 1] }, { at: cover, dur: 0.6, ease: "outCubic" });
   }
-  return { cover, end: cover + (k.next ? 0.7 : 0), el: box };
+  return { cover, full, end: Math.max(full, cover + (k.next ? 0.6 : 0)), el: box };
 }
