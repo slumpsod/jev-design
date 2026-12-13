@@ -3,6 +3,7 @@
   python tools/start.py              # check, start on http://127.0.0.1:8770/app/ and open the browser
   python tools/start.py --check      # only check (prints what is missing and how to get it)
   python tools/start.py --port 8775 --no-browser
+  python tools/start.py --setup-video  # get whisper.cpp and its model for video editing (about 1.7 GB with a GPU)
 
 Run it with the Python you installed requirements.txt into. See BETA.md for the whole setup.
 """
@@ -74,6 +75,34 @@ def checks() -> list[tuple[bool, str, str]]:
     return out
 
 
+def video_checks() -> list[tuple[bool, str, str]]:
+    """Video editing's extra tools (tools/video_setup.py). Optional: the rest of the app works without them."""
+    try:
+        import video_setup
+        return video_setup.status()
+    except Exception as e:  # noqa: BLE001
+        return [(False, f"video editing tools ({e})", f'"{sys.executable}" -m pip install -r requirements.txt')]
+
+
+def setup_video(ask: bool) -> None:
+    """First run: offer to fetch whisper.cpp and its model (a download, so only with a yes, or --setup-video)."""
+    import video_setup
+    missing = [w for ok, w, _ in video_setup.status() if not ok and ("whisper" in w or "face" in w)]
+    if not missing:
+        return
+    if ask:
+        if not sys.stdin.isatty():
+            return
+        size = video_setup.MODEL_INFO[video_setup.model_name()][0]
+        a = input(f"\nVideo editing transcribes speech with whisper.cpp. Download it and its model now (about {size + 50} MB)? [y/N] ")
+        if a.strip().lower() not in ("y", "yes"):
+            print("  skipped: run `python tools/start.py --setup-video` later")
+            return
+    video_setup.install_whisper()
+    video_setup.install_model()
+    video_setup.install_face_model()
+
+
 def report(results) -> bool:
     for ok, what, fix in results:
         print(("  ok    " if ok else "  MISSING ") + what)
@@ -88,15 +117,26 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="only check what is installed")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--anyway", action="store_true", help="start even if a check fails")
+    ap.add_argument("--setup-video", action="store_true", help="download whisper.cpp and its model for video editing, then stop")
     a = ap.parse_args(argv)
 
+    if a.setup_video:
+        setup_video(ask=False)
+        report(video_checks())
+        return
     print("Pantheon: checking what it needs\n")
     ready = report(checks())
+    print("\nVideo editing (optional)")
+    report(video_checks())
     if a.check:
         sys.exit(0 if ready else 1)
     if not ready and not a.anyway:
         sys.exit("\nFix the MISSING lines above, then run this again (or --anyway to start without them).")
 
+    try:
+        setup_video(ask=True)
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - never stops the app from starting
+        print(f"  video setup failed: {e}")
     url = f"http://127.0.0.1:{a.port}/app/"
     print(f"\nStarting Pantheon at {url}  (Ctrl+C stops it)\n")
     if not a.no_browser:

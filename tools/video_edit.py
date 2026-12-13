@@ -67,6 +67,53 @@ def say(msg):
     print(msg, flush=True)
 
 
+# ---------------------------------------------------------------- memory: this machine also runs a big local model
+# A render's browsers and FFmpeg jobs add up; a machine that runs out of commit memory can take a model server down
+# with it (one did on 2026-12-13). So: few workers by default, and every heavy step waits for room first.
+MIN_FREE_GB = float(os.environ.get("JEVD_VIDEO_MIN_FREE_GB", 15))
+WORKERS = max(1, min(3, int(os.environ.get("JEVD_VIDEO_WORKERS", 2))))
+
+
+def free_commit_gb() -> float | None:
+    """Commit memory still free (Windows: what more the page file and RAM can back), else available RAM; None if unknown."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class MS(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong), ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            m = MS()
+            m.dwLength = ctypes.sizeof(MS)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return m.ullAvailPageFile / 1024 ** 3
+        with open("/proc/meminfo") as fh:
+            info = {l.split(":")[0]: int(l.split()[1]) for l in fh}
+        return info.get("MemAvailable", 0) / 1024 ** 2
+    except Exception:  # noqa: BLE001 - macOS and the rest: no check
+        return None
+
+
+def room(what: str, need: float = MIN_FREE_GB, wait: float = 300, log=None) -> int:
+    """Wait (up to `wait` s) until `need` GB of commit memory is free before a heavy step. Returns the workers to use:
+    the usual number with room, 1 when it never came (go smaller rather than fail; the step itself is modest)."""
+    log = log or say
+    t0, told = time.time(), False
+    while True:
+        free = free_commit_gb()
+        if free is None or free >= need:
+            return WORKERS
+        if not told:
+            log(f"  {what}: {free:.1f} GB of memory free, waiting for {need:.0f} GB (another program is using it)")
+            told = True
+        if time.time() - t0 > wait:
+            log(f"  {what}: still only {free:.1f} GB free: going on with one worker")
+            return 1
+        time.sleep(10)
+
+
 def tag(fmt: str) -> str:
     return fmt.replace(":", "x")
 
@@ -285,6 +332,7 @@ def transcribe(p: Project, src: Path, model: str | None = None, language: str = 
     m = probe(src)
     if not m["audio"]:
         raise SystemExit(f"{src.name} has no sound to transcribe")
+    room("transcribing", log=log)
     p.tr.mkdir(parents=True, exist_ok=True)
     wav = p.work / f"{src.stem}.16k.wav"
     wav.parent.mkdir(parents=True, exist_ok=True)
@@ -598,7 +646,7 @@ def assemble(p: Project, pl: dict, draft=False, log=say) -> Path:
     t0 = time.time()
     if jobs:
         log(f"cutting {len(jobs)} of {len(pieces)} pieces ({len(pieces) - len(jobs)} cached)")
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, max(2, (os.cpu_count() or 4) // 4))) as ex:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=room("cutting", log=log)) as ex:
             futs = [ex.submit(cut_piece, pc, i, len(pieces), canvas, fps, f.with_suffix(".part.mov"), draft) for pc, i, f in jobs]
             for fu in futs:
                 fu.result()
@@ -826,7 +874,7 @@ def graphics(p: Project, cfg: dict, fmt: str, draft=False, log=say) -> Path | No
     page = p.dir / f"_graphics-{name}.html"
     page.write_text(OVERLAY_PAGE.format(cfg=json.dumps(cfg, ensure_ascii=False)), encoding="utf-8")
     n = int(round(cfg["duration"] * cfg["fps"]))
-    workers = max(1, min(6, (os.cpu_count() or 4) // 4))
+    workers = room("drawing the graphics", log=log)
     t0 = time.time()
     shot, errors = asyncio.run(_render_graphics(page, out.with_suffix(".part.mov"), n, cfg["fps"], workers, log))
     out.with_suffix(".part.mov").replace(out)

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantheon · video</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.film-stage { background: #000; display: flex; align-items: center; justify-content: center; }
+.film-stage video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.film-stage .empty { color: #b9b7b0; max-width: 480px; text-align: center; padding: 24px; line-height: 1.55; font-size: 14px; }
+.film-stage .empty b { color: #fff; }
+.guide-mini { font-size: 12.5px; color: #b9b7b0; line-height: 1.5; margin: 0; }
+.guide-mini li { margin: 2px 0; }
+.words { font-size: 13.5px; line-height: 1.9; color: #e8e6df; }
+.words span { cursor: pointer; border-radius: 3px; padding: 1px 1px; }
+.words span:hover { background: #2a2a2e; }
+.words span.cut { color: #77756f; text-decoration: line-through; }
+.words span.unsure { border-bottom: 1px dotted #d9a53b; }
+.words .t { color: var(--dim); font-size: 11px; margin-right: 4px; cursor: default; }
+.jobline { font-size: 12.5px; color: #b9b7b0; white-space: pre-wrap; max-height: 120px; overflow: auto; }
+.row-inline { display: flex; gap: 6px; }
+.row-inline input { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<header class="top"></header>
+<div class="cv show-chat" id="cv">
+  <section class="chat">
+    <div class="msgs" id="msgs"></div>
+    <div class="job" id="job" hidden></div>
+    <form class="compose" id="compose">
+      <textarea id="text" placeholder="Tell Jev how to edit it: what to keep, how long, captions, b-roll, music…" rows="3"></textarea>
+      <div class="row"><span>Enter sends · Shift+Enter for a new line</span><button class="btn go" id="send">Send</button></div>
+    </form>
+  </section>
+
+  <section class="stage">
+    <div class="stagebar">
+      <div class="seg" id="fmt"></div>
+      <button class="btn small" id="export" title="Export with the current cuts and picks, without asking Jev">Export</button>
+      <a class="btn small" id="download" download hidden>Download ↓</a>
+      <span class="ver" id="ver"></span>
+    </div>
+    <div class="frame-wrap">
+      <div class="frame-box film-stage" id="box">
+        <video id="vid" controls playsinline hidden></video>
+        <div class="empty" id="empty" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="tabsbar" id="tabs">
+      <button data-t="chat" class="only-narrow">Chat</button>
+      <button data-t="words" class="on">Transcript</button>
+      <button data-t="assets">Clips <i id="nAssets"></i></button>
+      <button data-t="help">Guide</button>
+    </div>
+    <div class="pane" id="pane-words"></div>
+    <div class="pane" id="pane-assets" hidden>
+      <label class="drop" id="drop">Drop your clips (mp4, mov, webm), photos, music or a logo here, or tap to choose
+        <input type="file" id="file" multiple hidden accept="video/*,image/*,audio/*,.mov,.mkv,.m4v,.cube"></label>
+      <div class="item"><div class="sub" style="margin-bottom:6px">Or bring a clip in from a link (YouTube, Vimeo, a direct file…)</div>
+        <div class="row-inline"><input id="link" placeholder="https://…"><button class="btn small" id="getLink">Import</button></div>
+        <div class="sub" style="margin-top:6px">Only footage you own or have the right to use.</div></div>
+      <div id="uploading"></div>
+      <div id="assetList" style="display:grid;gap:8px"></div>
+    </div>
+    <div class="pane" id="pane-help" hidden>
+      <h4>Editing a video</h4>
+      <ol class="guide-mini">
+        <li>Add your clips under <b>Clips</b> (upload, or paste a link). Each is transcribed on your computer.</li>
+        <li>In <b>Transcript</b>, click a word to cut it (click again to keep it), then <b>Export</b>. Fillers, stutters and long pauses are cut for you (Video page: Tidy).</li>
+        <li>Or ask Jev in the chat: it edits, adds captions, titles, b-roll, photos and music, checks and exports.</li>
+        <li>Switch between the formats above the player, and download each.</li>
+      </ol>
+      <h4>Things to ask</h4>
+      <ul class="guide-mini">
+        <li>“Cut it to the best 45 seconds about the new menu.”</li>
+        <li>“Put her name and job in a lower third when she first speaks.”</li>
+        <li>“Show assets/shop.mp4 while I talk about the shop.”</li>
+        <li>“Pop captions, and the word FREE in yellow.”</li>
+        <li>“It's a podcast with two cameras: cut to whoever is talking.”</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { api, shell, esc, kb } from "./app.js";
+const pid = new URLSearchParams(location.search).get("p");
+const $ = s => document.querySelector(s);
+if (!pid) location.href = "video.html";
+await shell("video", pid);
+let p, v, fmt = "", shownAt = -1, chatN = -1;
+const call = (m, path, body) => fetch(`/api/projects/${pid}/video${path}`, { method: m, credentials: "same-origin",
+  headers: { "Content-Type": "application/json", "X-Jevd": "1" }, body: body ? JSON.stringify(body) : undefined })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `server said ${r.status}`); return j; });
+try { [p, v] = await Promise.all([api.project(pid), call("GET", "")]); }
+catch (e) { $("#cv").innerHTML = `<div class="gate"><h1>Can't open this video</h1><p class="muted">${esc(e.message)}</p><a class="btn go" href="video.html">Back to Video</a></div>`; throw e; }
+if (p.kind !== "video") { location.replace(`canvas.html?p=${pid}`); throw new Error("not a video"); }
+document.title = `${p.name} · Pantheon`;
+const narrow = matchMedia("(max-width: 900px)");
+
+// ---------------------------------------------------------------- the player: one export per format
+function drawStage() {
+  const outs = v.outputs || [];
+  if (!outs.some(o => o.format === fmt)) fmt = outs[0]?.format || "";
+  $("#fmt").innerHTML = outs.map(o => `<button data-v="${o.format}" class="${o.format === fmt ? "on" : ""}">${o.format}</button>`).join("");
+  $("#fmt").querySelectorAll("button").forEach(b => b.onclick = () => { fmt = b.dataset.v; shownAt = -1; drawStage(); });
+  const o = outs.find(x => x.format === fmt);
+  $("#vid").hidden = !o; $("#download").hidden = !o; $("#empty").hidden = !!o;
+  if (o) {
+    $("#download").href = `${o.url}?download`; $("#download").textContent = `Download ${o.format} (${kb(o.size)}) ↓`;
+    if (shownAt !== o.at) { $("#vid").poster = `${o.poster}?v=${o.at}`; $("#vid").src = `${o.url}?v=${o.at}`; shownAt = o.at; }
+    $("#ver").textContent = `${v.length ? v.length.toFixed(1) + " s · " : ""}exported ` + new Date(o.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } else {
+    $("#empty").innerHTML = v.clips.length ? `<b>Not exported yet.</b><br>Cut words in the Transcript and press <b>Export</b>, or ask Jev in the chat.`
+      : `<b>No clips yet.</b><br>Add your footage under <b>Clips</b>: upload it or paste a link.`;
+    $("#ver").textContent = v.length ? `${v.length.toFixed(1)} s after cuts` : "";
+  }
+}
+$("#export").onclick = async () => { try { v.job = await call("POST", "/render", {}); drawJob(); } catch (e) { alert(e.message); } };
+
+// ---------------------------------------------------------------- the transcript: click a word to cut it
+function ranges(ids) {           // ["w3","w4","w5","w9"] -> ["w3-w5","w9"]
+  const n = ids.map(x => +x.slice(1)).sort((a, b) => a - b), out = [];
+  for (const i of n) { const last = out[out.length - 1]; if (last && i === last[1] + 1) last[1] = i; else out.push([i, i]); }
+  return out.map(([a, b]) => a === b ? `w${a}` : `w${a}-w${b}`);
+}
+function expand(list) {
+  const s = new Set();
+  for (const r of list) { const m = r.match(/^w(\d+)(?:-w(\d+))?$/); if (m) for (let i = +m[1]; i <= +(m[2] ?? m[1]); i++) s.add(`w${i}`); }
+  return s;
+}
+function drawWords() {
+  const box = $("#pane-words");
+  if (!v.clips.length) { box.innerHTML = `<p class="muted" style="font-size:13px">Add a clip under <b>Clips</b>: its words appear here to cut by.</p>`; return; }
+  box.innerHTML = (v.notes || []).map(n => `<p class="err" style="font-size:12px">${esc(n)}</p>`).join("") + v.clips.map(c => {
+    if (c.multicam) return `<div class="item"><b>Clip ${c.i + 1}: several cameras</b><div class="sub">cut by the chat</div></div>`;
+    if (c.missing) return `<div class="item"><b>${esc(c.src)}</b><div class="err">${esc(c.missing)}</div></div>`;
+    const head = `<h4>${esc(c.src.replace("assets/", ""))} <span class="muted" style="font-weight:400">${esc(c.info || "")}</span></h4>`;
+    if (!c.words) return head + `<div class="item"><span class="sub">Not transcribed yet.</span> <button class="btn small" data-tr="${esc(c.src)}">Transcribe</button></div>`;
+    let last = -10, html = "";
+    for (const w of c.words) {
+      if (w.s - last > 8 || !html) html += `${html ? "<br>" : ""}<span class="t">${Math.floor(w.s / 60)}:${String(Math.floor(w.s % 60)).padStart(2, "0")}</span>`, last = w.s;
+      html += `<span data-c="${c.i}" data-w="${w.id}" class="${w.cut ? "cut" : ""} ${w.p < 0.4 ? "unsure" : ""}" title="${w.id} · ${w.s.toFixed(2)} s">${esc(w.t)}</span> `;
+    }
+    return head + `<div class="words">${html}</div>`;
+  }).join("");
+  box.querySelectorAll("[data-tr]").forEach(b => b.onclick = async () => { v.job = await call("POST", "/transcribe", { name: b.dataset.tr }); drawJob(); });
+  box.querySelectorAll("[data-w]").forEach(s => s.onclick = async () => {
+    const c = v.clips.find(x => x.i === +s.dataset.c), set = expand(c.cut || []);
+    set.has(s.dataset.w) ? set.delete(s.dataset.w) : set.add(s.dataset.w);
+    s.classList.toggle("cut");
+    try { v = await call("PATCH", "/cuts", { clip: c.i, cut: ranges([...set]) }); drawWords(); drawStage(); } catch (e) { alert(e.message); }
+  });
+}
+
+// ---------------------------------------------------------------- clips and uploads
+const ALLOWED = /\.(png|jpe?g|webp|gif|avif|svg|mp3|wav|ogg|m4a|flac|mp4|webm|mov|m4v|mkv|cube)$/i;
+function drawAssets(list) {
+  p.assets = list;
+  $("#nAssets").textContent = list.length || "";
+  $("#assetList").innerHTML = list.map(a => `<div class="item" data-n="${esc(a.name)}">
+    ${a.kind === "image" ? `<img class="thumb" src="${a.url}" alt="" loading="lazy">` : a.kind === "audio" ? `<audio controls preload="none" src="${a.url}"></audio>`
+      : a.kind === "video" ? `<video class="thumb" src="${a.url}" muted controls preload="metadata" style="width:100%;max-height:120px"></video>` : ""}
+    <div class="row"><span title="${esc(a.name)}">${esc(a.name)}</span><span class="sub" style="flex:none">${kb(a.size)}</span></div>
+    <div class="row"><span class="sub">assets/${esc(a.name)}</span><button class="iconbtn" data-a="use">use in chat</button><button class="iconbtn" data-a="del" title="Delete">✕</button></div></div>`).join("")
+    || `<p class="muted" style="font-size:13px;margin:0">Your clips, b-roll, photos and music go here.</p>`;
+  $("#assetList").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    const n = b.closest("[data-n]").dataset.n;
+    if (b.dataset.a === "use") { const t = $("#text"); t.value = (t.value ? t.value.trimEnd() + " " : "") + `Use assets/${n} for `; t.focus(); if (narrow.matches) showTab("chat"); return; }
+    if (!confirm(`Delete ${n}?`)) return;
+    drawAssets((await api.dropAsset(pid, n)).assets);
+  });
+}
+async function uploadAll(files) {
+  for (const f of files) {
+    const name = f.name.replace(/[^A-Za-z0-9._ -]+/g, "-").replace(/^[^A-Za-z0-9]+/, "");
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = `<div class="row"><span>${esc(name)}</span><span class="sub" style="flex:none">${kb(f.size)}</span></div><div class="bar-prog"><i></i></div><span class="err"></span>`;
+    $("#uploading").append(row);
+    if (!ALLOWED.test(name)) { row.querySelector(".err").textContent = "Not a file a video edit can use (video, images, audio, .cube looks)."; setTimeout(() => row.remove(), 6000); continue; }
+    try {
+      const r = await api.upload(pid, name, f, x => row.querySelector(".bar-prog i").style.width = (x * 100).toFixed(0) + "%");
+      drawAssets(r.assets); row.remove(); refresh();
+    } catch (e) { row.querySelector(".err").textContent = e.message; setTimeout(() => row.remove(), 8000); }
+  }
+}
+$("#file").onchange = e => { uploadAll([...e.target.files]); e.target.value = ""; };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => uploadAll([...e.dataTransfer.files]));
+$("#getLink").onclick = async () => {
+  const url = $("#link").value.trim(); if (!url) return;
+  try { v.job = await call("POST", "/import", { url }); $("#link").value = ""; drawJob(); } catch (e) { alert(e.message); }
+};
+
+// ---------------------------------------------------------------- tabs
+const PANES = ["words", "assets", "help"];
+function showTab(t) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $("#cv").classList.toggle("show-chat", t === "chat");
+  for (const n of PANES) $("#pane-" + n).hidden = t !== n && !(t === "chat" && !narrow.matches && n === "words");
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+showTab(narrow.matches ? "chat" : v.clips.length ? "words" : "assets");
+
+// ---------------------------------------------------------------- chat and jobs
+function drawChat() {
+  const box = $("#msgs");
+  box.innerHTML = p.chat.length ? p.chat.map(m => `<div class="msg ${m.role}">${esc(m.text)}<span class="at">${esc(m.at || "")}</span></div>`).join("")
+    : `<div class="hello"><b>${esc(p.name)}</b> · captions ${esc(p.captions || "karaoke")} · ${esc((p.formats || []).join(" + "))}.<br>
+       Add your clips, then tell Jev how to edit them, or cut words in the Transcript yourself and press Export.</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+function drawJob(chatJob) {
+  const el = $("#job"), j = v.job || {};
+  const lines = [];
+  if (chatJob?.busy) lines.push(`<div class="row"><span class="dotpulse"></span><b>Jev is ${esc(chatJob.state || "working")}</b><button class="btn small danger" type="button" id="stopChat">Stop</button></div>`
+    + (chatJob.steps?.length ? `<ol>${chatJob.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""));
+  if (j.state === "working") lines.push(`<div class="row"><span class="dotpulse"></span><b>${esc({ import: "Importing", transcribe: "Transcribing", render: "Exporting" }[j.what] || "Working")}</b></div><div class="jobline">${esc((j.log || []).slice(-4).join("\n"))}</div>`);
+  if (j.state === "failed") lines.push(`<div class="err">${esc(j.what)} failed: ${esc(j.error)}</div>`);
+  el.hidden = !lines.length; el.innerHTML = lines.join("");
+  $("#stopChat")?.addEventListener("click", () => api.stop(pid).catch(() => {}));
+}
+async function send(text) {
+  text = text.trim(); if (!text) return;
+  p.chat.push({ role: "user", text, at: new Date().toTimeString().slice(0, 5) }); drawChat();
+  try { const r = await api.chat(pid, text); drawJob(r.job); } catch (e) { p.chat.push({ role: "system", text: "Not sent: " + e.message }); drawChat(); }
+}
+$("#compose").onsubmit = e => { e.preventDefault(); const t = $("#text").value; $("#text").value = ""; send(t); };
+$("#text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#compose").requestSubmit(); } };
+
+let lastJob = "";
+async function refresh() {
+  try {
+    const [s, nv] = await Promise.all([api.status(pid), call("GET", "")]);
+    const jobKey = JSON.stringify([nv.job?.state, nv.job?.log?.length]);
+    if (s.chat !== chatN) { p = await api.project(pid); chatN = s.chat; drawChat(); drawAssets(p.assets || []); }
+    const changed = JSON.stringify([nv.outputs, nv.clips.map(c => [c.src, c.words?.length, c.cut])]) !== JSON.stringify([v.outputs, v.clips.map(c => [c.src, c.words?.length, c.cut])]);
+    v = nv;
+    if (changed) { drawWords(); drawStage(); drawAssets(p.assets || []); }
+    drawJob(s.job);
+    return (s.job?.busy || v.job?.state === "working");
+  } catch { return false; }
+}
+async function poll() { const busy = await refresh(); setTimeout(poll, busy ? 2000 : 5000); }
+chatN = p.chat.length;
+drawChat(); drawAssets(p.assets || []); drawWords(); drawStage(); drawJob(p.job);
+setTimeout(poll, 1500);
+</script>
+</body>
+</html>
