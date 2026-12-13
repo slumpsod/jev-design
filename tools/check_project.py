@@ -275,7 +275,7 @@ CONTRAST = r"""() => {
       out.push({ ratio, text, y: Math.round(r.top + scrollY), big, fg: cs.color, bg: `rgb(${bg.slice(0, 3).map(Math.round).join(", ")})` });
     }
   }
-  return { flat: out.sort((a, b) => a.ratio - b.ratio).slice(0, 6), overPic };
+  return { flat: out.sort((a, b) => a.ratio - b.ratio).slice(0, 12), overPic };
 }"""
 
 
