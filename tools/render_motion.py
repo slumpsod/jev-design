@@ -334,6 +334,9 @@ LOCK_WAIT = 3600     # s to wait for another render on this computer to finish b
 LOCK_FILE = Path(tempfile.gettempdir()) / "pantheon-render.lock"
 
 
+RESERVE_MIB = int(os.environ.get("JEVD_RENDER_RESERVE_MB", "8000"))
+
+
 def _free_mib():
     """Memory free for new programs, in MiB (None if unknown). On Windows the commit charge left, which is what runs
     out when several renders' browsers start at once; elsewhere MemAvailable."""
@@ -507,8 +510,10 @@ async def _render(film, out, scale, fps_over=None, workers=None, gpu=GPU, encode
     if not workers:
         workers = max(1, min(8, (os.cpu_count() or 4) // 3))
         free = _free_mib()
-        if free is not None and free < 1500 + workers * 700:      # each browser takes about 700 MB
-            fit = max(1, (free - 1500) // 700)
+        # keep 8 GB for everything else (a model server on this computer, other jobs starting at the same moment):
+        # round 9's five renders at once, each sure of a 1.5 GB margin, took a 66 GB model server down with them
+        if free is not None and free < RESERVE_MIB + workers * 1000:   # each browser takes up to about 1 GB
+            fit = max(1, (free - RESERVE_MIB) // 1000)
             if fit < workers:
                 _say(f"  {free} MB free: rendering with {fit} browsers instead of {workers}", done=True)
                 workers = fit
