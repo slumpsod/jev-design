@@ -79,7 +79,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
         const step = Math.floor((ft - t0) / STEP + 1e-6), done = Math.floor(N.length * Math.min(1, step * STEP / d));
         let rest = "";
         for (let i = done; i < N.length; i++) rest += N[i] === " " ? " " : esc(G[(i * 7 + step * 13) % G.length]);
-        name.innerHTML = N.slice(0, done).split("").map(esc).join("") + (rest ? `<span class="ls-dec">${rest}</span>` : "");
+        name.innerHTML = N.slice(0, done).split("").map(esc).join("") + (rest ? `<span class="ls-dec" data-check-ignore="timing">${rest}</span>` : "");
       }, { at: 0, dur: t0 + d + 0.05 });
       for (let i = 0; i * STEP <= d + STEP; i++) film.cut(t0 + i * STEP, { sync: false });
       tl.to(name, { opacity: [0, 1] }, { at: t, dur: 0.15 });

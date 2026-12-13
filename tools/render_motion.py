@@ -122,6 +122,15 @@ PROBE = r"""(() => {
       fsize: fs / k * (1080 / __motion.h) });
   });
   for (const e of st.querySelectorAll('img,video,canvas,svg,[data-check-ignore="all"]')) if (eff(e) > 0.3 && e.getBoundingClientRect().width > 4) out.media++;
+  // solid objects words must not run over (a phone, a browser window): pieces mark them data-check-solid="the phone"
+  out.solids = [...st.querySelectorAll('[data-check-solid]')].filter(e => eff(e) > 0.5).map(e => {
+    const b = e.getBoundingClientRect(); return { name: e.getAttribute('data-check-solid'), el: e,
+      box: [(b.left - S.left) / k, (b.top - S.top) / k, (b.right - S.left) / k, (b.bottom - S.top) / k] }; });
+  if (out.solids.length) {
+    const byId = new Map(); for (const e of st.querySelectorAll('*')) if (e.__fid != null) byId.set(e.__fid, e);
+    for (const x of out.texts) { const el = byId.get(x.id); x.inSolid = !!(el && out.solids.some(o => o.el.contains(el))); }
+  }
+  out.solids = out.solids.map(({ name, box }) => ({ name, box }));
   // words a piece draws itself (on a canvas, in dots): it names them in data-reads, for the opening check
   out.reads = [...st.querySelectorAll('[data-reads]')].filter(e => eff(e) > 0.5 && e.getBoundingClientRect().width > 4)
     .map(e => e.getAttribute('data-reads')).join(' ').trim();
@@ -912,6 +921,18 @@ async def check(film, out_dir, step=0.1, every=None):
                 if ix / small > 0.2 and key not in flagged:
                     flagged.add(key)
                     warn.append(f'overlap: "{settled[a]["text"]}" and "{settled[c]["text"]}" sit on each other at {t:.1f} s')
+        for x in settled:                     # words running over a phone or a browser they aren't on
+            if x.get("inSolid"):
+                continue
+            A = x["box"]
+            for o in s.get("solids", []):
+                B = o["box"]
+                ix = max(0, min(A[2], B[2]) - max(A[0], B[0])) * max(0, min(A[3], B[3]) - max(A[1], B[1]))
+                key = ("solid", x["id"], o["name"])
+                if ix / (((A[2] - A[0]) * (A[3] - A[1])) or 1) > 0.08 and key not in flagged:
+                    flagged.add(key)
+                    warn.append(f'overlap: "{x["text"]}" runs over {o["name"]} at {t:.1f} s: move the words clear of it '
+                                "(above, below or beside), or make the device smaller (device-mockup size)")
     # 5. nothing new on screen for longer than it takes to read what's there (the end hold excepted), 6. empty screen
     words = {t: sum(x["words"] for x in s["texts"] if x["shown"]) for t, s in samples}
     for a_, b_ in still_stretches(looks, dur):
@@ -1032,4 +1053,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):     # a page's or film's words (an accent, a curly quote) must never crash the
+        try:                                # report on a Windows console: print UTF-8, replacing what can't show
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     sys.exit(main())

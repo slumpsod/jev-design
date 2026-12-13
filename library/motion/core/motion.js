@@ -378,9 +378,11 @@ export class Film {
   }
 
   // Show an element only from `from` to `to` (seconds): a hard cut in and out. Leave `to` out to keep it.
+  // Shown means the element's own opacity (a 0.6 scrim stays 0.6), not 1.
   show(el, from, to) {
-    this.tl.set(el, { opacity: from > 0 ? 0 : 1 }, { at: 0 });
-    if (from > 0) this.tl.set(el, { opacity: 1 }, { at: from });
+    const own = el.isConnected ? (parseFloat(getComputedStyle(el).opacity) || 1) : 1;
+    this.tl.set(el, { opacity: from > 0 ? 0 : own }, { at: 0 });
+    if (from > 0) this.tl.set(el, { opacity: own }, { at: from });
     if (to != null) this.tl.set(el, { opacity: 0 }, { at: to });
   }
 

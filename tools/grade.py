@@ -640,6 +640,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     if a.cmd == "fit":
+        print(f"fitting {len(a.pictures) // 2} pair(s): this can take a few minutes and prints the result when it is "
+              "done; wait for it", flush=True)
         if len(a.pictures) % 2:
             raise SystemExit("fit takes pairs: BEFORE AFTER [BEFORE AFTER ...]")
         pairs = [(load(a.pictures[i], a.max_side), load(a.pictures[i + 1], a.max_side)) for i in range(0, len(a.pictures), 2)]

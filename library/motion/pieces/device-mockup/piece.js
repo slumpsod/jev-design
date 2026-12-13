@@ -75,7 +75,7 @@ function placeholder() {
 export async function build(film, knobs = {}, { at = film.tl.end, parent = film.stage } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl, u = film.h / 1080;
   const just = { center: "center", left: "flex-start", right: "flex-end" }[k.place] || "center";
-  const box = film.add(`<div class="dm" style="justify-content:${just};padding:0 calc(var(--safe-x)*2)"><div class="dm-dev ${k.device}">
+  const box = film.add(`<div class="dm" style="justify-content:${just};padding:0 calc(var(--safe-x)*2)"><div class="dm-dev ${k.device}" data-check-solid="the ${k.device}">
     ${k.device === "browser" ? `<div class="dm-bar"><i></i><i></i><i></i>${k.url ? `<div class="dm-url" data-check-ignore="all"></div>` : ""}</div>` : ""}
     <div class="dm-screen">${k.screens.length ? k.screens.map(screenHtml).join("") + `<i class="dm-tap"></i>`
       : `<div class="dm-page">${k.src ? `<img src="${k.src}" alt="">` : placeholder()}</div>`}</div></div></div>`, parent);

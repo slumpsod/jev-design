@@ -21,6 +21,7 @@ import argparse
 import asyncio
 import io
 import os
+import sys
 from pathlib import Path
 
 from playwright.async_api import async_playwright
@@ -251,7 +252,7 @@ CONTRAST = r"""() => {
       if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
       const c = rgba(cs.backgroundColor); if (c && c[3] > 0) { stack.push(c); if (c[3] >= 1) break; } }
     let col = [255, 255, 255, 1]; for (const c of stack.reverse()) col = over(c, col); return col; };
-  const seen = new Set(), out = [];
+  const seen = new Set(), out = [], overPic = [];
   for (const el of document.querySelectorAll("body *")) {
     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
     const cs = getComputedStyle(el), r = el.getBoundingClientRect();
@@ -259,7 +260,13 @@ CONTRAST = r"""() => {
     const behindPic = [...document.querySelectorAll("img,video,canvas,picture")].some((m) => { const q = m.getBoundingClientRect();
       return q.width > 40 && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top && m !== el && !el.contains(m); });
     const bg = behind(el), fg = rgba(cs.color);
-    if (!bg || !fg || behindPic) continue;
+    if (fg && (!bg || behindPic)) {        // over a picture: measured from the pixels in Python (overPic)
+      if (overPic.length < 14 && r.top + scrollY >= 0) { el.setAttribute("data-jev-cc", overPic.length);
+        overPic.push({ i: overPic.length, text: el.textContent.trim().replace(/\s+/g, " ").slice(0, 50), fg: cs.color, rgb: fg,
+          big: parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 600), y: Math.round(r.top + scrollY) }); }
+      continue;
+    }
+    if (!bg || !fg) continue;
     const f = over(fg, bg), a = lum(f), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 600);
     if (ratio < (big ? 3 : 4.5) - 0.01) {
@@ -268,8 +275,45 @@ CONTRAST = r"""() => {
       out.push({ ratio, text, y: Math.round(r.top + scrollY), big, fg: cs.color, bg: `rgb(${bg.slice(0, 3).map(Math.round).join(", ")})` });
     }
   }
-  return out.sort((a, b) => a.ratio - b.ratio).slice(0, 6);
+  return { flat: out.sort((a, b) => a.ratio - b.ratio).slice(0, 6), overPic };
 }"""
+
+
+async def picture_contrast(pg, cands):
+    """Words over a picture or a frosted card: shoot what is behind them (the words made transparent for the shot)
+    and measure it, since no CSS colour says what a photo is there."""
+    import numpy as np
+    from PIL import Image
+    lum = lambda a: 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
+    lin = lambda a: np.where(a <= 0.03928, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+    out = []
+    for c in cands:
+        sel = f'[data-jev-cc="{c["i"]}"]'
+        try:
+            box = await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); if (!e) return null;
+              e.scrollIntoView({{block: "center"}}); const r = e.getBoundingClientRect();
+              e.dataset.jevColor = e.style.color; e.style.setProperty("color", "transparent", "important");
+              e.style.setProperty("text-shadow", "none", "important");
+              return {{x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.min(r.width, innerWidth - Math.max(0, r.left)),
+                       height: Math.min(r.height, innerHeight - Math.max(0, r.top))}}; }}""")
+            if not box or box["width"] < 4 or box["height"] < 4:
+                continue
+            await pg.wait_for_timeout(700)          # let a scroll reveal or a fade finish first
+            shot = await pg.screenshot(clip=box)
+            await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); e.style.color = e.dataset.jevColor || "";
+              e.style.removeProperty("text-shadow"); }}""")
+        except Exception:  # noqa: BLE001 - a part that won't measure is skipped, not a failed check
+            continue
+        px = np.asarray(Image.open(io.BytesIO(shot)).convert("RGB"), np.float32) / 255
+        L = lum(lin(px)).ravel()
+        tl = float(lum(lin(np.array(c["rgb"][:3], np.float32) / 255)))
+        # the part of the picture most like the words decides whether they can be read: the 25% of it nearest them
+        bgl = float(np.median(L[np.argsort(np.abs(L - tl))[: max(1, len(L) // 4)]]))
+        ratio = (max(tl, bgl) + 0.05) / (min(tl, bgl) + 0.05)
+        if ratio < (3 if c["big"] else 4.5) - 0.01:
+            g = round((bgl ** (1 / 2.2)) * 255)
+            out.append({**c, "ratio": ratio, "bg": f"a picture or panel about rgb({g}, {g}, {g}) behind it"})
+    return out
 
 
 PICS_USED = r"""() => { const ids = [];
@@ -371,7 +415,9 @@ async def main(pid, page_path, out=None):
                 if tag == "desktop":
                     layout += picture_notes(plan, await pg.evaluate(PICS))
                     subjects = picture_subjects(await pg.evaluate(PICS_USED))
-                layout += contrast_notes(await pg.evaluate(CONTRAST))
+                cc = await pg.evaluate(CONTRAST)
+                layout += contrast_notes(cc["flat"] + await picture_contrast(pg, cc["overPic"]))
+                await pg.evaluate("() => window.scrollTo(0, 0)")
             except Exception as e:  # noqa: BLE001 - a check that fails must not hide the screenshots
                 layout = [f"(layout check failed: {str(e)[:120]})"]
             from PIL import Image
@@ -403,6 +449,11 @@ async def main(pid, page_path, out=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):     # a page's or film's words (an accent, a curly quote) must never crash the
+        try:                                # report on a Windows console: print UTF-8, replacing what can't show
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser()
     ap.add_argument("pid")
     ap.add_argument("--path", default="index.html")

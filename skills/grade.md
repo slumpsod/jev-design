@@ -36,5 +36,9 @@ paths like `workspace/...` are inside `{root}`.
   commands, fit's own numbers (how much the edit changed the picture, how close the grade gets) and whether a
   brightness map was used. A part fit says it could not carry over (a brush on one object): say so.
 
+`fit` can take several minutes on big pictures and prints nothing until it is done. Run it in the foreground with a
+long timeout (10 minutes) and wait for it: don't put it in the background and check on it, and don't start a
+second copy. Each check costs a turn and changes nothing.
+
 A grade job is a few commands: grade, check, report. Don't compare alternatives when fit already says how close it is.
 Full notes, if you are stuck: `{root}/docs/colour-grading.md`.
