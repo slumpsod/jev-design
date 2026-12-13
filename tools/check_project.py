@@ -272,10 +272,16 @@ CONTRAST = r"""() => {
     if (ratio < (big ? 3 : 4.5) - 0.01) {
       const text = el.textContent.trim().replace(/\s+/g, " ").slice(0, 50);
       if (seen.has(text)) continue; seen.add(text);
-      out.push({ ratio, text, y: Math.round(r.top + scrollY), big, fg: cs.color, bg: `rgb(${bg.slice(0, 3).map(Math.round).join(", ")})` });
+      const part = el.closest("nav,header,footer,section,article,aside,li,main > *,body > *");
+      out.push({ ratio, text, y: Math.round(r.top + scrollY), big, fg: cs.color, bg: `rgb(${bg.slice(0, 3).map(Math.round).join(", ")})`,
+        part: part ? (part.tagName === "LI" ? (part.parentElement.closest("nav,header,footer,section,article,aside,main > *,body > *") || part) : part).__jevPart ??= Math.random().toString(36).slice(2) : "page" });
     }
   }
-  return { flat: out.sort((a, b) => a.ratio - b.ratio).slice(0, 12), overPic };
+  // one line per part of the page (its nav, a menu, a card row): the worst there, and how many more; so a menu of
+  // twelve faint dish names doesn't crowd out a faint nav
+  const groups = new Map();
+  for (const x of out.sort((a, b) => a.ratio - b.ratio)) { const g = groups.get(x.part); if (g) g.more++; else groups.set(x.part, { ...x, more: 0 }); }
+  return { flat: [...groups.values()].slice(0, 10), overPic };
 }"""
 
 
@@ -335,8 +341,10 @@ PICS_USED = r"""() => { const ids = [];
 
 def contrast_notes(found):
     return [f'contrast: "{x["text"]}" (y {x["y"]}) is {x["fg"]} on {x["bg"]}, a contrast of {x["ratio"]:.1f}:1; it needs '
-            f'{3 if x["big"] else 4.5}:1 to be read{" (large text)" if x["big"] else ""}. Darken the text or the panel behind '
-            "it (a frosted or tinted card over a light page is the usual cause)" for x in found]
+            f'{3 if x["big"] else 4.5}:1 to be read{" (large text)" if x["big"] else ""}'
+            + (f', and {x["more"]} more line{"s" if x["more"] > 1 else ""} in the same part of the page' if x.get("more") else "")
+            + ". Darken the text or the panel behind it (a frosted or tinted card over a light page is the usual cause)"
+            for x in found]
 
 
 def picture_subjects(used):

@@ -932,7 +932,9 @@ async def check(film, out_dir, step=0.1, every=None):
                 # judged against one line of the block, so a two-line caption whose second line is half under the
                 # phone counts (the block as a whole hides it: 16 of 91 px)
                 line = min(A[3] - A[1], x.get("fsize", 40) * 1.25 * H / 1080)
-                if ix / (((A[2] - A[0]) * line) or 1) > 0.25 and key not in flagged:
+                wide = min(A[2], B[2]) - max(A[0], B[0])          # how much of the words' width is over it
+                tall = min(A[3], B[3]) - max(A[1], B[1])
+                if wide > 40 and tall / (line or 1) > 0.25 and key not in flagged:
                     flagged.add(key)
                     warn.append(f'overlap: "{x["text"]}" runs over {o["name"]} at {t:.1f} s: move the words clear of it '
                                 "(above, below or beside), or make the device smaller (device-mockup size)")
