@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantheon · video</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.vid .pv { aspect-ratio: 9 / 16; max-height: 360px; width: 100%; object-fit: cover; background: #000; }
+.vid .styles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.vid .looks { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.vid .looks img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.vid .card .foot { display: flex; gap: 10px; align-items: center; margin-top: auto; font-size: 12.5px; }
+.guide { margin: 18px 18px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #141416;
+  color: #c9c7c0; font-size: 14px; line-height: 1.5; max-width: 900px; }
+.guide b { color: #fff; } .guide ol { margin: 8px 0 6px; padding-left: 20px; } .guide li { margin: 3px 0; }
+.guide summary { cursor: pointer; font-weight: 600; color: #fff; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts button { background: #1b1b1e; border: 1px solid var(--line); color: #d6d4cd; border-radius: 99px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.opts button.on { background: var(--accent, #e8e6df); color: #111; border-color: transparent; }
+.mine { display: grid; gap: 8px; margin: 14px 18px 0; max-width: 900px; }
+.mine a { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: #e8e6df; text-decoration: none; background: #141416; }
+.mine a span { flex: 1; } .mine a i { font-style: normal; color: var(--dim); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header class="top"></header>
+<div class="lib vid">
+  <section class="browse">
+    <details class="guide" id="guide" open>
+      <summary>How to edit a video</summary>
+      <ol>
+        <li>Pick a <b>caption style</b>, a <b>colour look</b> and <b>music</b> below (all optional), and the formats you want:
+          <b>16:9</b> for YouTube and websites, <b>9:16</b> for Reels, TikTok and Shorts (Jev keeps the speaker's face in frame).</li>
+        <li>In <b>Your video</b> on the right, name it, say what it is for, and choose how much to tidy the speech.</li>
+        <li><b>Create and open</b>, then upload your clips or paste a link. Each clip is transcribed on your computer, so
+          you can cut words straight from the transcript.</li>
+        <li>Tell Jev what you want (<i>“cut it to a 45-second clip about the launch, add a title and b-roll of the shop”</i>),
+          or cut words yourself and press <b>Export</b>.</li>
+      </ol>
+      <span class="muted">Only use footage you own or have the right to use.</span>
+    </details>
+    <div class="sec">Your videos</div>
+    <div class="mine" id="mine"></div>
+    <div class="sec">1 · Caption style</div>
+    <div class="grid styles" id="styles"></div>
+    <div class="sec">2 · Colour look <span class="muted" style="text-transform:none;letter-spacing:0">(optional: graded on the footage, not the captions)</span></div>
+    <div class="grid looks" id="looks"></div>
+    <div class="sec">3 · Music <span class="muted" style="text-transform:none;letter-spacing:0">(optional: dips under the voice)</span></div>
+    <div class="opts" id="music" style="margin:0 18px"></div>
+  </section>
+
+  <aside class="tray" id="tray">
+    <button class="tray-toggle" id="trayToggle" type="button"><span id="trayTitle">Your video</span> <span class="muted" id="traySum"></span><span class="btn go small">Open →</span></button>
+    <h2>Your video</h2>
+    <label>Project <select id="proj"><option value="">+ New video</option></select></label>
+    <label>Name <input id="name" placeholder="e.g. Launch day vlog"></label>
+    <label>What is it for? <textarea id="brief" placeholder="Who watches it, where it goes, how long it should be, anything to keep or cut."></textarea></label>
+    <div><h2>Formats</h2><div class="opts" id="formats"></div></div>
+    <div><h2>Tidy the speech</h2><div class="opts" id="tidy"></div><p class="muted" id="tidyWhat" style="font-size:12.5px;margin:4px 0 0"></p></div>
+    <div><h2>Picked</h2><div class="picked-list" id="picked"></div></div>
+    <span class="err" id="err"></span>
+    <button class="btn go open" id="open">Create and open →</button>
+  </aside>
+</div>
+
+<script type="module">
+import { api, shell, esc } from "./app.js";
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const KEY = "jevd-video-draft";
+const blank = () => ({ pid: "", name: "", brief: "", captions: "karaoke", formats: ["16:9", "9:16"], grade: "", music: "", tidy: "normal" });
+let draft = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}"));
+const keep = () => localStorage.setItem(KEY, JSON.stringify(draft));
+if (localStorage.getItem("jevd-video-guide") === "closed") $("#guide").open = false;
+$("#guide").ontoggle = () => localStorage.setItem("jevd-video-guide", $("#guide").open ? "open" : "closed");
+
+await shell("video", params.get("p") || draft.pid);
+const [cat, motion, projects] = await Promise.all([fetch("/video/video.json").then(r => r.json()), fetch("motion.json").then(r => r.json()),
+                                                   api.projects().catch(() => [])]);
+const videos = projects.filter(p => p.kind === "video");
+const MUSIC = ["calm-84", "bright-118", "playful-108", "tech-124", "teaser-96", "drive-128"];
+const title = id => id.replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { rootMargin: "100px" });
+
+$("#mine").innerHTML = videos.map(p => `<a href="video-canvas.html?p=${p.id}"><span>${esc(p.name)}</span><i>${esc(p.updated || p.created || "")}</i></a>`).join("")
+  || `<span class="muted" style="font-size:13px">None yet: make one on the right.</span>`;
+$("#proj").innerHTML += videos.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+async function useProject(pid) {
+  if (!pid) draft = blank();
+  else {
+    const p = await api.project(pid);
+    if (p.kind !== "video") return;
+    draft = { pid, name: p.name, brief: p.brief, captions: p.captions || "karaoke", formats: p.formats || ["16:9"], grade: p.grade || "",
+              music: p.music || "", tidy: p.tidy || "normal" };
+  }
+  keep(); drawAll();
+}
+$("#proj").onchange = e => useProject(e.target.value);
+if (params.get("p") && videos.some(p => p.id === params.get("p"))) await useProject(params.get("p")).catch(() => {});
+if (draft.pid && !videos.some(p => p.id === draft.pid)) { draft.pid = ""; keep(); }
+$("#name").oninput = e => { draft.name = e.target.value; keep(); drawTray(); };
+$("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
+
+function drawStyles() {
+  $("#styles").innerHTML = [...cat.styles, { id: "none", what: "No captions.", when: "Footage with its own words on screen, or music only." }].map(s => `
+    <article class="card ${draft.captions === s.id ? "picked" : ""}" data-id="${s.id}">
+      ${s.clip ? `<video class="pv" src="/${s.clip}" poster="/${s.poster}" muted loop playsinline preload="none"></video>` : `<div class="pv" style="max-height:120px"></div>`}
+      <div class="body"><h3>${esc(title(s.id))}</h3><p>${esc(s.what)}</p><p class="muted" style="font-size:12.5px">${esc(s.when)}</p>
+      <div class="foot"><button class="btn small add">${draft.captions === s.id ? "✓ Chosen" : "Use this"}</button></div></div></article>`).join("");
+  $("#styles").querySelectorAll(".add").forEach(b => b.onclick = () => { draft.captions = b.closest(".card").dataset.id; keep(); drawAll(); });
+  $("#styles").querySelectorAll("video").forEach(v => io.observe(v));
+}
+function drawLooks() {
+  $("#looks").innerHTML = motion.looks.map(l => `<article class="card ${draft.grade === l.id ? "picked" : ""}" data-id="${l.id}">
+    <img src="/${l.preview}" alt="" loading="lazy"><div class="body"><h3>${esc(title(l.id))}</h3><p>${esc(l.what)}</p>
+    <div class="foot"><button class="btn small add">${draft.grade === l.id ? "✓ Chosen" : "Use this"}</button></div></div></article>`).join("");
+  $("#looks").querySelectorAll(".add").forEach(b => b.onclick = () => { const id = b.closest(".card").dataset.id; draft.grade = draft.grade === id ? "" : id; keep(); drawAll(); });
+}
+function drawMusic() {
+  $("#music").innerHTML = ["", ...MUSIC].map(m => `<button type="button" data-v="${m}" class="${draft.music === m ? "on" : ""}">${m ? esc(m) : "No music"}</button>
+    ${m ? `<audio src="/music/${m}/track.ogg" preload="none" controls style="height:28px;vertical-align:middle"></audio>` : ""}`).join("");
+  $("#music").querySelectorAll("button").forEach(b => b.onclick = () => { draft.music = b.dataset.v; keep(); drawAll(); });
+}
+function drawTray() {
+  $("#proj").value = draft.pid || "";
+  $("#name").value = draft.name; $("#brief").value = draft.brief;
+  $("#formats").innerHTML = cat.formats.map(f => `<button type="button" data-v="${f.id}" class="${draft.formats.includes(f.id) ? "on" : ""}">${f.id}</button>`).join("");
+  $("#formats").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const v = b.dataset.v; draft.formats = draft.formats.includes(v) ? draft.formats.filter(x => x !== v) : [...draft.formats, v];
+    if (!draft.formats.length) draft.formats = ["16:9"]; keep(); drawTray(); });
+  $("#tidy").innerHTML = cat.tidy.map(t => `<button type="button" data-v="${t.id}" class="${draft.tidy === t.id ? "on" : ""}">${t.id}</button>`).join("");
+  $("#tidy").querySelectorAll("button").forEach(b => b.onclick = () => { draft.tidy = b.dataset.v; keep(); drawTray(); });
+  $("#tidyWhat").textContent = cat.tidy.find(t => t.id === draft.tidy)?.what || "";
+  $("#picked").innerHTML = [`Captions: ${title(draft.captions)}`, draft.grade ? `Look: ${title(draft.grade)}` : "", draft.music ? `Music: ${draft.music}` : ""]
+    .filter(Boolean).map(x => `<div class="pk"><span>${esc(x)}</span></div>`).join("");
+  $("#traySum").textContent = draft.formats.join(" + ");
+  $("#trayTitle").textContent = draft.name || "Your video";
+  $("#open").textContent = draft.pid ? "Save and open →" : "Create and open →";
+}
+function drawAll() { drawStyles(); drawLooks(); drawMusic(); drawTray(); }
+$("#trayToggle").onclick = e => { if (e.target.closest(".btn")) return $("#open").click(); $("#tray").classList.toggle("open-tray"); };
+$("#open").onclick = async () => {
+  $("#err").textContent = ""; $("#open").disabled = true;
+  try {
+    let pid = draft.pid;
+    if (!pid) pid = (await api.create(draft.name || "Untitled video", draft.brief, "video")).id;
+    await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, captions: draft.captions, formats: draft.formats,
+                           grade: draft.grade, music: draft.music, tidy: draft.tidy });
+    draft.pid = pid; keep();
+    location.href = `video-canvas.html?p=${pid}`;
+  } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }
+};
+drawAll();
+</script>
+</body>
+</html>

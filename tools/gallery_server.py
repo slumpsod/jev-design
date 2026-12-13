@@ -28,6 +28,12 @@ The app (library/app/: the library page and the canvas), owner only:
   POST           /api/projects {kind: "print", template, fields}   a print piece from a template (printwork.py)
   GET/PATCH      /api/projects/<pid>/print          its CONFIG, render state, check and files / {values}: change CONFIG, re-render
   POST           /api/projects/<pid>/print/render   render again (print.pdf, print-marks.pdf, spot.pdf, PNG proofs)
+  POST           /api/projects {kind: "video"}      a video edit of their own footage (tools/video_edit.py)
+  GET            /api/projects/<pid>/video          edit.json, each clip's words (cut ones marked), the exports, the job
+  POST           /api/projects/<pid>/video/import {url}            a clip from a link (yt-dlp), then transcribed
+  POST           /api/projects/<pid>/video/transcribe {name}       whisper.cpp on GPU 0 (uploads are transcribed by themselves)
+  POST           /api/projects/<pid>/video/render {formats, draft} export without the chat
+  PATCH          /api/projects/<pid>/video/cuts {clip, cut}        the transcript pane's cut words (["w12-w18"])
   PUT/DELETE     /api/projects/<pid>/assets/<name>  raw file body (images, 3D, audio, video; up to 80 MB)
   The Grade tab (library/app/grade.html, tools/grading.py), each person's own files only:
   GET            /api/grade                         {looks, mine, files, jobs}
@@ -194,6 +200,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 rest, site = rest[1:], d / "film"
             elif rest[:1] == ["print"] and (d / "print").is_dir():  # a print piece: design.html, assets and out/ (PDFs, proofs)
                 rest, site = rest[1:], d / "print"
+            elif rest[:1] == ["video"] and (d / "video").is_dir():  # a video edit: assets (their footage) and out/ (the exports)
+                rest, site = rest[1:], d / "video"
+                if rest[:1] not in (["assets"], ["out"]):            # edit.json, transcripts and work/ stay private
+                    return str(site / "__denied__" / "x")
             elif rest[:1] == ["_live"]:
                 rest, site = rest[1:], d / "site"
             elif rest[:1] == ["assets"] or not (d / "shown").is_dir():
@@ -237,6 +247,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                               | {"last": {k: m[k] for k in ("url", "at", "counts", "pages", "brand")} if m else None})
         if parts[1] == "print" and pj.is_print(pid):
             return self.reply(200, self.print_state(pid))
+        if parts[1] == "video" and pj.is_video(pid):
+            return self.reply(200, pj.video_state(pid))
         if parts[1] == "status":
             return self.reply(200, {"version": pj.version(pid), "live": pj.version(pid, "site"), "job": RUNNER.status(pid), "chat": len(p["chat"]),
                                     "comments": p["comments"], "updated": p.get("updated")})
@@ -246,7 +258,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         parts = self.path.split("?")[0].split("/")[3:]
         if method == "POST" and parts in ([], [""]):
             d = self.body()
-            kind = d.get("kind") if d.get("kind") in ("film", "print") else "site"
+            kind = d.get("kind") if d.get("kind") in ("film", "print", "video") else "site"
             return self.reply(200, pj.create(u, d.get("name"), d.get("brief"), kind, str(d.get("template") or ""),
                                              d.get("fields") if isinstance(d.get("fields"), dict) else {}))
         pid = parts[0]
@@ -283,6 +295,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if method == "POST" and parts[2:3] == ["render"]:
                 printwork.start_render(pid, pj.work_dir(pid))
                 return self.reply(200, self.print_state(pid))
+        if sub == "video" and pj.is_video(pid):
+            d = self.body() if method in ("POST", "PATCH") else {}
+            act = parts[2] if len(parts) > 2 else ""
+            if method == "POST" and act == "import":
+                return self.reply(200, pj.start_video_job(pid, "import", url=d.get("url")))
+            if method == "POST" and act == "transcribe":
+                return self.reply(200, pj.start_video_job(pid, "transcribe", name=str(d.get("name") or "")))
+            if method == "POST" and act == "render":
+                fm = d.get("formats") if isinstance(d.get("formats"), list) else None
+                return self.reply(200, pj.start_video_job(pid, "render", formats=fm, draft=bool(d.get("draft"))))
+            if method == "PATCH" and act == "cuts":
+                pj.set_video_cuts(pid, d.get("clip", 0), d.get("cut") or [])
+                return self.reply(200, pj.video_state(pid))
         if sub == "stop" and method == "POST":
             return self.reply(200, {"stopped": RUNNER.stop(pid)})
         if sub == "comments":
@@ -307,15 +332,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if sub == "assets" and len(parts) > 2:
             name = unquote(parts[2])
             if not pj.ASSET_RE.match(name):
-                raise ValueError("allowed: images (png jpg webp gif avif svg), 3D (glb gltf bin hdr), audio (mp3 wav ogg m4a), video (mp4 webm)")
+                raise ValueError("allowed: images (png jpg webp gif avif svg), 3D (glb gltf bin hdr), audio (mp3 wav ogg m4a flac), video (mp4 webm mov m4v mkv), looks (cube)")
             f = pj.work_dir(pid) / "assets" / name
             if method == "DELETE":
                 f.unlink(missing_ok=True)
                 return self.reply(200, {"assets": pj.assets(pid)})
             if method == "PUT":
                 n = int(self.headers.get("Content-Length") or 0)
-                if not 0 < n <= pj.MAX_ASSET:
-                    raise ValueError(f"files up to {pj.MAX_ASSET // 1024 // 1024} MB")
+                cap = pj.MAX_VIDEO_ASSET if pj.is_video(pid) else pj.MAX_ASSET
+                if not 0 < n <= cap:
+                    raise ValueError(f"files up to {cap // 1024 // 1024} MB")
                 tmp = f.with_name(f.name + ".part")
                 with open(tmp, "wb") as out:
                     left = n
@@ -329,6 +355,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     tmp.unlink(missing_ok=True)
                     raise ValueError("upload cut short")
                 tmp.replace(f)
+                if pj.is_video(pid) and pj.kind_of(name) == "video":     # their footage: into the edit, and transcribed
+                    pj.add_clip(pid, name)
+                    pj.start_video_job(pid, "transcribe", name=f"assets/{name}")
                 return self.reply(200, {"assets": pj.assets(pid)})
         return self.reply(404, {"error": "no such api"})
 
@@ -449,7 +478,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/api/grade"):
             return self.grade_api("GET")
         if not self.path.startswith("/api/"):
-            if self.path.startswith("/p/") and urlsplit(self.path).path.lower().endswith((".mp4", ".webm")):
+            if self.path.startswith("/p/") and urlsplit(self.path).path.lower().endswith((".mp4", ".webm", ".mov", ".m4v", ".mkv")):
                 f = Path(self.translate_path(self.path))       # (a film's video: byte ranges, so the player can seek)
                 if f.is_file():
                     return self.send_path(f)
