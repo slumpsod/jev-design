@@ -294,8 +294,9 @@ async def picture_contrast(pg, cands):
               e.scrollIntoView({{block: "center"}}); const r = e.getBoundingClientRect();
               e.dataset.jevColor = e.style.color; e.style.setProperty("color", "transparent", "important");
               e.style.setProperty("text-shadow", "none", "important");
-              return {{x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.min(r.width, innerWidth - Math.max(0, r.left)),
-                       height: Math.min(r.height, innerHeight - Math.max(0, r.top))}}; }}""")
+              const x = Math.max(0, r.left), y = Math.max(0, r.top);
+              // page coordinates: Playwright's clip is measured from the top of the page, not the window
+              return {{x: x + scrollX, y: y + scrollY, width: Math.min(r.width, innerWidth - x), height: Math.min(r.height, innerHeight - y)}}; }}""")
             if not box or box["width"] < 4 or box["height"] < 4:
                 continue
             await pg.wait_for_timeout(700)          # let a scroll reveal or a fade finish first
