@@ -312,6 +312,11 @@ def add_clip(pid, name):
         vp.edit_file.write_text(json.dumps(e, indent=1), encoding="utf-8")
 
 
+def can_transcribe():
+    import video_setup
+    return bool(video_setup.whisper_cli() and video_setup.model_path().exists())
+
+
 def video_job(pid):
     return VIDEO_JOBS.get(pid) or {"state": "none"}
 
@@ -338,11 +343,15 @@ def start_video_job(pid, what, url="", name="", formats=None, draft=False):
                 if what == "import":
                     f = ve.import_link(vp, url.strip(), log=log)
                     add_clip(pid, f.name)
-                    if ve.kind(f) == "video" and ve.probe(f)["audio"] and ve.video_setup.whisper_cli():
+                    if ve.kind(f) == "video" and ve.probe(f)["audio"] and can_transcribe():
                         ve.transcribe(vp, f, log=log)
                     st["file"] = f.name
                 elif what == "transcribe":
-                    ve.transcribe(vp, vp.src(name), log=log)
+                    f = vp.src(name)
+                    if ve.probe(f)["audio"]:
+                        ve.transcribe(vp, f, log=log)
+                    else:
+                        log(f"{f.name} has no sound: nothing to transcribe")
                 elif what == "render":
                     st["result"] = ve.render(vp, formats or None, draft, log=log)
             finally:

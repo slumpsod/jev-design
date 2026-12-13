@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -198,6 +199,7 @@ def main(argv=None):
             out = ROOT / "workspace/projects" / fid / "film/out"
             out.mkdir(parents=True, exist_ok=True)
             shutil.copy(video, out / "film.mp4")
+            shutil.copy(sample, out / "film.jpg")        # render_motion writes the poster beside the film
             assert app.json("GET", f"/api/projects/{fid}/status")["version"] > 0
             r = app.req("GET", f"/p/{fid}/film/out/film.mp4", headers={"Range": "bytes=0-99"})
             assert r.status == 206 and len(r.read()) == 100
@@ -208,6 +210,55 @@ def main(argv=None):
             assert "9:16" in text and m["pieces"][0]["id"] in text and "silent" in text, text[:400]
             return fid
         film()
+
+        @check("video edit: create, upload, transcribe, cut by word, export both formats")
+        def video_edit():
+            v = app.json("POST", "/api/projects", {"name": "Smoke Video", "brief": "a test edit", "kind": "video"}, page="/app/video.html")
+            state["video"] = vid = v["id"]
+            assert v["kind"] == "video", v
+            v = app.json("PATCH", f"/api/projects/{vid}", {"captions": "pop", "formats": ["16:9", "9:16"], "tidy": "tight", "grade": "nope"},
+                         page="/app/video.html")
+            assert v["captions"] == "pop" and v["formats"] == ["16:9", "9:16"] and v["grade"] == "", v
+            # a talking clip if one is given (JEVD_SMOKE_SPEECH), else the test clip (no words in it)
+            speech = Path(os.environ["JEVD_SMOKE_SPEECH"]) if os.environ.get("JEVD_SMOKE_SPEECH") else video
+            name = "talk" + speech.suffix.lower()
+            app.json("PUT", f"/api/projects/{vid}/assets/{name}", raw=speech.read_bytes(), page="/app/video-canvas.html")
+            def wait():
+                for _ in range(1200):
+                    st = app.json("GET", f"/api/projects/{vid}/video")
+                    if st["job"].get("state") != "working":
+                        return st
+                    time.sleep(0.5)
+                raise RuntimeError("the video job never finished")
+            st = wait()
+            assert st["clips"] and st["clips"][0]["src"] == f"assets/{name}", st["clips"]
+            note = "no whisper.cpp: not transcribed"
+            words = st["clips"][0].get("words") or []
+            assert st["job"].get("state") != "failed", st["job"]
+            if st["tools"]["whisper"]:
+                note = f"{len(words)} words" if st["clips"][0].get("words") is not None else "a clip with no sound: nothing to transcribe"
+            if len(words) > 6:      # cut the third and fourth words from the transcript, as the pane does
+                before = st["length"]
+                st = app.json("PATCH", f"/api/projects/{vid}/video/cuts", {"clip": 0, "cut": [f"{words[2]['id']}-{words[3]['id']}"]},
+                              page="/app/video-canvas.html")
+                assert [w["cut"] for w in st["clips"][0]["words"][2:4]] == [True, True] and st["length"] < before, st["length"]
+            app.json("POST", f"/api/projects/{vid}/video/render", {"draft": False}, page="/app/video-canvas.html")
+            st = wait()
+            assert st["job"]["state"] == "done", st["job"]
+            assert sorted(o["format"] for o in st["outputs"]) == ["16:9", "9:16"], st["outputs"]
+            r = app.req("GET", st["outputs"][0]["url"], headers={"Range": "bytes=0-99"})
+            assert r.status == 206 and len(r.read()) == 100
+            assert app.json("GET", f"/api/projects/{vid}/status")["version"] > 0
+            for private in ("edit.json", "transcripts/talk.words.json", "work/pieces.txt"):
+                try:
+                    app.req("GET", f"/p/{vid}/video/{private}")
+                    raise AssertionError(f"{private} is served to anyone with the link")
+                except urllib.error.HTTPError as e:
+                    assert e.code == 404, e.code
+            import projects as pj
+            assert "Captions: pop" in pj.video_picks_text(pj.load(vid))
+            return f"{note}, {st['length']:.1f} s, exports {', '.join(o['format'] for o in st['outputs'])}"
+        video_edit()
 
         @check("print: a card from a template, its details, the print files")
         def printed():
@@ -303,10 +354,13 @@ def main(argv=None):
                     pg = ctx.new_page()
                     pg.on("console", lambda m, t=tag: errors.append(f"{t} {m.text[:160]}") if m.type == "error" else None)
                     pg.on("pageerror", lambda e, t=tag: errors.append(f"{t} {str(e)[:160]}"))
+                    pg.on("response", lambda r, t=tag: errors.append(f"{t} {r.status} {r.url[len(app.base):][:120]}") if r.status >= 400 else None)
                     for name, path in (("library", "/app/"), ("canvas", f"/app/canvas.html?p={state.get('pid', '')}"),
                                        ("motion", "/app/motion.html"), ("film", f"/app/film.html?p={state.get('film', '')}"),
                                        ("grade", "/app/grade.html"), ("print", "/app/print.html"),
-                                       ("print-canvas", f"/app/print-canvas.html?p={state.get('print', '')}"), ("gallery", "/")):
+                                       ("print-canvas", f"/app/print-canvas.html?p={state.get('print', '')}"),
+                                       ("video", "/app/video.html"), ("video-canvas", f"/app/video-canvas.html?p={state.get('video', '')}"),
+                                       ("gallery", "/")):
                         pg.goto(app.base + path)
                         pg.wait_for_timeout(2500)
                         pg.screenshot(path=str(shots / f"{tag}_{name}.png"))

@@ -357,7 +357,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 tmp.replace(f)
                 if pj.is_video(pid) and pj.kind_of(name) == "video":     # their footage: into the edit, and transcribed
                     pj.add_clip(pid, name)
-                    pj.start_video_job(pid, "transcribe", name=f"assets/{name}")
+                    if pj.can_transcribe():
+                        pj.start_video_job(pid, "transcribe", name=f"assets/{name}")
                 return self.reply(200, {"assets": pj.assets(pid)})
         return self.reply(404, {"error": "no such api"})
 
