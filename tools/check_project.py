@@ -292,8 +292,10 @@ async def picture_contrast(pg, cands):
         try:
             box = await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); if (!e) return null;
               e.scrollIntoView({{block: "center"}}); const r = e.getBoundingClientRect();
-              e.dataset.jevColor = e.style.color; e.style.setProperty("color", "transparent", "important");
-              e.style.setProperty("text-shadow", "none", "important");
+              if (!document.getElementById("jev-cc")) {{ const st = document.createElement("style"); st.id = "jev-cc";
+                st.textContent = "[data-jev-hide],[data-jev-hide] *{{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}}";
+                document.head.appendChild(st); }}
+              e.setAttribute("data-jev-hide", "");     // the words and everything inside them, whatever colours them
               const x = Math.max(0, r.left), y = Math.max(0, r.top);
               // page coordinates: Playwright's clip is measured from the top of the page, not the window
               return {{x: x + scrollX, y: y + scrollY, width: Math.min(r.width, innerWidth - x), height: Math.min(r.height, innerHeight - y)}}; }}""")
@@ -301,8 +303,7 @@ async def picture_contrast(pg, cands):
                 continue
             await pg.wait_for_timeout(700)          # let a scroll reveal or a fade finish first
             shot = await pg.screenshot(clip=box)
-            await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); e.style.color = e.dataset.jevColor || "";
-              e.style.removeProperty("text-shadow"); }}""")
+            await pg.evaluate(f"""() => {{ const e = document.querySelector('{sel}'); e.removeAttribute("data-jev-hide"); }}""")
         except Exception:  # noqa: BLE001 - a part that won't measure is skipped, not a failed check
             continue
         px = np.asarray(Image.open(io.BytesIO(shot)).convert("RGB"), np.float32) / 255
