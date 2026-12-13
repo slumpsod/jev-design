@@ -76,6 +76,29 @@ class FitFallback(unittest.TestCase):
         if G.local_edit(rest[0], total[0]):     # only when a brightness map was wanted is anything left out
             self.assertIn("memory", G.LAST_NOTE)
 
+    def test_retries_the_map_after_running_short(self):
+        rng = np.random.default_rng(1)
+        before = rng.random((60, 80, 3)).astype(np.float32)
+        yy, xx = np.mgrid[0:60, 0:80]
+        vignette = 1 - 0.6 * (((xx - 40) / 40) ** 2 + ((yy - 30) / 30) ** 2)[..., None]
+        after = np.clip(before ** 0.8 * vignette, 0, 1).astype(np.float32)
+        real, calls = G.fit_local, []
+
+        def first_fails(pairs, *a, **k):        # short of memory once: the second try (on smaller copies) works
+            calls.append(1)
+            if len(calls) == 1:
+                raise MemoryError()
+            return real(pairs, *a, **k)
+
+        G.fit_local = first_fails
+        try:
+            G.fit_grade([(before, after)])
+        finally:
+            G.fit_local = real
+        if calls:                               # a brightness map was wanted
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(G.LAST_NOTE, "")
+        self.assertEqual(G._shrink(np.zeros((900, 1200, 3), np.float32), 800).shape[:2], (600, 800))
 
 if __name__ == "__main__":
     unittest.main()

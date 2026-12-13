@@ -86,6 +86,9 @@ px of the lower half: Reels, TikTok and Shorts draw their own name, caption and 
    A warning is a fault until a still at that moment (`--stills T`) shows it isn't: look before you explain one away.
    `empty:` means nothing to read or see change; a still mock-up (a phone, a box) that doesn't change counts as empty.
    `still:` means nothing new appeared for longer than its words take to read (shortest in stings and vertical clips).
+   `length:` means the film is not the length the person asked for: cut or add scenes until it is, don't explain it.
+   `pictures:` names what each photo shows: one that isn't about this film's subject (a wedding in a plant shop's
+   reel) goes, even if the reply would have to say less.
    Fix it with something new: the next step on the phone, a picture, the next line, or a cut. A slow drift, zoom or
    wobble added to quiet it doesn't count and won't.
    `hook:` means the opening is slow (nothing moving at once, or nothing to read by 2.5 s); `platform:` means words

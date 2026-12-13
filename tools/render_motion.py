@@ -91,6 +91,7 @@ PROBE = r"""(() => {
   // data-check-ignore="all" leaves an element out (a marquee, interface chrome); "timing" skips only the reading-time check
   const blocks = [...st.querySelectorAll('*')].filter(e => !e.closest('[aria-label] *, svg *, [data-check-ignore="all"]') &&
     (e.hasAttribute('aria-label') || [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())));
+  const blockSet = new Set(blocks);
   blocks.forEach((e, i) => {
     const words = (e.getAttribute('aria-label') || e.textContent).trim().split(/\s+/).filter(Boolean).length;
     // the ink: visible glyph boxes of its text, ignoring parts faded out
@@ -114,10 +115,12 @@ PROBE = r"""(() => {
       for (const b of bs) { x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom); }
     }
     if (!e.__fid) e.__fid = 'b' + (window.__fidN = (window.__fidN || 0) + 1);   // never reused: a block seen later can't take an earlier one's id
+    let up = e.parentElement; while (up && up !== st && !blockSet.has(up)) up = up.parentElement;
+    if (up && up !== st && !up.__fid) up.__fid = 'b' + (window.__fidN = (window.__fidN || 0) + 1);
     const fs = parseFloat(getComputedStyle(e).fontSize) * k;
     const shown = vis > 0 && vis >= all * 0.9 && x1 > S.left && x0 < S.right && y1 > S.top && y0 < S.bottom;
     const name = (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''));
-    out.texts.push({ id: e.__fid, name, text: (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 60), words, shown, ink: vis > 0, notime: !!e.closest('[data-check-ignore="timing"]'), peek: peek.length ? JSON.stringify(peek) : '',
+    out.texts.push({ id: e.__fid, host: up && up !== st ? up.__fid : null, name, text: (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 60), words, shown, ink: vis > 0, notime: !!e.closest('[data-check-ignore="timing"]'), peek: peek.length ? JSON.stringify(peek) : '',
       box: shown ? [(x0 - S.left) / k, (y0 - S.top) / k, (x1 - S.left) / k, (y1 - S.top) / k] : null,
       fsize: fs / k * (1080 / __motion.h) });
   });
@@ -874,9 +877,32 @@ async def check(film, out_dir, step=0.1, every=None):
             await shoot(pg, p)
             frames.append((t, p))
             t = round(t + every, 3)
+        pics = await pg.evaluate(r"""() => { const ids = [], see = u => { for (const m of (u || "").matchAll(/picsum\.photos\/id\/(\d+)/g)) ids.push({ id: m[1], where: "film" }); };
+          for (const i of document.querySelectorAll("img")) see(i.currentSrc || i.src);
+          for (const e of document.querySelectorAll("body *")) see(getComputedStyle(e).backgroundImage);
+          return ids; }""")
         await b.close()
     sheet(frames, out_dir / "sheet.png")
     warn = []
+    # the length asked for: a film job's project.json (beside the film/ folder) says it
+    try:
+        asked = float(json.loads((Path(film["path"]).parent.parent / "project.json").read_text(encoding="utf-8")).get("length") or 0)
+    except Exception:  # noqa: BLE001 - a film outside a project has no asked length
+        asked = 0
+    if asked and not asked * 0.85 <= dur <= asked * 1.15:
+        warn.append(f"length: the film runs {dur:.1f} s but {asked:.0f} s was asked for: "
+                    + ("cut a scene or shorten holds and gaps" if dur > asked else "add a beat or give scenes longer")
+                    + f" to land within {asked * 0.85:.0f}-{asked * 1.15:.0f} s")
+    if pics:
+        try:
+            from check_project import picture_subjects
+            line = picture_subjects(pics)
+        except Exception:  # noqa: BLE001
+            line = ""
+        if line:
+            warn.append("pictures: " + line.split(": ", 1)[1].replace(" (film)", "").replace(
+                "this business's own world", "what this film is about").replace(
+                "photos() with the business's own tags, strict", "pick again by the business's own tags"))
     # 1. on screen long enough to read: the longest stretch each block stays fully shown and in the same place
     runs = {}
     for t, s in samples:
@@ -920,7 +946,8 @@ async def check(film, out_dir, step=0.1, every=None):
                 ix = max(0, min(A[2], B[2]) - max(A[0], B[0])) * max(0, min(A[3], B[3]) - max(A[1], B[1]))
                 small = min((A[2] - A[0]) * (A[3] - A[1]), (B[2] - B[0]) * (B[3] - B[1])) or 1
                 key = ("over", settled[a]["id"], settled[c]["id"])
-                if ix / small > 0.2 and key not in flagged:
+                nested = settled[a].get("host") == settled[c]["id"] or settled[c].get("host") == settled[a]["id"]
+                if ix / small > 0.2 and key not in flagged and not nested:      # a key cap inside its label is one line
                     flagged.add(key)
                     warn.append(f'overlap: "{settled[a]["text"]}" and "{settled[c]["text"]}" sit on each other at {t:.1f} s')
         for x in settled:                     # words running over a phone or a browser they aren't on

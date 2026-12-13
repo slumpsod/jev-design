@@ -227,6 +227,11 @@ def fit_local(pairs, smooth=SMOOTH, rounds=3):
 LAST_NOTE = ""       # what fit_grade left out and why ("" when nothing was)
 
 
+def _shrink(img, side):
+    k = side / max(img.shape[:2])
+    return img if k >= 1 else resize(img, (round(img.shape[1] * k), round(img.shape[0] * k)))
+
+
 def fit_grade(pairs, smooth=SMOOTH, local=True):
     """What `fit` does: a LUT; and when it leaves a local-sized rest, a LUT plus brightness map, kept only if the map
     cuts the rest by a quarter or more. Returns (lut, map coefficients or None, change per pair, rest per pair)."""
@@ -237,17 +242,29 @@ def fit_grade(pairs, smooth=SMOOTH, local=True):
     global LAST_NOTE
     LAST_NOTE = ""
     if local and any(local_edit(r, t) for r, t in zip(rest, total)):
-        try:
-            llut, coef = fit_local(pairs, smooth=smooth)
-        except MemoryError:
-            import gc
-            gc.collect()
+        llut = None
+        # short of memory: try again on smaller copies (the map is smooth, so half size loses nothing that shows)
+        for side in (None, 800, 480):
+            try:
+                small = pairs if side is None else [(_shrink(b, side), _shrink(a, side)) for b, a in pairs]
+                llut, coef = fit_local(small, smooth=smooth)
+                if side:
+                    print(f"(the brightness map was fitted on copies {side} px across: the computer was short of memory)")
+                break
+            except MemoryError:
+                import gc
+                gc.collect()
+        if llut is None:
             LAST_NOTE = ("the brightness map (vignette) part could not be fitted: the computer ran short of memory. This "
                          "look is the colour LUT only; fit again when less is running (or with a smaller --max-side) to "
                          "get the brightness map too")
             print(LAST_NOTE)
             return lut, None, total, rest
-        lrest = [delta_e(apply_mask(apply(llut, b), mask_from(coef, *b.shape[:2])), a) for b, a in pairs]
+        try:
+            lrest = [delta_e(apply_mask(apply(llut, b), mask_from(coef, *b.shape[:2])), a) for b, a in pairs]
+        except MemoryError:                  # the map is size-free: judge it on small copies
+            lrest = [delta_e(apply_mask(apply(llut, b), mask_from(coef, *b.shape[:2])), a)
+                     for b, a in ((_shrink(b, 480), _shrink(a, 480)) for b, a in pairs)]
         if np.mean(lrest) < 0.75 * np.mean(rest):
             return llut, coef, total, lrest
     return lut, None, total, rest
@@ -313,7 +330,15 @@ def check_on(lut, target, mask=None) -> str:
     for img in imgs:
         if mask is not None:
             m = resize(mask[..., None].repeat(3, -1), (img.shape[1], img.shape[0]))[..., 0]
-        worst = max(worst, blotches(lut, img, m))
+        for side in (None, 800, 480):           # short of memory: measure on a smaller copy
+            try:
+                im = img if side is None else _shrink(img, side)
+                mm = m if side is None or m is None else resize(m[..., None].repeat(3, -1), (im.shape[1], im.shape[0]))[..., 0]
+                worst = max(worst, blotches(lut, im, mm))
+                break
+            except MemoryError:
+                import gc
+                gc.collect()
     name = Path(target).name
     if worst > BLOTCH:
         return (f"WARNING on {name}: the look adds blotches ({worst:.1f}, over {BLOTCH:g}): soft areas (fog, sky, walls) "
