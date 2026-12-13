@@ -69,17 +69,19 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent } = {})
     if (k.reveal === "decode") {
       const N = k.name, G = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=/<>", d = Math.max(0.8, N.length * 0.09);
       const esc = c => c === "<" ? "&lt;" : c === "&" ? "&amp;" : c === ">" ? "&gt;" : c;
-      const t0 = t;                    // t moves on below: the callback needs the start
+      const t0 = t, STEP = 2 / 30;    // t moves on below: the callback needs the start; letters change every 2 frames
       // hold the name's box at its final width, so the random letters (often wider) don't shove it about
       const fw = name.getBoundingClientRect().width * film.w / film.stage.getBoundingClientRect().width;
       Object.assign(name.style, { width: fw + "px", textAlign: "left", overflow: "visible" });
       tl.fn((_, ft) => {
         if (ft < t0) { name.textContent = ""; return; }
-        const done = Math.floor(N.length * Math.min(1, (ft - t0) / d)), step = Math.floor(ft / 0.06);
+        // everything changes on one grid of steps, each a cut (below), so motion blur never blends two sets of letters
+        const step = Math.floor((ft - t0) / STEP + 1e-6), done = Math.floor(N.length * Math.min(1, step * STEP / d));
         let rest = "";
         for (let i = done; i < N.length; i++) rest += N[i] === " " ? " " : esc(G[(i * 7 + step * 13) % G.length]);
         name.innerHTML = N.slice(0, done).split("").map(esc).join("") + (rest ? `<span class="ls-dec">${rest}</span>` : "");
       }, { at: 0, dur: t0 + d + 0.05 });
+      for (let i = 0; i * STEP <= d + STEP; i++) film.cut(t0 + i * STEP, { sync: false });
       tl.to(name, { opacity: [0, 1] }, { at: t, dur: 0.15 });
       t += d - 0.9;
     } else if (k.reveal === "letters") {

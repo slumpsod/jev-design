@@ -844,7 +844,7 @@ async def check(film, out_dir, step=0.1, every=None):
     async with async_playwright() as pw:
         b, pg, m, errors = await open_film(pw, film)
         dur, W, H = m["duration"], m["w"], m["h"]
-        mus = await pg.evaluate("({music: __motion.music ?? null, cuts: __motion.cuts ?? [], sounds: __motion.sounds ?? []})")
+        mus = await pg.evaluate("({music: __motion.music ?? null, cuts: __motion.beatCuts ?? __motion.cuts ?? [], sounds: __motion.sounds ?? []})")
         n = int(dur / step) + 1
         samples, looks = [], []
         for i in range(n):

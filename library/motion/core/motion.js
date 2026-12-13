@@ -333,6 +333,7 @@ export class Film {
     // renderer's default); false or 0 for none (a film of UI that must stay crisp). The renderer's --shutter wins.
     this.shutter = shutter;
     this.cuts = new Set();                                  // hard cuts the motion blur must not cross (film.cut)
+    this.blurCuts = new Set();                              // the same, but left out of the beat sync (film.cut(t, { sync: false }))
     this.track = null;                                      // the music (film.music)
     this.warp = makeWarp();                                 // author time -> film time (the beat sync)
     this.render = new URLSearchParams(location.search).has("render");
@@ -391,7 +392,8 @@ export class Film {
 
   // A hard cut at a moment: the motion blur keeps each frame's samples on its own side of it. Every tl.set and
   // film.show is one already; call this for a cut drawn by your own code (a tl.fn canvas that switches scenes).
-  cut(at) { this.cuts.add(+(+at).toFixed(6)); return this; }
+  // { sync: false }: a cut only for the motion blur (a fast swap of letters or frames), not a moment for the beat sync.
+  cut(at, o = {}) { (o.sync === false ? this.blurCuts : this.cuts).add(+(+at).toFixed(6)); return this; }
 
   // A music bed under the whole film: a track from library/music/ by id (list them: python tools/music.py list), or
   // a file beside the film ("song.mp3", with song.grid.json beside it from `python tools/beats.py song.mp3`).
@@ -485,7 +487,8 @@ export class Film {
     window.__motion = {
       w: this.w, h: this.h, fps: this.fps, duration, lastMove: fwd(this.tl.end), poster: this.poster == null ? null : fwd(this.poster), grade: this.grade || null,
       sounds: this.sounds.map(s => ({ ...s, at: fwd(s.at) })), shutter: this.shutter ?? null,
-      cuts: [...new Set([...this.cuts, ...this.tl.instants].map(fwd))].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
+      cuts: [...new Set([...this.cuts, ...this.blurCuts, ...this.tl.instants].map(fwd))].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
+      beatCuts: [...new Set([...this.cuts, ...this.tl.instants].map(fwd))].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
       music: m && {
         track: m.track, file: m.file, at: m.at, from: m.from, gain_db: m.gain_db, fade_out: m.fade_out,
         fade_in: m.fade_in, duck: m.duck, bpm: g.bpm, beats_per_bar: g.bpb, first_downbeat: +g.b0.toFixed(4),
