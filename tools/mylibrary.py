@@ -673,7 +673,8 @@ def brand_colours(b: dict) -> dict:
         if surf:
             out["surface"] = surf[0]
     grey = [c for c in text[1:] if _sat(c) < 0.12 and c != out.get("ink")
-            and (not out.get("bg") or contrast(c, out["bg"]) >= 3)]
+            and (not out.get("bg") or contrast(c, out["bg"]) >= 3)
+            and (not out.get("ink") or contrast(c, out["ink"]) >= 1.4)]          # quieter than the ink, not a twin of it
     if grey:
         out["muted"] = grey[0]
     strong = [c for c in btn if _sat(c) >= 0.2] or [c for c in text + bgs if _sat(c) >= 0.35]

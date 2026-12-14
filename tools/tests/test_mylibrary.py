@@ -225,6 +225,8 @@ class Library(unittest.TestCase):
         self.assertEqual(ml.font_family("system-ui").lower() in ml.GENERIC_FONTS, True)
         cols = ml.brand_colours({"text": ["#222222", "#ffffff", "#777777"], "backgrounds": ["#ffffff"], "buttons": []})
         self.assertEqual(cols["muted"], "#777777")                            # not white on white
+        twin = ml.brand_colours({"text": ["#333333", "#313131"], "backgrounds": ["#ffffff"], "buttons": []})
+        self.assertNotIn("muted", twin)                                       # #313131 next to #333333 isn't quieter
         white = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80"><path fill="#ffffff" d="M0 0h10v10z"/></svg>'
         red = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#c51a4a" d="M0 0h10v10z"/></svg>'
         self.add("jed", "white-logo.svg", white)
