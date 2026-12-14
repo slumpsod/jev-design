@@ -154,6 +154,25 @@ class Library(unittest.TestCase):
         self.assertIn("`#0055ff`", site)
         self.assertIn("Never copy its words", site)
 
+    def test_logo_shape(self):
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96"><text>Ember</text></svg>'
+        self.add("jed", "ember-logo.svg", svg)
+        sq = b'<svg xmlns="http://www.w3.org/2000/svg" width="64px" height="64px"></svg>'
+        self.add("jed", "mark.svg", sq)
+        self.assertIn("wide wordmark, 320x96: 3.3 to 1; at 40 px high it is 133 px wide", ml.logo_shape(ml.media_path("jed", "ember-logo.svg")))
+        self.assertIn("square-ish mark, 64x64", ml.logo_shape(ml.media_path("jed", "mark.svg")))
+        self.assertIn("1x1", ml.logo_shape(self.png_path()))
+        ml.set_brand("jed", {"name": "Ember", "logos": ["ember-logo.svg"]})
+        p = pj.create("jed", "S", "", "site")
+        pj.update(p, {"mylib": {"brand": True}})
+        text = ml.job_section(p, pj.work_dir(p["id"]) / "assets")
+        self.assertIn("assets/brand-ember-logo.svg (wide wordmark", text)
+        self.assertIn("never a square box", text)
+
+    def png_path(self):
+        self.add("jed", "dot.png")
+        return ml.media_path("jed", "dot.png")
+
     def test_style_targets(self):
         s = {"measures": {"pace": {"average": 2.6, "transitions": {"cut": 9, "flash": 3, "fade_in": 0}}, "music": {"bpm": 124.0}}}
         t = ml.style_targets(s)

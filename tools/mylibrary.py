@@ -108,6 +108,39 @@ def set_brand(owner: str, d: dict) -> dict:
         return b
 
 
+def logo_size(f: Path):
+    """(width, height) of a logo: an SVG's width/height or viewBox, or a picture's pixels. None if unknown."""
+    try:
+        if f.suffix.lower() == ".svg":
+            head = f.read_text(encoding="utf-8", errors="replace")[:4000]
+            tag = re.search(r"<svg\b[^>]*>", head, re.S)
+            t = tag.group(0) if tag else ""
+            vb = re.search(r'viewBox\s*=\s*["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', t)
+            w = re.search(r'\bwidth\s*=\s*["\']([\d.]+)(px)?["\']', t)
+            h = re.search(r'\bheight\s*=\s*["\']([\d.]+)(px)?["\']', t)
+            if w and h:
+                return float(w.group(1)), float(h.group(1))
+            if vb:
+                return float(vb.group(1)), float(vb.group(2))
+            return None
+        from PIL import Image
+        with Image.open(f) as im:
+            return im.size
+    except Exception:  # noqa: BLE001 - an unreadable logo just has no size in the job
+        return None
+
+
+def logo_shape(f: Path) -> str:
+    """" (wide wordmark, 320x96: 3.3 to 1; at 40 px high it is 133 px wide)" for the job."""
+    sz = logo_size(f)
+    if not sz or not sz[0] or not sz[1]:
+        return ""
+    w, h = sz
+    r = w / h
+    kind = "wide wordmark" if r >= 2 else "tall mark" if r <= 0.6 else "square-ish mark"
+    return f" ({kind}, {w:g}x{h:g}: {r:.1f} to 1; at 40 px high it is {round(40 * r)} px wide)"
+
+
 def has_brand(b: dict) -> bool:
     return bool(b.get("name") or b.get("colours") or b.get("logos") or (b.get("fonts") or {}).get("display"))
 
@@ -673,7 +706,7 @@ def job_section(p: dict, assets_dir: Path | None = None) -> str:
                     if not dst.exists():
                         dst.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(src, dst)
-                    logos.append(f"assets/{dst.name}")
+                    logos.append(f"assets/{dst.name}" + logo_shape(src))
             line = ["", "Their brand kit (use it on everything):"]
             if b.get("name"):
                 line.append(f"- Name: {b['name']}" + (f"; tagline: “{b['tagline']}”" if b.get("tagline") else ""))
@@ -684,9 +717,11 @@ def job_section(p: dict, assets_dir: Path | None = None) -> str:
             if f.get("display") or f.get("body"):
                 line.append(f"- Fonts: display “{f.get('display')}”, body “{f.get('body')}” (load them, or the nearest free pair)")
             if logos:
-                line.append("- Logo files (already in the project): " + ", ".join(f"`{x}`" for x in logos)
+                line.append("- Logo files (already in the project): " + "; ".join(logos)
                             + ". Use the logo FILE (an <img>), not the name typed as text: in a site's header and footer, "
-                            "a film's or video's end card, a print piece's front.")
+                            "a film's or video's end card, a print piece's front. Keep its shape: set only its height "
+                            "(width: auto), never a square box for a wide logo. A wordmark already says the name: don't "
+                            "type the name again beside it.")
             if b.get("voice"):
                 line.append(f"- How they write and speak: {b['voice']}")
             parts += line
