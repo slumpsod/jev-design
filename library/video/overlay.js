@@ -100,7 +100,18 @@ export function captions(film, cfg, lift = []) {
       return s;
     });
     // fit with the emphasis scale's headroom (a 1.12 pop needs maxW / 1.12)
-    fit(line, base, min, style === "pop" ? maxW / 1.12 : maxW);
+    const fs = fit(line, base, min, style === "pop" ? maxW / 1.12 : maxW);
+    if (style === "pop") {
+      // the word being said grows 1.12x from its middle: 6% of its width each side, which on a long word ate the
+      // space after it ("SCIENTISTSKNOW"). Each word gets that much more margin (in em, so it scales with the font),
+      // then the line is fitted again.
+      let wider = false;
+      for (const s of spans) {
+        const grow = 0.06 * s.offsetWidth / fs - 0.12;
+        if (grow > 0) { s.style.margin = `0 ${(0.16 + grow).toFixed(3)}em`; wider = true; }
+      }
+      if (wider) fit(line, base, min, maxW / 1.12);
+    }
     film.show(el, g.start, g.end);                   // one screen at a time, and a hard end: never left on screen
     out.push(el);
     if (style === "pop") {
