@@ -201,3 +201,62 @@ class SmartCrop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CutEdges(unittest.TestCase):
+    """snap_edges: a cut edge moves to the quiet between words (whisper times short words short)."""
+    def levels(self, loud):          # dB every 10 ms over 3 s: -60 except the loud (start, end) stretches at -10
+        lv = np.full(300, -60.0)
+        for a, b in loud:
+            lv[int(a * 100):int(b * 100)] = -10.0
+        return lv
+
+    def test_a_filler_cut_widens_to_the_dips_either_side(self):
+        # "so" 0.2-0.8, the "um" really sounds 0.9-1.35 but whisper says 1.0-1.2, "then" 1.5-2.2
+        lv = self.levels([(0.2, 0.8), (0.9, 1.35), (1.5, 2.2)])
+        words = [{"id": "w0", "text": "so", "start": 0.2, "end": 0.8}, {"id": "w1", "text": "um", "start": 1.0, "end": 1.2},
+                 {"id": "w2", "text": "then", "start": 1.5, "end": 2.2}]
+        kept = vc.compile_cuts(words, 0.0, 3.0, fillers=True)
+        snapped = vc.snap_edges(kept, words, lv, 0.01, 0.0, 3.0)
+        (a0, b0), (a1, b1) = snapped
+        self.assertTrue(0.8 <= b0 <= 0.9, snapped)          # the first piece ends in the quiet before the "um"
+        self.assertTrue(1.35 <= a1 <= 1.5, snapped)         # the next starts in the quiet after it
+
+    def test_the_last_word_keeps_its_tail(self):
+        # "sky" sounds 0.5-0.95 though whisper ends it at 0.8; the cut word "and" starts at 0.8 (sounds 1.02-1.4)
+        lv = self.levels([(0.5, 0.95), (1.02, 1.4)])
+        words = [{"id": "w0", "text": "sky", "start": 0.5, "end": 0.8}, {"id": "w1", "text": "and", "start": 0.8, "end": 1.4}]
+        kept = vc.compile_cuts(words, 0.0, 1.4, remove_words=["w1"])
+        (a, b), = vc.snap_edges(kept, words, lv, 0.01, 0.0, 1.4)
+        self.assertTrue(0.95 <= b <= 1.02, (a, b))
+
+    def test_an_edge_in_silence_stays_and_pieces_never_overlap(self):
+        lv = self.levels([(0.2, 0.6), (1.6, 2.0)])
+        words = [{"id": "w0", "text": "one", "start": 0.2, "end": 0.6}, {"id": "w1", "text": "two", "start": 1.6, "end": 2.0}]
+        kept = [(0.0, 0.75), (1.45, 3.0)]
+        self.assertEqual(vc.snap_edges(kept, words, lv, 0.01, 0.0, 3.0), kept)
+        close = [(0.0, 1.0), (1.05, 3.0)]
+        out = vc.snap_edges(close, words, self.levels([(0.2, 1.3), (1.6, 2.0)]), 0.01, 0.0, 3.0)
+        self.assertLessEqual(out[0][1], out[1][0])
+
+
+class Speaker(unittest.TestCase):
+    def frames(self, n, talker):     # two faces, left and right; the talker's mouth moves
+        return [[{"x": 0.3, "y": 0.4, "w": 0.12, "h": 0.2, "m": 4.0 if talker(i) == 0 else 0.3},
+                 {"x": 0.7, "y": 0.4, "w": 0.1, "h": 0.18, "m": 4.0 if talker(i) == 1 else 0.3}] for i in range(n)]
+
+    def test_follows_whoever_talks_not_the_biggest_face(self):
+        tr = vc.speaker_track(self.frames(80, lambda i: 1 if i < 40 else 0), 0.125)
+        self.assertEqual(tr[0][1], 0.7)                    # the right one talks from the start (look-ahead at a new shot)
+        self.assertEqual(tr[30][1], 0.7)
+        self.assertEqual(tr[79][1], 0.3)                   # then the left one
+        self.assertTrue(all(tr[i][1] == 0.7 for i in range(40)))
+
+    def test_a_short_twitch_does_not_swing_it(self):
+        tr = vc.speaker_track(self.frames(60, lambda i: 0 if 30 <= i < 32 else 1), 0.125)
+        self.assertTrue(all(x == 0.7 for _, x, _ in tr))
+
+    def test_one_face_and_none(self):
+        tr = vc.speaker_track([[{"x": 0.5, "y": 0.4, "w": 0.2, "h": 0.3, "m": 0}], []], 0.125)
+        self.assertEqual(tr[0][1], 0.5)
+        self.assertEqual(tr[1], (0.125, None, None))

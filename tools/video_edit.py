@@ -43,6 +43,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -57,6 +58,7 @@ FORMATS = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".webm")
 AUDIO_EXT = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
+PEAK = 0.79                     # the limiter's ceiling (-2 dBFS): AAC and the decoder's overshoot then stay under -1 dBTP
 LOUDNESS = -14.0                # speech level (LUFS), the level the platforms play at; music sits under it, ducked
 DEFAULT_EDIT = {"clips": [], "fillers": True, "repeats": True, "silence": 0.7, "jumpcut_zoom": 1.0, "captions": {"style": "karaoke"},
                 "broll": [], "photos": [], "titles": [], "music": None, "sounds": [], "grade": None, "scheme": "",
@@ -191,6 +193,16 @@ class Project:
         if not self.edit_file.exists():
             self.edit_file.write_text(json.dumps(DEFAULT_EDIT, indent=1), encoding="utf-8")
 
+    def add_clip(self, f: Path) -> bool:
+        """A new video joins the end of the edit's clips (as the app does with an upload). False if it was there."""
+        e = json.loads(self.edit_file.read_text(encoding="utf-8")) if self.edit_file.exists() else json.loads(json.dumps(DEFAULT_EDIT))
+        rel = f"assets/{f.name}"
+        if any(c.get("src") == rel for c in e.get("clips") or []):
+            return False
+        e.setdefault("clips", []).append({"src": rel})
+        self.edit_file.write_text(json.dumps(e, indent=1, ensure_ascii=False), encoding="utf-8")
+        return True
+
     def src(self, rel: str) -> Path:
         """A file the edit names: assets/<name> (or a bare name in assets/). Never outside the project."""
         rel = str(rel or "").replace("\\", "/")
@@ -231,6 +243,17 @@ def import_media(p: Project, what: str) -> Path:
     return dest
 
 
+class _QuietLog:
+    """yt-dlp's own messages stay out of the log: its errors come back as one plain sentence (import_link)."""
+    def debug(self, msg):
+        pass
+
+    info = warning = error = debug
+
+
+BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
 def import_link(p: Project, url: str, log=say) -> Path:
     """Any link yt-dlp knows (thousands of sites, or a direct file) -> assets/, as an MP4 of at most 1080p. Only the
     video the link points at (no playlists), at most 2 GB. Their footage, their right to use it: say so in the app."""
@@ -253,10 +276,34 @@ def import_link(p: Project, url: str, log=say) -> Path:
     opts = {"outtmpl": str(p.assets / "%(title).50B-%(id)s.%(ext)s"), "restrictfilenames": True, "noplaylist": True,
             "format": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b",
             "merge_output_format": "mp4", "max_filesize": 2 * 1024 ** 3, "quiet": True, "no_warnings": True,
-            "progress_hooks": [hook], "noprogress": True, "windowsfilenames": True}
-    with yt_dlp.YoutubeDL(opts) as y:
-        info = y.extract_info(url, download=True)
-        path = Path(y.prepare_filename(info))
+            "progress_hooks": [hook], "noprogress": True, "windowsfilenames": True, "logger": _QuietLog()}
+    from urllib.parse import urlsplit
+    info = path = None
+    for attempt in (0, 1):
+        try:
+            with yt_dlp.YoutubeDL(opts) as y:
+                info = y.extract_info(url, download=True)
+                path = Path(y.prepare_filename(info))
+            break
+        except yt_dlp.utils.DownloadError as x:
+            msg = re.sub(r"\x1b\[[0-9;]*m", "", str(x)).replace("ERROR: ", "").strip()
+            refused = re.search(r"HTTP Error (401|403|429)|Forbidden|Too Many Requests", msg)
+            if refused and attempt == 0:
+                u = urlsplit(url)
+                m = re.fullmatch(r"/wikipedia/commons/(?:transcoded/)?[0-9a-f]/[0-9a-f]{2}/([^/]+)(?:/.*)?", u.path)
+                if u.netloc == "upload.wikimedia.org" and m:
+                    # Wikimedia refuses tools fetching its files directly; the file's Commons page works
+                    url = f"https://commons.wikimedia.org/wiki/File:{m.group(1)}"
+                    log(f"  upload.wikimedia.org refused the file: trying its page, {url}")
+                else:
+                    # some hosts refuse a client that doesn't look like a browser
+                    opts = {**opts, "http_headers": {"User-Agent": BROWSER_UA, "Referer": f"{u.scheme}://{u.netloc}/"}}
+                    log("  the site refused the download: trying again as a browser")
+                continue
+            if refused:
+                raise SystemExit(f"this site refused the download ({refused.group(0)}). Try the page the video is on rather "
+                                 f"than the file's own link (on Wikimedia Commons, the File: page), or download it and upload it.")
+            raise SystemExit(f"couldn't import {url}: {msg.splitlines()[-1][:300] if msg else 'yt-dlp failed'}")
     if path.suffix.lower() not in VIDEO_EXT + AUDIO_EXT:
         mp4 = path.with_suffix(".mp4")
         if mp4.exists():
@@ -315,6 +362,25 @@ def quiet(p: Project, src: Path) -> list[tuple[float, float]]:
     return q
 
 
+ENV_HOP = 0.01
+
+
+def envelope(p: Project, src: Path):
+    """The source's loudness every 10 ms (dB), for putting cut edges in the quiet between words: cached in work/."""
+    import numpy as np
+    m = probe(src)
+    if not m["audio"]:
+        return None
+    f = p.work / f"{src.stem}.env-{_hash(_file_key(src))}.npy"
+    if f.exists():
+        return np.load(f)
+    lv = np.asarray(audio_levels(src, 0.0, m["duration"], ENV_HOP), dtype=np.float32)
+    p.work.mkdir(parents=True, exist_ok=True)
+    np.save(f.with_suffix(".part.npy"), lv)
+    f.with_suffix(".part.npy").replace(f)
+    return lv
+
+
 # Whisper writes tidy speech: it leaves out "um" and "uh" and stutters. A first prompt written the way people talk
 # makes it keep them (tried 2026-12-13 on a NASA interview: none without it, "Um", "Uh", "how, how" with it), and
 # filler and stutter cuts need them in the transcript.
@@ -342,7 +408,9 @@ def transcribe(p: Project, src: Path, model: str | None = None, language: str = 
     args = [str(cli), "-m", str(mfile), "-f", str(wav), "-ojf", "-of", str(base), "-l", language,
             "-t", str(max(2, min(8, (os.cpu_count() or 4) // 2)))]
     if verbatim and language in ("auto", "en"):
-        args += ["--prompt", VERBATIM]
+        # in every 30 s window, not only the first: past it whisper follows its own tidy text and drops the fillers
+        # again (a 10-minute interview kept 0 of the "um"s a re-listen heard)
+        args += ["--prompt", VERBATIM, "--carry-initial-prompt"]
     t0 = time.time()
     log(f"transcribing {src.name} ({m['duration']:.0f} s) with whisper.cpp {model} on GPU {os.environ.get('JEVD_WHISPER_GPU', 0)}")
     r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", env=video_setup.gpu_env(),
@@ -352,6 +420,8 @@ def transcribe(p: Project, src: Path, model: str | None = None, language: str = 
     data = json.loads(jf.read_text(encoding="utf-8", errors="replace"))
     words = vc.words_from_whisper(data)
     words, notes = vc.clean_words(words, m["duration"], tail_silence(wav, m["duration"]))
+    if any(vc._bare(w["text"]) in vc.FILLERS for w in words):
+        words = retime_fillers(p, wav, words, args, cli, log)
     words = vc.trim_to_sound(words, quiet(p, src))         # whisper stretches words over the pause after them
     gpu_used = bool(re.search(r"using (CUDA|Metal|Vulkan)\w* backend|ggml_cuda_init: found", r.stderr))
     out = {"src": f"assets/{src.name}", "model": model, "language": data.get("result", {}).get("language", language),
@@ -364,6 +434,69 @@ def transcribe(p: Project, src: Path, model: str | None = None, language: str = 
     for n in notes:
         log("  " + n)
     jf.unlink(missing_ok=True)
+    return out
+
+
+FILLER_WINDOW = 1.5     # seconds of sound either side of a filler when it is timed again on its own
+
+
+def retime_fillers(p: Project, wav: Path, words: list[dict], args: list, cli: Path, log=say) -> list[dict]:
+    """Time each filler again on a few seconds of sound around it. Over a long file whisper's times for a short "um"
+    drift late (0.4-0.6 s on a 10-minute interview: the cut fell in the silence after it and the "um" stayed); on a
+    short window they land on the sound. All windows go through one whisper run (the model loads once). A filler the
+    window doesn't hear again keeps its first times."""
+    import wave
+    fill = [i for i, w in enumerate(words) if vc._bare(w["text"]) in vc.FILLERS]
+    d = p.work / "fillers"
+    d.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(wav)) as src:
+        rate, total = src.getframerate(), src.getnframes()
+        wins = []
+        for k, i in enumerate(fill):
+            a = max(0.0, words[i]["start"] - FILLER_WINDOW)
+            b = min(total / rate, words[i]["end"] + FILLER_WINDOW)
+            src.setpos(int(a * rate))
+            f = d / f"f{k:04d}.wav"
+            with wave.open(str(f), "wb") as out:
+                out.setnchannels(1)
+                out.setsampwidth(src.getsampwidth())
+                out.setframerate(rate)
+                out.writeframes(src.readframes(int((b - a) * rate)))
+            wins.append((i, a, b, f))
+    # the same command, its -f and -of swapped for the windows (each writes <window>.wav.json beside it)
+    base = [x for j, x in enumerate(args) if not (x in ("-f", "-of") or (j and args[j - 1] in ("-f", "-of")))]
+    r = subprocess.run(base + [x for *_, f in wins for x in ("-f", str(f))], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=video_setup.gpu_env(), cwd=str(cli.parent))
+    import difflib
+    out = [dict(w) for w in words]
+    moved = []
+    for i, a, b, f in wins:
+        jf = f.with_name(f.name + ".json")
+        if r.returncode or not jf.exists():
+            continue
+        local = vc.words_from_whisper(json.loads(jf.read_text(encoding="utf-8", errors="replace")), offset=a)
+        jf.unlink(missing_ok=True)
+        f.unlink(missing_ok=True)
+        # the filler's neighbours drift with it: match the window's words to the transcript's by text, and take the
+        # window's times for those well inside it (its first and last words may be cut off by the window's edges)
+        near = [j for j in range(max(0, i - 6), min(len(words), i + 7))]
+        g = [vc._bare(words[j]["text"]) for j in near]
+        h = [vc._bare(w["text"]) for w in local]
+        for blk in difflib.SequenceMatcher(None, g, h, autojunk=False).get_matching_blocks():
+            for k in range(blk.size):
+                j, w = near[blk.a + k], local[blk.b + k]
+                if w["start"] < a + 0.3 or w["end"] > b - 0.3:
+                    continue
+                if j == i:
+                    moved.append(w["start"] - words[i]["start"])
+                out[j] |= {"start": round(w["start"], 3), "end": round(max(w["end"], w["start"] + (0.08 if j == i else 0.04)), 3)}
+    # keep the words in order: a word never starts before the one before it
+    for j in range(1, len(out)):
+        if out[j]["start"] < out[j - 1]["start"]:
+            out[j]["start"] = out[j - 1]["start"]
+            out[j]["end"] = max(out[j]["end"], out[j]["start"] + 0.02)
+    if moved:
+        log(f"  timed {len(moved)} of {len(fill)} fillers again on their own (moved {sum(abs(x) for x in moved) / len(moved):.2f} s on average)")
     return out
 
 
@@ -462,6 +595,8 @@ def plan(p: Project, e: dict | None = None, notes: list | None = None) -> dict:
                                    quiet=quiet(p, src) if sil and m["audio"] else None)
         except ValueError as x:
             raise SystemExit(f"clips[{ci}] ({src.name}): {x}")
+        if words and m["audio"] and c.get("snap", e.get("snap", True)) and not c.get("keep"):
+            kept = vc.snap_edges(kept, words, envelope(p, src), ENV_HOP, start, end)
         if not kept:
             raise SystemExit(f"clips[{ci}] ({src.name}): the cuts leave nothing")
         zoom = float(c.get("jumpcut_zoom", e.get("jumpcut_zoom") or 1.0) or 1.0)
@@ -595,8 +730,17 @@ def x264(quality="work"):
             else ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"])
 
 
-def cut_piece(pc: dict, i: int, n: int, canvas, fps, out: Path, draft=False):
-    """One kept piece -> a .mov at the canvas size and frame rate, PCM sound with 30 ms ramps at its joins."""
+AUDIO_PREROLL = 10.0    # seconds: the sound is seeked this much early, then trimmed (see cut_piece)
+
+
+def cut_piece(pc: dict, i: int, n: int, canvas, fps, out: Path, draft=False, from_start=False):
+    """One kept piece -> a .mov at the canvas size and frame rate, PCM sound with 30 ms ramps at its joins.
+
+    The sound is never input-seeked to the exact time: on some sources (AV1 + Opus webm, as on Wikimedia Commons)
+    FFmpeg's input seek lands the sound late and short (8.6 s back for a 12.5 s request), so the piece drifts. It is
+    seeked AUDIO_PREROLL s early and trimmed to the sample with atrim, which lines up within a millisecond. A seek to
+    0 is no seek at all: on the same files `-ss 0` alone lost a second of sound. A piece that still comes out short is
+    cut again with its sound decoded from the file's start (slower, always right)."""
     W, H = canvas
     dur = pc["e"] - pc["s"]
     vs = pc.get("vs", 0.0)
@@ -605,24 +749,56 @@ def cut_piece(pc: dict, i: int, n: int, canvas, fps, out: Path, draft=False):
         args += ["-loop", "1", "-framerate", f"{fps:g}", "-t", vc.frame_time(dur, fps), "-i", pc["v"]]
     else:
         args += ["-ss", vc.frame_time(pc["s"] + vs, fps), "-t", vc.frame_time(dur, fps), "-i", pc["v"]]
+    pre = 0.0
     if pc.get("a"):
-        args += ["-ss", vc.frame_time(pc["s"], fps), "-t", vc.frame_time(dur, fps), "-i", pc["a"]]
+        a_from = 0.0 if from_start else max(0.0, pc["s"] - AUDIO_PREROLL)
+        pre = pc["s"] - a_from
+        args += (["-ss", f"{a_from:.6f}"] if a_from > 0 else []) + ["-t", f"{dur + pre + 1.0:.6f}", "-i", pc["a"]]
     else:
         args += ["-f", "lavfi", "-t", vc.frame_time(dur, fps), "-i", "anullsrc=r=48000:cl=stereo"]
     z = pc.get("zoom", 1.0)
-    # fill the canvas: the same shape scales; another shape sits on a blurred, filled copy of itself
-    vf = (f"[0:v]setsar=1,split=2[f][b];[b]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:2,"
-          f"eq=brightness=-0.06[bg];[f]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2")
+    m = {} if pc.get("still") else probe(Path(pc["v"]))
+    if m.get("w") and abs(m["w"] / m["h"] - W / H) * max(W, H) < 1.0:
+        vf = f"[0:v]setsar=1,scale={W}:{H}"           # the same shape fills the canvas: no blurred copy behind it
+    else:
+        # another shape sits on a blurred, filled copy of itself
+        vf = (f"[0:v]setsar=1,split=2[f][b];[b]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:2,"
+              f"eq=brightness=-0.06[bg];[f]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2")
     if z > 1.001:
         zw, zh = int(W * z) // 2 * 2, int(H * z) // 2 * 2
         vf += f",scale={zw}:{zh},crop={W}:{H}:(iw-{W})/2:(ih-{H})*0.42"   # a punch-in keeps the face's height (a bit above centre)
     vf += f",fps={fps:g},format=yuv420p[v]"
     fade = vc.splice_fades(dur, fade_in=i > 0, fade_out=i < n - 1)
-    af = "[1:a]aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo" + (f",{fade}" if fade else "") + f",apad,atrim=0:{dur:.6f}[a]"
+    # pad at most one frame of silence: sound that comes back shorter than that is an error (check_piece), not hidden
+    af = ("[1:a]" + (f"atrim=start={pre:.6f},asetpts=PTS-STARTPTS," if pre > 0 else "")
+          + "aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo" + (f",{fade}" if fade else "")
+          + f",apad=pad_dur={1.0 / fps:.6f},atrim=0:{dur:.6f}[a]")
     args += ["-filter_complex", vf + ";" + af, "-map", "[v]", "-map", "[a]", "-t", vc.frame_time(dur, fps),
              *x264("draft" if draft else "work"), "-g", str(int(round(fps))), "-fps_mode", "cfr",
              "-c:a", "pcm_s16le", str(out)]
     run(args)
+    try:
+        check_piece(out, dur, fps, pc)
+    except SystemExit:
+        if from_start or not pc.get("a"):
+            raise
+        cut_piece(pc, i, n, canvas, fps, out, draft, from_start=True)
+
+
+def check_piece(f: Path, dur: float, fps: float, pc: dict | None = None):
+    """A cut piece's sound and picture must each last the piece's length, to a frame: a shorter one means the source
+    didn't decode where it was asked to, and every piece after it would drift."""
+    r = run(["ffprobe", "-v", "error", "-count_packets", "-show_entries", "stream=codec_type,duration,nb_read_packets",
+             "-of", "json", str(f)])
+    got = {s["codec_type"]: s for s in json.loads(r.stdout)["streams"]}
+    v = int(got.get("video", {}).get("nb_read_packets") or 0) / fps
+    a = float(got.get("audio", {}).get("duration") or 0)
+    frame = 1.0 / fps
+    if abs(v - a) > frame + 1e-3 or abs(a - dur) > frame + 1e-3:
+        where = f" ({Path(pc['v']).name} {pc['s']:.3f}-{pc['e']:.3f} s)" if pc else ""
+        f.unlink(missing_ok=True)
+        raise SystemExit(f"a cut piece{where} came out with {v:.3f} s of picture and {a:.3f} s of sound for {dur:.3f} s: "
+                         "the source does not decode cleanly there (try re-importing it, or cut a little later)")
 
 
 def assemble(p: Project, pl: dict, draft=False, log=say) -> Path:
@@ -635,7 +811,7 @@ def assemble(p: Project, pl: dict, draft=False, log=say) -> Path:
     jobs, outs = [], []
     for i, pc in enumerate(pieces):
         key = _hash(_file_key(pc["v"]), pc.get("a") and _file_key(pc["a"]), {k: pc.get(k) for k in ("s", "e", "zoom", "vs", "still")},
-                    canvas, fps, i > 0, i < len(pieces) - 1, draft, "v2")
+                    canvas, fps, i > 0, i < len(pieces) - 1, draft, "v3")
         f = seg_dir / f"{key}.mov"
         outs.append(f)
         if not f.exists():
@@ -665,16 +841,20 @@ def assemble(p: Project, pl: dict, draft=False, log=say) -> Path:
 
 # ---------------------------------------------------------------- smart crop
 
-def face_centres(video: Path, every: float = 0.25) -> list[tuple[float, float | None]]:
-    """The main face's centre (fraction of the width) every `every` seconds, on a small copy: OpenCV 4's Haar
-    cascades (frontal, then profile), or on OpenCV 5 the YuNet model (tools/video_setup.py fetches it). The
-    biggest face wins; None where there is none."""
+FACE_STEP = 0.125     # seconds between the frames faces are looked for in (and mouths compared across)
+
+
+def faces_in(video: Path, step: float = FACE_STEP) -> list[list[dict]]:
+    """Every face in a frame every `step` s, on a small copy: [{x, y, w, h, m}] per frame (fractions of the frame;
+    m = how much the lower face changed since the frame before, less how much the upper face did, so talking counts
+    and moving the head doesn't). OpenCV 4's Haar cascades (frontal, then profile), or on OpenCV 5 the YuNet model
+    (tools/video_setup.py fetches it)."""
     import cv2
     import numpy as np
     m = probe(video)
     w = 320 if hasattr(cv2, "CascadeClassifier") else 640
     h = int(round(m["h"] * w / m["w"] / 2) * 2)
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"fps={1 / every:g},scale={w}:{h}",
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"fps={1 / step:g},scale={w}:{h}",
                         "-pix_fmt", "bgr24", "-f", "rawvideo", "-"], capture_output=True)
     frames = np.frombuffer(r.stdout, np.uint8)
     n = len(frames) // (w * h * 3)
@@ -685,8 +865,8 @@ def face_centres(video: Path, every: float = 0.25) -> list[tuple[float, float | 
 
         def find(img):
             g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            f = front.detectMultiScale(g, 1.15, 5, minSize=(w // 16, w // 16))
-            return list(f) if len(f) else list(side.detectMultiScale(g, 1.15, 5, minSize=(w // 16, w // 16)))
+            f = front.detectMultiScale(g, 1.15, 5, minSize=(w // 24, w // 24))
+            return list(f) if len(f) else list(side.detectMultiScale(g, 1.15, 5, minSize=(w // 24, w // 24)))
     else:
         model = video_setup.yunet_path()
         if not model.exists():
@@ -696,15 +876,41 @@ def face_centres(video: Path, every: float = 0.25) -> list[tuple[float, float | 
         def find(img):
             _, f = det.detect(img)
             return [] if f is None else [tuple(x[:4]) for x in f]
-    out = []
-    for i, f in enumerate(frames):
-        faces = find(f)
-        if len(faces):
-            x, y, fw, fh = max(faces, key=lambda b: b[2] * b[3])
-            out.append((round(i * every, 3), float((x + fw / 2) / w)))
-        else:
-            out.append((round(i * every, 3), None))
+
+    def patch(g, x, y, fw, fh, top):
+        y0, y1 = (y + fh * 0.15, y + fh * 0.45) if top else (y + fh * 0.6, y + fh * 1.0)
+        x0, x1 = x + fw * 0.2, x + fw * 0.8
+        return g[max(0, int(y0)):max(1, int(y1)), max(0, int(x0)):max(1, int(x1))].astype(np.float32)
+    out, prev = [], None
+    for f in frames:
+        g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+        found = []
+        for x, y, fw, fh in find(f):
+            mv = 0.0
+            if prev is not None:
+                lo, lo0 = patch(g, x, y, fw, fh, False), patch(prev, x, y, fw, fh, False)
+                hi, hi0 = patch(g, x, y, fw, fh, True), patch(prev, x, y, fw, fh, True)
+                if lo.size and lo.shape == lo0.shape and hi.size and hi.shape == hi0.shape:
+                    mv = float(np.abs(lo - lo0).mean() - 0.7 * np.abs(hi - hi0).mean())
+            found.append({"x": float((x + fw / 2) / w), "y": float((y + fh / 2) / h), "w": float(fw / w), "h": float(fh / h), "m": mv})
+        out.append(found)
+        prev = g
     return out
+
+
+def face_track(p: Project, assembled: Path, log=say) -> list[tuple[float, float | None, tuple | None]]:
+    """The face to follow over the edit, [(t, x, box)] (cached): with two or more people in frame, the one talking."""
+    cache = p.work / f"faces2-{assembled.stem}.json"
+    if cache.exists():
+        return [(t, x, tuple(b) if b else None) for t, x, b in json.loads(cache.read_text())]
+    t0 = time.time()
+    samples = faces_in(assembled)
+    track = vc.speaker_track(samples, FACE_STEP)
+    cache.write_text(json.dumps(track))
+    two = sum(len(s) > 1 for s in samples)
+    log(f"  found faces in {sum(x is not None for _, x, _ in track)} of {len(track)} frames"
+        + (f", two or more in {two} (following whoever talks)" if two else "") + f" ({time.time() - t0:.1f} s)")
+    return track
 
 
 def frame_for(p: Project, pl: dict, fmt: str, e: dict, assembled: Path, size=None, log=say) -> tuple[str, dict]:
@@ -715,13 +921,13 @@ def frame_for(p: Project, pl: dict, fmt: str, e: dict, assembled: Path, size=Non
     want = (e.get("crop") or {}).get(fmt)
     src_ar, out_ar = cw / ch, W / H
     if abs(src_ar - out_ar) / out_ar < 0.03:
-        return f"scale={W}:{H}:flags=lanczos,setsar=1", {"mode": "scale"}
+        return f"scale={W}:{H}:flags=lanczos,setsar=1", {"mode": "scale", "src": [cw, ch]}
     if want is None:
         # cropping a tall picture into a wide frame loses too much: fit it on a blurred copy instead
         want = "fit" if src_ar < out_ar * 0.75 else "smart"
     if want == "fit":
         return (f"split=2[f0][b0];[b0]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=40:2,eq=brightness=-0.08[bg0];"
-                f"[f0]scale={W}:{H}:force_original_aspect_ratio=decrease[fg0];[bg0][fg0]overlay=(W-w)/2:(H-h)/2,setsar=1"), {"mode": "fit"}
+                f"[f0]scale={W}:{H}:force_original_aspect_ratio=decrease[fg0];[bg0][fg0]overlay=(W-w)/2:(H-h)/2,setsar=1"), {"mode": "fit", "src": [cw, ch]}
     if src_ar > out_ar:                 # crop the sides
         crop_w = int(ch * out_ar) // 2 * 2
         if isinstance(want, (int, float)):
@@ -730,27 +936,66 @@ def frame_for(p: Project, pl: dict, fmt: str, e: dict, assembled: Path, size=Non
         elif want == "center":
             keys = [(0.0, (cw - crop_w) / 2)]
         else:
-            cache = p.work / f"faces-{assembled.stem}.json"
-            if cache.exists():
-                centres = [tuple(x) for x in json.loads(cache.read_text())]
-            else:
-                t0 = time.time()
-                centres = face_centres(assembled)
-                cache.write_text(json.dumps(centres))
-                log(f"  found faces in {sum(c is not None for _, c in centres)} of {len(centres)} samples ({time.time() - t0:.1f} s)")
-            cuts = sorted({round(pc["out"], 3) for pc in pl["pieces"]} - {0.0})
+            centres = [(t, x) for t, x, _ in face_track(p, assembled, log)]
+            cuts = {round(pc["out"], 3) for pc in pl["pieces"]} - {0.0}
+            # a change of speaker far across the frame is a cut to them, not a pan
+            known = [(t, x) for t, x in centres if x is not None]
+            cuts |= {t for (_, x0), (t, x1) in zip(known, known[1:]) if abs(x1 - x0) > 0.2}
+            cuts = sorted(cuts)
             keys = vc.crop_path(centres, pl["length"], cw, crop_w, cuts)
         expr = vc.piecewise_expr(keys)
         return (f"crop={crop_w}:{ch}:'{expr}':0,scale={W}:{H}:flags=lanczos,setsar=1",
-                {"mode": "smart" if want == "smart" else str(want), "keys": keys})
+                {"mode": "smart" if want == "smart" else str(want), "keys": keys, "src": [cw, ch], "crop_w": crop_w})
     crop_h = int(cw / out_ar) // 2 * 2       # crop top and bottom: keep the upper middle (heads)
     y = (ch - crop_h) * (float(want) if isinstance(want, (int, float)) else 0.35)
-    return f"crop={cw}:{crop_h}:0:{y:.0f},scale={W}:{H}:flags=lanczos,setsar=1", {"mode": "crop-height"}
+    return (f"crop={cw}:{crop_h}:0:{y:.0f},scale={W}:{H}:flags=lanczos,setsar=1",
+            {"mode": "crop-height", "src": [cw, ch], "y": round(y), "crop_h": crop_h})
+
+
+def to_frame(decided: dict, W: int, H: int, t: float, x: float, y: float) -> tuple[float, float]:
+    """A point of the edit's canvas (fractions) at time t -> px in a format's frame (W x H), as frame_for framed it."""
+    cw, ch = decided["src"]
+    mode = decided["mode"]
+    if mode == "scale":
+        return x * W, y * H
+    if mode == "fit":
+        k = min(W / cw, H / ch)
+        return (W - cw * k) / 2 + x * cw * k, (H - ch * k) / 2 + y * ch * k
+    if mode == "crop-height":
+        return x * W, (y * ch - decided["y"]) * H / decided["crop_h"]
+    keys = decided["keys"]                      # the sides cropped, the crop's left edge moving over time
+    left = keys[0][1]
+    for (t0, x0), (t1, x1) in zip(keys, keys[1:]):
+        if t0 <= t:
+            left = x1 if t >= t1 else x0 + (x1 - x0) * (t - t0) / max(1e-6, t1 - t0)
+    return (x * cw - left) * W / decided["crop_w"], y * H
+
+
+def face_box(track, decided: dict, W: int, H: int, start: float, end: float) -> list[float] | None:
+    """The followed face's box in a format's frame (px) over [start, end]: all of it, so a title placed clear of it
+    stays clear for its whole time."""
+    boxes = []
+    for t, x, b in track or []:
+        if b and start - 0.25 <= t <= end:
+            (x0, y0), (x1, y1) = to_frame(decided, W, H, t, b[0], b[1]), to_frame(decided, W, H, t, b[2], b[3])
+            if x1 > 0 and x0 < W:
+                boxes.append((max(0, x0), max(0, y0), min(W, x1), min(H, y1)))
+    if not boxes:
+        return None
+    # a little wider than the detector's box: hair, the chin and some air
+    x0, y0, x1, y1 = min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
+    pw, ph = (x1 - x0) * 0.15, (y1 - y0) * 0.25
+    return [round(max(0, x0 - pw)), round(max(0, y0 - ph)), round(min(W, x1 + pw)), round(min(H, y1 + ph * 0.6))]
 
 
 # ---------------------------------------------------------------- the graphics layer
 
-def graphics_config(p: Project, e: dict, pl: dict, fmt: str, scale: float = 1.0) -> dict | None:
+TITLE_SPAN = 4.0        # seconds of a title's time its face box covers (most titles show for 2-5 s)
+
+
+def graphics_config(p: Project, e: dict, pl: dict, fmt: str, scale: float = 1.0, faces=None) -> dict | None:
+    """The graphics page's config for a format. faces: (track, decided) from face_track and frame_for, to keep titles
+    off the speaker's face; without it titles go where their piece puts them."""
     W, H = FORMATS[fmt]
     wt = pl["word_times"]
     cap = e.get("captions")
@@ -762,11 +1007,26 @@ def graphics_config(p: Project, e: dict, pl: dict, fmt: str, scale: float = 1.0)
                                    max_chars=cap.get("max_chars") or (24 if H > W * 1.2 and cap.get("style") in ("pop", "highlight") else None))
         cfg["captions"] = {"style": cap.get("style", "karaoke"), "size": float(cap.get("size", 1)), "place": cap.get("place", "auto"),
                            "emphasis": list(cap.get("emphasis") or []), "groups": groups}
+        # text already in the footage (burned-in names, a station's bar): captions keep above it meanwhile
+        cfg["clear"] = []
+        for i, c in enumerate(cap.get("clear") or []):
+            a = parse_at(c.get("from", 0), wt, f"captions.clear[{i}].from")
+            b = parse_at(c["to"], wt, f"captions.clear[{i}].to") if c.get("to") not in (None, "") else pl["length"]
+            above = float(c.get("above", 0.8))
+            if not 0.2 <= above <= 1.0:
+                raise SystemExit(f"captions.clear[{i}].above: {above} (a fraction of the height, where the text starts: 0.8 = 80% down)")
+            cfg["clear"].append({"from": a, "to": b, "top": round(above * cfg["h"])})
     for i, t in enumerate(e.get("titles") or []):
         piece = str(t.get("piece") or "")
         if not (LIB / "motion/pieces" / piece / "piece.js").exists():
             raise SystemExit(f"titles[{i}]: no motion piece {piece!r} (library/motion/PIECES.md lists them)")
-        cfg["titles"].append({"piece": piece, "at": parse_at(t.get("at", 0.3), wt, f"titles[{i}]"), "knobs": t.get("knobs") or {}})
+        at = parse_at(t.get("at", 0.3), wt, f"titles[{i}]")
+        entry = {"piece": piece, "at": at, "knobs": t.get("knobs") or {}}
+        if faces and t.get("over_face") is not True:
+            box = face_box(faces[0], faces[1], cfg["w"], cfg["h"], at, min(pl["length"], at + TITLE_SPAN))
+            if box:
+                entry["avoid"] = box
+        cfg["titles"].append(entry)
     for i, ph in enumerate(e.get("photos") or []):
         src = str(ph.get("src") or "")
         if src.startswith("stock:"):
@@ -794,47 +1054,55 @@ SIG = r"""(() => { const st = document.querySelector('.film-stage'); let s = '';
   let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + h; })()"""
 
 
-async def _shoot_range(pw, film, frames, fps, buf, ready):
+GFX_FLAGS = ("--disable-gpu-vsync", "--disable-frame-rate-limit")   # a capture needn't wait for a 60 Hz frame
+GFX_RUN = 48            # frames a browser takes from the shared queue at a time
+BROWSERS = max(1, min(3, int(os.environ.get("JEVD_VIDEO_BROWSERS", 3))))
+
+
+async def _shoot_runs(pw, film, take, fps, buf, ready):
+    """One browser: takes runs of frames from the queue until it is empty."""
     import render_motion as rm
-    b, pg, m, errors = await rm.open_film(pw, film, 1.0)
+    b, pg, m, errors = await rm.open_film(pw, film, 1.0, GFX_FLAGS)
     cdp = await pg.context.new_cdp_session(pg)
     await cdp.send("Emulation.setDefaultBackgroundColorOverride", {"color": {"r": 0, "g": 0, "b": 0, "a": 0}})
     box = await (await pg.query_selector(".film-stage")).bounding_box()
     clip = {**box, "scale": 1}
-    last_sig, last, shot = None, None, 0
-    for i in frames:
-        await rm.seek(pg, i / fps)
-        sig = await pg.evaluate(SIG)
-        if sig != last_sig or last is None:
-            r = await cdp.send("Page.captureScreenshot", {"format": "png", "clip": clip, "captureBeyondViewport": False,
-                                                           "optimizeForSpeed": True})
-            last, last_sig = r["data"], sig
-            shot += 1
-        buf[i] = last
-        ready.set()
+    shot = 0
+    while (frames := take()) is not None:
+        last_sig, last = None, None
+        for i in frames:
+            await rm.seek(pg, i / fps)
+            sig = await pg.evaluate(SIG)
+            if sig != last_sig or last is None:
+                r = await cdp.send("Page.captureScreenshot", {"format": "png", "clip": clip, "captureBeyondViewport": False,
+                                                               "optimizeForSpeed": True})
+                last, last_sig = r["data"], sig
+                shot += 1
+            buf[i] = last
+            ready.set()
     await b.close()
     return errors, shot
 
 
 async def _render_graphics(page: Path, out: Path, n: int, fps: float, workers: int, log=say):
-    """The graphics page -> a see-through video (PNG frames in a .mov). Each browser takes a run of frames in order,
-    and a frame whose page didn't change since the one before reuses that one's picture (a caption holds still for
-    most of a second): only the frames that move are shot."""
+    """The graphics page -> a see-through video (PNG frames in a .mov). The browsers take runs of GFX_RUN frames from
+    one queue, in order, so none sits idle while another has a busy stretch; within a run, a frame whose page didn't
+    change since the one before reuses that one's picture (a caption holds still for most of a second)."""
     from playwright.async_api import async_playwright
     import render_motion as rm
     srv = rm.serve(page.parent)
     film = {"url": f"http://127.0.0.1:{srv.server_port}/film/{page.name}", "path": page}
     buf, ready = {}, asyncio.Event()
-    size = math.ceil(n / workers)
-    runs = [range(k * size, min(n, (k + 1) * size)) for k in range(workers) if k * size < n]
+    runs = [range(a, min(n, a + GFX_RUN)) for a in range(0, n, GFX_RUN)]
+    take = lambda: runs.pop(0) if runs else None     # noqa: E731 - one event loop: no lock needed
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "png", "-framerate", f"{fps:g}", "-i", "-",
                            "-c:v", "png", "-pix_fmt", "rgba", str(out)], stdin=subprocess.PIPE)
     try:
         async with async_playwright() as pw:
-            async def staggered(k, r):
+            async def staggered(k):
                 await asyncio.sleep(k * 0.25)
-                return await _shoot_range(pw, film, r, fps, buf, ready)
-            jobs = [asyncio.create_task(staggered(k, r)) for k, r in enumerate(runs)]
+                return await _shoot_runs(pw, film, take, fps, buf, ready)
+            jobs = [asyncio.create_task(staggered(k)) for k in range(min(workers, len(runs)))]
             nxt, last_data, last_bytes = 0, None, None
             while nxt < n:
                 if nxt in buf:
@@ -874,7 +1142,7 @@ def graphics(p: Project, cfg: dict, fmt: str, draft=False, log=say) -> Path | No
     page = p.dir / f"_graphics-{name}.html"
     page.write_text(OVERLAY_PAGE.format(cfg=json.dumps(cfg, ensure_ascii=False)), encoding="utf-8")
     n = int(round(cfg["duration"] * cfg["fps"]))
-    workers = room("drawing the graphics", log=log)
+    workers = BROWSERS if room("drawing the graphics", log=log) > 1 else 1
     t0 = time.time()
     shot, errors = asyncio.run(_render_graphics(page, out.with_suffix(".part.mov"), n, cfg["fps"], workers, log))
     out.with_suffix(".part.mov").replace(out)
@@ -895,7 +1163,47 @@ def find_look(name: str, p: Project) -> Path | None:
     raise SystemExit(f"no colour look {name!r} (library/grades/GRADES.md lists them, or a .cube in assets/)")
 
 
-def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, draft=False, log=say) -> dict:
+_WORK_LOCK = threading.Lock()
+
+
+def strength_cube(cube: Path, s: float, into: Path) -> Path:
+    """The look at strength s as its own LUT in `into` (cached): s * look + (1 - s) * identity. The same picture as
+    blending the graded frame over the plain one, but one table lookup instead of a per-pixel blend (which took ~45 s
+    of a 50 s finish)."""
+    with _WORK_LOCK:
+        out = into / f"look-{cube.stem}-{round(s * 1000):04d}.cube"
+        if out.exists() and out.stat().st_mtime >= cube.stat().st_mtime:
+            return out
+        head, vals, n = [], [], None
+        for line in cube.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = line.split()
+            if parts and parts[0] == "LUT_3D_SIZE":
+                n = int(parts[1])
+            if len(parts) == 3:
+                try:
+                    vals.append(tuple(map(float, parts)))
+                    continue
+                except ValueError:
+                    pass
+            head.append(line)
+        lo = [x.split()[1:] for x in head if x.split()[:1] == ["DOMAIN_MIN"]]
+        hi = [x.split()[1:] for x in head if x.split()[:1] == ["DOMAIN_MAX"]]
+        if not n or len(vals) != n ** 3 or any(list(map(float, v)) != [0, 0, 0] for v in lo) \
+                or any(list(map(float, v)) != [1, 1, 1] for v in hi):
+            raise SystemExit(f"{cube.name}: not a 0-1 3D LUT, so its strength can't be set (use strength 1)")
+        rows = []
+        for i, (r, g, b) in enumerate(vals):           # .cube order: red changes fastest
+            ir, ig, ib = (i % n) / (n - 1), (i // n % n) / (n - 1), (i // (n * n)) / (n - 1)
+            rows.append(f"{s * r + (1 - s) * ir:.6f} {s * g + (1 - s) * ig:.6f} {s * b + (1 - s) * ib:.6f}")
+        part = out.with_suffix(".part")
+        part.write_text("\n".join(head + rows) + "\n", encoding="utf-8")
+        part.replace(out)
+        return out
+
+
+def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, draft=False, log=say, gfx=None) -> dict:
+    """One format: frame, b-roll, grade, the graphics layer (gfx, drawn by graphics()), loudness, then music and
+    sound effects."""
     W, H = FORMATS[fmt]
     if draft:
         W, H = W // 4 * 2, H // 4 * 2
@@ -926,31 +1234,24 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
     cube = find_look(look.get("look", ""), p) if look else None
     cwd = None
     if cube:
-        local_cube = p.work / f"look-{cube.stem}.cube"
-        if not local_cube.exists() or local_cube.stat().st_mtime < cube.stat().st_mtime:
-            shutil.copy2(cube, local_cube)
-        cwd = str(p.work)
+        # the LUT is read from work/ by a bare name: a Windows path's colon can't be escaped well in a filter graph
         s = max(0.0, min(1.0, float(look.get("strength", 1.0))))
-        if s >= 0.999:
-            graph.append(f"{cur}lut3d=file={local_cube.name}:interp=tetrahedral[g]")
-        else:
-            graph.append(f"{cur}split=2[g0][g1];[g1]lut3d=file={local_cube.name}:interp=tetrahedral[g2];"
-                         f"[g0][g2]blend=all_expr='A*{1 - s:.3f}+B*{s:.3f}'[g]")
+        local_cube = strength_cube(cube, s, p.work)
+        cwd = str(p.work)
+        graph.append(f"{cur}lut3d=file={local_cube.name}:interp=tetrahedral[g]")
         cur = "[g]"
-    cfg = graphics_config(p, e, pl, fmt, 0.5 if draft else 1.0)
-    gfx = graphics(p, cfg, fmt, draft, log) if cfg else None
     if gfx:
         args += ["-i", str(gfx)]
         graph.append(f"[{k}:v]format=rgba[gx];{cur}[gx]overlay=0:0:format=auto:eof_action=pass[o]")
         cur = "[o]"
         k += 1
     graph.append(f"{cur}format=yuv420p[vout]")
-    graph.append(f"[0:a]loudnorm=I={LOUDNESS}:TP=-1.5:LRA=11,aresample=48000[aout]")
+    graph.append(f"[0:a]loudnorm=I={LOUDNESS}:TP=-1.5:LRA=11,aresample=48000,alimiter=limit={PEAK}:attack=2:release=60:level=false[aout]")
     import render_motion as rm
     nv = not draft and rm.nvenc_ok(GPU)
     enc = (["-c:v", "h264_nvenc", "-gpu", str(GPU), "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0"]
            if nv else (["-c:v", "libx264", "-preset", "veryfast", "-crf", "28"] if draft else ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]))
-    script = p.work / f"graph-{tag(fmt)}.txt"
+    script = p.work / f"graph-{tag(fmt)}{'-draft' if draft else ''}.txt"
     script.write_text(";\n".join(graph), encoding="utf-8")
     mid = out.with_name(out.stem + ".speech.mp4")
     t0 = time.time()
@@ -973,15 +1274,17 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
             # a bed shorter than the edit plays again from the top (the library beds are whole bars long, so the
             # repeat lands on the beat) rather than stopping partway
             loop = p.work / f"music-{_hash(_file_key(path), pl['length'], frm)}.wav"
-            if not loop.exists():
-                run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-ss", f"{frm:.3f}", "-i", str(path), "-t",
-                     f"{pl['length'] + 1:.3f}", "-c:a", "pcm_s16le", str(loop)])
+            with _WORK_LOCK:                        # the formats finish side by side: one makes it, the other waits
+                if not loop.exists():
+                    run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-ss", f"{frm:.3f}", "-i", str(path), "-t",
+                         f"{pl['length'] + 1:.3f}", "-c:a", "pcm_s16le", str(loop.with_suffix(".part.wav"))])
+                    loop.with_suffix(".part.wav").replace(loop)
             file, mu = str(loop), {**mu, "from": 0}
         music = {"file": file, "at": float(mu.get("at", 0)), "from": float(mu.get("from", 0)), "gain_db": float(mu.get("gain_db", 0)),
                  "fade_out": float(mu.get("fade_out", 2.0)), "fade_in": float(mu.get("fade_in", 0.5)), "duck": mu.get("duck", True)}
     if cues or music:
         import sound as snd
-        snd.mix(mid, cues, out, music=music, film_dir=p.dir)
+        snd.mix(mid, cues, out, music=music, film_dir=p.dir, limit=PEAK)
         mid.unlink(missing_ok=True)
     else:
         mid.replace(out)
@@ -1004,13 +1307,40 @@ def render(p: Project, formats=None, draft=False, log=say) -> dict:
     for n in notes:
         log("  note: " + n)
     p.out.mkdir(parents=True, exist_ok=True)
-    assembled = assemble(p, pl, draft, log)
-    done = []
-    for fmt in formats or e.get("formats") or ["16:9"]:
+    fmts = list(dict.fromkeys(formats or e.get("formats") or ["16:9"]))
+    for fmt in fmts:
         if fmt not in FORMATS:
             raise SystemExit(f"unknown format {fmt}: one of {', '.join(FORMATS)}")
-        out = p.out / (f"draft-{tag(fmt)}.mp4" if draft else f"video-{tag(fmt)}.mp4")
-        done.append(finish(p, e, pl, assembled, fmt, out, draft, log))
+    # The graphics depend on the plan, so they are drawn (one format after another, BROWSERS browsers) while the
+    # footage is cut; each format's finish starts once its graphics are there, beside the next one's. Titles also
+    # need the speaker's face (kept clear of it), so with titles the graphics wait for the cut and the face track.
+    scale = 0.5 if draft else 1.0
+    titles = bool(e.get("titles"))
+    framed: dict[str, concurrent.futures.Future] = {f: concurrent.futures.Future() for f in fmts}
+    track: concurrent.futures.Future = concurrent.futures.Future()
+
+    def draw(f):
+        faces = (track.result(), framed[f].result()[1]) if titles else None
+        return graphics(p, graphics_config(p, e, pl, f, scale, faces), f, draft, log)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as gpool:
+        gfx = {f: gpool.submit(draw, f) for f in fmts}
+        try:
+            assembled = assemble(p, pl, draft, log)
+            for f in fmts:          # the crop (and its face track, cached) before the finishes run side by side
+                framed[f].set_result(frame_for(p, pl, f, e, assembled, None, log))
+            track.set_result(face_track(p, assembled, log) if titles else None)
+        except BaseException as x:
+            for fu in [track, *framed.values()]:
+                if not fu.done():
+                    fu.set_exception(x)
+            raise
+        side = 2 if len(fmts) > 1 and room("finishing", log=log) > 1 else 1
+        with concurrent.futures.ThreadPoolExecutor(max_workers=side) as fpool:
+            def one(fmt):
+                g = gfx[fmt].result()
+                out = p.out / (f"draft-{tag(fmt)}.mp4" if draft else f"video-{tag(fmt)}.mp4")
+                return finish(p, e, pl, assembled, fmt, out, draft, log, gfx=g)
+            done = [f.result() for f in [fpool.submit(one, fmt) for fmt in fmts]]
     summary = {"length": pl["length"], "pieces": len(pl["pieces"]), "words": len(pl["words"]), "outputs": done,
                "seconds": round(time.time() - t0, 1), "draft": draft, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
     (p.out / ("draft.json" if draft else "render.json")).write_text(json.dumps(summary, indent=1), encoding="utf-8")
@@ -1042,7 +1372,11 @@ def check(p: Project, sheet=True, log=say) -> dict:
         if words:
             lines.append(f"== clips[{ci}] {src.name}: kept {sum(b - a for a, b in kept):.1f} of {span:.1f} s in {len(kept)} pieces")
             lines.append(words_text([w for w in words if w["end"] > float(c.get("in") or 0)], kept))
-            low = [w for w in words if w["p"] < 0.4 and any(a <= (w["start"] + w["end"]) / 2 < b for a, b in kept)]
+            fix = (e.get("captions") or {}).get("fix") or {}
+            ref = (lambda w: w["id"]) if ci == 0 else (lambda w: f"{src.stem}:{w['id']}")
+            # a word already corrected in captions.fix has been looked at: no need to warn about it again
+            low = [w for w in words if w["p"] < 0.4 and ref(w) not in fix and not (ci == 0 and w["id"] in fix)
+                   and any(a <= (w["start"] + w["end"]) / 2 < b for a, b in kept)]
             if low:
                 warn.append(f"clips[{ci}]: {len(low)} words whisper was unsure of are in the edit ("
                             + ", ".join(f"{w['id']} “{w['text']}”" for w in low[:8])
@@ -1164,7 +1498,9 @@ def main(argv=None):
     elif a.cmd == "import":
         if not a.arg:
             raise SystemExit("import what? a file path or a link")
-        import_media(p, a.arg)
+        f = import_media(p, a.arg)
+        if kind(f) == "video" and p.add_clip(f):
+            say(f"added clips[{len(p.edit()['clips']) - 1}]: assets/{f.name} (transcribe it next: {Path(sys.argv[0]).name} DIR transcribe)")
     elif a.cmd == "transcribe":
         e = p.edit() if p.edit_file.exists() else DEFAULT_EDIT
         srcs = [p.src(a.arg)] if a.arg else list(dict.fromkeys(
@@ -1176,6 +1512,10 @@ def main(argv=None):
     elif a.cmd == "words":
         e = p.edit() if p.edit_file.exists() else DEFAULT_EDIT
         srcs = [p.src(a.arg)] if a.arg else [p.src(c["src"]) for c in e["clips"] if "src" in c and kind(c["src"]) == "video"]
+        if not srcs:
+            vids = [f.name for f in sorted(p.assets.glob("*")) if kind(f) == "video"] if p.assets.exists() else []
+            raise SystemExit("edit.json has no clips" + (f": add one, e.g. {{\"src\": \"assets/{vids[0]}\"}}, or name it: words {vids[0]}"
+                                                         if vids else ": import a video first (import <file or link>)"))
         for s in srcs:
             w = p.words(s)
             if w is None:

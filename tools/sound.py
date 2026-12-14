@@ -246,14 +246,14 @@ def integrated_lufs(path) -> float:
 MIX_LIMIT = 120     # seconds a mix may take beyond 4 s per second of film
 
 
-def mix(video, cues, out, keep_audio=True, music=None, film_dir=None):
+def mix(video, cues, out, keep_audio=True, music=None, film_dir=None, limit=0.89):
     """Put the cues' sounds (and a music bed) on a video: the picture is copied as it is, the sound is the video's own
     (if any) plus the cues plus the music, with a limiter so stacked sounds can't clip. Returns the plan.
 
     music: a film's music ({file, at, from, gain_db, fade_in, fade_out, duck}, from film.music): the track starts at
     `at` seconds into the video, `from` seconds into itself (fading in over fade_in seconds when that is partway),
     levelled to MUSIC_LUFS + gain_db, faded out over the last fade_out seconds, and ducked under the effects (duck
-    false for none)."""
+    false for none). limit: the limiter's ceiling (linear, 0.89 = -1 dBFS)."""
     p = plan(cues)
     dur = _duration(video)
     args, parts = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(video)], []
@@ -306,7 +306,7 @@ def mix(video, cues, out, keep_audio=True, music=None, film_dir=None):
             ins, n = ins + "[mus]", n + 1
     if not real:
         raise SystemExit("nothing to mix: no cues, no sound in the video and no music")
-    parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,alimiter=limit=0.89:level=false,"
+    parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,alimiter=limit={limit}:level=false,"
                  f"atrim=end={dur:.3f}[a]")
     args += ["-filter_complex", ";".join(parts), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
              "-movflags", "+faststart", "-t", f"{dur:.3f}", str(out)]

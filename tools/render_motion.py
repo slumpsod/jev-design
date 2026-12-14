@@ -182,8 +182,8 @@ async def _cached_route(route):
     await route.fulfill(response=r, body=data)
 
 
-async def open_film(pw, film, scale=1.0):
-    b = await pw.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
+async def open_film(pw, film, scale=1.0, extra_args=()):
+    b = await pw.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", *extra_args])
     errors = []
     pg = await b.new_page(viewport={"width": 640, "height": 360})
     await pg.route(_CACHED, _cached_route)

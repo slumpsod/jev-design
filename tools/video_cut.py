@@ -286,6 +286,53 @@ def compile_cuts(words: list[dict], start: float, end: float, remove=None, remov
     return [(round(a, 6), round(b, 6)) for a, b in invert(removed, start, end) if round(b - a, 3) >= min_keep]
 
 
+EDGE_REACH = 0.2          # a cut edge may move this far to land in the quiet between two words
+EDGE_COST = 20.0          # dB per second moved: of two dips about as deep, the nearer wins
+EDGE_GAIN = 3.0           # move only to a dip at least this much quieter than where the edge is
+EDGE_GUARD = 0.06         # never closer than this to the inside of a kept word
+
+
+def snap_edges(kept, words: list[dict], levels, hop: float, start: float, end: float,
+               reach: float = EDGE_REACH) -> list[tuple[float, float]]:
+    """Move each cut edge of `kept` to the quiet between words, measured on the sound (levels: dB every hop s from 0).
+
+    Whisper times short words short: an "um" sounds before its start and after its end, and a word before a cut often
+    ends after whisper says (the tail of "sky" was lost). So a cut at whisper's times lands in speech: the filler
+    stays audible, the last word is clipped. Here each edge looks up to `reach` s either way for the quietest moment
+    (smoothed over 30 ms, a little cost per second moved), never into a kept word's body nor past a neighbouring
+    piece, and moves there when that is EDGE_GAIN dB quieter. An edge already in silence stays (its air is kept)."""
+    import numpy as np
+    lv = np.asarray(levels, dtype=float)
+    if not len(lv) or not kept:
+        return list(kept)
+    sm = np.convolve(lv, np.ones(3) / 3, mode="same")
+    quiet = float(np.percentile(lv, 90)) - 30.0
+
+    def at(t):
+        return float(sm[min(len(sm) - 1, max(0, int(round(t / hop))))])
+
+    def best(t0, lo, hi):
+        if hi - lo < hop or at(t0) < quiet:
+            return t0
+        ts = np.arange(lo, hi + 1e-9, hop)
+        cost = np.array([at(t) + EDGE_COST * abs(t - t0) for t in ts])
+        t = float(ts[int(np.argmin(cost))])
+        return round(t, 3) if at(t) <= at(t0) - EDGE_GAIN else t0
+
+    out = [list(k) for k in kept]
+    for i, (a, b) in enumerate(kept):
+        mine = [w for w in words if w["start"] >= a - 0.02 and w["end"] <= b + 0.02]
+        prev_end = out[i - 1][1] if i else start      # already moved: the two pieces never overlap
+        next_start = kept[i + 1][0] if i + 1 < len(kept) else end
+        if a > start + 1e-3:                       # a cut before this piece: where the piece starts
+            hi = min(a + reach, b - MIN_KEEP, (mine[0]["end"] - EDGE_GUARD) if mine else b)
+            out[i][0] = best(a, max(a - reach, prev_end + 0.02, start), hi)
+        if b < end - 1e-3:                         # a cut after it: where the piece ends
+            lo = max(b - reach, out[i][0] + MIN_KEEP, (mine[-1]["start"] + EDGE_GUARD) if mine else a)
+            out[i][1] = best(b, lo, min(b + reach, next_start - 0.02, end))
+    return [(round(a, 6), round(b, 6)) for a, b in out if round(b - a, 3) >= MIN_KEEP]
+
+
 def remap(kept, t: float, base: float = 0.0):
     """A source time -> its time in the edit (kept pieces played back to back from `base`), or None if it was cut."""
     pos = base
@@ -519,6 +566,58 @@ def crop_path(centres: list[tuple[float, float | None]], duration: float, src_w:
             out[-1] = (t, x)
         else:
             out.append((t, x))
+    return out
+
+
+def speaker_track(samples: list[list[dict]], step: float, hold: float = 1.0, switch: float = 1.6,
+                  memory: float = 0.75) -> list[tuple[float, float | None, tuple | None]]:
+    """Who to follow, from faces found every `step` s: samples[i] = [{x, y, w, h, m}] (x, y the face's centre and
+    w, h its size, as fractions of the frame; m how much its mouth moved since the last sample, head movement taken
+    out). With one face, that face. With several, the one whose mouth has moved most lately (an average over
+    `memory` s): the speaker, not the biggest face. The choice changes only when another face's mouth moves `switch`
+    times as much and the current one has been held `hold` s, so a nod or a laugh doesn't swing the crop.
+    Returns [(t, x, (x0, y0, x1, y1))] per sample, None where there is no face."""
+    tracks: list[dict] = []          # {x, y, last, score}
+    decay = math.exp(-step / max(memory, step))
+    out, cur, since, fresh = [], None, 0.0, None
+    for i, faces in enumerate(samples):
+        t = round(i * step, 3)
+        for tr in tracks:
+            tr["score"] *= decay
+        seen = []
+        for f in sorted(faces, key=lambda f: -f["w"] * f["h"]):
+            near = [tr for tr in tracks if tr not in seen and abs(tr["x"] - f["x"]) < max(f["w"], 0.04) * 0.8
+                    and abs(tr["y"] - f["y"]) < max(f["h"], 0.04) * 0.8]
+            tr = min(near, key=lambda tr: abs(tr["x"] - f["x"])) if near else None
+            if tr is None:
+                tr = {"score": 0.0}
+                tracks.append(tr)
+            tr.update(x=f["x"], y=f["y"], w=f["w"], h=f["h"], last=i)
+            tr["score"] += (1 - decay) * max(0.0, f.get("m", 0.0))
+            seen.append(tr)
+        tracks = [tr for tr in tracks if i - tr["last"] <= round(2.0 / step)]    # a face gone 2 s is forgotten
+        if not seen:
+            out.append((t, None, None))
+            continue
+        if cur not in seen:
+            cur = max(seen, key=lambda tr: (tr["score"], tr["w"] * tr["h"]))
+            since, fresh = t, len(out)              # a new shot: nobody has talked in it yet, so this is a guess
+        elif len(seen) > 1 and t - since >= hold:
+            best = max(seen, key=lambda tr: tr["score"])
+            if best is not cur and best["score"] > switch * cur["score"] + 1e-3:
+                cur, since = best, t
+                # the guess at a shot's start proved wrong within its first moments: it was the talker all along
+                # (the edit isn't live, so the crop can start on them)
+                if fresh is not None and t - out[fresh][0] <= hold + memory:
+                    box = (cur["x"] - cur["w"] / 2, cur["y"] - cur["h"] / 2, cur["x"] + cur["w"] / 2, cur["y"] + cur["h"] / 2)
+                    for k in range(fresh, len(out)):
+                        if out[k][1] is not None:
+                            out[k] = (out[k][0], round(cur["x"], 4), tuple(round(v, 4) for v in box))
+                fresh = None
+        if fresh is not None and fresh < len(out) and t - out[fresh][0] > hold + memory:
+            fresh = None                            # past the shot's first moments: the choice stands
+        out.append((t, round(cur["x"], 4), tuple(round(v, 4) for v in (cur["x"] - cur["w"] / 2, cur["y"] - cur["h"] / 2,
+                                                                         cur["x"] + cur["w"] / 2, cur["y"] + cur["h"] / 2))))
     return out
 
 

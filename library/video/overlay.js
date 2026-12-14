@@ -5,7 +5,8 @@
 //
 // config: { w, h, fps, duration, scheme, fonts, accent,
 //           captions: { style, size, place, groups: [{ start, end, words: [{ id, text, start, end }] }], emphasis: [ids] },
-//           titles: [{ piece, at, knobs }], photos: [{ src, at, dur, move, fade }] }
+//           titles: [{ piece, at, knobs, avoid: [x0, y0, x1, y1] }], photos: [{ src, at, dur, move, fade }],
+//           clear: [{ from, to, top }] (text burned into the footage from `top` px down: captions stay above it) }
 //
 // Caption styles (the ideas, numbers and rules follow HyperFrames' caption skill and catalogue, Apache 2.0, HeyGen;
 // NOTICE.md): one screen at a time with a hard end, fitted to the safe width (1600 px wide, 900 px tall frames),
@@ -143,19 +144,73 @@ export function photos(film, cfg) {
   }
 }
 
+// The box an element and everything in it take up in the frame, in frame px, from layout (offsets, not the
+// timeline's transforms, which change from frame to frame).
+function contentRect(root, stage) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    if (!(el instanceof HTMLElement) || !el.offsetWidth || !el.offsetHeight) continue;
+    let x = 0, y = 0, n = el;
+    while (n && n !== stage) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    if (n !== stage) continue;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + el.offsetWidth); y1 = Math.max(y1, y + el.offsetHeight);
+  }
+  return x1 > x0 ? { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 } : null;
+}
+
+// A title piece sized for 16:9 can be wider than a 9:16 frame ("aboard the IS"): shrink it (every piece sizes
+// itself in var(--u)) until it fits the frame less a 5% margin each side, and if `room` is given, that height too.
+function fitTitle(el, stage, cfg, room) {
+  const mx = cfg.w * 0.05, u0 = cfg.h / 1080;
+  let f = 1, r = contentRect(el, stage);
+  for (let i = 0; r && i < 10; i++) {
+    const wide = r.w / (cfg.w - 2 * mx), off = Math.max(0, r.x1 - (cfg.w - mx)) + Math.max(0, mx - r.x0);
+    const tall = room ? r.h / room : 0;
+    const k = Math.max(wide, tall, off > 0.5 ? (r.w + off) / r.w : 0);
+    if (k <= 1.001) break;
+    f *= 0.98 / k;
+    el.style.setProperty("--u", (u0 * f).toFixed(4) + "px");
+    r = contentRect(el, stage);
+  }
+  // still past an edge after fitting (a left-placed box pushed by its layer's padding): slide it in
+  if (r && r.x1 > cfg.w - mx && r.w <= cfg.w - 2 * mx) el.style.translate = `${-(r.x1 - (cfg.w - mx))}px 0`;
+  return { f, r: contentRect(el, stage) };
+}
+
+// Keep a title off the speaker's face (avoid: [x0, y0, x1, y1] in frame px, the face over the title's time): move it
+// above the face, or below it when there is more room there, shrinking it to the room if it must.
+function avoidFace(el, layer, stage, cfg, a) {
+  let r = contentRect(el, stage);
+  if (!r || !a) return r;
+  const pad = cfg.h * 0.02, top = cfg.h * 0.04, bottom = cfg.h * 0.04;
+  const hit = (q) => q.x0 < a[2] && q.x1 > a[0] && q.y0 < a[3] + pad && q.y1 > a[1] - pad;
+  if (!hit(r)) return r;
+  const up = a[1] - pad - top, down = cfg.h - bottom - (a[3] + pad);
+  const side = up >= r.h ? "up" : down >= r.h ? "down" : up >= down ? "up" : "down";
+  const room = side === "up" ? up : down;
+  if (r.h > room && room > 0) r = fitTitle(el, stage, cfg, room).r;
+  const dy = side === "up" ? (a[1] - pad) - r.y1 : (a[3] + pad) - r.y0;
+  layer.style.translate = `0 ${Math.round(dy)}px`;
+  return { ...r, y0: r.y0 + dy, y1: r.y1 + dy };
+}
+
+// Titles and lower thirds from the motion pieces, fitted to the frame and kept off the face. Returns where each sits
+// along the bottom (lift): the captions showing meanwhile move above it.
 export async function titles(film, cfg) {
   const out = [], lift = [];
+  await document.fonts.ready;                       // sizes are measured: the fonts must be there first
+  const stage = film.stage, bottomEdge = (cfg.h > cfg.w * 1.2 ? 672 * cfg.h / 1920 : 100 * cfg.h / 1080);
   for (const t of cfg.titles || []) {
     const mod = await import(`../motion/pieces/${t.piece}/piece.js`);
     const r = await mod.build(film, t.knobs || {}, { at: t.at });
     out.push(r);
-    // a piece that sits along the bottom (a lower third, a bottom-placed title): captions go above it meanwhile
-    const place = (t.knobs || {}).place || mod.defaults?.place || "";
-    if (r?.el && /bottom/.test(place)) {
-      const box = r.el.getBoundingClientRect(), st = film.stage.getBoundingClientRect();
-      const k = st.height / cfg.h, top = (box.top - st.top) / k;
-      lift.push({ from: t.at, to: r.end ?? cfg.duration, px: Math.max(0, cfg.h - top + 16 * cfg.h / 1080 - (cfg.h > cfg.w * 1.2 ? 672 * cfg.h / 1920 : 100 * cfg.h / 1080)) });
-    }
+    if (!r?.el) continue;
+    const layer = r.layer || r.el;
+    let box = fitTitle(r.el, stage, cfg).r;
+    if (t.avoid) box = avoidFace(r.el, layer, stage, cfg, t.avoid) || box;
+    // a title in the lower part of the frame (a lower third, a bottom title): captions go above it meanwhile
+    if (box && box.y1 > cfg.h * 0.62)
+      lift.push({ from: t.at, to: r.end ?? cfg.duration, px: Math.max(0, cfg.h - box.y0 + 16 * cfg.h / 1080 - bottomEdge) });
   }
   return { out, lift };
 }
@@ -165,6 +220,10 @@ export async function build(cfg) {
                                     fonts: cfg.fonts || undefined, bg: "transparent", shutter: 0 });
   photos(film, cfg);                 // bottom: full-frame inserts
   const { lift } = await titles(film, cfg);   // then titles and lower thirds
+  // text already in the footage along the bottom (burned-in names, a station's bar): captions go above it
+  const bottomEdge = cfg.h > cfg.w * 1.2 ? 672 * cfg.h / 1920 : 100 * cfg.h / 1080;
+  for (const c of cfg.clear || [])
+    lift.push({ from: c.from, to: c.to, px: Math.max(0, cfg.h - c.top + 16 * cfg.h / 1080 - bottomEdge) });
   captions(film, cfg, lift);                  // captions on top of everything, above a lower third while it shows
   await film.ready();
   return film;

@@ -305,11 +305,7 @@ def apply_video_picks(p):
 def add_clip(pid, name):
     """A new video upload joins the end of the edit (the person can reorder in the chat)."""
     vp = video_project(pid)
-    e = json.loads(vp.edit_file.read_text(encoding="utf-8"))
-    src = f"assets/{name}"
-    if not any(c.get("src") == src for c in e.get("clips") or []):
-        e.setdefault("clips", []).append({"src": src})
-        vp.edit_file.write_text(json.dumps(e, indent=1), encoding="utf-8")
+    vp.add_clip(vp.assets / name)
 
 
 def can_transcribe():

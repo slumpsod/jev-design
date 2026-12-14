@@ -93,6 +93,63 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("Hello(w0)", t)
 
 
+@unittest.skipUnless(HAS_FFMPEG, "needs ffmpeg")
+class Pieces(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="video-piece-test-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_a_piece_from_mid_file_has_all_its_sound(self):
+        src = self.tmp / "long.mp4"
+        make_clip(src, seconds=20.0)
+        out = self.tmp / "piece.mov"
+        ve.cut_piece({"v": str(src), "a": str(src), "s": 12.5, "e": 17.5, "zoom": 1.0}, 1, 3, (640, 360), 30.0, out)
+        ve.check_piece(out, 5.0, 30.0)                     # raises if picture and sound differ
+
+    def test_a_short_sound_is_caught(self):
+        src = self.tmp / "short.mov"                        # 3 s of picture, 1.5 s of sound
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=3", "-f", "lavfi",
+                        "-i", "sine=d=1.5:r=48000", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "pcm_s16le", str(src)],
+                       check=True)
+        with self.assertRaises(SystemExit):
+            ve.check_piece(src, 3.0, 30.0)
+
+    def test_strength_is_baked_into_the_look(self):
+        cube = self.tmp / "warm.cube"
+        n = 2
+        rows = [f"{min(1, r * 0.8 + 0.2):.6f} {g:.6f} {b * 0.5:.6f}" for b in (0, 1) for g in (0, 1) for r in (0, 1)]
+        cube.write_text("TITLE \"warm\"\nLUT_3D_SIZE 2\n" + "\n".join(rows) + "\n", encoding="utf-8")
+        half = ve.strength_cube(cube, 0.5, self.tmp)
+        vals = [tuple(map(float, x.split())) for x in half.read_text().splitlines() if len(x.split()) == 3 and x[0] in "0123456789."]
+        self.assertEqual(len(vals), n ** 3)
+        self.assertAlmostEqual(vals[0][0], 0.1)             # black's red: half of 0.2
+        self.assertAlmostEqual(vals[7][2], 0.75)            # white's blue: halfway between 1 and 0.5
+        self.assertEqual(ve.strength_cube(cube, 0.5, self.tmp), half)   # cached
+
+
+class Clips(unittest.TestCase):
+    def test_add_clip_joins_the_end_once(self):
+        tmp = Path(tempfile.mkdtemp(prefix="video-clip-test-"))
+        try:
+            p = ve.Project(tmp)
+            p.new()
+            self.assertTrue(p.add_clip(p.assets / "a.mp4"))
+            self.assertFalse(p.add_clip(p.assets / "a.mp4"))
+            self.assertTrue(p.add_clip(p.assets / "b.mp4"))
+            self.assertEqual([c["src"] for c in p.edit()["clips"]], ["assets/a.mp4", "assets/b.mp4"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_face_box_follows_the_crop(self):
+        decided = {"mode": "smart", "src": [1920, 1080], "crop_w": 606, "keys": [(0.0, 900.0)]}
+        box = ve.face_box([(1.0, 0.55, (0.5, 0.2, 0.6, 0.4))], decided, 1080, 1920, 0.5, 2.0)
+        self.assertLess(box[0], (0.5 * 1920 - 900) * 1080 / 606)       # padded a little
+        self.assertGreater(box[2], (0.6 * 1920 - 900) * 1080 / 606)
+        self.assertIsNone(ve.face_box([(9.0, 0.5, (0.4, 0.2, 0.6, 0.4))], decided, 1080, 1920, 0.5, 2.0))
+
+
 class Memory(unittest.TestCase):
     def test_room_goes_smaller_rather_than_failing(self):
         real = ve.free_commit_gb
