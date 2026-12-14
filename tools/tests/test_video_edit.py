@@ -85,6 +85,15 @@ class EndToEnd(unittest.TestCase):
         ve.render(self.p, ["16:9"], draft=True, log=lambda m: None)
         self.assertEqual(before, sorted(f.name for f in (self.p.work / "pieces").glob("*.mov")))
 
+    def test_words_text_marks_doubts_and_unheard_speech(self):
+        ws = [{"id": "w0", "text": "about", "start": 0.0, "end": 0.3, "p": 1},
+              {"id": "w1", "text": "6,000", "start": 0.3, "end": 0.4, "p": 0.4, "doubt": {"span": "w1-w2", "why": [], "heard": "six trillion"}},
+              {"id": "w2", "text": "miles", "start": 0.4, "end": 0.5, "p": 0.9, "doubt": {"span": "w1-w2", "why": [], "heard": "six trillion"}},
+              {"id": "w3", "text": "away", "start": 2.0, "end": 2.3, "p": 1}]
+        t = ve.words_text(ws, unheard=[{"id": "u0", "start": 0.9, "end": 1.6, "heard": "and to view it"}])
+        self.assertIn("{?6,000(w1) miles(w2)?} (heard again as: \"six trillion\")", t)
+        self.assertIn('[unheard speech? 0.7s (u0): "and to view it"]', t)
+
     def test_words_text_marks_cuts_and_pauses(self):
         words = json.loads((self.p.tr / "talk.words.json").read_text())["words"]
         t = ve.words_text(words, kept=[(0.0, 0.65), (1.1, 6.0)])

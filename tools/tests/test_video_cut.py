@@ -260,3 +260,45 @@ class Speaker(unittest.TestCase):
         tr = vc.speaker_track([[{"x": 0.5, "y": 0.4, "w": 0.2, "h": 0.3, "m": 0}], []], 0.125)
         self.assertEqual(tr[0][1], 0.5)
         self.assertEqual(tr[1], (0.125, None, None))
+
+
+class Doubts(unittest.TestCase):
+    """Words whisper may have made up, and speech it wrote nothing for (the first video testing round)."""
+    def words(self, spec):
+        return [{"id": f"w{i}", "text": t, "start": a, "end": b, "p": p} for i, (t, a, b, p) in enumerate(spec)]
+
+    def test_the_made_up_echo_is_doubtful_and_plain_speech_is_not(self):
+        # "Light travels at 186,000 miles per second. One light year is about [6,000 miles per second] six trillion"
+        ws = self.words([("Light", 25.1, 25.4, .99), ("travels", 25.42, 25.77, .99), ("at", 25.77, 25.9, .99),
+                         ("186,000", 25.9, 27.19, .95), ("miles", 27.19, 27.51, .98), ("per", 27.51, 27.67, .99),
+                         ("second.", 27.7, 28.32, .93), ("One", 28.32, 28.52, .8), ("light", 28.66, 28.86, .99),
+                         ("year", 28.86, 29.13, .95), ("is", 29.32, 29.36, .99), ("about", 29.4, 29.57, .99),
+                         ("6,000", 29.63, 29.77, .40), ("miles", 29.79, 29.83, .61), ("per", 29.83, 29.87, .97),
+                         ("second.", 29.86, 29.98, .85), ("trillion", 30.27, 31.06, .87), ("miles.", 31.06, 31.86, .94)])
+        spans = vc.doubtful_spans(ws)
+        self.assertEqual(len(spans), 1)
+        self.assertTrue(spans[0]["i"] <= 12 and spans[0]["j"] >= 15, spans)
+        self.assertEqual(vc.doubtful_spans(ws[:12]), [])
+
+    def test_one_sign_alone_is_not_enough(self):
+        # whisper squeezes a segment's first words into no time: fast, but sure and no echo
+        ws = self.words([("So", 1.0, 1.0, .9), ("will", 1.0, 1.01, .9), ("our", 1.01, 1.02, .9), ("sun", 1.02, 1.5, .9)])
+        self.assertEqual(vc.doubtful_spans(ws), [])
+
+    def test_said_words_compare_two_hearings(self):
+        self.assertEqual(vc.said_words(["mission", "is", "going", "to", "be"]), vc.said_words(["mission's", "gonna", "be"]))
+        self.assertEqual(vc.said_words(["6,000"]), ["six", "thousand"])
+        self.assertEqual(vc.said_words(["186,000"]), ["one", "hundred", "eighty", "six", "thousand"])
+
+    def test_unheard_speech_between_words_and_cutting_it(self):
+        lv = np.full(500, -60.0)                          # 5 s at 10 ms
+        lv[50:100] = lv[300:360] = lv[400:450] = -10.0    # words at 0.5-1 and 4-4.5; speech at 3.0-3.6 nobody wrote
+        ws = self.words([("one", 0.5, 1.0, 1), ("two", 4.0, 4.5, 1)])
+        un = vc.unheard_gaps(ws, lv, 0.01, 0.0, 5.0)
+        self.assertEqual(len(un), 1)
+        self.assertEqual(un[0]["id"], "u0")
+        self.assertTrue(2.9 <= un[0]["start"] <= 3.0 and 3.6 <= un[0]["end"] <= 3.7, un)
+        kept = vc.compile_cuts(ws, 0.0, 5.0, remove_words=["u0"], unheard=un)
+        self.assertFalse(any(a < 3.3 < b for a, b in kept))
+        with self.assertRaises(ValueError):
+            vc.compile_cuts(ws, 0.0, 5.0, remove_words=["u1"], unheard=un)

@@ -14,14 +14,22 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
 1. **Read the words.** `{python} {root}/tools/video_edit.py DIR words --cut` prints every clip's transcript, a word
    with its id after it (`launch(w41)`), unsure words with `?`, pauses as `[pause 1.2s]`, and words the edit already
    cuts as `[-word-]`. No transcript yet? `... DIR transcribe` (whisper.cpp on GPU 0; a 2-minute clip takes ~10 s).
+   **The transcript can be wrong.** Whisper sometimes writes words nobody said (it repeats a phrase from just before,
+   or fills a pause) and sometimes misses speech. Words it may have made up are marked `{?...?}` with what it heard
+   there the second time; speech it wrote nothing for shows as `[unheard speech? 1.2s (u3): "what it may be"]`, and
+   plays in the edit with no caption unless you cut it (`"cut": ["u3"]`). Before you caption, quote, build the story
+   on, or tell the person about a line that surprises you (a wrong-sounding number, a fact that seems off, a sentence
+   that doesn't follow), check it: `... DIR hear w70-w85` (or `hear 28.5-31`) hears that stretch again on its own.
+   Never tell the person the speaker made a mistake on the transcript's word alone.
 2. **Decide the story in a line each,** in your head or a comment to them: what the video is for, its length, the
    opening line (the first 2 s earn the rest: start on the strongest sentence, not "Hi, so, um, today..."), and the
    end (a clear last line, never a cut mid-thought).
 3. **Edit `edit.json`** (below). Cut by word ids, whole phrases and sentences: a cut from the start of one sentence to
    the start of the next is clean; a cut inside a sentence jumps.
 4. **Check:** `{python} {root}/tools/video_edit.py DIR check`. It prints the length, what was cut, warnings, writes the
-   edited transcript to `DIR/out/edit.txt`, renders a quick draft and makes contact sheets
-   (`DIR/out/check-16x9.jpg`, `check-9x16.jpg`, a frame every length/12 s). Read `edit.txt` start to end: it is what
+   edited transcript to `DIR/out/edit.txt`, renders a quick draft of the tallest format and makes its contact sheet
+   (`DIR/out/check-9x16.jpg`, a frame every length/12 s; `check --all` drafts every format; after a `render` of the
+   same edit it uses the export instead, in a second or two). Read `edit.txt` start to end: it is what
    the viewer hears. look_at each sheet: faces in frame, captions readable and clear of faces and titles, b-roll on
    the right words. Fix every warning you can.
 5. **Render:** `{python} {root}/tools/video_edit.py DIR render` (`DIR/out/video-16x9.mp4`, `video-9x16.mp4`). Pieces are
@@ -96,4 +104,5 @@ camera's sound, or `"mics": ["assets/ana.wav", "assets/ben.wav"]`), going wide w
 - One lower third per person, the first time they speak. Titles never sit under captions (the tool lifts captions;
   don't put a bottom title where a caption shows for its whole time anyway).
 - When `check` warns of unsure words in the edit, fix them in `captions.fix` from the brief or context; ask the person
-  for a name you can't confirm.
+  for a name you can't confirm. When it warns that words may not have been said, `hear` them, then cut them or fix
+  the caption to what was said.

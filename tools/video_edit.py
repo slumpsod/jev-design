@@ -422,10 +422,17 @@ def transcribe(p: Project, src: Path, model: str | None = None, language: str = 
     words, notes = vc.clean_words(words, m["duration"], tail_silence(wav, m["duration"]))
     if any(vc._bare(w["text"]) in vc.FILLERS for w in words):
         words = retime_fillers(p, wav, words, args, cli, log)
+    words = check_doubts(p, wav, words, args, cli, log)
     words = vc.trim_to_sound(words, quiet(p, src))         # whisper stretches words over the pause after them
+    # speech it wrote nothing for: found on the sound, and heard on its own so the transcript can say what it is
+    un = vc.unheard_gaps(words, envelope(p, src), ENV_HOP, 0.0, m["duration"])
+    if un:
+        for u, h in zip(un, whisper_windows(wav, [(u["start"] - 0.3, u["end"] + 0.3) for u in un], args, cli, p.work / "unheard")):
+            u["heard"] = " ".join(w["text"] for w in h or [])
+        log(f"  {len(un)} stretches of speech with no words written down (shown as [unheard speech?] in the transcript)")
     gpu_used = bool(re.search(r"using (CUDA|Metal|Vulkan)\w* backend|ggml_cuda_init: found", r.stderr))
     out = {"src": f"assets/{src.name}", "model": model, "language": data.get("result", {}).get("language", language),
-           "duration": m["duration"], "seconds": round(time.time() - t0, 1), "gpu": gpu_used, "notes": notes, "words": words}
+           "duration": m["duration"], "seconds": round(time.time() - t0, 1), "gpu": gpu_used, "notes": notes, "words": words, "unheard": un}
     p.words_file(src).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     (p.tr / (src.stem + ".txt")).write_text(words_text(words), encoding="utf-8")
     unsure = [w for w in words if w["p"] < 0.4]
@@ -438,48 +445,60 @@ def transcribe(p: Project, src: Path, model: str | None = None, language: str = 
 
 
 FILLER_WINDOW = 1.5     # seconds of sound either side of a filler when it is timed again on its own
+DOUBT_CONTEXT = 2.5     # seconds either side of a doubtful stretch when it is heard again (with less, whisper hears
+                        # only fragments: 4 s around "6,000 miles per second" came back as "miles.")
+
+
+def whisper_windows(wav: Path, spans: list[tuple[float, float]], args: list, cli: Path, d: Path) -> list[list[dict] | None]:
+    """Whisper on several short stretches of a 16 kHz wav in one run (the model loads once): the words of each, timed
+    in the file, or None where it failed. args: the transcribe command; its -f and -of are replaced."""
+    import wave
+    d.mkdir(parents=True, exist_ok=True)
+    files = []
+    with wave.open(str(wav)) as src:
+        rate, total = src.getframerate(), src.getnframes()
+        for k, (a, b) in enumerate(spans):
+            a, b = max(0.0, a), min(total / rate, b)
+            src.setpos(int(a * rate))
+            f = d / f"win{k:04d}.wav"
+            with wave.open(str(f), "wb") as out:
+                out.setnchannels(1)
+                out.setsampwidth(src.getsampwidth())
+                out.setframerate(rate)
+                out.writeframes(src.readframes(max(1, int((b - a) * rate))))
+            files.append((a, f))
+    base = [x for j, x in enumerate(args) if not (x in ("-f", "-of") or (j and args[j - 1] in ("-f", "-of")))]
+    r = subprocess.run(base + [x for _, f in files for x in ("-f", str(f))], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=video_setup.gpu_env(), cwd=str(cli.parent))
+    out = []
+    for a, f in files:
+        jf = f.with_name(f.name + ".json")
+        words = None
+        if not r.returncode and jf.exists():
+            words = vc.words_from_whisper(json.loads(jf.read_text(encoding="utf-8", errors="replace")), offset=a)
+        jf.unlink(missing_ok=True)
+        f.unlink(missing_ok=True)
+        out.append(words)
+    return out
 
 
 def retime_fillers(p: Project, wav: Path, words: list[dict], args: list, cli: Path, log=say) -> list[dict]:
     """Time each filler again on a few seconds of sound around it. Over a long file whisper's times for a short "um"
     drift late (0.4-0.6 s on a 10-minute interview: the cut fell in the silence after it and the "um" stayed); on a
-    short window they land on the sound. All windows go through one whisper run (the model loads once). A filler the
-    window doesn't hear again keeps its first times."""
-    import wave
-    fill = [i for i, w in enumerate(words) if vc._bare(w["text"]) in vc.FILLERS]
-    d = p.work / "fillers"
-    d.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(wav)) as src:
-        rate, total = src.getframerate(), src.getnframes()
-        wins = []
-        for k, i in enumerate(fill):
-            a = max(0.0, words[i]["start"] - FILLER_WINDOW)
-            b = min(total / rate, words[i]["end"] + FILLER_WINDOW)
-            src.setpos(int(a * rate))
-            f = d / f"f{k:04d}.wav"
-            with wave.open(str(f), "wb") as out:
-                out.setnchannels(1)
-                out.setsampwidth(src.getsampwidth())
-                out.setframerate(rate)
-                out.writeframes(src.readframes(int((b - a) * rate)))
-            wins.append((i, a, b, f))
-    # the same command, its -f and -of swapped for the windows (each writes <window>.wav.json beside it)
-    base = [x for j, x in enumerate(args) if not (x in ("-f", "-of") or (j and args[j - 1] in ("-f", "-of")))]
-    r = subprocess.run(base + [x for *_, f in wins for x in ("-f", str(f))], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", env=video_setup.gpu_env(), cwd=str(cli.parent))
+    short window they land on the sound, and so do its neighbours' (matched by text). All windows go through one
+    whisper run."""
     import difflib
+    fill = [i for i, w in enumerate(words) if vc._bare(w["text"]) in vc.FILLERS]
+    spans = [(max(0.0, words[i]["start"] - FILLER_WINDOW), words[i]["end"] + FILLER_WINDOW) for i in fill]
+    heard = whisper_windows(wav, spans, args, cli, p.work / "fillers")
     out = [dict(w) for w in words]
     moved = []
-    for i, a, b, f in wins:
-        jf = f.with_name(f.name + ".json")
-        if r.returncode or not jf.exists():
+    for i, (a, b), local in zip(fill, spans, heard):
+        if not local:
             continue
-        local = vc.words_from_whisper(json.loads(jf.read_text(encoding="utf-8", errors="replace")), offset=a)
-        jf.unlink(missing_ok=True)
-        f.unlink(missing_ok=True)
         # the filler's neighbours drift with it: match the window's words to the transcript's by text, and take the
         # window's times for those well inside it (its first and last words may be cut off by the window's edges)
-        near = [j for j in range(max(0, i - 6), min(len(words), i + 7))]
+        near = list(range(max(0, i - 6), min(len(words), i + 7)))
         g = [vc._bare(words[j]["text"]) for j in near]
         h = [vc._bare(w["text"]) for w in local]
         for blk in difflib.SequenceMatcher(None, g, h, autojunk=False).get_matching_blocks():
@@ -500,11 +519,112 @@ def retime_fillers(p: Project, wav: Path, words: list[dict], args: list, cli: Pa
     return out
 
 
-def words_text(words, kept=None, width=100) -> str:
+def check_doubts(p: Project, wav: Path, words: list[dict], args: list, cli: Path, log=say) -> list[dict]:
+    """Hear each doubtful stretch (vc.doubtful_spans) again with DOUBT_CONTEXT s around it. Where the second hearing
+    has the stretch's words, it was said; where it doesn't, the stretch's words get "doubt": {why, heard, span} (the
+    words heard instead), shown in `words` and warned about by `check`, so nobody captions or quotes made-up words."""
+    import difflib
+    spans = vc.doubtful_spans(words)
+    if not spans:
+        return words
+    wins = [(words[s["i"]]["start"] - DOUBT_CONTEXT, words[s["j"]]["end"] + DOUBT_CONTEXT) for s in spans]
+    heard = whisper_windows(wav, wins, args, cli, p.work / "doubts")
+    out = [dict(w) for w in words]
+    kept = retimed = 0
+    for s, (a, b), local in zip(spans, wins, heard):
+        if local is None:
+            continue
+        mine = [x for x in vc.said_words(words[k]["text"] for k in range(s["i"], s["j"] + 1)) if x not in vc.FILLERS]
+        # only what was heard over the stretch itself: the context is there for whisper to hear it well, and it
+        # holds the very phrase an echo copies ("186,000 miles per second" before a made-up "6,000 miles per second")
+        lo, hi = words[s["i"]]["start"] - 0.6, words[s["j"]]["end"] + 0.6
+        again = vc.said_words(w["text"] for w in local if lo <= (w["start"] + w["end"]) / 2 <= hi)
+        found = sum(blk.size for blk in difflib.SequenceMatcher(None, mine, again, autojunk=False).get_matching_blocks())
+        if not mine or found >= 0.8 * len(mine):
+            # heard the same again: it was said. Its times come from this hearing (a squeezed run, "Now you're not
+            # going" in 0.04 s, is how a cut by its ids missed the sound and let it play)
+            idx = list(range(max(0, s["i"] - 3), min(len(words), s["j"] + 4)))
+            g = [vc._bare(words[k]["text"]) for k in idx]
+            h = [vc._bare(w["text"]) for w in local]
+            for blk in difflib.SequenceMatcher(None, g, h, autojunk=False).get_matching_blocks():
+                for m in range(blk.size):
+                    k, w = idx[blk.a + m], local[blk.b + m]
+                    if s["i"] <= k <= s["j"] and a + 0.3 <= w["start"] and w["end"] <= b - 0.3:
+                        out[k] |= {"start": round(w["start"], 3), "end": round(max(w["end"], w["start"] + 0.04), 3)}
+            retimed += 1
+            continue
+        instead = " ".join(w["text"] for w in local if lo <= (w["start"] + w["end"]) / 2 <= hi)
+        span = f"{words[s['i']]['id']}-{words[s['j']]['id']}"
+        for k in range(s["i"], s["j"] + 1):
+            out[k]["doubt"] = {"span": span, "why": s["why"], "heard": instead}
+        kept += 1
+    for j in range(1, len(out)):                            # in order, as retime_fillers keeps them
+        if out[j]["start"] < out[j - 1]["start"]:
+            out[j]["start"] = out[j - 1]["start"]
+            out[j]["end"] = max(out[j]["end"], out[j]["start"] + 0.02)
+    log(f"  {len(spans)} doubtful stretches heard again: "
+        + (f"{kept} may not have been said (marked {{?...?}} in the transcript)" if kept else "none made up")
+        + (f", {retimed} confirmed and timed again" if retimed else ""))
+    return out
+
+
+def unheard(p: Project, src: Path, words: list[dict]) -> list[dict]:
+    """Speech-level sound between the transcript's words that whisper wrote nothing for (vc.unheard_gaps): as found
+    when it was transcribed (with what a second hearing made of it), else measured now."""
+    f = p.words_file(src)
+    if f.exists():
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if isinstance(d, dict) and "unheard" in d:
+            return d["unheard"]
+    env = envelope(p, src)
+    if env is None or not words:
+        return []
+    return vc.unheard_gaps(words, env, ENV_HOP, 0.0, probe(src)["duration"])
+
+
+def hear(p: Project, src: Path, what: str, log=say) -> str:
+    """Whisper on one stretch again, on its own with DOUBT_CONTEXT s either side: what it hears there. what: word
+    ids ("w70-w85"), an unheard stretch ("u3") or seconds ("28.5-31"). For a line that sounds wrong or surprising
+    before captioning or quoting it."""
+    words = p.words(src) or []
+    if re.fullmatch(r"\s*\d*\.?\d+\s*-\s*\d*\.?\d+\s*", what):
+        a, b = vc.parse_ranges(what)[0]
+    else:
+        (a, b), = [(min(r[0] for r in rs), max(r[1] for r in rs)) for rs in [vc.parse_word_ranges(what, words, unheard(p, src, words))]]
+    cli, mfile = video_setup.whisper_cli(), video_setup.model_path()
+    if not cli or not mfile.exists():
+        raise SystemExit("whisper.cpp is not installed: python tools/video_setup.py --install")
+    wav = p.work / f"{src.stem}.16k.wav"
+    if not wav.exists():
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(wav)])
+    args = [str(cli), "-m", str(mfile), "-f", "-", "-ojf", "-of", "-", "-l", "auto", "--prompt", VERBATIM]
+    got, = whisper_windows(wav, [(a - DOUBT_CONTEXT, b + DOUBT_CONTEXT)], args, cli, p.work / "hear")
+    if got is None:
+        raise SystemExit("whisper.cpp failed on that stretch")
+    said = " ".join(w["text"] for w in got if a - 0.3 <= (w["start"] + w["end"]) / 2 <= b + 0.3)
+    around = " ".join(w["text"] for w in got)
+    text = f"{a:.2f}-{b:.2f} s, heard on its own: \"{said}\"\n  with the {DOUBT_CONTEXT:g} s around it: \"{around}\""
+    log(text)
+    return said
+
+
+def words_text(words, kept=None, width=100, unheard=()) -> str:
     """The transcript to read and cut by: lines broken at pauses, each word with its id, unsure words with ?, pauses
-    over 0.5 s shown, and with kept (the edit's pieces) the cut words struck through as [-word-]."""
+    over 0.5 s shown, words whisper may have made up as {?...?} with what it heard there the second time, speech it
+    wrote nothing for as [unheard speech? (u3)], and with kept (the edit's pieces) the cut words struck through as
+    [-word-]."""
     lines, cur, last_end = [], [], None
-    for w in words:
+    items = sorted([*words, *({**u, "unheard": True} for u in unheard)], key=lambda w: w["start"])
+    for k, w in enumerate(items):
+        if w.get("unheard"):
+            heard = f": \"{w['heard']}\"" if w.get("heard") else ""
+            token = f"[unheard speech? {w['end'] - w['start']:.1f}s ({w['id']}){heard}]"
+            if kept is not None and not any(a < (w["start"] + w["end"]) / 2 < b for a, b in kept):
+                token = f"[-{token}-]"
+            if not cur:
+                cur.append(f"{w['start']:7.2f}s")
+            cur.append(token)
+            continue
         gap = w["start"] - last_end if last_end is not None else 0
         if cur and (gap >= 0.5 or sum(len(x) + 1 for x in cur) > width or vc.SENTENCE_END.search(words_prev(cur))):
             lines.append(" ".join(cur))
@@ -514,6 +634,14 @@ def words_text(words, kept=None, width=100) -> str:
         if gap >= 0.5:
             cur.append(f"[pause {gap:.1f}s]")
         token = f"{w['text']}{'?' if w.get('p', 1) < 0.4 else ''}({w['id']})"
+        d = w.get("doubt")
+        if d:
+            prev = next((x for x in reversed(items[:k]) if not x.get("unheard")), None)
+            nxt = next((x for x in items[k + 1:] if not x.get("unheard")), None)
+            if not (prev and (prev.get("doubt") or {}).get("span") == d["span"]):
+                token = "{?" + token
+            if not (nxt and (nxt.get("doubt") or {}).get("span") == d["span"]):
+                token += f"?}} (heard again as: \"{d['heard'] or '(nothing)'}\")"
         if kept is not None:
             mid = (w["start"] + w["end"]) / 2
             if not any(a <= mid < b for a, b in kept):
@@ -587,8 +715,9 @@ def plan(p: Project, e: dict | None = None, notes: list | None = None) -> dict:
                          f"(python tools/video_edit.py {p.dir} transcribe {src.name})")
         fix = (e.get("captions") or {}).get("fix") or {}
         sil = c.get("silence", e.get("silence"))
+        un = unheard(p, src, words) if words and re.search(r"\bu\d", json.dumps(c.get("cut") or "")) else []
         try:
-            kept = vc.compile_cuts(words, start, end, remove=c.get("remove"), remove_words=c.get("cut"),
+            kept = vc.compile_cuts(words, start, end, remove=c.get("remove"), remove_words=c.get("cut"), unheard=un,
                                    fillers=c.get("fillers", e.get("fillers")) if words else False,
                                    repeats=c.get("repeats", e.get("repeats", True)) if words else False,
                                    silence=sil if m["audio"] else None, keep=c.get("keep"),
@@ -1059,25 +1188,52 @@ GFX_RUN = 48            # frames a browser takes from the shared queue at a time
 BROWSERS = max(1, min(3, int(os.environ.get("JEVD_VIDEO_BROWSERS", 3))))
 
 
-async def _shoot_runs(pw, film, take, fps, buf, ready):
-    """One browser: takes runs of frames from the queue until it is empty."""
+FRAME_LIMIT = 20.0      # s one frame may take before its browser is taken for hung and started again
+
+
+async def _shoot_runs(pw, film, take, fps, buf, ready, log=say):
+    """One browser: takes runs of frames from the queue until it is empty. A browser that hangs on a frame (seen once
+    in a few dozen renders, drawing one format while the other was encoding) is closed and a new one opened; the
+    frame is tried once more."""
     import render_motion as rm
-    b, pg, m, errors = await rm.open_film(pw, film, 1.0, GFX_FLAGS)
-    cdp = await pg.context.new_cdp_session(pg)
-    await cdp.send("Emulation.setDefaultBackgroundColorOverride", {"color": {"r": 0, "g": 0, "b": 0, "a": 0}})
-    box = await (await pg.query_selector(".film-stage")).bounding_box()
-    clip = {**box, "scale": 1}
-    shot = 0
+
+    async def start():
+        b, pg, m, errors = await rm.open_film(pw, film, 1.0, GFX_FLAGS)
+        cdp = await pg.context.new_cdp_session(pg)
+        await cdp.send("Emulation.setDefaultBackgroundColorOverride", {"color": {"r": 0, "g": 0, "b": 0, "a": 0}})
+        box = await (await pg.query_selector(".film-stage")).bounding_box()
+        return b, pg, cdp, {**box, "scale": 1}, errors
+    b, pg, cdp, clip, errors = await start()
+    shot = restarts = 0
     while (frames := take()) is not None:
         last_sig, last = None, None
         for i in frames:
-            await rm.seek(pg, i / fps)
-            sig = await pg.evaluate(SIG)
-            if sig != last_sig or last is None:
-                r = await cdp.send("Page.captureScreenshot", {"format": "png", "clip": clip, "captureBeyondViewport": False,
-                                                               "optimizeForSpeed": True})
-                last, last_sig = r["data"], sig
-                shot += 1
+            async def one():
+                await rm.seek(pg, i / fps)
+                sig = await pg.evaluate(SIG)
+                if sig != last_sig or last is None:
+                    r = await cdp.send("Page.captureScreenshot", {"format": "png", "clip": clip, "captureBeyondViewport": False,
+                                                                   "optimizeForSpeed": True})
+                    return sig, r["data"], True
+                return sig, last, False
+            for attempt in (0, 1):
+                try:
+                    sig, data, new = await asyncio.wait_for(one(), FRAME_LIMIT)
+                    break
+                except asyncio.TimeoutError:
+                    if attempt:
+                        raise SystemExit(f"the graphics browser hung twice on frame {i}")
+                    restarts += 1
+                    log(f"  a graphics browser hung on frame {i}: starting a new one")
+                    try:
+                        await asyncio.wait_for(b.close(), 10)
+                    except Exception:  # noqa: BLE001 - it is being replaced either way
+                        pass
+                    b, pg, cdp, clip, more = await start()
+                    errors += more
+                    last_sig, last = None, None
+            last, last_sig = data, sig
+            shot += new
             buf[i] = last
             ready.set()
     await b.close()
@@ -1101,7 +1257,7 @@ async def _render_graphics(page: Path, out: Path, n: int, fps: float, workers: i
         async with async_playwright() as pw:
             async def staggered(k):
                 await asyncio.sleep(k * 0.25)
-                return await _shoot_runs(pw, film, take, fps, buf, ready)
+                return await _shoot_runs(pw, film, take, fps, buf, ready, log)
             jobs = [asyncio.create_task(staggered(k)) for k in range(min(workers, len(runs)))]
             nxt, last_data, last_bytes = 0, None, None
             while nxt < n:
@@ -1299,6 +1455,13 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
     return {"format": fmt, "file": str(out), "frame": decided, "seconds": round(took, 1)}
 
 
+def edit_key(p: Project, e: dict) -> str:
+    """What an export was made from: the edit, its clips' transcripts and the graphics code. Same key, same video."""
+    files = [p.words_file(p.src(c["src"])) for c in e.get("clips") or [] if c.get("src")]
+    return _hash(e, [_file_key(f) for f in files if f.exists()], (LIB / "video/overlay.js").stat().st_mtime,
+                 Path(__file__).stat().st_mtime)
+
+
 def render(p: Project, formats=None, draft=False, log=say) -> dict:
     e = p.edit()
     t0 = time.time()
@@ -1342,6 +1505,7 @@ def render(p: Project, formats=None, draft=False, log=say) -> dict:
                 return finish(p, e, pl, assembled, fmt, out, draft, log, gfx=g)
             done = [f.result() for f in [fpool.submit(one, fmt) for fmt in fmts]]
     summary = {"length": pl["length"], "pieces": len(pl["pieces"]), "words": len(pl["words"]), "outputs": done,
+               "edit_key": edit_key(p, p.edit()),
                "seconds": round(time.time() - t0, 1), "draft": draft, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
     (p.out / ("draft.json" if draft else "render.json")).write_text(json.dumps(summary, indent=1), encoding="utf-8")
     log(f"rendered {len(done)} format{'s' if len(done) > 1 else ''} in {summary['seconds']} s")
@@ -1350,7 +1514,10 @@ def render(p: Project, formats=None, draft=False, log=say) -> dict:
 
 # ---------------------------------------------------------------- check
 
-def check(p: Project, sheet=True, log=say) -> dict:
+TALL_FIRST = ["9:16", "4:5", "1:1", "16:9"]     # check drafts the tallest format: where crops and captions go wrong
+
+
+def check(p: Project, sheet=True, log=say, all_formats=False) -> dict:
     """Everything that can be known about the edit without the full render: its length and pieces, what was cut,
     the transcript as edited (out/edit.txt), and warnings. With sheet, a quick draft and a contact sheet of it."""
     e = p.edit()
@@ -1371,7 +1538,22 @@ def check(p: Project, sheet=True, log=say) -> dict:
         total_src += span
         if words:
             lines.append(f"== clips[{ci}] {src.name}: kept {sum(b - a for a, b in kept):.1f} of {span:.1f} s in {len(kept)} pieces")
-            lines.append(words_text([w for w in words if w["end"] > float(c.get("in") or 0)], kept))
+            un = unheard(p, src, words)
+            lines.append(words_text([w for w in words if w["end"] > float(c.get("in") or 0)], kept, unheard=un))
+            inside = lambda x: any(a <= (x["start"] + x["end"]) / 2 < b for a, b in kept)     # noqa: E731
+            doubts = {}
+            for w in words:
+                if w.get("doubt") and inside(w):
+                    doubts.setdefault(w["doubt"]["span"], (w["doubt"], []))[1].append(w["text"])
+            for span, (d, said) in doubts.items():
+                warn.append(f"clips[{ci}] {span} “{' '.join(said)}” may not have been said ({', '.join(d['why'])}; heard again "
+                            f"as “{d['heard'] or 'nothing'}”). Listen before keeping it: never caption, quote or correct "
+                            f"the speaker on it. Cut it (cut {span}) or fix the caption (captions.fix)")
+            loud = [u for u in un if inside(u)]
+            if loud:
+                warn.append(f"clips[{ci}]: speech whisper wrote nothing for is in the edit ("
+                            + ", ".join(f"{u['id']} at {u['start']:.1f} s, {u['end'] - u['start']:.1f} s" for u in loud[:6])
+                            + "): it plays with no caption. Cut it with cut [\"u3\"] if it isn't wanted, or listen first")
             fix = (e.get("captions") or {}).get("fix") or {}
             ref = (lambda w: w["id"]) if ci == 0 else (lambda w: f"{src.stem}:{w['id']}")
             # a word already corrected in captions.fix has been looked at: no need to warn about it again
@@ -1427,7 +1609,19 @@ def check(p: Project, sheet=True, log=say) -> dict:
     for w in warn:
         log("  warning: " + w)
     if sheet:
-        r = render(p, formats=e.get("formats"), draft=True, log=log)
+        fmts = list(e.get("formats") or ["16:9"])
+        made = p.out / "render.json"
+        done = json.loads(made.read_text()) if made.exists() else {}
+        if done.get("edit_key") == edit_key(p, p.edit()) and all(Path(o["file"]).exists() for o in done["outputs"]):
+            # the last export is this edit: its sheets cost nothing
+            log("  the export in out/ is this edit: contact sheets from it")
+            r = done
+        else:
+            if not all_formats:
+                fmts = [min(fmts, key=lambda f: TALL_FIRST.index(f) if f in TALL_FIRST else 9)]
+                if len(e.get("formats") or []) > 1:
+                    log(f"  drafting {fmts[0]} only (check --all for every format)")
+            r = render(p, formats=fmts, draft=True, log=log)
         for o in r["outputs"]:
             s = contact_sheet(Path(o["file"]), p.out / f"check-{tag(o['format'])}.jpg", pl["length"])
             every = max(0.5, pl["length"] / 12)
@@ -1482,11 +1676,13 @@ def stock_photos(query: str, n: int = 8) -> list[dict]:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dir", help="the video project's folder (holds edit.json)")
-    ap.add_argument("cmd", choices=["new", "import", "transcribe", "words", "check", "render", "stills", "photos", "plan"])
-    ap.add_argument("arg", nargs="?", help="import: a file or link; transcribe/words: a clip; stills: times; photos: words")
+    ap.add_argument("cmd", choices=["new", "import", "transcribe", "words", "hear", "check", "render", "stills", "photos", "plan"])
+    ap.add_argument("arg", nargs="?", help="import: a file or link; transcribe/words: a clip; hear: w70-w85, u3 or 28-31 "
+                                           "(of the first clip, or CLIP:w70-w85); stills: times; photos: words")
     ap.add_argument("--format", action="append", help="render or stills: only this format (16:9, 9:16, 1:1, 4:5)")
     ap.add_argument("--draft", action="store_true", help="render a quick quarter-size draft (out/draft-*.mp4)")
     ap.add_argument("--no-sheet", action="store_true", help="check: skip the draft render and contact sheet")
+    ap.add_argument("--all", action="store_true", help="check: draft every format (default: the tallest only)")
     ap.add_argument("--model", help="transcribe: the whisper model (default " + video_setup.model_name() + ")")
     ap.add_argument("--language", default="auto", help="transcribe: the spoken language (en, es, ...; default auto)")
     ap.add_argument("--cut", action="store_true", help="words: show the edit's cuts as [-word-]")
@@ -1527,13 +1723,20 @@ def main(argv=None):
                 plan(p, e, pl_notes)
                 kept = next((c.get("_kept") for c in e["clips"] if c.get("src") and p.src(c["src"]) == s), None)
             say(f"== {s.name} ({len(w)} words; word? = whisper was unsure)")
-            say(words_text(w, kept))
+            say(words_text(w, kept, unheard=unheard(p, s, w)))
+    elif a.cmd == "hear":
+        if not a.arg:
+            raise SystemExit("hear what? word ids (w70-w85), an unheard stretch (u3) or seconds (28.5-31)")
+        e = p.edit()
+        clip, _, what = a.arg.rpartition(":")
+        src = p.src(clip if "/" in clip else f"assets/{clip}") if clip else p.src(next(c["src"] for c in e["clips"] if c.get("src")))
+        hear(p, src, what)
     elif a.cmd == "plan":
         pl = plan(p)
         say(json.dumps({k: pl[k] for k in ("length", "fps", "canvas", "notes")} | {"pieces": [
             {k: (Path(v).name if k in ("v", "a") and v else v) for k, v in pc.items()} for pc in pl["pieces"]]}, indent=1))
     elif a.cmd == "check":
-        check(p, sheet=not a.no_sheet)
+        check(p, sheet=not a.no_sheet, all_formats=a.all)
     elif a.cmd == "render":
         render(p, a.format, a.draft)
     elif a.cmd == "stills":

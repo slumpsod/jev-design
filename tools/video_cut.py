@@ -164,19 +164,21 @@ def word_index(words: list[dict]) -> dict[str, int]:
     return {w["id"]: i for i, w in enumerate(words)}
 
 
-def parse_word_ranges(spec, words: list[dict]) -> list[tuple[float, float]]:
-    """"w12-w18, w40" (word ids, inclusive) -> the time those words take."""
+def parse_word_ranges(spec, words: list[dict], extra: list[dict] = ()) -> list[tuple[float, float]]:
+    """"w12-w18, w40, u3" (word ids, inclusive; u ids: unheard speech, unheard_gaps) -> the time they take."""
     if spec in (None, "", False):
         return []
     parts = spec.split(",") if isinstance(spec, str) else list(spec)
+    if extra:
+        words = sorted([*words, *extra], key=lambda w: w["start"])
     idx, out = word_index(words), []
     for part in parts:
         part = str(part).strip()
         if not part:
             continue
-        m = re.fullmatch(r"(w\d+)(?:\s*-\s*(w\d+))?", part)
+        m = re.fullmatch(r"([wu]\d+)(?:\s*-\s*([wu]\d+))?", part)
         if not m:
-            raise ValueError(f"not a word range: {part!r} (write w12-w18 or w40)")
+            raise ValueError(f"not a word range: {part!r} (write w12-w18, w40 or u3)")
         a, b = m.group(1), m.group(2) or m.group(1)
         if a not in idx or b not in idx:
             raise ValueError(f"no word {a if a not in idx else b} in this transcript")
@@ -259,7 +261,8 @@ def invert(removed, start: float, end: float) -> list[tuple[float, float]]:
 
 
 def compile_cuts(words: list[dict], start: float, end: float, remove=None, remove_words=None, fillers=False,
-                 silence=None, keep=None, min_keep: float = MIN_KEEP, quiet=None, repeats=False) -> list[tuple[float, float]]:
+                 silence=None, keep=None, min_keep: float = MIN_KEEP, quiet=None, repeats=False,
+                 unheard: list[dict] = ()) -> list[tuple[float, float]]:
     """What stays of a clip's [start, end] once the cuts are made. keep (time ranges) is the other way round: only
     those. silence: cut pauses longer than this many seconds, from `quiet` (the clip's quiet stretches, measured on
     its sound) when given, else from the gaps between words. Ranges are clamped to the clip; kept pieces under
@@ -280,13 +283,137 @@ def compile_cuts(words: list[dict], start: float, end: float, remove=None, remov
         pauses += silence_ranges(inside, silence, start, end)
     else:
         pauses = silence_ranges(inside, silence, start, end)
-    removed = (parse_ranges(remove) + parse_word_ranges(remove_words, words) + filler_ranges(inside, fillers) + pauses
+    removed = (parse_ranges(remove) + parse_word_ranges(remove_words, words, unheard) + filler_ranges(inside, fillers) + pauses
                + repeat_ranges(inside, repeats))
     removed = merge((max(start, a), min(end, b)) for a, b in removed if min(end, b) > max(start, a))
     return [(round(a, 6), round(b, 6)) for a, b in invert(removed, start, end) if round(b - a, 3) >= min_keep]
 
 
-EDGE_REACH = 0.2          # a cut edge may move this far to land in the quiet between two words
+def _spoken_len(text: str) -> int:
+    """About how many letters a word takes to say: a number is said in words ("6,000" -> six thousand)."""
+    bare = _bare(text)
+    digits = sum(ch.isdigit() for ch in bare)
+    return len(bare) - digits + 4 * digits
+
+
+_SMALL = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen " \
+         "seventeen eighteen nineteen".split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+_BIG = [(10 ** 12, "trillion"), (10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand"), (100, "hundred")]
+_SAY = {"gonna": "going to", "wanna": "want to", "gotta": "got to", "kinda": "kind of", "'s": " is", "'re": " are",
+        "'ll": " will", "'ve": " have", "n't": " not", "'m": " am", "'d": " would"}
+
+
+def _number_words(n: int) -> list[str]:
+    if n < 20:
+        return [_SMALL[n]]
+    if n < 100:
+        return [_TENS[n // 10]] + (_number_words(n % 10) if n % 10 else [])
+    for v, name in _BIG:
+        if n >= v:
+            return _number_words(n // v) + [name] + (_number_words(n % v) if n % v else [])
+    return [str(n)]
+
+
+def said_words(texts) -> list[str]:
+    """Words as they are said, to compare two hearings of one stretch: contractions spelt out ("mission's gonna" ->
+    "mission is going to"), numbers in words ("6,000" -> "six thousand"), no punctuation or case."""
+    out = []
+    for t in texts:
+        t = t.lower().replace("’", "'")
+        for a, b in _SAY.items():
+            t = re.sub(rf"\b{a}\b" if a[0] != "'" and a != "n't" else re.escape(a) + r"\b", b, t)
+        for tok in re.findall(r"[\w,.]+", t):
+            num = tok.replace(",", "").rstrip(".")
+            if num.isdigit() and len(num) < 16:
+                out += _number_words(int(num))
+            elif (b := _bare(tok)):
+                out.append(b)
+    return out
+
+
+def doubtful_spans(words: list[dict], window: float = 20.0) -> list[dict]:
+    """Stretches whisper may have made up (it fills a pause with a phrase it heard before, or squeezes in words no one
+    said). Three signs, measured on a real case ("One light year is about 6,000 miles per second. Six trillion miles":
+    the speaker said "about six trillion miles"):
+      fast: three or more words said impossibly fast (4 words in 0.35 s; speech runs at 12-15 letters a second, this
+            was over 40);
+      echo: three or more words repeating a phrase from the last `window` s ("miles per second" 2 s earlier);
+      unsure: whisper's own confidence under 0.6 on a word of it.
+    A stretch is a candidate when it shows two of the three; transcribe() then hears each candidate again with a few
+    seconds around it and keeps the doubt only where the two hearings disagree. Returns [{i, j (inclusive), why}]."""
+    n = len(words)
+    bare = [_bare(w["text"]) for w in words]
+    fast = [False] * n
+    for i in range(n - 2):                                    # runs of 3 words
+        a, b = words[i]["start"], words[i + 2]["end"]
+        letters = sum(_spoken_len(words[k]["text"]) for k in range(i, i + 3))
+        if b - a > 0 and letters / (b - a) > 30 and letters >= 9:
+            for k in range(i, i + 3):
+                fast[k] = True
+    echo = [False] * n
+    for i in range(n - 2):
+        tri = tuple(bare[i:i + 3])
+        if not all(tri):
+            continue
+        for k in range(i - 1, -1, -1):
+            if words[i]["start"] - words[k]["start"] > window:
+                break
+            if k + 3 <= i and tuple(bare[k:k + 3]) == tri:
+                for m in range(i, i + 3):
+                    echo[m] = True
+                break
+    unsure = [w.get("p", 1.0) < 0.6 for w in words]
+    out, i = [], 0
+    while i < n:
+        if not (fast[i] or echo[i]):
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and (fast[j + 1] or echo[j + 1]):
+            j += 1
+        why = []
+        if any(fast[i:j + 1]):
+            secs = words[j]["end"] - words[i]["start"]
+            why.append(f"{j - i + 1} words in {secs:.2f} s")
+        if any(echo[i:j + 1]):
+            why.append("repeats a phrase said just before")
+        if any(unsure[i:j + 1]):
+            why.append("whisper was unsure")
+        if len(why) >= 2:                  # one sign alone is common in real speech (whisper squeezes a segment's first words)
+            out.append({"i": i, "j": j, "why": why})
+        i = j + 1
+    return out
+
+
+def unheard_gaps(words: list[dict], levels, hop: float, start: float, end: float, below: float = 18.0,
+                 min_loud: float = 0.4, edge: float = 0.08) -> list[dict]:
+    """Speech whisper never wrote down ("and to view it" left out of an interview, so it couldn't be cut and leaked
+    into the edit): stretches between transcribed words (and before the first, after the last, within [start, end])
+    where the sound stays near the speech level (within `below` dB of its 90th percentile) for at least min_loud s.
+    Returns [{id: "u0", start, end}] for the transcript to show and cuts to name."""
+    import numpy as np
+    lv = np.asarray(levels, dtype=float)
+    if not len(lv):
+        return []
+    loud = lv > float(np.percentile(lv, 90)) - below
+    edges = [start] + [x for w in words for x in (w["start"], w["end"])] + [end]
+    out = []
+    for a, b in zip(edges[0::2], edges[1::2]):             # (previous end, next start)
+        a, b = max(a, start) + edge, min(b, end) - edge
+        if b - a < min_loud:
+            continue
+        i0, i1 = int(math.ceil(a / hop)), int(b / hop)
+        seg = loud[i0:i1]
+        if seg.sum() * hop < min_loud:
+            continue
+        on = np.flatnonzero(seg)
+        s, e = (i0 + on[0]) * hop - 0.05, (i0 + on[-1] + 1) * hop + 0.05
+        out.append({"id": f"u{len(out)}", "start": round(max(a - edge, s), 3), "end": round(min(b + edge, e), 3)})
+    return out
+
+
+EDGE_REACH = 0.2         # a cut edge may move this far to land in the quiet between two words
 EDGE_COST = 20.0          # dB per second moved: of two dips about as deep, the nearer wins
 EDGE_GAIN = 3.0           # move only to a dip at least this much quieter than where the edge is
 EDGE_GUARD = 0.06         # never closer than this to the inside of a kept word

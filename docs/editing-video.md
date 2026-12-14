@@ -57,8 +57,10 @@ python tools/video_edit.py DIR new                  # an empty project folder
 python tools/video_edit.py DIR import <file|link>   # a file is copied into assets/, a link fetched with yt-dlp
 python tools/video_edit.py DIR transcribe [clip]    # words with times, transcripts/<clip>.words.json
 python tools/video_edit.py DIR words [--cut]        # the transcript with word ids; --cut marks what the edit cuts
+python tools/video_edit.py DIR hear w70-w85         # that stretch heard again on its own (or u3, or 28.5-31)
 python tools/video_edit.py DIR plan                 # the compiled edit: pieces, length, notes
-python tools/video_edit.py DIR check [--no-sheet]   # warnings, out/edit.txt, a draft and contact sheets
+python tools/video_edit.py DIR check [--no-sheet] [--all]   # warnings, out/edit.txt, a draft of the tallest format
+                                                    # and its contact sheet (--all: every format; the export if current)
 python tools/video_edit.py DIR render [--draft] [--format 9:16]
 python tools/video_edit.py DIR stills 3.5 12 [--format 9:16]
 python tools/video_edit.py DIR photos "coffee"      # stock photo ids for "stock:<id>"
@@ -115,6 +117,25 @@ The angles are lined up by cross-correlating their sound (cached in `work/sync.j
 loudest on their own mic (each angle's sound, or `mics`), goes to the `wide` angle when both talk, and holds each shot
 at least `min_shot` seconds. Words and cuts come from the `audio` angle's transcript. This is unit-tested on made-up
 levels; it has not been run on real multicam footage yet.
+
+## When the transcript is wrong
+
+Whisper sometimes writes words nobody said and sometimes leaves speech out. `transcribe` checks for both:
+
+- **Made-up words.** A stretch is a candidate when it shows two of three signs: three or more words said impossibly
+  fast (whisper squeezed them in), a three-word phrase repeating one from the last 20 s, and whisper's own confidence
+  under 0.6. Each candidate is heard again with 2.5 s around it, in one extra whisper run; where the second hearing
+  has other words (compared as said: "mission's gonna" = "mission is going to", "6,000" = "six thousand"), its words
+  are marked `{?...?}` in `words` with what was heard instead, and `check` warns while the edit keeps them. Where the
+  second hearing agrees, the stretch takes its times from it (squeezed words get real times, so a cut by their ids
+  takes their sound out). On the testing round's case, "One light year is about 6,000 miles per second. Six trillion
+  miles" (said: "about six trillion miles"), the made-up stretch is marked and heard again as "...is about six
+  trillion"; on three other clips 0-2 stretches are marked, 3 in a 10-minute interview.
+- **Unheard speech.** Gaps between words where the sound stays within 18 dB of the speech level for 0.4 s or more show
+  as `[unheard speech? 1.2s (u3): "..."]` (heard on their own when transcribed); `cut: ["u3"]` takes them out. With
+  9 words dropped from a transcript on purpose, the gap was found where they were (330.2-332.1 s).
+
+`hear` does the same for any stretch on request.
 
 ## How it renders
 
