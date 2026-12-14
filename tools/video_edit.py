@@ -608,6 +608,46 @@ def hear_windows(a: float, b: float, length: float) -> list[tuple[float, float]]
     return out
 
 
+HEAR_LEN = 12.0         # s: every hearing of words in the transcript is this long, on a grid fixed in the file,
+HEAR_STEP = 2.5         # so a word gets the same hearings whatever range is asked ("Six" was heard 3, 2 and 1 times
+HEAR_ROOM = 1.5         # in 4 as the range narrowed); a word counts only in hearings with this much sound each side
+
+
+def grid_windows(spans: list[tuple[float, float]], length: float) -> tuple[list[tuple[float, float]], list[list[int]]]:
+    """The fixed-grid windows (HEAR_LEN long, every HEAR_STEP s, the last one ending at the file's end) that hear each
+    span with HEAR_ROOM of sound on both sides (a file's start or end counts as room), and for each span which of
+    the windows those are."""
+    L = min(HEAR_LEN, length)
+    starts = sorted({min(k * HEAR_STEP, max(0.0, length - L)) for k in range(int(max(0.0, length - L) // HEAR_STEP) + 2)})
+    wins = [(round(s0, 3), round(s0 + L, 3)) for s0 in starts]
+    used, cover = [], []
+    for a, b in spans:
+        mine = [j for j, (lo, hi) in enumerate(wins)
+                if (lo <= a - HEAR_ROOM or lo <= 0.0) and (hi >= b + HEAR_ROOM or hi >= length)]
+        cover.append(mine)
+        used += [j for j in mine if j not in used]
+    used.sort()
+    index = {j: k for k, j in enumerate(used)}
+    return [wins[j] for j in used], [[index[j] for j in c] for c in cover]
+
+
+def looped(heard: list[dict]) -> bool:
+    """Whisper repeating itself: the same 5 words three times, or the same 8 twice, in one hearing."""
+    toks = [vc._bare(w["text"]) for w in heard if vc._bare(w["text"])]
+    for n, times in ((5, 3), (8, 2)):
+        seen = {}
+        for i in range(len(toks) - n + 1):
+            key = tuple(toks[i:i + n])
+            last = seen.get(key)
+            if last is not None and i - last[0] >= n:
+                seen[key] = (i, last[1] + 1)
+                if last[1] + 1 >= times:
+                    return True
+            elif last is None:
+                seen[key] = (i, 1)
+    return False
+
+
 def hearings_agree(heard: list[list[str]]) -> bool:
     """Whether several hearings of one stretch say the same (said_words, so "6,000" and "six thousand" agree): all
     alike, or all but one boundary word of a longer stretch, and none empty unless all are."""
@@ -639,11 +679,28 @@ def match_hearing(words: list[dict], stretch: list[int], heard: list[dict]) -> t
         return set(), []
     lo, hi = heard[0]["start"] - HEAR_DRIFT, heard[-1]["end"] + HEAR_DRIFT
     near = [i for i, w in enumerate(words) if w["end"] > lo and w["start"] < hi]
-    g = [vc._bare(words[i]["text"]) for i in near]
-    h = [vc._bare(w["text"]) for w in heard]
-    pairs = [(near[blk.a + k], blk.b + k) for blk in difflib.SequenceMatcher(None, g, h, autojunk=False).get_matching_blocks()
-             for k in range(blk.size)]
-    got = {i for i, _ in pairs if i in stretch}
+    # whole words, each as it is said: "6" and "Six" are one word, but a word never takes part of another ("6,000"
+    # as "six thousand" took the "six" of "about six trillion", and "Six" went unheard)
+    # ("light-year" and "light year" are the same two words: a hyphenated word counts as its parts)
+    said = lambda t: " ".join(vc.said_words([t])) or vc._bare(t)      # noqa: E731
+
+    def units(items, ids):
+        u, own = [], []
+        for i in ids:
+            for part in re.split(r"[-\u2010\u2013]", items[i]["text"]):
+                if said(part):
+                    u.append(said(part))
+                    own.append(i)
+        return u, own
+    g, g_own = units(words, near)
+    h, h_own = units(heard, range(len(heard)))
+    upairs = [(blk.a + k, blk.b + k) for blk in difflib.SequenceMatcher(None, g, h, autojunk=False).get_matching_blocks()
+              for k in range(blk.size)]
+    pairs = [(g_own[a], h_own[b]) for a, b in upairs]
+    hit = {}
+    for a, _ in upairs:
+        hit[g_own[a]] = hit.get(g_own[a], 0) + 1
+    got = {i for i in stretch if hit.get(i, 0) and hit[i] == g_own.count(i)}       # all of a word's parts heard
     first, last = min(stretch), max(stretch)
     before = max((j for i, j in pairs if i < first), default=-1)
     after = min((j for i, j in pairs if i > last), default=len(heard))
@@ -653,8 +710,10 @@ def match_hearing(words: list[dict], stretch: list[int], heard: list[dict]) -> t
 
 
 def hear(p: Project, src: Path, what: str, log=say) -> dict:
-    """Whisper on one stretch again, several times with different sound around it (hear_windows, each at least
-    HEAR_MIN s), each hearing matched to the transcript by its words: which of the stretch's words every hearing has,
+    """Whisper on one stretch again, several times with different sound around it (grid_windows: HEAR_LEN s on a grid
+    fixed in the file, a word counted only in hearings with HEAR_ROOM s each side of it, so its count doesn't depend
+    on the range asked; hear_windows for an unheard stretch), looped hearings left out, each matched to the
+    transcript by its words: which of the stretch's words every hearing has,
     which none has (whisper may have made them up), and what the hearings add. what: word ids ("w70-w85"), an unheard
     stretch ("u3") or seconds ("28.5-31"). For a line that sounds wrong or surprising before captioning, quoting or
     cutting it. When the hearings disagree the answer is "unclear": listen, don't cut on one hearing."""
@@ -675,39 +734,57 @@ def hear(p: Project, src: Path, what: str, log=say) -> dict:
     if not wav.exists():
         run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(wav)])
     args = [str(cli), "-m", str(mfile), "-f", "-", "-ojf", "-of", "-", "-l", "auto", "--prompt", VERBATIM]
-    wins = hear_windows(a, b, probe(src)["duration"])
+    length = probe(src)["duration"]
+    if stretch:
+        wins, cover = grid_windows([(words[i]["start"], words[i]["end"]) for i in stretch] + [(a, b)], length)
+        whole = set(cover.pop())        # the hearings that have the whole stretch with room: for what they add
+        cover = dict(zip(stretch, cover))
+    else:
+        wins = hear_windows(a, b, length)
     got = whisper_windows(wav, wins, args, cli, p.work / "hear")
-    hearings = []
-    for (lo, hi), g in zip(wins, got):
+    hearings, dropped = [], 0
+    for k, ((lo, hi), g) in enumerate(zip(wins, got)):
         if g is None:
+            continue
+        if looped(g):
+            dropped += 1                # whisper went round in a loop: not a hearing
             continue
         if stretch:
             heard, extra = match_hearing(words, stretch, g)
+            heard = {i for i in heard if k in cover[i]}
+            extra = extra if k in whole else []
         else:                       # nothing in the transcript here (an unheard stretch): the words heard in it
             heard, extra = set(), [w["text"] for w in g if a - 0.3 <= (w["start"] + w["end"]) / 2 <= b + 0.3
                                    and not _NOT_SPEECH.match(w["text"])]
-        hearings.append({"window": [lo, hi], "heard": sorted(heard), "extra": extra,
+        hearings.append({"k": k, "window": [lo, hi], "heard": sorted(heard), "extra": extra,
                          "text": " ".join(w["text"] for w in g)})
     if not hearings:
-        raise SystemExit("whisper.cpp failed on that stretch")
+        raise SystemExit("whisper.cpp failed on that stretch" + (" (every hearing looped)" if dropped else ""))
     n = len(hearings)
+    # each word out of the hearings that have it with room around it (a word near a window's edge is often lost)
+    ks = {h["k"] for h in hearings}
+    of = {i: len(ks & set(cover[i])) if stretch else n for i in stretch}
     count = {i: sum(i in h["heard"] for h in hearings) for i in stretch}
-    every = [i for i in stretch if count[i] == n]
+    every = [i for i in stretch if of[i] and count[i] == of[i]]
     never = [i for i in stretch if count[i] == 0]
-    some = [i for i in stretch if 0 < count[i] < n]
-    extras = [vc.said_words(h["extra"]) for h in hearings]
+    some = [i for i in stretch if 0 < count[i] < of[i]]
+    extras = [vc.said_words(h["extra"]) for h in hearings if not stretch or h["k"] in whole]
     added = hearings_agree(extras) and any(extras)
     show = lambda ix: " ".join(f"{words[i]['text']}({words[i]['id']})" for i in ix)     # noqa: E731
-    lines = [f"{a:.2f}-{b:.2f} s, heard {n} times with different sound around it (at least {HEAR_MIN:g} s each):"]
+    lines = [f"{a:.2f}-{b:.2f} s, heard {n} times with different sound around it "
+             + (f"({HEAR_LEN:g} s each on a fixed grid; a word counts only in the hearings with {HEAR_ROOM:g} s of sound "
+                f"each side of it, so any range asked gives it the same count):" if stretch else f"(at least {HEAR_MIN:g} s each):")]
+    if dropped:
+        lines.append(f"  {dropped} more hearing{'s' if dropped > 1 else ''} left out: whisper repeated itself in a loop")
     lines += [f"  {h['window'][0]:.1f}-{h['window'][1]:.1f} s: \"{h['text']}\"" for h in hearings]
     if stretch:
         lines.append(f"  the transcript here: {show(stretch)}")
     if every:
         lines.append(f"  heard every time: {show(every)}")
     if never:
-        lines.append(f"  heard in none of the {n}: {show(never)} (whisper may have made {'it' if len(never) == 1 else 'them'} up)")
+        lines.append(f"  heard in none of its hearings: {show(never)} (whisper may have made {'it' if len(never) == 1 else 'them'} up)")
     if some:
-        lines.append("  heard only sometimes: " + ", ".join(f"{words[i]['text']}({words[i]['id']}) {count[i]} of {n}" for i in some))
+        lines.append("  heard only sometimes: " + ", ".join(f"{words[i]['text']}({words[i]['id']}) {count[i]} of {of[i]}" for i in some))
     if any(extras):
         lines.append("  also heard here: " + "; ".join(f"\"{' '.join(h['extra'])}\"" if h["extra"] else "nothing" for h in hearings))
     unclear = bool(some) or (any(extras) and not added)
@@ -715,7 +792,7 @@ def hear(p: Project, src: Path, what: str, log=say) -> dict:
         # a worker can't listen: say exactly what to do instead
         # hide only what the hearings didn't agree on: a word heard most of the time is said (one hid "Six" with
         # the rest, and the caption read "about ... trillion miles")
-        doubt = [i for i in stretch if count[i] * 2 <= n]
+        doubt = [i for i in stretch if count[i] * 2 <= of[i]]
         ids = ", ".join(_id_runs([words[i]["id"] for i in doubt])) if doubt else ""
         said = " ".join(words[i]["text"] for i in stretch)
         verdict = ("UNCLEAR: the hearings disagree, so nobody can tell from here what is said. Don't cut it (a short "
@@ -726,16 +803,26 @@ def hear(p: Project, src: Path, what: str, log=say) -> dict:
                    + "Don't quote it, title it or build on it. Ask the person in your reply, naming the time: "
                    f"\"At {a:.1f} s the transcript says “{said or '…'}” but it's hard to make out: what is said there?\"")
     elif never and not every:
-        verdict = "not heard: none of the hearings has these words. Listen; if nothing is said there, cut them"
+        ids = ", ".join(_id_runs([words[i]["id"] for i in never]))
+        verdict = ("not heard: none of the hearings has these words, so whisper may have made them up. Cut them "
+                   f"(\"cut\": [\"{ids}\"]) if nothing is said there; if you keep the sound, leave them out of the captions "
+                   f"(\"captions\": {{\"hide\": \"{ids}\"}}) and ask the person what is said at {a:.1f} s")
     elif never:
-        verdict = "partly heard: the words heard in none may be made up. Listen before keeping them in a caption"
+        ids = ", ".join(_id_runs([words[i]["id"] for i in never]))
+        verdict = ("partly heard: the words heard in none of their hearings may be made up. Keep the sound and the "
+                   f"captions of the rest; leave out only these with \"captions\": {{\"hide\": \"{ids}\"}} (hide nothing "
+                   "more), don't quote them, and ask the person in your reply what is said at "
+                   f"{words[never[0]]['start']:.1f} s (“{' '.join(words[i]['text'] for i in never)}”)")
     elif stretch:
         verdict = "heard as the transcript has it, every time" + (f", plus \"{' '.join(hearings[0]['extra'])}\"" if added else "")
     else:
         verdict = (f"heard alike every time: \"{' '.join(hearings[0]['extra'])}\"" if added else "nothing heard, every time")
     lines.append("  -> " + verdict)
     log("\n".join(lines))
-    return {"start": a, "end": b, "verdict": verdict.split(":")[0].split(",")[0], "unclear": unclear,
+    hide = (_id_runs([words[i]["id"] for i in stretch if count[i] * 2 <= of[i]]) if unclear
+            else _id_runs([words[i]["id"] for i in never]))
+    return {"start": a, "end": b, "verdict": verdict.split(":")[0].split(",")[0], "unclear": unclear, "hide": hide,
+            "counts": {words[i]["id"]: [count[i], of[i]] for i in stretch}, "dropped": dropped,
             "every": [words[i]["id"] for i in every], "never": [words[i]["id"] for i in never],
             "some": {words[i]["id"]: count[i] for i in some}, "hearings": hearings}
 

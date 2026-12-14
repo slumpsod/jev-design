@@ -262,35 +262,102 @@ class Hearing(unittest.TestCase):
         self.assertEqual(extra, ["Um,", "yeah."])
 
 
+class Matching(unittest.TestCase):
+    def test_spoken_forms_match_and_no_word_takes_part_of_another(self):
+        """V2: the transcript has "One light year is about 6,000 miles per second. Six trillion miles"; every hearing
+        has "...186,000 miles per second. One light-year is about 6 (or six) trillion miles"."""
+        text = "One light year is about 6,000 miles per second. Six trillion miles.".split()
+        words = [{"id": f"w{72 + k}", "text": t, "start": 28 + k * 0.4, "end": 28.3 + k * 0.4} for k, t in enumerate(text)]
+        stretch = list(range(len(words)))
+        for said in ("Light travels at 186,000 miles per second. One light-year is about 6 trillion miles. The",
+                     "Light travels at 186,000 miles per second. One light year is about six trillion miles. The"):
+            heard = [{"text": t, "start": 26 + k * 0.4, "end": 26.3 + k * 0.4} for k, t in enumerate(said.split())]
+            got, _ = ve.match_hearing(words, stretch, heard)
+            ids = {words[i]["id"] for i in got}
+            self.assertTrue({"w72", "w73", "w74", "w75", "w76", "w81", "w82", "w83"} <= ids, (said, sorted(ids)))
+            self.assertFalse({"w77"} & ids, said)       # "6,000" is not "186,000", and doesn't take "six"
+
+
 class Unclear(unittest.TestCase):
-    def test_an_unclear_stretch_says_what_to_do_without_listening(self):
-        """The V3 line: "6,000 miles per second" heard as "6", nothing, "6" and "6,000,000,000,000"."""
-        tmp = Path(tempfile.mkdtemp(prefix="hear-test-"))
-        try:
-            p = ve.Project(tmp / "video")
-            p.new()
-            src = p.assets / "talk.mp4"
-            src.write_bytes(b"")
-            words = [{"id": f"w{i}", "text": t, "start": 30 + (i - 77) * 0.4, "end": 30.3 + (i - 77) * 0.4, "p": 0.9}
-                     for i, t in zip(range(77, 81), ["6,000", "miles", "per", "second"])]
-            (p.tr / "talk.words.json").write_text(json.dumps({"words": words}), encoding="utf-8")
-            (p.work / "talk.16k.wav").write_bytes(b"")
-            heard = [["6,000", "miles", "per", "second"], [], ["6,000", "miles"], ["6,000", "miles", "per", "second"]]
-            hw = lambda w, wins, *a: [[{"text": t, "start": words[k]["start"], "end": words[k]["end"]} for k, t in enumerate(h)]  # noqa: E731
-                                      for h in heard[:len(wins)]]
-            with mock.patch.object(ve, "whisper_windows", hw), mock.patch.object(ve, "probe", lambda s: {"duration": 120.0}), mock.patch.object(ve, "unheard", lambda *a: []), \
-                    mock.patch.object(ve.video_setup, "whisper_cli", lambda: "whisper-cli"), \
-                    mock.patch.object(ve.video_setup, "model_path", lambda: src):
-                out = []
-                r = ve.hear(p, src, "w77-w80", log=out.append)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-        self.assertTrue(r["unclear"])
-        text = out[0]
-        self.assertIn("Don't cut it", text)
-        self.assertIn('"hide": "w79-w80"', text)              # "6,000 miles" heard 3 of 4: kept; "per second" 2 of 4: hidden
-        self.assertIn("Ask the person", text)
-        self.assertIn("At 30.0 s", text)
+    """The V2 line: "about 6,000 miles per second. Six trillion miles": "6,000 miles per second" is never heard, "Six"
+    is heard in some hearings, and whisper loops in one."""
+    TEXT = "Our galaxy is big. Light travels about 6,000 miles per second. Six trillion miles a year, they say".split()
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="hear-test-"))
+        self.p = ve.Project(self.tmp / "video")
+        self.p.new()
+        self.src = self.p.assets / "talk.mp4"
+        self.src.write_bytes(b"")
+        self.words = [{"id": f"w{70 + k}", "text": t, "start": 28.0 + k * 0.45, "end": 28.35 + k * 0.45, "p": 0.9}
+                      for k, t in enumerate(self.TEXT)]
+        (self.p.tr / "talk.words.json").write_text(json.dumps({"words": self.words}), encoding="utf-8")
+        (self.p.work / "talk.16k.wav").write_bytes(b"")
+        six, first = next(w for w in self.words if w["text"] == "Six"), self.words[7]
+        wins, (c6, c1) = ve.grid_windows([(six["start"], six["end"]), (first["start"], first["end"])], 120.0)
+        self.loop_at = wins[min(set(c1) - set(c6))][0]   # a hearing every range asked uses goes round in a loop
+        self.no_six = wins[c6[-1]][0]                    # and one of the three that have "Six" misses it
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def whisper(self, wav, wins, *a):
+        out = []
+        for lo, hi in wins:
+            if lo == self.loop_at:
+                out.append([{"text": t, "start": lo + k * 0.3, "end": lo + k * 0.3 + 0.2}
+                            for k, t in enumerate("across the globe our milky way galaxy is".split() * 3)])
+                continue
+            got = []
+            for w in self.words:
+                if not (lo + 0.3 <= w["start"] and w["end"] <= hi - 0.3):
+                    continue                                      # lost at the window's edge
+                if w["id"] in ("w77", "w78", "w79", "w80"):
+                    continue                                      # never heard
+                if w["text"] == "Six" and lo == self.no_six:
+                    continue                                      # heard only in some windows
+                got.append({"text": w["text"], "start": w["start"], "end": w["end"]})
+            out.append(got)
+        return out
+
+    def hear(self, what):
+        with mock.patch.object(ve, "whisper_windows", self.whisper), mock.patch.object(ve, "probe", lambda s: {"duration": 120.0}), \
+                mock.patch.object(ve, "unheard", lambda *a: []), \
+                mock.patch.object(ve.video_setup, "whisper_cli", lambda: "whisper-cli"), \
+                mock.patch.object(ve.video_setup, "model_path", lambda: self.src):
+            out = []
+            return ve.hear(self.p, self.src, what, log=out.append), out[0]
+
+    def test_the_hide_list_is_the_same_whatever_range_is_asked(self):
+        got = {what: self.hear(what) for what in ("w72-w83", "w75-w83", "w77-w81")}
+        hides = {what: r["hide"] for what, (r, _) in got.items()}
+        self.assertEqual(set(map(tuple, hides.values())), {("w77-w80",)}, hides)
+        six = {what: r["counts"]["w81"] for what, (r, _) in got.items()}
+        self.assertEqual(len(set(map(tuple, six.values()))), 1, six)      # "Six": the same count every time
+        self.assertGreater(six["w77-w81"][0] * 2, six["w77-w81"][1])      # heard most of the time: kept
+        for r, text in got.values():
+            self.assertTrue(r["unclear"])
+            self.assertEqual(r["dropped"], 1)
+            self.assertIn("repeated itself in a loop", text)
+            self.assertIn('"hide": "w77-w80"', text)
+            self.assertIn("Don't cut it", text)
+            self.assertIn("Ask the person", text)
+
+    def test_grid_windows_give_each_word_room(self):
+        wins, cover = ve.grid_windows([(30.0, 30.4), (1.0, 1.3), (118.0, 119.5)], 120.0)
+        self.assertGreaterEqual(len(cover[0]), 3)        # in the middle of a file: three or four hearings
+        for (a, b), c in zip([(30.0, 30.4), (1.0, 1.3), (118.0, 119.5)], cover):
+            self.assertGreaterEqual(len(c), 1)          # at its ends, the first or last window
+            for k in c:
+                lo, hi = wins[k]
+                self.assertAlmostEqual(hi - lo, ve.HEAR_LEN)
+                self.assertTrue((lo <= a - ve.HEAR_ROOM or lo == 0) and (hi >= b + ve.HEAR_ROOM or hi == 120.0))
+
+    def test_looped(self):
+        say = lambda t: [{"text": x} for x in t.split()]                  # noqa: E731
+        self.assertTrue(ve.looped(say("our milky way galaxy is " * 3)))
+        self.assertFalse(ve.looped(say("six trillion miles, six trillion miles, that's far")))
+        self.assertFalse(ve.looped(say("Light travels about 6,000 miles per second")))
 
 
 class OnCamera(unittest.TestCase):

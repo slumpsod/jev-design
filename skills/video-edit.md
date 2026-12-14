@@ -20,10 +20,12 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
    plays in the edit with no caption unless you cut it (`"cut": ["u3"]`). Before you caption, quote, build the story
    on, or tell the person about a line that surprises you (a wrong-sounding number, a fact that seems off, a sentence
    that doesn't follow), check it: `... DIR hear w70-w85` (or `hear 28.5-31`, or `hear u3`) hears that stretch again
-   several times, each with at least 8 s of sound around it, and says which words every hearing has, which none has,
+   several times (12 s windows on a grid fixed in the file, so a word gets the same count whatever range you ask;
+   a hearing where whisper loops is left out), and says which words every hearing has, which none has,
    and "UNCLEAR" when they disagree. Never cut a word on one hearing, or on your own short window: a short window can
    miss a word someone really says (one heard a video's first word "Space" as nothing). Cut a word only when no
-   hearing has it. **When `hear` says UNCLEAR you can't settle it yourself (you can't listen), so do all three:**
+   hearing has it. **When `hear` says UNCLEAR or "partly heard" you can't settle it yourself (you can't listen), so do
+   all three:**
    keep its sound (don't cut on it); hide only the words the hearings didn't agree on, with the list `hear` prints
    (`"captions": {"hide": "w79-w80"}`): a word heard most of the time (3 of 4) is said, so it keeps its caption,
    and never widen the list to the whole line; and ask the person in your reply, naming the time and the words
