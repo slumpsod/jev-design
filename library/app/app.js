@@ -124,7 +124,8 @@ export async function shell(page, pid) {
     <div class="acct"></div><a class="fb" href="${FEEDBACK}" target="_blank" rel="noopener" title="Something broken, confusing or good? Tell us (a GitHub issue)"><span class="wide">Beta · </span>feedback</a>`;
   const acct = top.querySelector(".acct");
   const nav = top.querySelector(".nav");          // on a phone the tabs scroll: show the page's tab, and that there are more
-  const edge = () => nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+  const edge = () => { nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+    nav.classList.toggle("less", nav.scrollLeft > 4); };
   nav.addEventListener("scroll", edge, { passive: true });
   requestAnimationFrame(() => { nav.querySelector("a.on")?.scrollIntoView({ inline: "nearest", block: "nearest" }); edge(); });
   return new Promise(resolve => {
