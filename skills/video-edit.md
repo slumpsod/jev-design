@@ -53,10 +53,14 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
   `editorial` (calm), or `none`. `energy` high / conversational / calm sets words per screen (2-3 / 3-5 / 4-6).
   `emphasis` word ids show in the accent colour (numbers and ALL CAPS already do). `fix` corrects a word whisper got
   wrong (the `?` words: names especially) without touching the cut. Captions move up by themselves while a lower
-  third is on screen.
+  third is on screen. **Text already in the footage** (burned-in names, a station's bar along the bottom): look for it
+  in the check sheets, and keep the captions above it for that stretch with
+  `"clear": [{"from": 4, "to": "w30", "above": 0.78}]` (`above`: how far down the frame the text starts, 0.78 = 78%).
 - **Titles** are motion pieces (`{root}/library/motion/PIECES.md` has every knob): `lower-third` (name and role when a
   person first speaks; one per person, 4-6 s), `kinetic-title` (an opening title over the first 2-3 s, or a chapter),
-  `callout`, `stat-counter`, `end-card`. Words come from the brief and the footage, never invented.
+  `callout`, `stat-counter`, `end-card`. Words come from the brief and the footage, never invented. A title is
+  shrunk to fit the frame (a 16:9-sized title in 9:16) and moved off the speaker's face by itself; still look at it
+  in a still (`... DIR stills 1.5 --format 9:16`). `"over_face": true` on a title leaves it where its piece puts it.
 - **B-roll** covers the speaker with another clip while their voice goes on (`from`: where in the b-roll clip to
   start). 2-5 s each, on the words it illustrates, never over the opening line or the speaker's first appearance.
   **Photos** do the same with a slow push: their uploads, or stock (`{python} {root}/tools/video_edit.py DIR photos
@@ -67,8 +71,10 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
 - **Grade**: a look from `{root}/library/grades/GRADES.md` on the footage (not the graphics); strength 0.6-0.8 for
   people (skin goes strange at 1.0).
 - **Formats**: `16:9`, `9:16`, `1:1`, `4:5`. A wide clip in 9:16 is cropped to follow the face (`smart`); a tall clip in
-  16:9 sits on a blurred copy of itself (`fit`). `crop: {"9:16": 0.3}` pins the crop (0 left, 1 right) when the face
-  finder picks the wrong person.
+  16:9 sits on a blurred copy of itself (`fit`). With two or more people in a wide shot, the crop follows whoever's
+  mouth is moving and cuts (not pans) when the talker changes. It can be wrong on someone who talks without moving
+  much, or in a shot of many faces: look at the 9:16 sheet, and pin the crop for that clip (`crop: {"9:16": 0.3}`, 0
+  left, 1 right), or use 16:9 for a wide conversation.
 
 ## Podcasts and interviews on several cameras
 

@@ -83,13 +83,14 @@ The edit is data. `tools/video_edit.py` compiles it; nothing in it is FFmpeg syn
 | Key | What it does |
 |---|---|
 | `clips` | In order, joined end to end. `src` (in the project), `in`/`out` (seconds in the file), `cut` (word ids and ranges, `"w12-w18"`), `remove` (time ranges, `"60.5-62.0, 70-71"`), `keep` (time ranges kept whatever the tidying says). Per-clip `fillers`, `repeats`, `silence`, `jumpcut_zoom` override the top level. A picture as a clip is a still (`"dur": 3`). A `multicam` clip: see below. |
-| `fillers` | Cut um, uh, er, hmm, mm and the like (whisper is prompted to write them down). |
+| `fillers` | Cut um, uh, er, hmm, mm and the like (whisper is prompted to write them down, in every 30 s window, and each filler is timed again on a few seconds around it: over a long file whisper's filler times drift up to half a second late). |
+| `snap` | `true` (default): every cut edge moves up to 0.2 s to the quietest moment between words, measured every 10 ms, so a cut doesn't clip a word's tail or leave half an "um". `false` for whisper's times as they are. |
 | `repeats` | Cut the first of a stutter: "and, and", "I think, I think". |
 | `silence` | Cut pauses longer than this many seconds, keeping 0.15 s each side. Pauses come from the sound (quiet stretches) and from the gaps between words. `null` for none. |
 | `jumpcut_zoom` | Pieces of one take alternate between the wide and this punch-in (1.05 to 1.12), so a jump cut reads as a new angle. 1.0 for none. |
 | `fps` | Output frame rate. Default: the source's, or 30 when the source is over 31 fps. |
-| `captions` | `style`: karaoke, pop, highlight, clean, editorial or none. `energy`: high (2-3 words a screen), conversational (3-5), calm (4-6). `emphasis`: word ids in the accent colour. `fix`: `{"w5": "Remotion's"}` replaces a word's text, not its timing. `size` (1 = normal), `place` (auto, top, center), `max_chars`. |
-| `titles` | Motion pieces from `library/motion/` with their `knobs` (`library/motion/PIECES.md`), at a time or word id. Captions move up while a bottom title is on screen. |
+| `captions` | `clear`: `[{"from", "to", "above"}]`, stretches where the footage has its own text along the bottom (burned-in names): the captions stay above `above` (a fraction of the height). `style`: karaoke, pop, highlight, clean, editorial or none. `energy`: high (2-3 words a screen), conversational (3-5), calm (4-6). `emphasis`: word ids in the accent colour. `fix`: `{"w5": "Remotion's"}` replaces a word's text, not its timing. `size` (1 = normal), `place` (auto, top, center), `max_chars`. |
+| `titles` | Motion pieces from `library/motion/` with their `knobs` (`library/motion/PIECES.md`), at a time or word id. Each is shrunk to fit the frame less 5% each side (pieces size themselves for 16:9) and moved above or below the followed face for its first 4 s (`"over_face": true` to leave it). Captions move up while a title sits in the lower part of the frame. |
 | `broll` | Another clip over the picture while the voice goes on: `src`, `at`, `dur`, `from` (where in that clip to start). |
 | `photos` | A picture over the picture with a slow push: an upload or `"stock:<id>"`. `move` (push, pull, still), `fade`. |
 | `music` | A library bed (`track`: an id from `library/music/MUSIC.md`) or a file (`"assets/song.mp3"`): `gain_db`, `from`, `duck`, `fade_in`, `fade_out`. It loops to the length and dips under the voice. |
@@ -123,14 +124,20 @@ levels; it has not been run on real multicam footage yet.
    it, using the measured quiet stretches. Words whisper is unsure of (confidence under 0.4) are marked.
 2. **Plan:** the cuts compiled to the pieces kept, each word's time in the edit, the length and the frame grid.
 3. **Cut:** each piece to its own intermediate (`.mov`, x264 crf 14, PCM sound, with a 30 ms fade at each splice so
-   cuts don't click; times to 6 decimals; constant frame rate). These are cached by content, so a change to captions
+   cuts don't click; times to 6 decimals; constant frame rate). The sound is seeked 10 s early and trimmed to the
+   sample: FFmpeg's input seek returns AV1/Opus webm sound late and short (8.6 s for a 12.5 s piece), and every
+   piece is checked to have as much sound as picture, to a frame. Footage the shape of the frame is scaled, with no
+   blurred copy behind it. These are cached by content, so a change to captions
    or music re-cuts nothing. Then they are joined into one assembled file.
 4. **Graphics:** captions, titles and photos are one page on our motion core (`library/video/overlay.js`), rendered
-   with a transparent background by the same browser capture as films. A frame identical to the previous one
-   (judged by the page's styles) is reused instead of drawn. The result is cached per format by its settings.
-5. **Finish**, once per format, in one FFmpeg pass: frame (smart crop, fit or scale), b-roll, the grade
-   (`lut3d`, blended by strength), the graphics on top, loudness to -14 LUFS, encoded with NVENC on GPU 0 (x264
-   without one, or for drafts). Then music and sound effects are mixed on by `tools/sound.py`, with the music
+   with a transparent background by the same browser capture as films: 3 browsers (`JEVD_VIDEO_BROWSERS`) take runs
+   of 48 frames from one queue, with Chrome's frame-rate limit off. A frame identical to the previous one (judged by
+   the page's styles) is reused instead of drawn. The result is cached per format by its settings. The graphics are
+   drawn while the footage is cut (with titles, after the face track, which they keep clear of).
+5. **Finish**, once per format, in one FFmpeg pass, the formats side by side: frame (smart crop, fit or scale),
+   b-roll, the grade (`lut3d`; a strength under 1 is baked into a copy of the look, in `work/`, rather than blended
+   per pixel), the graphics on top, loudness to -14 LUFS and a limiter at -2 dBFS (true peak stays under -1 dBTP after
+   AAC), encoded with NVENC on GPU 0 (x264 without one, or for drafts). Then music and sound effects are mixed on by `tools/sound.py`, with the music
    ducked under the voice.
 
 **Memory:** at most 2 workers by default (`JEVD_VIDEO_WORKERS`, up to 3). Before each heavy step the tool checks
@@ -144,15 +151,22 @@ two people talking, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:
 | Step | Time |
 |---|---|
 | Import from the link (yt-dlp) | 11.8 s |
-| Transcribe 110 s, large-v3-turbo on the GPU | 8.1 s (407 words) |
-| Transcribe a 12 s clip | 4.1-4.5 s (mostly loading the model) |
-| Cut 9 pieces and join them | 5.2 s |
-| Graphics, 62 s at 24 fps: 1487 frames, 671 drawn | 8.3 s per format |
-| Finish one format (NVENC) | about 51 s |
-| The whole render, both formats, 62 s out | 126.9 s |
-| Smoke test through the app (upload, transcribe, cut 2 words, export both) | 102.5 s |
+| Transcribe 110 s, large-v3-turbo on the GPU, fillers timed again | 5.5 s (407 words) |
+| Transcribe a 10-minute interview | 13.7 s (1545 words; 24 of 32 fillers timed again) |
+| Cut 9 pieces and join them | 3.1 s |
+| Faces, 8 a second, following the talker | 3.7 s |
+| Graphics, 62 s at 24 fps: 1488 frames, 699 drawn, 3 browsers | 12-13 s per format |
+| Finish one format (NVENC), the two side by side | about 13 s each |
+| **The whole render, both formats, 62 s out, a lower third, music and a grade** | **45.7 s** (126.9 s before the 2026-12-13 speed-ups) |
+| Smoke test through the app (upload, transcribe, cut 2 words, export both) | 102.5 s (before the speed-ups) |
 
-The smart crop found a face in 248 of 248 samples. The export measured -14.7 LUFS (target -14).
+The export measured -14.8 LUFS (target -14) with a true peak of -1.9 dBTP, and its sound and picture end within
+16 ms. The look at strength 0.6, baked into a LUT, matches the old per-pixel blend at PSNR 56 dB.
+
+On the testing round's AV1 clips (NASA "We Asked a NASA Expert", AV1 and Opus webm), a re-transcription of the export
+now hears 153 of 157 kept words in a 60 s edit (138 before the audio fix) and 261 of 262 in a 94 s one (match 0.78
+before). On a 45 s stretch of a 10-minute interview, the fillers heard in the export went from 3-4 to 0 with the
+fillers timed again and the edges snapped, and every kept word was still heard.
 
 `python -m pytest tools/tests/test_video_cut.py tools/tests/test_video_edit.py` runs the cut rules and a real
 render of a made-up clip, with no model involved. `python tools/smoke.py` exercises the app end to end. Set
