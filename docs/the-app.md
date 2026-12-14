@@ -46,6 +46,15 @@ pieces' cards from `library/motion/PIECES.md`, and the `film` skill (plus `sound
 A film project keeps `film/film.html`, `film/assets/` (uploads) and `film/out/film.mp4`; the version the canvas
 follows is the MP4's time, the live one `film.html`'s.
 
+**Video** (`/app/video.html`) and the **video canvas** (`/app/video-canvas.html?p=<id>`; the site canvas sends a
+video project here): edits the person's own footage. The library page shows their video projects, the caption styles
+(short previews on a real clip), looks and music beds, and a tray (name, brief, formats, tidying) that makes a
+`kind: "video"` project. The canvas has the chat, a player with a format switcher, **Export** (renders every format in
+the background, no model), the **Transcript** (click words to cut them, which writes `cut` ranges into `edit.json`),
+**Clips** (upload or a link; each new clip is transcribed) and a Guide. A video turn's prompt (`VIDEO_JOB_TEXT` in
+`tools/projects.py`) carries the picks and the `video-edit` skill (plus `sound` when there is music). See
+[editing-video.md](editing-video.md).
+
 **Print** (`/app/print.html`) and the **print canvas** (`/app/print-canvas.html?p=<id>`): business cards, flyers,
 posters, roll-ups and banners from print templates, rendered to print-ready PDFs. See [print.md](print.md).
 

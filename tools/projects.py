@@ -28,10 +28,11 @@ PROJECTS = ROOT / "workspace/projects"
 PROFILES = ROOT / "workspace/profiles"
 LIB = ROOT / "library"
 PID_RE = re.compile(r"^[a-f0-9]{16}$")
-ASSET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,90}\.(png|jpe?g|webp|gif|avif|svg|glb|gltf|bin|hdr|mp3|wav|ogg|m4a|mp4|webm)$", re.I)
+ASSET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,90}\.(png|jpe?g|webp|gif|avif|svg|glb|gltf|bin|hdr|mp3|wav|ogg|m4a|flac|mp4|webm|mov|m4v|mkv|cube)$", re.I)
 KINDS = {"image": ("png", "jpg", "jpeg", "webp", "gif", "avif", "svg"), "3d": ("glb", "gltf", "bin", "hdr"),
-         "audio": ("mp3", "wav", "ogg", "m4a"), "video": ("mp4", "webm")}
+         "audio": ("mp3", "wav", "ogg", "m4a", "flac"), "video": ("mp4", "webm", "mov", "m4v", "mkv"), "look": ("cube",)}
 MAX_ASSET = 80 * 1024 * 1024
+MAX_VIDEO_ASSET = 4 * 1024 ** 3        # a video project's own footage (streamed to disk, never held in memory)
 TURN_TIMEOUT = 3600
 _lock = threading.RLock()
 
@@ -75,10 +76,22 @@ def save(p):
 
 
 def create(owner, name, brief="", kind="site", template="", fields=None):
-    """A new project: a website (site/, the default), a film (film/: film.html, assets/, out/film.mp4) or a print
-    piece (print/: design.html from a print template with `fields` in its CONFIG, assets/, out/print.pdf ...)."""
+    """A new project: a website (site/, the default), a film (film/: film.html, assets/, out/film.mp4), a print
+    piece (print/: design.html from a print template with `fields` in its CONFIG, assets/, out/print.pdf ...) or a
+    video edit of their own footage (video/: edit.json, assets/, transcripts/, out/video-16x9.mp4 ...)."""
     pid = secrets.token_hex(8)
     d = path(pid)
+    if kind == "video":
+        import video_edit
+        video_edit.Project(d / "video").new()
+        (d / "logs").mkdir()
+        name = str(name or "").strip()[:80] or "Untitled video"
+        p = {"id": pid, "owner": owner, "kind": "video", "name": name, "brief": str(brief or "")[:4000],
+             "created": time.strftime("%Y-%m-%d %H:%M"), "features": [], "comments": [], "chat": [],
+             "captions": "karaoke", "formats": ["16:9", "9:16"], "grade": "", "music": "", "scheme": "", "tidy": "normal"}
+        save(p)
+        apply_video_picks(p)
+        return p
     if kind == "print":
         t = printwork.template(template)          # (raises for an unknown template before anything is made)
         d.mkdir(parents=True)
@@ -114,9 +127,13 @@ def is_print(pid):
     return (path(pid) / "print").is_dir()
 
 
+def is_video(pid):
+    return (path(pid) / "video").is_dir()
+
+
 def work_dir(pid):
-    """Where the worker writes: film/ for a film, print/ for a print piece, site/ for a site."""
-    return path(pid) / ("film" if is_film(pid) else "print" if is_print(pid) else "site")
+    """Where the worker writes: film/ for a film, print/ for a print piece, video/ for a video edit, site/ for a site."""
+    return path(pid) / ("film" if is_film(pid) else "print" if is_print(pid) else "video" if is_video(pid) else "site")
 
 
 def mine(owner):
@@ -134,9 +151,10 @@ def mine(owner):
 
 def assets(pid):
     d = work_dir(pid) / "assets"
-    base = f"/p/{pid}/film/assets" if is_film(pid) else f"/p/{pid}/print/assets" if is_print(pid) else f"/p/{pid}/assets"
+    base = (f"/p/{pid}/film/assets" if is_film(pid) else f"/p/{pid}/print/assets" if is_print(pid)
+            else f"/p/{pid}/video/assets" if is_video(pid) else f"/p/{pid}/assets")
     return [{"name": f.name, "kind": kind_of(f.name), "size": f.stat().st_size, "url": f"{base}/{f.name}"}
-            for f in sorted(d.iterdir()) if f.is_file()] if d.exists() else []
+            for f in sorted(d.iterdir()) if f.is_file() and ASSET_RE.match(f.name)] if d.exists() else []
 
 
 def version(pid, folder="shown"):
@@ -145,6 +163,12 @@ def version(pid, folder="shown"):
     if is_film(pid):
         f = path(pid) / "film" / ("out/film.mp4" if folder == "shown" else "film.html")
         return f.stat().st_mtime if f.exists() else 0
+    if is_video(pid):         # a video edit: its newest export, or with folder="site" its edit.json
+        d = path(pid) / "video"
+        if folder != "shown":
+            f = d / "edit.json"
+            return f.stat().st_mtime if f.exists() else 0
+        return max((f.stat().st_mtime for f in (d / "out").glob("video-*.mp4")), default=0)
     if is_print(pid):         # a print piece: its rendered PDF, or with folder="site" its design.html
         f = path(pid) / "print" / ("out/print.pdf" if folder == "shown" else "design.html")
         return f.stat().st_mtime if f.exists() else 0
@@ -158,7 +182,7 @@ def publish(pid):
     by peeking at /p/<pid>/_live/."""
     import shutil
     d = path(pid)
-    if is_film(pid) or is_print(pid):     # a film's finished state is its rendered video, a print piece's its PDF
+    if is_film(pid) or is_print(pid) or is_video(pid):     # a film's or video's finished state is its rendered video, a print piece's its PDF
         return
     tmp = d / "shown.new"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -189,6 +213,21 @@ def motion_catalog():
 
 def update(p, d):
     """The person's picks from the library page / canvas (validated)."""
+    if p.get("kind") == "video":
+        import video_edit as ve
+        if "captions" in d:
+            p["captions"] = d["captions"] if d["captions"] in VIDEO_CAPTIONS else "karaoke"
+        if "formats" in d:
+            p["formats"] = [x for x in dict.fromkeys(d["formats"] or []) if x in ve.FORMATS][:4] or ["16:9"]
+        if "grade" in d:
+            p["grade"] = d["grade"] if (LIB / "grades" / f"{d['grade']}.cube").exists() else ""
+        if "music" in d:
+            p["music"] = d["music"] if (LIB / "music" / str(d["music"]) / "track.ogg").exists() else ""
+        if "tidy" in d:
+            p["tidy"] = d["tidy"] if d["tidy"] in VIDEO_TIDY else "normal"
+        if "scheme" in d:
+            p["scheme"] = re.sub(r"[^a-z0-9:-]", "", str(d["scheme"] or "").lower())[:60]
+        apply_video_picks(p)
     if p.get("kind") == "film":
         cat = motion_catalog()
         if "pieces" in d:
@@ -228,6 +267,196 @@ def add_comment(p, d):
         raise ValueError("write the comment first")
     p["comments"].append(c)
     return c
+
+
+# ---------------------------------------------------------------- video edits (video/: edit.json, tools/video_edit.py)
+VIDEO_CAPTIONS = ("karaoke", "pop", "highlight", "clean", "editorial", "none")
+# how hard the edit tidies speech: fillers and stutters out, and pauses longer than this many seconds
+VIDEO_TIDY = {"off": None, "gentle": 1.0, "normal": 0.6, "tight": 0.35}
+VIDEO_JOBS: dict[str, dict] = {}     # pid -> {state: working|done|failed, what, log, error, started}
+_VIDEO_LOCK = threading.Lock()       # one video job at a time (they use the GPU and every core)
+
+
+def video_project(pid):
+    import video_edit
+    return video_edit.Project(path(pid) / "video")
+
+
+def apply_video_picks(p):
+    """The picks on the page go straight into edit.json, so a render without the chat uses them too."""
+    vp = video_project(p["id"])
+    if not vp.edit_file.exists():
+        return
+    e = json.loads(vp.edit_file.read_text(encoding="utf-8"))
+    cap = e.get("captions") or {}
+    cap["style"] = p.get("captions") or "karaoke"
+    e["captions"] = cap
+    e["formats"] = p.get("formats") or ["16:9", "9:16"]
+    e["grade"] = {"look": p["grade"], "strength": (e.get("grade") or {}).get("strength", 0.8)} if p.get("grade") else None
+    e["music"] = {**(e.get("music") or {}), "track": p["music"]} if p.get("music") else None
+    tidy = p.get("tidy") or "normal"
+    e["silence"] = VIDEO_TIDY.get(tidy)
+    e["fillers"] = e["repeats"] = tidy != "off"
+    if p.get("scheme"):
+        e["scheme"] = p["scheme"]
+    vp.edit_file.write_text(json.dumps(e, indent=1), encoding="utf-8")
+
+
+def add_clip(pid, name):
+    """A new video upload joins the end of the edit (the person can reorder in the chat)."""
+    vp = video_project(pid)
+    vp.add_clip(vp.assets / name)
+
+
+def can_transcribe():
+    import video_setup
+    return bool(video_setup.whisper_cli() and video_setup.model_path().exists())
+
+
+def video_job(pid):
+    return VIDEO_JOBS.get(pid) or {"state": "none"}
+
+
+def start_video_job(pid, what, url="", name="", formats=None, draft=False):
+    """Import a link, transcribe a clip or render, in the background, one at a time on this machine.
+    what: "import" (url) | "transcribe" (name) | "render" (formats, draft)."""
+    import video_edit as ve
+    cur = VIDEO_JOBS.get(pid)
+    if cur and cur.get("state") == "working":
+        return cur
+    if what == "import" and not re.match(r"^https?://\S+$", str(url or "").strip()):
+        raise ValueError("paste a link that starts with http:// or https://")
+    st = VIDEO_JOBS[pid] = {"state": "working", "what": what, "log": [], "error": "", "started": time.time()}
+    log = lambda m: st["log"].append(str(m)[:300])
+
+    def go():
+        vp = video_project(pid)
+        try:
+            if not _VIDEO_LOCK.acquire(blocking=False):
+                log("waiting for another video job to finish")
+                _VIDEO_LOCK.acquire()
+            try:
+                if what == "import":
+                    f = ve.import_link(vp, url.strip(), log=log)
+                    add_clip(pid, f.name)
+                    if ve.kind(f) == "video" and ve.probe(f)["audio"] and can_transcribe():
+                        ve.transcribe(vp, f, log=log)
+                    st["file"] = f.name
+                elif what == "transcribe":
+                    f = vp.src(name)
+                    if ve.probe(f)["audio"]:
+                        ve.transcribe(vp, f, log=log)
+                    else:
+                        log(f"{f.name} has no sound: nothing to transcribe")
+                elif what == "render":
+                    st["result"] = ve.render(vp, formats or None, draft, log=log)
+            finally:
+                _VIDEO_LOCK.release()
+            st.update(state="done", ended=time.time())
+        except BaseException as e:  # noqa: BLE001 - shown on the canvas (SystemExit carries the tool's message)
+            st.update(state="failed", error=(str(e).strip().splitlines() or [type(e).__name__])[-1][:400], ended=time.time())
+    threading.Thread(target=go, daemon=True, name=f"video-{what}-{pid}").start()
+    return st
+
+
+def video_state(pid):
+    """What the video canvas shows: the edit, each clip's words (cut ones marked), the exports, the job."""
+    import video_edit as ve
+    vp = video_project(pid)
+    e = vp.edit()
+    clips, notes = [], []
+    kept_by = {}
+    try:
+        pl = ve.plan(vp, e, notes)
+        length = pl["length"]
+        for c in e["clips"]:
+            if c.get("src") and c.get("_kept") is not None:
+                kept_by[c["src"]] = c["_kept"]
+    except SystemExit as x:
+        length, notes = 0, notes + [str(x)]
+    for i, c in enumerate(e["clips"]):
+        if "src" not in c:
+            clips.append({"i": i, "multicam": True})
+            continue
+        try:
+            src = vp.src(c["src"])
+        except SystemExit as x:
+            clips.append({"i": i, "src": c["src"], "missing": str(x)})
+            continue
+        words = vp.words(src)
+        kept = kept_by.get(c["src"])
+        if words is not None and kept is not None:
+            words = [{"id": w["id"], "t": w["text"], "s": w["start"], "p": w.get("p", 1),
+                      "cut": not any(a <= (w["start"] + w["end"]) / 2 < b for a, b in kept)} for w in words]
+        elif words is not None:
+            words = [{"id": w["id"], "t": w["text"], "s": w["start"], "p": w.get("p", 1), "cut": False} for w in words]
+        clips.append({"i": i, "src": c["src"], "cut": c.get("cut") or [], "words": words, "info": ve.describe(src)})
+    outs = [{"format": f.stem.replace("video-", "").replace("x", ":"), "url": f"/p/{pid}/video/out/{f.name}",
+             "poster": f"/p/{pid}/video/out/{f.stem}.jpg", "at": f.stat().st_mtime, "size": f.stat().st_size}
+            for f in sorted((vp.out).glob("video-*.mp4"))]
+    return {"edit": {k: v for k, v in e.items() if not k.startswith("_")}, "clips": clips, "length": length,
+            "notes": notes, "outputs": outs, "job": video_job(pid),
+            "tools": {"whisper": bool(ve.video_setup.whisper_cli()), "ytdlp": ve.video_setup.ytdlp_ok()}}
+
+
+def set_video_cuts(pid, clip, cut):
+    """The transcript pane: the word ranges cut from clip `clip` (["w12-w18", "w40"])."""
+    vp = video_project(pid)
+    e = json.loads(vp.edit_file.read_text(encoding="utf-8"))
+    if not 0 <= int(clip) < len(e.get("clips") or []):
+        raise ValueError("no such clip")
+    cut = [str(x) for x in cut or [] if re.fullmatch(r"w\d+(-w\d+)?", str(x))][:2000]
+    e["clips"][int(clip)]["cut"] = cut
+    vp.edit_file.write_text(json.dumps(e, indent=1), encoding="utf-8")
+
+
+VIDEO_JOB_TEXT = """Job: you are editing a video of the person's own footage with them, in a chat. They see the exported videos
+when your turn ends, so finish what the message asks and leave fresh exports.
+
+The video project is `{dir}` (absolute path; your working directory is somewhere else, so use full paths; the
+library is `{root}/library`). The edit is `{dir}/edit.json`: you change the video by changing that file, then
+running `{python} {root}/tools/video_edit.py {dir} check`, looking at the contact sheets, and rendering with
+`{python} {root}/tools/video_edit.py {dir} render`. Their footage, photos, music and logos are in `{dir}/assets/`,
+the transcripts (word ids to cut by) in `{dir}/transcripts/`. Write only inside `{dir}`. Never write FFmpeg
+commands for the edit yourself, never start a server, and never call /api/.
+
+The video: **{name}**. What it is for, in their words (names, claims and words come from here and from their
+footage: never invent a name, a number or a quote):
+{brief}
+
+What they picked on the Video page:
+{picks}
+
+Their files:
+{assets}
+
+The edit now (edit.json):
+{edit}
+
+The conversation so far (oldest first):
+{history}
+
+Their new message:
+{message}
+
+Do what the message asks, following your skill below: read the transcript (`words --cut`), make the edit in
+edit.json, `check`, look at the sheets, fix, then `render` (the turn is cut off after an hour). Stop when the
+exports are rendered and the message is done: they will ask for more.
+
+End with a short reply to them: two or three plain sentences on the edit (its length, what was cut, what was added)
+and anything you need from them."""
+
+
+def video_picks_text(p):
+    import video_edit as ve
+    lines = [f"- Formats: {', '.join(p.get('formats') or ['16:9'])}",
+             f"- Captions: {p.get('captions') or 'karaoke'}",
+             f"- Tidy the speech: {p.get('tidy') or 'normal'} (fillers and stutters out, pauses over "
+             f"{VIDEO_TIDY.get(p.get('tidy') or 'normal')} s cut)" if (p.get('tidy') or 'normal') != "off" else "- Tidy the speech: off (keep every word and pause)",
+             f"- Colour look: {p['grade']}" if p.get("grade") else "- Colour look: none",
+             f"- Music: library track {p['music']}" if p.get("music") else "- Music: none picked",
+             f"- Colours for titles: scheme {p['scheme']}" if p.get("scheme") else "- Colours for titles: choose a scheme that fits"]
+    return "\n".join(lines) + "\n(These are already in edit.json; change them only if the message asks.)"
 
 
 # ---------------------------------------------------------------- chat turns (one at a time, on the main model)
@@ -726,7 +955,16 @@ class Runner:
         msg = "\n\n".join(m["text"] for m in split_chat(p)[1]) or "(no new message: carry on with what was asked)"
         open_c = [c for c in p["comments"] if c["status"] == "open"]
         film = p.get("kind") == "film"
-        if p.get("kind") == "print":
+        if p.get("kind") == "video":
+            vp = video_project(pid)
+            ed = vp.edit_file.read_text(encoding="utf-8") if vp.edit_file.exists() else "{}"
+            job = VIDEO_JOB_TEXT.format(dir=vp.dir.as_posix(), root=ROOT.as_posix(), python=local.python(),
+                                        name=p.get("name") or "Untitled video",
+                                        brief=(p.get("brief") or "").strip() or "(they didn't say: ask in your reply, and edit from their message meanwhile)",
+                                        picks=video_picks_text(p), assets=asset_lines(pid), edit=ed[:6000],
+                                        history=history_text(p), message=msg)
+            job += ah.skill_text(job, ["video-edit"] + ([] if not p.get("music") else ["sound"]))
+        elif p.get("kind") == "print":
             d = work_dir(pid)
             cfg = printwork.get_config((d / "design.html").read_text(encoding="utf-8"))
             fmt = printwork.formats().get(cfg.get("format"), cfg.get("format") or "")

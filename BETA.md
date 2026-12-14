@@ -5,8 +5,8 @@ Thanks for trying Pantheon. It is an app for making websites with Jev: you pick 
 chat with it and pin comments on what you see. It runs on **your own computer, with your own Paragon and
 your own model**: nothing is sent to us.
 
-There is also a **Motion** tab for short films, a **Grade** tab that colour-grades your own pictures and videos, and
-a **Print** tab for business cards, flyers and banners.
+There is also a **Motion** tab for short films, a **Video** tab that edits your own footage, a **Grade** tab that
+colour-grades your own pictures and videos, and a **Print** tab for business cards, flyers and banners.
 
 This is a beta. Things will break, and some turns will go badly. When they do, please tell us (see
 [Feedback](#feedback)).
@@ -107,6 +107,27 @@ reveal, a social clip). The page has its own *How to make a film* guide at the t
 5. Ask for changes (*"make scene 2 shorter"*, *"warmer colours"*), then **Download MP4**.
 
 Films are projects too, saved in `workspace/projects/<id>/film/` (`film.html`, your `assets/`, `out/film.mp4`).
+
+## Edit your videos
+
+The **Video** tab edits your own footage: a talk, an interview, a podcast, a product clip. It needs a one-off setup
+(whisper.cpp for the words and a model, 0.2 to 1.6 GB, and yt-dlp for links):
+
+```
+python tools/start.py --setup-video
+```
+
+1. On **Video**, pick a caption style (each card plays it on a real clip), a look and music if you want them, then
+   name the video, say what it's for, pick the formats (16:9, 9:16 or both) and how tightly to tidy it.
+2. **Create** opens the video canvas. Upload clips under **Clips** (or paste a link): each is transcribed on its
+   own, in seconds with an NVIDIA GPU, longer without.
+3. Read the **Transcript** and click words (or drag across several) to cut them; ums, stutters and long pauses are
+   cut for you. **Export** renders every format in the background, no model involved: about a minute per format
+   for a one-minute video with an NVIDIA GPU, longer without.
+4. Or tell Jev in the chat what you want ("a 40 s vertical cut of the bit about the launch, with a lower third for
+   Ana"). Like a site, a turn takes a while.
+
+Video projects are saved in `workspace/projects/<id>/video/`. More in [docs/editing-video.md](docs/editing-video.md).
 
 ## Grade pictures and videos
 

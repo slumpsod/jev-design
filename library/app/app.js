@@ -1,5 +1,5 @@
 // Shared by the app's pages (index.html: the library, canvas.html: the canvas, motion.html: films and their pieces,
-// grade.html: colour grading).
+// video.html and video-canvas.html: editing their own footage, grade.html: colour grading).
 import { account, allSchemes, api as profileApi, esc } from "../make/make.js";
 export { esc, allSchemes };
 
@@ -64,6 +64,7 @@ export async function shell(page, pid) {
     <nav class="nav"><a href="./${pid ? "?p=" + pid : ""}" class="${page === "library" ? "on" : ""}">Library</a>
     <a href="${pid ? "canvas.html?p=" + pid : "./"}" class="${page === "canvas" ? "on" : ""}">Canvas</a>
     <a href="motion.html${pid ? "?p=" + pid : ""}" class="${page === "motion" ? "on" : ""}">Motion</a>
+    <a href="video.html" class="${page === "video" ? "on" : ""}">Video</a>
     <a href="grade.html${pid ? "?p=" + pid : ""}" class="${page === "grade" ? "on" : ""}">Grade</a>
     <a href="print.html" class="${page === "print" ? "on" : ""}">Print</a></nav>
     <div class="acct"></div><a class="fb" href="${FEEDBACK}" target="_blank" rel="noopener" title="Something broken, confusing or good? Tell us (a GitHub issue)"><span class="wide">Beta · </span>feedback</a>`;
