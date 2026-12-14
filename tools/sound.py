@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -243,17 +244,66 @@ def integrated_lufs(path) -> float:
     return _LOUD[key]
 
 
+def limiter(limit: float) -> str:
+    """A true-peak limiter: alimiter at 4x the rate, so the peaks between samples are caught too (a limiter at 48 kHz
+    lets them through, and AAC then overshoots them by several dB)."""
+    return f"aresample=192000,alimiter=limit={limit:.4f}:attack=1:release=60:level=false,aresample=48000"
+
+
+def loudness(path) -> dict:
+    """A file's sound as it plays: integrated loudness (LUFS) and true peak (dBTP), decoded, by ffmpeg's ebur128."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0", "-af", "ebur128=peak=true",
+                        "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    i = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    tp = re.findall(r"Peak:\s+(-?[\d.]+|-inf) dBFS", r.stderr)
+    if not i or not tp:
+        raise SystemExit(f"could not measure the sound of {path}")
+    return {"lufs": float(i[-1]), "true_peak": float(tp[-1]) if tp[-1] != "-inf" else -120.0}
+
+
+TP_AIM = -1.5       # dBTP an encoded export is made to stay under
+TP_MAX = -1.0       # dBTP an export may not go over (the platforms' limit): a louder one fails
+
+
+AAC_RATE = "320k"   # at 192k ffmpeg's AAC overshot limited speech by up to 6 dB at a hard cut (+3.8 dBTP from -2.0);
+                    # at 256k by 0.1, at 320k not at all, on the same edits (YouTube asks for 384k stereo)
+
+
+def encode(src, out, tries: int = 4, rate: str = AAC_RATE) -> dict:
+    """The picture copied and the sound (PCM, already through the true-peak limiter) encoded to AAC, then decoded and
+    measured: AAC can overshoot what it is given (by up to 6 dB at a hard cut, at 192k). While the true peak is over
+    TP_AIM, the sound is encoded again that much quieter (limiting harder made it worse). An export still over TP_MAX
+    is an error."""
+    src, out = Path(src), Path(out)
+    part = out.with_name(out.stem + ".part" + out.suffix)
+    gain, got = 0.0, None
+    for n in range(tries):
+        af = ["-af", f"volume={gain:.2f}dB"] if gain else []
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-map", "0:v?", "-map", "0:a",
+                        "-c:v", "copy", *af, "-c:a", "aac", "-b:a", rate, "-movflags", "+faststart", str(part)], check=True)
+        got = {**loudness(part), "tries": n + 1, "gain_db": round(gain, 2)}
+        if got["true_peak"] <= TP_AIM:
+            break
+        gain -= got["true_peak"] - TP_AIM + 0.2
+    if got["true_peak"] > TP_MAX:
+        part.unlink(missing_ok=True)
+        raise SystemExit(f"the export's sound peaks at {got['true_peak']:+.1f} dBTP after {tries} tries (over {TP_MAX} dBTP)")
+    part.replace(out)
+    return got
+
+
 MIX_LIMIT = 120     # seconds a mix may take beyond 4 s per second of film
 
 
-def mix(video, cues, out, keep_audio=True, music=None, film_dir=None, limit=0.89):
+def mix(video, cues, out, keep_audio=True, music=None, film_dir=None, limit=0.89, codec=None):
     """Put the cues' sounds (and a music bed) on a video: the picture is copied as it is, the sound is the video's own
     (if any) plus the cues plus the music, with a limiter so stacked sounds can't clip. Returns the plan.
 
     music: a film's music ({file, at, from, gain_db, fade_in, fade_out, duck}, from film.music): the track starts at
     `at` seconds into the video, `from` seconds into itself (fading in over fade_in seconds when that is partway),
     levelled to MUSIC_LUFS + gain_db, faded out over the last fade_out seconds, and ducked under the effects (duck
-    false for none). limit: the limiter's ceiling (linear, 0.89 = -1 dBFS)."""
+    false for none). limit: the limiter's ceiling (linear, 0.89 = -1 dBFS), a true-peak one. codec: the sound's
+    ffmpeg codec arguments (AAC 192k when None; the video editor mixes to PCM, then encodes and measures with encode)."""
     p = plan(cues)
     dur = _duration(video)
     args, parts = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(video)], []
@@ -306,10 +356,9 @@ def mix(video, cues, out, keep_audio=True, music=None, film_dir=None, limit=0.89
             ins, n = ins + "[mus]", n + 1
     if not real:
         raise SystemExit("nothing to mix: no cues, no sound in the video and no music")
-    parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,alimiter=limit={limit}:level=false,"
-                 f"atrim=end={dur:.3f}[a]")
-    args += ["-filter_complex", ";".join(parts), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-             "-movflags", "+faststart", "-t", f"{dur:.3f}", str(out)]
+    parts.append(f"{ins}amix=inputs={n}:normalize=0:duration=longest,{limiter(limit)},atrim=end={dur:.3f}[a]")
+    codec = list(codec or ["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"])
+    args += ["-filter_complex", ";".join(parts), "-map", "0:v", "-map", "[a]", "-c:v", "copy", *codec, "-t", f"{dur:.3f}", str(out)]
     # cap the output at the film's length, and stop a mix that still runs past MIX_LIMIT
     try:
         subprocess.run(args, check=True, timeout=MIX_LIMIT + dur * 4)

@@ -58,7 +58,7 @@ FORMATS = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".webm")
 AUDIO_EXT = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
-PEAK = 0.79                     # the limiter's ceiling (-2 dBFS): AAC and the decoder's overshoot then stay under -1 dBTP
+PEAK = 0.79                     # the true-peak limiter's ceiling (-2 dBFS); the AAC encode is measured after (sound.encode)
 LOUDNESS = -14.0                # speech level (LUFS), the level the platforms play at; music sits under it, ducked
 DEFAULT_EDIT = {"clips": [], "fillers": True, "repeats": True, "silence": 0.7, "jumpcut_zoom": 1.0, "captions": {"style": "karaoke"},
                 "broll": [], "photos": [], "titles": [], "music": None, "sounds": [], "grade": None, "scheme": "",
@@ -582,15 +582,92 @@ def unheard(p: Project, src: Path, words: list[dict]) -> list[dict]:
     return vc.unheard_gaps(words, env, ENV_HOP, 0.0, probe(src)["duration"])
 
 
-def hear(p: Project, src: Path, what: str, log=say) -> str:
-    """Whisper on one stretch again, on its own with DOUBT_CONTEXT s either side: what it hears there. what: word
-    ids ("w70-w85"), an unheard stretch ("u3") or seconds ("28.5-31"). For a line that sounds wrong or surprising
-    before captioning or quoting it."""
+HEAR_CONTEXT = ((2.5, 2.5), (5.0, 5.0), (8.0, 2.0), (2.0, 8.0))   # seconds before and after the stretch, a hearing each
+HEAR_MIN = 8.0          # no hearing shorter than this: at a file's start, 2.5 s "around" 0-1.8 s was 4.3 s of sound, and
+                        # three windows on V2's first line heard "", "*music*" and "Space is really big."
+HEAR_DRIFT = 3.0        # seconds whisper's times may be off by (under music, "Space" came back 1-4 s late)
+_NOT_SPEECH = re.compile(r"^\s*[\[\(*♪].*[\]\)*♪]\s*$")
+
+
+def hear_windows(a: float, b: float, length: float) -> list[tuple[float, float]]:
+    """The windows hear() listens to a stretch in: each context of HEAR_CONTEXT, at least HEAR_MIN long, moved inside
+    the file where it would run off an end."""
+    out = []
+    for before, after in HEAR_CONTEXT:
+        lo, hi = a - before, b + after
+        short = HEAR_MIN - (hi - lo)
+        if short > 0:
+            lo, hi = lo - short / 2, hi + short / 2
+        if lo < 0:
+            lo, hi = 0.0, hi - lo
+        if hi > length:
+            lo, hi = max(0.0, lo - (hi - length)), length
+        w = (round(lo, 1), round(hi, 1))
+        if w not in out:
+            out.append(w)
+    return out
+
+
+def hearings_agree(heard: list[list[str]]) -> bool:
+    """Whether several hearings of one stretch say the same (said_words, so "6,000" and "six thousand" agree): all
+    alike, or all but one boundary word of a longer stretch, and none empty unless all are."""
+    import difflib
+    if not heard:
+        return False
+    if any(not h for h in heard):
+        return all(not h for h in heard)
+    for x in heard[1:]:
+        if x == heard[0]:
+            continue
+        sm = difflib.SequenceMatcher(None, heard[0], x, autojunk=False)
+        diff = [op for op in sm.get_opcodes() if op[0] != "equal"]
+        if len(diff) > 1 or len(heard[0]) < 4:
+            return False
+        tag, i1, i2, j1, j2 = diff[0]
+        edge = (i1 == 0 and j1 == 0) or (i2 == len(heard[0]) and j2 == len(x))
+        if not (edge and max(i2 - i1, j2 - j1) == 1):
+            return False
+    return True
+
+
+def match_hearing(words: list[dict], stretch: list[int], heard: list[dict]) -> tuple[set, list[str]]:
+    """One hearing against the transcript, by text, not time (whisper's times drift by seconds between hearings under
+    music: "Space" at 0.1 s in one, 1.0 s in another). Returns the stretch's word indexes it heard, and the words it
+    heard inside the stretch that the transcript doesn't have."""
+    import difflib
+    if not heard:
+        return set(), []
+    lo, hi = heard[0]["start"] - HEAR_DRIFT, heard[-1]["end"] + HEAR_DRIFT
+    near = [i for i, w in enumerate(words) if w["end"] > lo and w["start"] < hi]
+    g = [vc._bare(words[i]["text"]) for i in near]
+    h = [vc._bare(w["text"]) for w in heard]
+    pairs = [(near[blk.a + k], blk.b + k) for blk in difflib.SequenceMatcher(None, g, h, autojunk=False).get_matching_blocks()
+             for k in range(blk.size)]
+    got = {i for i, _ in pairs if i in stretch}
+    first, last = min(stretch), max(stretch)
+    before = max((j for i, j in pairs if i < first), default=-1)
+    after = min((j for i, j in pairs if i > last), default=len(heard))
+    inner = {j for i, j in pairs if first <= i <= last}
+    extra = [heard[j]["text"] for j in range(before + 1, after) if j not in inner and not _NOT_SPEECH.match(heard[j]["text"])]
+    return got, extra
+
+
+def hear(p: Project, src: Path, what: str, log=say) -> dict:
+    """Whisper on one stretch again, several times with different sound around it (hear_windows, each at least
+    HEAR_MIN s), each hearing matched to the transcript by its words: which of the stretch's words every hearing has,
+    which none has (whisper may have made them up), and what the hearings add. what: word ids ("w70-w85"), an unheard
+    stretch ("u3") or seconds ("28.5-31"). For a line that sounds wrong or surprising before captioning, quoting or
+    cutting it. When the hearings disagree the answer is "unclear": listen, don't cut on one hearing."""
     words = p.words(src) or []
+    ids = None
     if re.fullmatch(r"\s*\d*\.?\d+\s*-\s*\d*\.?\d+\s*", what):
         a, b = vc.parse_ranges(what)[0]
     else:
-        (a, b), = [(min(r[0] for r in rs), max(r[1] for r in rs)) for rs in [vc.parse_word_ranges(what, words, unheard(p, src, words))]]
+        rs = vc.parse_word_ranges(what, words, unheard(p, src, words))
+        a, b = min(r[0] for r in rs), max(r[1] for r in rs)
+        if not re.search(r"\bu\d", what):
+            ids = [i for i, w in enumerate(words) if any(x <= (w["start"] + w["end"]) / 2 <= y for x, y in rs)]
+    stretch = ids if ids is not None else [i for i, w in enumerate(words) if a <= (w["start"] + w["end"]) / 2 <= b]
     cli, mfile = video_setup.whisper_cli(), video_setup.model_path()
     if not cli or not mfile.exists():
         raise SystemExit("whisper.cpp is not installed: python tools/video_setup.py --install")
@@ -598,14 +675,58 @@ def hear(p: Project, src: Path, what: str, log=say) -> str:
     if not wav.exists():
         run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(wav)])
     args = [str(cli), "-m", str(mfile), "-f", "-", "-ojf", "-of", "-", "-l", "auto", "--prompt", VERBATIM]
-    got, = whisper_windows(wav, [(a - DOUBT_CONTEXT, b + DOUBT_CONTEXT)], args, cli, p.work / "hear")
-    if got is None:
+    wins = hear_windows(a, b, probe(src)["duration"])
+    got = whisper_windows(wav, wins, args, cli, p.work / "hear")
+    hearings = []
+    for (lo, hi), g in zip(wins, got):
+        if g is None:
+            continue
+        if stretch:
+            heard, extra = match_hearing(words, stretch, g)
+        else:                       # nothing in the transcript here (an unheard stretch): the words heard in it
+            heard, extra = set(), [w["text"] for w in g if a - 0.3 <= (w["start"] + w["end"]) / 2 <= b + 0.3
+                                   and not _NOT_SPEECH.match(w["text"])]
+        hearings.append({"window": [lo, hi], "heard": sorted(heard), "extra": extra,
+                         "text": " ".join(w["text"] for w in g)})
+    if not hearings:
         raise SystemExit("whisper.cpp failed on that stretch")
-    said = " ".join(w["text"] for w in got if a - 0.3 <= (w["start"] + w["end"]) / 2 <= b + 0.3)
-    around = " ".join(w["text"] for w in got)
-    text = f"{a:.2f}-{b:.2f} s, heard on its own: \"{said}\"\n  with the {DOUBT_CONTEXT:g} s around it: \"{around}\""
-    log(text)
-    return said
+    n = len(hearings)
+    count = {i: sum(i in h["heard"] for h in hearings) for i in stretch}
+    every = [i for i in stretch if count[i] == n]
+    never = [i for i in stretch if count[i] == 0]
+    some = [i for i in stretch if 0 < count[i] < n]
+    extras = [vc.said_words(h["extra"]) for h in hearings]
+    added = hearings_agree(extras) and any(extras)
+    show = lambda ix: " ".join(f"{words[i]['text']}({words[i]['id']})" for i in ix)     # noqa: E731
+    lines = [f"{a:.2f}-{b:.2f} s, heard {n} times with different sound around it (at least {HEAR_MIN:g} s each):"]
+    lines += [f"  {h['window'][0]:.1f}-{h['window'][1]:.1f} s: \"{h['text']}\"" for h in hearings]
+    if stretch:
+        lines.append(f"  the transcript here: {show(stretch)}")
+    if every:
+        lines.append(f"  heard every time: {show(every)}")
+    if never:
+        lines.append(f"  heard in none of the {n}: {show(never)} (whisper may have made {'it' if len(never) == 1 else 'them'} up)")
+    if some:
+        lines.append("  heard only sometimes: " + ", ".join(f"{words[i]['text']}({words[i]['id']}) {count[i]} of {n}" for i in some))
+    if any(extras):
+        lines.append("  also heard here: " + "; ".join(f"\"{' '.join(h['extra'])}\"" if h["extra"] else "nothing" for h in hearings))
+    unclear = bool(some) or (any(extras) and not added)
+    if unclear:
+        verdict = ("UNCLEAR: the hearings disagree. Listen before cutting or captioning it; don't cut a word on one "
+                   "hearing (a short window can miss a word someone really says)")
+    elif never and not every:
+        verdict = "not heard: none of the hearings has these words. Listen; if nothing is said there, cut them"
+    elif never:
+        verdict = "partly heard: the words heard in none may be made up. Listen before keeping them in a caption"
+    elif stretch:
+        verdict = "heard as the transcript has it, every time" + (f", plus \"{' '.join(hearings[0]['extra'])}\"" if added else "")
+    else:
+        verdict = (f"heard alike every time: \"{' '.join(hearings[0]['extra'])}\"" if added else "nothing heard, every time")
+    lines.append("  -> " + verdict)
+    log("\n".join(lines))
+    return {"start": a, "end": b, "verdict": verdict.split(":")[0].split(",")[0], "unclear": unclear,
+            "every": [words[i]["id"] for i in every], "never": [words[i]["id"] for i in never],
+            "some": {words[i]["id"]: count[i] for i in some}, "hearings": hearings}
 
 
 def words_text(words, kept=None, width=100, unheard=()) -> str:
@@ -976,7 +1097,8 @@ FACE_STEP = 0.125     # seconds between the frames faces are looked for in (and 
 def faces_in(video: Path, step: float = FACE_STEP) -> list[list[dict]]:
     """Every face in a frame every `step` s, on a small copy: [{x, y, w, h, m}] per frame (fractions of the frame;
     m = how much the lower face changed since the frame before, less how much the upper face did, so talking counts
-    and moving the head doesn't). OpenCV 4's Haar cascades (frontal, then profile), or on OpenCV 5 the YuNet model
+    and moving the head doesn't; d = how much the whole face changed, grey levels: about 0 for a face in a photo or a
+    card, 5 or more for someone on camera). OpenCV 4's Haar cascades (frontal, then profile), or on OpenCV 5 the YuNet model
     (tools/video_setup.py fetches it)."""
     import cv2
     import numpy as np
@@ -1015,16 +1137,57 @@ def faces_in(video: Path, step: float = FACE_STEP) -> list[list[dict]]:
         g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
         found = []
         for x, y, fw, fh in find(f):
-            mv = 0.0
+            mv, dv = 0.0, None
             if prev is not None:
+                box = (slice(max(0, int(y)), max(1, int(y + fh))), slice(max(0, int(x)), max(1, int(x + fw))))
+                dv = float(np.abs(g[box].astype(np.float32) - prev[box]).mean())
                 lo, lo0 = patch(g, x, y, fw, fh, False), patch(prev, x, y, fw, fh, False)
                 hi, hi0 = patch(g, x, y, fw, fh, True), patch(prev, x, y, fw, fh, True)
                 if lo.size and lo.shape == lo0.shape and hi.size and hi.shape == hi0.shape:
                     mv = float(np.abs(lo - lo0).mean() - 0.7 * np.abs(hi - hi0).mean())
-            found.append({"x": float((x + fw / 2) / w), "y": float((y + fh / 2) / h), "w": float(fw / w), "h": float(fh / h), "m": mv})
+            found.append({"x": float((x + fw / 2) / w), "y": float((y + fh / 2) / h), "w": float(fw / w), "h": float(fh / h), "m": mv, "d": dv})
         out.append(found)
         prev = g
     return out
+
+
+SCREEN_STEP = 1.0       # seconds of footage per answer to "is someone on camera" (faces_on_screen)
+SCREEN_LOOK = 0.5       # seconds between the frames looked at for it
+FACE_MIN = 0.08         # a face this tall (of the frame) or more is someone on camera, not a face in a crowd
+FACE_LIVE = 1.0         # a face that changes less than this (grey levels) between looks is a picture of one: V3's Carl
+                        # Sagan quote card measured 0.0-0.3, the speaker 5-18
+
+
+def faces_on_screen(p: Project, src: Path) -> list[float]:
+    """For each SCREEN_STEP s of a source clip, the height of the biggest live face in it (0 for none, or only a face
+    in a photo), cached in work/:
+    where the footage is a talking head, and where it is already a picture (animation, slides, b-roll, a quote card)."""
+    cache = p.work / f"screen-{_hash(_file_key(src), SCREEN_STEP)}.json"
+    if cache.exists():
+        return json.loads(cache.read_text())
+    looks = faces_in(src, SCREEN_LOOK)
+    per = max(1, round(SCREEN_STEP / SCREEN_LOOK))
+    live = [max((f["h"] for f in fr if f["d"] is None or f["d"] >= FACE_LIVE), default=0.0) for fr in looks]
+    # every look in the second: a cut or a fade in it (a card fading in over the speaker) makes it not a talking head
+    out = [round(min(live[k:k + per]), 3) for k in range(0, len(live), per)]
+    p.work.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(out))
+    return out
+
+
+def on_camera(p: Project, pl: dict, t: float, screens: dict) -> bool | None:
+    """Whether someone is on camera at edit time t (a face FACE_MIN tall or more), None where it can't be told.
+    screens: faces_on_screen per source, filled as needed."""
+    for pc in pl["pieces"]:
+        if pc["out"] <= t < pc["out"] + pc["e"] - pc["s"]:
+            if pc.get("still"):
+                return False
+            src = Path(pc["v"])
+            if src not in screens:
+                screens[src] = faces_on_screen(p, src)
+            k = int((pc["s"] + pc.get("vs", 0.0) + t - pc["out"]) / SCREEN_STEP)
+            return screens[src][k] >= FACE_MIN if 0 <= k < len(screens[src]) else None
+    return None
 
 
 def face_track(p: Project, assembled: Path, log=say) -> list[tuple[float, float | None, tuple | None]]:
@@ -1402,17 +1565,21 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
         cur = "[o]"
         k += 1
     graph.append(f"{cur}format=yuv420p[vout]")
-    graph.append(f"[0:a]loudnorm=I={LOUDNESS}:TP=-1.5:LRA=11,aresample=48000,alimiter=limit={PEAK}:attack=2:release=60:level=false[aout]")
+    # the speech to LOUDNESS by one gain from its measured loudness (loudnorm's own dynamic mode pumped, and its peaks
+    # went through the limiter between samples), then a true-peak limiter; kept as PCM until the one AAC encode
+    import sound as snd
+    gain = max(-20.0, min(20.0, LOUDNESS - snd.integrated_lufs(assembled)))
+    graph.append(f"[0:a]volume={gain:.2f}dB,{snd.limiter(PEAK)}[aout]")
     import render_motion as rm
     nv = not draft and rm.nvenc_ok(GPU)
     enc = (["-c:v", "h264_nvenc", "-gpu", str(GPU), "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0"]
            if nv else (["-c:v", "libx264", "-preset", "veryfast", "-crf", "28"] if draft else ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]))
     script = p.work / f"graph-{tag(fmt)}{'-draft' if draft else ''}.txt"
     script.write_text(";\n".join(graph), encoding="utf-8")
-    mid = out.with_name(out.stem + ".speech.mp4")
+    mid = out.with_name(out.stem + ".speech.mov")
     t0 = time.time()
     run(args + ["-filter_complex_script", str(script), "-map", "[vout]", "-map", "[aout]", *enc, "-r", f"{fps:g}",
-                "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", vc.frame_time(pl["length"], fps), str(mid)], cwd=cwd)
+                "-c:a", "pcm_s24le", "-t", vc.frame_time(pl["length"], fps), str(mid)], cwd=cwd)
     # music and sound effects on top, the music ducked under the voice (tools/sound.py)
     cues = []
     for i, s in enumerate(e.get("sounds") or []):
@@ -1438,12 +1605,13 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
             file, mu = str(loop), {**mu, "from": 0}
         music = {"file": file, "at": float(mu.get("at", 0)), "from": float(mu.get("from", 0)), "gain_db": float(mu.get("gain_db", 0)),
                  "fade_out": float(mu.get("fade_out", 2.0)), "fade_in": float(mu.get("fade_in", 0.5)), "duck": mu.get("duck", True)}
+    src = mid
     if cues or music:
-        import sound as snd
-        snd.mix(mid, cues, out, music=music, film_dir=p.dir, limit=PEAK)
-        mid.unlink(missing_ok=True)
-    else:
-        mid.replace(out)
+        src = out.with_name(out.stem + ".mix.mov")
+        snd.mix(mid, cues, src, music=music, film_dir=p.dir, limit=PEAK, codec=["-c:a", "pcm_s24le"])
+    heard = snd.encode(src, out)
+    for f in {mid, src}:
+        f.unlink(missing_ok=True)
     poster = out.with_suffix(".jpg")
     t_poster = min(pl["length"] * 0.3, 3.0)
     run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t_poster:.2f}", "-i", str(out), "-frames:v", "1", "-q:v", "3", str(poster)])
@@ -1451,8 +1619,10 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
     log(f"  {fmt}: {out.name} {W}x{H}, {pl['length']:.2f} s, {decided['mode']} frame, "
         + ("NVENC on GPU 0" if nv else "libx264") + f", finished in {took:.1f} s"
         + (f", graded {cube.stem}" if cube else "") + (f", music {mu.get('track') or mu.get('src')}" if mu else "")
-        + (f", {len(cues)} sounds" if cues else ""))
-    return {"format": fmt, "file": str(out), "frame": decided, "seconds": round(took, 1)}
+        + (f", {len(cues)} sounds" if cues else "") + f"; {heard['lufs']:.1f} LUFS, peak {heard['true_peak']:+.1f} dBTP"
+        + (f" (encoded {heard['tries']} times, {heard['gain_db']:+.1f} dB: AAC overshot)" if heard["tries"] > 1 else ""))
+    return {"format": fmt, "file": str(out), "frame": decided, "seconds": round(took, 1),
+            "lufs": heard["lufs"], "true_peak": heard["true_peak"]}
 
 
 def edit_key(p: Project, e: dict) -> str:
@@ -1581,6 +1751,29 @@ def check(p: Project, sheet=True, log=say, all_formats=False) -> dict:
             if kind_ in ("broll", "photos") and it.get("src") and not str(it["src"]).startswith("stock:"):
                 p.src(it["src"])
     cov = [(k, i, a, b) for k, i, a, b in windows if k in ("broll", "photos")]
+    screens: dict = {}
+    if cov or len(pl["pieces"]):
+        try:
+            seen = [on_camera(p, pl, t, screens) for t in [x * 2.0 + 1.0 for x in range(int(pl["length"] / 2.0))]]
+            seen = [x for x in seen if x is not None]
+            if seen:
+                rep_face = sum(seen) / len(seen)
+                log(f"  on screen: someone on camera in {rep_face:.0%} of the edit (the rest is already a picture: "
+                    f"animation, slides, b-roll or cards)")
+            for k, i, a, b in cov:
+                b = min(b, pl["length"])
+                ts = [a + (b - a) * (j + 0.5) / 5 for j in range(5)]
+                cam = [x for x in (on_camera(p, pl, t, screens) for t in ts) if x is not None]
+                off = len(cam) - sum(cam)
+                if cam and off > len(cam) // 2:
+                    warn.append(f"{k}[{i}] at {a:.1f}-{b:.1f} s covers footage with no one on camera (it is already a "
+                                f"picture: animation, a slide, b-roll or a card): put {k} over the talking head instead, "
+                                f"or leave this stretch as it is")
+                elif off >= 2:
+                    warn.append(f"{k}[{i}] at {a:.1f}-{b:.1f} s partly covers footage with no one on camera (a picture "
+                                f"or card starts or ends under it): move it onto the talking head, or shorten it")
+        except Exception as x:          # no OpenCV, an unreadable clip: the check goes on without it
+            log(f"  (could not look for faces: {x})")
     for k1, i1, a1, b1 in cov:
         for k2, i2, a2, b2 in cov:
             if (k1, i1) < (k2, i2) and a1 < b2 and a2 < b1:

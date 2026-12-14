@@ -106,6 +106,13 @@ The edit is data. `tools/video_edit.py` compiles it; nothing in it is FFmpeg syn
 cuts". Words of the first clip are `w0`, `w1`...; words of a later clip are `<file stem>:w40`. A word that was cut
 has no time, and `check` says so.
 
+**Inserts go over the talking head.** `check` looks at the footage under each b-roll and photo: a live face at least
+8% of the frame tall in every look of a second (two looks a second, the faces cached per clip in `work/`) is someone
+on camera. A face that doesn't change between looks is a picture of one (a quote card's photo measured 0.0-0.3 grey
+levels, a speaker 5-18). An insert over footage with no one on camera for most of its time is warned about, and so
+is one that partly covers such footage. `check` also prints how much of the edit has someone on camera: 100% on two
+interviews, 3-14% on three NASA explainers that are mostly animation.
+
 **Multicam** (podcasts, interviews):
 
 ```json
@@ -135,7 +142,12 @@ Whisper sometimes writes words nobody said and sometimes leaves speech out. `tra
   as `[unheard speech? 1.2s (u3): "..."]` (heard on their own when transcribed); `cut: ["u3"]` takes them out. With
   9 words dropped from a transcript on purpose, the gap was found where they were (330.2-332.1 s).
 
-`hear` does the same for any stretch on request.
+`hear` does it for any stretch on request, more carefully: it hears the stretch four times (2.5 s either side, 5 s,
+and 8 s before or after; each at least 8 s long, moved inside the file at its start or end) in one whisper run. It
+matches each hearing to the transcript by its words, not its times: under music whisper's times drift by seconds. It
+then says which words every hearing has, which none has, what the hearings add, and "UNCLEAR" when they disagree.
+On a video's first line, three hand-picked windows of 1.8-4.5 s heard "", "*music*" and "Space is really big."; with
+8 s or more, every hearing has "Space".
 
 ## How it renders
 
@@ -157,9 +169,16 @@ Whisper sometimes writes words nobody said and sometimes leaves speech out. `tra
    drawn while the footage is cut (with titles, after the face track, which they keep clear of).
 5. **Finish**, once per format, in one FFmpeg pass, the formats side by side: frame (smart crop, fit or scale),
    b-roll, the grade (`lut3d`; a strength under 1 is baked into a copy of the look, in `work/`, rather than blended
-   per pixel), the graphics on top, loudness to -14 LUFS and a limiter at -2 dBFS (true peak stays under -1 dBTP after
-   AAC), encoded with NVENC on GPU 0 (x264 without one, or for drafts). Then music and sound effects are mixed on by `tools/sound.py`, with the music
-   ducked under the voice.
+   per pixel), the graphics on top, and the speech to -14 LUFS by one gain from its measured loudness, then a
+   true-peak limiter at -2 dBFS (at 4x the sample rate), encoded with NVENC on GPU 0 (x264 without one, or for
+   drafts), the sound kept as PCM. Then music and sound effects are mixed on by `tools/sound.py`, with the music
+   ducked under the voice, through the same limiter.
+6. **Sound encode:** the sound goes to AAC once, at 320 kb/s, and the file is decoded and measured (`ebur128`, true
+   peak). At 192 kb/s ffmpeg's AAC overshot what it was given by up to 6 dB at a hard cut: one edit measured
+   +3.8 dBTP from sound limited to -2 dBFS. At 320 kb/s it overshot by nothing on the same edits. While the true peak
+   is over -1.5 dBTP the sound is encoded again, quieter by the overshoot (limiting harder made it worse). An export
+   still over -1 dBTP fails. `render` prints each format's loudness and peak: -14.1 to -14.6 LUFS and -1.6 to
+   -2.0 dBTP on three edits, one of them with music and a sound effect.
 
 **Memory:** at most 2 workers by default (`JEVD_VIDEO_WORKERS`, up to 3). Before each heavy step the tool checks
 free commit memory and waits for 15 GB (`JEVD_VIDEO_MIN_FREE_GB`), then drops to one worker if there still isn't enough.
@@ -181,7 +200,7 @@ two people talking, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:
 | **The whole render, both formats, 62 s out, a lower third, music and a grade** | **45.7 s** (126.9 s before the 2026-12-13 speed-ups) |
 | Smoke test through the app (upload, transcribe, cut 2 words, export both) | 102.5 s (before the speed-ups) |
 
-The export measured -14.8 LUFS (target -14) with a true peak of -1.9 dBTP, and its sound and picture end within
+The export measured -14.8 LUFS (target -14) with a true peak of -1.9 dBTP (before the 320 kb/s encode), and its sound and picture end within
 16 ms. The look at strength 0.6, baked into a LUT, matches the old per-pixel blend at PSNR 56 dB.
 
 On the testing round's AV1 clips (NASA "We Asked a NASA Expert", AV1 and Opus webm), a re-transcription of the export

@@ -80,6 +80,9 @@ class EndToEnd(unittest.TestCase):
             self.assertAlmostEqual(m["duration"], length, delta=0.1)
             self.assertTrue(m["audio"])
             self.assertEqual(m["w"] > m["h"], o["format"] == "16:9")
+            # measured after the AAC encode, decoded: never over -1 dBTP, and the speech near the platforms' level
+            self.assertLessEqual(o["true_peak"], -1.0)
+            self.assertLess(abs(o["lufs"] - ve.LOUDNESS), 1.5)
         # the second render reuses the cut pieces
         before = sorted(f.name for f in (self.p.work / "pieces").glob("*.mov"))
         ve.render(self.p, ["16:9"], draft=True, log=lambda m: None)
@@ -157,6 +160,80 @@ class Clips(unittest.TestCase):
         self.assertLess(box[0], (0.5 * 1920 - 900) * 1080 / 606)       # padded a little
         self.assertGreater(box[2], (0.6 * 1920 - 900) * 1080 / 606)
         self.assertIsNone(ve.face_box([(9.0, 0.5, (0.4, 0.2, 0.6, 0.4))], decided, 1080, 1920, 0.5, 2.0))
+
+
+@unittest.skipUnless(HAS_FFMPEG, "needs ffmpeg")
+class Loudness(unittest.TestCase):
+    def test_encode_measures_after_aac_and_goes_quieter_until_the_peak_holds(self):
+        import sound as snd
+        tmp = Path(tempfile.mkdtemp(prefix="video-loud-test-"))
+        try:
+            # bursts of full-band noise with hard edges at -2 dBFS: AAC alone overshoots them to over 0 dBTP
+            src = tmp / "harsh.mov"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
+                            "aevalsrc='0.79*sgn(random(0)-0.5)*lt(mod(t,0.5),0.05)':s=48000:d=3", "-ac", "2",
+                            "-c:a", "pcm_s24le", str(src)], check=True)
+            plain = tmp / "plain.m4a"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-c:a", "aac", "-b:a", "192k", str(plain)], check=True)
+            self.assertGreater(snd.loudness(plain)["true_peak"], snd.TP_MAX)
+            got = snd.encode(src, tmp / "held.m4a", rate="192k")        # the rate it overshoots at: the loop must hold it
+            self.assertLessEqual(got["true_peak"], snd.TP_AIM)
+            self.assertLessEqual(snd.loudness(tmp / "held.m4a")["true_peak"], snd.TP_MAX)
+            self.assertGreater(got["tries"], 1)
+            self.assertLess(got["gain_db"], 0)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_the_limiter_is_oversampled(self):
+        import sound as snd
+        self.assertIn("aresample=192000,alimiter", snd.limiter(0.79))
+
+
+class Hearing(unittest.TestCase):
+    def test_windows_are_long_enough_even_at_the_start_and_end(self):
+        for a, b in ((0.0, 1.8), (1.0, 3.5), (50.0, 51.0), (58.5, 59.5)):
+            wins = ve.hear_windows(a, b, 60.0)
+            self.assertGreaterEqual(len(wins), 2)
+            for lo, hi in wins:
+                self.assertGreaterEqual(hi - lo, ve.HEAR_MIN - 0.1)
+                self.assertTrue(0.0 <= lo <= a and b <= hi <= 60.0)
+        self.assertEqual(len(ve.hear_windows(30.0, 31.0, 60.0)), len(ve.HEAR_CONTEXT))
+
+    def test_hearings_agree(self):
+        self.assertTrue(ve.hearings_agree([["space"], ["space"]]))
+        self.assertFalse(ve.hearings_agree([["space"], []]))                 # the V2 opening: a word against nothing
+        self.assertFalse(ve.hearings_agree([["space"], ["um", "yeah"]]))
+        self.assertTrue(ve.hearings_agree([[], []]))
+        long = "one light year is about six trillion miles".split()
+        self.assertTrue(ve.hearings_agree([long, long[1:]]))                 # a boundary word on a long stretch
+        self.assertFalse(ve.hearings_agree([long, long[:3] + ["about", "six", "thousand", "miles"]]))
+
+    def test_a_hearing_is_matched_by_words_not_times(self):
+        words = [{"id": f"w{i}", "text": t, "start": i * 0.5, "end": i * 0.5 + 0.4}
+                 for i, t in enumerate("Space is really big. Thinking about".split())]
+        # whisper put "Space" two seconds late, under the music: still the same word
+        heard = [{"text": t, "start": s, "end": s + 0.3} for t, s in
+                 (("Space", 2.0), ("is", 2.4), ("really", 2.8), ("big.", 3.0), ("Thinking", 3.3))]
+        got, extra = ve.match_hearing(words, [0], heard)
+        self.assertEqual(got, {0})
+        self.assertEqual(extra, [])
+        # a hearing that adds words where the stretch is, and misses its word
+        heard = [{"text": t, "start": s, "end": s + 0.3} for t, s in
+                 (("Um,", 0.1), ("yeah.", 0.5), ("is", 0.9), ("really", 1.2))]
+        got, extra = ve.match_hearing(words, [0], heard)
+        self.assertEqual(got, set())
+        self.assertEqual(extra, ["Um,", "yeah."])
+
+
+class OnCamera(unittest.TestCase):
+    def test_inserts_are_judged_by_the_footage_under_them(self):
+        pl = {"pieces": [{"v": "talk.mp4", "s": 10.0, "e": 20.0, "out": 0.0},
+                         {"v": "card.png", "s": 0.0, "e": 3.0, "out": 10.0, "still": True}]}
+        screens = {Path("talk.mp4"): [0.4] * 15 + [0.0] * 10}       # someone on camera for 15 s, then animation
+        self.assertTrue(ve.on_camera(None, pl, 2.0, screens))        # source 12 s
+        self.assertFalse(ve.on_camera(None, pl, 7.0, screens))       # source 17 s: animation
+        self.assertFalse(ve.on_camera(None, pl, 11.0, screens))      # a still is a picture already
+        self.assertIsNone(ve.on_camera(None, pl, 30.0, screens))     # after the edit
 
 
 class Memory(unittest.TestCase):

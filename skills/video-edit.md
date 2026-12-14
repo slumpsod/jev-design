@@ -19,8 +19,12 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
    there the second time; speech it wrote nothing for shows as `[unheard speech? 1.2s (u3): "what it may be"]`, and
    plays in the edit with no caption unless you cut it (`"cut": ["u3"]`). Before you caption, quote, build the story
    on, or tell the person about a line that surprises you (a wrong-sounding number, a fact that seems off, a sentence
-   that doesn't follow), check it: `... DIR hear w70-w85` (or `hear 28.5-31`) hears that stretch again on its own.
-   Never tell the person the speaker made a mistake on the transcript's word alone.
+   that doesn't follow), check it: `... DIR hear w70-w85` (or `hear 28.5-31`, or `hear u3`) hears that stretch again
+   several times, each with at least 8 s of sound around it, and says which words every hearing has, which none has,
+   and "UNCLEAR" when they disagree. Never cut a word on one hearing, or on your own short window: a short window can
+   miss a word someone really says (one heard a video's first word "Space" as nothing). Cut a word only when no
+   hearing has it; when it's unclear, keep it, or ask the person. Never tell the person the speaker made a mistake on
+   the transcript's word alone.
 2. **Decide the story in a line each,** in your head or a comment to them: what the video is for, its length, the
    opening line (the first 2 s earn the rest: start on the strongest sentence, not "Hi, so, um, today..."), and the
    end (a clear last line, never a cut mid-thought).
@@ -31,7 +35,7 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
    (`DIR/out/check-9x16.jpg`, a frame every length/12 s; `check --all` drafts every format; after a `render` of the
    same edit it uses the export instead, in a second or two). Read `edit.txt` start to end: it is what
    the viewer hears. look_at each sheet: faces in frame, captions readable and clear of faces and titles, b-roll on
-   the right words. Fix every warning you can.
+   the right words. It also says how much of the edit has someone on camera. Fix every warning you can.
 5. **Render:** `{python} {root}/tools/video_edit.py DIR render` (`DIR/out/video-16x9.mp4`, `video-9x16.mp4`). Pieces are
    cached: after a captions or music change only the last step runs again.
 
@@ -71,6 +75,10 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
   in a still (`... DIR stills 1.5 --format 9:16`). `"over_face": true` on a title leaves it where its piece puts it.
 - **B-roll** covers the speaker with another clip while their voice goes on (`from`: where in the b-roll clip to
   start). 2-5 s each, on the words it illustrates, never over the opening line or the speaker's first appearance.
+  **Only over the talking head:** look at the sheets first. Where the footage is already a picture (animation, a
+  slide, a quote card, their own b-roll), leave it: a photo there hides a better picture. `check` warns when an insert
+  covers footage with no one on camera, and says how much of the edit has someone on it; on footage that is mostly
+  pictures already (under about a third on camera), add few inserts or none.
   **Photos** do the same with a slow push: their uploads, or stock (`{python} {root}/tools/video_edit.py DIR photos
   "coffee"` lists ids for `"stock:<id>"`).
 - **Music**: a library bed (`{root}/library/music/MUSIC.md`) or their file (`"track": "assets/song.mp3"`); it loops to
