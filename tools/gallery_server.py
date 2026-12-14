@@ -73,6 +73,7 @@ import projects as pj  # noqa: E402
 import printwork  # noqa: E402
 import local  # noqa: E402
 import grading as gd  # noqa: E402
+import mylibrary as ml  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "library"
@@ -259,8 +260,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if method == "POST" and parts in ([], [""]):
             d = self.body()
             kind = d.get("kind") if d.get("kind") in ("film", "print", "video") else "site"
-            return self.reply(200, pj.create(u, d.get("name"), d.get("brief"), kind, str(d.get("template") or ""),
-                                             d.get("fields") if isinstance(d.get("fields"), dict) else {}))
+            p = pj.create(u, d.get("name"), d.get("brief"), kind, str(d.get("template") or ""),
+                          d.get("fields") if isinstance(d.get("fields"), dict) else {})
+            if d.get("mylib"):                   # Your library's pick, chosen on the new-project page
+                pj.save(pj.update(p, {"mylib": d["mylib"]}))
+            return self.reply(200, p)
         pid = parts[0]
         p = self.owned(pid, u)
         sub = parts[1] if len(parts) > 1 else ""
@@ -460,6 +464,78 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(500, {"error": f"grading failed: {type(e).__name__}"})
         return self.reply(404, {"error": "no such api"})
 
+    def library_api(self, method):
+        """Your library (tools/mylibrary.py): their brand kit, media and styles, and what others share with them."""
+        if method != "GET" and not self.mutating():
+            return
+        u = self.user()
+        if not u:
+            return self.reply(401, {"error": "sign in first"})
+        url = urlsplit(self.path)
+        parts = [unquote(x) for x in url.path.split("/")[3:]]         # after /api/library
+        q = dict(x.split("=", 1) for x in url.query.split("&") if "=" in x)
+        try:
+            if method == "GET":
+                if parts in ([], [""]):
+                    return self.reply(200, ml.state(u))
+                if parts == ["picker"]:
+                    return self.reply(200, ml.picker(u, unquote(q.get("kind", "site"))))
+                if parts == ["job"]:
+                    return self.reply(200, ml.job(u))
+                if parts[0] == "raw" and len(parts) >= 4:            # raw/<owner>/media/<file> or raw/<owner>/styles/<id>/<file>
+                    owner = parts[1]
+                    mine = owner == ml.safe(u)
+                    ids = ml.shares(owner)["to"].get(u.lower()) or []
+                    if parts[2] == "media" and len(parts) == 4 and (mine or "*" in ids):
+                        f = ml.media_path(owner, parts[3])
+                    elif parts[2] == "styles" and len(parts) == 5 and (mine or "*" in ids or parts[3] in ids):
+                        f = ml._style_dir(owner, parts[3]) / parts[4]
+                        if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", parts[4]):
+                            raise ValueError("no such file")
+                    else:
+                        raise PermissionError("not yours, and not shared with you")
+                    return self.send_path(f) if f.is_file() else self.reply(404, {"error": "no such file"})
+            elif method == "PUT" and len(parts) == 2 and parts[0] == "media":
+                return self.reply(200, ml.add_media(u, parts[1], self.rfile, int(self.headers.get("Content-Length") or 0)))
+            elif method == "PATCH" and parts == ["brand"]:
+                return self.reply(200, ml.set_brand(u, self.body()))
+            elif method == "PATCH" and len(parts) == 2 and parts[0] == "media":
+                return self.reply(200, ml.set_media(u, parts[1], self.body()))
+            elif method == "PATCH" and len(parts) == 2 and parts[0] == "styles":
+                return self.reply(200, ml.set_style(u, parts[1], self.body()))
+            elif method == "DELETE" and len(parts) == 2 and parts[0] in ("media", "styles"):
+                (ml.drop_media if parts[0] == "media" else ml.drop_style)(u, parts[1])
+                return self.reply(200, ml.state(u))
+            elif method == "POST":
+                d = self.body()
+                if parts == ["brand", "from-site"]:
+                    return self.reply(200, ml.brand_from_site(u, d.get("url")))
+                if parts == ["styles", "from-link"]:
+                    return self.reply(200, ml.start_reference(u, d.get("url"), text(d.get("name"), 60), str(d.get("source") or d.get("kind") or "")))
+                if parts == ["styles", "from-project"]:
+                    self.owned(str(d.get("pid") or ""), u)
+                    return self.reply(200, ml.style_from_project(u, str(d.get("pid")), text(d.get("name"), 60)))
+                if parts == ["keep"]:                                 # keep a project's upload in their library
+                    self.owned(str(d.get("pid") or ""), u)
+                    return self.reply(200, ml.save_from_project(u, str(d.get("pid")), str(d.get("name") or "")))
+                if parts == ["share"]:
+                    if self.accounts and not self.accounts_has(str(d.get("to") or "")):
+                        raise ValueError("there's no account with that name here")
+                    return self.reply(200, ml.share(u, str(d.get("to") or ""), str(d.get("what") or "*"), d.get("on", True) is not False))
+        except PermissionError as e:
+            return self.reply(403, {"error": str(e)})
+        except (ValueError, TypeError) as e:
+            return self.reply(400, {"error": str(e)})
+        except SystemExit as e:
+            return self.reply(400, {"error": str(e)})
+        return self.reply(404, {"error": "no such api"})
+
+    def accounts_has(self, name):
+        try:
+            return any(x["name"].lower() == name.strip().lower() for x in self.accounts.users())
+        except Exception:  # noqa: BLE001 - an accounts module without users(): can't check, so allow it
+            return True
+
     def api_change(self, method):
         """PUT/PATCH/DELETE/POST under /api/projects: signed in, and from the app's own pages."""
         if not self.mutating():
@@ -476,6 +552,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     # -- routes
     def do_GET(self):
+        if self.path.startswith("/api/library"):
+            return self.library_api("GET")
         if self.path.startswith("/api/grade"):
             return self.grade_api("GET")
         if not self.path.startswith("/api/"):
@@ -526,11 +604,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return True
 
     def do_PATCH(self):
+        if self.path.startswith("/api/library"):
+            return self.library_api("PATCH")
         if self.path.startswith("/api/projects"):
             return self.api_change("PATCH")
         self.reply(404, {"error": "no such api"})
 
     def do_POST(self):
+        if self.path.startswith("/api/library"):
+            return self.library_api("POST")
         if self.path.startswith("/api/grade"):
             return self.grade_api("POST")
         if self.path.startswith("/api/projects"):
@@ -568,6 +650,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return kind, sid
 
     def do_PUT(self):
+        if self.path.startswith("/api/library"):
+            return self.library_api("PUT")
         if self.path.startswith("/api/grade"):
             return self.grade_api("PUT")
         if self.path.startswith("/api/projects"):
@@ -594,6 +678,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.reply(200, item)
 
     def do_DELETE(self):
+        if self.path.startswith("/api/library"):
+            return self.library_api("DELETE")
         if self.path.startswith("/api/grade"):
             return self.grade_api("DELETE")
         if self.path.startswith("/api/projects"):

@@ -794,6 +794,51 @@ def readable(s):
     return bool(s.get("reads")) or any(x["words"] and x["shown"] and x.get("fsize", HOOK_SIZE) >= HOOK_SIZE for x in s["texts"])
 
 
+SCENE_LUM, SCENE_SHARE, SCENE_GAP = 0.10, 0.45, 0.8
+FLAT_EDGES, FLAT_LUM = 0.01, 0.04
+
+
+def _flat(lk) -> bool:
+    """A flash, a blank or a near-empty card: hardly any edges and one brightness. A transition, not a scene."""
+    e, l = lk
+    return float(e.mean()) < FLAT_EDGES and float(l.std()) < FLAT_LUM
+
+
+def scene_changes(looks):
+    """When the picture turns into a new scene: most of the frame's cells change brightness (or edges) between the
+    last real picture and the next one. Flashes and blanks between them are skipped (pour-over, cream flash, latte is
+    one change, not two), and a dissolve spread over several pictures counts once (SCENE_GAP). Text arriving, a slow
+    zoom or a pan change few cells and don't count. Tuned on library round 2's films F1, F1b and F1c."""
+    import numpy as np
+    out, prev = [], None
+    for t, lk, _ in looks:
+        if _flat(lk):
+            continue
+        if prev is not None and prev[0].shape == lk[0].shape:
+            (e0, l0), (e1, l1) = prev, lk
+            changed = (np.abs(l1 - l0) > SCENE_LUM) | (np.abs(e1 - e0) > 0.15)
+            if changed.mean() >= SCENE_SHARE and (not out or t - out[-1] > SCENE_GAP):
+                out.append(t)
+        prev = lk
+    return out
+
+
+def style_pace(film_path):
+    """The scene length the project's Your library style asks for (its reference's measured average), or None."""
+    try:
+        p = json.loads((Path(film_path).parent.parent / "project.json").read_text(encoding="utf-8"))
+        ref = (p.get("mylib") or {}).get("style")
+        if not ref:
+            return None
+        import mylibrary
+        o, sid = mylibrary.can_use(p.get("owner", ""), ref)
+        st = mylibrary.style(o, sid)
+        avg = ((st.get("measures") or {}).get("pace") or {}).get("average")
+        return (float(avg), st["name"]) if avg else None
+    except Exception:  # noqa: BLE001 - no project, no style, or one since removed: nothing to compare with
+        return None
+
+
 def hook_notes(looks, samples, dur):
     """The first seconds decide whether anyone keeps watching: something should move almost at once, and in a film
     longer than a sting there should be something to read within about 2.5 s."""
@@ -899,6 +944,19 @@ async def check(film, out_dir, step=0.1, every=None):
         warn.append(f"length: the film runs {dur:.1f} s but {asked:.0f} s was asked for: "
                     + ("cut a scene or shorten holds and gaps" if dur > asked else "add a beat or give scenes longer")
                     + f" to land within {asked * 0.85:.0f}-{asked * 1.15:.0f} s")
+    target = style_pace(film["path"])
+    if target and dur > 4:
+        avg, name = target
+        cuts = scene_changes(looks)
+        have = dur / (len(cuts) + 1)
+        if not avg * 0.8 <= have <= avg * 1.2:
+            want = max(1, round(dur / avg))
+            warn.append(f"pace: {len(cuts) + 1} scenes in {dur:.1f} s ({have:.1f} s each), but the style “{name}” runs "
+                        f"{avg:.1f} s a scene: aim for about {want} scenes"
+                        + (". Fix it before you finish, don't just report it: split the longest scenes (a new picture, "
+                           "layout or camera angle counts; new text alone or a flash doesn't) and check again until this "
+                           "line is gone" if have > avg else ". Hold scenes longer, or merge some, and check again")
+                        + (f". Changes found at {', '.join(f'{c:.1f}' for c in cuts)} s" if cuts else ""))
     if pics:
         try:
             from check_project import picture_subjects

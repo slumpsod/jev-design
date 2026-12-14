@@ -21,8 +21,8 @@ export const api = {
   me: profileApi.me,
   profile: profileApi.profile,
   projects: () => get("/api/projects").then(j => j.projects),
-  create: (name, brief, kind = "site") => call("POST", "/api/projects", { name, brief, kind }),
-  createPrint: (name, brief, template, fields) => call("POST", "/api/projects", { name, brief, kind: "print", template, fields }),
+  create: (name, brief, kind = "site", mylib) => call("POST", "/api/projects", { name, brief, kind, mylib }),
+  createPrint: (name, brief, template, fields, mylib) => call("POST", "/api/projects", { name, brief, kind: "print", template, fields, mylib }),
   print: pid => get(`/api/projects/${pid}/print`),
   setPrint: (pid, values) => call("PATCH", `/api/projects/${pid}/print`, { values }),
   renderPrint: pid => call("POST", `/api/projects/${pid}/print/render`),
@@ -37,6 +37,21 @@ export const api = {
   setComment: (pid, cid, d) => call("PATCH", `/api/projects/${pid}/comments/${cid}`, d),
   dropComment: (pid, cid) => call("DELETE", `/api/projects/${pid}/comments/${cid}`),
   dropAsset: (pid, name) => call("DELETE", `/api/projects/${pid}/assets/${encodeURIComponent(name)}`),
+  // Your library (tools/mylibrary.py)
+  library: () => get("/api/library"),
+  libraryPicker: kind => get(`/api/library/picker?kind=${encodeURIComponent(kind)}`),
+  libraryJob: () => get("/api/library/job"),
+  setBrand: d => call("PATCH", "/api/library/brand", d),
+  brandFromSite: url => call("POST", "/api/library/brand/from-site", { url }),
+  styleFromLink: (url, name, source) => call("POST", "/api/library/styles/from-link", { url, name, source }),
+  styleFromProject: (pid, name) => call("POST", "/api/library/styles/from-project", { pid, name }),
+  setStyle: (id, d) => call("PATCH", `/api/library/styles/${encodeURIComponent(id)}`, d),
+  dropStyle: id => call("DELETE", `/api/library/styles/${encodeURIComponent(id)}`),
+  setMedia: (name, d) => call("PATCH", `/api/library/media/${encodeURIComponent(name)}`, d),
+  dropMedia: name => call("DELETE", `/api/library/media/${encodeURIComponent(name)}`),
+  keepUpload: (pid, name) => call("POST", "/api/library/keep", { pid, name }),
+  share: (to, what, on = true) => call("POST", "/api/library/share", { to, what, on }),
+  uploadMedia: (name, file, onProgress) => rawPut(`/api/library/media/${encodeURIComponent(name)}`, file, onProgress),
   // raw upload with progress (fetch has no upload progress)
   upload: (pid, name, file, onProgress) => new Promise((ok, fail) => {
     const x = new XMLHttpRequest();
@@ -49,6 +64,44 @@ export const api = {
     x.send(file);
   }),
 };
+
+function rawPut(path, file, onProgress) {
+  return new Promise((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", path);
+    x.setRequestHeader("X-Jevd", "1");
+    x.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {}
+      x.status < 300 ? ok(j) : fail(new Error(j.error || `server said ${x.status}`)); };
+    x.onerror = () => fail(new Error("upload failed (connection)"));
+    x.send(file);
+  });
+}
+
+// "From your library" on a new-project page: a style of theirs (or shared with them) and their brand kit, kept in
+// draft.mylib = {style, brand, media} and sent with the project's picks. A style marked default is pre-picked.
+export async function libraryPicker(el, kind, draft, keep) {
+  let pk;
+  try { pk = await api.libraryPicker(kind); } catch { el.hidden = true; return; }
+  if (!draft.mylib) { draft.mylib = { style: pk.default || "", brand: pk.brand, media: true }; keep(); }
+  const draw = () => {
+    const m = draft.mylib;
+    if (!pk.styles.length && !pk.brand && !pk.media) {
+      el.innerHTML = `<div class="mylib empty"><b>Your library</b> <span class="muted">Keep your brand, photos and styles
+        once and use them on every project.</span> <a href="mine.html">Start your library →</a></div>`;
+      return;
+    }
+    el.innerHTML = `<div class="mylib"><b>From your library</b> <a class="muted" href="mine.html" style="font-size:12px">manage ↗</a>
+      <label>Style <select class="st"><option value="">None: the picks below</option>${pk.styles.map(s =>
+        `<option value="${esc(s.ref)}" ${m.style === s.ref ? "selected" : ""}>${esc(s.name)}${s.by ? ` (shared by ${esc(s.by)})` : ""}${s.default ? " ★" : ""}</option>`).join("")}</select></label>
+      ${pk.brand ? `<label class="chk"><input type="checkbox" class="br" ${m.brand ? "checked" : ""}> Brand kit${pk.brand_name ? `: ${esc(pk.brand_name)}` : ""}</label>` : ""}
+      ${pk.media ? `<label class="chk"><input type="checkbox" class="md" ${m.media ? "checked" : ""}> My media (${pk.media})</label>` : ""}</div>`;
+    el.querySelector(".st").onchange = e => { draft.mylib.style = e.target.value; keep(); };
+    el.querySelector(".br")?.addEventListener("change", e => { draft.mylib.brand = e.target.checked; keep(); });
+    el.querySelector(".md")?.addEventListener("change", e => { draft.mylib.media = e.target.checked; keep(); });
+  };
+  draw();
+}
 
 let catalogP;
 export const catalog = () => (catalogP ||= fetch("catalog.json").then(r => r.json()));
@@ -66,9 +119,15 @@ export async function shell(page, pid) {
     <a href="motion.html${pid ? "?p=" + pid : ""}" class="${page === "motion" ? "on" : ""}">Motion</a>
     <a href="video.html" class="${page === "video" ? "on" : ""}">Video</a>
     <a href="grade.html${pid ? "?p=" + pid : ""}" class="${page === "grade" ? "on" : ""}">Grade</a>
-    <a href="print.html" class="${page === "print" ? "on" : ""}">Print</a></nav>
+    <a href="print.html" class="${page === "print" ? "on" : ""}">Print</a>
+    <a href="mine.html" class="${page === "mine" ? "on" : ""}">Your library</a></nav>
     <div class="acct"></div><a class="fb" href="${FEEDBACK}" target="_blank" rel="noopener" title="Something broken, confusing or good? Tell us (a GitHub issue)"><span class="wide">Beta · </span>feedback</a>`;
   const acct = top.querySelector(".acct");
+  const nav = top.querySelector(".nav");          // on a phone the tabs scroll: show the page's tab, and that there are more
+  const edge = () => { nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+    nav.classList.toggle("less", nav.scrollLeft > 4); };
+  nav.addEventListener("scroll", edge, { passive: true });
+  requestAnimationFrame(() => { nav.querySelector("a.on")?.scrollIntoView({ inline: "nearest", block: "nearest" }); edge(); });
   return new Promise(resolve => {
     let gate = null;
     account(acct, user => {

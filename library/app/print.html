@@ -57,13 +57,14 @@
     <div><h2>Colours</h2><div class="cols" id="colours"></div></div>
     <label>Type <select id="fonts"></select></label>
     <label>Anything else for Jev? <textarea id="brief" placeholder="Optional: who it's for, the mood, what to stress. The chat on the canvas can do the rest."></textarea></label>
+    <div id="mylib"></div>
     <span class="err" id="err"></span>
     <button class="btn go open" id="open">Create and open →</button>
   </aside>
 </div>
 
 <script type="module">
-import { api, shell, esc, PRINT_FIELDS, PRINT_LONG, PRINT_COLOURS } from "./app.js";
+import { api, shell, esc, PRINT_FIELDS, PRINT_LONG, PRINT_COLOURS, libraryPicker } from "./app.js";
 const $ = s => document.querySelector(s);
 await shell("print");
 const [cat, projects] = await Promise.all([fetch("print.json").then(r => r.json()), api.projects().catch(() => [])]);
@@ -105,7 +106,7 @@ function pick(id) {
   // keep what they typed in fields the new template also has
   const values = Object.fromEntries(Object.entries(t.fields).filter(([k]) => k !== "scheme").map(([k, v]) =>
     [k, k in old && k !== "format" && k !== "colours" && k !== "fonts" ? old[k] : v]));
-  draft = { template: id, values, brief: draft.brief || "" };
+  draft = { template: id, values, brief: draft.brief || "", mylib: draft.mylib };
   keep(); drawTemplates(); drawTray();
   if (matchMedia("(max-width: 900px)").matches) $("#tray").classList.add("open-tray");
 }
@@ -138,6 +139,7 @@ function drawTray() {
 }
 $("#format").onchange = e => { draft.values.format = e.target.value; keep(); };
 $("#fonts").onchange = e => { draft.values.fonts = e.target.value; keep(); };
+libraryPicker($("#mylib"), "print", draft, keep);
 $("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
 $("#trayToggle").onclick = e => { if (e.target.closest(".btn")) return $("#open").click(); $("#tray").classList.toggle("open-tray"); };
 
@@ -146,7 +148,7 @@ $("#open").onclick = async () => {
   $("#open").disabled = true;
   try {
     const v = draft.values, name = v.company || v.name || v.headline || "";
-    const p = await api.createPrint(name, draft.brief || "", draft.template, v);
+    const p = await api.createPrint(name, draft.brief || "", draft.template, v, draft.mylib);
     location.href = `print-canvas.html?p=${p.id}`;
   } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }
 };

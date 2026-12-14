@@ -64,6 +64,7 @@
     <label>Project <select id="proj"><option value="">+ New film</option></select></label>
     <label>Name <input id="name" placeholder="e.g. Halden Coffee launch"></label>
     <label>What is it for? <textarea id="brief" placeholder="The subject, the words it must say, who watches it, the mood. The chat can fill in the rest."></textarea></label>
+    <div id="mylib"></div>
     <div><h2>Format</h2><div class="opts" id="format"></div></div>
     <div class="row2">
       <label>Length (seconds) <input id="length" type="number" min="3" max="180" step="1"></label>
@@ -78,7 +79,7 @@
 </div>
 
 <script type="module">
-import { api, shell, esc, allSchemes, debounce } from "./app.js";
+import { api, shell, esc, allSchemes, debounce, libraryPicker } from "./app.js";
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const KEY = "jevd-film-draft";
@@ -112,6 +113,7 @@ async function useProject(pid) {
 $("#proj").onchange = e => useProject(e.target.value);
 if (params.get("p") && params.get("p") !== draft.pid && films.some(p => p.id === params.get("p"))) await useProject(params.get("p")).catch(() => {});
 if (draft.pid && !films.some(p => p.id === draft.pid)) { draft.pid = ""; keep(); }
+libraryPicker($("#mylib"), "film", draft, keep);
 $("#name").oninput = e => { draft.name = e.target.value; keep(); drawTray(); };
 $("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
 $("#length").oninput = e => { draft.length = Math.max(3, Math.min(180, +e.target.value || 20)); keep(); };
@@ -220,7 +222,7 @@ $("#open").onclick = async () => {
     let pid = draft.pid;
     if (!pid) pid = (await api.create(draft.name || "Untitled film", draft.brief, "film")).id;
     await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, pieces: draft.pieces, base: draft.base, scheme: draft.scheme,
-                           fonts: draft.fonts, sound: draft.sound, format: draft.format, length: draft.length });
+                           fonts: draft.fonts, sound: draft.sound, format: draft.format, length: draft.length, mylib: draft.mylib });
     draft.pid = pid; keep();
     location.href = `film.html?p=${pid}`;
   } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }

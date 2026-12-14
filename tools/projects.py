@@ -246,6 +246,9 @@ def update(p, d):
                 p["length"] = max(3, min(180, int(d["length"])))
             except (TypeError, ValueError):
                 pass
+    if "mylib" in d:                    # Your library: a style of theirs (or shared with them), the brand kit, their media
+        import mylibrary
+        p["mylib"] = mylibrary.clean_pick(p["owner"], d["mylib"])
     if "name" in d:
         p["name"] = str(d["name"] or "").strip()[:80] or p["name"]
     if "brief" in d:
@@ -990,6 +993,14 @@ class Runner:
                                                 + (f" (text there: “{c['quote']}”)" if c["quote"] else "") + f": {c['text']}" for c in open_c) or "- none",
                              history=history_text(p), message=msg, notes=build_notes(p))
             job += ah.skill_text(job, ["website"], check=CHECK.format(pid=pid, python=local.python(), root=ROOT.as_posix()))
+        if p.get("mylib"):                  # Your library (tools/mylibrary.py): before their message, so the message still wins
+            import mylibrary
+            try:
+                sec = mylibrary.job_section(p, work_dir(pid) / "assets")
+            except Exception as e:  # noqa: BLE001 - a broken library must not stop the turn
+                sec = f"(Their library couldn't be read: {e})"
+            if sec:
+                job = job.replace("\n\nTheir new message:", "\n\n" + sec + "\n\nTheir new message:", 1)
         self.current["state"] = "building"
         w = ah.WORKERS[self.worker]
         name = ah._model_name(self.worker)

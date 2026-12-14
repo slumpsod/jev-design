@@ -38,6 +38,7 @@
     <label>Project <select id="proj"><option value="">+ New site</option></select></label>
     <label>Name <input id="name" placeholder="e.g. Halden Coffee"></label>
     <label>What is it for? <textarea id="brief" placeholder="Who it's for, what it must say, the mood. The chat can fill in the rest."></textarea></label>
+    <div id="mylib"></div>
     <label>Revamping a site? Its address <input id="oldsite" placeholder="e.g. halden.coffee (optional)" autocomplete="off">
       <span class="muted" style="font-size:11.5px">Jev brings over its logo, pictures, words and colours. Only for a site you own or may reuse.</span></label>
     <div><h2>Shape</h2><div class="picked-list" id="shapePick"></div></div>
@@ -53,7 +54,7 @@ if (!localStorage.getItem("jevd-welcome")) {
   document.getElementById("welcome").hidden = false;
   document.getElementById("welcomeOk").onclick = () => { localStorage.setItem("jevd-welcome", "1"); document.getElementById("welcome").hidden = true; };
 }
-import { api, catalog, shell, esc, allSchemes, debounce } from "./app.js";
+import { api, catalog, shell, esc, allSchemes, debounce, libraryPicker } from "./app.js";
 
 const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
@@ -82,6 +83,7 @@ async function useProject(pid) {
 $("#proj").onchange = e => useProject(e.target.value);
 if (params.get("p") && params.get("p") !== draft.pid) await useProject(params.get("p")).catch(() => {});
 if (draft.pid && !projects.some(p => p.id === draft.pid)) { draft.pid = ""; keep(); }
+libraryPicker($("#mylib"), "site", draft, keep);
 $("#name").oninput = e => { draft.name = e.target.value; keep(); };
 $("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
 $("#oldsite").oninput = e => { draft.oldsite = e.target.value.trim(); keep(); };
@@ -233,7 +235,7 @@ $("#open").onclick = async () => {
     let pid = draft.pid;
     if (!pid) pid = (await api.create(draft.name || "Untitled site", draft.brief)).id;
     await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, features: draft.features, starter: draft.starter,
-                           template: draft.template, scheme: draft.scheme, fonts: draft.fonts });
+                           template: draft.template, scheme: draft.scheme, fonts: draft.fonts, mylib: draft.mylib });
     if (draft.oldsite) { await api.importSite(pid, draft.oldsite); draft.oldsite = ""; }   // runs on; the canvas shows it
     draft.pid = pid; keep();
     location.href = `canvas.html?p=${pid}`;

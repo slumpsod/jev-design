@@ -232,5 +232,18 @@ a.btn { text-decoration: none; display: inline-block; }
   .nav { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
   .nav::-webkit-scrollbar { display: none; }
   .nav a { flex: none; }
+  /* more tabs off to the right: fade the edge so it reads as "scroll for more" */
+  .nav.more { mask-image: linear-gradient(90deg, #000 78%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent); }
+  .nav.less { mask-image: linear-gradient(270deg, #000 78%, transparent); -webkit-mask-image: linear-gradient(270deg, #000 78%, transparent); }
+  .nav.more.less { mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
   .top .brand, .top .fb { flex: none; }
 }
+
+/* "From your library" on a new-project page (app.js libraryPicker) */
+.mylib { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #141416; font-size: 13.5px; }
+.mylib > b { font-size: 13px; }
+.mylib label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.mylib label.chk { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+.mylib.empty { display: block; color: var(--muted); }
+.mylib.empty a { color: var(--blue); }
