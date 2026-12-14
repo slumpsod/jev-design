@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Motion piece: pixel-fx</title>
+<body>
+<script type="module">
+// pixel-fx with its default knobs: the app's preview of the piece (written by tools/motion_previews.py).
+import { Film } from "/motion/core/motion.js";
+import * as pixelFx from "/motion/pieces/pixel-fx/piece.js";
+const film = await Film.create({ scheme: "ember-stage" });
+import * as photoPush from "/motion/pieces/photo-push/piece.js";
+await photoPush.build(film, { tags: ["architecture"], dur: 7, fadeIn: 0, fadeOut: 0, seed: 2 }, { at: 0 });
+await pixelFx.build(film, { effect: "sparks", x: 50, y: 50, dur: 1.5 }, { at: 0.3 });
+await pixelFx.build(film, { effect: "confetti", dur: 2 }, { at: 2.2 });
+await pixelFx.build(film, { effect: "diamond", mode: "out", dur: 1.2 }, { at: 5.2 });
+if (film.tl.end < 4) film.duration = 5;            // a background or an overlay alone runs on; show it a while
+film.ready();
+</script>
+</body></html>

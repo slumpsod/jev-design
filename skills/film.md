@@ -14,6 +14,8 @@ example film nearest the brief's mood in `{root}/library/motion/films/` (showree
 a product or feature launch, one of the eight `launch-*` films, described in `{root}/docs/product-release-films.md`):
 copy its shape, not its words. Use full paths: your working directory is not the project folder.
 
+Then, while planning: pick the style that fits the brief from `{root}/library/motion/styles/README.md` and read that one card (its scheme, look, bed, motion, native moves and what it must never do), and take shots from `{root}/library/motion/SHOTS.md` (recipes of pieces, timing and sound, with what each setting feels like). Render two or three stills of the key moments and check them against the card before the rest.
+
 ## The one rule
 
 Everything that moves goes on the film's timeline (`film.tl.to`, `film.tl.fn`). Never CSS transitions or
@@ -112,6 +114,7 @@ browsers or other processes. When the check is clean and the MP4 is rendered, st
 3D: `glass-ball`, `block-build`, `chrome-voxels`, `model-spin` (their own .glb model), `terrain-flyover`, `jellyfish`,
 `orbit-cards` and `particle-morph` are real 3D scenes (see "3D pieces" in making-a-film.md): one or two per film,
 each held 5 to 8 s, cut to or joined by `noise-dissolve`. Never write your own three.js loop: use `stage3d`.
+`physics-drop` drops a word's letters (or balls and blocks) by real physics, with impact sounds. A model nobody has: `python {root}/tools/blender.py run job.py --out DIR` builds it from a bpy script (look at `DIR/look.png` before using `DIR/model.glb`).
 
 Sound effects: `film.sound("id", at)` (see the sound skill or `{root}/library/sounds/SOUNDS.md`). A colour look:
 `Film.create({ ..., grade: "<id>" })` from `{root}/library/grades/GRADES.md`.
@@ -120,4 +123,5 @@ Music: `await film.music("<id>", { drop: <the big moment> })` with a bed from `{
 mood, or a section's start (`{ section, on }`) for a bed with no drop. The film's cuts and hits then move onto the
 beat by themselves; use `film.bar(n)` / `film.beat(n)` for anything that should land exactly on one, and
 `{ free: true }` on a sound that shouldn't follow the music. Fix the `beat:` notes `--check` prints.
+Drums: `film.hits({ kind: "kick", from, to, every: 0.5 })` lists the music's hits in film time. Put impacts and slams on kicks, swaps and flash cuts on snares, and keep small movements as busy as the hats are; not on every hit (leave time to see).
 To learn from a reference video: `{python} {root}/tools/analyse_ref.py <video>` and read its Motion.md.

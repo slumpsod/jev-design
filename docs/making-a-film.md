@@ -96,6 +96,16 @@ the scene, and `dur` for their length. Each one is a full-frame scene of its own
 `noise-dissolve` / `wipe-transition`) rather than layering two 3D pieces at once. Put `line-draw` over `model-spin` to
 point at parts of a product.
 
+`physics-drop` is the one with real physics: letters on blocks, balls or boxes fall, collide and settle, with a sound on
+every hard hit. Its world (`core/physics.js`) is baked from the start at a fixed 1/120 s, so it obeys the same rule.
+
+**A model that doesn't exist yet.** When the film needs an object nobody has a model of (a cup, a parcel, a simple
+gadget) and Blender is installed, write a plain bpy script that builds it and run
+`python tools/blender.py run job.py --out DIR`: it checks the script first (no files, other modules, add-ons or
+network), runs it in a fresh background Blender, and writes `DIR/model.glb` for `model-spin`, `DIR/look.png` (the model
+from six angles: look at it before using it) and `DIR/scene.txt` (every object, its size, faces, materials). The
+script only models; the tool reads and writes the files. `python tools/blender.py where` says whether Blender is here.
+
 They run on the film's clock through `stage3d(film, { at, dur, camera, environment, build })`: a three.js stage whose
 frames are stepped 1/60 s at a time from the start, so every frame is the same picture however often it is asked
 for. To build your own 3D scene, use it rather than a renderer of your own: put the objects in `build(rig)`, move
@@ -116,6 +126,8 @@ await film.music("tech-124", { drop: logo.shown });            // the drop lands
 await film.music("calm-84", { section: "body", on: 5.6 });     // a bed with no drop: a section's start on a time
 const BEAT = film.bar(2) - film.bar(1);                         // one bar, for scenes that change on every bar
 film.tl.to(card, { y: [80, 0] }, { at: film.bar(5), dur: 0.5 }); // on the downbeat of bar 5
+for (const k of film.hits({ kind: "kick", from: 8, to: 16, every: 1 }))   // a slam on the strongest kick each second
+  film.tl.to(logo, { scale: [1.06, 1] }, { at: k.at, dur: 0.25 });
 film.sound("impact-heavy-hard", film.beat(32));
 ```
 

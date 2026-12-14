@@ -35,6 +35,14 @@ export const EASE = {
   outElastic: p => p === 0 || p === 1 ? p : 2 ** (-10 * p) * Math.sin((p * 10 - .75) * (2 * Math.PI / 3)) + 1,
   // a damped spring that settles by p = 1 (a little overshoot, then still)
   spring: p => 1 - Math.exp(-6 * p) * Math.cos(9 * p) * (1 - p ** 6),
+  inOutSine: p => (1 - Math.cos(Math.PI * p)) / 2,
+  // Manim's rate functions, named for what they do (ManimCommunity/manim, MIT): smooth (smootherstep), there and back
+  // (out and home again: a pulse, a nudge), double smooth (eases into the middle and out again), rush into / from
+  smooth: p => p * p * p * (p * (p * 6 - 15) + 10),
+  thereAndBack: p => { const q = p < 0.5 ? 2 * p : 2 * (1 - p); return q * q * q * (q * (q * 6 - 15) + 10); },
+  doubleSmooth: p => { const sm = q => q * q * q * (q * (q * 6 - 15) + 10); return p < 0.5 ? 0.5 * sm(2 * p) : 0.5 * (1 + sm(2 * p - 1)); },
+  rushInto: p => { const q = p / 2, s = q * q * q * (q * (q * 6 - 15) + 10); return 2 * s; },
+  rushFrom: p => { const q = p / 2 + 0.5, s = q * q * q * (q * (q * 6 - 15) + 10); return 2 * s - 1; },
 };
 const easeOf = e => typeof e === "function" ? e : EASE[e] || (() => { throw new Error(`unknown ease "${e}": one of ${Object.keys(EASE).join(", ")}`); })();
 
@@ -448,6 +456,22 @@ export class Film {
   bar(n, beat = 0) { return this._grid().bar(n, beat); }
   // The beat (or half / quarter beat, division 2 / 4) nearest a time.
   onBeat(t, division = 1) { return this._grid().nearest(t, division); }
+  // The music's hits in film time, [{ at, kind, strength }]: kind "kick" (put an impact or a slam on it), "snare"
+  // (a swap, a flash cut, a change of layout), "hat" (how busy small movements may be), "tom", "drop", "end".
+  // o: { kind (one or a list), from, to (film s), min (strength 0..1), every (s: no two closer than this, the
+  // strongest kept) }. A library bed lists every drum it plays; a client's track, what tools/beats.py heard.
+  hits(o = {}) {
+    const kinds = o.kind == null ? null : [].concat(o.kind);
+    let hs = this._grid().hits.filter(h => (!kinds || kinds.includes(h.kind)) && h.at >= (o.from ?? 0)
+      && h.at <= (o.to ?? Infinity) && (h.strength ?? 1) >= (o.min ?? 0));
+    if (o.every) {
+      const keep = [];
+      for (const h of [...hs].sort((a, b) => (b.strength ?? 1) - (a.strength ?? 1)))
+        if (keep.every(k => Math.abs(k.at - h.at) >= o.every)) keep.push(h);
+      hs = keep;
+    }
+    return hs.sort((a, b) => a.at - b.at);
+  }
   _grid() { if (!this.grid) throw new Error("film.beat / film.bar need the music first: await film.music(...)"); return this.grid; }
 
   seek(t) { this.tl.seek(this.warp.inv(t)); }

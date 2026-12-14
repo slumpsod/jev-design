@@ -338,6 +338,34 @@ await endCard.build(film, { cta: "Start a project", url: "halden.coffee" }, { at
 }
 ```
 
+## equation
+
+A line of maths written in (each symbol's outline drawn, then filled), then changed into the next line step by step: the symbols the lines share slide to their new places while the rest fade out and in, a short note under each step. Powers, indices, fractions, roots and Greek letters from a small markup.
+
+**Use for:** Explainers and lessons: solving an equation, simplifying, a formula built up term by term, a rule of thumb as a formula (price x 1.2 = total). One idea, 2 to 5 steps.  
+**Avoid:** More than 5 steps or about 20 symbols in a line (split it); maths the brief didn't give you (check every step is right); notes longer than a few words.  
+**Returns:** { end, shown, el, steps }  
+**From the website library:** Manim's Write and TransformMatchingTex (ManimCommunity/manim, MIT)
+
+```js
+import * as equation from "/motion/pieces/equation/piece.js";
+await equation.build(film, { lines: ["x^2 + 2x = 3", "x^2 + 2x - 3 = 0", "(x + 3)(x - 1) = 0"] }, { at: 1 });
+// knobs (defaults):
+{
+  lines: ["x^2 + 2x = 3", "x^2 + 2x - 3 = 0", "(x + 3)(x - 1) = 0"],   // each a step: a string, or { eq, note }
+  notes: [],                    // a note under each step ("subtract 3", ...), same order as lines ("" for none)
+  highlight: [],                // symbols in the accent colour on every line, e.g. ["x"]
+  size: 140,                    // px at 1080p, the main symbols
+  colour: "var(--ink)",
+  accent: "var(--accent)",
+  write: true,                  // the first line drawn in (outline, then fill); false: it fades up
+  hold: 1.6,                    // s each line stays before it changes (and the last one before it goes)
+  morph: 1.0,                   // s each change takes
+  place: "center",              // center | top | bottom
+  exit: true,                   // fade out after the last hold (false: it stays)
+}
+```
+
 ## film-texture
 
 A finish over the whole film: grain that changes every frame, optional scanlines, a soft vignette and a faint flicker.
@@ -358,6 +386,38 @@ await filmTexture.build(film, { grain: 0.1, vignette: 0.35 });
   flicker: 0,                   // 0..0.08: brightness wobble frame to frame (an old projector)
   from: 0, to: null,            // s it is shown (to: null = to the end)
   seed: 13,
+}
+```
+
+## function-graph
+
+A graph built up in order: axes draw themselves with ticks and numbers, each curve is drawn along its length, then the area under a stretch fills in, a tangent grows at a point, marked points pop in, and a dot rides a curve with its x and y read out.
+
+**Use for:** Explainers and lessons about how one thing changes with another: growth, a curve's shape, a break-even point, a rate of change; 1 to 3 curves from formulas the brief gave you.  
+**Avoid:** Data from a table (use bar-chart); more than 3 curves; formulas you made up; a box narrower than half the frame (ticks crowd).  
+**Returns:** { end, shown, el }  
+**From the website library:** Manim's Axes, plot with Create, ValueTracker, get_area and tangent lines (ManimCommunity/manim, MIT)
+
+```js
+import * as functionGraph from "/motion/pieces/function-graph/piece.js";
+await functionGraph.build(film, { curves: [{ fn: "x^2 - 1", label: "y = x² − 1" }], tracer: { from: -2, to: 2 } }, { at: 1 });
+// knobs (defaults):
+{
+  x: [-3, 3],                   // the x range shown
+  y: [-2, 6],                   // the y range shown
+  step: null,                   // [x, y] between tick marks (null: about 6 a side)
+  grid: true,                   // faint grid lines at the ticks
+  labels: ["x", "y"],           // the axes' names ("" for none)
+  curves: [{ fn: "x^2 - 1", colour: "var(--accent)", label: "y = x² − 1" }],
+  tracer: { curve: 0, from: -2, to: 2, dur: 2.5, readout: true },   // a dot riding a curve (null for none)
+  area: null,                   // { curve: 0, from: -1, to: 1, label: "" }: the area under a stretch fills in
+  tangent: { curve: 0, at: 1.5, length: 2.5 },   // a tangent at x = at: a tangent line grows at x = at, its slope beside it
+  points: [],                   // [{ x, y, label }]: marked points that pop in after the curves
+  title: "",
+  box: [14, 12, 72, 76],        // the graph's box in % of the frame [left, top, width, height]
+  colour: "var(--ink)",
+  draw: 1.2,                    // s each curve takes to draw
+  hold: 2.5,                    // s it stays after the last move (null keeps it)
 }
 ```
 
@@ -818,6 +878,67 @@ await photoWall.build(film, { tags: ["food"], title: "Made by hand" }, { at: 1, 
   dur: 5,                       // s on screen
   fadeIn: 0.5, fadeOut: 0.5,
   seed: 5,
+}
+```
+
+## physics-drop
+
+Things fall into the frame and settle by real physics: the letters of a word on blocks that land in a row and read at the end, or a pile of balls, blocks or both, bouncing off each other and the floor, with a sound on every hard hit (wood, plastic or rubber). 3D, baked so every frame is the same.
+
+**Use for:** A playful reveal of a short word or name (a launch, a product name, "SALE"); a fun pile-up behind a title; showing 'lots of things' (orders, ideas, parcels) arriving. Once in a film, 4 to 7 s.  
+**Avoid:** Words over about 8 letters (the blocks get small); premium or serious films; expecting a neat stack of many boxes (the solver is small: a few layers at most).  
+**Returns:** { end, shown, el, events }  
+**From the website library:** react-three-rapier's fixed-step physics and collision events (pmndrs/react-three-rapier, MIT); video-shotcraft's no-machine-gun sound rule (Apache-2.0)
+
+```js
+import * as physicsDrop from "/motion/pieces/physics-drop/piece.js";
+await physicsDrop.build(film, { items: "letters", word: "LAUNCH" }, { at: 1 });
+// knobs (defaults):
+{
+  items: "letters",             // letters (the word on blocks) | blocks | balls | mixed
+  word: "HELLO",                // letters: the word (up to about 10 letters)
+  count: 18,                    // blocks, balls or mixed: how many
+  material: "wood",             // wood | plastic | rubber: how they bounce and sound ("none" for silence)
+  colours: ["var(--accent)", "var(--ink)", "var(--muted)"],   // the bodies' colours, in turn
+  letterColour: "var(--bg)",    // letters: the letter on each block
+  tray: false,                  // walls round the floor, so a pile stays in frame
+  spread: 1,                    // how widely they fall (1 = the frame's width)
+  drop: 1.4,                    // s over which they're dropped, one after another
+  dur: 6,                       // s on screen
+  background: "var(--bg)",
+  floor: null,                  // the floor's colour (null: the background's, so the floor has no edge)
+  kicker: "", title: "", line: "", place: "top-left",
+  fadeIn: 0.3, fadeOut: 0.4,
+  seed: 5,
+}
+```
+
+## pixel-fx
+
+Pixel-art effects drawn on a low-resolution layer with crisp square pixels: fire, sparks, an explosion with smoke, confetti, rain, snow, fireflies; or a pixel transition that covers or uncovers the frame (iris, diamond, blinds, dither, crt-off). Coloured by dark-to-bright palette ramps with glow added on top.
+
+**Use for:** Playful, retro or game-flavoured films: a launch with a burst of sparks, a win with confetti, a cosy scene with snow or fireflies, a chapter change with a diamond wipe or a CRT switch-off. Over a photo, a title or a 3D scene.  
+**Avoid:** Serious or premium brand films (it reads as a game); more than one effect running at a time; fire or explosions about a real disaster.  
+**Returns:** { end, shown, el }  
+**From the website library:** pixelfx's palette ramps and colour-plus-light buffers (patch-gg/pixelfx, MIT); our own effects
+
+```js
+import * as pixelFx from "/motion/pieces/pixel-fx/piece.js";
+await pixelFx.build(film, { effect: "sparks", x: 50, y: 55 }, { at: 2 });
+// knobs (defaults):
+{
+  effect: "fire",               // fire | sparks | explosion | confetti | rain | snow | fireflies (effects)
+                                // iris | diamond | blinds | dither | crt-off (transitions: cover or uncover the frame)
+  dur: 3,                       // s it runs (an effect's particles finish their lives after it)
+  x: 50, y: 70,                 // where it comes from, % of the frame (fire's base, a burst's centre, an iris's centre)
+  size: 20,                     // % of the frame's width: fire's width, a burst's reach
+  pixel: 6,                     // screen pixels per art pixel at 1080p (4 fine .. 10 chunky)
+  palette: "auto",              // auto (the effect's own) | fire | ember | ice | magic | toxic | gold | accent | ["#hex", ...]
+  density: 1,                   // more or fewer particles
+  mode: "out",                  // transitions: out (covers the frame) | in (uncovers it)
+  colour: "var(--bg)",          // transitions: the colour that covers
+  light: 1,                     // glow strength (0 none)
+  seed: 7,
 }
 ```
 
