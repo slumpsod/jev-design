@@ -56,6 +56,7 @@
     <label>Project <select id="proj"><option value="">+ New video</option></select></label>
     <label>Name <input id="name" placeholder="e.g. Launch day vlog"></label>
     <label>What is it for? <textarea id="brief" placeholder="Who watches it, where it goes, how long it should be, anything to keep or cut."></textarea></label>
+    <div id="mylib"></div>
     <div><h2>Formats</h2><div class="opts" id="formats"></div></div>
     <div><h2>Tidy the speech</h2><div class="opts" id="tidy"></div><p class="muted" id="tidyWhat" style="font-size:12.5px;margin:4px 0 0"></p></div>
     <div><h2>Picked</h2><div class="picked-list" id="picked"></div></div>
@@ -65,7 +66,7 @@
 </div>
 
 <script type="module">
-import { api, shell, esc } from "./app.js";
+import { api, shell, esc, libraryPicker } from "./app.js";
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const KEY = "jevd-video-draft";
@@ -99,6 +100,7 @@ async function useProject(pid) {
 $("#proj").onchange = e => useProject(e.target.value);
 if (params.get("p") && videos.some(p => p.id === params.get("p"))) await useProject(params.get("p")).catch(() => {});
 if (draft.pid && !videos.some(p => p.id === draft.pid)) { draft.pid = ""; keep(); }
+libraryPicker($("#mylib"), "video", draft, keep);
 $("#name").oninput = e => { draft.name = e.target.value; keep(); drawTray(); };
 $("#brief").oninput = e => { draft.brief = e.target.value; keep(); };
 
@@ -146,7 +148,7 @@ $("#open").onclick = async () => {
     let pid = draft.pid;
     if (!pid) pid = (await api.create(draft.name || "Untitled video", draft.brief, "video")).id;
     await api.patch(pid, { name: draft.name || undefined, brief: draft.brief, captions: draft.captions, formats: draft.formats,
-                           grade: draft.grade, music: draft.music, tidy: draft.tidy });
+                           grade: draft.grade, music: draft.music, tidy: draft.tidy, mylib: draft.mylib });
     draft.pid = pid; keep();
     location.href = `video-canvas.html?p=${pid}`;
   } catch (e) { $("#err").textContent = e.message; $("#open").disabled = false; }

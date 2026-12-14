@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantheon · your library</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.ml { max-width: 1100px; margin: 0 auto; padding: 8px 18px 90px; }
+.ml h1 { font-size: 28px; letter-spacing: -.02em; margin: 22px 0 4px; }
+.ml .lead { color: var(--muted); max-width: 720px; margin: 0 0 8px; }
+.ml section { margin-top: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 16px 18px; }
+.ml section > h2 { margin: 0 0 4px; font-size: 18px; display: flex; gap: 10px; align-items: baseline; }
+.ml section > h2 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-top: 10px; }
+.row label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.row label.grow { flex: 1 1 260px; }
+.row input, .row select, .row textarea { color: var(--ink); }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.sw { display: grid; gap: 4px; justify-items: center; font-size: 11.5px; color: var(--muted); }
+.sw input[type=color] { width: 54px; height: 38px; border: 1px solid var(--line); border-radius: 9px; background: none; padding: 2px; }
+.sw .off { font-size: 11px; }
+.logos, .media { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #131315; display: flex; flex-direction: column; }
+.tile .pv { aspect-ratio: 4 / 3; background: #0b0b0c; display: grid; place-items: center; color: var(--dim); font-size: 12px; overflow: hidden; }
+.tile .pv img, .tile .pv video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile .pv.logo img { object-fit: contain; padding: 10px; background: repeating-conic-gradient(#1d1d20 0 25%, #151517 0 50%) 0 0 / 14px 14px; }
+.tile .meta { padding: 8px 9px; display: grid; gap: 5px; font-size: 12px; }
+.tile .meta b { font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
+.tile .meta input { font-size: 12px; padding: 4px 7px; }
+.tile .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.tile.picked { outline: 2px solid var(--accent); }
+.styles { display: grid; gap: 12px; margin-top: 12px; }
+.style { border: 1px solid var(--line); border-radius: 12px; background: #131315; padding: 12px 14px; display: grid; gap: 8px; }
+.style .hd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.style .hd b { font-size: 15.5px; }
+.style .tag { font-size: 11.5px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; color: var(--muted); }
+.style .tag.def { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.style .src { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.style details pre { white-space: pre-wrap; font-size: 12.5px; line-height: 1.45; background: #0c0c0d; border: 1px solid var(--line);
+  border-radius: 9px; padding: 10px; max-height: 420px; overflow: auto; margin: 6px 0 0; }
+.style img.sheet { max-width: 100%; border-radius: 9px; border: 1px solid var(--line); }
+.style textarea { width: 100%; min-height: 60px; }
+.job { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.job.failed { color: var(--red); }
+.job pre { white-space: pre-wrap; margin: 4px 0 0; font-size: 12px; max-height: 120px; overflow: auto; }
+.drop { margin-top: 12px; border: 1.5px dashed #3a3a40; border-radius: 12px; padding: 16px; text-align: center; color: var(--muted); }
+.drop.over { border-color: var(--accent); color: var(--ink); }
+.who { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.who span { font-size: 12.5px; border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; }
+.empty { color: var(--dim); font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="top"></header>
+<main class="ml">
+  <h1>Your library</h1>
+  <p class="lead">Your brand, your own photos and footage, and the styles you like, kept once and used on every site,
+    film, video and print piece. Pick them when you start a project; Jev follows them.</p>
+
+  <section id="brand">
+    <h2>Brand kit <small>name, colours, fonts, logo and how you talk</small></h2>
+    <div class="row">
+      <label class="grow">Your website (fills colours, fonts and logo) <input id="site" placeholder="e.g. halden.coffee"></label>
+      <button class="btn" id="fromSite">Fill from my site</button>
+    </div>
+    <div class="job" id="brandJob" hidden></div>
+    <div class="row">
+      <label class="grow">Name <input id="bName" placeholder="Halden Coffee"></label>
+      <label class="grow">Tagline <input id="bTag" placeholder="Roasted by the harbour"></label>
+    </div>
+    <div class="swatches" id="colours"></div>
+    <div class="row">
+      <label class="grow">Display font <input id="fDisp" placeholder="e.g. Fraunces"></label>
+      <label class="grow">Body font <input id="fBody" placeholder="e.g. Inter"></label>
+    </div>
+    <div class="row"><label class="grow">How you write and speak (tone, words you use and avoid)
+      <textarea id="voice" rows="2" placeholder="Warm and plain. Say 'we', never 'leverage'. Short sentences."></textarea></label></div>
+    <div class="sec" style="margin:14px 0 0">Logos <span class="muted" style="text-transform:none;letter-spacing:0">(click to use; upload logos under Media)</span></div>
+    <div class="logos" id="logos"></div>
+    <div class="row"><button class="btn go" id="saveBrand">Save brand kit</button><span class="muted" id="brandSaved"></span></div>
+  </section>
+
+  <section id="stylesSec">
+    <h2>Styles <small>a look to make things in, again and again</small></h2>
+    <div class="row">
+      <label class="grow">From a link: a video you like (YouTube, Vimeo, TikTok, Instagram, a file) or a website
+        <input id="refUrl" placeholder="https://…"></label>
+      <label>Name <input id="refName" placeholder="optional"></label>
+      <label>It is <select id="refKind"><option value="">(work it out)</option><option value="video">a video</option><option value="site">a website</option></select></label>
+      <button class="btn" id="fromLink">Make a style</button>
+    </div>
+    <div class="job" id="styleJob" hidden></div>
+    <div class="row">
+      <label class="grow">From one of your projects (keeps its colours, type, look, captions and pacing)
+        <select id="proj"><option value="">Choose a project…</option></select></label>
+      <label>Name <input id="projName" placeholder="optional"></label>
+      <button class="btn" id="fromProj">Save its style</button>
+    </div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">A style from a link is measured (pace, cuts, camera moves, text, beat,
+      colours), not copied: Jev makes new work that feels like it, never with its footage, words or music. Only use links you may view.</p>
+    <div class="styles" id="styles"></div>
+  </section>
+
+  <section id="mediaSec">
+    <h2>Media <small>your photos, footage, music, sounds, logos and fonts</small></h2>
+    <div class="drop" id="drop">Drop files here, or <label class="link" style="cursor:pointer">choose files<input type="file" id="files" multiple hidden></label>
+      <div class="muted" style="font-size:12px;margin-top:4px">Images and sounds up to 80 MB, video up to 4 GB. Tag them so Jev finds the right one.</div></div>
+    <div class="job" id="upJob" hidden></div>
+    <div class="row">
+      <label class="grow">Keep uploads from a project <select id="keepProj"><option value="">Choose a project…</option></select></label>
+    </div>
+    <div class="media" id="keepList"></div>
+    <div class="media" id="media"></div>
+  </section>
+
+  <section id="shareSec">
+    <h2>Sharing <small>let another account on this Pantheon use your styles</small></h2>
+    <div class="row">
+      <label class="grow">Their account name <input id="shareTo" placeholder="e.g. sam"></label>
+      <button class="btn" id="shareAll">Share my whole library</button>
+    </div>
+    <div class="who" id="who"></div>
+    <div class="sec" style="margin:16px 0 0">Shared with you</div>
+    <div class="styles" id="sharedWithMe"></div>
+  </section>
+  <p class="err" id="err"></p>
+</main>
+
+<script type="module">
+import { api, shell, esc, kb } from "./app.js";
+const $ = s => document.querySelector(s);
+const ROLES = { bg: "Background", surface: "Panels", ink: "Text", muted: "Quiet text", accent: "Accent", "on-accent": "Text on accent" };
+const user = await shell("mine");
+let S, brandDraft, projects = [];
+const raw = (owner, ...p) => `/api/library/raw/${encodeURIComponent(owner)}/${p.map(encodeURIComponent).join("/")}`;
+const fail = e => { $("#err").textContent = e.message || String(e); };
+
+async function load() {
+  S = await api.library();
+  brandDraft = structuredClone(S.brand);
+  drawBrand(); drawStyles(); drawMedia(); drawShares(); showJob(S.job);
+}
+
+// ---------------- brand kit
+function drawBrand() {
+  const b = brandDraft;
+  $("#bName").value = b.name || ""; $("#bTag").value = b.tagline || "";
+  $("#fDisp").value = b.fonts?.display || ""; $("#fBody").value = b.fonts?.body || ""; $("#voice").value = b.voice || "";
+  $("#colours").innerHTML = Object.entries(ROLES).map(([k, label]) => {
+    const v = b.colours?.[k];
+    return `<div class="sw"><input type="color" data-r="${k}" value="${v || "#888888"}" ${v ? "" : 'style="opacity:.35"'}>
+      ${esc(label)}${v ? ` <button class="link off" data-x="${k}">clear</button>` : ""}</div>`;
+  }).join("");
+  $("#colours").querySelectorAll("input").forEach(i => i.oninput = () => { b.colours = { ...b.colours, [i.dataset.r]: i.value }; i.style.opacity = 1; });
+  $("#colours").querySelectorAll("[data-x]").forEach(x => x.onclick = () => { delete b.colours[x.dataset.x]; drawBrand(); });
+  const imgs = Object.entries(S.media).filter(([, m]) => m.kind === "image");
+  $("#logos").innerHTML = imgs.length ? imgs.map(([n, m]) => `<div class="tile ${b.logos?.includes(n) ? "picked" : ""}" data-n="${esc(n)}">
+      <div class="pv logo"><img loading="lazy" src="${raw(S.owner, "media", n)}" alt=""></div>
+      <div class="meta"><b>${esc(n)}</b><span class="muted">${b.logos?.includes(n) ? "✓ a logo" : m.tags.includes("logo") ? "tagged logo: click to use" : "click to use as a logo"}</span></div></div>`).join("")
+    : `<div class="empty">No pictures yet: upload your logo under Media, or fill from your site.</div>`;
+  $("#logos").querySelectorAll(".tile").forEach(t => t.onclick = () => {
+    const n = t.dataset.n, L = new Set(b.logos || []);
+    L.has(n) ? L.delete(n) : L.add(n); b.logos = [...L]; drawBrand();
+  });
+}
+$("#saveBrand").onclick = async () => {
+  const b = brandDraft;
+  try {
+    S.brand = await api.setBrand({ name: $("#bName").value, tagline: $("#bTag").value, colours: b.colours || {},
+      fonts: { display: $("#fDisp").value, body: $("#fBody").value }, voice: $("#voice").value, logos: b.logos || [] });
+    brandDraft = structuredClone(S.brand); drawBrand();
+    $("#brandSaved").textContent = "Saved."; setTimeout(() => $("#brandSaved").textContent = "", 2500);
+  } catch (e) { fail(e); }
+};
+$("#fromSite").onclick = async () => {
+  try { showJob(await api.brandFromSite($("#site").value)); poll(); } catch (e) { fail(e); }
+};
+
+// ---------------- styles
+function styleCard(s, owner, mine) {
+  const src = s.source || {};
+  const from = src.url ? `from <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.url)}</a>`
+    : src.project ? `from your project “${esc(src.name || src.project)}”` : "";
+  const sheet = s.files?.includes("sheet.jpg") ? `<img class="sheet" loading="lazy" src="${raw(owner, "styles", s.id, "sheet.jpg")}" alt="a frame from each shot">` : "";
+  return `<div class="style" data-id="${esc(s.id)}">
+    <div class="hd"><b>${esc(s.name)}</b><span class="tag">${esc(s.kind === "any" ? "for anything" : "for " + s.kind)}</span>
+      ${s.default ? `<span class="tag def">default for ${esc(s.kind === "any" ? "everything" : s.kind)}</span>` : ""}
+      ${mine ? "" : `<span class="tag">shared by ${esc(owner)}</span>`}</div>
+    <div class="src">${from}${src.type === "video" && s.measures?.pace ? ` · ${s.measures.pace.shots} shots, ${s.measures.pace.average}s each, ${s.measures.pace.cuts_per_minute} changes a minute` : ""}</div>
+    ${sheet}
+    <details><summary class="muted" style="cursor:pointer;font-size:13px">What Jev follows (the style's card)</summary>
+      ${mine ? `<textarea class="card" rows="14">${esc(s.card)}</textarea><button class="btn small saveCard">Save the card</button>` : `<pre>${esc(s.card)}</pre>`}</details>
+    ${mine ? `<div class="row" style="margin:0">
+      <label>Use it for <select class="kind">${["any", "site", "film", "video", "print"].map(k => `<option ${s.kind === k ? "selected" : ""} value="${k}">${k === "any" ? "anything" : k}</option>`).join("")}</select></label>
+      <label class="grow">Your notes for Jev <input class="notes" value="${esc(s.notes || "")}" placeholder="e.g. keep it slower than the reference"></label>
+      <button class="btn small def">${s.default ? "Not the default" : "Make it the default"}</button>
+      <button class="btn small share">Share…</button>
+      <button class="btn small danger drop">Delete</button></div>` : ""}
+  </div>`;
+}
+function drawStyles() {
+  $("#styles").innerHTML = S.styles.length ? S.styles.map(s => styleCard(s, S.owner, true)).join("")
+    : `<div class="empty">No styles yet. Paste a link to a video or site you like, or save the style of a project you're happy with.</div>`;
+  $("#styles").querySelectorAll(".style").forEach(el => {
+    const id = el.dataset.id, s = S.styles.find(x => x.id === id);
+    const set = async d => { try { await api.setStyle(id, d); await load(); } catch (e) { fail(e); } };
+    el.querySelector(".kind").onchange = e => set({ kind: e.target.value });
+    el.querySelector(".notes").onchange = e => set({ notes: e.target.value });
+    el.querySelector(".def").onclick = () => set({ default: !s.default });
+    el.querySelector(".saveCard").onclick = () => set({ card: el.querySelector("textarea.card").value });
+    el.querySelector(".drop").onclick = async () => { if (confirm(`Delete the style “${s.name}”?`)) { try { await api.dropStyle(id); await load(); } catch (e) { fail(e); } } };
+    el.querySelector(".share").onclick = async () => {
+      const to = prompt(`Share “${s.name}” with which account?`);
+      if (!to) return;
+      try { await api.share(to.trim(), id, true); await load(); } catch (e) { fail(e); }
+    };
+  });
+}
+$("#fromLink").onclick = async () => {
+  try { showJob(await api.styleFromLink($("#refUrl").value, $("#refName").value, $("#refKind").value)); poll(); } catch (e) { fail(e); }
+};
+$("#fromProj").onclick = async () => {
+  if (!$("#proj").value) return;
+  try { await api.styleFromProject($("#proj").value, $("#projName").value); $("#projName").value = ""; await load(); } catch (e) { fail(e); }
+};
+
+// ---------------- jobs (a reference being measured, the brand being read from a site)
+let polling = false;
+function showJob(j) {
+  const el = j?.what === "brand" ? $("#brandJob") : $("#styleJob");
+  if (!j || j.state === "none") return;
+  el.hidden = false;
+  el.className = "job" + (j.state === "failed" ? " failed" : "");
+  el.innerHTML = j.state === "working" ? `Working on ${esc(j.url || "")}… <pre>${esc((j.log || []).slice(-6).join("\n"))}</pre>`
+    : j.state === "failed" ? `Didn't work: ${esc(j.error)}` : `Done: ${esc(j.url || "")}`;
+}
+async function poll() {
+  if (polling) return; polling = true;
+  try {
+    for (;;) {
+      await new Promise(r => setTimeout(r, 1500));
+      const j = await api.libraryJob(); showJob(j);
+      if (j.state !== "working") { await load(); break; }
+    }
+  } finally { polling = false; }
+}
+if (S?.job?.state === "working") poll();
+
+// ---------------- media
+function tile(n, m, owner, acts) {
+  const u = raw(owner, "media", n);
+  const pv = m.kind === "image" ? `<img loading="lazy" src="${u}" alt="">` : m.kind === "video" ? `<video src="${u}#t=1" preload="metadata" muted></video>`
+    : m.kind === "audio" ? `<audio src="${u}" controls preload="none" style="width:92%"></audio>` : `<span>${esc(m.kind)}</span>`;
+  return `<div class="tile" data-n="${esc(n)}"><div class="pv">${pv}</div><div class="meta"><b>${esc(n)}</b>
+    <span class="muted">${esc(m.kind)} · ${kb(m.size)}</span>${acts}</div></div>`;
+}
+function drawMedia() {
+  const items = Object.entries(S.media);
+  $("#media").innerHTML = items.map(([n, m]) => tile(n, m, S.owner, `<input class="tags" value="${esc(m.tags.join(", "))}" placeholder="tags: harbour, latte, team">
+    <input class="note" value="${esc(m.note)}" placeholder="a note (what it shows, where to use it)">
+    <div class="acts"><button class="btn small danger drop">Delete</button></div>`)).join("")
+    || `<div class="empty">Nothing yet.</div>`;
+  $("#media").querySelectorAll(".tile").forEach(t => {
+    const n = t.dataset.n;
+    t.querySelector(".tags").onchange = e => api.setMedia(n, { tags: e.target.value }).catch(fail);
+    t.querySelector(".note").onchange = e => api.setMedia(n, { note: e.target.value }).catch(fail);
+    t.querySelector(".drop").onclick = async () => { if (confirm(`Delete ${n} from your library?`)) { try { await api.dropMedia(n); await load(); } catch (e) { fail(e); } } };
+  });
+}
+async function upload(files) {
+  const el = $("#upJob"); el.hidden = false;
+  for (const f of files) {
+    const name = f.name.replace(/[^A-Za-z0-9._ -]+/g, "-").replace(/^[-. ]+/, "").slice(-90);
+    try {
+      await api.uploadMedia(name, f, p => el.textContent = `Uploading ${name}: ${Math.round(p * 100)}%`);
+    } catch (e) { fail(new Error(`${name}: ${e.message}`)); }
+  }
+  el.textContent = "Uploaded."; setTimeout(() => el.hidden = true, 2000);
+  await load();
+}
+$("#files").onchange = e => upload([...e.target.files]);
+const drop = $("#drop");
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); upload([...e.dataTransfer.files]); };
+$("#keepProj").onchange = async e => {
+  const pid = e.target.value;
+  if (!pid) { $("#keepList").innerHTML = ""; return; }
+  try {
+    const p = await api.project(pid);
+    $("#keepList").innerHTML = (p.assets || []).map(a => `<div class="tile" data-n="${esc(a.name)}"><div class="pv">${a.kind === "image"
+        ? `<img loading="lazy" src="${a.url}" alt="">` : `<span>${esc(a.kind)}</span>`}</div><div class="meta"><b>${esc(a.name)}</b>
+        <div class="acts">${S.media[a.name] ? `<span class="muted">✓ in your library</span>` : `<button class="btn small keep">Keep in my library</button>`}</div></div></div>`).join("")
+      || `<div class="empty">That project has no uploads.</div>`;
+    $("#keepList").querySelectorAll(".keep").forEach(b => b.onclick = async () => {
+      try { await api.keepUpload(pid, b.closest(".tile").dataset.n); await load(); $("#keepProj").dispatchEvent(new Event("change")); } catch (er) { fail(er); }
+    });
+  } catch (er) { fail(er); }
+};
+
+// ---------------- sharing
+function drawShares() {
+  const to = Object.entries(S.shares.to || {});
+  $("#who").innerHTML = to.length ? to.map(([who, ids]) => `<span>${esc(who)}: ${ids.includes("*") ? "everything" : ids.map(i => esc(S.styles.find(s => s.id === i)?.name || i)).join(", ")}
+      <button class="link" data-who="${esc(who)}" data-ids="${esc(ids.join(","))}">stop sharing</button></span>`).join("")
+    : `<span class="muted" style="border:0;padding:0">Not shared with anyone.</span>`;
+  $("#who").querySelectorAll("[data-who]").forEach(b => b.onclick = async () => {
+    try { for (const id of b.dataset.ids.split(",")) await api.share(b.dataset.who, id, false); await load(); } catch (e) { fail(e); }
+  });
+  const sw = S.shared_with_me || [];
+  $("#sharedWithMe").innerHTML = sw.flatMap(x => x.styles.map(s => styleCard(s, x.owner, false))).join("")
+    || `<div class="empty">Nothing shared with you yet.</div>`;
+}
+$("#shareAll").onclick = async () => {
+  const to = $("#shareTo").value.trim();
+  if (!to) return;
+  try { await api.share(to, "*", true); $("#shareTo").value = ""; await load(); } catch (e) { fail(e); }
+};
+
+try {
+  projects = await api.projects();
+  const opts = projects.map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.kind)})</option>`).join("");
+  $("#proj").insertAdjacentHTML("beforeend", opts);
+  $("#keepProj").insertAdjacentHTML("beforeend", opts);
+  await load();
+  if (S.job?.state === "working") poll();
+} catch (e) { fail(e); }
+</script>
+</body>
+</html>
