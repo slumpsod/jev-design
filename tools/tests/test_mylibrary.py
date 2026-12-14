@@ -125,6 +125,7 @@ class Library(unittest.TestCase):
         self.assertIn("Halden Coffee", text)
         self.assertIn("accent #c2410c", text)
         self.assertIn("assets/brand-halden-logo.png", text)
+        self.assertIn("not the name typed as text", text)
         self.assertTrue((assets / "brand-halden-logo.png").exists())             # the logo is in the project already
         self.assertIn("House style", text)
         self.assertIn("harbour, boats", text)
@@ -152,6 +153,15 @@ class Library(unittest.TestCase):
                                                          "fonts": ["Söhne"]})
         self.assertIn("`#0055ff`", site)
         self.assertIn("Never copy its words", site)
+
+    def test_style_targets(self):
+        s = {"measures": {"pace": {"average": 2.6, "transitions": {"cut": 9, "flash": 3, "fade_in": 0}}, "music": {"bpm": 124.0}}}
+        t = ml.style_targets(s)
+        self.assertIn("2.6 s (between 2.1 and 3.1 s)", t[0])
+        self.assertIn("cut 75%, flash 25%", t[1])
+        self.assertNotIn("fade", t[1])
+        self.assertIn("124 BPM", t[2])
+        self.assertEqual(ml.style_targets({"measures": {}}), [])
 
     def test_video_or_site_link(self):
         for u in ("https://www.youtube.com/watch?v=x", "https://youtu.be/x", "https://vimeo.com/1", "https://a.test/clip.mp4",

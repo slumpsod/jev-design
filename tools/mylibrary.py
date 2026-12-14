@@ -380,6 +380,27 @@ def video_card(name: str, url: str, a: dict, motion_md: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def style_targets(s: dict) -> list[str]:
+    """Numbers a worker can check its film or edit against: the reference's shot length and kinds of change."""
+    m = s.get("measures") or {}
+    p = m.get("pace") or {}
+    out = []
+    if p.get("average"):
+        lo, hi = round(p["average"] * 0.8, 1), round(p["average"] * 1.2, 1)
+        out.append(f"Average shot or scene length {p['average']:.1f} s (between {lo:g} and {hi:g} s): for a film of N "
+                   f"seconds that is about N / {p['average']:.1f} scenes. Count them before you render.")
+    tr = {k: v for k, v in (p.get("transitions") or {}).items() if v}
+    if tr:
+        total = sum(tr.values())
+        out.append("Kinds of change, in about this share: " + ", ".join(
+            f"{k.replace('_', ' ')} {v * 100 // total}%" for k, v in sorted(tr.items(), key=lambda x: -x[1]))
+                   + ". Don't swap them for soft dissolves.")
+    mu = m.get("music")
+    if mu and mu.get("bpm"):
+        out.append(f"Music near {round(mu['bpm']):g} BPM, cuts on the beat.")
+    return out
+
+
 def site_card(name: str, url: str, b: dict) -> str:
     return "\n".join([
         f"# {name}: a style taken from a website", "",
@@ -663,7 +684,9 @@ def job_section(p: dict, assets_dir: Path | None = None) -> str:
             if f.get("display") or f.get("body"):
                 line.append(f"- Fonts: display “{f.get('display')}”, body “{f.get('body')}” (load them, or the nearest free pair)")
             if logos:
-                line.append("- Logo files (already in the project): " + ", ".join(f"`{x}`" for x in logos))
+                line.append("- Logo files (already in the project): " + ", ".join(f"`{x}`" for x in logos)
+                            + ". Use the logo FILE (an <img>), not the name typed as text: in a site's header and footer, "
+                            "a film's or video's end card, a print piece's front.")
             if b.get("voice"):
                 line.append(f"- How they write and speak: {b['voice']}")
             parts += line
@@ -678,6 +701,10 @@ def job_section(p: dict, assets_dir: Path | None = None) -> str:
                       + "the card below):", s["card"].strip()[:7000]]
             if s.get("notes"):
                 parts.append(f"Their notes on it: {s['notes']}")
+            must = style_targets(s)
+            if must:
+                parts += ["", "Targets from this style (measured; hit them unless their message says otherwise, and say in "
+                          "your reply how close you came):"] + [f"- {m}" for m in must]
         except (ValueError, OSError):
             parts += ["", "(The style they picked has been removed or unshared: go by the brief.)"]
     if pick.get("media"):
