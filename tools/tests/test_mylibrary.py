@@ -184,7 +184,7 @@ class Library(unittest.TestCase):
         self.assertEqual(b["colours"]["muted"], "#666666")                    # grey, not the brand blue
         self.assertEqual(b["colours"]["accent"], "#ffd343")
         self.assertEqual(b["fonts"], {"display": "Source Sans Pro", "body": "Flux"})
-        self.assertEqual(b["name"], "Welcome to Python.org")
+        self.assertEqual(b["name"], "Python")
         self.assertTrue(b["tagline"].startswith("The official home"))
 
     def test_font_family_and_site_name(self):
@@ -209,15 +209,62 @@ class Library(unittest.TestCase):
         pj.update(p, {"mylib": {"style": f"jed/{st['id']}", "brand": True}})
         self.assertIn("win over the style's", ml.job_section(p))
 
+    def test_old_styles_move_to_the_new_kinds(self):
+        p = pj.create("jed", "F", "", "film")
+        st = ml.style_from_project("jed", p["id"], "Old")
+        f = ml._style_dir("jed", st["id"]) / "style.json"
+        raw = json.loads(f.read_text(encoding="utf-8"))
+        f.write_text(json.dumps(raw | {"kind": "any", "source": {"url": "https://youtu.be/x", "type": "video"}}), encoding="utf-8")
+        self.assertEqual(ml.style("jed", st["id"])["kind"], "motion")
+        ml.set_style("jed", st["id"], {"kind": "any"})                        # chosen by them: stays
+        self.assertEqual(ml.style("jed", st["id"])["kind"], "any")
+
+    def test_brand_fill_details(self):
+        self.assertEqual(ml._site_name("Welcome to Python.org", "python.org"), "Python")
+        self.assertEqual(ml._site_name("Raspberry Pi", "raspberrypi.com"), "Raspberry Pi")
+        self.assertEqual(ml.font_family("system-ui").lower() in ml.GENERIC_FONTS, True)
+        cols = ml.brand_colours({"text": ["#222222", "#ffffff", "#777777"], "backgrounds": ["#ffffff"], "buttons": []})
+        self.assertEqual(cols["muted"], "#777777")                            # not white on white
+        white = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80"><path fill="#ffffff" d="M0 0h10v10z"/></svg>'
+        red = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#c51a4a" d="M0 0h10v10z"/></svg>'
+        self.add("jed", "white-logo.svg", white)
+        self.add("jed", "pi-logo.svg", red)
+        self.assertEqual(ml.logo_tone(ml.media_path("jed", "white-logo.svg")), "light")
+        self.assertEqual(ml.logo_colours(ml.media_path("jed", "pi-logo.svg"))[0][0], "#c51a4a")
+        ml.set_brand("jed", {"colours": {"bg": "#f2f4f6"}, "logos": ["white-logo.svg"]})
+        p = pj.create("jed", "S", "", "site")
+        pj.update(p, {"mylib": {"brand": True}})
+        self.assertIn("pale lettering", ml.job_section(p, pj.work_dir(p["id"]) / "assets"))
+
+    def test_fill_takes_the_accent_from_the_logo(self):
+        tmp = Path(self.tmp.name) / "imp2"
+        (tmp / "assets").mkdir(parents=True)
+        (tmp / "assets" / "pi.svg").write_bytes(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+                                                b'<path fill="#c51a4a" d="M0 0h10v10z"/></svg>')
+        r = {"title": "Raspberry Pi", "brand": {"text": ["#1a1a1a", "#ffffff"], "backgrounds": ["#ffffff"], "buttons": [],
+                                                "fonts": ["Roboto", "system-ui"]},
+             "pictures": [{"file": "assets/pi.svg", "role": "logo", "own": True, "alt": "Raspberry Pi", "url": "(inline svg)"}]}
+        ml._fill_brand("dave", "https://www.raspberrypi.com/", r, tmp, lambda m: None)
+        b = ml.brand("dave")
+        self.assertEqual(b["colours"]["accent"], "#c51a4a")
+        self.assertNotIn("muted", b["colours"])                               # white text on white isn't "muted"
+        self.assertEqual(b["fonts"], {"display": "Roboto", "body": "Roboto"})
+
     def test_scene_changes(self):
         import numpy as np
         import render_motion as rm
         a = (np.zeros((4, 8)), np.full((4, 8), 0.2))
         b = (np.zeros((4, 8)), np.full((4, 8), 0.8))
         text = (np.zeros((4, 8)), np.where(np.arange(32).reshape(4, 8) < 4, 0.9, 0.2))   # a caption arrives: few cells
-        looks = [(0.0, a, ""), (0.3, a, ""), (0.6, text, ""), (0.9, b, ""), (1.2, a, ""), (2.4, b, "")]
-        # 0.9: a new scene; 1.2 is within the gap of it (a dissolve's tail); 2.4 another
-        self.assertEqual(rm.scene_changes(looks), [0.9, 2.4])
+        a = (np.full((4, 8), 0.2), np.where(np.arange(32).reshape(4, 8) % 2, 0.2, 0.3))   # pictures with some detail
+        b = (np.full((4, 8), 0.2), np.where(np.arange(32).reshape(4, 8) % 2, 0.8, 0.9))
+        text = (a[0], np.where(np.arange(32).reshape(4, 8) < 4, 0.9, a[1]))                  # a caption arrives: few cells
+        flash = (np.zeros((4, 8)), np.full((4, 8), 0.95))                                     # a cream flash: no edges
+        looks = [(0.0, a, ""), (0.3, a, ""), (0.6, text, ""), (0.9, b, ""), (1.2, a, ""), (3.0, b, ""),
+                 (5.0, flash, ""), (5.3, flash, ""), (5.6, a, "")]
+        # 0.9: a new scene; 1.2 is within the gap of it (a dissolve's tail); 3.0 another; the flash at 5.0-5.3 is
+        # skipped, and b -> a across it is one change, at 5.6
+        self.assertEqual(rm.scene_changes(looks), [0.9, 3.0, 5.6])
 
     def test_logo_shape(self):
         svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96"><text>Ember</text></svg>'

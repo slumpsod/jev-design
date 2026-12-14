@@ -130,6 +130,41 @@ def logo_size(f: Path):
         return None
 
 
+def logo_colours(f: Path) -> list[tuple[str, float]]:
+    """A logo's own colours, most used first: [(#rrggbb, share)], from its opaque pixels or an SVG's fills."""
+    from collections import Counter
+    try:
+        if f.suffix.lower() == ".svg":
+            t = f.read_text(encoding="utf-8", errors="replace")
+            found = re.findall(r'(?:fill|stroke|stop-color)\s*[:=]\s*["\']?\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b', t)
+            full = ["#" + "".join(ch * 2 for ch in c[1:]) if len(c) == 4 else c for c in found]
+            if not found and not re.search(r'fill\s*[:=]\s*["\']?\s*none', t):
+                full = ["#000000"]                       # no fill given: SVG draws black
+            n = Counter(c.lower() for c in full)
+        else:
+            from PIL import Image
+            with Image.open(f) as im:
+                im = im.convert("RGBA")
+                im.thumbnail((96, 96))
+                n = Counter()
+                for r, g, b, a in im.getdata():
+                    if a > 160:
+                        n[f"#{r // 16 * 17:02x}{g // 16 * 17:02x}{b // 16 * 17:02x}"] += 1
+        total = sum(n.values()) or 1
+        return [(c, k / total) for c, k in n.most_common(6)]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def logo_tone(f: Path) -> str:
+    """ "light" (white or pale lettering, made for a dark ground), "dark", or "" (mixed or unknown)."""
+    cols = logo_colours(f)
+    if not cols:
+        return ""
+    lum = sum(_lum(c) * w for c, w in cols) / (sum(w for _, w in cols) or 1)
+    return "light" if lum > 0.6 else "dark" if lum < 0.25 else ""
+
+
 def logo_shape(f: Path) -> str:
     """" (wide wordmark, 320x96: 3.3 to 1; at 40 px high it is 133 px wide)" for the job."""
     sz = logo_size(f)
@@ -251,11 +286,20 @@ def _style_dir(owner: str, sid: str) -> Path:
     return folder(owner) / "styles" / sid
 
 
+def _kind_fix(s: dict) -> dict:
+    """Styles made before "motion" were all "any": a video's style is for films and videos, a site's for sites,
+    unless they chose "any" themselves."""
+    if s.get("kind") == "any" and not s.get("kind_set"):
+        s["kind"] = {"video": "motion", "site": "site"}.get((s.get("source") or {}).get("type"), "any")
+    return s
+
+
 def style(owner: str, sid: str) -> dict:
     d = _style_dir(owner, sid)
     s = _read(d / "style.json", None)
     if not s:
         raise ValueError("no such style")
+    _kind_fix(s)
     s["card"] = (d / "card.md").read_text(encoding="utf-8") if (d / "card.md").exists() else ""
     s["files"] = sorted(f.name for f in d.iterdir() if f.is_file() and f.name not in ("style.json", "card.md"))
     return s
@@ -294,12 +338,14 @@ def set_style(owner: str, sid: str, d: dict) -> dict:
         s = _read(sd / "style.json", None)
         if not s:
             raise ValueError("no such style")
+        _kind_fix(s)
         if "name" in d:
             s["name"] = str(d["name"] or "").strip()[:60] or s["name"]
         if "notes" in d:
             s["notes"] = str(d["notes"] or "")[:1500]
         if "kind" in d and d["kind"] in STYLE_KINDS:
             s["kind"] = d["kind"]
+            s["kind_set"] = True                               # their choice: never moved
         if "card" in d:
             (sd / "card.md").write_text(str(d["card"] or "")[:12000], encoding="utf-8")
         if "default" in d:
@@ -426,8 +472,9 @@ def style_targets(s: dict) -> list[str]:
     if p.get("average"):
         lo, hi = round(p["average"] * 0.8, 1), round(p["average"] * 1.2, 1)
         out.append(f"Average shot or scene length {p['average']:.1f} s (between {lo:g} and {hi:g} s): for a film of N "
-                   f"seconds that is about N / {p['average']:.1f} scenes. Count them before you render; a film's "
-                   f"check prints `pace:` when it is off.")
+                   f"seconds that is about N / {p['average']:.1f} scenes. Count them before you render. A film's "
+                   f"check prints `pace:` when it is off: then split the longest scenes and check again until it is quiet "
+                   f"(saying you didn't isn't enough).")
     tr = {k: v for k, v in (p.get("transitions") or {}).items() if v}
     if tr:
         total = sum(tr.values())
@@ -625,7 +672,8 @@ def brand_colours(b: dict) -> dict:
         surf = [c for c in bgs if c != out["bg"] and contrast(c, out["bg"]) < 1.6 and (not ink or contrast(c, ink) >= 4.5)]
         if surf:
             out["surface"] = surf[0]
-    grey = [c for c in text[1:] if _sat(c) < 0.12 and c != out.get("ink")]
+    grey = [c for c in text[1:] if _sat(c) < 0.12 and c != out.get("ink")
+            and (not out.get("bg") or contrast(c, out["bg"]) >= 3)]
     if grey:
         out["muted"] = grey[0]
     strong = [c for c in btn if _sat(c) >= 0.2] or [c for c in text + bgs if _sat(c) >= 0.35]
@@ -637,6 +685,11 @@ def brand_colours(b: dict) -> dict:
 
 WEIGHTS = re.compile(r"[-_ ]?(regular|roman|book|light|thin|hairline|extralight|ultralight|medium|semibold|demibold|"
                      r"bold|extrabold|ultrabold|heavy|black|italic|oblique|variable|var|vf|web|webfont)$", re.I)
+
+
+GENERIC_FONTS = {"system ui", "system-ui", "ui sans serif", "ui-sans-serif", "ui serif", "ui-serif", "ui monospace",
+                 "sans serif", "sans-serif", "serif", "monospace", "cursive", "fantasy", "inherit", "initial",
+                 "apple system", "-apple-system", "blinkmacsystemfont", "emoji", "apple color emoji", "segoe ui emoji"}
 
 
 def font_family(face: str) -> str:
@@ -657,7 +710,12 @@ def _site_name(title: str, host: str) -> str:
     if not parts:
         return ""
     token = host.split(".")[0].lower()
-    return next((p for p in parts if token and token in p.lower().replace(" ", "")), parts[-1] if len(parts) > 1 else parts[0])[:80]
+    name = next((p for p in parts if token and token in p.lower().replace(" ", "")), parts[-1] if len(parts) > 1 else parts[0])
+    name = re.sub(r"^(welcome to|welcome|home|homepage|the official (site|website|home) of)\b[\s:,-]*", "", name, flags=re.I)
+    name = re.sub(r"\.(com|org|net|io|co|dev|app|coffee|shop|store|uk|co\.uk)$", "", name, flags=re.I)
+    if name.lower() == token:
+        name = name[:1].upper() + name[1:]
+    return name.strip()[:80]
 
 
 def own_logos(r: dict, host: str) -> list[dict]:
@@ -684,7 +742,18 @@ def _fill_brand(owner: str, url: str, r: dict, tmp: Path, log) -> dict:
     if not logos:
         log("no logo of the site's own found (sponsors' and partners' logos are skipped): upload yours under Media")
     cols = brand_colours(b)
-    fams = list(dict.fromkeys(f for f in (font_family(x) for x in b.get("fonts") or []) if f))
+    if logos and "accent" not in cols:               # no strong colour on the page: the logo's own (raspberry red)
+        strong = [c for c, w in logo_colours(media_path(owner, logos[0])) if _sat(c) >= 0.3 and w >= 0.05]
+        if strong:
+            cols["accent"] = strong[0]
+            cols["on-accent"] = max(("#ffffff", "#111111"), key=lambda c: contrast(c, strong[0]))
+    for lg in logos:
+        if logo_tone(media_path(owner, lg)) == "light" and _lum(cols.get("bg") or "#ffffff") > 0.4:
+            set_media(owner, lg, {"note": "pale lettering, made for a dark header: use it on a dark band"})
+            log(f"{lg} has pale lettering made for a dark header: it won't show on your light background "
+                "(upload a dark version, or use it on a dark band)")
+    fams = list(dict.fromkeys(f for f in (font_family(x) for x in b.get("fonts") or [])
+                              if f and f.lower() not in GENERIC_FONTS))
     cur = brand(owner)
     name = _site_name(r.get("title", ""), host)
     set_brand(owner, {"colours": cur.get("colours") or cols,
@@ -817,7 +886,14 @@ def job_section(p: dict, assets_dir: Path | None = None) -> str:
                     if not dst.exists():
                         dst.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(src, dst)
-                    logos.append(f"assets/{dst.name}" + logo_shape(src))
+                    tone = logo_tone(src)
+                    bg = (b.get("colours") or {}).get("bg")
+                    note = ""
+                    if tone == "light" and (not bg or _lum(bg) > 0.4):
+                        note = " (pale lettering, made for a dark ground: put it on a dark band or the accent, never on the light background)"
+                    elif tone == "dark" and bg and _lum(bg) < 0.15:
+                        note = " (dark lettering: on the dark background it needs a light band or chip behind it)"
+                    logos.append(f"assets/{dst.name}" + logo_shape(src) + note)
             line = ["", "Their brand kit (use it on everything):"]
             if b.get("name"):
                 line.append(f"- Name: {b['name']}" + (f"; tagline: “{b['tagline']}”" if b.get("tagline") else ""))
