@@ -713,13 +713,16 @@ def hear(p: Project, src: Path, what: str, log=say) -> dict:
     unclear = bool(some) or (any(extras) and not added)
     if unclear:
         # a worker can't listen: say exactly what to do instead
-        doubt = [i for i in stretch if count[i] < n]
+        # hide only what the hearings didn't agree on: a word heard most of the time is said (one hid "Six" with
+        # the rest, and the caption read "about ... trillion miles")
+        doubt = [i for i in stretch if count[i] * 2 <= n]
         ids = ", ".join(_id_runs([words[i]["id"] for i in doubt])) if doubt else ""
         said = " ".join(words[i]["text"] for i in stretch)
         verdict = ("UNCLEAR: the hearings disagree, so nobody can tell from here what is said. Don't cut it (a short "
                    "window can miss a word someone really says): keep its sound in the edit. "
-                   + (f"Caption only what every hearing has: leave the rest out with \"captions\": {{\"hide\": \"{ids}\"}}"
-                      f" (or hide the whole stretch). " if ids else "Leave it uncaptioned. ")
+                   + (f"Keep the captions of the words heard most of the time; leave out only the ones heard half the "
+                      f"time or less, with \"captions\": {{\"hide\": \"{ids}\"}} (hide nothing more). "
+                      if ids else "Every word here was heard most of the time: keep its captions. ")
                    + "Don't quote it, title it or build on it. Ask the person in your reply, naming the time: "
                    f"\"At {a:.1f} s the transcript says “{said or '…'}” but it's hard to make out: what is said there?\"")
     elif never and not every:

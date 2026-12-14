@@ -288,7 +288,7 @@ class Unclear(unittest.TestCase):
         self.assertTrue(r["unclear"])
         text = out[0]
         self.assertIn("Don't cut it", text)
-        self.assertIn('"hide": "w77-w80"', text)              # nothing every hearing has: hide them all
+        self.assertIn('"hide": "w79-w80"', text)              # "6,000 miles" heard 3 of 4: kept; "per second" 2 of 4: hidden
         self.assertIn("Ask the person", text)
         self.assertIn("At 30.0 s", text)
 

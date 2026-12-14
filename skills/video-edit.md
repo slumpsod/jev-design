@@ -24,10 +24,11 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
    and "UNCLEAR" when they disagree. Never cut a word on one hearing, or on your own short window: a short window can
    miss a word someone really says (one heard a video's first word "Space" as nothing). Cut a word only when no
    hearing has it. **When `hear` says UNCLEAR you can't settle it yourself (you can't listen), so do all three:**
-   keep its sound (don't cut on it); caption only the words every hearing has, leaving the rest out with
-   `"captions": {"hide": "w78-w80"}` (`hear` prints the ids), or hide the whole stretch; and ask the person in your
-   reply, naming the time and the words ("At 31.2 s the transcript says '6,000 miles per second' but it's hard to
-   make out: what is said there?"). Never quote, title or build the story on an unclear line. Never tell the person the speaker made a mistake on
+   keep its sound (don't cut on it); hide only the words the hearings didn't agree on, with the list `hear` prints
+   (`"captions": {"hide": "w79-w80"}`): a word heard most of the time (3 of 4) is said, so it keeps its caption,
+   and never widen the list to the whole line; and ask the person in your reply, naming the time and the words
+   ("At 31.2 s the transcript says '6,000 miles per second' but it's hard to make out: what is said there?").
+   Never quote, title or build the story on an unclear line. Never tell the person the speaker made a mistake on
    the transcript's word alone.
 2. **Decide the story in a line each,** in your head or a comment to them: what the video is for, its length, the
    opening line (the first 2 s earn the rest: start on the strongest sentence, not "Hi, so, um, today..."), and the
