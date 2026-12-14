@@ -88,6 +88,15 @@ and a scale nudge on the number (`scale: [1.06, 1]`, ease `thereAndBack`).
 **Feel:** `draw` 0.8 is lively, 1.6 is careful. A tracer `dur` under 1.5 is too quick to read its numbers.  
 **Pitfalls:** use `bar-chart` for a table of numbers; a curve should come from a formula the brief gave you.
 
+### show-the-slope
+**One line:** two points on a line, a step across from one and up to the other, each side labelled, then the slope.  
+**For:** "the slope is rise over run", "up 2 for every 1 across", a rate of change. **Energy:** low. **Length:** 6-9.  
+**Build:** `function-graph` with the line in `curves`, `tangent: null`, and
+`riseRun: { from: 1, to: 2, run: "across {dx}", rise: "up {dy}" }`; then an `equation` line "slope = rise / run = 2"
+beside it if the film writes it out. Give the graph most of the frame (`box`), so the labels read.  
+**Feel:** a step of 1 across reads best; a long step (from 0 to 3) shows the same slope but crowds the labels.  
+**Pitfalls:** saying the slope in words while the graph shows nothing: the step is the explanation.
+
 ### bars-compare
 **One line:** two to six bars grow one after another and one is picked out.  
 **For:** before/after, by month, us against them. **Energy:** low-medium. **Length:** 4-6.  
@@ -101,8 +110,9 @@ and a scale nudge on the number (`scale: [1.06, 1]`, ease `thereAndBack`).
 ### diamond-cut
 **One line:** the frame breaks into pixel diamonds that grow and cover it, and the next scene uncovers the same way.  
 **For:** a playful or retro film's chapter change. **Energy:** medium. **Length:** 1.2 out + 1.0 in.  
-**Build:** `pixel-fx` `effect: "diamond"`, `mode: "out"`, then the next scene, then `mode: "in"` on top of it.
-`colour` the next scene's background.  
+**Build:** `const t = await pixelFx.build(film, { effect: "diamond", dur: 1.2 }, { at })` (mode `through`, the
+default), then build the next scene at `t.mid`, when the frame is covered. The cover is pixels of the accent's ramp:
+never cover with the background colour (on a dark scheme it plays as a black screen).  
 **Pitfalls:** a premium brand: use `noise-dissolve` or `wipe-transition` instead.
 
 ### hidden-cut

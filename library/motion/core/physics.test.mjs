@@ -54,3 +54,21 @@ test("fromEuler turns 90 degrees about y", () => {
   const q = fromEuler([0, 90, 0]);
   assert.ok(Math.abs(q[0] - Math.SQRT1_2) < 1e-9 && Math.abs(q[2] - Math.SQRT1_2) < 1e-9);
 });
+
+test("a dropped word settles upright, in reading order, on one baseline", async () => {
+  const { letterDrop } = await import("./physics.js");
+  const n = 6, size = 0.8;
+  const { frames, events } = letterDrop(n, { size, from: [0, 0.2, 0.4, 0.6, 0.8, 1.0], dur: 4 });
+  const last = frames[frames.length - 1];
+  const xs = last.map(([p]) => p[0]);
+  for (let i = 1; i < n; i++) assert.ok(xs[i] - xs[i - 1] > size, `letter ${i} is right of ${i - 1} with a gap`);
+  for (const [p, q] of last) {
+    assert.ok(Math.abs(p[1] - size / 2) < 1e-3, `on the baseline: ${p[1]}`);
+    assert.ok(Math.abs(q[3]) < 1e-3 && Math.abs(q[0] - 1) < 1e-3, `upright: ${q}`);
+  }
+  for (const fr of frames) for (const [p] of fr) assert.ok(p[1] > size / 2 - 0.05 * size, "never through the floor");
+  assert.ok(events.length >= n && events.filter(e => e.a === 0).length >= 2, "each letter lands, and bounces");
+  // settled within about 1.5 s of landing
+  const land = events.find(e => e.a === n - 1).t, at = Math.round((land + 1.5) * 60);
+  for (const [p, q] of frames[at]) assert.ok(Math.abs(q[3]) < 0.02 && Math.abs(p[1] - size / 2) < 0.01);
+});

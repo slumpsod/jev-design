@@ -341,6 +341,7 @@ export class Film {
     // renderer's default); false or 0 for none (a film of UI that must stay crisp). The renderer's --shutter wins.
     this.shutter = shutter;
     this.cuts = new Set();                                  // hard cuts the motion blur must not cross (film.cut)
+    this.warnings = [];                                     // what a piece or a helper wants the check to say (film.warn)
     this.blurCuts = new Set();                              // the same, but left out of the beat sync (film.cut(t, { sync: false }))
     this.track = null;                                      // the music (film.music)
     this.warp = makeWarp();                                 // author time -> film time (the beat sync)
@@ -403,6 +404,13 @@ export class Film {
   // A hard cut at a moment: the motion blur keeps each frame's samples on its own side of it. Every tl.set and
   // film.show is one already; call this for a cut drawn by your own code (a tl.fn canvas that switches scenes).
   // { sync: false }: a cut only for the motion blur (a fast swap of letters or frames), not a moment for the beat sync.
+  // A note for the film's check (render_motion --check lists it under "piece"): something that will look or sound
+  // wrong though nothing failed, e.g. a cut "on a snare" with no snare near it. at: the film time it is about.
+  warn(text, at = null) {
+    this.warnings.push({ text: String(text), at: at == null ? null : +at });
+    console.warn(`film: ${text}`);
+    return this;
+  }
   cut(at, o = {}) { (o.sync === false ? this.blurCuts : this.cuts).add(+(+at).toFixed(6)); return this; }
 
   // A music bed under the whole film: a track from library/music/ by id (list them: python tools/music.py list), or
@@ -470,7 +478,33 @@ export class Film {
         if (keep.every(k => Math.abs(k.at - h.at) >= o.every)) keep.push(h);
       hs = keep;
     }
+    if (!hs.length && kinds && (o.from != null || o.to != null) && !o.quiet) {
+      const any = this._grid().hits.filter(h => kinds.includes(h.kind));
+      this.warn(`hits: no ${kinds.join("/")} between ${(+(o.from ?? 0)).toFixed(2)} and ${o.to == null ? "the end" : (+o.to).toFixed(2) + " s"}`
+        + (any.length ? ` (the music's ${kinds.join("/")} hits run ${any[0].at.toFixed(2)}-${any[any.length - 1].at.toFixed(2)} s)` : ` (the music has none)`)
+        + `: a move put "on" one there is on nothing. film.hitNear(t, { kind }) snaps to the nearest hit and says what it used`, o.from);
+    }
     return hs.sort((a, b) => a.at - b.at);
+  }
+  // The hit to put a move on near time t: the nearest of `kind` within `within` s; if there is none, the nearest
+  // hit of any kind, then the nearest beat, and the film's check says which it used (a cut "on the snare" that
+  // isn't on one is worse than one honestly on the beat). Returns { at, kind, exact } (kind "beat" for a beat).
+  hitNear(t, o = {}) {
+    const kinds = o.kind == null ? null : [].concat(o.kind), within = o.within ?? 0.3;
+    const near = list => list.reduce((b, h) => (!b || Math.abs(h.at - t) < Math.abs(b.at - t) ? h : b), null);
+    const all = this._grid().hits.filter(h => h.kind !== "end");
+    const mine = near(all.filter(h => !kinds || kinds.includes(h.kind)));
+    if (mine && Math.abs(mine.at - t) <= within) return { at: mine.at, kind: mine.kind, exact: true };
+    const want = kinds ? kinds.join("/") : "hit";
+    const other = near(all);
+    if (other && Math.abs(other.at - t) <= within) {
+      this.warn(`hits: no ${want} within ${within} s of ${(+t).toFixed(2)} s: used the ${other.kind} at ${other.at.toFixed(2)} s`, t);
+      return { at: other.at, kind: other.kind, exact: false };
+    }
+    const b = this.onBeat(t);
+    this.warn(`hits: no ${want} or other drum within ${within} s of ${(+t).toFixed(2)} s: used the beat at ${b.toFixed(2)} s`
+      + (mine ? ` (the nearest ${want} is at ${mine.at.toFixed(2)} s)` : ""), t);
+    return { at: b, kind: "beat", exact: false };
   }
   _grid() { if (!this.grid) throw new Error("film.beat / film.bar need the music first: await film.music(...)"); return this.grid; }
 
@@ -513,6 +547,7 @@ export class Film {
     window.__motion = {
       w: this.w, h: this.h, fps: this.fps, duration, lastMove: fwd(this.tl.end), poster: this.poster == null ? null : fwd(this.poster), grade: this.grade || null,
       sounds: this.sounds.map(s => ({ ...s, at: fwd(s.at) })), shutter: this.shutter ?? null,
+      warnings: this.warnings.map(x => ({ text: x.text, at: x.at == null ? null : fwd(x.at) })),
       cuts: [...new Set([...this.cuts, ...this.blurCuts, ...this.tl.instants].map(fwd))].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
       beatCuts: [...new Set([...this.cuts, ...this.tl.instants].map(fwd))].filter(c => c > 0 && c < duration).sort((a, b) => a - b),
       music: m && {

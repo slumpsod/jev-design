@@ -74,7 +74,7 @@ class Run(unittest.TestCase):
             self.assertTrue(Path(r["look"]).exists() and Path(r["blend"]).exists())
             self.assertIn("cup (mesh)", r["summary"])
             self.assertIn("bevel", r["summary"])
-            self.assertIn("animated", r["summary"])
+            self.assertIn("animated from frame 1 to 49", r["summary"])      # its keyframes, not the scene's 250
 
 
 if __name__ == "__main__":

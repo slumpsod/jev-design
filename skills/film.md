@@ -123,5 +123,5 @@ Music: `await film.music("<id>", { drop: <the big moment> })` with a bed from `{
 mood, or a section's start (`{ section, on }`) for a bed with no drop. The film's cuts and hits then move onto the
 beat by themselves; use `film.bar(n)` / `film.beat(n)` for anything that should land exactly on one, and
 `{ free: true }` on a sound that shouldn't follow the music. Fix the `beat:` notes `--check` prints.
-Drums: `film.hits({ kind: "kick", from, to, every: 0.5 })` lists the music's hits in film time. Put impacts and slams on kicks, swaps and flash cuts on snares, and keep small movements as busy as the hats are; not on every hit (leave time to see).
+Drums: `film.hits({ kind: "kick", from, to, every: 0.5 })` lists the music's hits in film time. Put impacts and slams on kicks, swaps and flash cuts on snares, and keep small movements as busy as the hats are; not on every hit (leave time to see). To put one move on a drum near a time, `film.hitNear(t, { kind: "snare" })` gives `{ at, kind, exact }`: with no snare near it uses the nearest other drum or the beat and the check says so; never claim a move is on a snare unless `exact`.
 To learn from a reference video: `{python} {root}/tools/analyse_ref.py <video>` and read its Motion.md.

@@ -6,7 +6,7 @@
 //   await build(film, { items: "letters", word: "LAUNCH" }, { at: 1 });
 //   await build(film, { items: "balls", count: 30, material: "rubber", tray: true }, { at: 0 });
 import { stage3d, caption } from "../../core/stage3d.js";
-import { World, impactSounds } from "../../core/physics.js";
+import { World, impactSounds, letterDrop } from "../../core/physics.js";
 import { CDN } from "../../../demo-kit/kit.js";
 import { cssColour, rand } from "../../core/motion.js";
 
@@ -50,19 +50,18 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   // the world, set up and baked here, so the sounds are known before the film plays
   const word = String(k.word || "").toUpperCase().replace(/\s+/g, "").slice(0, 12);
   const letters = k.items === "letters" && word.length;
-  const width = 7 * k.spread;
-  // letters are kept in frame by walls nobody sees; a tray has them for everything
-  const world = new World({ floor: 0, walls: k.tray || letters ? [width / 2 + 0.4, 1.6] : null, floorBounce: M.bounce, floorFriction: M.friction });
+  // as wide as the frame shows at the floor (a 9:16 film sees a third of a 16:9 one), less a margin
+  const width = 0.62 * 2 * 10.5 * Math.tan(17 * Math.PI / 180) * (film.w / film.h) * k.spread;
+  const world = new World({ floor: 0, walls: k.tray ? [width / 2 + 0.4, 1.6] : null, floorBounce: M.bounce, floorFriction: M.friction });
   const specs = [];
+  let baked;
   if (letters) {
-    // the letters must read at the end: dropped nearly flat, no spin, far enough apart not to knock each other over
-    const s = Math.min(1.1, (width * 0.9) / word.length / 1.3);
-    [...word].forEach((ch, i) => {
-      const x = (i - (word.length - 1) / 2) * s * 1.3;
-      specs.push({ kind: "box", ch, size: [s, s, s], pos: [x, 2.2 + rnd() * 0.6, 0], bounce: Math.min(M.bounce, 0.15), steady: 4,
-        rot: [(rnd() - 0.5) * 8, (rnd() - 0.5) * 14, (rnd() - 0.5) * 8], spin: [0, 0, 0],
-        from: i / Math.max(1, word.length - 1) * k.drop });
-    });
+    // a word must read at the end: each letter falls in its own slot, in order, and settles upright on one baseline
+    // (letterDrop, worked out rather than simulated: the solver landed them turned and out of order)
+    const s = Math.min(1.1, width / (word.length * 1.25));
+    [...word].forEach(ch => specs.push({ kind: "box", ch, size: [s, s, s] }));
+    baked = letterDrop(word.length, { size: s, gap: s * 0.25, height: 2.4 + s, dur: k.dur, fps: 60, seed: k.seed,
+      bounce: Math.min(0.35, M.bounce + 0.05), from: specs.map((_, i) => i / Math.max(1, word.length - 1) * k.drop) });
   } else {
     for (let i = 0; i < k.count; i++) {
       const ball = k.items === "balls" || (k.items === "mixed" && rnd() < 0.5), sz = 0.35 + rnd() * 0.35;
@@ -71,16 +70,18 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
         spin: [(rnd() - 0.5) * 6, (rnd() - 0.5) * 6, (rnd() - 0.5) * 6], vel: [(rnd() - 0.5) * 2, 0, 0], from: rnd() * k.drop });
     }
   }
-  for (const s of specs) world.add({ shape: s.kind, size: s.size, radius: s.radius, pos: s.pos, rot: s.rot, spin: s.spin,
-    vel: s.vel, from: s.from, bounce: s.bounce ?? M.bounce, friction: M.friction, steady: s.steady });
-  const baked = world.bake(k.dur, 60);
+  if (!baked) {
+    for (const s of specs) world.add({ shape: s.kind, size: s.size, radius: s.radius, pos: s.pos, rot: s.rot, spin: s.spin,
+      vel: s.vel, from: s.from, bounce: s.bounce ?? M.bounce, friction: M.friction, steady: s.steady });
+    baked = world.bake(k.dur, 60);
+  }
   if (k.material !== "none") for (const s of impactSounds(baked.events, { light: M.light, heavy: M.heavy, at, min: 1.2 }))
     film.sound(s.sound, s.at, { gain_db: s.gain_db });
 
   const cols = k.colours.map(c => cssColour(c) || c), bg = cssColour(k.background) || k.background;
   const st = await stage3d(film, {
     at, dur: k.dur, parent, background: bg, environment: "studio", envIntensity: 0.55, fadeIn: k.fadeIn, fadeOut: k.fadeOut, seed: k.seed,
-    camera: [{ t: 0, pos: [0, 3.2, 10.5], look: [0, 1.0, 0], fov: 34 }, { t: k.dur, pos: [0.6, 2.8, 9.6], look: [0, 0.8, 0], fov: 33 }],
+    camera: [{ t: 0, pos: [0, 3.2, 10.5], look: [0, 1.0, 0], fov: 34 }, { t: k.dur, pos: [0.6 * Math.min(1, film.w / film.h / 1.78), 2.8, 9.6], look: [0, 0.8, 0], fov: 33 }],
     build: async rig => {
       const T = rig.T;
       const { RoundedBoxGeometry } = await import(CDN.threeAddons("geometries/RoundedBoxGeometry.js"));

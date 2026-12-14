@@ -266,3 +266,49 @@ export function impactSounds(events, { light = ["foley-wood-touch", "foley-plast
   }
   return out;
 }
+
+// A word dropped so it reads: each letter's block falls in its own slot, left to right in reading order, bounces
+// lower each time, lands rocking on a corner and settles upright on the baseline. Worked out in closed form, not by
+// the solver: the solver let blocks knock each other over and land turned, and the word never read ("T U U M B E").
+// n blocks of `size`, `gap` between them; from: when each starts to fall (s); returns { frames, events, fps } like
+// World.bake, with an event at every landing.
+export function letterDrop(n, { size = 1, gap = 0.3, height = 2.6, from = [], dur = 5, fps = 60, bounce = 0.3,
+  tilt = 9, rock = 0.45, gravity = 14, seed = 5 } = {}) {
+  const r = (i, j) => { const x = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453; return x - Math.floor(x); };
+  const tracks = [];
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * (size + gap), h0 = height * (0.85 + 0.3 * r(i, 1)), t0 = from[i] ?? 0;
+    // the flights: fall from h0, then each bounce e times the speed of the one before, until it is under 2 mm
+    const hops = [];
+    let t = t0 + Math.sqrt(2 * h0 / gravity), v = Math.sqrt(2 * gravity * h0);
+    hops.push({ land: t, v });
+    while (v * bounce > 0.25) { const up = v * bounce; t += 2 * up / gravity; v = up; hops.push({ land: t, v }); }
+    const th0 = (r(i, 2) < 0.5 ? -1 : 1) * tilt * (0.6 + 0.4 * r(i, 3)) * Math.PI / 180;
+    tracks.push({ x, h0, t0, hops, th0 });
+  }
+  const pose = (tr, t) => {
+    let y, th;
+    if (t <= tr.t0) { y = tr.h0; th = tr.th0; }
+    else if (t < tr.hops[0].land) { const s = t - tr.t0; y = tr.h0 - gravity * s * s / 2; th = tr.th0; }
+    else {
+      y = 0;
+      for (let k = 1; k < tr.hops.length; k++) {
+        const a = tr.hops[k - 1].land, b = tr.hops[k].land;
+        if (t < b) { const s = t - a, up = tr.hops[k].v; y = Math.max(0, up * s - gravity * s * s / 2); break; }
+      }
+      // rocking on a corner from the first landing: the tilt it fell with, dying away, about 3 rocks a second
+      const s = t - tr.hops[0].land;
+      th = tr.th0 * Math.exp(-s / (rock / 3)) * Math.cos(s * 2 * Math.PI * 3);
+      if (Math.abs(th) < 1e-4) th = 0;
+    }
+    // turned by th about the bottom corner on the side it leans to, so a rocking block stays on the floor
+    const side = th >= 0 ? -1 : 1, hx = side * size / 2, hy = -size / 2, c = Math.cos(th), sn = Math.sin(th);
+    const px = tr.x + hx, cx = px - (c * hx - sn * hy), cy = y - (sn * hx + c * hy);
+    return [[+cx.toFixed(5), +cy.toFixed(5), 0], [Math.cos(th / 2), 0, 0, Math.sin(th / 2)]];
+  };
+  const frames = [];
+  for (let f = 0; f <= Math.round(dur * fps); f++) frames.push(tracks.map(tr => pose(tr, f / fps)));
+  const events = tracks.flatMap((tr, i) => tr.hops.map(h => ({ t: +h.land.toFixed(4), a: i, b: -1, speed: +h.v.toFixed(2) })))
+    .sort((a, b) => a.t - b.t);
+  return { frames, events, fps, slots: tracks.map(tr => tr.x) };
+}

@@ -18,7 +18,9 @@ Object.assign(globalThis, {
   getComputedStyle: () => ({ fontSize: '16px' }),
   requestAnimationFrame: cb => setTimeout(cb, 0),
   fetch: async url => {
-    const g = grids[String(url)];
+    // the library's grids come from import.meta.url (a file: URL under node): match them by their music/ path
+    const tail = u => String(u).replace(/^.*?\/music\//, 'music/');
+    const g = grids[String(url)] ?? Object.entries(grids).find(([k]) => k.includes('/music/') && tail(k) === tail(url))?.[1];
     return { ok: !!g, json: async () => g };
   },
   window: globalThis,
@@ -106,4 +108,23 @@ test('a section on a film time; a section that is not there', async () => {
   assert.ok(Math.abs(f.warp.fwd(3) - 3) < 1e-9);
   await assert.rejects(film().music('test-120', { section: 'chorus', on: 3 }), /no "chorus" section/);
   await assert.rejects(film().music('song.mp3', { drop: 3 }), /no drop/);
+});
+
+test('hitNear: the drum asked for, else another drum, else the beat, and the check is told', async () => {
+  grids['http://127.0.0.1/music/test-hits/grid.json'] = { ...GRID, drops: [], hits: [
+    { at: 2.0, kind: 'kick', strength: 1 }, { at: 2.5, kind: 'hat', strength: 0.4 }, { at: 5.0, kind: 'snare', strength: 0.8 }] };
+  const f = film();
+  await f.music('test-hits', { sync: false });
+  const exact = f.hitNear(5.1, { kind: 'snare' });
+  assert.deepEqual([exact.at, exact.kind, exact.exact], [5, 'snare', true]);
+  const other = f.hitNear(2.4, { kind: 'snare' });
+  assert.deepEqual([other.at, other.kind, other.exact], [2.5, 'hat', false]);
+  const beat = f.hitNear(8.1, { kind: 'snare' });
+  assert.deepEqual([beat.at, beat.kind, beat.exact], [8, 'beat', false]);
+  assert.deepEqual(f.hits({ kind: 'snare', from: 0, to: 3 }), []);
+  assert.equal(f.warnings.length, 3);
+  assert.match(f.warnings[1].text, /used the beat at 8\.00 s \(the nearest snare is at 5\.00 s\)/);
+  assert.match(f.warnings[2].text, /no snare between 0\.00 and 3\.00 s \(the music's snare hits run 5\.00-5\.00 s\)/);
+  await f.ready();
+  assert.equal(window.__motion.warnings.length, 3);
 });

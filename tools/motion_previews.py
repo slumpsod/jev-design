@@ -33,7 +33,8 @@ CUSTOM = {"pixel-fx": ("""import * as photoPush from "/motion/pieces/photo-push/
 await photoPush.build(film, { tags: ["architecture"], dur: 7, fadeIn: 0, fadeOut: 0, seed: 2 }, { at: 0 });
 await pixelFx.build(film, { effect: "sparks", x: 50, y: 50, dur: 1.5 }, { at: 0.3 });
 await pixelFx.build(film, { effect: "confetti", dur: 2 }, { at: 2.2 });
-""", "{ effect: \"diamond\", mode: \"out\", dur: 1.2 }"),
+await photoPush.build(film, { tags: ["nature"], dur: 3, fadeIn: 0, fadeOut: 0, seed: 4 }, { at: 5.9 });
+""", "{ effect: \"diamond\", dur: 1.4 }"),
           "cursor": ("""const card = film.add(`<div style="position:absolute;left:30%;top:30%;width:22%;height:36%;border-radius:calc(24*var(--u));
   background:var(--surface,#222);border:2px solid var(--line,#444);display:grid;place-items:center;font:600 calc(44*var(--u)) var(--font-body);color:var(--ink)">Drag me</div>`);
 const btn = film.add(`<div style="position:absolute;left:62%;top:44%;padding:calc(22*var(--u)) calc(44*var(--u));border-radius:99px;

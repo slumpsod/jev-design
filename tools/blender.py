@@ -151,9 +151,16 @@ for o in scene.objects:
         extra = f" {len(o.data.vertices)} verts, {len(o.data.polygons)} faces, materials: " + (", ".join(m.name for m in o.data.materials if m) or "none")
         if o.modifiers: extra += ", modifiers: " + ", ".join(m.type.lower() for m in o.modifiers)
     lines.append(f"{o.name} ({o.type.lower()}) at {tuple(round(v, 2) for v in o.location)}, size {tuple(round(v, 2) for v in d)}{extra}")
-anim = scene.frame_end if any(o.animation_data and o.animation_data.action for o in scene.objects) else 0
+# the keyframes' own range (the scene's end frame is 250 whatever was animated)
+keys = [kp.co[0] for o in scene.objects if o.animation_data and o.animation_data.action
+        for fc in o.animation_data.action.fcurves for kp in fc.keyframe_points]
+anim = (int(min(keys)), int(max(keys))) if keys else None
+if anim and anim[1] > anim[0]:
+    scene.frame_start, scene.frame_end = anim         # the exported animation is that long, too
 open(os.path.join(out, "scene.txt"), "w", encoding="utf-8").write(
-    f"{len(meshes)} meshes, {sum(len(o.data.polygons) for o in meshes)} faces" + (f", animated to frame {anim}" if anim else "") + "\n" + "\n".join(lines) + "\n")
+    f"{len(meshes)} meshes, {sum(len(o.data.polygons) for o in meshes)} faces"
+    + (f", animated from frame {anim[0]} to {anim[1]} ({(anim[1] - anim[0]) / scene.render.fps:.1f} s at {scene.render.fps} fps)" if anim else "")
+    + "\n" + "\n".join(lines) + "\n")
 if job.get("export") and meshes:
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, "model.glb"), export_format="GLB", export_apply=True,
                               export_animations=bool(anim), use_selection=False)

@@ -409,10 +409,14 @@ await functionGraph.build(film, { curves: [{ fn: "x^2 - 1", label: "y = x² − 
   grid: true,                   // faint grid lines at the ticks
   labels: ["x", "y"],           // the axes' names ("" for none)
   curves: [{ fn: "x^2 - 1", colour: "var(--accent)", label: "y = x² − 1" }],
-  tracer: { curve: 0, from: -2, to: 2, dur: 2.5, readout: true },   // a dot riding a curve (null for none)
+  tracer: { curve: 0, from: -2, to: 2, dur: 2.5, readout: true, decimals: 1 },   // a dot riding a curve (null for none)
   area: null,                   // { curve: 0, from: -1, to: 1, label: "" }: the area under a stretch fills in
   tangent: { curve: 0, at: 1.5, length: 2.5 },   // a tangent at x = at: a tangent line grows at x = at, its slope beside it
   points: [],                   // [{ x, y, label }]: marked points that pop in after the curves
+  riseRun: null,                // { curve: 0, from: 0, to: 1, run: "run = {dx}", rise: "rise = {dy}",
+                                //   slope: "slope = {dy} / {dx} = {m}" }: the slope as a step between the points at
+                                //   x = from and x = to: across (the run), then up (the rise), each side labelled
+                                //   ({dx} {dy} {m} are filled in; "" leaves a label out; "across {dx}" / "up {dy}" read plainer)
   title: "",
   box: [14, 12, 72, 76],        // the graph's box in % of the frame [left, top, width, height]
   colour: "var(--ink)",
@@ -929,14 +933,17 @@ await pixelFx.build(film, { effect: "sparks", x: 50, y: 55 }, { at: 2 });
 {
   effect: "fire",               // fire | sparks | explosion | confetti | rain | snow | fireflies (effects)
                                 // iris | diamond | blinds | dither | crt-off (transitions: cover or uncover the frame)
-  dur: 3,                       // s it runs (an effect's particles finish their lives after it)
+  dur: null,                    // s it runs (an effect's particles finish their lives after it); null: 3 for an effect,
+                                // 1.2 for a transition going through, 0.6 for one going out or in
   x: 50, y: 70,                 // where it comes from, % of the frame (fire's base, a burst's centre, an iris's centre)
   size: 20,                     // % of the frame's width: fire's width, a burst's reach
   pixel: 6,                     // screen pixels per art pixel at 1080p (4 fine .. 10 chunky)
   palette: "auto",              // auto (the effect's own) | fire | ember | ice | magic | toxic | gold | accent | ["#hex", ...]
   density: 1,                   // more or fewer particles
-  mode: "out",                  // transitions: out (covers the frame) | in (uncovers it)
-  colour: "var(--bg)",          // transitions: the colour that covers
+  mode: "through",              // transitions: through (covers, then uncovers: build the next scene at r.mid) |
+                                // out (covers and holds it until something is built over it) | in (uncovers)
+  colour: "accent",             // transitions: what covers. accent: pixels in steps of the accent's ramp (or `palette`'s
+                                // if it names one), so a dark scheme never gets a black screen | any CSS colour
   light: 1,                     // glow strength (0 none)
   seed: 7,
 }

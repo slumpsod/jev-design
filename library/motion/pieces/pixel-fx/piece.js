@@ -5,20 +5,24 @@
 // one buffer and additive light in another, put together at the end so glow never darkens. Our own code and colours.
 // Every particle is a formula of time from a seed (no simulation to step), so any frame is drawn on its own.
 //   await build(film, { effect: "sparks", x: 50, y: 55 }, { at: 2 });
-//   await build(film, { effect: "diamond", mode: "out", colour: "var(--bg)" }, { at: 6 });   // a pixel transition
+//   const t = await build(film, { effect: "diamond" }, { at: 6 });   // a pixel transition: covers, then uncovers
+//   ... build the next scene at t.mid (the frame is fully covered then), and it is uncovered by t.end
 import { css, cssColour, hash } from "../../core/motion.js";
 
 export const defaults = {
   effect: "fire",               // fire | sparks | explosion | confetti | rain | snow | fireflies (effects)
                                 // iris | diamond | blinds | dither | crt-off (transitions: cover or uncover the frame)
-  dur: 3,                       // s it runs (an effect's particles finish their lives after it)
+  dur: null,                    // s it runs (an effect's particles finish their lives after it); null: 3 for an effect,
+                                // 1.2 for a transition going through, 0.6 for one going out or in
   x: 50, y: 70,                 // where it comes from, % of the frame (fire's base, a burst's centre, an iris's centre)
   size: 20,                     // % of the frame's width: fire's width, a burst's reach
   pixel: 6,                     // screen pixels per art pixel at 1080p (4 fine .. 10 chunky)
   palette: "auto",              // auto (the effect's own) | fire | ember | ice | magic | toxic | gold | accent | ["#hex", ...]
   density: 1,                   // more or fewer particles
-  mode: "out",                  // transitions: out (covers the frame) | in (uncovers it)
-  colour: "var(--bg)",          // transitions: the colour that covers
+  mode: "through",              // transitions: through (covers, then uncovers: build the next scene at r.mid) |
+                                // out (covers and holds it until something is built over it) | in (uncovers)
+  colour: "accent",             // transitions: what covers. accent: pixels in steps of the accent's ramp (or `palette`'s
+                                // if it names one), so a dark scheme never gets a black screen | any CSS colour
   light: 1,                     // glow strength (0 none)
   seed: 7,
 };
@@ -71,6 +75,8 @@ css("pixel-fx", `.pfx{position:absolute;inset:0;pointer-events:none;z-index:4}
 
 export async function build(film, knobs = {}, { at = film.tl.end, parent = film.stage } = {}) {
   const k = { ...defaults, ...knobs }, tl = film.tl;
+  const isT = TRANSITIONS.has(k.effect);
+  k.dur = +(k.dur ?? (!isT ? 3 : k.mode === "through" ? 1.2 : 0.6));
   const px = Math.max(2, k.pixel * film.h / 1080);
   const w = Math.ceil(film.w / px), h = Math.ceil(film.h / px);
   const el = film.add(`<div class="pfx"><canvas width="${w}" height="${h}"></canvas></div>`, parent);
@@ -214,10 +220,25 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
     },
   };
 
-  // a transition at progress p (0..1): how much of the frame is covered, block by block
-  const cover = rgbOf(k.colour);
+  // a transition at progress p (0..1): how much of the frame is covered, block by block. The cover is pixels in
+  // steps of a ramp (a flat colour if one was given): a cover the colour of a dark page is a black screen
+  const flat = k.colour !== "accent" && k.colour !== "ramp";
+  const ramp = flat ? null : (Array.isArray(k.palette) || (k.palette !== "auto" && RAMPS[k.palette]) ? pal : rampFrom("var(--accent)"));
+  const steps = ramp ? ramp.slice(Math.floor(ramp.length * 0.35), Math.max(Math.floor(ramp.length * 0.35) + 1, ramp.length - 1)) : null;
+  const cover = flat ? rgbOf(k.colour) : null;
+  const coverAt = (x, y) => cover || steps[Math.floor(hash(Math.floor(x / 4), Math.floor(y / 4), k.seed) * steps.length)];
+  if (isT) {
+    const bg = rgbOf("var(--bg)"), near = c => Math.hypot(c[0] - bg[0], c[1] - bg[1], c[2] - bg[2]) < 60;
+    if (flat ? near(cover) : steps.every(near))
+      film.warn(`pixel-fx ${k.effect}: it covers with ${flat ? k.colour : "a ramp"} that is almost the page's background, `
+        + `so it plays as a blank screen: use colour "accent" or a colour that stands out`, at);
+    if (k.mode === "out")
+      film.warn(`pixel-fx ${k.effect} mode "out" holds a full cover until something is built over it: build the next `
+        + `scene at r.end, or use mode "through" (covers, then uncovers by itself)`, at + k.dur);
+  }
   const trans = p => {
-    const c = k.mode === "in" ? 1 - p : p;     // how far covered
+    // how far covered: through rises to full at the middle and falls back; in is out backwards
+    const c = k.mode === "in" ? 1 - p : k.mode === "through" ? 1 - Math.abs(2 * p - 1) : p;
     const ccx = k.x / 100 * w, ccy = k.y / 100 * h, far = Math.hypot(Math.max(ccx, w - ccx), Math.max(ccy, h - ccy));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       let on = false;
@@ -236,11 +257,10 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
         on = !inside;
         if (inside && c > 0.35 && c < 0.95) { glow(x, y, [255, 255, 255], 0.5); }
       }
-      if (on) plot(x, y, cover);
+      if (on) plot(x, y, coverAt(x, y));
     }
   };
 
-  const isT = TRANSITIONS.has(k.effect);
   if (!isT && !fx[k.effect]) throw new Error(`pixel-fx: no effect "${k.effect}" (one of ${[...Object.keys(fx), ...TRANSITIONS].join(", ")})`);
   const tail = isT ? 0 : k.effect === "explosion" ? 2.6 : 1.4;
   const draw = (p, t) => {
@@ -266,5 +286,6 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   tl.fn(draw, { at: 0, dur: Infinity, grow: false });
   const end = at + k.dur + tail;
   tl.fn(() => {}, { at, dur: end - at });       // the film runs at least until the effect is done
-  return { end: isT && k.mode === "out" ? at + k.dur : end, shown: at + k.dur, el };
+  return { end: isT && k.mode === "out" ? at + k.dur : end, shown: at + k.dur, el,
+    mid: isT ? (k.mode === "through" ? at + k.dur / 2 : k.mode === "out" ? at + k.dur : at) : at };
 }

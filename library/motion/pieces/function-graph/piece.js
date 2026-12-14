@@ -1,5 +1,6 @@
 // Function graph: axes draw themselves, then each curve is drawn along its length, a dot rides one curve with its
-// value read out beside it, the area under a stretch fills in and a tangent line grows at a point. The graph moves of
+// value read out beside it, the area under a stretch fills in, a tangent line grows at a point, and the slope is
+// shown as rise over run (a right-angle step between two points, each side labelled). The graph moves of
 // Manim (ManimCommunity/manim, MIT: Axes, plot drawn with Create, a dot driven by a ValueTracker, get_area,
 // tangent lines; see NOTICE.md), redone on the film's timeline in SVG.
 //   await build(film, { curves: [{ fn: "x^2 - 1", label: "y = x² − 1" }], tracer: { from: -2, to: 2 } }, { at: 1 });
@@ -14,10 +15,14 @@ export const defaults = {
   grid: true,                   // faint grid lines at the ticks
   labels: ["x", "y"],           // the axes' names ("" for none)
   curves: [{ fn: "x^2 - 1", colour: "var(--accent)", label: "y = x² − 1" }],
-  tracer: { curve: 0, from: -2, to: 2, dur: 2.5, readout: true },   // a dot riding a curve (null for none)
+  tracer: { curve: 0, from: -2, to: 2, dur: 2.5, readout: true, decimals: 1 },   // a dot riding a curve (null for none)
   area: null,                   // { curve: 0, from: -1, to: 1, label: "" }: the area under a stretch fills in
   tangent: { curve: 0, at: 1.5, length: 2.5 },   // a tangent at x = at: a tangent line grows at x = at, its slope beside it
   points: [],                   // [{ x, y, label }]: marked points that pop in after the curves
+  riseRun: null,                // { curve: 0, from: 0, to: 1, run: "run = {dx}", rise: "rise = {dy}",
+                                //   slope: "slope = {dy} / {dx} = {m}" }: the slope as a step between the points at
+                                //   x = from and x = to: across (the run), then up (the rise), each side labelled
+                                //   ({dx} {dy} {m} are filled in; "" leaves a label out; "across {dx}" / "up {dy}" read plainer)
   title: "",
   box: [14, 12, 72, 76],        // the graph's box in % of the frame [left, top, width, height]
   colour: "var(--ink)",
@@ -149,6 +154,37 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
     tl.to(div("fg-read", `slope ${fmt(m)}`, px(xb) + 16 * u, py(y + m * (xb - x)), "0"), { opacity: [0, 1] }, { at: last - 0.2, dur: 0.4 });
     last += 0.3;
   }
+  // rise over run: the two points, a line across from the first (the run), then up to the second (the rise), a
+  // right-angle mark in the corner, each side labelled, then the slope
+  if (k.riseRun) {
+    const g = { curve: 0, from: 0, to: 1, run: "run = {dx}", rise: "rise = {dy}", slope: "slope = {dy} / {dx} = {m}", ...k.riseRun };
+    const f = fns[g.curve || 0], xa_ = g.from, xb = g.to, ya_ = f(xa_), yb = f(xb), dx = xb - xa_, dy = yb - ya_;
+    const fill = s_ => String(s_).replaceAll("{dx}", fmt(dx)).replaceAll("{dy}", fmt(dy)).replaceAll("{m}", fmt(dy / dx));
+    const col = g.colour || "var(--accent)", sw = 4 * u;
+    const pts = [[xa_, ya_], [xb, yb]].map(([x, y]) =>
+      add(`<circle cx="${px(x)}" cy="${py(y)}" r="${11 * u}" fill="${k.colour}" style="transform-origin:${px(x)}px ${py(y)}px"/>`));
+    tl.to(pts, { scale: [0, 1] }, { at: last, dur: 0.35, ease: "outBack", stagger: 0.15 });
+    last += 0.6;
+    const run = add(`<path d="M${px(xa_)},${py(ya_)} L${px(xb)},${py(ya_)}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" fill="none"/>`);
+    const rise = add(`<path d="M${px(xb)},${py(ya_)} L${px(xb)},${py(yb)}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" fill="none"/>`);
+    const c = 18 * u * Math.sign(dx || 1), cv = 18 * u * Math.sign(dy || 1);
+    const mark = add(`<path d="M${px(xb) - c},${py(ya_)} L${px(xb) - c},${py(ya_) - cv} L${px(xb)},${py(ya_) - cv}" stroke="${col}" stroke-width="${2 * u}" fill="none" opacity="0"/>`);
+    last = tl.to(run, { draw: [0, 1] }, { at: last, dur: 0.7, ease: "inOutCubic" });
+    // the run's label under (or over, when the step goes down) its middle; the rise's beside it, away from the curve
+    if (g.run) tl.to(div("fg-lab", fill(g.run), (px(xa_) + px(xb)) / 2, py(ya_) + (dy >= 0 ? 34 : -34) * u, "-50%", dy >= 0 ? "0" : "-100%",
+      `color:${col}`), { opacity: [0, 1] }, { at: last - 0.25, dur: 0.35 });
+    last = tl.to(rise, { draw: [0, 1] }, { at: last + 0.35, dur: 0.7, ease: "inOutCubic" });
+    tl.to(mark, { opacity: [0, 1] }, { at: last - 0.2, dur: 0.3 });
+    if (g.rise) tl.to(div("fg-lab", fill(g.rise), px(xb) + (dx >= 0 ? 22 : -22) * u, (py(ya_) + py(yb)) / 2, dx >= 0 ? "0" : "-100%", "-50%",
+      `color:${col}`), { opacity: [0, 1] }, { at: last - 0.25, dur: 0.35 });
+    last += 0.45;
+    if (g.slope) {
+      // top left of the graph: the curves' own labels sit at their right-hand ends
+      tl.to(div("fg-lab", fill(g.slope), bl + 16 * u, bt + 10 * u, "0", "0", `color:${k.colour}`), { opacity: [0, 1], y: [10 * u, 0] },
+        { at: last, dur: 0.45 });
+      last += 0.6;
+    }
+  }
   for (const p of k.points) {
     const dot = add(`<circle cx="${px(p.x)}" cy="${py(p.y)}" r="${11 * u}" fill="${p.colour || k.colour}" style="transform-origin:${px(p.x)}px ${py(p.y)}px"/>`);
     tl.to(dot, { scale: [0, 1] }, { at: last, dur: 0.35, ease: "outBack" });
@@ -157,7 +193,10 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
   }
   // a dot riding a curve, its x and y read out beside it (Manim's ValueTracker and an updater)
   if (k.tracer) {
-    const r = { curve: 0, from: x0, to: x1, dur: 2.5, readout: true, ...k.tracer }, f = fns[r.curve];
+    const r = { curve: 0, from: x0, to: x1, dur: 2.5, readout: true, decimals: 1, ...k.tracer }, f = fns[r.curve];
+    // a readout that changes every frame is noise at 2 decimals ("x = −0.89 y = −0.79"): 1 by default, whole
+    // numbers where the numbers are large
+    const num = v => { const d = Math.abs(v) >= 100 ? 0 : r.decimals, q = +v.toFixed(d); return (Object.is(q, -0) ? 0 : q).toFixed(d).replace("-", "−"); };
     const col = k.curves[r.curve]?.colour || "var(--accent)";
     const dot = add(`<circle r="${13 * u}" fill="${col}" stroke="${k.colour}" stroke-width="${3 * u}"/>`);
     const drop = add(`<line ${stroke} stroke-width="${1.5 * u}" stroke-dasharray="${6 * u} ${6 * u}" opacity=".6"/>`);
@@ -174,7 +213,7 @@ export async function build(film, knobs = {}, { at = film.tl.end, parent = film.
       if (read) {
         read.parentElement.style.left = `${(px(x) + 22 * u) / W * 100}%`;
         read.parentElement.style.top = `${py(yy) / H * 100}%`;
-        read.textContent = `x = ${fmt(x)}   y = ${Number.isFinite(y) ? fmt(y) : "—"}`;
+        read.textContent = `x = ${num(x)}   y = ${Number.isFinite(y) ? num(y) : "—"}`;
       }
     }, { at: start, dur: r.dur, ease: "inOutSine" });
     last = start + r.dur;
