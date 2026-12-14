@@ -863,7 +863,8 @@ async def check(film, out_dir, step=0.1, every=None):
     async with async_playwright() as pw:
         b, pg, m, errors = await open_film(pw, film)
         dur, W, H = m["duration"], m["w"], m["h"]
-        mus = await pg.evaluate("({music: __motion.music ?? null, cuts: __motion.beatCuts ?? __motion.cuts ?? [], sounds: __motion.sounds ?? []})")
+        mus = await pg.evaluate("({music: __motion.music ?? null, cuts: __motion.beatCuts ?? __motion.cuts ?? [], sounds: __motion.sounds ?? [], "
+                                "warnings: __motion.warnings ?? []})")
         n = int(dur / step) + 1
         samples, looks = [], []
         for i in range(n):
@@ -1021,6 +1022,13 @@ async def check(film, out_dir, step=0.1, every=None):
         warn += platform_notes(samples, W, H, step)
     notes, music_line = music_notes(mus["music"], dur, mus["cuts"], mus["sounds"], m["fps"])
     warn += notes
+    # what the pieces and helpers said (film.warn): a cut "on a snare" with none near, a cover the colour of the page
+    seen = set()
+    for x in mus.get("warnings") or []:
+        line = "piece: " + (f"{x['at']:.2f} s: " if x.get("at") is not None else "") + x["text"]
+        if line not in seen:
+            seen.add(line)
+            warn.append(line)
     hold = dur - m["lastMove"]          # the timeline's last move (background drifts that don't grow the film excepted)
     if hold < 0.8:
         warn.append(f"ending: the last move ends {hold:.1f} s before the end: hold the final frame for about 1 s")

@@ -292,6 +292,32 @@ def steps(pattern: str):
     return [(i, c) for i, c in enumerate(pattern) if c not in ".-"]
 
 
+DRUM_KIND = {"kick": "kick", "snare": "snare", "clap": "snare", "snap": "snare", "hat": "hat", "ohat": "hat",
+             "shaker": "hat", "toms": "tom"}
+DEFAULT_DRUMS = {"kick": "x...x...x...x...", "snare": "....x.......x...", "hat": "..x...x...x...x."}
+
+
+def drum_hits(bed: Bed) -> list[dict]:
+    """Every drum the bed plays, as a film reads hits (film.hits()): {at, kind, strength}, kind kick, snare (snare,
+    clap, snap), hat (hats, shaker) or tom; strength 1 for an accent, less for a ghost note. Exact, from the patterns
+    render() plays (tools/beats.py finds the same for a track it didn't make)."""
+    beat = 60.0 / bed.bpm
+    step = beat / 4
+    pat = {**DEFAULT_DRUMS, **bed.patterns}
+    out = []
+    for b in range(bed.bars):
+        lay = next((lay for s0, s1, _, lay in bed.sections if s0 <= b < s1), set())
+        for name, kind in DRUM_KIND.items():
+            if name not in lay:
+                continue
+            for i, c in steps(pat.get(name, "x.......x.....x." if name == "toms" else "")):
+                swing = bed.swing * step if i % 2 and name != "toms" else 0
+                g = 1.0 if c in "xo" else 0.6
+                g *= 1.15 if c == "o" else (0.8 if name in ("hat", "shaker") and i % 4 else 1.0)
+                out.append({"at": round(b * 4 * beat + i * step + swing, 4), "kind": kind, "strength": round(min(g, 1.0), 2)})
+    return sorted(out, key=lambda h: (h["at"], h["kind"]))
+
+
 def render(bed: Bed) -> tuple[np.ndarray, dict]:
     global _rng
     _rng = np.random.default_rng(sum(map(ord, bed.id)))     # each bed's own noise: the same whichever beds are built
@@ -322,7 +348,7 @@ def render(bed: Bed) -> tuple[np.ndarray, dict]:
                 return lay
         return set()
 
-    pat = {"kick": "x...x...x...x...", "snare": "....x.......x...", "hat": "..x...x...x...x.", **bed.patterns}
+    pat = {**DEFAULT_DRUMS, **bed.patterns}
     cache = {"kick": kick(bed.tones.get("kick_punch", 1.0)), "snare": snare(), "clap": clap(), "snap": snap(),
              "hat": hat(), "ohat": hat(True), "shaker": shaker()}
     for b in range(bed.bars):
@@ -374,11 +400,11 @@ def render(bed: Bed) -> tuple[np.ndarray, dict]:
         r = riser(2 * bar if bed.bpm < 110 else bar * 2)
         put("fx", r, d - r.shape[1] / SR)
         put("fx", impact(), d, gain=1.0)
-        hits.append({"at": round(d, 4), "bar": bed.drop + 1, "what": "drop: a riser into an impact"})
+        hits.append({"at": round(d, 4), "bar": bed.drop + 1, "kind": "drop", "what": "drop: a riser into an impact"})
     end = bed.bars * bar
     if bed.tones.get("end_hit", True):
         put("fx", impact(3.0) * 0.6, end)
-        hits.append({"at": round(end, 4), "bar": bed.bars + 1, "what": "the last hit (the end card's sting)"})
+        hits.append({"at": round(end, 4), "bar": bed.bars + 1, "kind": "end", "what": "the last hit (the end card's sting)"})
         lay = layers_at(bed.bars - 1)
         if "pad" in lay or bed.tones.get("end_pad", True):
             put("pad", pad(chord(bed.chords[0], 4), bed.tail, 1800), end)
@@ -405,7 +431,7 @@ def render(bed: Bed) -> tuple[np.ndarray, dict]:
             "sections": [{"start": round(s0 * bar, 4), "end": round(min(s1, bed.bars) * bar, 4), "bar": s0 + 1, "label": lab}
                          for s0, s1, lab, _ in bed.sections],
             "drops": [{"at": round(bed.drop * bar, 4), "bar": bed.drop + 1}] if bed.drop else [],
-            "hits": hits, "licence": "CC0-1.0 (made by tools/music.py)"}
+            "hits": sorted(hits + drum_hits(bed), key=lambda h: h["at"]), "licence": "CC0-1.0 (made by tools/music.py)"}
     return mix, grid
 
 

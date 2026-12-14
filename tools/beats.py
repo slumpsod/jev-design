@@ -3,6 +3,10 @@
     python tools/beats.py track.mp3                  # writes track.grid.json next to it and prints a summary
     python tools/beats.py track.mp3 --out grid.json
     python tools/beats.py film.mp4 --cuts 0.8,2.4    # how far each of those moments is from a beat
+    python tools/beats.py film.mp4 --offset track.mp3 --at 0 --from 0   # how late the track plays in a rendered film
+
+The grid also lists the track's hits (kicks, snares, hats: "hits" in grid.json; film.hits() in a film), found on the
+percussive part of the sound with librosa's onset picking and backtracking (ISC; see hits() below).
 
 A film uses the grid through film.music() (library/motion/core/motion.js): a track in library/music/ already has
 one (made with it by tools/music.py); a client's track gets one here, saved as <track>.grid.json, which film.music
@@ -648,7 +652,7 @@ def analyse(y: np.ndarray, sr: float = SR, **params) -> dict:
     duration}. tempo: roughly the tempo a listener hears, to choose between half and double speed. bpm and
     first_beat describe a steady grid (beat n at first_beat + n * 60 / bpm); beats are the
     beats as heard (they can drift from it if the track's tempo moves). No steady pulse: bpm is None."""
-    p = {**DEFAULTS, **{k: v for k, v in params.items() if k != "tempo"}}
+    p = {**DEFAULTS, **{k: v for k, v in params.items() if k not in ("tempo", "hits")}}
     y = np.nan_to_num(np.asarray(y, np.float32).ravel())
     duration = y.size / sr
     out = {"bpm": None, "first_beat": None, "beats_per_bar": int(p["meter"]), "beats": [], "downbeats": [], "drops": [],
@@ -703,11 +707,220 @@ def analyse(y: np.ndarray, sr: float = SR, **params) -> dict:
                beats=[round(float(b), 4) for b in beats], downbeats=[round(float(b), 4) for b in downbeats],
                drops=drops, sections=_sections(energy, level, silent, hop_s, duration, drops, beats, p),
                confidence=round(float(np.clip(clarity, 0, 1)), 3))
+    if params.get("hits", True):
+        out["hits"] = hits(y, sr, out["beats"])
     if downbeats and bpm:                   # the steady grid's first beat, moved to a downbeat (bar 1, beat 1)
         per = 60.0 / bpm
         k = round((downbeats[0] - out["first_beat"]) / per) % meter
         out["first_downbeat"] = round(out["first_beat"] + k * per, 4)
     return out
+
+
+# ---------------------------------------------------------------- hits: the kicks, snares and hats of any track
+
+# Which drum drives which move (from video-shotcraft's beat-sync notes, Apache-2.0): a kick is an impact or a slam,
+# a snare is a swap or a flash cut, hats say how busy the small movements may be. Bands in Hz; a snare needs its body
+# and its crack together.
+HIT_BANDS = {"kick": [(40.0, 160.0)], "snare": [(150.0, 500.0), (1000.0, 3000.0)], "hat": [(6000.0, 11000.0)]}
+HIT_WAIT = {"kick": 0.09, "snare": 0.09, "hat": 0.05}     # s: no second hit of a kind closer than this
+
+
+def _median_filter(x: np.ndarray, size: int, axis: int, chunk: int = 512) -> np.ndarray:
+    """A running median of a 2-D array along one axis (edges repeat), in chunks to keep memory small."""
+    x = np.moveaxis(x, axis, -1)
+    pad = size // 2
+    xp = np.pad(x, [(0, 0)] * (x.ndim - 1) + [(pad, pad)], mode="edge")
+    out = np.empty_like(x)
+    for i in range(0, x.shape[0], chunk):
+        out[i:i + chunk] = np.median(np.lib.stride_tricks.sliding_window_view(xp[i:i + chunk], size, axis=-1), axis=-1)
+    return np.moveaxis(out, -1, axis)
+
+
+def percussive(power: np.ndarray, hop_s: float, bin_hz: float) -> np.ndarray:
+    """The percussive part of a power spectrogram [frames, bins] (Fitzgerald's median-filtering separation, as in
+    librosa.decompose.hpss, ISC): a sustained sound is smooth across time, a hit is smooth across frequency; each bin
+    keeps the share P^2 / (H^2 + P^2) of its power."""
+    h = _median_filter(power, _odd(0.2 / hop_s), axis=0)          # across 0.2 s of time
+    q = _median_filter(power, _odd(400.0 / bin_hz), axis=1)       # across 400 Hz
+    mask = q * q / np.maximum(h * h + q * q, EPS)
+    return power * mask
+
+
+def peak_pick(env: np.ndarray, hop_s: float, delta: float = 0.07, wait: float = 0.03) -> np.ndarray:
+    """Onset frames of an envelope normalised to 0..1, as librosa.onset.onset_detect picks them (ISC; its settings
+    came from a large search): the frame is the largest of the last 30 ms, at least delta over the mean of the
+    100 ms either side, and `wait` s after the last onset."""
+    pre_max, pre_avg, post_avg = max(1, round(0.03 / hop_s)), max(1, round(0.10 / hop_s)), max(1, round(0.10 / hop_s)) + 1
+    w = max(1, round(wait / hop_s))
+    cs = np.concatenate([[0.0], np.cumsum(env, dtype=np.float64)])
+    n = env.size
+    out, last = [], -w - 1
+    for i in range(1, n - 1):
+        lo = max(0, i - pre_max)
+        if env[i] < env[lo:i + 2].max() or env[i] <= 0:
+            continue
+        a, b = max(0, i - pre_avg), min(n, i + post_avg)
+        if env[i] < (cs[b] - cs[a]) / (b - a) + delta or i - last <= w:
+            continue
+        out.append(i)
+        last = i
+    return np.array(out, int)
+
+
+def backtrack(frames: np.ndarray, energy: np.ndarray) -> np.ndarray:
+    """Each onset moved back to the energy minimum just before it (librosa.onset.onset_backtrack, ISC): where the
+    sound starts to rise, which is where a cut should land (a cut on the peak is late)."""
+    minima = np.flatnonzero((energy[1:-1] <= energy[:-2]) & (energy[1:-1] < energy[2:])) + 1
+    minima = np.concatenate([[0], minima])
+    idx = np.searchsorted(minima, frames, side="right") - 1
+    return minima[np.clip(idx, 0, minima.size - 1)]
+
+
+HIT_OWN = 0.08         # a hit's band must jump by this share of its loudest jumps (linear power) to be its hit
+# Each kind's floors, measured on our six beds (tools/music.py, where every drum's time is known): what a real hit of the
+# kind reaches and a bass note, a pluck or another drum's spill doesn't. own: the band's jump (as HIT_OWN); strength:
+# the onset envelope at the hit; flat: how noise-like the 1-8 kHz jump is (a snare or clap is noise, a pluck a tone).
+HIT_FLOOR = {"kick": {"own": 0.2, "strength": 0.5}, "snare": {"own": 0.15, "strength": 0.55, "flat": 0.01},
+             "hat": {"own": HIT_OWN, "strength": 0.2}}
+ATTACK_HOP = 64        # samples between looks at the loudness, for a hit's start (2.9 ms at 22.05 kHz)
+ATTACK_WINDOW = 256    # samples of sound each look measures (11.6 ms)
+
+
+def _attacks(y: np.ndarray, sr: float) -> tuple[np.ndarray, float]:
+    """How fast the loudness rises, every ATTACK_HOP samples: the change in dB of the loudness of the ATTACK_WINDOW
+    samples ending there. The window trails, so a hit's steepest rise is the first step after it starts; it is long
+    enough that a low note doesn't flicker in it."""
+    y = y.astype(np.float64)
+    cs = np.concatenate([[0.0], np.cumsum(y * y)])
+    ends = np.arange(ATTACK_HOP, y.size + 1, ATTACK_HOP)
+    e = np.sqrt(np.maximum(cs[ends] - cs[np.maximum(ends - ATTACK_WINDOW, 0)], 0.0) / ATTACK_WINDOW)
+    db = 20 * np.log10(np.maximum(e, 1e-6))
+    return np.diff(db, prepend=db[:1]), ATTACK_HOP / sr
+
+
+def _attack_near(attack, t: float) -> float:
+    """Where a hit starts: the steepest rise of the loudness in the 60 ms before the spectral frame that found it
+    (the frame is 46 ms long, so it sees a hit before it starts and peaks after), the way librosa's backtracking moves
+    an onset back to where its energy starts to rise (ISC)."""
+    rise, step = attack
+    a, b = max(0, int((t - 0.06) / step)), min(rise.size, int((t + 0.03) / step) + 1)
+    if b <= a:
+        return t
+    return (a + int(np.argmax(rise[a:b]))) * step       # the step ending where the rise is steepest starts at the hit
+
+
+def _hit_shape(power: np.ndarray, freqs: np.ndarray, pk: int, hop_s: float) -> dict:
+    """What a hit sounds like: flat (how noise-like its 1-8 kHz spectrum is, 0 tonal .. 1 white noise, as the jump at
+    the hit) and low_decay (the 40-160 Hz power 0.1 s after the hit against at it: a kick dies, a bass note holds)."""
+    j = min(power.shape[0] - 1, pk + 1)
+    jump = np.maximum(power[j] - power[max(0, pk - 3)], 0.0)
+    mid = (freqs >= 1000) & (freqs < 8000)
+    x = jump[mid] + EPS
+    flat = float(np.exp(np.log(x).mean()) / x.mean()) if mid.any() else 0.0
+    low = (freqs >= 40) & (freqs < 160)
+    later = min(power.shape[0] - 1, pk + max(1, round(0.1 / hop_s)))
+    decay = float(power[later, low].sum() / max(power[pk:pk + 3, low].sum(axis=1).max(), EPS)) if low.any() else 0.0
+    return {"flat": round(flat, 3), "low_decay": round(decay, 3)}
+
+
+def hits(y: np.ndarray, sr: float = SR, beats=(), min_strength: float = 0.2, explain: bool = False) -> list[dict]:
+    """The track's hits: [{at, kind (kick | snare | hat), strength 0..1, beat}], at being where the hit starts.
+    Found on the percussive part only, so a chord change or a sung vowel is not a hit. beat: the nearest beat's
+    index in `beats` and how far off it is (beats), when beats are given."""
+    n_fft, hop = _pow2(1024 * sr / SR), max(1, int(round(256 * sr / SR)))
+    hop_s, bin_hz = hop / sr, sr / n_fft
+    if y.size < n_fft:
+        return []
+    frames = np.lib.stride_tricks.sliding_window_view(np.pad(y, n_fft // 2), n_fft)[::hop]
+    window = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(n_fft) / n_fft)).astype(np.float32)
+    power = np.empty((frames.shape[0], n_fft // 2 + 1), np.float32)
+    for i in range(0, frames.shape[0], 2048):
+        sp = np.fft.rfft(frames[i:i + 2048] * window, axis=1)
+        power[i:i + 2048] = sp.real ** 2 + sp.imag ** 2
+    perc = percussive(power, hop_s, bin_hz)
+    freqs = np.fft.rfftfreq(n_fft, 1.0 / sr)
+    loud = np.log1p(1000.0 * perc / max(float(perc.max()), EPS))
+    flux = np.maximum(np.diff(loud, axis=0, prepend=loud[:1]), 0.0)          # to find hits (soft ones too)
+    lin = np.maximum(np.diff(perc, axis=0, prepend=perc[:1]), 0.0)           # to tell whose hit it is
+    spec = np.fft.rfft(y.astype(np.float64))
+    sfreq = np.fft.rfftfreq(y.size, 1.0 / sr)
+    full_attack = _attacks(y, sr)
+    beats = np.asarray(beats, float)
+    out = []
+    for kind, bands in HIT_BANDS.items():
+        envs, own = [], []
+        for lo, hi in bands:
+            sel = (freqs >= lo) & (freqs < min(hi, sr / 2))
+            if not sel.any():
+                break
+            e = np.convolve(flux[:, sel].mean(axis=1), [0.25, 0.5, 0.25], mode="same")
+            envs.append(e / max(float(np.percentile(e, 99.5)), EPS))
+            m = np.convolve(lin[:, sel].sum(axis=1), [0.25, 0.5, 0.25], mode="same")
+            own.append(m / max(float(np.percentile(m, 99.5)), EPS))
+        if len(envs) != len(bands):
+            continue
+        # every band of the kind at once (a snare is its body and its crack together)
+        env = np.clip(np.exp(np.mean([np.log(np.maximum(e, 1e-6)) for e in envs], axis=0)), 0.0, 1.0)
+        mine = np.min(own, axis=0)
+        # where each hit starts: a kick or snare on the whole sound (a band filter rings before a low hit, by 50 ms on
+        # a kick), a hat on its own band (it is too quiet to show in the whole, and a high band barely rings)
+        if kind == "hat":
+            band = np.zeros(sfreq.size, bool)
+            for lo, hi in bands:
+                band |= (sfreq >= lo) & (sfreq < hi)
+            attack = _attacks(np.fft.irfft(spec * band, y.size).astype(np.float32), sr)
+        else:
+            attack = full_attack
+        for pk in peak_pick(env, hop_s, wait=HIT_WAIT[kind]):
+            # the band's own power must have jumped too: a loud kick leaks a little into every band, and on a log scale
+            # that little looks like a hat
+            near = mine[max(0, pk - 2):pk + 3].max()
+            if env[pk] < min_strength or near < HIT_OWN:
+                continue
+            h = {"at": round(_attack_near(attack, pk * hop_s), 4), "kind": kind, "strength": round(float(env[pk]), 2)}
+            f = _hit_shape(power, freqs, pk, hop_s)
+            f["own"] = round(float(near), 3)
+            if explain:
+                h["shape"] = f
+            fl = HIT_FLOOR[kind]
+            if f["own"] < fl["own"] or h["strength"] < fl["strength"] or f["flat"] < fl.get("flat", 0.0):
+                if not explain:
+                    continue
+                h["rejected"] = True
+            if beats.size >= 2:
+                k = int(np.argmin(np.abs(beats - h["at"])))
+                per = float(np.median(np.diff(beats)))
+                h["beat"] = [k, round(float((h["at"] - beats[k]) / per), 2)]
+            out.append(h)
+    # a hat on a kick or a snare is part of that hit (a snare's noise reaches the hat band), not a hat of its own
+    big = np.array(sorted(h["at"] for h in out if h["kind"] != "hat"))
+    if big.size:
+        out = [h for h in out if h["kind"] != "hat" or np.abs(big - h["at"]).min() > 0.03]
+    return sorted(out, key=lambda h: h["at"])
+
+
+def audio_offset(film, track, at: float = 0.0, frm: float = 0.0, span: float = 30.0, reach: float = 0.25) -> float:
+    """How late (s) the track plays in a rendered film, beyond where it was put: AAC's priming and the muxer can move
+    the sound by a frame or more, the same for every moment, so a cut that looks off the beat by the same amount
+    everywhere is this, not the grid. Cross-correlates the two sounds' onset envelopes (film from `at`, track from
+    `frm`, over `span` s, within +-reach s)."""
+    def env(path, start):
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{start:.3f}", "-t", f"{span:.3f}",
+                            "-i", str(path), "-vn", "-ac", "1", "-ar", "22050", "-f", "f32le", "-"], capture_output=True)
+        x = np.frombuffer(r.stdout, np.float32)
+        hop = 32
+        n = x.size // hop
+        e = np.sqrt((x[:n * hop].reshape(n, hop).astype(np.float64) ** 2).mean(axis=1))
+        d = np.maximum(np.diff(np.log1p(1000 * e), prepend=0.0), 0.0)
+        return d - d.mean(), hop / 22050.0
+    a, hop_s = env(film, at)
+    b, _ = env(track, frm)
+    n = min(a.size, b.size)
+    a, b = a[:n], b[:n]
+    k = int(reach / hop_s)
+    lags = range(-k, k + 1)
+    score = [float(np.dot(a[max(0, L):n + min(0, L)], b[max(0, -L):n - max(0, L)])) for L in lags]
+    return round(lags[int(np.argmax(score))] * hop_s, 4)
 
 
 # ---------------------------------------------------------------- using a grid
@@ -743,9 +956,19 @@ def main(argv=None):
     ap.add_argument("--out", help="where to write the grid (default: <track>.grid.json next to it)")
     ap.add_argument("--cuts", help="moments to check against the grid, comma separated (seconds in the file)")
     ap.add_argument("--fps", type=float, default=30)
+    ap.add_argument("--offset", metavar="TRACK", help="measure how late TRACK plays in AUDIO (a rendered film) "
+                    "beyond where it was put (--at: film time it starts; --from: where in the track)")
+    ap.add_argument("--at", type=float, default=0.0)
+    ap.add_argument("--from", dest="frm", type=float, default=0.0)
     ap.add_argument("--tempo", type=float, help="roughly what tempo you hear (BPM): settles a track that could be read "
                     "at half or double speed (an 84 BPM ballad with busy eighths reads as 168 without it)")
     a = ap.parse_args(argv)
+    if a.offset:
+        off = audio_offset(a.audio, a.offset, a.at, a.frm)
+        print(f"{Path(a.offset).name} plays {off * 1000:+.0f} ms ({off * a.fps:+.1f} frames at {a.fps:g} fps) from where it "
+              f"was put in {Path(a.audio).name}" + ("" if abs(off * a.fps) < 0.5 else
+              ": the same shift for every cut, so correct it once (the film's music `at`), not cut by cut"))
+        return
     hint = dict(tempo=a.tempo) if a.tempo else {}
     g = analyse(load(a.audio), **hint)
     g["source"] = Path(a.audio).name
@@ -760,6 +983,13 @@ def main(argv=None):
         for d in g["drops"]:
             print(f"  drop at {d['at']:.2f} s (x{d['strength']})")
         print("  sections: " + ", ".join(f"{s['label']} {s['start']:.1f}-{s['end']:.1f}" for s in g["sections"]))
+        hs = g.get("hits") or []
+        if hs:
+            def count(k):
+                return sum(h["kind"] == k for h in hs)
+            strong = sorted((h for h in hs if h["kind"] == "kick"), key=lambda h: -h["strength"])[:5]
+            print(f"  hits: {count('kick')} kicks, {count('snare')} snares or claps, {count('hat')} hats; strongest kicks at "
+                  + ", ".join(f"{h['at']:.2f}" for h in sorted(strong, key=lambda h: h["at"])))
         if a.cuts:
             bad = off_beat([float(x) for x in a.cuts.split(",")], g, a.fps)
             for t, b, off in bad:

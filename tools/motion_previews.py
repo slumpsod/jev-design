@@ -29,7 +29,13 @@ OVER_PHOTO = {"callout", "lower-third", "glitch", "film-texture", "captions", "w
               "noise-dissolve", "line-draw"}
 SCHEME = "ember-stage"
 # pieces that act on something: what to build before them, and the knobs to show them with
-CUSTOM = {"cursor": ("""const card = film.add(`<div style="position:absolute;left:30%;top:30%;width:22%;height:36%;border-radius:calc(24*var(--u));
+CUSTOM = {"pixel-fx": ("""import * as photoPush from "/motion/pieces/photo-push/piece.js";
+await photoPush.build(film, { tags: ["architecture"], dur: 7, fadeIn: 0, fadeOut: 0, seed: 2 }, { at: 0 });
+await pixelFx.build(film, { effect: "sparks", x: 50, y: 50, dur: 1.5 }, { at: 0.3 });
+await pixelFx.build(film, { effect: "confetti", dur: 2 }, { at: 2.2 });
+await photoPush.build(film, { tags: ["nature"], dur: 3, fadeIn: 0, fadeOut: 0, seed: 4 }, { at: 5.9 });
+""", "{ effect: \"diamond\", dur: 1.4 }"),
+          "cursor": ("""const card = film.add(`<div style="position:absolute;left:30%;top:30%;width:22%;height:36%;border-radius:calc(24*var(--u));
   background:var(--surface,#222);border:2px solid var(--line,#444);display:grid;place-items:center;font:600 calc(44*var(--u)) var(--font-body);color:var(--ink)">Drag me</div>`);
 const btn = film.add(`<div style="position:absolute;left:62%;top:44%;padding:calc(22*var(--u)) calc(44*var(--u));border-radius:99px;
   background:var(--accent);color:var(--on-accent,#000);font:600 calc(40*var(--u)) var(--font-body)">Save</div>`);
@@ -56,7 +62,7 @@ def page(pid):
     knobs = "{}"
     if pid in CUSTOM:
         behind, knobs = CUSTOM[pid]
-    at = 0 if pid == "veil-intro" else 0.8 if pid in OVER_PHOTO else 0.3
+    at = 0 if pid == "veil-intro" else 5.2 if pid == "pixel-fx" else 0.8 if pid in OVER_PHOTO else 0.3
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Motion piece: {pid}</title>
 <body>
