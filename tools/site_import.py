@@ -47,11 +47,17 @@ COLLECT = r"""() => {
   const logoish = el => /logo|brand|wordmark/i.test([el.className?.baseVal ?? el.className, el.id, el.getAttribute?.("alt"),
     el.closest("a")?.getAttribute("aria-label"), el.closest("[class*=logo],[id*=logo],[class*=brand]") ? "logo" : ""].join(" "));
   const inHeader = el => !!el.closest("header, nav, [class*=header], [class*=navbar]");
+  // the site's OWN logo, not a sponsor's or partner's: it links home, or sits at the top of the header, and isn't in a
+  // sponsor, partner, client or footer strip
+  const sponsor = el => !!el.closest("footer, [class*=sponsor], [id*=sponsor], [class*=partner], [id*=partner], [class*=client], [class*=footer], [class*=supporter]");
+  const homeLink = el => { const a = el.closest("a[href]"); if (!a) return false;
+    try { const u = new URL(a.getAttribute("href"), location.href); return u.origin === location.origin && /^\/?(index\.\w+)?$/.test(u.pathname); } catch { return false; } };
+  const own = el => !sponsor(el) && (homeLink(el) || (inHeader(el) && el.getBoundingClientRect().top < 220));
   const out = { pics: [], svgs: [], links: [], text: [], colours: { text: {}, bg: {}, button: {} }, fonts: {} };
   for (const img of document.images) {
     const u = best(img);
     if (u) out.pics.push({ url: u, alt: img.alt || "", w: img.naturalWidth, h: img.naturalHeight,
-      role: logoish(img) || (inHeader(img) && img.naturalHeight < 200) ? "logo" : "photo" });
+      role: logoish(img) || (inHeader(img) && img.naturalHeight < 200) ? "logo" : "photo", own: own(img) });
   }
   for (const s of document.querySelectorAll("picture source[srcset]")) {
     const first = s.getAttribute("srcset").split(",").map(x => x.trim().split(/\s+/)).sort((a, b) => (parseFloat(b[1]) || 0) - (parseFloat(a[1]) || 0))[0];
@@ -89,7 +95,7 @@ COLLECT = r"""() => {
       if (!c.getAttribute("xmlns")) c.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       if (!c.getAttribute("viewBox")) c.setAttribute("viewBox", `0 0 ${Math.round(r.width)} ${Math.round(r.height)}`);
       c.setAttribute("fill", c.getAttribute("fill") || getComputedStyle(svg).color);
-      out.svgs.push({ svg: c.outerHTML, w: Math.round(r.width), h: Math.round(r.height), label: svg.getAttribute("aria-label") || svg.closest("a")?.getAttribute("aria-label") || "" });
+      out.svgs.push({ svg: c.outerHTML, w: Math.round(r.width), h: Math.round(r.height), label: svg.getAttribute("aria-label") || svg.closest("a")?.getAttribute("aria-label") || "", own: own(svg) });
     }
   }
   for (const a of document.querySelectorAll("a[href]")) out.links.push({ href: abs(a.getAttribute("href")), text: a.textContent.trim().replace(/\s+/g, " ").slice(0, 80) });
@@ -225,6 +231,7 @@ async def run(url: str, out: Path, pages: int = 6, max_files: int = 150, max_mb:
                     if have["role"] in ("photo", "background") and p["role"] in ("logo", "icon", "share"):
                         have["role"] = p["role"]
                     have["alt"] = have.get("alt") or p.get("alt", "")
+                    have["own"] = bool(have.get("own") or p.get("own"))
             svgs.extend({**s, "page": page_url} for s in data["svgs"])
             texts.append({"url": page_url, "title": data["title"], "description": data["description"], "text": data["text"]})
             for k in colours:
@@ -283,7 +290,7 @@ async def run(url: str, out: Path, pages: int = 6, max_files: int = 150, max_mb:
         (assets / name).write_bytes(data)
         total += len(data)
         saved.append({"file": f"assets/{name}", "url": u, "page": info.get("page", ""), "alt": info.get("alt", ""),
-                      "role": info["role"], "w": w, "h": hh, "bytes": len(data)})
+                      "role": info["role"], "w": w, "h": hh, "bytes": len(data), "own": bool(info.get("own"))})
     for i, s in enumerate(svgs[:6]):              # inline SVG logos (the page's own markup)
         data = s["svg"].encode("utf-8")
         h = hashlib.sha1(data).hexdigest()
@@ -293,7 +300,7 @@ async def run(url: str, out: Path, pages: int = 6, max_files: int = 150, max_mb:
         name = f"old-logo-inline{'' if i == 0 else '-' + str(i + 1)}.svg"
         (assets / name).write_bytes(data)
         saved.append({"file": f"assets/{name}", "url": "(inline svg)", "page": s["page"], "alt": s["label"], "role": "logo",
-                      "w": s["w"], "h": s["h"], "bytes": len(data)})
+                      "w": s["w"], "h": s["h"], "bytes": len(data), "own": bool(s.get("own"))})
 
     # the words, page by page, and the contact details found anywhere
     every = " ".join(t["text"] for p in texts for t in p["text"])
@@ -320,6 +327,7 @@ async def run(url: str, out: Path, pages: int = 6, max_files: int = 150, max_mb:
              "buttons": [c for c, _ in colours["button"].most_common(3)], "fonts": [f for f, _ in fonts.most_common(4)]}
     (imp / "brand.json").write_text(json.dumps(brand, indent=2), encoding="utf-8")
     summary = {"url": url, "pages": visited, "pictures": saved, "brand": brand,
+               "title": texts[0]["title"] if texts else "", "description": texts[0]["description"] if texts else "",
                "counts": {r: sum(1 for s in saved if s["role"] == r) for r in order}, "at": time.strftime("%Y-%m-%d %H:%M")}
     (imp / "manifest.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     log(f"saved {len(saved)} pictures ({total // 1024} KB), the words of {len(visited)} pages, {len(brand['text'] + brand['backgrounds'])} colours")

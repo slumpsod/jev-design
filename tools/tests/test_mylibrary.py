@@ -154,6 +154,71 @@ class Library(unittest.TestCase):
         self.assertIn("`#0055ff`", site)
         self.assertIn("Never copy its words", site)
 
+    def test_unshared_style_leaves_started_projects(self):
+        p = pj.create("jed", "Site", "", "site")
+        st = ml.style_from_project("jed", p["id"], "Parks web")
+        ml.share("jed", "sam", st["id"])
+        q = pj.create("sam", "Sam's", "", "site")
+        pj.update(q, {"mylib": {"style": f"jed/{st['id']}"}})
+        self.assertIn("Parks web", ml.job_section(q))
+        ml.share("jed", "sam", st["id"], on=False)
+        text = ml.job_section(q)
+        self.assertIn("removed or unshared", text)
+        self.assertNotIn("Parks web", text)
+
+    def test_fill_brand(self):
+        tmp = Path(self.tmp.name) / "imp"
+        (tmp / "assets").mkdir(parents=True)
+        (tmp / "assets" / "own.png").write_bytes(PNG)
+        (tmp / "assets" / "fastly.png").write_bytes(PNG)
+        r = {"title": "Welcome to Python.org", "description": "The official home of the Python language",
+             "brand": {"text": ["#333333", "#3776ab", "#666666"], "backgrounds": ["#2b5b84", "#ffffff", "#f2f4f6"],
+                       "buttons": ["#ffd343"], "fonts": ["SourceSansProRegular", "Flux-Regular", "SourceSansProBold"]},
+             "pictures": [{"file": "assets/fastly.png", "role": "logo", "own": False, "alt": "Fastly", "url": "https://x/fastly.png"},
+                          {"file": "assets/own.png", "role": "logo", "own": True, "alt": "python logo", "url": "https://python.org/logo.png"}]}
+        got = ml._fill_brand("newbie", "https://www.python.org/", r, tmp, lambda m: None)   # no media/ yet: no crash
+        b = ml.brand("newbie")
+        self.assertEqual(got["logos"], ["logo-own.png"])                      # the sponsor's logo is skipped
+        self.assertEqual(b["colours"]["bg"], "#ffffff")                       # not the header bar the ink can't sit on
+        self.assertEqual(b["colours"]["ink"], "#333333")
+        self.assertEqual(b["colours"]["muted"], "#666666")                    # grey, not the brand blue
+        self.assertEqual(b["colours"]["accent"], "#ffd343")
+        self.assertEqual(b["fonts"], {"display": "Source Sans Pro", "body": "Flux"})
+        self.assertEqual(b["name"], "Welcome to Python.org")
+        self.assertTrue(b["tagline"].startswith("The official home"))
+
+    def test_font_family_and_site_name(self):
+        for face, fam in (("SourceSansProRegular", "Source Sans Pro"), ("Flux-Regular", "Flux"), ("Inter var", "Inter"),
+                          ("'Fraunces'", "Fraunces"), ("Playfair Display", "Playfair Display"), ("Roboto-BoldItalic", "Roboto")):
+            self.assertEqual(ml.font_family(face), fam)
+        self.assertEqual(ml._site_name("Shop | Halden Coffee", "halden.coffee"), "Halden Coffee")
+        self.assertEqual(ml._site_name("Halden Coffee — roasted by the harbour", "example.com"), "roasted by the harbour")
+
+    def test_uploaded_logo_fills_an_empty_kit(self):
+        self.add("jed", "ember-logo.png")
+        self.assertEqual(ml.brand("jed")["logos"], ["ember-logo.png"])
+        self.add("jed", "second-logo.png")
+        self.assertEqual(ml.brand("jed")["logos"], ["ember-logo.png"])         # only the first, and only into an empty kit
+
+    def test_motion_styles_and_precedence(self):
+        p = pj.create("jed", "F", "", "film")
+        st = ml.style_from_project("jed", p["id"], "Night")
+        ml.set_style("jed", st["id"], {"kind": "motion"})
+        self.assertTrue(ml.picker("jed", "film")["styles"] and ml.picker("jed", "video")["styles"])
+        self.assertEqual(ml.picker("jed", "site")["styles"], [])
+        pj.update(p, {"mylib": {"style": f"jed/{st['id']}", "brand": True}})
+        self.assertIn("win over the style's", ml.job_section(p))
+
+    def test_scene_changes(self):
+        import numpy as np
+        import render_motion as rm
+        a = (np.zeros((4, 8)), np.full((4, 8), 0.2))
+        b = (np.zeros((4, 8)), np.full((4, 8), 0.8))
+        text = (np.zeros((4, 8)), np.where(np.arange(32).reshape(4, 8) < 4, 0.9, 0.2))   # a caption arrives: few cells
+        looks = [(0.0, a, ""), (0.3, a, ""), (0.6, text, ""), (0.9, b, ""), (1.2, a, ""), (2.4, b, "")]
+        # 0.9: a new scene; 1.2 is within the gap of it (a dissolve's tail); 2.4 another
+        self.assertEqual(rm.scene_changes(looks), [0.9, 2.4])
+
     def test_logo_shape(self):
         svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96"><text>Ember</text></svg>'
         self.add("jed", "ember-logo.svg", svg)

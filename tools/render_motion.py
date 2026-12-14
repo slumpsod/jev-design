@@ -789,6 +789,40 @@ def readable(s):
     return bool(s.get("reads")) or any(x["words"] and x["shown"] and x.get("fsize", HOOK_SIZE) >= HOOK_SIZE for x in s["texts"])
 
 
+SCENE_LUM, SCENE_SHARE, SCENE_GAP = 0.10, 0.45, 0.5
+
+
+def scene_changes(looks):
+    """When the picture turns into a new scene: most of the frame's cells change brightness (or edges) from one small
+    picture to the next. A dissolve spread over several pictures counts once (SCENE_GAP). Text arriving, a slow zoom or
+    a pan change few cells and don't count. Untuned guesses: compare with the films you know."""
+    import numpy as np
+    out = []
+    for (t0, (e0, l0), _), (t1, (e1, l1), _) in zip(looks, looks[1:]):
+        if e0.shape != e1.shape:
+            continue
+        changed = (np.abs(l1 - l0) > SCENE_LUM) | (np.abs(e1 - e0) > 0.15)
+        if changed.mean() >= SCENE_SHARE and (not out or t1 - out[-1] > SCENE_GAP):
+            out.append(t1)
+    return out
+
+
+def style_pace(film_path):
+    """The scene length the project's Your library style asks for (its reference's measured average), or None."""
+    try:
+        p = json.loads((Path(film_path).parent.parent / "project.json").read_text(encoding="utf-8"))
+        ref = (p.get("mylib") or {}).get("style")
+        if not ref:
+            return None
+        import mylibrary
+        o, sid = mylibrary.can_use(p.get("owner", ""), ref)
+        st = mylibrary.style(o, sid)
+        avg = ((st.get("measures") or {}).get("pace") or {}).get("average")
+        return (float(avg), st["name"]) if avg else None
+    except Exception:  # noqa: BLE001 - no project, no style, or one since removed: nothing to compare with
+        return None
+
+
 def hook_notes(looks, samples, dur):
     """The first seconds decide whether anyone keeps watching: something should move almost at once, and in a film
     longer than a sting there should be something to read within about 2.5 s."""
@@ -893,6 +927,18 @@ async def check(film, out_dir, step=0.1, every=None):
         warn.append(f"length: the film runs {dur:.1f} s but {asked:.0f} s was asked for: "
                     + ("cut a scene or shorten holds and gaps" if dur > asked else "add a beat or give scenes longer")
                     + f" to land within {asked * 0.85:.0f}-{asked * 1.15:.0f} s")
+    target = style_pace(film["path"])
+    if target and dur > 4:
+        avg, name = target
+        cuts = scene_changes(looks)
+        have = dur / (len(cuts) + 1)
+        if not avg * 0.8 <= have <= avg * 1.2:
+            want = max(1, round(dur / avg))
+            warn.append(f"pace: {len(cuts) + 1} scenes in {dur:.1f} s ({have:.1f} s each), but the style “{name}” runs "
+                        f"{avg:.1f} s a scene: aim for about {want} scenes"
+                        + (" (split long scenes: a new picture, layout or angle counts; new text alone doesn't)"
+                           if have > avg else " (hold scenes longer, or merge some)")
+                        + (f". Changes found at {', '.join(f'{c:.1f}' for c in cuts)} s" if cuts else ""))
     if pics:
         try:
             from check_project import picture_subjects

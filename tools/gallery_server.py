@@ -511,7 +511,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if parts == ["brand", "from-site"]:
                     return self.reply(200, ml.brand_from_site(u, d.get("url")))
                 if parts == ["styles", "from-link"]:
-                    return self.reply(200, ml.start_reference(u, d.get("url"), text(d.get("name"), 60), str(d.get("kind") or "")))
+                    return self.reply(200, ml.start_reference(u, d.get("url"), text(d.get("name"), 60), str(d.get("source") or d.get("kind") or "")))
                 if parts == ["styles", "from-project"]:
                     self.owned(str(d.get("pid") or ""), u)
                     return self.reply(200, ml.style_from_project(u, str(d.get("pid")), text(d.get("name"), 60)))

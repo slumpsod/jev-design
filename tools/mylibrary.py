@@ -39,7 +39,7 @@ MAX_VIDEO = 4 * 1024 ** 3
 STYLE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 COLOUR_ROLES = ("bg", "surface", "ink", "muted", "accent", "on-accent")
-STYLE_KINDS = ("any", "site", "film", "video", "print")
+STYLE_KINDS = ("any", "motion", "site", "film", "video", "print")   # motion: films and video edits
 _lock = threading.RLock()
 JOBS: dict[str, dict] = {}            # owner -> {state, what, log, error, result}
 _JOB_LOCK = threading.Lock()          # one reference job at a time on this machine (each runs ffmpeg or a browser)
@@ -191,7 +191,10 @@ def add_media(owner: str, name: str, stream, n: int, tags=None, note: str = "", 
         tmp.unlink(missing_ok=True)
         raise ValueError("upload cut short")
     tmp.replace(f)
-    return set_media(owner, name, {"tags": tags or _guess_tags(name), "note": note, "from": source})
+    m = set_media(owner, name, {"tags": tags or _guess_tags(name), "note": note, "from": source})
+    if "logo" in m["tags"] and m["kind"] == "image" and not brand(owner).get("logos"):
+        set_brand(owner, {"logos": [name]})          # their first logo: in the kit at once (they can change it)
+    return m
 
 
 def _guess_tags(name: str) -> list[str]:
@@ -400,8 +403,10 @@ def video_card(name: str, url: str, a: dict, motion_md: str) -> str:
                      + ". Pick a bed near that tempo and keep the cuts on the beat.")
     else:
         lines.append("- Music: no steady beat in the reference: cut on the words or the picture, not a grid.")
-    if texts:
-        lines.append(f"- Text on screen: {len(texts)} lines in {a['duration']:.0f} s"
+    with_text = sum(1 for s in a["shots"] if s.get("text"))
+    if texts and with_text:
+        share = with_text * 100 // max(1, len(a["shots"]))
+        lines.append(f"- Text on screen: in {share}% of the shots"
                      + (f", {sizes[len(sizes) // 2]:g}% of the frame's height for the middle size" if sizes else "")
                      + ". Keep words few and large, timed like the reference.")
     else:
@@ -421,7 +426,8 @@ def style_targets(s: dict) -> list[str]:
     if p.get("average"):
         lo, hi = round(p["average"] * 0.8, 1), round(p["average"] * 1.2, 1)
         out.append(f"Average shot or scene length {p['average']:.1f} s (between {lo:g} and {hi:g} s): for a film of N "
-                   f"seconds that is about N / {p['average']:.1f} scenes. Count them before you render.")
+                   f"seconds that is about N / {p['average']:.1f} scenes. Count them before you render; a film's "
+                   f"check prints `pace:` when it is off.")
     tr = {k: v for k, v in (p.get("transitions") or {}).items() if v}
     if tr:
         total = sum(tr.values())
@@ -441,11 +447,11 @@ def site_card(name: str, url: str, b: dict) -> str:
         "- Text colours: " + " ".join(f"`{c}`" for c in b.get("text") or []),
         "- Backgrounds: " + " ".join(f"`{c}`" for c in b.get("backgrounds") or []),
         "- Buttons and accents: " + " ".join(f"`{c}`" for c in b.get("buttons") or b.get("accents") or []),
-        "- Fonts it names: " + ", ".join(b.get("fonts") or []) + " (their files aren't ours: pick a free pair that looks alike)",
+        "- Fonts it names: " + ", ".join(dict.fromkeys(font_family(f) for f in b.get("fonts") or [])) + " (their files aren't ours: pick a free pair that looks alike)",
         "", "Make a scheme from these (background, ink, accent, muted) and keep that contrast."]) + "\n"
 
 
-def start_reference(owner: str, url: str, name: str = "", kind: str = "") -> dict:
+def start_reference(owner: str, url: str, name: str = "", source: str = "") -> dict:
     """A style from a link, in the background: a video (anything yt-dlp knows) is downloaded, measured with
     analyse_ref.py and written up as a card; a web page gives its colours and fonts (site_import.py). -> the job."""
     url = str(url or "").strip()
@@ -461,11 +467,11 @@ def start_reference(owner: str, url: str, name: str = "", kind: str = "") -> dic
         tmp = folder(owner) / "work" / secrets.token_hex(4)
         try:
             if not _JOB_LOCK.acquire(blocking=False):
-                log("waiting for another library job to finish")
+                log("waiting for another library job on this computer to finish")
                 _JOB_LOCK.acquire()
             try:
                 tmp.mkdir(parents=True, exist_ok=True)
-                as_site = kind == "site" or (kind != "video" and not _looks_like_video(url))
+                as_site = source == "site" or (source != "video" and not _looks_like_video(url))
                 if as_site:
                     st["result"] = _site_reference(owner, url, name, tmp, log)
                 else:
@@ -502,12 +508,15 @@ def _video_reference(owner: str, url: str, name: str, tmp: Path, log) -> dict:
         ve.run(["ffmpeg", "-y", "-v", "error", "-i", str(f), "-t", "180", "-c", "copy", str(clip)])
     log("measuring its shots, camera, text, beat and colours (analyse_ref)")
     a = analyse_ref.analyse(clip)
+    for sh in a["shots"]:                 # a move of over 150% of the frame is a mismeasure, not a move: leave it out
+        mv = [m for m in (sh.get("camera") or {}).get("moves") or [] if m.get("amount", 0) <= 150]
+        sh["camera"] = {**(sh.get("camera") or {}), "moves": mv or [{"move": "static"}]}
     md = analyse_ref.motion_md(a)
     nm = (name or Path(f).stem.rsplit("-", 1)[0].replace("_", " "))[:60]
     measures = {"duration": a["duration"], "size": [a["w"], a["h"]], "pace": a["pace"], "palette": a["palette"],
                 "music": {k: a["music"][k] for k in ("bpm", "cuts_on_beat", "cuts")} if a.get("music") else None,
                 "text_lines": len(a.get("text") or [])}
-    s = _new_style(owner, nm, "any", {"url": url, "type": "video"}, measures, {}, video_card(nm, url, a, md))
+    s = _new_style(owner, nm, "motion", {"url": url, "type": "video"}, measures, {}, video_card(nm, url, a, md))
     d = _style_dir(owner, s["id"])
     (d / "Motion.md").write_text(md, encoding="utf-8")
     try:
@@ -522,11 +531,22 @@ def _site_reference(owner: str, url: str, name: str, tmp: Path, log) -> dict:
     import asyncio
     import site_import
     log("reading the site's colours and fonts")
-    r = asyncio.run(site_import.run(url, tmp, pages=2, max_files=12, max_mb=15, log=log))
+    r = None
+    for attempt, pages in ((0, 2), (1, 1)):
+        try:
+            r = asyncio.run(site_import.run(url, tmp / f"try{attempt}", pages=pages, max_files=12, max_mb=15, log=log))
+            if (r.get("brand") or {}).get("text") or (r.get("brand") or {}).get("backgrounds"):
+                break
+        except Exception as e:  # noqa: BLE001 - a page that navigates away while it's read, a timeout: try once more
+            log(f"  the site didn't hold still ({str(e).splitlines()[0][:120]}): " + ("trying again" if not attempt else "giving up"))
+            r = None
+    if not r or not ((r.get("brand") or {}).get("text") or (r.get("brand") or {}).get("backgrounds")):
+        raise ValueError("couldn't read that site's colours (it kept moving or loading while it was read): try again, "
+                         "or try another page of it")
     b = r.get("brand") or {}
     host = re.sub(r"^https?://(www\.)?", "", url).split("/")[0]
     nm = (name or host)[:60]
-    s = _new_style(owner, nm, "any", {"url": url, "type": "site"}, {"brand": b}, {}, site_card(nm, url, b))
+    s = _new_style(owner, nm, "site", {"url": url, "type": "site"}, {"brand": b}, {}, site_card(nm, url, b))
     log(f"saved the style “{nm}”")
     return {"style": s["id"]}
 
@@ -547,39 +567,15 @@ def brand_from_site(owner: str, url: str) -> dict:
         import site_import
         tmp = folder(owner) / "work" / secrets.token_hex(4)
         try:
-            with _JOB_LOCK:
+            if not _JOB_LOCK.acquire(blocking=False):
+                log("waiting for another library job on this computer to finish")
+                _JOB_LOCK.acquire()
+            try:
                 tmp.mkdir(parents=True, exist_ok=True)
                 r = asyncio.run(site_import.run(url, tmp, pages=3, max_files=40, max_mb=30, log=log))
-                b = r.get("brand") or {}
-                logos = []
-                for pic in r.get("pictures") or []:
-                    if pic.get("role") == "logo" and len(logos) < 3:
-                        src = tmp / pic["file"]
-                        if src.is_file():
-                            nm = "logo-" + re.sub(r"[^A-Za-z0-9._-]", "-", src.name)[-60:].lstrip("-")
-                            shutil.copy2(src, media_path(owner, nm))
-                            set_media(owner, nm, {"tags": ["logo", "brand"], "from": url})
-                            logos.append(nm)
-                cols = {}
-                if b.get("backgrounds"):
-                    cols["bg"] = b["backgrounds"][0]
-                if b.get("text"):
-                    cols["ink"] = b["text"][0]
-                    if len(b["text"]) > 1:
-                        cols["muted"] = b["text"][1]
-                acc = (b.get("buttons") or b.get("accents") or [])
-                if acc:
-                    cols["accent"] = acc[0]
-                fonts = b.get("fonts") or []
-                cur_b = brand(owner)
-                set_brand(owner, {"colours": cur_b.get("colours") or cols,
-                                  "fonts": cur_b.get("fonts") if (cur_b.get("fonts") or {}).get("display")
-                                  else {"display": fonts[0] if fonts else "", "body": fonts[1] if len(fonts) > 1 else (fonts[0] if fonts else "")},
-                                  "logos": (cur_b.get("logos") or []) + logos})
-                bb = brand(owner)
-                bb["from"] = url
-                _write(folder(owner) / "brand.json", bb)
-                st["result"] = {"colours": cols, "logos": logos, "fonts": fonts}
+                st["result"] = _fill_brand(owner, url, r, tmp, log)
+            finally:
+                _JOB_LOCK.release()
             st.update(state="done", ended=time.time())
         except BaseException as e:  # noqa: BLE001
             st.update(state="failed", error=(str(e).strip().splitlines() or [type(e).__name__])[-1][:400], ended=time.time())
@@ -587,6 +583,121 @@ def brand_from_site(owner: str, url: str) -> dict:
             shutil.rmtree(tmp, ignore_errors=True)
     threading.Thread(target=go, daemon=True, name=f"mylib-brand-{safe(owner)}").start()
     return st
+
+
+# ---------------------------------------------------------------- reading a brand from a site
+
+def _rgb(h: str):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def _lum(h: str) -> float:
+    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in _rgb(h)]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def contrast(a: str, b: str) -> float:
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def _sat(h: str) -> float:
+    r, g, b = _rgb(h)
+    return max(r, g, b) - min(r, g, b)
+
+
+def _hexes(xs) -> list[str]:
+    return [x for x in xs or [] if HEX.match(str(x))]
+
+
+def brand_colours(b: dict) -> dict:
+    """Roles from a site's colours (site_import's brand.json, most used first): text is the ink; the background is the
+    most used one the ink reads on (not a header bar the ink can't be read on); muted is a grey text colour, never a
+    brand colour; the accent is the buttons' colour, or a strong colour the page uses for text."""
+    text, bgs, btn = _hexes(b.get("text")), _hexes(b.get("backgrounds")), _hexes(b.get("buttons") or b.get("accents"))
+    out = {}
+    if text:
+        out["ink"] = text[0]
+    if bgs:
+        ink = out.get("ink")
+        out["bg"] = next((c for c in bgs if ink and contrast(c, ink) >= 4.5), bgs[0])
+        surf = [c for c in bgs if c != out["bg"] and contrast(c, out["bg"]) < 1.6 and (not ink or contrast(c, ink) >= 4.5)]
+        if surf:
+            out["surface"] = surf[0]
+    grey = [c for c in text[1:] if _sat(c) < 0.12 and c != out.get("ink")]
+    if grey:
+        out["muted"] = grey[0]
+    strong = [c for c in btn if _sat(c) >= 0.2] or [c for c in text + bgs if _sat(c) >= 0.35]
+    if strong:
+        out["accent"] = strong[0]
+        out["on-accent"] = max(("#ffffff", "#111111"), key=lambda c: contrast(c, strong[0]))
+    return out
+
+
+WEIGHTS = re.compile(r"[-_ ]?(regular|roman|book|light|thin|hairline|extralight|ultralight|medium|semibold|demibold|"
+                     r"bold|extrabold|ultrabold|heavy|black|italic|oblique|variable|var|vf|web|webfont)$", re.I)
+
+
+def font_family(face: str) -> str:
+    """"SourceSansProRegular" -> "Source Sans Pro", "Flux-Regular" -> "Flux", "Inter var" -> "Inter"."""
+    f = str(face or "").strip().strip("'\"")
+    for _ in range(3):
+        g = WEIGHTS.sub("", f).strip(" -_")
+        if g == f or not g:
+            break
+        f = g
+    if " " not in f and re.search(r"[a-z][A-Z]", f):
+        f = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", f)
+    return f.replace("_", " ").replace("-", " ").strip()[:60]
+
+
+def _site_name(title: str, host: str) -> str:
+    parts = [p.strip() for p in re.split(r"\s+[|·•—–-]\s+|:\s+", title or "") if p.strip()]
+    if not parts:
+        return ""
+    token = host.split(".")[0].lower()
+    return next((p for p in parts if token and token in p.lower().replace(" ", "")), parts[-1] if len(parts) > 1 else parts[0])[:80]
+
+
+def own_logos(r: dict, host: str) -> list[dict]:
+    """The site's own logo(s) from site_import's pictures: marked own (it links home or tops the header, and isn't in a
+    sponsor, partner or footer strip), the one naming the site first. Never a sponsor's."""
+    token = host.split(".")[0].lower()
+    logos = [p for p in r.get("pictures") or [] if p.get("role") == "logo" and p.get("own")]
+    return sorted(logos, key=lambda p: (token not in (p.get("alt", "") + p.get("url", "") + p.get("file", "")).lower(),
+                                        p.get("url") == "(inline svg)"))[:2]
+
+
+def _fill_brand(owner: str, url: str, r: dict, tmp: Path, log) -> dict:
+    b = r.get("brand") or {}
+    host = re.sub(r"^https?://(www\.)?", "", url).split("/")[0].lower()
+    logos = []
+    (folder(owner) / "media").mkdir(parents=True, exist_ok=True)
+    for pic in own_logos(r, host):
+        src = tmp / pic["file"]
+        if src.is_file():
+            nm = "logo-" + re.sub(r"[^A-Za-z0-9._-]", "-", src.name)[-60:].lstrip("-")
+            shutil.copy2(src, media_path(owner, nm))
+            set_media(owner, nm, {"tags": ["logo", "brand"], "from": url})
+            logos.append(nm)
+    if not logos:
+        log("no logo of the site's own found (sponsors' and partners' logos are skipped): upload yours under Media")
+    cols = brand_colours(b)
+    fams = list(dict.fromkeys(f for f in (font_family(x) for x in b.get("fonts") or []) if f))
+    cur = brand(owner)
+    name = _site_name(r.get("title", ""), host)
+    set_brand(owner, {"colours": cur.get("colours") or cols,
+                      "fonts": cur.get("fonts") if (cur.get("fonts") or {}).get("display")
+                      else {"display": fams[0] if fams else "", "body": fams[1] if len(fams) > 1 else (fams[0] if fams else "")},
+                      "logos": (cur.get("logos") or []) + logos,
+                      "name": cur.get("name") or name,
+                      "tagline": cur.get("tagline") or (r.get("description") or "")[:160]})
+    bb = brand(owner)
+    bb["from"] = url
+    _write(folder(owner) / "brand.json", bb)
+    log(f"brand kit filled: {len(cols)} colours, fonts {', '.join(fams[:2]) or 'none named'}, {len(logos)} logo(s)")
+    return {"colours": cols, "logos": logos, "fonts": fams, "name": name}
 
 
 def job(owner: str) -> dict:
@@ -663,7 +774,7 @@ def picker(owner: str, kind: str) -> dict:
     """What a new-project page offers: their styles (and those shared with them) that suit this kind, the default
     for it, and whether they have a brand kit."""
     def fits(s):
-        return s.get("kind") in ("any", kind)
+        return s.get("kind") in ("any", kind) or (s.get("kind") == "motion" and kind in ("film", "video"))
     own = [{"ref": f"{safe(owner)}/{s['id']}", "name": s["name"], "kind": s["kind"], "default": s.get("default"),
             "from": (s.get("source") or {}).get("url") or (s.get("source") or {}).get("name") or ""} for s in styles(owner) if fits(s)]
     shared = [{"ref": f"{x['owner']}/{s['id']}", "name": s["name"], "kind": s["kind"], "by": x["owner"], "default": False,
@@ -727,7 +838,7 @@ def job_section(p: dict, assets_dir: Path | None = None) -> str:
             parts += line
     if pick.get("style"):
         try:
-            o, sid = pick["style"].split("/", 1)
+            o, sid = can_use(owner, pick["style"])         # unshared since it was picked: treated as gone
             s = style(o, sid)
             d = _style_dir(o, sid)
             parts += ["", f"The style they picked, “{s['name']}” (follow it; its folder is `{d.as_posix()}`: "
@@ -736,11 +847,13 @@ def job_section(p: dict, assets_dir: Path | None = None) -> str:
                       + "the card below):", s["card"].strip()[:7000]]
             if s.get("notes"):
                 parts.append(f"Their notes on it: {s['notes']}")
+            parts.append("If the brand kit is on too, its colours, fonts and logo win over the style's: take the style's "
+                         "pace, kinds of change, moves, layout and type sizes, not its palette.")
             must = style_targets(s)
             if must:
                 parts += ["", "Targets from this style (measured; hit them unless their message says otherwise, and say in "
                           "your reply how close you came):"] + [f"- {m}" for m in must]
-        except (ValueError, OSError):
+        except (ValueError, OSError, PermissionError):
             parts += ["", "(The style they picked has been removed or unshared: go by the brief.)"]
     if pick.get("media"):
         m = media(owner)

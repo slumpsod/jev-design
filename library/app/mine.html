@@ -184,15 +184,15 @@ function styleCard(s, owner, mine) {
     : src.project ? `from your project “${esc(src.name || src.project)}”` : "";
   const sheet = s.files?.includes("sheet.jpg") ? `<img class="sheet" loading="lazy" src="${raw(owner, "styles", s.id, "sheet.jpg")}" alt="a frame from each shot">` : "";
   return `<div class="style" data-id="${esc(s.id)}">
-    <div class="hd"><b>${esc(s.name)}</b><span class="tag">${esc(s.kind === "any" ? "for anything" : "for " + s.kind)}</span>
-      ${s.default ? `<span class="tag def">default for ${esc(s.kind === "any" ? "everything" : s.kind)}</span>` : ""}
+    <div class="hd"><b>${esc(s.name)}</b><span class="tag">${esc({ any: "for anything", motion: "for films and videos" }[s.kind] || "for " + s.kind + "s")}</span>
+      ${s.default ? `<span class="tag def">default for ${esc({ any: "everything", motion: "films and videos" }[s.kind] || s.kind + "s")}</span>` : ""}
       ${mine ? "" : `<span class="tag">shared by ${esc(owner)}</span>`}</div>
     <div class="src">${from}${src.type === "video" && s.measures?.pace ? ` · ${s.measures.pace.shots} shots, ${s.measures.pace.average}s each, ${s.measures.pace.cuts_per_minute} changes a minute` : ""}</div>
     ${sheet}
     <details><summary class="muted" style="cursor:pointer;font-size:13px">What Jev follows (the style's card)</summary>
       ${mine ? `<textarea class="card" rows="14">${esc(s.card)}</textarea><button class="btn small saveCard">Save the card</button>` : `<pre>${esc(s.card)}</pre>`}</details>
     ${mine ? `<div class="row" style="margin:0">
-      <label>Use it for <select class="kind">${["any", "site", "film", "video", "print"].map(k => `<option ${s.kind === k ? "selected" : ""} value="${k}">${k === "any" ? "anything" : k}</option>`).join("")}</select></label>
+      <label>Use it for <select class="kind">${[["any", "anything"], ["motion", "films and videos"], ["film", "films"], ["video", "video edits"], ["site", "sites"], ["print", "print"]].map(([k, l]) => `<option ${s.kind === k ? "selected" : ""} value="${k}">${l}</option>`).join("")}</select></label>
       <label class="grow">Your notes for Jev <input class="notes" value="${esc(s.notes || "")}" placeholder="e.g. keep it slower than the reference"></label>
       <button class="btn small def">${s.default ? "Not the default" : "Make it the default"}</button>
       <button class="btn small share">Share…</button>
