@@ -712,8 +712,16 @@ def hear(p: Project, src: Path, what: str, log=say) -> dict:
         lines.append("  also heard here: " + "; ".join(f"\"{' '.join(h['extra'])}\"" if h["extra"] else "nothing" for h in hearings))
     unclear = bool(some) or (any(extras) and not added)
     if unclear:
-        verdict = ("UNCLEAR: the hearings disagree. Listen before cutting or captioning it; don't cut a word on one "
-                   "hearing (a short window can miss a word someone really says)")
+        # a worker can't listen: say exactly what to do instead
+        doubt = [i for i in stretch if count[i] < n]
+        ids = ", ".join(_id_runs([words[i]["id"] for i in doubt])) if doubt else ""
+        said = " ".join(words[i]["text"] for i in stretch)
+        verdict = ("UNCLEAR: the hearings disagree, so nobody can tell from here what is said. Don't cut it (a short "
+                   "window can miss a word someone really says): keep its sound in the edit. "
+                   + (f"Caption only what every hearing has: leave the rest out with \"captions\": {{\"hide\": \"{ids}\"}}"
+                      f" (or hide the whole stretch). " if ids else "Leave it uncaptioned. ")
+                   + "Don't quote it, title it or build on it. Ask the person in your reply, naming the time: "
+                   f"\"At {a:.1f} s the transcript says “{said or '…'}” but it's hard to make out: what is said there?\"")
     elif never and not every:
         verdict = "not heard: none of the hearings has these words. Listen; if nothing is said there, cut them"
     elif never:
@@ -727,6 +735,21 @@ def hear(p: Project, src: Path, what: str, log=say) -> dict:
     return {"start": a, "end": b, "verdict": verdict.split(":")[0].split(",")[0], "unclear": unclear,
             "every": [words[i]["id"] for i in every], "never": [words[i]["id"] for i in never],
             "some": {words[i]["id"]: count[i] for i in some}, "hearings": hearings}
+
+
+def _id_runs(ids: list[str]) -> list[str]:
+    """["w77", "w78", "w79", "w81"] -> ["w77-w79", "w81"]"""
+    out, run = [], []
+    for i in ids:
+        if run and int(i[1:]) == int(run[-1][1:]) + 1:
+            run.append(i)
+        else:
+            if run:
+                out.append(run[0] if len(run) == 1 else f"{run[0]}-{run[-1]}")
+            run = [i]
+    if run:
+        out.append(run[0] if len(run) == 1 else f"{run[0]}-{run[-1]}")
+    return out
 
 
 def words_text(words, kept=None, width=100, unheard=()) -> str:
@@ -856,9 +879,15 @@ def plan(p: Project, e: dict | None = None, notes: list | None = None) -> dict:
             z = zoom if (zoom > 1.001 and i % 2 == 1) else 1.0
             pieces.append({"v": str(src), "a": str(src) if m["audio"] else None, "s": a, "e": b, "zoom": z, "out": pos, "clip": ci})
             pos += b - a
+        try:
+            hide = vc.word_ids((e.get("captions") or {}).get("hide"), words, prefix)
+        except ValueError as x:
+            raise SystemExit(f"captions.hide ({src.name}): {x}")
         for w in vc.remap_words(words, kept, base=pos - sum(b - a for a, b in kept)):
             w = dict(w)
             w["ref"] = prefix + w["id"]
+            if w["id"] in hide:
+                w["hide"] = True        # heard in the edit, never captioned
             if w["ref"] in fix or w["id"] in fix and ci == 0:
                 w["text"] = fix.get(w["ref"], fix.get(w["id"]))
             words_out.append(w)
@@ -1294,8 +1323,9 @@ def graphics_config(p: Project, e: dict, pl: dict, fmt: str, scale: float = 1.0,
     cfg = {"w": int(W * scale) // 2 * 2, "h": int(H * scale) // 2 * 2, "fps": pl["fps"], "duration": pl["length"],
            "scheme": e.get("scheme") or "", "fonts": e.get("fonts") or "", "accent": e.get("accent") or "",
            "titles": [], "photos": [], "captions": None}
-    if cap and cap.get("style") != "none" and pl["words"]:
-        groups = vc.caption_groups(pl["words"], cap.get("energy") or {"pop": "high", "highlight": "high", "editorial": "calm"}.get(cap.get("style"), "conversational"),
+    shown = [w for w in pl["words"] if not w.get("hide")]
+    if cap and cap.get("style") != "none" and shown:
+        groups = vc.caption_groups(shown, cap.get("energy") or {"pop": "high", "highlight": "high", "editorial": "calm"}.get(cap.get("style"), "conversational"),
                                    max_chars=cap.get("max_chars") or (24 if H > W * 1.2 and cap.get("style") in ("pop", "highlight") else None))
         cfg["captions"] = {"style": cap.get("style", "karaoke"), "size": float(cap.get("size", 1)), "place": cap.get("place", "auto"),
                            "emphasis": list(cap.get("emphasis") or []), "groups": groups}
@@ -1328,8 +1358,7 @@ def graphics_config(p: Project, e: dict, pl: dict, fmt: str, scale: float = 1.0,
             p.src(src)
             src = "assets/" + Path(src).name if not src.startswith("assets/") else src
         at = parse_at(ph.get("at", 0), wt, f"photos[{i}]")
-        cfg["photos"].append({"src": src, "at": at, "dur": float(ph.get("dur", 2.5)), "move": ph.get("move", "push"),
-                              "fade": float(ph.get("fade", 0))})
+        # checked here; drawn by ffmpeg in finish() (photo_layers), not by the browser
     if not (cfg["captions"] or cfg["titles"] or cfg["photos"]):
         return None
     return cfg
@@ -1457,6 +1486,8 @@ def graphics(p: Project, cfg: dict, fmt: str, draft=False, log=say) -> Path | No
     name = tag(fmt) + ("-draft" if draft else "")
     out = p.work / f"graphics-{name}-{key}.mov"
     if out.exists():
+        # said, so an export's time can be read: a redraw (new captions, a changed overlay.js) takes minutes
+        log(f"  graphics {fmt}{' draft' if draft else ''}: drawn before, reused")
         return out
     page = p.dir / f"_graphics-{name}.html"
     page.write_text(OVERLAY_PAGE.format(cfg=json.dumps(cfg, ensure_ascii=False)), encoding="utf-8")
@@ -1520,6 +1551,71 @@ def strength_cube(cube: Path, s: float, into: Path) -> Path:
         return out
 
 
+PHOTO_MOVES = {"push": (1.0, 1.08), "pull": (1.1, 1.0), "still": (1.0, 1.0)}
+
+
+def photo_file(p: Project, src: str, W: int, H: int) -> Path:
+    """A photo's file: one of theirs (assets/), or a stock photo fetched once into work/ at the frame's size."""
+    if src.startswith("stock:"):
+        sid = re.sub(r"[^0-9]", "", src[6:])
+        f = p.work / f"stock-{sid}-{W}x{H}.jpg"
+        if not f.exists():
+            import urllib.request
+            part = f.with_suffix(".part")
+            with urllib.request.urlopen(f"https://picsum.photos/id/{sid}/{W}/{H}", timeout=60) as r:
+                part.write_bytes(r.read())
+            part.replace(f)
+        return f
+    return p.src(src)
+
+
+PHOTO_JOBS = 3          # photo clips made at once (each one ffmpeg, about 200 MB)
+
+
+def photo_clip(p: Project, img: Path, W: int, H: int, fps: float, move: str, n: int) -> Path:
+    """One photo as its own clip of n frames, made once and kept in work/: the picture covering the frame, pushed
+    (zoompan on a picture twice the frame's size, so the move is smooth to half a pixel). About 25 ms a frame, so it
+    is worth keeping: a re-export reuses it."""
+    z0, z1 = PHOTO_MOVES.get(move, PHOTO_MOVES["push"])
+    out = p.work / f"photo-{_hash(_file_key(img), W, H, round(fps, 3), z0, z1, n)}.mkv"
+    if out.exists():
+        return out
+    z = f"{z0}+{z1 - z0:.4f}*on/{max(1, n - 1)}"
+    part = out.with_suffix(".part.mkv")
+    run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(img), "-filter_complex",
+         f"scale={2 * W}:{2 * H}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * H},setsar=1,"
+         f"loop=loop={n - 1}:size=1:start=0,zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={W}x{H}:fps={fps:g},"
+         f"format=yuv420p", "-frames:v", str(n), "-c:v", "ffv1", "-level", "3", str(part)])
+    part.replace(out)
+    return out
+
+
+def photo_layers(p: Project, e: dict, pl: dict, W: int, H: int, fps: float, k: int) -> list[tuple[list, str]]:
+    """Each photo as ffmpeg inputs and a filter chain from {cur} to {out}: its clip (photo_clip, made PHOTO_JOBS at a
+    time), fades, then over the frame for its time. A browser drawing them as full-frame PNGs took about 0.7 s a
+    frame: 114 s of a 150 s export."""
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = []
+    for i, ph in enumerate(e.get("photos") or []):
+        at = parse_at(ph.get("at", 0), pl["word_times"], f"photos[{i}]")
+        dur = min(float(ph.get("dur", 2.5)), max(0.0, pl["length"] - at))
+        if dur > 0.1:
+            jobs.append((at, dur, max(1, int(round(dur * fps))), min(float(ph.get("fade", 0) or 0), dur / 2),
+                         photo_file(p, str(ph.get("src") or ""), W, H), ph.get("move", "push")))
+    with ThreadPoolExecutor(PHOTO_JOBS) as pool:
+        clips = list(pool.map(lambda j: photo_clip(p, j[4], W, H, fps, j[5], j[2]), jobs))
+    out = []
+    for (at, dur, n, fade, _, _), clip in zip(jobs, clips):
+        j = k + len(out)                # this photo's input
+        chain = f"[{j}:v]format=yuva420p"
+        if fade > 0:
+            chain += f",fade=t=in:st=0:d={fade:.3f}:alpha=1,fade=t=out:st={n / fps - fade:.3f}:d={fade:.3f}:alpha=1"
+        chain += (f",setpts=PTS-STARTPTS+{at:.6f}/TB[pi{j}];"
+                  f"{{cur}}[pi{j}]overlay=0:0:format=auto:enable='between(t,{at:.4f},{at + dur:.4f})':eof_action=pass{{out}}")
+        out.append((["-i", str(clip)], chain))
+    return out
+
+
 def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, draft=False, log=say, gfx=None) -> dict:
     """One format: frame, b-roll, grade, the graphics layer (gfx, drawn by graphics()), loudness, then music and
     sound effects."""
@@ -1559,6 +1655,15 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
         cwd = str(p.work)
         graph.append(f"{cur}lut3d=file={local_cube.name}:interp=tetrahedral[g]")
         cur = "[g]"
+    # photos over the footage (after the grade, as they always were), under the captions and titles
+    t1 = time.time()
+    for ins, chain in photo_layers(p, e, pl, W, H, fps, k):
+        args += ins
+        graph.append(chain.replace("{cur}", cur).replace("{out}", f"[ph{k}]"))
+        cur = f"[ph{k}]"
+        k += 1
+    if e.get("photos"):
+        log(f"  photos {fmt}: {len(e['photos'])} ready in {time.time() - t1:.1f} s (made once by ffmpeg, kept in work/)")
     if gfx:
         args += ["-i", str(gfx)]
         graph.append(f"[{k}:v]format=rgba[gx];{cur}[gx]overlay=0:0:format=auto:eof_action=pass[o]")
@@ -1580,6 +1685,7 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
     t0 = time.time()
     run(args + ["-filter_complex_script", str(script), "-map", "[vout]", "-map", "[aout]", *enc, "-r", f"{fps:g}",
                 "-c:a", "pcm_s24le", "-t", vc.frame_time(pl["length"], fps), str(mid)], cwd=cwd)
+    t_picture = time.time() - t0
     # music and sound effects on top, the music ducked under the voice (tools/sound.py)
     cues = []
     for i, s in enumerate(e.get("sounds") or []):
@@ -1606,10 +1712,13 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
         music = {"file": file, "at": float(mu.get("at", 0)), "from": float(mu.get("from", 0)), "gain_db": float(mu.get("gain_db", 0)),
                  "fade_out": float(mu.get("fade_out", 2.0)), "fade_in": float(mu.get("fade_in", 0.5)), "duck": mu.get("duck", True)}
     src = mid
+    t1 = time.time()
     if cues or music:
         src = out.with_name(out.stem + ".mix.mov")
         snd.mix(mid, cues, src, music=music, film_dir=p.dir, limit=PEAK, codec=["-c:a", "pcm_s24le"])
+    t_mix, t1 = time.time() - t1, time.time()
     heard = snd.encode(src, out)
+    t_aac = time.time() - t1
     for f in {mid, src}:
         f.unlink(missing_ok=True)
     poster = out.with_suffix(".jpg")
@@ -1620,7 +1729,9 @@ def finish(p: Project, e: dict, pl: dict, assembled: Path, fmt: str, out: Path, 
         + ("NVENC on GPU 0" if nv else "libx264") + f", finished in {took:.1f} s"
         + (f", graded {cube.stem}" if cube else "") + (f", music {mu.get('track') or mu.get('src')}" if mu else "")
         + (f", {len(cues)} sounds" if cues else "") + f"; {heard['lufs']:.1f} LUFS, peak {heard['true_peak']:+.1f} dBTP"
-        + (f" (encoded {heard['tries']} times, {heard['gain_db']:+.1f} dB: AAC overshot)" if heard["tries"] > 1 else ""))
+        + (f" (encoded {heard['tries']} times, {heard['gain_db']:+.1f} dB: AAC overshot)" if heard["tries"] > 1 else "")
+        + f" [picture {t_picture:.1f} s" + (f", music and sounds {t_mix:.1f} s" if cues or music else "")
+        + f", sound encoded and measured {t_aac:.1f} s]")
     return {"format": fmt, "file": str(out), "frame": decided, "seconds": round(took, 1),
             "lufs": heard["lufs"], "true_peak": heard["true_peak"]}
 
@@ -1715,7 +1826,10 @@ def check(p: Project, sheet=True, log=say, all_formats=False) -> dict:
             for w in words:
                 if w.get("doubt") and inside(w):
                     doubts.setdefault(w["doubt"]["span"], (w["doubt"], []))[1].append(w["text"])
+            hidden = vc.word_ids((e.get("captions") or {}).get("hide"), words, "" if ci == 0 else f"{src.stem}:")
             for span, (d, said) in doubts.items():
+                if all(w["id"] in hidden for w in words if w.get("doubt") and w["doubt"]["span"] == span):
+                    continue            # left out of the captions on purpose: nothing claims it was said
                 warn.append(f"clips[{ci}] {span} “{' '.join(said)}” may not have been said ({', '.join(d['why'])}; heard again "
                             f"as “{d['heard'] or 'nothing'}”). Listen before keeping it: never caption, quote or correct "
                             f"the speaker on it. Cut it (cut {span}) or fix the caption (captions.fix)")

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -55,6 +56,20 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(pl["canvas"], (640, 360))
         self.assertEqual(pl["fps"], 30)
 
+    def test_hidden_words_play_but_get_no_caption(self):
+        self.edit(captions={"style": "karaoke", "hide": "w5-w6"})
+        pl = ve.plan(self.p)
+        self.assertIn("w5", pl["word_times"])                  # still in the edit: its sound plays
+        cfg = ve.graphics_config(self.p, self.p.edit(), pl, "16:9")
+        said = " ".join(w["text"] for g in cfg["captions"]["groups"] for w in g["words"])
+        self.assertNotIn("test", said)
+        self.assertNotIn(" of", said)
+        self.assertIn("cuts.", said)
+        self.edit(captions={"style": "karaoke", "hide": "w99"})
+        with self.assertRaises(SystemExit) as x:
+            ve.plan(self.p)
+        self.assertIn("captions.hide", str(x.exception))
+
     def test_word_cut_and_unknown_word(self):
         self.edit(clips=[{"src": "assets/talk.mp4", "cut": ["w4-w6"]}])
         self.assertNotIn("w5", ve.plan(self.p)["word_times"])
@@ -87,6 +102,28 @@ class EndToEnd(unittest.TestCase):
         before = sorted(f.name for f in (self.p.work / "pieces").glob("*.mov"))
         ve.render(self.p, ["16:9"], draft=True, log=lambda m: None)
         self.assertEqual(before, sorted(f.name for f in (self.p.work / "pieces").glob("*.mov")))
+
+    def test_a_photo_is_drawn_by_ffmpeg_with_its_fade_and_kept(self):
+        red = self.p.assets / "red.png"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=800x600", "-frames:v", "1", str(red)], check=True)
+        self.edit(photos=[{"src": "assets/red.png", "at": 1.0, "dur": 1.5, "fade": 0.3}], captions={"style": "none"})
+        r = ve.render(self.p, ["16:9"], draft=True, log=lambda m: None)
+        f = r["outputs"][0]["file"]
+
+        def rgb(t):
+            x = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", f, "-frames:v", "1", "-vf", "scale=1:1:flags=area",
+                                "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+            return tuple(x[:3])
+        mid = rgb(1.75)
+        self.assertGreater(mid[0], 200)
+        self.assertLess(mid[1], 60)                            # all red: the photo covers the frame
+        self.assertLess(rgb(0.5)[0] - rgb(0.5)[1], 100)        # before it: the test picture, not red
+        half = rgb(1.12)                                       # in its fade: part red
+        self.assertTrue(rgb(0.5)[0] < half[0] < mid[0] or abs(half[1] - mid[1]) > 20)
+        made = list(self.p.work.glob("photo-*.mkv"))
+        self.assertEqual(len(made), 1)
+        ve.render(self.p, ["16:9"], draft=True, log=lambda m: None)        # the second export reuses the clip
+        self.assertEqual(made, list(self.p.work.glob("photo-*.mkv")))
 
     def test_words_text_marks_doubts_and_unheard_speech(self):
         ws = [{"id": "w0", "text": "about", "start": 0.0, "end": 0.3, "p": 1},
@@ -223,6 +260,37 @@ class Hearing(unittest.TestCase):
         got, extra = ve.match_hearing(words, [0], heard)
         self.assertEqual(got, set())
         self.assertEqual(extra, ["Um,", "yeah."])
+
+
+class Unclear(unittest.TestCase):
+    def test_an_unclear_stretch_says_what_to_do_without_listening(self):
+        """The V3 line: "6,000 miles per second" heard as "6", nothing, "6" and "6,000,000,000,000"."""
+        tmp = Path(tempfile.mkdtemp(prefix="hear-test-"))
+        try:
+            p = ve.Project(tmp / "video")
+            p.new()
+            src = p.assets / "talk.mp4"
+            src.write_bytes(b"")
+            words = [{"id": f"w{i}", "text": t, "start": 30 + (i - 77) * 0.4, "end": 30.3 + (i - 77) * 0.4, "p": 0.9}
+                     for i, t in zip(range(77, 81), ["6,000", "miles", "per", "second"])]
+            (p.tr / "talk.words.json").write_text(json.dumps({"words": words}), encoding="utf-8")
+            (p.work / "talk.16k.wav").write_bytes(b"")
+            heard = [["6,000", "miles", "per", "second"], [], ["6,000", "miles"], ["6,000", "miles", "per", "second"]]
+            hw = lambda w, wins, *a: [[{"text": t, "start": words[k]["start"], "end": words[k]["end"]} for k, t in enumerate(h)]  # noqa: E731
+                                      for h in heard[:len(wins)]]
+            with mock.patch.object(ve, "whisper_windows", hw), mock.patch.object(ve, "probe", lambda s: {"duration": 120.0}), mock.patch.object(ve, "unheard", lambda *a: []), \
+                    mock.patch.object(ve.video_setup, "whisper_cli", lambda: "whisper-cli"), \
+                    mock.patch.object(ve.video_setup, "model_path", lambda: src):
+                out = []
+                r = ve.hear(p, src, "w77-w80", log=out.append)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.assertTrue(r["unclear"])
+        text = out[0]
+        self.assertIn("Don't cut it", text)
+        self.assertIn('"hide": "w77-w80"', text)              # nothing every hearing has: hide them all
+        self.assertIn("Ask the person", text)
+        self.assertIn("At 30.0 s", text)
 
 
 class OnCamera(unittest.TestCase):

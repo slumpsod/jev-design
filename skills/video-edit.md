@@ -23,7 +23,11 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
    several times, each with at least 8 s of sound around it, and says which words every hearing has, which none has,
    and "UNCLEAR" when they disagree. Never cut a word on one hearing, or on your own short window: a short window can
    miss a word someone really says (one heard a video's first word "Space" as nothing). Cut a word only when no
-   hearing has it; when it's unclear, keep it, or ask the person. Never tell the person the speaker made a mistake on
+   hearing has it. **When `hear` says UNCLEAR you can't settle it yourself (you can't listen), so do all three:**
+   keep its sound (don't cut on it); caption only the words every hearing has, leaving the rest out with
+   `"captions": {"hide": "w78-w80"}` (`hear` prints the ids), or hide the whole stretch; and ask the person in your
+   reply, naming the time and the words ("At 31.2 s the transcript says '6,000 miles per second' but it's hard to
+   make out: what is said there?"). Never quote, title or build the story on an unclear line. Never tell the person the speaker made a mistake on
    the transcript's word alone.
 2. **Decide the story in a line each,** in your head or a comment to them: what the video is for, its length, the
    opening line (the first 2 s earn the rest: start on the strongest sentence, not "Hi, so, um, today..."), and the
@@ -64,7 +68,8 @@ files yourself, never edit the library. The whole format is in `{root}/docs/edit
 - **Captions:** style `karaoke` (default), `pop` and `highlight` (social, 2-3 words a screen), `clean` (subtitles),
   `editorial` (calm), or `none`. `energy` high / conversational / calm sets words per screen (2-3 / 3-5 / 4-6).
   `emphasis` word ids show in the accent colour (numbers and ALL CAPS already do). `fix` corrects a word whisper got
-  wrong (the `?` words: names especially) without touching the cut. Captions move up by themselves while a lower
+  wrong (the `?` words: names especially) without touching the cut. `hide` (`"w78-w80"`, or `"talk:w5"` in a second
+  clip) leaves words out of the captions while their sound plays: for words `hear` calls UNCLEAR. Captions move up by themselves while a lower
   third is on screen. **Text already in the footage** (burned-in names, a station's bar along the bottom): look for it
   in the check sheets, and keep the captions above it for that stretch with
   `"clear": [{"from": 4, "to": "w30", "above": 0.78}]` (`above`: how far down the frame the text starts, 0.78 = 78%).

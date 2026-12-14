@@ -164,6 +164,28 @@ def word_index(words: list[dict]) -> dict[str, int]:
     return {w["id"]: i for i, w in enumerate(words)}
 
 
+def word_ids(spec, words: list[dict], prefix: str = "") -> set[str]:
+    """The ids in "w12-w18, w40" (a list works too) that belong to one clip: with a prefix ("talk:"), only the parts
+    that carry it; without, only the parts that carry none. Unknown ids raise ValueError."""
+    if spec in (None, "", False):
+        return set()
+    parts = spec.split(",") if isinstance(spec, str) else list(spec)
+    idx, out = word_index(words), set()
+    for part in parts:
+        part = str(part).strip()
+        if not part or (":" in part) != bool(prefix) or (prefix and not part.startswith(prefix)):
+            continue
+        part = part[len(prefix):]
+        m = re.fullmatch(r"(w\d+)(?:\s*-\s*(w\d+))?", part)
+        if not m:
+            raise ValueError(f"not a word range: {part!r} (write w12-w18 or w40)")
+        a, b = m.group(1), m.group(2) or m.group(1)
+        if a not in idx or b not in idx:
+            raise ValueError(f"no word {a if a not in idx else b} in this transcript")
+        out.update(w["id"] for w in words[idx[a]:idx[b] + 1])
+    return out
+
+
 def parse_word_ranges(spec, words: list[dict], extra: list[dict] = ()) -> list[tuple[float, float]]:
     """"w12-w18, w40, u3" (word ids, inclusive; u ids: unheard speech, unheard_gaps) -> the time they take."""
     if spec in (None, "", False):
